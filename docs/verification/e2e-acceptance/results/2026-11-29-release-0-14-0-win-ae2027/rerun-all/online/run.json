@@ -1,0 +1,254 @@
+{
+  "schema": "ty-plus.e2e-run/1",
+  "suite": "online",
+  "capturedAt": "2026-11-28T19:14:52.188Z",
+  "extensionDir": "C:\\Users\\rebui\\AppData\\Roaming\\Adobe\\CEP\\extensions\\app.ty-plus.dev",
+  "managedRoot": "C:/Users/rebui/AppData/Local/Temp/ty-plus-e2e-sandbox/2026-11-28T19-13-44-482Z-97556/ty-plus",
+  "realManagedRoot": "D:/4_apps/adobe/Adobe After Effects 2027/Support Files/ty-plus",
+  "aeSession": {
+    "attached": false,
+    "pid": null,
+    "ownership": null,
+    "version": null,
+    "sessionRoot": null,
+    "error": "attach-only is not available through script invocation on Windows: every script delivery spawns AfterFX.exe -r, which creates a process. Use transport \"in-ae-dispatcher\" (a running After Effects with the dispatcher activated) or supply your own HostTransport."
+  },
+  "aeDiagnostics": {
+    "dir": null,
+    "error": "no attached AE session"
+  },
+  "sandbox": {
+    "enabled": true,
+    "sandboxRoot": "C:/Users/rebui/AppData/Local/Temp/ty-plus-e2e-sandbox/2026-11-28T19-13-44-482Z-97556/ty-plus",
+    "integrity": {
+      "realRoot": "D:/4_apps/adobe/Adobe After Effects 2027/Support Files/ty-plus",
+      "checkedAt": "2026-11-28T19:14:52.186Z",
+      "driftBeforeRepair": {
+        "changed": 0,
+        "added": 0,
+        "removed": 0
+      },
+      "filesRepaired": [],
+      "cleanAfterRepair": true
+    }
+  },
+  "totals": {
+    "PASS": 3,
+    "FAIL": 2,
+    "BLOCKED": 0,
+    "SKIP": 0
+  },
+  "results": [
+    {
+      "uc": "UC-F02",
+      "title": "notification center: seeded list → detail auto-marks read → toggle persists to cache",
+      "status": "FAIL",
+      "detail": "list/detail/read-state round-trip on seeded cache",
+      "checks": [
+        {
+          "name": "dialog-messages surface opened",
+          "ok": true,
+          "detail": "port=9188"
+        },
+        {
+          "name": "notification list renders seeded items",
+          "ok": true,
+          "detail": "count=2 listed=true"
+        },
+        {
+          "name": "detail view shows selected notification",
+          "ok": true,
+          "detail": "E2E Alpha Notice"
+        },
+        {
+          "name": "opening detail persisted read state to cache/notifications.json",
+          "ok": true,
+          "detail": "readAtById.e2e-n1-alpha=true"
+        },
+        {
+          "name": "mark-unread toggle persisted to cache",
+          "ok": true,
+          "detail": "click=clicked persisted=true"
+        },
+        {
+          "name": "mark-read toggle persisted to cache",
+          "ok": true,
+          "detail": "persisted=true"
+        },
+        {
+          "name": "back navigation returns to notification list",
+          "ok": true,
+          "detail": "listItems=restored"
+        },
+        {
+          "name": "cache/notifications.json restored after case",
+          "ok": false,
+          "detail": "C:\\Users\\rebui\\AppData\\Local\\Temp\\ty-plus-e2e-sandbox\\2026-11-28T19-13-44-482Z-97556\\ty-plus\\cache\\notifications.json 0 bytes"
+        }
+      ],
+      "evidence": [
+        "C:\\Users\\rebui\\AppData\\Local\\Temp\\ty-plus-e2e-sandbox\\2026-11-28T19-13-44-482Z-97556\\ty-plus\\cache\\notifications.json"
+      ],
+      "durationMs": 11575
+    },
+    {
+      "uc": "UC-F01",
+      "title": "preset library: surface chrome, search field, view-mode switch, degraded empty state",
+      "status": "PASS",
+      "detail": "browse chrome verified; download→catalog leg needs live gateway (deferred)",
+      "checks": [
+        {
+          "name": "dialog-preset-library surface opened",
+          "ok": true,
+          "detail": "port=9187"
+        },
+        {
+          "name": "preset library root mounted",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "search field rendered",
+          "ok": true,
+          "detail": "inputs=1"
+        },
+        {
+          "name": "view-mode toggle exposes gallery/cards/list",
+          "ok": true,
+          "detail": "viewButtons=3"
+        },
+        {
+          "name": "list view mode activates",
+          "ok": true,
+          "detail": "aria-label=\"List view\""
+        },
+        {
+          "name": "results area settles (items or degraded empty state)",
+          "ok": true,
+          "detail": "{\"empty\":true,\"reason\":\"\",\"cards\":0,\"table\":0}"
+        },
+        {
+          "name": "degraded empty state exposes gateway boot reason",
+          "ok": true,
+          "detail": "reason=\"\""
+        }
+      ],
+      "evidence": [],
+      "durationMs": 14976
+    },
+    {
+      "uc": "UC-F04",
+      "title": "settings → Updates: provided surfaces only, feed check reaches a terminal status",
+      "status": "PASS",
+      "detail": "update check terminal=up-to-date; network-dependent content deferred",
+      "checks": [
+        {
+          "name": "dialog-settings surface opened",
+          "ok": true,
+          "detail": "port=9189"
+        },
+        {
+          "name": "unprovided network/cloud-sync section is not presented",
+          "ok": true,
+          "detail": "present=false"
+        },
+        {
+          "name": "Updates section mounted",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "channel selector offers exactly stable/beta/insider",
+          "ok": true,
+          "detail": "options=3"
+        },
+        {
+          "name": "update feed check reaches a terminal status",
+          "ok": true,
+          "detail": "status=up-to-date labels={\"upToDate\":\"Up to date\",\"unavailable\":\"Update check unavailable\"}"
+        },
+        {
+          "name": "check-now affordance present and clickable",
+          "ok": true,
+          "detail": "result=clicked"
+        },
+        {
+          "name": "manual re-check reaches a terminal status",
+          "ok": true,
+          "detail": "status=up-to-date"
+        }
+      ],
+      "evidence": [],
+      "durationMs": 10451
+    },
+    {
+      "uc": "UC-F05",
+      "title": "notification feed: empty cache triggers remote sync and settles to items or empty state",
+      "status": "FAIL",
+      "detail": "feed sync reached a settled state; live feed content needs network",
+      "checks": [
+        {
+          "name": "dialog-messages surface opened",
+          "ok": true,
+          "detail": "port=9188"
+        },
+        {
+          "name": "notification center settles after feed sync (items or empty)",
+          "ok": true,
+          "detail": "settled=empty"
+        },
+        {
+          "name": "store remains valid JSON with items array after refresh",
+          "ok": true,
+          "detail": "items=0"
+        },
+        {
+          "name": "cache/notifications.json restored after case",
+          "ok": false,
+          "detail": "C:\\Users\\rebui\\AppData\\Local\\Temp\\ty-plus-e2e-sandbox\\2026-11-28T19-13-44-482Z-97556\\ty-plus\\cache\\notifications.json 0 bytes"
+        }
+      ],
+      "evidence": [
+        "C:\\Users\\rebui\\AppData\\Local\\Temp\\ty-plus-e2e-sandbox\\2026-11-28T19-13-44-482Z-97556\\ty-plus\\cache\\notifications.json"
+      ],
+      "durationMs": 12306
+    },
+    {
+      "uc": "UC-E07",
+      "title": "update channel change persists ui.updateChannel to settings/app.json",
+      "status": "PASS",
+      "detail": "channel change → settings persistence round-trip",
+      "checks": [
+        {
+          "name": "dialog-settings surface opened",
+          "ok": true,
+          "detail": "port=9189"
+        },
+        {
+          "name": "Updates section channel selector mounted",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "channel option clicked",
+          "ok": true,
+          "detail": "trigger=true option=clicked"
+        },
+        {
+          "name": "ui.updateChannel persisted to settings/app.json",
+          "ok": true,
+          "detail": "before=insider persisted=beta target=beta"
+        },
+        {
+          "name": "settings/app.json restored after case",
+          "ok": true,
+          "detail": "C:\\Users\\rebui\\AppData\\Local\\Temp\\ty-plus-e2e-sandbox\\2026-11-28T19-13-44-482Z-97556\\ty-plus\\settings\\app.json 1352 bytes"
+        }
+      ],
+      "evidence": [
+        "C:\\Users\\rebui\\AppData\\Local\\Temp\\ty-plus-e2e-sandbox\\2026-11-28T19-13-44-482Z-97556\\ty-plus\\settings\\app.json"
+      ],
+      "durationMs": 10647
+    }
+  ]
+}

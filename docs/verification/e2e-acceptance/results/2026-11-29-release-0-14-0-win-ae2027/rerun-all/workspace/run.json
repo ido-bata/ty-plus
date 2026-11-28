@@ -1,0 +1,304 @@
+{
+  "schema": "ty-plus.e2e-run/1",
+  "suite": "workspace",
+  "capturedAt": "2026-11-28T19:22:38.997Z",
+  "extensionDir": "C:\\Users\\rebui\\AppData\\Roaming\\Adobe\\CEP\\extensions\\app.ty-plus.dev",
+  "managedRoot": "C:/Users/rebui/AppData/Local/Temp/ty-plus-e2e-sandbox/2026-11-28T19-19-47-056Z-113188/ty-plus",
+  "realManagedRoot": "D:/4_apps/adobe/Adobe After Effects 2027/Support Files/ty-plus",
+  "aeSession": {
+    "attached": false,
+    "pid": null,
+    "ownership": null,
+    "version": null,
+    "sessionRoot": null,
+    "error": "attach-only is not available through script invocation on Windows: every script delivery spawns AfterFX.exe -r, which creates a process. Use transport \"in-ae-dispatcher\" (a running After Effects with the dispatcher activated) or supply your own HostTransport."
+  },
+  "aeDiagnostics": {
+    "dir": null,
+    "error": "no attached AE session"
+  },
+  "sandbox": {
+    "enabled": true,
+    "sandboxRoot": "C:/Users/rebui/AppData/Local/Temp/ty-plus-e2e-sandbox/2026-11-28T19-19-47-056Z-113188/ty-plus",
+    "integrity": {
+      "realRoot": "D:/4_apps/adobe/Adobe After Effects 2027/Support Files/ty-plus",
+      "checkedAt": "2026-11-28T19:22:38.990Z",
+      "driftBeforeRepair": {
+        "changed": 4,
+        "added": 0,
+        "removed": 0
+      },
+      "filesRepaired": [
+        "cache/layout-undo/panel-1/stack.json",
+        "cache/layout-undo/panel-4/stack.json",
+        "cache/layout-undo/panel-5/stack.json",
+        "cache/layout-undo/panel-3/stack.json"
+      ],
+      "cleanAfterRepair": true
+    }
+  },
+  "totals": {
+    "PASS": 3,
+    "FAIL": 2,
+    "BLOCKED": 2,
+    "SKIP": 4
+  },
+  "results": [
+    {
+      "uc": "UC-B02",
+      "title": "Add Widget dialog places an info tile",
+      "status": "PASS",
+      "detail": "widget=ff9557c0-4d03-4c32-bac4-04264d7d0483 cells 8→8",
+      "checks": [
+        {
+          "name": "widgets.json gained info record",
+          "ok": true,
+          "detail": "id=ff9557c0-4d03-4c32-bac4-04264d7d0483"
+        },
+        {
+          "name": "info tile mounted on panel",
+          "ok": true,
+          "detail": "true \"\""
+        },
+        {
+          "name": "workspace-1.json gridCells grew",
+          "ok": true,
+          "detail": "before=8 after=9"
+        },
+        {
+          "name": "layout restored after case",
+          "ok": true,
+          "detail": "before=8 restored=8"
+        }
+      ],
+      "evidence": [
+        "C:\\Users\\rebui\\AppData\\Local\\Temp\\ty-plus-e2e-sandbox\\2026-11-28T19-19-47-056Z-113188\\ty-plus\\widgets\\widgets.json",
+        "C:\\Users\\rebui\\AppData\\Local\\Temp\\ty-plus-e2e-sandbox\\2026-11-28T19-19-47-056Z-113188\\ty-plus\\workspaces\\workspace-1.json"
+      ],
+      "durationMs": 12851
+    },
+    {
+      "uc": "UC-B05",
+      "title": "layout snapshot save → mutate → restore → delete round-trip",
+      "status": "PASS",
+      "detail": "snapshot=1795893609532 cells 8",
+      "checks": [
+        {
+          "name": "save-snapshot clicked",
+          "ok": true,
+          "detail": "clicked"
+        },
+        {
+          "name": "snapshots.json gained a new entry",
+          "ok": true,
+          "detail": "id=1795893609532"
+        },
+        {
+          "name": "snapshot row rendered in dropdown",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "layout mutated (widget tile added)",
+          "ok": true,
+          "detail": "cells 8→9 widget=e69c02e7-a9ad-4abb-94bb-a7397de24fce"
+        },
+        {
+          "name": "restore-snapshot clicked",
+          "ok": true,
+          "detail": "clicked"
+        },
+        {
+          "name": "gridCells restored to snapshot state",
+          "ok": true,
+          "detail": "before=8 mutated=9 restored=8"
+        },
+        {
+          "name": "added widget tile removed by restore",
+          "ok": true,
+          "detail": "tile=e69c02e7-a9ad-4abb-94bb-a7397de24fce"
+        },
+        {
+          "name": "delete-snapshot clicked",
+          "ok": true,
+          "detail": "clicked"
+        },
+        {
+          "name": "snapshot removed from snapshots.json",
+          "ok": true,
+          "detail": "snapId=1795893609532"
+        }
+      ],
+      "evidence": [
+        "C:\\Users\\rebui\\AppData\\Local\\Temp\\ty-plus-e2e-sandbox\\2026-11-28T19-19-47-056Z-113188\\ty-plus\\workspaces\\history\\snapshots.json"
+      ],
+      "durationMs": 14344
+    },
+    {
+      "uc": "UC-D10",
+      "title": "quick-actions palette runs script preset twice consecutively",
+      "status": "PASS",
+      "detail": "quick-actions runs=2 marker=1795893626174|27.0x78",
+      "checks": [
+        {
+          "name": "quick-actions search focused + query typed",
+          "ok": true,
+          "detail": "focused:DG"
+        },
+        {
+          "name": "palette lists dg-script-marker run action",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "palette run clicked",
+          "ok": true,
+          "detail": "clicked"
+        },
+        {
+          "name": "run #1 produced AE-side marker",
+          "ok": true,
+          "detail": "1795893625065|27.0x78"
+        },
+        {
+          "name": "run #2 consecutive re-execution produced new marker",
+          "ok": true,
+          "detail": "m1=1795893625065|27.0x78 m2=1795893626174|27.0x78"
+        }
+      ],
+      "evidence": [
+        "C:\\Users\\rebui\\AppData\\Roaming\\ty-plus\\dg-presets\\marker.txt"
+      ],
+      "durationMs": 3898
+    },
+    {
+      "uc": "UC-C12",
+      "title": "footage preset (.png) created via dialog → run imports into AE project",
+      "status": "BLOCKED",
+      "detail": "Create not clickable: missing-button:Create|Creating…",
+      "checks": [],
+      "evidence": [],
+      "durationMs": 22995
+    },
+    {
+      "uc": "UC-C14",
+      "title": "run preset with deleted asset fails without blocking modal",
+      "status": "BLOCKED",
+      "detail": "cannot resolve Folder.userData: e2e-error:ReferenceError: CSInterface is not defined",
+      "checks": [],
+      "evidence": [],
+      "durationMs": 564
+    },
+    {
+      "uc": "UC-B03",
+      "title": "widget tile move + resize via pointer gestures persist to workspace-1.json",
+      "status": "SKIP",
+      "detail": "no gridCell for widget e6f6b730-4dc1-458e-8efc-b8540fe7f146",
+      "checks": [],
+      "evidence": [],
+      "durationMs": 18
+    },
+    {
+      "uc": "UC-B06",
+      "title": "widget tile move is undoable/redoable via status bar buttons",
+      "status": "SKIP",
+      "detail": "widget tile e6f6b730-4dc1-458e-8efc-b8540fe7f146 not mounted",
+      "checks": [],
+      "evidence": [],
+      "durationMs": 9
+    },
+    {
+      "uc": "UC-B09",
+      "title": "ControlPanel collapse toggle persists to panels/panel-1.json",
+      "status": "FAIL",
+      "detail": "control panel collapse round-trip",
+      "checks": [
+        {
+          "name": "control panel + collapse toggle mounted",
+          "ok": false,
+          "detail": "false"
+        }
+      ],
+      "evidence": [
+        "C:\\Users\\rebui\\AppData\\Local\\Temp\\ty-plus-e2e-sandbox\\2026-11-28T19-19-47-056Z-113188\\ty-plus\\panels\\panel-1.json"
+      ],
+      "durationMs": 35278
+    },
+    {
+      "uc": "UC-B10",
+      "title": "Layout Lock widget blocks tile move gestures until unlocked",
+      "status": "SKIP",
+      "detail": "widget tile or lock button not mounted",
+      "checks": [],
+      "evidence": [],
+      "durationMs": 47
+    },
+    {
+      "uc": "UC-D10",
+      "title": "menu widget flyout lists workspace actions and toggles layout lock",
+      "status": "SKIP",
+      "detail": "menu widget opener not mounted",
+      "checks": [],
+      "evidence": [],
+      "durationMs": 3
+    },
+    {
+      "uc": "UC-D09",
+      "title": "directory-browser widget: mount, entry listing, dir navigation, file selection",
+      "status": "FAIL",
+      "detail": "widget=3bf5ce99-842a-479b-a4f7-352b34eb0604 cells 8→8",
+      "checks": [
+        {
+          "name": "directory-browser widget record added",
+          "ok": true,
+          "detail": "id=3bf5ce99-842a-479b-a4f7-352b34eb0604"
+        },
+        {
+          "name": "directory-browser widget chrome mounted",
+          "ok": true,
+          "detail": "search=true"
+        },
+        {
+          "name": "toolbar + path field + browse-mode select rendered",
+          "ok": true,
+          "detail": "{\"scope\":true,\"toolbar\":1,\"pathInputs\":1,\"browseSelects\":1}"
+        },
+        {
+          "name": "directory entries listed",
+          "ok": true,
+          "detail": "entries=205 dirs=117 files=88"
+        },
+        {
+          "name": "detailed filters panel toggles open",
+          "ok": true,
+          "detail": "label=\"Filters\""
+        },
+        {
+          "name": "directory navigation changes current path",
+          "ok": false,
+          "detail": "click=missing before=\"C:/Users/rebui\" after=null"
+        },
+        {
+          "name": "go-up returns to previous directory",
+          "ok": false,
+          "detail": "back=null"
+        },
+        {
+          "name": "file row selection registers selected path",
+          "ok": true,
+          "detail": "selected=\"C:/Users/.DS_Store\""
+        },
+        {
+          "name": "layout restored after case",
+          "ok": true,
+          "detail": "before=8 restored=8"
+        }
+      ],
+      "evidence": [
+        "C:\\Users\\rebui\\AppData\\Local\\Temp\\ty-plus-e2e-sandbox\\2026-11-28T19-19-47-056Z-113188\\ty-plus\\widgets\\widgets.json",
+        "C:\\Users\\rebui\\AppData\\Local\\Temp\\ty-plus-e2e-sandbox\\2026-11-28T19-19-47-056Z-113188\\ty-plus\\workspaces\\workspace-1.json"
+      ],
+      "durationMs": 67741
+    }
+  ]
+}
