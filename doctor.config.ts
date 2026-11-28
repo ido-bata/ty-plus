@@ -28,6 +28,13 @@ export default defineConfig({
 			"archive/**",
 			"dist/**",
 			"docs/no-use/**",
+			// docs/verification/** is committed e2e/release evidence (session
+			// dumps, staging bundles such as duplicated a8n-host.js, screenshot
+			// galleries). It is never shipped or bundled, and its large
+			// duplicated JS/HTML payloads push oxlint batches past the
+			// react-doctor lint time budget, which made the scan skip a
+			// nondeterministic subset of files (Issue #817).
+			"docs/verification/**",
 			"scripts/check/**",
 			"src/management/ae/cep/vendor/CSInterface.js",
 			"supabase/functions/typlus/**",
