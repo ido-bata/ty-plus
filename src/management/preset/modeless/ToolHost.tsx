@@ -253,19 +253,26 @@ export function ToolHost(): JSX.Element {
 
 		let ticks = 0;
 		const maxTicks = 600;
+		// After the fast window shows the boot error, keep a slow poll alive:
+		// a re-open can only focus this surface (no fresh document), so a late
+		// handoff would otherwise never be consumed and the slot stays dead.
+		const slowPollStride = 16;
+		let bootErrorShown = false;
 		pollId = window.setInterval(() => {
 			if (cancelled || resolvedRef.current) {
 				return;
 			}
 			ticks += 1;
-			tick();
-			if (ticks >= maxTicks && !resolvedRef.current) {
-				if (pollId != null) {
-					window.clearInterval(pollId);
-					pollId = null;
+			if (ticks >= maxTicks) {
+				if (!bootErrorShown) {
+					bootErrorShown = true;
+					setBootError(t("presetTool.boot.handoffError"));
 				}
-				setBootError(t("presetTool.boot.handoffError"));
+				if (ticks % slowPollStride !== 0) {
+					return;
+				}
 			}
+			tick();
 		}, 32);
 
 		tick();
