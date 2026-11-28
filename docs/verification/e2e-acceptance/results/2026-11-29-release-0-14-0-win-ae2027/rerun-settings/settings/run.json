@@ -1,0 +1,247 @@
+{
+  "schema": "ty-plus.e2e-run/1",
+  "suite": "settings",
+  "capturedAt": "2026-11-28T19:06:39.761Z",
+  "extensionDir": "C:\\Users\\rebui\\AppData\\Roaming\\Adobe\\CEP\\extensions\\app.ty-plus.dev",
+  "managedRoot": "C:/Users/rebui/AppData/Local/Temp/ty-plus-e2e-sandbox/2026-11-28T19-05-40-587Z-80788/ty-plus",
+  "realManagedRoot": "D:/4_apps/adobe/Adobe After Effects 2027/Support Files/ty-plus",
+  "aeSession": {
+    "attached": false,
+    "pid": null,
+    "ownership": null,
+    "version": null,
+    "sessionRoot": null,
+    "error": "attach-only is not available through script invocation on Windows: every script delivery spawns AfterFX.exe -r, which creates a process. Use transport \"in-ae-dispatcher\" (a running After Effects with the dispatcher activated) or supply your own HostTransport."
+  },
+  "aeDiagnostics": null,
+  "sandbox": {
+    "enabled": true,
+    "sandboxRoot": "C:/Users/rebui/AppData/Local/Temp/ty-plus-e2e-sandbox/2026-11-28T19-05-40-587Z-80788/ty-plus",
+    "integrity": {
+      "realRoot": "D:/4_apps/adobe/Adobe After Effects 2027/Support Files/ty-plus",
+      "checkedAt": "2026-11-28T19:06:39.759Z",
+      "driftBeforeRepair": {
+        "changed": 4,
+        "added": 0,
+        "removed": 0
+      },
+      "filesRepaired": [
+        "cache/layout-undo/panel-1/stack.json",
+        "cache/layout-undo/panel-4/stack.json",
+        "cache/layout-undo/panel-5/stack.json",
+        "cache/layout-undo/panel-3/stack.json"
+      ],
+      "cleanAfterRepair": true
+    }
+  },
+  "totals": {
+    "PASS": 4,
+    "FAIL": 0,
+    "BLOCKED": 0,
+    "SKIP": 0
+  },
+  "results": [
+    {
+      "uc": "UC-E01",
+      "title": "ui.language in app.json drives panel locale across reload",
+      "status": "PASS",
+      "detail": "locale en → ja → restored",
+      "checks": [
+        {
+          "name": "settings/app.json ui.language set to ja",
+          "ok": true,
+          "detail": "language=ja"
+        },
+        {
+          "name": "document.documentElement.lang reflects locale",
+          "ok": true,
+          "detail": "lang=ja expected=ja"
+        },
+        {
+          "name": "settings dialog renders ja strings",
+          "ok": true,
+          "detail": "tablist aria-label=\"設定セクション\" expected=\"設定セクション\""
+        },
+        {
+          "name": "settings/app.json restored after case",
+          "ok": true,
+          "detail": "C:\\Users\\rebui\\AppData\\Local\\Temp\\ty-plus-e2e-sandbox\\2026-11-28T19-05-40-587Z-80788\\ty-plus\\settings\\app.json 1352 bytes"
+        }
+      ],
+      "evidence": [],
+      "durationMs": 10891
+    },
+    {
+      "uc": "UC-E01",
+      "title": "settings UI round-trip: Language ListSelect → app.json ui.language → reload documentElement.lang",
+      "status": "PASS",
+      "detail": "language en → ja via ListSelect → restored",
+      "checks": [
+        {
+          "name": "language section opened",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "language ListSelect trigger opened",
+          "ok": true,
+          "detail": "clicked"
+        },
+        {
+          "name": "language listbox rendered all locale options",
+          "ok": true,
+          "detail": "options=10 expected=10"
+        },
+        {
+          "name": "language option ja clicked",
+          "ok": true,
+          "detail": "label=\"Japanese\""
+        },
+        {
+          "name": "app.json ui.language persisted via UI",
+          "ok": true,
+          "detail": "language=ja"
+        },
+        {
+          "name": "open dialog re-rendered in new locale",
+          "ok": true,
+          "detail": "tablist aria-label=\"設定セクション\" expected=\"設定セクション\""
+        },
+        {
+          "name": "document.documentElement.lang reflects UI-chosen locale",
+          "ok": true,
+          "detail": "lang=ja expected=ja"
+        },
+        {
+          "name": "reopened dialog renders persisted locale",
+          "ok": true,
+          "detail": "tablist aria-label=\"設定セクション\" expected=\"設定セクション\""
+        },
+        {
+          "name": "settings/app.json restored after case",
+          "ok": true,
+          "detail": "language=en"
+        }
+      ],
+      "evidence": [
+        "C:\\Users\\rebui\\AppData\\Local\\Temp\\ty-plus-e2e-sandbox\\2026-11-28T19-05-40-587Z-80788\\ty-plus\\settings\\app.json"
+      ],
+      "durationMs": 13092
+    },
+    {
+      "uc": "UC-E02",
+      "title": "settings UI round-trip: appearance ColorField + RangeField → app.json/theme.css → reload re-display",
+      "status": "PASS",
+      "detail": "accent=#3355cc widgetOpacity=63 via settings UI",
+      "checks": [
+        {
+          "name": "appearance section opened",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "accent ColorField accepted value",
+          "ok": true,
+          "detail": "value=#3355cc"
+        },
+        {
+          "name": "app.json ui.accentColor persisted",
+          "ok": true,
+          "detail": "accent=#3355cc"
+        },
+        {
+          "name": "accent reached live panel theme token",
+          "ok": true,
+          "detail": "accent=#3355cc"
+        },
+        {
+          "name": "widget opacity RangeField accepted value",
+          "ok": true,
+          "detail": "value=63"
+        },
+        {
+          "name": "app.json ui.widget.opacity persisted",
+          "ok": true,
+          "detail": "opacity=63"
+        },
+        {
+          "name": "theme.css carries accent token",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "appearance section reopened after reload",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "accent ColorField re-displays persisted value",
+          "ok": true,
+          "detail": "value=#3355cc"
+        },
+        {
+          "name": "opacity RangeField re-displays persisted value",
+          "ok": true,
+          "detail": "value=63"
+        },
+        {
+          "name": "settings/app.json restored after case",
+          "ok": true,
+          "detail": "accent=#e2b701"
+        }
+      ],
+      "evidence": [
+        "C:\\Users\\rebui\\AppData\\Local\\Temp\\ty-plus-e2e-sandbox\\2026-11-28T19-05-40-587Z-80788\\ty-plus\\settings\\app.json",
+        "C:\\Users\\rebui\\AppData\\Local\\Temp\\ty-plus-e2e-sandbox\\2026-11-28T19-05-40-587Z-80788\\ty-plus\\styles\\theme.css"
+      ],
+      "durationMs": 13686
+    },
+    {
+      "uc": "UC-E10",
+      "title": "settings save failure: role=alert shown, dialog stays open, app.json untouched",
+      "status": "PASS",
+      "detail": "save failure surfaced role=alert; app.json preserved",
+      "checks": [
+        {
+          "name": "appearance section opened",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "accent edit dispatched while save target broken",
+          "ok": true,
+          "detail": "value=#aa3355"
+        },
+        {
+          "name": "role=alert banner rendered on save failure",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "alert shows localized save-failure message",
+          "ok": true,
+          "detail": "alert=\"Failed to save settings. The settings folder may be read-only.\" expected=\"Failed to save settings. The settings folder may be read-only.\""
+        },
+        {
+          "name": "failed save left no partial-write residue",
+          "ok": true,
+          "detail": "entries=[]"
+        },
+        {
+          "name": "dialog stayed open after failed Save",
+          "ok": true,
+          "detail": "saveButton=true"
+        },
+        {
+          "name": "settings/app.json byte-identical after failed save",
+          "ok": true,
+          "detail": "before=1352B after=1352B"
+        }
+      ],
+      "evidence": [
+        "C:\\Users\\rebui\\AppData\\Local\\Temp\\ty-plus-e2e-sandbox\\2026-11-28T19-05-40-587Z-80788\\ty-plus\\settings\\app.json"
+      ],
+      "durationMs": 12576
+    }
+  ]
+}
