@@ -31,6 +31,7 @@ import { openSettingsDialog } from "./settings";
 import {
 	closeLiveSurface,
 	closeSurfaceSettled,
+	managedFileBytesEqual,
 	managedFilePath,
 	readManagedFileBytes,
 	sleep,
@@ -186,6 +187,11 @@ export const onlineCases: E2ECase[] = [
 		async run(ctx: E2EContext) {
 			const checks: ReturnType<typeof check>[] = [];
 			const storePath = managedFilePath(ctx, "cache", "notifications.json");
+			const beforeBytes = await readManagedFileBytes(
+				ctx,
+				"cache",
+				"notifications.json",
+			);
 
 			await withManagedRootSnapshot(ctx, "uc-f02-notifications", async () => {
 				await writeNotificationStore(ctx, {
@@ -363,8 +369,8 @@ export const onlineCases: E2ECase[] = [
 			checks.push(
 				check(
 					"cache/notifications.json restored after case",
-					restored !== null,
-					`${storePath} ${restored?.length ?? 0} bytes`,
+					managedFileBytesEqual(restored, beforeBytes),
+					`${storePath} ${restored?.length ?? 0} bytes (before=${beforeBytes?.length ?? "absent"})`,
 				),
 			);
 			return {
@@ -747,6 +753,11 @@ export const onlineCases: E2ECase[] = [
 		async run(ctx: E2EContext) {
 			const checks: ReturnType<typeof check>[] = [];
 			const storePath = managedFilePath(ctx, "cache", "notifications.json");
+			const beforeBytes = await readManagedFileBytes(
+				ctx,
+				"cache",
+				"notifications.json",
+			);
 
 			await withManagedRootSnapshot(
 				ctx,
@@ -864,8 +875,8 @@ export const onlineCases: E2ECase[] = [
 			checks.push(
 				check(
 					"cache/notifications.json restored after case",
-					restoredBytes !== null,
-					`${storePath} ${restoredBytes?.length ?? 0} bytes`,
+					managedFileBytesEqual(restoredBytes, beforeBytes),
+					`${storePath} ${restoredBytes?.length ?? 0} bytes (before=${beforeBytes?.length ?? "absent"})`,
 				),
 			);
 			return {
@@ -883,6 +894,9 @@ export const onlineCases: E2ECase[] = [
 		async run(ctx: E2EContext) {
 			const checks: ReturnType<typeof check>[] = [];
 			const appJsonPath = managedFilePath(ctx, "settings", "app.json");
+			// Semantic compare: the panel reload after restore may rewrite
+			// app.json with identical content, so byte equality is too strict.
+			const beforeDoc = await ctx.readManagedJson("settings", "app.json");
 			let dialog: LiveSurface | null = null;
 
 			await withManagedRootSnapshot(ctx, "uc-e07-update-channel", async () => {
@@ -999,16 +1013,12 @@ export const onlineCases: E2ECase[] = [
 					await closeDialogBySurfaceId(ctx, "dialog-settings");
 				}
 			});
-			const restoredBytes = await readManagedFileBytes(
-				ctx,
-				"settings",
-				"app.json",
-			);
+			const restoredDoc = await ctx.readManagedJson("settings", "app.json");
 			checks.push(
 				check(
 					"settings/app.json restored after case",
-					restoredBytes !== null,
-					`${appJsonPath} ${restoredBytes?.length ?? 0} bytes`,
+					JSON.stringify(restoredDoc) === JSON.stringify(beforeDoc),
+					`${appJsonPath} restored=${restoredDoc === null ? "absent" : "present"}`,
 				),
 			);
 			return {

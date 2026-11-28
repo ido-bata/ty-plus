@@ -63,6 +63,13 @@ const readAppJson = async (ctx: E2EContext): Promise<AppJson | null> => {
 const expectedTablistAriaLabel = (locale: string): string =>
 	locale === "ja" ? "設定セクション" : "Settings sections";
 
+/**
+ * app.json is rewritten (re-serialized) by the panel on boot, so restore
+ * verification compares parsed content rather than raw bytes.
+ */
+const appJsonMatches = (a: AppJson | null, b: AppJson | null): boolean =>
+	JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+
 export const openSettingsDialog = async (
 	ctx: E2EContext,
 ): Promise<LiveSurface | null> => {
@@ -352,16 +359,12 @@ export const settingsCases: E2ECase[] = [
 					// restore already ran; reload is best-effort
 				}
 			}
-			const restoredBytes = await readManagedFileBytes(
-				ctx,
-				"settings",
-				"app.json",
-			);
+			const restored = await readAppJson(ctx);
 			checks.push(
 				check(
 					"settings/app.json restored after case",
-					restoredBytes !== null,
-					`${appJsonPath} ${restoredBytes?.length ?? 0} bytes`,
+					appJsonMatches(restored, before),
+					`${appJsonPath} language=${restored?.ui?.language}`,
 				),
 			);
 			return {
@@ -553,7 +556,7 @@ export const settingsCases: E2ECase[] = [
 			checks.push(
 				check(
 					"settings/app.json restored after case",
-					restored !== null,
+					appJsonMatches(restored, before),
 					`language=${restored?.ui?.language}`,
 				),
 			);
@@ -572,6 +575,7 @@ export const settingsCases: E2ECase[] = [
 			const checks: ReturnType<typeof check>[] = [];
 			const ACCENT = "#3355cc";
 			const WIDGET_OPACITY = 63;
+			const before = await readAppJson(ctx);
 
 			await withManagedRootSnapshot(ctx, "uc-e02-appearance-ui", async () => {
 				const opened = await openSettingsDialog(ctx);
@@ -748,7 +752,7 @@ export const settingsCases: E2ECase[] = [
 			checks.push(
 				check(
 					"settings/app.json restored after case",
-					restored !== null,
+					appJsonMatches(restored, before),
 					`accent=${restored?.ui?.accentColor}`,
 				),
 			);

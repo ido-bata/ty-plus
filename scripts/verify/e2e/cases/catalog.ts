@@ -18,6 +18,7 @@ import { randomUUID } from "node:crypto";
 import type { E2EContext } from "../ctx";
 import { check, type E2ECase } from "../report";
 import {
+	managedFileBytesEqual,
 	managedFilePath,
 	readManagedFileBytes,
 	reloadPanel1,
@@ -57,6 +58,11 @@ export const catalogCases: E2ECase[] = [
 
 			const before = await readCatalog(ctx);
 			const beforeCount = before?.presets?.length ?? 0;
+			const beforeBytes = await readManagedFileBytes(
+				ctx,
+				"presets",
+				"presets.json",
+			);
 
 			await withManagedRootSnapshot(ctx, "uc-c15-stale-preset", async () => {
 				const doc: PresetCatalog = before ?? { version: 1, presets: [] };
@@ -166,7 +172,7 @@ export const catalogCases: E2ECase[] = [
 			checks.push(
 				check(
 					"presets/presets.json restored after case",
-					restoredBytes !== null,
+					managedFileBytesEqual(restoredBytes, beforeBytes),
 					`${catalogPath} ${restoredBytes?.length ?? 0} bytes`,
 				),
 			);
