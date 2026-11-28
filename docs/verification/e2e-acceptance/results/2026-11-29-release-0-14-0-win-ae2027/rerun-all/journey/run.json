@@ -1,0 +1,142 @@
+{
+  "schema": "ty-plus.e2e-run/1",
+  "suite": "journey",
+  "capturedAt": "2026-11-28T19:11:30.813Z",
+  "extensionDir": "C:\\Users\\rebui\\AppData\\Roaming\\Adobe\\CEP\\extensions\\app.ty-plus.dev",
+  "managedRoot": "C:/Users/rebui/AppData/Local/Temp/ty-plus-e2e-sandbox/2026-11-28T19-10-48-784Z-109460/ty-plus",
+  "realManagedRoot": "D:/4_apps/adobe/Adobe After Effects 2027/Support Files/ty-plus",
+  "aeSession": {
+    "attached": false,
+    "pid": null,
+    "ownership": null,
+    "version": null,
+    "sessionRoot": null,
+    "error": "attach-only is not available through script invocation on Windows: every script delivery spawns AfterFX.exe -r, which creates a process. Use transport \"in-ae-dispatcher\" (a running After Effects with the dispatcher activated) or supply your own HostTransport."
+  },
+  "aeDiagnostics": {
+    "dir": null,
+    "error": "no attached AE session"
+  },
+  "sandbox": {
+    "enabled": true,
+    "sandboxRoot": "C:/Users/rebui/AppData/Local/Temp/ty-plus-e2e-sandbox/2026-11-28T19-10-48-784Z-109460/ty-plus",
+    "integrity": {
+      "realRoot": "D:/4_apps/adobe/Adobe After Effects 2027/Support Files/ty-plus",
+      "checkedAt": "2026-11-28T19:11:30.811Z",
+      "driftBeforeRepair": {
+        "changed": 0,
+        "added": 0,
+        "removed": 0
+      },
+      "filesRepaired": [],
+      "cleanAfterRepair": true
+    }
+  },
+  "totals": {
+    "PASS": 2,
+    "FAIL": 1,
+    "BLOCKED": 0,
+    "SKIP": 0
+  },
+  "results": [
+    {
+      "uc": "UC-C11",
+      "title": "script preset (.jsx) run from catalog executes in AE",
+      "status": "PASS",
+      "detail": "marker=1795893056436|27.0x78",
+      "checks": [
+        {
+          "name": "catalog lists dg-script-marker preset",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "catalog Run button clicked",
+          "ok": true,
+          "detail": "clicked"
+        },
+        {
+          "name": "ExtendScript side effect: marker.txt written by AE",
+          "ok": true,
+          "detail": "content=1795893056436|27.0x78"
+        }
+      ],
+      "evidence": [
+        "C:\\Users\\rebui\\AppData\\Roaming\\ty-plus\\dg-presets\\marker.txt"
+      ],
+      "durationMs": 2147
+    },
+    {
+      "uc": "UC-C10",
+      "title": ".ffx preset run applies effect to selected AE layer",
+      "status": "PASS",
+      "detail": "effects 0→2: [\"ADBE CM AutoscrollVertical|Autoscroll - vertical\",\"ADBE Tile|(Motion Tile)\"]",
+      "checks": [
+        {
+          "name": "AE comp + selected layer ready",
+          "ok": true,
+          "detail": "{\"comp\":\"TYPlus E2E Comp\",\"layers\":1,\"effectsBefore\":0}"
+        },
+        {
+          "name": "catalog lists dg-ffx-fadein preset",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "catalog Run button clicked",
+          "ok": true,
+          "detail": "clicked"
+        },
+        {
+          "name": "layer gained effects from .ffx preset",
+          "ok": true,
+          "detail": "before=0 after=2 fx=[\"ADBE CM AutoscrollVertical|Autoscroll - vertical\",\"ADBE Tile|(Motion Tile)\"]"
+        }
+      ],
+      "evidence": [],
+      "durationMs": 2796
+    },
+    {
+      "uc": "UC-H02",
+      "title": "preset journey: create via dialog → tile placed → run → reload → re-run (UC-J02 chain)",
+      "status": "FAIL",
+      "detail": "preset journey completed (presetId=none)",
+      "checks": [
+        {
+          "name": "toolbar create-file-preset clicked",
+          "ok": true,
+          "detail": "clicked"
+        },
+        {
+          "name": "preset path field accepts file path",
+          "ok": true,
+          "detail": "C:\\Users\\rebui\\AppData\\Roaming\\ty-plus-e2e\\e2e-journey.jsx"
+        },
+        {
+          "name": "preset name field accepts title",
+          "ok": true,
+          "detail": "E2E Journey Script"
+        },
+        {
+          "name": "Create submitted",
+          "ok": false,
+          "detail": "missing-button:Create|Creating…"
+        },
+        {
+          "name": "presets.json persisted new record",
+          "ok": false,
+          "detail": "no record with fixture path"
+        },
+        {
+          "name": "presets.json restored after journey",
+          "ok": true,
+          "detail": "before=3 after=3"
+        }
+      ],
+      "evidence": [
+        "C:\\Users\\rebui\\AppData\\Local\\Temp\\ty-plus-e2e-sandbox\\2026-11-28T19-10-48-784Z-109460\\ty-plus\\presets\\presets.json"
+      ],
+      "durationMs": 28585
+    }
+  ]
+}

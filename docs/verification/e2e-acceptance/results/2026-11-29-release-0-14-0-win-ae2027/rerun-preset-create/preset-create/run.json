@@ -1,0 +1,159 @@
+{
+  "schema": "ty-plus.e2e-run/1",
+  "suite": "preset-create",
+  "capturedAt": "2026-11-28T19:46:13.041Z",
+  "extensionDir": "C:\\Users\\rebui\\AppData\\Roaming\\Adobe\\CEP\\extensions\\app.ty-plus.dev",
+  "managedRoot": "C:/Users/rebui/AppData/Local/Temp/ty-plus-e2e-sandbox/2026-11-28T19-31-39-247Z-59064/ty-plus",
+  "realManagedRoot": "D:/4_apps/adobe/Adobe After Effects 2027/Support Files/ty-plus",
+  "aeSession": {
+    "attached": false,
+    "pid": null,
+    "ownership": null,
+    "version": null,
+    "sessionRoot": null,
+    "error": "attach-only is not available through script invocation on Windows: every script delivery spawns AfterFX.exe -r, which creates a process. Use transport \"in-ae-dispatcher\" (a running After Effects with the dispatcher activated) or supply your own HostTransport."
+  },
+  "aeDiagnostics": {
+    "dir": null,
+    "error": "no attached AE session"
+  },
+  "sandbox": {
+    "enabled": true,
+    "sandboxRoot": "C:/Users/rebui/AppData/Local/Temp/ty-plus-e2e-sandbox/2026-11-28T19-31-39-247Z-59064/ty-plus",
+    "integrity": {
+      "realRoot": "D:/4_apps/adobe/Adobe After Effects 2027/Support Files/ty-plus",
+      "checkedAt": "2026-11-28T19:46:12.616Z",
+      "driftBeforeRepair": {
+        "changed": 4,
+        "added": 0,
+        "removed": 0
+      },
+      "filesRepaired": [
+        "cache/layout-undo/panel-1/stack.json",
+        "cache/layout-undo/panel-4/stack.json",
+        "cache/layout-undo/panel-5/stack.json",
+        "cache/layout-undo/panel-3/stack.json"
+      ],
+      "cleanAfterRepair": true
+    }
+  },
+  "totals": {
+    "PASS": 0,
+    "FAIL": 1,
+    "BLOCKED": 7,
+    "SKIP": 0
+  },
+  "results": [
+    {
+      "uc": "UC-C01",
+      "title": "path preset: missing asset rejected, footage inferred, duplicate path → distinct record",
+      "status": "FAIL",
+      "detail": "path dialog: rejection + inference + duplicate-id contract",
+      "checks": [
+        {
+          "name": "Create submitted for missing asset",
+          "ok": false,
+          "detail": "missing-button:Create|Creating…"
+        },
+        {
+          "name": "missing asset produced no catalog record",
+          "ok": true,
+          "detail": "records=0"
+        },
+        {
+          "name": "dialog stayed open after rejection (no ghost close)",
+          "ok": true,
+          "detail": "open=true"
+        },
+        {
+          "name": "footage Create submitted",
+          "ok": false,
+          "detail": "missing-button:Create|Creating…"
+        },
+        {
+          "name": "presets.json persisted footage record",
+          "ok": false,
+          "detail": "id= type=undefined"
+        },
+        {
+          "name": "type inferred as footage",
+          "ok": false,
+          "detail": "type=undefined"
+        },
+        {
+          "name": "duplicate path registration yields distinct catalog id",
+          "ok": false,
+          "detail": "ids="
+        }
+      ],
+      "evidence": [
+        "C:\\Users\\rebui\\AppData\\Roaming\\ty-plus-e2e\\e2e-c01-footage.png",
+        "C:\\Users\\rebui\\AppData\\Local\\Temp\\ty-plus-e2e-sandbox\\2026-11-28T19-31-39-247Z-59064\\ty-plus\\presets\\presets.json"
+      ],
+      "durationMs": 150512
+    },
+    {
+      "uc": "UC-C02",
+      "title": "group preset: rejection + folder scan → presets.json + groups.json + group tile + catalog expansion",
+      "status": "BLOCKED",
+      "detail": "dialog-presets surface did not open",
+      "checks": [],
+      "evidence": [],
+      "durationMs": 150324
+    },
+    {
+      "uc": "UC-C03",
+      "title": "animation preset: Create without detected .ffx rejected; step-3 reaches host no-selection guard",
+      "status": "BLOCKED",
+      "detail": "dialog-animation-preset did not open for ty.ctx.create-animation-preset",
+      "checks": [],
+      "evidence": [],
+      "durationMs": 156317
+    },
+    {
+      "uc": "UC-C04",
+      "title": "code preset: panel-authored script → .jsx on disk + catalog record",
+      "status": "BLOCKED",
+      "detail": "CDP timeout: Runtime.evaluate :: (async () => {\n\t\t\t\ttry {\n\t\t\t\t\tconst cs = new CSInterface();\n\t\t\t\t\treturn await new Promise((res) =>\n\t\t\t\t\t\tcs.evalScript(\"",
+      "checks": [],
+      "evidence": [],
+      "durationMs": 65307
+    },
+    {
+      "uc": "UC-C05",
+      "title": "layer/comp preset: AE-state-consistent outcome, no ghost record on failure",
+      "status": "BLOCKED",
+      "detail": "CDP timeout: Runtime.evaluate :: (async () => {\n\t\t\t\ttry {\n\t\t\t\t\tconst cs = new CSInterface();\n\t\t\t\t\treturn await new Promise((res) =>\n\t\t\t\t\t\tcs.evalScript(\"",
+      "checks": [],
+      "evidence": [],
+      "durationMs": 60449
+    },
+    {
+      "uc": "UC-C06",
+      "title": "footage + import preset dialogs → records with mode/strategy; footage runs into AE",
+      "status": "BLOCKED",
+      "detail": "cannot resolve Folder.userData: e2e-error:ReferenceError: CSInterface is not defined",
+      "checks": [],
+      "evidence": [],
+      "durationMs": 59721
+    },
+    {
+      "uc": "UC-C07",
+      "title": "easing preset: cubic-bezier curve → .jsx under scriptRoot + data.easing record",
+      "status": "BLOCKED",
+      "detail": "ty.ctx.create-easing-preset not clickable: missing-anchor",
+      "checks": [],
+      "evidence": [],
+      "durationMs": 74776
+    },
+    {
+      "uc": "UC-C08",
+      "title": "group edit: member list renders, member Run executes, rename persists to groups.json",
+      "status": "BLOCKED",
+      "detail": "cannot resolve Folder.userData: e2e-error:ReferenceError: CSInterface is not defined",
+      "checks": [],
+      "evidence": [],
+      "durationMs": 72732
+    }
+  ]
+}

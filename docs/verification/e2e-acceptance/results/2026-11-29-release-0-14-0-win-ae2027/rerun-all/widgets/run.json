@@ -1,0 +1,180 @@
+{
+  "schema": "ty-plus.e2e-run/1",
+  "suite": "widgets",
+  "capturedAt": "2026-11-28T19:09:41.103Z",
+  "extensionDir": "C:\\Users\\rebui\\AppData\\Roaming\\Adobe\\CEP\\extensions\\app.ty-plus.dev",
+  "managedRoot": "C:/Users/rebui/AppData/Local/Temp/ty-plus-e2e-sandbox/2026-11-28T19-08-03-555Z-56584/ty-plus",
+  "realManagedRoot": "D:/4_apps/adobe/Adobe After Effects 2027/Support Files/ty-plus",
+  "aeSession": {
+    "attached": false,
+    "pid": null,
+    "ownership": null,
+    "version": null,
+    "sessionRoot": null,
+    "error": "attach-only is not available through script invocation on Windows: every script delivery spawns AfterFX.exe -r, which creates a process. Use transport \"in-ae-dispatcher\" (a running After Effects with the dispatcher activated) or supply your own HostTransport."
+  },
+  "aeDiagnostics": {
+    "dir": null,
+    "error": "no attached AE session"
+  },
+  "sandbox": {
+    "enabled": true,
+    "sandboxRoot": "C:/Users/rebui/AppData/Local/Temp/ty-plus-e2e-sandbox/2026-11-28T19-08-03-555Z-56584/ty-plus",
+    "integrity": {
+      "realRoot": "D:/4_apps/adobe/Adobe After Effects 2027/Support Files/ty-plus",
+      "checkedAt": "2026-11-28T19:09:41.101Z",
+      "driftBeforeRepair": {
+        "changed": 0,
+        "added": 0,
+        "removed": 0
+      },
+      "filesRepaired": [],
+      "cleanAfterRepair": true
+    }
+  },
+  "totals": {
+    "PASS": 1,
+    "FAIL": 1,
+    "BLOCKED": 0,
+    "SKIP": 5
+  },
+  "results": [
+    {
+      "uc": "UC-D11",
+      "title": "easing widget state file restores mode after reload (legacy loop coerces to curve)",
+      "status": "SKIP",
+      "detail": "easing widget 5019574b-1c02-43e8-840c-15b88a9ecf39 not mounted on panel-1",
+      "checks": [],
+      "evidence": [],
+      "durationMs": 5
+    },
+    {
+      "uc": "UC-D02",
+      "title": "easing Apply with no AE keyframe selection surfaces the structured no-selection notice",
+      "status": "SKIP",
+      "detail": "easing apply button not mounted",
+      "checks": [],
+      "evidence": [],
+      "durationMs": 2
+    },
+    {
+      "uc": "UC-D05",
+      "title": "align widget aligns two selected AE layers (align-left)",
+      "status": "SKIP",
+      "detail": "align widget not mounted",
+      "checks": [],
+      "evidence": [],
+      "durationMs": 3
+    },
+    {
+      "uc": "UC-D06",
+      "title": "anchor-point widget moves AE anchor to top-left of selected layer",
+      "status": "SKIP",
+      "detail": "anchor-point widget not mounted",
+      "checks": [],
+      "evidence": [],
+      "durationMs": 2
+    },
+    {
+      "uc": "UC-D07",
+      "title": "info widget shows preset details when a preset tile is selected",
+      "status": "SKIP",
+      "detail": "info widget or preset tile not mounted",
+      "checks": [],
+      "evidence": [],
+      "durationMs": 2
+    },
+    {
+      "uc": "UC-D08",
+      "title": "font-viewer widget lists fonts and search filters the catalog",
+      "status": "PASS",
+      "detail": "font-viewer add + search round-trip",
+      "checks": [
+        {
+          "name": "font-viewer widget record created",
+          "ok": true,
+          "detail": "id=03cc634c-ab2d-4cdc-ba7f-b3c648a5330b"
+        },
+        {
+          "name": "font-viewer list mounted",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "font catalog settled (rows or explicit empty/error state)",
+          "ok": true,
+          "detail": "rows=298 settled=298"
+        },
+        {
+          "name": "font search field mounted",
+          "ok": true,
+          "detail": "aria=\"Search fonts\""
+        },
+        {
+          "name": "search filters font list to zero matches",
+          "ok": true,
+          "detail": "{\"rows\":0,\"noMatch\":true}"
+        },
+        {
+          "name": "clearing search restores font rows",
+          "ok": true,
+          "detail": "rows=298"
+        }
+      ],
+      "evidence": [],
+      "durationMs": 13175
+    },
+    {
+      "uc": "UC-D09",
+      "title": "directory-browser widget opens a folder, lists entries, filters, and navigates",
+      "status": "FAIL",
+      "detail": "directory-browser open/search/navigate",
+      "checks": [
+        {
+          "name": "directory-browser widget record created",
+          "ok": true,
+          "detail": "id=22faf49d-32d4-44e1-8e5f-7d2dd0fa12e7"
+        },
+        {
+          "name": "directory-browser search UI mounted",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "browser-open-dir event dispatched",
+          "ok": true,
+          "detail": "dispatched"
+        },
+        {
+          "name": "fixture folder entries listed",
+          "ok": true,
+          "detail": "entries=4"
+        },
+        {
+          "name": "search filters entries to the matching file",
+          "ok": false,
+          "detail": "filtered=null"
+        },
+        {
+          "name": "sub-directory entry clicked",
+          "ok": false,
+          "detail": "missing-dir-entry"
+        },
+        {
+          "name": "navigation into sub-directory listed its file",
+          "ok": false,
+          "detail": "subEntries=null"
+        },
+        {
+          "name": "go-up affordance enabled inside sub-directory",
+          "ok": false,
+          "detail": "canGoUp=null"
+        }
+      ],
+      "evidence": [
+        "C:\\Users\\rebui\\AppData\\Roaming\\ty-plus-e2e\\dir-browser-e2e"
+      ],
+      "durationMs": 77497
+    }
+  ]
+}
