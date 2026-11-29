@@ -9,7 +9,7 @@ import type {
 	CpPosition,
 } from "@/management/panel/control/types";
 import { resolveTyPlusManagedRootForPersistence } from "@/management/setting/persistence/ty-plus-managed-root";
-import { readJson } from "@/management/storage/persistence";
+import { readJson, writeJson } from "@/management/storage/persistence";
 import { readSettings } from "@/management/storage/workspace/store";
 
 const PANEL_CHROME_FILE_VERSION = 1 as const;
@@ -142,7 +142,34 @@ const loadChromeControlPanel = async (
 };
 
 /**
- * Merge-write `controlPanel` into `panels/panel-N.json`, preserving unknown top-level keys.
+ * Merge-write `controlPanel` into `panels/panel-N.json`, preserving unknown
+ * top-level keys. Panel-1 additionally refreshes the legacy
+ * `settings/control-panel.json` so its read fallback stays current.
+ * Unknown panel ids keep the legacy shared-file write so state is not lost.
  */
+export const savePanelChromeControlPanel = async (
+	win: Window,
+	panelId: string,
+	cpState: CpPersistedState,
+): Promise<void> => {
+	const index = panelIdToIndex(panelId);
+	if (!index) {
+		await writeJson(win, "controlPanel", cpState);
+		return;
+	}
+
+	const existing = await readJson(win, "panelChrome", index);
+	const doc: Record<string, unknown> = { ...(existing ?? {}) };
+	delete doc.position;
+	delete doc.orientation;
+	delete doc.collapsed;
+	doc.version = PANEL_CHROME_FILE_VERSION;
+	doc.controlPanel = cpState;
+	await writeJson(win, "panelChrome", doc, index);
+
+	if (index === 1) {
+		await writeJson(win, "controlPanel", cpState);
+	}
+};
 
 export { loadChromeControlPanel as loadPanelChromeControlPanel };
