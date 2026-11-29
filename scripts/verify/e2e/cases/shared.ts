@@ -15,7 +15,12 @@ import os from "node:os";
 import path from "node:path";
 
 import type { E2EContext } from "../ctx";
-import type { LiveSurface } from "../surfaces";
+import {
+	type LiveSurface,
+	listLiveSurfaces,
+	type SurfaceRef,
+	waitForDebugPortFree,
+} from "../surfaces";
 
 export const sleep = (ms: number): Promise<void> =>
 	new Promise((resolve) => setTimeout(resolve, ms));
@@ -105,22 +110,41 @@ export const waitForDom = async <T = unknown>(
 };
 
 /**
- * Close a surface and keep it closed. `openCepDialogSurface` re-issues
- * `requestOpenExtension` on a ~6s retry schedule for slow CEF boots, so a
- * surface closed inside that window can be resurrected by a pending retry.
- * Close once, wait for the target to disappear, then re-check after the
- * retry window and close again if it came back.
+ * Close a surface and keep it closed. `requestOpenExtension` re-issues
+ * on a ~6s retry schedule for slow CEF boots, so a surface closed inside
+ * that window can be resurrected by a pending retry. Close once, wait for
+ * the target to disappear, then re-check after the retry window and close
+ * again if it came back.
+ *
+ * Port-squat guard (Issue #836): modeless CEP surfaces share one
+ * `cep_cache` profile per extensionId, and the `.debug` port is fixed. A
+ * closed-but-lingering CEPHtmlEngine keeps the port bound, so a fast
+ * reopen fails `bind()` (WSAEADDRINUSE) and the new surface never comes
+ * up. After the close settles, wait — bounded — for the port to stop
+ * serving CDP and fail with a diagnostic naming the port when it does
+ * not. The `SurfaceRef` (from `.debug`) supplies the port even when no
+ * page target is live, which is exactly the zombie-engine case.
  */
 export const closeSurfaceSettled = async (
-	findSurface: () => Promise<LiveSurface | null>,
+	ctx: E2EContext,
+	match: (surface: SurfaceRef) => boolean,
 	close: (surface: LiveSurface) => Promise<unknown>,
 	retryWindowMs = 7_000,
+	portReleaseTimeoutMs = 20_000,
 ): Promise<void> => {
+	const refs = await ctx.surfaces();
+	const ref = refs.find(match);
+	const findSurface = async (): Promise<LiveSurface | null> =>
+		(await listLiveSurfaces(refs)).find(match) ?? null;
 	const first = await findSurface();
 	if (first) await close(first);
 	await sleep(retryWindowMs);
 	const second = await findSurface();
 	if (second) await close(second);
+	const port = (second ?? first)?.port ?? ref?.port;
+	if (port !== undefined) {
+		await waitForDebugPortFree(port, portReleaseTimeoutMs);
+	}
 };
 
 /** Snapshot → run → restore (always). Returns the callback's value. */

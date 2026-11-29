@@ -19,6 +19,8 @@ import type { AfterEffects } from "@ido-bata/ae-a8n";
 export type AeSessionHandle = {
 	ae: AfterEffects;
 	sessionRoot: string;
+	/** Transport the attach used: "in-ae-dispatcher" or "script-invocation". */
+	transport: string;
 };
 
 export type AeSessionEvidence = {
@@ -27,27 +29,74 @@ export type AeSessionEvidence = {
 	ownership: unknown;
 	version: string | null;
 	sessionRoot: string | null;
+	transport?: string;
 	error?: string;
 };
 
 const ATTACH_TIMEOUT_MS = 15_000;
 
 /**
+ * Attach options shared by both lanes. `menuCommands` is required for
+ * `--ensure-panels` bring-up (`ae.menuCommand(...).execute()`); diagnostics
+ * callers leave it unset.
+ */
+const attachOptions = (
+	sessionRoot: string,
+	menuCommands: boolean | undefined,
+	transport?: "in-ae-dispatcher",
+) => ({
+	sessionRoot,
+	timeoutMs: ATTACH_TIMEOUT_MS,
+	...(transport ? { transport: { kind: transport } } : {}),
+	...(menuCommands ? { authorization: { menuCommands: true } } : {}),
+});
+
+/**
  * Attach to the running After Effects that hosts the live panels.
  * `sessionRoot` is placed under `evidenceDir` so `diagnostics()` writes
  * its bundle directly into the run evidence.
+ *
+ * Transport order (Issue #836): the in-AE dispatcher is tried first — it
+ * is the only lane that works on Windows, where the default script
+ * transport refuses attach-only (every delivery would spawn
+ * `AfterFX.exe -r`). On other platforms the script transport remains the
+ * fallback when no dispatcher is active. The dispatcher is installed via
+ * `ae-a8n dispatcher prepare` + `ae-a8n startup install`
+ * (`a8n-dispatcher.jsx` in `<AE>/Scripts/Startup`, self-activating,
+ * heartbeat under `~/.ae-a8n/dispatcher`).
  */
 export const attachAeSession = async (
 	evidenceDir: string,
+	options?: { menuCommands?: boolean },
 ): Promise<AeSessionHandle | AeSessionEvidence> => {
 	const sessionRoot = path.join(evidenceDir, "ae-session");
 	try {
 		const { AfterEffects } = await import("@ido-bata/ae-a8n");
-		const ae = await AfterEffects.attach({
-			sessionRoot,
-			timeoutMs: ATTACH_TIMEOUT_MS,
-		});
-		return { ae, sessionRoot };
+		try {
+			const ae = await AfterEffects.attach(
+				attachOptions(sessionRoot, options?.menuCommands, "in-ae-dispatcher"),
+			);
+			return { ae, sessionRoot, transport: "in-ae-dispatcher" };
+		} catch (dispatcherError) {
+			if (process.platform === "win32") {
+				// Script-invocation attach can never succeed on Windows; do not
+				// mask the real prerequisite (dispatcher install/activation)
+				// behind a guaranteed second failure.
+				throw dispatcherError;
+			}
+			try {
+				const ae = await AfterEffects.attach(
+					attachOptions(sessionRoot, options?.menuCommands),
+				);
+				return { ae, sessionRoot, transport: "script-invocation" };
+			} catch (scriptError) {
+				const dispatcherMsg = describeError(dispatcherError);
+				const scriptMsg = describeError(scriptError);
+				throw new Error(
+					`in-ae-dispatcher: ${dispatcherMsg}; script-invocation: ${scriptMsg}`,
+				);
+			}
+		}
 	} catch (error) {
 		return {
 			attached: false,
@@ -59,6 +108,9 @@ export const attachAeSession = async (
 		};
 	}
 };
+
+const describeError = (error: unknown): string =>
+	error instanceof Error ? error.message : String(error);
 
 export const isAeSessionHandle = (
 	value: AeSessionHandle | AeSessionEvidence,
@@ -79,6 +131,7 @@ export const describeAeSession = async (
 		ownership: null,
 		version: null,
 		sessionRoot,
+		transport: handle.transport,
 	};
 	try {
 		evidence.ownership = ae.ownership();

@@ -291,7 +291,8 @@ export const debugCases: E2ECase[] = [
 				// `closeSurfaceSettled` also waits out the open-retry window so
 				// a pending requestOpenExtension cannot resurrect it.
 				await closeSurfaceSettled(
-					() => findConsole(ctx),
+					ctx,
+					(s) => s.kind === "debug-console" || s.surfaceId.includes("debug"),
 					() => closeSurface(ctx),
 				);
 			}

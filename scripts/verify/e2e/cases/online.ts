@@ -95,10 +95,8 @@ const closeDialogBySurfaceId = async (
 	surfaceId: string,
 ): Promise<void> => {
 	await closeSurfaceSettled(
-		async () => {
-			const live = await listLiveSurfaces(await ctx.surfaces());
-			return live.find((s) => s.surfaceId === surfaceId) ?? null;
-		},
+		ctx,
+		(s) => s.surfaceId === surfaceId,
 		(s) => closeLiveSurface(ctx, s),
 	);
 };
