@@ -304,33 +304,59 @@ export const smokeCases: E2ECase[] = [
 				);
 			};
 			try {
-				await clickDebugConsoleToggle(ctx, panel);
-				// requestOpenExtension re-issues on a multi-second retry
-				// schedule while CEF spawns the window — a single sample after
-				// a fixed sleep flakes whenever boot is slower than the sleep.
+				// Smoke runs first, right after the panel reloads — CEF/React
+				// boot is at its slowest and a pooled surface can need well
+				// over 10s to mount. Retry the whole open cycle once: a dead
+				// or half-booted target is closed before re-toggling.
 				let consoleSurface: LiveSurface | null = null;
-				const deadline = Date.now() + 20_000;
-				while (Date.now() < deadline) {
-					await sleep(700);
-					consoleSurface = await findConsole();
-					if (consoleSurface) break;
+				let mounted = false;
+				let sawSurface = false;
+				for (let attempt = 0; attempt < 2 && !mounted; attempt++) {
+					await clickDebugConsoleToggle(ctx, panel);
+					// requestOpenExtension re-issues on a multi-second retry
+					// schedule while CEF spawns the window — a single sample
+					// after a fixed sleep flakes whenever boot is slower.
+					const deadline = Date.now() + 20_000;
+					while (Date.now() < deadline) {
+						await sleep(700);
+						consoleSurface = await findConsole();
+						if (consoleSurface) break;
+					}
+					if (!consoleSurface) continue;
+					sawSurface = true;
+					mounted = Boolean(
+						await waitForDom(
+							ctx,
+							consoleSurface,
+							`document.body ? document.body.innerHTML.length > 100 : false`,
+							30_000,
+						),
+					);
+					if (!mounted) {
+						await closeSurfaceSettled(
+							async () => (await findConsole()) ?? null,
+							(s) => closeLiveSurface(ctx, s),
+						);
+						consoleSurface = null;
+					}
 				}
 				if (!consoleSurface) {
 					checks.push(
-						check("debug console surface open", false, "not live after toggle"),
+						check(
+							"debug console surface open",
+							false,
+							sawSurface
+								? "live but DOM never mounted"
+								: "not live after toggle",
+						),
 					);
 					return {
-						detail:
-							"debug-console surface did not open — open it from StatusBar",
+						detail: sawSurface
+							? "debug-console surface stayed unmounted"
+							: "debug-console surface did not open — open it from StatusBar",
 						checks,
 					};
 				}
-				const mounted = await waitForDom(
-					ctx,
-					consoleSurface,
-					`document.body ? document.body.innerHTML.length > 100 : false`,
-					10_000,
-				);
 				const state = mounted
 					? ((await ctx.evalJs(
 							consoleSurface,
