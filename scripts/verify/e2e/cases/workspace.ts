@@ -1264,13 +1264,15 @@ export const workspaceCases: E2ECase[] = [
 	{
 		uc: "UC-B09",
 		title:
-			"ControlPanel collapse state persists to settings/control-panel.json",
+			"ControlPanel collapse state persists to panels/panel-1.json + settings/control-panel.json",
 		async run(ctx: E2EContext) {
 			const checks: ReturnType<typeof check>[] = [];
-			// The product's only chrome write path is saveControlPanelState →
-			// settings/control-panel.json (flat CpPersistedState, panelId unused).
-			// panels/panel-N.json is read-first but never written (#826).
+			// Post-#830 chrome persistence: panels/panel-N.json is the primary
+			// read for every panel; settings/control-panel.json is the panel-1
+			// legacy fallback and mirror write. Seeding must hit the primary
+			// path or a previously persisted panels/panel-1.json shadows it.
 			const PANEL_CHROME = ["settings", "control-panel.json"] as const;
+			const PANEL_CHROME_PRIMARY = ["panels", "panel-1.json"] as const;
 			const TOGGLE = '[data-cp] [data-ws-action="ty.ctx.cp.toggle-collapse"]';
 			const cpCollapsed = async (): Promise<boolean | null> => {
 				const doc = await ctx.readManagedJson<{
@@ -1302,6 +1304,30 @@ export const workspaceCases: E2ECase[] = [
 					ctx,
 					[...PANEL_CHROME],
 					`${JSON.stringify({ ...doc, collapsed }, null, 2)}\n`,
+				);
+				const primary =
+					(await ctx.readManagedJson<Record<string, unknown>>(
+						...PANEL_CHROME_PRIMARY,
+					)) ?? {};
+				const controlPanel = (
+					primary.controlPanel &&
+					typeof primary.controlPanel === "object" &&
+					!Array.isArray(primary.controlPanel)
+						? (primary.controlPanel as Record<string, unknown>)
+						: {}
+				) as Record<string, unknown>;
+				await writeManagedFile(
+					ctx,
+					[...PANEL_CHROME_PRIMARY],
+					`${JSON.stringify(
+						{
+							...primary,
+							version: 1,
+							controlPanel: { ...controlPanel, collapsed },
+						},
+						null,
+						2,
+					)}\n`,
 				);
 			};
 			const waitFileCollapsed = async (
