@@ -1263,19 +1263,20 @@ export const workspaceCases: E2ECase[] = [
 	},
 	{
 		uc: "UC-B09",
-		title: "ControlPanel collapse state persists to panels/panel-1.json",
+		title:
+			"ControlPanel collapse state persists to settings/control-panel.json",
 		async run(ctx: E2EContext) {
 			const checks: ReturnType<typeof check>[] = [];
-			const PANEL_CHROME = ["panels", "panel-1.json"] as const;
+			// The product's only chrome write path is saveControlPanelState →
+			// settings/control-panel.json (flat CpPersistedState, panelId unused).
+			// panels/panel-N.json is read-first but never written (#826).
+			const PANEL_CHROME = ["settings", "control-panel.json"] as const;
 			const TOGGLE = '[data-cp] [data-ws-action="ty.ctx.cp.toggle-collapse"]';
 			const cpCollapsed = async (): Promise<boolean | null> => {
 				const doc = await ctx.readManagedJson<{
-					controlPanel?: { collapsed?: boolean };
+					collapsed?: boolean;
 				}>(...PANEL_CHROME);
-				return doc?.controlPanel &&
-					typeof doc.controlPanel.collapsed === "boolean"
-					? doc.controlPanel.collapsed
-					: null;
+				return typeof doc?.collapsed === "boolean" ? doc.collapsed : null;
 			};
 			const domCollapsed = async (panel: LiveSurface): Promise<string> =>
 				String(
@@ -1297,18 +1298,10 @@ export const workspaceCases: E2ECase[] = [
 					(await ctx.readManagedJson<Record<string, unknown>>(
 						...PANEL_CHROME,
 					)) ?? {};
-				const cp =
-					typeof doc.controlPanel === "object" && doc.controlPanel !== null
-						? (doc.controlPanel as Record<string, unknown>)
-						: {};
 				await writeManagedFile(
 					ctx,
 					[...PANEL_CHROME],
-					`${JSON.stringify(
-						{ ...doc, controlPanel: { ...cp, collapsed } },
-						null,
-						2,
-					)}\n`,
+					`${JSON.stringify({ ...doc, collapsed }, null, 2)}\n`,
 				);
 			};
 			const waitFileCollapsed = async (
@@ -1354,14 +1347,14 @@ export const workspaceCases: E2ECase[] = [
 				);
 				checks.push(
 					check(
-						"data-collapsed=true loaded from panel-1.json",
+						"data-collapsed=true loaded from control-panel.json",
 						Boolean(collapsedDom),
 						await domCollapsed(panel),
 					),
 				);
 				checks.push(
 					check(
-						"panels/panel-1.json controlPanel.collapsed=true read",
+						"settings/control-panel.json collapsed=true read",
 						(await cpCollapsed()) === true,
 						`collapsed=${await cpCollapsed()}`,
 					),
@@ -1395,7 +1388,7 @@ export const workspaceCases: E2ECase[] = [
 				const fileExpanded = await waitFileCollapsed(false);
 				checks.push(
 					check(
-						"panels/panel-1.json collapsed=false persisted",
+						"settings/control-panel.json collapsed=false persisted",
 						fileExpanded === false,
 						`collapsed=${fileExpanded}`,
 					),
