@@ -71,6 +71,13 @@ spotlight/coach-mark ツアー（画面を順にハイライトして進める�
 - B の hint は widget の初回 mount（その widget 種別で初めて workspace に置かれた時）
   のみ発火し、dismiss/timeout/操作開始のいずれかで消える。再表示は settings の
   「tips を再表示」相当の手段からのみ。
+- ツアーの同時表示は **1 パネル surface あたり最大 1 件**とする（Issue #823）。
+  別 widget 種別の初回条件が同時に満たされた場合、先に mount された側が開き、
+  残りは FIFO でキューイングして現在のツアー終了後に順に開く。ツアー保持中に
+  widget が unmount された場合もスロットを解放する。
+  パネルを跨ぐ同時表示はスコープ外: `panel1`…`panel5` は別 CEP surface で
+  視覚的に重ならず、seen/dismiss は `settings/tutorial-state.json` 経由で
+  既に共有されている。
 - A の help は明示的なユーザー操作でのみ開き、勝手に割り込まない。
 - いずれの UI も既存 ErrorBoundary / surface 縮退の内側に置き、tutorial 側の失敗が
   widget 本体を巻き込まない。

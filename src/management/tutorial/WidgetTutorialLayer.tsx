@@ -11,6 +11,11 @@
  * The tour renders anchored speech-bubble steps pointing at
  * `[data-tutorial-target]` elements inside the widget. There is no
  * persistent help affordance: the layer paints nothing of its own.
+ *
+ * Only one tour may be open per panel surface at a time (Issue #823):
+ * `tour-lock` grants the slot to the first eligible layer and queues the
+ * rest in mount order, so first-run tours of different widget types never
+ * display simultaneously.
  */
 
 import type { JSX, ReactNode } from "react";
@@ -23,6 +28,11 @@ import {
 	isTutorialSeen,
 	markTutorialSeen,
 } from "./state-store";
+import {
+	releaseTutorialTour,
+	requestTutorialTour,
+	type TutorialTourRequest,
+} from "./tour-lock";
 import { WidgetTutorialTour } from "./WidgetTutorialTour";
 
 const layer = css({
@@ -44,6 +54,8 @@ export function WidgetTutorialLayer({
 	const layerRef = useRef<HTMLDivElement | null>(null);
 	const [tourOpen, setTourOpen] = useState(false);
 	const tourAutoRef = useRef(false);
+	const tourHeldRef = useRef(false);
+	const tourRequestRef = useRef<TutorialTourRequest | null>(null);
 	const tutorial = getWidgetDescriptor(widgetType)?.tutorial;
 	const contentVersion = tutorial?.contentVersion;
 
@@ -57,19 +69,35 @@ export function WidgetTutorialLayer({
 			isTutorialSeen(window, widgetType, contentVersion),
 		])
 			.then(([dismissed, seen]) => {
-				if (!cancelled && !dismissed && !seen) {
-					tourAutoRef.current = true;
+				if (cancelled || dismissed || seen) return;
+				// Mutual exclusion (Issue #823): only one tour per panel
+				// surface. Losers queue and open when the holder closes.
+				tourAutoRef.current = true;
+				tourRequestRef.current = requestTutorialTour(() => {
+					tourHeldRef.current = true;
 					setTourOpen(true);
-				}
+				});
 			})
 			.catch(() => {});
 		return () => {
 			cancelled = true;
+			tourRequestRef.current?.cancel();
+			tourRequestRef.current = null;
+			// Unmounting while holding the slot (e.g. the widget was
+			// removed mid-tour) must free it for queued tours.
+			if (tourHeldRef.current) {
+				tourHeldRef.current = false;
+				releaseTutorialTour();
+			}
 		};
 	}, [widgetType, tutorial?.summaryKey, contentVersion]);
 
 	const closeTour = useCallback((): void => {
 		setTourOpen(false);
+		if (tourHeldRef.current) {
+			tourHeldRef.current = false;
+			releaseTutorialTour();
+		}
 		if (tourAutoRef.current && contentVersion) {
 			void dismissTutorialHint(window, widgetType, contentVersion).catch(
 				() => {},

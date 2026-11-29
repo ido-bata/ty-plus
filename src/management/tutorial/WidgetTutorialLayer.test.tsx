@@ -199,6 +199,65 @@ describe("WidgetTutorialLayer coach-mark tour", () => {
 		).toBeInTheDocument();
 	});
 
+	it("never shows two first-run tours at once and queues the next one", async () => {
+		// Issue #823: multiple widget types can satisfy the first-run
+		// condition on the same workspace; only one tour may be open and
+		// the rest open in mount order after it closes.
+		render(
+			<>
+				<WidgetTutorialLayer widgetType="test-tour-widget">
+					<div data-tutorial-target="step-one">target-a</div>
+				</WidgetTutorialLayer>
+				<WidgetTutorialLayer widgetType="test-summary-widget">
+					<div>target-b</div>
+				</WidgetTutorialLayer>
+			</>,
+		);
+
+		expect(
+			await screen.findByText("tutorial.test-tour-widget.steps.one.title"),
+		).toBeInTheDocument();
+		expect(
+			screen.queryByText("tutorial.test-summary-widget.summary"),
+		).not.toBeInTheDocument();
+
+		fireEvent.click(
+			screen.getByRole("button", { name: "tutorial.chrome.skip" }),
+		);
+
+		expect(
+			await screen.findByText("tutorial.test-summary-widget.summary"),
+		).toBeInTheDocument();
+		expect(
+			screen.queryByText("tutorial.test-tour-widget.steps.one.title"),
+		).not.toBeInTheDocument();
+	});
+
+	it("releases the tour slot when the holder unmounts mid-tour", async () => {
+		// Separate renders so only the tour holder can be unmounted while
+		// the queued layer stays mounted.
+		const first = render(
+			<WidgetTutorialLayer widgetType="test-tour-widget">
+				<div data-tutorial-target="step-one">target-a</div>
+			</WidgetTutorialLayer>,
+		);
+		render(
+			<WidgetTutorialLayer widgetType="test-summary-widget">
+				<div>target-b</div>
+			</WidgetTutorialLayer>,
+		);
+
+		expect(
+			await screen.findByText("tutorial.test-tour-widget.steps.one.title"),
+		).toBeInTheDocument();
+
+		first.unmount();
+
+		expect(
+			await screen.findByText("tutorial.test-summary-widget.summary"),
+		).toBeInTheDocument();
+	});
+
 	it("anchors target-less steps to the widget body, not the layer box", async () => {
 		// Issue #677: the layer is `position: absolute; inset: 0` and can span
 		// far more than the widget when no positioned ancestor exists, which
