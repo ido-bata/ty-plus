@@ -357,6 +357,33 @@ export const smokeCases: E2ECase[] = [
 				}
 
 				// ── UC-G01 real coverage (Issue #786) ──────────────────────────
+				// The console keeps its level filter in React state and the
+				// modeless page can survive close/reopen cycles, so a previous
+				// run's `error` filter would silently hide `console.log` result
+				// rows (Issue #837). Reset to `all` before evaluating.
+				const filterReset = await ctx.evalJs(
+					consoleSurface,
+					`(() => {
+						const toolbars = [...document.querySelectorAll('[role="toolbar"]')];
+						const levelBar = toolbars.find((tb) =>
+							tb.querySelectorAll('button[aria-pressed]').length === 5);
+						if (!levelBar) return { ok: false, reason: "no-level-toolbar" };
+						const allBtn = levelBar.querySelector('button[aria-pressed]');
+						if (!allBtn) return { ok: false, reason: "no-all-option" };
+						if (allBtn.getAttribute("aria-pressed") !== "true") {
+							allBtn.click();
+						}
+						return { ok: true, pressed: allBtn.getAttribute("aria-pressed") };
+					})()`,
+				);
+				await sleep(400);
+				checks.push(
+					check(
+						"level filter reset to all",
+						(filterReset as { ok?: boolean })?.ok === true,
+						JSON.stringify(filterReset),
+					),
+				);
 				// 1. REPL evaluate: type an expression into the console input
 				//    and press Enter. `executeCommand` evals it and pipes the
 				//    result back through console.log → a new message row.
