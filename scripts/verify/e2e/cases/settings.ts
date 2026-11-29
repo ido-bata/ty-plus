@@ -15,6 +15,7 @@
  */
 
 import { mkdir, readdir, rm } from "node:fs/promises";
+import { isDeepStrictEqual } from "node:util";
 
 import { SUPPORTED_LOCALES } from "../../../../src/management/i18n/config";
 import type { E2EContext } from "../ctx";
@@ -65,10 +66,12 @@ const expectedTablistAriaLabel = (locale: string): string =>
 
 /**
  * app.json is rewritten (re-serialized) by the panel on boot, so restore
- * verification compares parsed content rather than raw bytes.
+ * verification compares parsed content rather than raw bytes. Key order is
+ * not significant — the boot rewrite may re-serialize identical content in a
+ * different order, which `JSON.stringify` would report as a diff.
  */
 const appJsonMatches = (a: AppJson | null, b: AppJson | null): boolean =>
-	JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+	isDeepStrictEqual(a ?? null, b ?? null);
 
 export const openSettingsDialog = async (
 	ctx: E2EContext,
