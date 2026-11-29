@@ -1861,9 +1861,16 @@ export const workspaceCases: E2ECase[] = [
 							panel,
 							`(() => {
 							const scope = document.querySelector(${scopeJson});
-							const btn = [...(scope?.querySelectorAll('button') ?? [])]
-								.find((b) => b.getAttribute('aria-label') === ${JSON.stringify(openFolderLabel)}
-									&& b.closest('[data-entry-kind="dir"]'));
+							// The trailing "Open folder" button is a SIBLING of the
+							// entry button inside the row wrapper — data-entry-kind
+							// lives on the entry button, so closest() can never
+							// reach it. Match the product test pattern: find the
+							// dir row (excluding the synthetic up-row with empty
+							// path), then query its parent for the button.
+							const row = scope?.querySelector(
+								'[data-directory-browser-entry][data-entry-kind="dir"]:not([data-entry-path=""])');
+							const btn = row?.parentElement?.querySelector(
+								'button[aria-label="' + ${JSON.stringify(openFolderLabel)} + '"]');
 							if (btn) { btn.click(); return 'clicked'; }
 							return 'missing';
 						})()`,

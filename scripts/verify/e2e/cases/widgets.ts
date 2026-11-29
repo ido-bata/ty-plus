@@ -1020,9 +1020,14 @@ export const widgetCases: E2ECase[] = [
 							const host = document.querySelector(${JSON.stringify(tileSel)});
 							if (!host) return null;
 							const rows = [...host.querySelectorAll("[data-directory-browser-entry]")];
-							const alpha = rows.filter((r) =>
+							// The synthetic up-row also carries data-entry-kind="dir"
+							// with an empty path — exclude it from real-entry counts.
+							const real = rows.filter(
+								(r) => (r.getAttribute("data-entry-path") || "") !== "",
+							);
+							const alpha = real.filter((r) =>
 								(r.getAttribute("data-entry-path") || "").includes("e2e-dir-alpha"));
-							return rows.length === 1 && alpha.length === 1 ? rows.length : null;
+							return real.length === 1 && alpha.length === 1 ? real.length : null;
 						})()`,
 						25_000,
 						800,
@@ -1047,22 +1052,39 @@ export const widgetCases: E2ECase[] = [
 						})()`,
 					);
 
-					// Single-click the sub-directory entry → navigates into it
-					// (single-click-navigation is the widget's own contract).
-					const dirClicked = await ctx.evalJs(
+					// Activate the sub-directory entry → navigates into it.
+					// Contract: single click only selects a dir row; activation
+					// is double-click / Enter / the trailing "Open folder" button.
+					// The listing repopulates asynchronously after the search
+					// clear, so wait for the dir row before dispatching.
+					const dirRowSeen = await waitForDom(
+						ctx,
 						panel,
 						`(() => {
 							const host = document.querySelector(${JSON.stringify(tileSel)});
-							const row = host && host.querySelector(
-								'[data-entry-kind="dir"][data-entry-path$="e2e-subdir"]');
-							if (!row) return "missing-dir-entry";
-							row.click();
-							return "clicked";
+							return host && host.querySelector(
+								'[data-entry-kind="dir"][data-entry-path$="e2e-subdir"]')
+								? true : null;
 						})()`,
+						45_000,
+						1_200,
 					);
+					const dirClicked = dirRowSeen
+						? await ctx.evalJs(
+								panel,
+								`(() => {
+								const host = document.querySelector(${JSON.stringify(tileSel)});
+								const row = host && host.querySelector(
+									'[data-entry-kind="dir"][data-entry-path$="e2e-subdir"]');
+								if (!row) return "missing-dir-entry";
+								row.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+								return "clicked";
+							})()`,
+							)
+						: "missing-dir-entry";
 					checks.push(
 						check(
-							"sub-directory entry clicked",
+							"sub-directory entry activated",
 							dirClicked === "clicked",
 							String(dirClicked),
 						),
