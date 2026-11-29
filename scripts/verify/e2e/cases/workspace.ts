@@ -1965,33 +1965,50 @@ export const workspaceCases: E2ECase[] = [
 					}
 
 					// File selection: single-click a file row marks it selected
-					// (root exposes data-directory-browser-selected-file).
+					// (root exposes data-directory-browser-selected-file). After
+					// go-up the listing reloads asynchronously — the path field can
+					// settle before entries arrive, so wait for a file row before
+					// clicking, and retry once if the selection does not register
+					// (the listing may have been mid-refresh at click time).
 					if (entries.files && entries.files > 0) {
-						await ctx.evalJs(
-							panel,
-							`(() => {
+						const fileRowSelector =
+							'[data-directory-browser-entry][data-entry-kind="file"]';
+						const selectedPathExpr = `(() => {
 							const scope = document.querySelector(${scopeJson});
-							const row = scope?.querySelector('[data-directory-browser-entry][data-entry-kind="file"]');
-							if (row) row.click();
-							return Boolean(row);
-						})()`,
-						);
-						const selectedPath = await waitForDom(
-							ctx,
-							panel,
-							`(() => {
-							const scope = document.querySelector(${scopeJson});
-							const host = scope?.querySelector('[data-directory-browser-selected-file]');
-							const v = host?.getAttribute('data-directory-browser-selected-file');
+							const v = scope?.querySelector('[data-directory-browser-selected-file]')
+								?.getAttribute('data-directory-browser-selected-file');
 							return v ? v : null;
-						})()`,
-							20_000,
-						);
+						})()`;
+						let selectedPath: unknown = null;
+						let fileRowSeen = false;
+						for (let attempt = 0; attempt < 2 && !selectedPath; attempt++) {
+							fileRowSeen = await waitForDom(
+								ctx,
+								panel,
+								`Boolean(document.querySelector(${scopeJson})?.querySelector(${JSON.stringify(fileRowSelector)}))`,
+								30_000,
+							);
+							if (!fileRowSeen) break;
+							await ctx.evalJs(
+								panel,
+								`(() => {
+									const scope = document.querySelector(${scopeJson});
+									scope?.querySelector(${JSON.stringify(fileRowSelector)})?.click();
+									return true;
+								})()`,
+							);
+							selectedPath = await waitForDom(
+								ctx,
+								panel,
+								selectedPathExpr,
+								15_000,
+							);
+						}
 						checks.push(
 							check(
 								"file row selection registers selected path",
-								Boolean(selectedPath),
-								`selected=${JSON.stringify(selectedPath)}`,
+								Boolean(fileRowSeen && selectedPath),
+								`rowSeen=${String(fileRowSeen)} selected=${JSON.stringify(selectedPath)}`,
 							),
 						);
 					} else {
