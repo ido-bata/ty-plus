@@ -77,7 +77,7 @@ export const findDebugFile = async (extensionDir: string): Promise<string> => {
  * port bound) long after the window is gone, which is exactly what makes a
  * fast close → reopen fail `bind()` with WSAEADDRINUSE on Windows.
  */
-export const isDebugPortBound = async (port: number): Promise<boolean> => {
+const isDebugPortBound = async (port: number): Promise<boolean> => {
 	try {
 		// Any HTTP response — even an error status — proves something still
 		// listens on the port. Only a connection failure means it is free.

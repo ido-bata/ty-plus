@@ -46,13 +46,13 @@ const REQUEST_OPEN_TIMEOUT_MS = 30_000;
 /** A squatted `.debug` port must be released before the open is issued. */
 const PORT_FREE_TIMEOUT_MS = 20_000;
 
-export type PanelBringUpMechanism =
+type PanelBringUpMechanism =
 	| "already-live"
 	| "menu-command"
 	| "request-open-extension"
 	| "failed";
 
-export type PanelBringUpEntry = {
+type PanelBringUpEntry = {
 	extensionId: string;
 	surfaceId: string;
 	port: number;
