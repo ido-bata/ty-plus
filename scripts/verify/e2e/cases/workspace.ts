@@ -1263,7 +1263,8 @@ export const workspaceCases: E2ECase[] = [
 	},
 	{
 		uc: "UC-B09",
-		title: "ControlPanel collapse state persists to settings/control-panel.json",
+		title:
+			"ControlPanel collapse state persists to settings/control-panel.json",
 		async run(ctx: E2EContext) {
 			const checks: ReturnType<typeof check>[] = [];
 			// The product's only chrome write path is saveControlPanelState →
