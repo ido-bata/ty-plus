@@ -124,8 +124,17 @@ export const clickButtonByLabels = async (
 		surface,
 		`(() => {
 			const wants = new Set(${JSON.stringify(labels)});
-			const btn = [...document.querySelectorAll("button")].find(
-				(b) => wants.has((b.textContent || "").trim()) && !b.disabled);
+			// Busy footers stack both labels in one grid cell and hide the
+			// inactive one with visibility:hidden, so textContent concatenates
+			// "CreateCreating…". innerText excludes hidden subtrees and yields
+			// the visible label; textContent stays as a fallback.
+			const norm = (s) => (s || "").replace(/\\s+/g, " ").trim();
+			const btn = [...document.querySelectorAll("button")].find((b) => {
+				if (b.disabled) return false;
+				return (
+					wants.has(norm(b.innerText)) || wants.has(norm(b.textContent))
+				);
+			});
 			if (!btn) return "missing-button:" + [...wants].join("|");
 			btn.click();
 			return "clicked";
