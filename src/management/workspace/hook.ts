@@ -47,7 +47,10 @@ import {
 	readCpState,
 	writeCpState,
 } from "@/management/panel/control/state";
-import { loadPanelChromeControlPanel } from "@/management/panel/persistence/chrome-store";
+import {
+	loadPanelChromeControlPanel,
+	savePanelChromeControlPanel,
+} from "@/management/panel/persistence/chrome-store";
 import { isPresetAssetMissing } from "@/management/preset/assets/health";
 import type { Preset } from "@/management/preset/contract";
 import { askHostDeleteConfirm } from "@/management/preset/delete-confirm";
@@ -92,7 +95,6 @@ import {
 	readSettings,
 	readUiSettings,
 	readWidgetRecords,
-	saveControlPanelState,
 	writeNJson,
 	writeSettings,
 } from "@/management/storage";
@@ -1645,7 +1647,7 @@ export function useWorkspaceRuntime(root: Element | null): {
 			if (el) {
 				el.classList.toggle("collapsed", next.collapsed);
 			}
-			saveControlPanelState(window, next, panelId).catch(() => {});
+			savePanelChromeControlPanel(window, panelId, next).catch(() => {});
 			commit({ ...getState() });
 		};
 

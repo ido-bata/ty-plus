@@ -4,7 +4,6 @@ import {
 } from "@/management/catalog/json-files";
 import type {
 	CpOrientation,
-	CpPersistedState,
 	CpPosition,
 } from "@/management/panel/control/types";
 import { resolveStylesThemeCssPath } from "@/management/storage/file";
@@ -583,14 +582,9 @@ export const writeThemeCss = async (
 };
 
 // ── Control Panel State ───────────────────────────────────────────────────────
-
-export const saveControlPanelState = async (
-	win: Window,
-	cpState: CpPersistedState,
-	_panelId = "panel-1",
-): Promise<void> => {
-	await writeJson(win, "controlPanel", cpState);
-};
+// Per-panel chrome persistence lives in `panel/persistence/chrome-store.ts`
+// (`panels/panel-N.json`); the legacy shared `settings/control-panel.json`
+// write for panel-1 is handled there as well.
 
 type FileBrowserWidgetRecord = {
 	id: string;
