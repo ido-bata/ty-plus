@@ -824,7 +824,13 @@ export const executeCommand = (code: string): void => {
 	try {
 		// biome-ignore lint/security/noGlobalEval: intentional debug REPL
 		const result = eval(code); // eslint-disable-line no-eval, react-doctor/no-eval
-		if (result !== undefined) console.log(result);
+		if (result !== undefined) {
+			// Route through the diagnostic bus directly: production bundles
+			// strip `console.log`/`console.info` call sites
+			// (`dropConsoleLogInfoPlugin`), which would otherwise swallow
+			// every REPL result while `console.error` survives (#843).
+			log("log", "console-interceptor", fmtArg(result));
+		}
 	} catch (err) {
 		console.error(err);
 	}
