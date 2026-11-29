@@ -14,7 +14,6 @@ export {
 	readSettings,
 	readThemeCss,
 	readThemeCssStrict,
-	saveControlPanelState,
 	writePresetsJson,
 	writeSettings,
 	writeThemeCss,

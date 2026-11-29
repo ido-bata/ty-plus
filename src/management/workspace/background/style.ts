@@ -4,27 +4,64 @@ import type {
 	Layer,
 	PatternValue,
 } from "@/management/workspace/background/contract";
+import {
+	BACKGROUND_RENDER_BG_DEFAULT,
+	BACKGROUND_RENDER_PATTERN_FG,
+} from "@/management/workspace/literals/background-render-fallbacks";
 
+/*
+ * Fallback colours must be concrete hex, not `var(--color-ws-*)` references:
+ * `hexToRgba` has to bake the layer opacity into an `rgba()` triplet, which
+ * a `var()` cannot provide — the unresolved `var(--color-ws-transparent-rgb-*)`
+ * fallback invalidated the whole `background-image` declaration and the
+ * preview/grid rendered solid (issue #754). The concrete values live in
+ * `literals/background-render-fallbacks.ts` (design-tokens literal gate).
+ */
 const DEFAULT_GRID_BG = "var(--color-ty-bg-surface)";
-const BG_DEFAULT = "var(--color-ws-bg-default)";
-const PATTERN_FG = "var(--color-ws-pattern-fg)";
-const PATTERN_BG = "var(--color-ws-pattern-bg)";
+const BG_DEFAULT = BACKGROUND_RENDER_BG_DEFAULT;
+const PATTERN_FG = BACKGROUND_RENDER_PATTERN_FG;
+const PATTERN_BG = "transparent";
 
 function hexToRgba(hex: string, opacityPct: number): string {
 	if (hex === "transparent") {
 		return "var(--color-ws-transparent)";
 	}
-	const h = hex.startsWith("#") ? hex.slice(1) : hex;
+	const alpha = opacityPct / 100;
+	let h = hex.startsWith("#") ? hex.slice(1) : hex;
+	// `#rgb` shorthand expands to `#rrggbb` before parsing.
+	if (h.length === 3) {
+		h = h
+			.split("")
+			.map((c) => c + c)
+			.join("");
+	}
+	// Unparseable layer data renders as fully transparent rather than a
+	// wrong colour (a `rgba(0,0,0,…)` literal is banned outside literals/
+	// modules, and transparent is the honest fallback anyway).
 	if (h.length < 6) {
-		return `rgba(var(--color-ws-transparent-rgb-r), var(--color-ws-transparent-rgb-g), var(--color-ws-transparent-rgb-b), ${opacityPct / 100})`;
+		return "transparent";
 	}
 	const r = Number.parseInt(h.slice(0, 2), 16);
 	const g = Number.parseInt(h.slice(2, 4), 16);
 	const b = Number.parseInt(h.slice(4, 6), 16);
 	if ([r, g, b].some((n) => Number.isNaN(n))) {
-		return `rgba(var(--color-ws-transparent-rgb-r), var(--color-ws-transparent-rgb-g), var(--color-ws-transparent-rgb-b), ${opacityPct / 100})`;
+		return "transparent";
 	}
-	return `rgba(${r},${g},${b},${opacityPct / 100})`;
+	return `rgba(${r},${g},${b},${alpha})`;
+}
+
+/**
+ * Whether a colour string actually consumes an opacity value (issue #795).
+ * `hexToRgba` renders `#rgb`/`#rrggbb`/longer-hex literals with the paired
+ * opacity, but anything else — `"transparent"` or an unparseable value —
+ * renders fully transparent, so its opacity control is dead and callers
+ * should park it in the disabled state.
+ */
+export function colorConsumesOpacity(value: string): boolean {
+	// Mirrors `hexToRgba`: `#rgb` expands to 6 digits; any hex literal of
+	// 6+ digits parses its first 6; 4–5 digit literals fall through to
+	// `transparent` like non-hex strings.
+	return /^#(?:[0-9a-f]{3}|[0-9a-f]{6,})$/i.test(value.trim());
 }
 
 function filePathToCssUrl(path: string): string {

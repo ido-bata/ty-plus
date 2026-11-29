@@ -11,8 +11,21 @@ export type RangeFieldProps = {
 	min?: number;
 	max?: number;
 	step?: number;
-	/** Appended to the label (e.g. "%"). */
+	/** Appended to the numeric readout (e.g. "%"). */
 	unit?: string;
+	/**
+	 * Height tier of the paired numeric readout. Defaults to `"sm"` — the
+	 * compact readout that keeps slider rows dense. Pass `"md"` when the
+	 * field sits beside `md` text inputs so sibling control heights match
+	 * (issue #768).
+	 */
+	numberUiSize?: "sm" | "md" | "lg";
+	/**
+	 * Disables both the slider and the paired numeric readout (issue #795 —
+	 * callers need to park controls that have no effect, e.g. an opacity
+	 * slider for a fully transparent colour).
+	 */
+	disabled?: boolean;
 	className?: string;
 };
 
@@ -39,8 +52,16 @@ const RANGE_INPUT_CLASS = cx(
 		flex: 1,
 		cursor: "pointer",
 		appearance: "none",
+		// Issue #736: WebKit paints its own blue rectangle on a focused
+		// range input — suppress it and paint the shared focus ring
+		// instead, like Input/Textarea do.
+		outline: "none",
+		borderRadius: "shell-sm",
 		backgroundColor: "transparent",
 		accentColor: "text.primary",
+		_focus: {
+			boxShadow: "var(--color-focus-ring)",
+		},
 		"&::-webkit-slider-runnable-track": {
 			height: "1",
 			borderRadius: "full",
@@ -58,6 +79,10 @@ const RANGE_INPUT_CLASS = cx(
 			borderColor: "border.control",
 			backgroundColor: "text.primary",
 		},
+		_disabled: {
+			opacity: 0.5,
+			cursor: "not-allowed",
+		},
 	}),
 );
 
@@ -72,14 +97,14 @@ export function RangeField({
 	max = 100,
 	step = 1,
 	unit,
+	numberUiSize = "sm",
+	disabled,
 	className,
 }: RangeFieldProps): JSX.Element {
-	const labelText =
-		label && unit !== undefined
-			? `${label} ${value}${unit}`
-			: label
-				? `${label} ${value}`
-				: undefined;
+	// Issue #679: the label names the control only; the paired NumberField is
+	// the single place that shows the value, with `unit` as its suffix.
+	const labelText = label || undefined;
+	const valueLabel = `${label ?? "Range"} value${unit !== undefined ? ` ${unit}` : ""}`;
 
 	const commit = (next: number): void => {
 		if (!Number.isFinite(next)) {
@@ -98,8 +123,10 @@ export function RangeField({
 					max={max}
 					step={step}
 					value={value}
+					disabled={disabled}
 					onChange={(e) => commit(Number(e.target.value))}
 					aria-label={label ?? "Range"}
+					aria-valuetext={unit !== undefined ? `${value}${unit}` : undefined}
 					className={RANGE_INPUT_CLASS}
 				/>
 				<NumberField
@@ -108,8 +135,10 @@ export function RangeField({
 					step={step}
 					value={value}
 					onChange={(v) => commit(Number(v))}
-					aria-label={label ? `${label} value` : "Range value"}
-					uiSize="sm"
+					unit={unit}
+					disabled={disabled}
+					aria-label={valueLabel}
+					uiSize={numberUiSize}
 					numberSpinners={false}
 					className={css({
 						// Issue #448: 14 (56px) clipped multi-digit values such as

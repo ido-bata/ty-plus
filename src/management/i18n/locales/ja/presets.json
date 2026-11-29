@@ -257,10 +257,11 @@
 			"presetNamePlaceholder": "プリセット名を入力"
 		},
 		"titleForType": {
-			"preset": "プリセット",
+			"preset": "プリセットを編集",
 			"script": "スクリプト・プリセット",
 			"plugin": "プラグイン・プリセット",
-			"footage": "フッテージ・プリセット"
+			"footage": "フッテージ・プリセット",
+			"group": "グループ・プリセット"
 		},
 		"memberLoading": "読み込み中…",
 		"memberNotFound": "メンバーが見つかりません: {{id}}",
@@ -291,6 +292,12 @@
 		"browseMembers": "追加するファイルとフォルダーを参照",
 		"addPath": "パスを追加",
 		"detectCandidates": "候補を検出",
+		"detecting": "検出中…",
+		"detectPresets_one": "プリセット{{count}}件を検出",
+		"detectPresets_other": "プリセット{{count}}件を検出",
+		"detectDirs_one": "フォルダー{{count}}件を検出",
+		"detectDirs_other": "フォルダー{{count}}件を検出",
+		"detectNone": "候補が見つかりませんでした",
 		"browseFolder": "フォルダーを参照",
 		"removePath": "パスを削除",
 		"iconRules": "アイコンルール",
@@ -345,7 +352,7 @@
 		"pathPlaceholderCurrentFolder": "現在のフォルダーを表示中 — ファイルを選択するか参照してください",
 		"pathPlaceholderSelectFile": "ファイルを選択…",
 		"browser": {
-			"cepNodeRequired": "ファイルブラウザーには CEP Node が必要です",
+			"cepNodeRequired": "ファイルブラウザーには CEP Node が必要です。パスを直接入力するか「参照」を使用してください。",
 			"noPresetsFolder": "プリセットフォルダーが設定されていません",
 			"noScriptsFolder": "スクリプトフォルダーが設定されていません",
 			"noPluginsFolder": "プラグインフォルダーが設定されていません",
@@ -360,6 +367,12 @@
 			"image": "画像",
 			"canvas": "キャンバス"
 		},
+		"tabsCompact": {
+			"text": "文",
+			"emoji": "絵",
+			"image": "画",
+			"canvas": "曲"
+		},
 		"emojiPicker": "絵文字ピッカー",
 		"selectImage": "アイコン画像を選択",
 		"browseImage": "アイコン画像を参照",
@@ -367,7 +380,11 @@
 		"iconTextAria": "アイコンテキスト",
 		"textPlaceholder": "2〜6文字",
 		"previewAria": "アイコンプレビュー",
-		"tabsAria": "アイコンタイプ"
+		"tabsAria": "アイコンタイプ",
+		"swatchBackground": "背景色",
+		"swatchText": "文字色",
+		"swatchStroke": "線",
+		"swatchStrokeColor": "線の色"
 	},
 	"catalogBrowser": {
 		"loading": "読み込み中",
@@ -400,6 +417,9 @@
 		"emptyCatalogHint": "フォルダやファイルパスから追加したプリセットがここに表示されます。",
 		"addPresets": "プリセットを追加",
 		"noMatches": "一致するプリセットがありません",
+		"groupItems_one": "グループ · {{count}} 件",
+		"groupItems_other": "グループ · {{count}} 件",
+		"errorDetails": "技術的な詳細",
 		"cloudOffline": "クラウドオフライン",
 		"cloudDegradedDetail": "{{message}} — ローカルカタログのみを表示しています。",
 		"cloudOfflineDetail": "このセッションではクラウド機能は有効ではありません — ローカルカタログのみを表示しています。",

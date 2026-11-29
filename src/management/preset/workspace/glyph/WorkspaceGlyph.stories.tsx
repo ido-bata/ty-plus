@@ -9,7 +9,7 @@ import {
 } from "@/management/preset/contract";
 import { expectFirstImageLoaded } from "@/storybook/await-image";
 import { css } from "@/styled-system/css";
-import { WorkspacePresetGlyph } from "./WorkspaceGlyph";
+import { FramedPresetGlyph, WorkspacePresetGlyph } from "./WorkspaceGlyph";
 
 const makePreset = (id: string, icon: Preset["icon"]): Preset => ({
 	id,
@@ -26,10 +26,8 @@ const baseArgs = {
 const decoratorBoxClass = css({
 	height: "32",
 	width: "32",
-	// Product glyphs always render inside a `containerType: "size"`
-	// host (frameBase / PresetCatalogGlyphHost). Without it the `cqi`
-	// font sizes resolve against the viewport and clip the glyph.
-	containerType: "size",
+	// Glyph frames measure themselves via ResizeObserver (#700); no
+	// `container-type` is needed — and none exists on the CEF 99 host.
 });
 
 const meta = {
@@ -62,7 +60,7 @@ export const LongText: Story = {
 	play: async ({ canvasElement }) => {
 		// Issue #457: every rendered glyph line must stay inside the
 		// 32px frame — previously `cqi` units resolved against the
-		// viewport (no container) and the two "Header" lines overflowed
+		// viewport (no container) and the "Header" lines overflowed
 		// top/bottom/right.
 		const frame = canvasElement.querySelector<HTMLElement>(
 			"[data-ws-preset-text-fit]",
@@ -78,6 +76,38 @@ export const LongText: Story = {
 			expect(rect.left).toBeGreaterThanOrEqual(frameRect.left - 0.5);
 			expect(rect.right).toBeLessThanOrEqual(frameRect.right + 0.5);
 		}
+	},
+};
+
+// Issue #673: kind badges are single words — they must render on ONE
+// `nowrap` line inside the frame. The container-query font shrinks to
+// fit instead of wrapping mid-word ("PLUGIN" → "PLU"/"GIN").
+export const KindBadge: Story = {
+	args: { preset: makePreset("badge", presetIconText("PLUGIN")) },
+	// Issue #794: the bare glyph is chromeless by contract (the tile frame
+	// supplies chrome in product), so a raw capture read "PLUGIN" as
+	// floating text. Render it inside the framed glyph box — the same
+	// chrome `PresetGlyphById surface="framed"` uses — to show the badge
+	// in its intended container.
+	render: (args) => (
+		<FramedPresetGlyph
+			preset={args.preset}
+			boxClass={css({ height: "32", width: "32" })}
+		/>
+	),
+	play: async ({ canvasElement }) => {
+		const frame = canvasElement.querySelector<HTMLElement>(
+			"[data-ws-preset-text-fit]",
+		);
+		if (!frame) throw new Error("text glyph not found");
+		const lines = Array.from(
+			frame.querySelectorAll<HTMLElement>(":scope > span > span"),
+		);
+		expect(lines).toHaveLength(1);
+		const line = lines[0];
+		expect(getComputedStyle(line).whiteSpace).toBe("nowrap");
+		expect(line.textContent).toBe("PLUGIN");
+		expect(line.scrollWidth).toBeLessThanOrEqual(line.clientWidth + 1);
 	},
 };
 

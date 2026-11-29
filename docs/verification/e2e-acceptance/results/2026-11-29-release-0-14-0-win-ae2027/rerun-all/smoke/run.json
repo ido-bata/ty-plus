@@ -1,0 +1,243 @@
+{
+  "schema": "ty-plus.e2e-run/1",
+  "suite": "smoke",
+  "capturedAt": "2026-11-28T19:07:38.743Z",
+  "extensionDir": "C:\\Users\\rebui\\AppData\\Roaming\\Adobe\\CEP\\extensions\\app.ty-plus.dev",
+  "managedRoot": "C:/Users/rebui/AppData/Local/Temp/ty-plus-e2e-sandbox/2026-11-28T19-06-59-821Z-49164/ty-plus",
+  "realManagedRoot": "D:/4_apps/adobe/Adobe After Effects 2027/Support Files/ty-plus",
+  "aeSession": {
+    "attached": false,
+    "pid": null,
+    "ownership": null,
+    "version": null,
+    "sessionRoot": null,
+    "error": "attach-only is not available through script invocation on Windows: every script delivery spawns AfterFX.exe -r, which creates a process. Use transport \"in-ae-dispatcher\" (a running After Effects with the dispatcher activated) or supply your own HostTransport."
+  },
+  "aeDiagnostics": {
+    "dir": null,
+    "error": "no attached AE session"
+  },
+  "sandbox": {
+    "enabled": true,
+    "sandboxRoot": "C:/Users/rebui/AppData/Local/Temp/ty-plus-e2e-sandbox/2026-11-28T19-06-59-821Z-49164/ty-plus",
+    "integrity": {
+      "realRoot": "D:/4_apps/adobe/Adobe After Effects 2027/Support Files/ty-plus",
+      "checkedAt": "2026-11-28T19:07:38.739Z",
+      "driftBeforeRepair": {
+        "changed": 4,
+        "added": 0,
+        "removed": 0
+      },
+      "filesRepaired": [
+        "cache/layout-undo/panel-1/stack.json",
+        "cache/layout-undo/panel-4/stack.json",
+        "cache/layout-undo/panel-5/stack.json",
+        "cache/layout-undo/panel-3/stack.json"
+      ],
+      "cleanAfterRepair": true
+    }
+  },
+  "totals": {
+    "PASS": 5,
+    "FAIL": 1,
+    "BLOCKED": 0,
+    "SKIP": 0
+  },
+  "results": [
+    {
+      "uc": "UC-A03",
+      "title": "live surfaces boot with CEP bridge and extension origin",
+      "status": "PASS",
+      "detail": "4 live surfaces checked",
+      "checks": [
+        {
+          "name": "at least one surface is live",
+          "ok": true,
+          "detail": "4 live surfaces"
+        },
+        {
+          "name": "panel-1 is live",
+          "ok": true,
+          "detail": "panel-1,panel-3,panel-4,panel-5"
+        },
+        {
+          "name": "panel-1 boots",
+          "ok": true,
+          "detail": "readyState=complete body=92270 cs=true"
+        },
+        {
+          "name": "panel-1 loads from CEP extensions",
+          "ok": true,
+          "detail": "file:///C:/Users/rebui/AppData/Roaming/Adobe/CEP/extensions/app.ty-plus.dev/panel/index.html"
+        },
+        {
+          "name": "panel-3 boots",
+          "ok": true,
+          "detail": "readyState=complete body=2789 cs=true"
+        },
+        {
+          "name": "panel-3 loads from CEP extensions",
+          "ok": true,
+          "detail": "file:///C:/Users/rebui/AppData/Roaming/Adobe/CEP/extensions/app.ty-plus.dev/panel/index.html"
+        },
+        {
+          "name": "panel-4 boots",
+          "ok": true,
+          "detail": "readyState=complete body=2789 cs=true"
+        },
+        {
+          "name": "panel-4 loads from CEP extensions",
+          "ok": true,
+          "detail": "file:///C:/Users/rebui/AppData/Roaming/Adobe/CEP/extensions/app.ty-plus.dev/panel/index.html"
+        },
+        {
+          "name": "panel-5 boots",
+          "ok": true,
+          "detail": "readyState=complete body=2789 cs=true"
+        },
+        {
+          "name": "panel-5 loads from CEP extensions",
+          "ok": true,
+          "detail": "file:///C:/Users/rebui/AppData/Roaming/Adobe/CEP/extensions/app.ty-plus.dev/panel/index.html"
+        }
+      ],
+      "evidence": [
+        "C:\\Users\\rebui\\ty-e2e\\results-rerun-all-040657\\smoke\\smoke-panel-1.png",
+        "C:\\Users\\rebui\\ty-e2e\\results-rerun-all-040657\\smoke\\smoke-panel-3.png",
+        "C:\\Users\\rebui\\ty-e2e\\results-rerun-all-040657\\smoke\\smoke-panel-4.png",
+        "C:\\Users\\rebui\\ty-e2e\\results-rerun-all-040657\\smoke\\smoke-panel-5.png"
+      ],
+      "durationMs": 329
+    },
+    {
+      "uc": "UC-H01",
+      "title": "ExtendScript host responds and host bundle contract is callable",
+      "status": "PASS",
+      "detail": "AE 27.0x78",
+      "checks": [
+        {
+          "name": "app.version responds",
+          "ok": true,
+          "detail": "27.0x78"
+        },
+        {
+          "name": "host bundle exposes callable contract",
+          "ok": true,
+          "detail": "contract-ok"
+        }
+      ],
+      "evidence": [],
+      "durationMs": 72
+    },
+    {
+      "uc": "UC-A02",
+      "title": "persisted settings/layout/theme files exist and parse",
+      "status": "PASS",
+      "detail": "managed root files",
+      "checks": [
+        {
+          "name": "settings/app.json parses",
+          "ok": true,
+          "detail": "ok"
+        },
+        {
+          "name": "workspaces/workspace-1.json parses",
+          "ok": true,
+          "detail": "ok"
+        },
+        {
+          "name": "presets/presets.json parses",
+          "ok": true,
+          "detail": "ok"
+        },
+        {
+          "name": "styles/theme.css state consistent with overrides",
+          "ok": true,
+          "detail": "122 bytes"
+        }
+      ],
+      "evidence": [],
+      "durationMs": 3
+    },
+    {
+      "uc": "UC-B04",
+      "title": "grid settings persisted value reaches panel CSS variables",
+      "status": "PASS",
+      "detail": "grid token convergence",
+      "checks": [
+        {
+          "name": "settings.workspace.grid.cellSize resolves (persisted or default)",
+          "ok": true,
+          "detail": "cellSize=48 persisted=48"
+        },
+        {
+          "name": "--ty-ws-cell reflects persisted grid",
+          "ok": true,
+          "detail": "computed=48px expected=48px"
+        }
+      ],
+      "evidence": [],
+      "durationMs": 1
+    },
+    {
+      "uc": "UC-E02",
+      "title": "ui accent color persisted in app.json reaches theme.css tokens",
+      "status": "PASS",
+      "detail": "ui.* → theme pipeline",
+      "checks": [
+        {
+          "name": "ui.accentColor present in app.json",
+          "ok": true,
+          "detail": "accent=#e2b701"
+        },
+        {
+          "name": "theme.css accent token matches ui.* projection",
+          "ok": true,
+          "detail": "--color-ty-accent: #e2b701"
+        }
+      ],
+      "evidence": [],
+      "durationMs": 1
+    },
+    {
+      "uc": "UC-G01",
+      "title": "debug console surface aggregates logs and evaluates JS",
+      "status": "FAIL",
+      "detail": "debug console eval/filter/clear",
+      "checks": [
+        {
+          "name": "debug console DOM mounted",
+          "ok": true,
+          "detail": "body=10152 msgs=1"
+        },
+        {
+          "name": "console REPL input accepted expression",
+          "ok": true,
+          "detail": "sent:"
+        },
+        {
+          "name": "evaluated result logged as console message",
+          "ok": false,
+          "detail": "rowWithResult=false"
+        },
+        {
+          "name": "throwing expression logged as error row",
+          "ok": true,
+          "detail": "rowWithError=true"
+        },
+        {
+          "name": "level filter isolates error rows",
+          "ok": true,
+          "detail": "click={\"ok\":true,\"pressed\":\"false\"} rows=1 nonError=0 marker=true"
+        },
+        {
+          "name": "clear empties the console buffer",
+          "ok": true,
+          "detail": "click=clicked lastRows=0"
+        }
+      ],
+      "evidence": [],
+      "durationMs": 29981
+    }
+  ]
+}

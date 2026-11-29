@@ -224,12 +224,16 @@
 	"debugConsole": {
 		"title": "コンソール",
 		"clear": "クリア",
+		"empty": "メッセージはありません",
 		"evaluateAria": "JavaScriptを評価",
 		"evaluatePlaceholder": "JavaScriptを評価…",
 		"rowContextHint": "右クリックでコピー",
 		"filterLevelAria": "コンソールメッセージをフィルター",
 		"filterSourceAria": "ソース別にコンソールメッセージをフィルター",
 		"filterScopeAria": "セッション範囲でコンソールメッセージをフィルター",
+		"filterLevelLabel": "レベル",
+		"filterSourceLabel": "ソース",
+		"filterScopeLabel": "範囲",
 		"levels": {
 			"all": "すべて",
 			"log": "ログ",
@@ -250,9 +254,26 @@
 			"debugConsole": "デバッグコンソール",
 			"console": "コンソール"
 		},
+		"sourcesCompact": {
+			"all": "すべて",
+			"panel": "パネル",
+			"modeless": "モードレス",
+			"hostBridge": "ブリッジ",
+			"online": "オンライン",
+			"preset": "プリセット",
+			"opWorker": "ワーカー",
+			"workspace": "領域",
+			"boot": "起動",
+			"debugConsole": "デバッグ",
+			"console": "コンソール"
+		},
 		"scopes": {
 			"allHistory": "すべての履歴",
 			"thisSession": "このセッション"
+		},
+		"scopesCompact": {
+			"allHistory": "すべて",
+			"thisSession": "セッション"
 		},
 		"contextMenu": {
 			"copyMessage": "メッセージをコピー",

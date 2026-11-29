@@ -24,6 +24,19 @@
  * `fullWidth` so the grid stretches them to equal columns.
  *
  * 4+ action buttons are forbidden — split into an overflow menu.
+ *
+ * The footer band owns the canonical horizontal inset
+ * (`--ty-shell-pad-inline`), matching `Header` and `Content`, so footer
+ * actions never sit flush against the dialog edge regardless of the
+ * caller-supplied `footerClassName`.
+ *
+ * `DialogFooterActions` shrink-wraps its buttons (`width: fit-content`)
+ * and anchors right via `margin-inline-start: auto`. It must NOT claim
+ * `width: 100%`: as a flex item that basis starves any sibling status
+ * label down to a sliver (forcing it to wrap) and stretches a lone
+ * button across most of the dialog. Columns stay equal-width through
+ * `minmax(min-content, 1fr)` so a long label can never be clipped below
+ * its min-content size.
  */
 
 import { cx } from "@ty-plus/ui";
@@ -38,18 +51,28 @@ const footerShell = css({
 	justifyContent: "space-between",
 	gap: "2",
 	minHeight: "7",
+	// Issue #769: the band owns block padding too — without it the action
+	// buttons sat flush against the dialog's top/bottom edges (0px block
+	// spacing) while `Header` keeps `py: 2.5`.
+	paddingBlock: "var(--ty-shell-space)",
+	paddingInline: "var(--ty-shell-pad-inline)",
 	fontSize: "xs",
 	color: "text.muted",
-	bg: "surface.dialog",
 	flexShrink: 0,
 });
 
-/** Equal-width action grid that anchors right; `Button fullWidth` fills each cell. */
+/**
+ * Equal-width action grid that anchors right; `Button fullWidth` fills each
+ * cell. Sized to content (`fit-content`) so a sibling status label keeps its
+ * natural width and a single action never stretches across the dialog.
+ */
 const footerActions = css({
 	display: "grid",
-	width: "100%",
+	flex: "0 0 auto",
+	width: "fit-content",
+	marginInlineStart: "auto",
 	gap: "2",
-	gridAutoColumns: "minmax(0, 1fr)",
+	gridAutoColumns: "minmax(min-content, 1fr)",
 	gridAutoFlow: "column",
 	justifyContent: "end",
 });

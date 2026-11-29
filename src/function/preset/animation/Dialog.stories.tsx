@@ -66,11 +66,32 @@ const expectDialogComposition = (canvasElement: HTMLElement): void => {
 	);
 	expect(labels).toContain("Create");
 	expect(labels).toContain("Cancel");
+	// Issue #777: footer contract — primary actions are text-only. The
+	// step-3 "Save Animation Preset" button is the dialog's primary
+	// action and the footer Create/Cancel pair must render no icons.
+	const footer = shell.querySelector("footer");
+	if (!footer) throw new Error("dialog footer not found");
+	for (const button of footer.querySelectorAll("button")) {
+		expect(button.querySelector("svg")).toBeNull();
+	}
+	const detectButton = Array.from(
+		shell.querySelectorAll<HTMLButtonElement>("button"),
+	).find((button) => button.textContent?.includes("Save Animation Preset"));
+	if (!detectButton) throw new Error("step-3 detect button not found");
+	expect(detectButton.querySelector("svg")).toBeNull();
 };
 
 export const Default: Story = {
 	play: async ({ canvasElement }) => {
 		expectCanvasLayout(canvasElement);
 		expectDialogComposition(canvasElement);
+		// Issue #753: the scan-path box must stay LTR — the old
+		// `direction: rtl` bidi trick rendered Windows paths as `\:C…`.
+		// It is the only mono-font block in the idle dialog.
+		const pathBox = Array.from(canvasElement.querySelectorAll("div")).find(
+			(el) => getComputedStyle(el).fontFamily.includes("mono"),
+		);
+		if (!pathBox) throw new Error("scan path box not found");
+		expect(getComputedStyle(pathBox).direction).toBe("ltr");
 	},
 };

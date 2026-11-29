@@ -5,6 +5,7 @@
 import { cx, Icon, IconButton } from "@ty-plus/ui";
 import type { LucideIcon } from "lucide-react";
 import {
+	ChevronsUpDown,
 	Code2,
 	FileText,
 	FolderOpen,
@@ -94,9 +95,11 @@ const vertOrientation = css({
 });
 
 const collapsedShell = css({
-	height: "5",
-	width: "5",
+	height: "7",
+	width: "7",
 	flexShrink: 0,
+	alignItems: "center",
+	justifyContent: "center",
 	borderRadius: "full",
 	padding: "0",
 	gap: "0",
@@ -109,11 +112,10 @@ const expandedShell = css({
 	gap: "0.5",
 });
 
-const iconBtnSize = css({
-	height: "6",
-	width: "6",
-});
-
+// Issue #752: IconButton metrics must come from the `size` prop alone.
+// `size="xs"` is the 6x6 (24px) box the toolbar needs; pairing `size="sm"`
+// with a className height/width override let Panda resolve height and
+// width to different winners and paint 24x28 non-square buttons.
 export const Toolbar = memo(function ToolbarImpl(
 	props: ToolbarProps,
 ): React.ReactElement {
@@ -167,18 +169,31 @@ export const Toolbar = memo(function ToolbarImpl(
 			data-orientation={st.orientation}
 			data-collapsed={st.collapsed ? "true" : undefined}
 		>
-			{!st.collapsed &&
+			{st.collapsed ? (
+				<IconButton
+					size="xs"
+					data-ws-action={CTX_MENU_IDS.cpToggleCollapse}
+					title={i18n.t("workspace:controlPanel.collapseExpand", {
+						defaultValue: "Collapse/Expand",
+					})}
+					aria-label={i18n.t("workspace:controlPanel.collapseExpand", {
+						defaultValue: "Collapse/Expand",
+					})}
+				>
+					<Icon icon={ChevronsUpDown} size={3} />
+				</IconButton>
+			) : (
 				CP_BUTTONS.map((b) => (
 					<IconButton
 						key={b.id}
-						size="sm"
+						size="xs"
 						data-ws-action={b.action}
 						title={i18n.t(b.titleKey, { defaultValue: b.titleFallback })}
-						className={iconBtnSize}
 					>
 						<Icon icon={b.icon} size={3} />
 					</IconButton>
-				))}
+				))
+			)}
 		</div>
 	);
 });

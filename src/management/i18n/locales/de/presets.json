@@ -258,10 +258,11 @@
 			"presetNamePlaceholder": "Preset-Name eingeben"
 		},
 		"titleForType": {
-			"preset": "Preset",
+			"preset": "Preset bearbeiten",
 			"script": "Skript-Preset",
 			"plugin": "Plugin-Preset",
-			"footage": "Footage-Preset"
+			"footage": "Footage-Preset",
+			"group": "Gruppen-Preset"
 		},
 		"memberLoading": "Wird geladen…",
 		"memberNotFound": "Mitglied nicht gefunden: {{id}}",
@@ -292,6 +293,12 @@
 		"browseMembers": "Dateien und Ordner zum Hinzufügen durchsuchen",
 		"addPath": "Pfad hinzufügen",
 		"detectCandidates": "Kandidaten erkennen",
+		"detecting": "Suche…",
+		"detectPresets_one": "{{count}} Preset erkannt",
+		"detectPresets_other": "{{count}} Presets erkannt",
+		"detectDirs_one": "{{count}} Ordner erkannt",
+		"detectDirs_other": "{{count}} Ordner erkannt",
+		"detectNone": "Keine Kandidaten erkannt",
 		"browseFolder": "Ordner durchsuchen",
 		"removePath": "Pfad entfernen",
 		"iconRules": "Symbolregeln",
@@ -346,7 +353,7 @@
 		"pathPlaceholderCurrentFolder": "Aktueller Ordner wird angezeigt — Datei wählen oder durchsuchen",
 		"pathPlaceholderSelectFile": "Datei auswählen…",
 		"browser": {
-			"cepNodeRequired": "Dateibrowser erfordert CEP Node",
+			"cepNodeRequired": "Dateibrowser erfordert CEP Node — Pfad manuell eingeben oder „Durchsuchen“ verwenden.",
 			"noPresetsFolder": "Kein Preset-Ordner konfiguriert",
 			"noScriptsFolder": "Kein Skript-Ordner konfiguriert",
 			"noPluginsFolder": "Kein Plug-in-Ordner konfiguriert",
@@ -361,6 +368,12 @@
 			"image": "Bild",
 			"canvas": "Canvas"
 		},
+		"tabsCompact": {
+			"text": "Tex",
+			"emoji": "Emo",
+			"image": "Bild",
+			"canvas": "Cvs"
+		},
 		"emojiPicker": "Emoji-Auswahl",
 		"selectImage": "Symbolbild auswählen",
 		"browseImage": "Symbolbild durchsuchen",
@@ -368,7 +381,11 @@
 		"iconTextAria": "Symboltext",
 		"textPlaceholder": "2–6 Zeichen",
 		"previewAria": "Symbolvorschau",
-		"tabsAria": "Symboltyp"
+		"tabsAria": "Symboltyp",
+		"swatchBackground": "Hintergrundfarbe",
+		"swatchText": "Textfarbe",
+		"swatchStroke": "Strich",
+		"swatchStrokeColor": "Strichfarbe"
 	},
 	"catalogBrowser": {
 		"loading": "Wird geladen",
@@ -401,6 +418,9 @@
 		"emptyCatalogHint": "Presets, die Sie aus einem Ordner oder Dateipfad hinzufügen, erscheinen hier.",
 		"addPresets": "Presets hinzufügen",
 		"noMatches": "Keine passenden Presets",
+		"groupItems_one": "Gruppe · {{count}} Element",
+		"groupItems_other": "Gruppe · {{count}} Elemente",
+		"errorDetails": "Technische Details",
 		"cloudOffline": "Cloud offline",
 		"cloudDegradedDetail": "{{message}} — es wird nur der lokale Katalog angezeigt.",
 		"cloudOfflineDetail": "Cloud-Funktionen sind in dieser Sitzung nicht aktiv — es wird nur der lokale Katalog angezeigt.",

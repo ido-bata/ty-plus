@@ -11,15 +11,29 @@ const contentShell = css({
 	gap: "3",
 	overflowX: "hidden",
 	overflowY: "auto",
-	bg: "surface.dialog",
 	paddingInline: "var(--ty-shell-pad-inline)",
 	WebkitOverflowScrolling: "touch",
 	scrollbarGutter: "stable",
 	scrollbarWidth: "thin",
-	scrollbarColor: "transparent transparent",
+	// The scrollbar thumb must be visible at rest — a fully transparent
+	// thumb gives zero overflow affordance (issue #735). It shares the
+	// workspace scrollbar tokens so dialogs and the workspace read the
+	// same.
+	scrollbarColor:
+		"rgba(var(--text-r),var(--text-g),var(--text-b),var(--ty-opacity-ws-scrollbar-thumb-strong)) transparent",
 	_hover: {
 		scrollbarColor:
-			"rgba(var(--text-r),var(--text-g),var(--text-b),0.28) transparent",
+			"rgba(var(--text-r),var(--text-g),var(--text-b),0.4) transparent",
+	},
+	// CEF 99 ignores `scrollbar-color` and falls back to `::-webkit-scrollbar`
+	// styling, where the global chrome hides the thumb until hover
+	// (`*:hover::-webkit-scrollbar-thumb` in panda.config.ts). Without this
+	// override an overflowing dialog body — e.g. the expanded preset-group
+	// Rules section (issue #793) — showed clipped content with zero rest-state
+	// scroll affordance. Same fix `ScrollArea` carries for issue #766;
+	// utilities layer beats the `base`-layer hover rule.
+	"&::-webkit-scrollbar-thumb": {
+		visibility: "visible",
 	},
 });
 

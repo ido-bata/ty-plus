@@ -1,6 +1,7 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Decorator, Meta, StoryObj } from "@storybook/react";
 import { useState } from "react";
 import { expect } from "storybook/test";
+import { borderTopColor, resolveBorderToken } from "@/storybook/quality/border";
 import { ListSelect } from "./ListSelect";
 
 const sampleOptions = [
@@ -11,9 +12,19 @@ const sampleOptions = [
 	{ value: "ko", label: "한국어" },
 ];
 
+// Issue #768: `width: "full"` is the form-row contract, but the bare
+// canvas stretched triggers ~1260px wide — capture stories inside a
+// realistic field column instead.
+const fieldColumn: Decorator = (Story) => (
+	<div style={{ width: 280 }}>
+		<Story />
+	</div>
+);
+
 const meta = {
 	title: "Shared/Fields/ListSelect",
 	component: ListSelect,
+	decorators: [fieldColumn],
 	argTypes: {
 		value: { control: "text" },
 		placeholder: { control: "text" },
@@ -93,10 +104,20 @@ export const OpenAndSelect: Story = {
 			'button[aria-haspopup="listbox"]',
 		);
 		if (!trigger) throw new Error("listbox trigger not found");
+		// Issue #754: the trigger is an identifiable control, so its resting
+		// border sits on `border.control` — the same tier as Input/Textarea/
+		// Checkbox — not the passive-chrome `border.subtle`.
+		expect(borderTopColor(trigger)).toBe(resolveBorderToken("control"));
+		expect(borderTopColor(trigger)).not.toBe(resolveBorderToken("subtle"));
 		await expect(trigger.getAttribute("aria-expanded")).toBe("false");
 		await userEvent.click(trigger);
 		await expect(trigger.getAttribute("aria-expanded")).toBe("true");
-		// The listbox is portaled to document.body by AnchoredPopover.
+		// The listbox is portaled to document.body by AnchoredPopover; its
+		// resting border stays on the passive-chrome `border.subtle` tier —
+		// only the interactive trigger escalated to `border.control`.
+		const listbox = document.querySelector('[role="listbox"]');
+		if (!listbox) throw new Error("listbox not found");
+		expect(borderTopColor(listbox)).toBe(resolveBorderToken("subtle"));
 		const optionByText = Array.from(
 			document.querySelectorAll<HTMLButtonElement>('button[role="option"]'),
 		).find((el) => el.textContent === "Deutsch");

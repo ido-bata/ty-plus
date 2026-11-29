@@ -257,10 +257,11 @@
 			"presetNamePlaceholder": "프리셋 이름 입력"
 		},
 		"titleForType": {
-			"preset": "프리셋",
+			"preset": "프리셋 편집",
 			"script": "스크립트 프리셋",
 			"plugin": "플러그인 프리셋",
-			"footage": "푸트에이지 프리셋"
+			"footage": "푸트에이지 프리셋",
+			"group": "그룹 프리셋"
 		},
 		"memberLoading": "로드 중…",
 		"memberNotFound": "멤버를 찾을 수 없음: {{id}}",
@@ -291,6 +292,12 @@
 		"browseMembers": "추가할 파일 및 폴더 찾아보기",
 		"addPath": "경로 추가",
 		"detectCandidates": "후보 감지",
+		"detecting": "검색 중…",
+		"detectPresets_one": "프리셋 {{count}}개 감지됨",
+		"detectPresets_other": "프리셋 {{count}}개 감지됨",
+		"detectDirs_one": "폴더 {{count}}개 감지됨",
+		"detectDirs_other": "폴더 {{count}}개 감지됨",
+		"detectNone": "감지된 후보가 없습니다",
 		"browseFolder": "폴더 찾아보기",
 		"removePath": "경로 제거",
 		"iconRules": "아이콘 규칙",
@@ -345,7 +352,7 @@
 		"pathPlaceholderCurrentFolder": "현재 폴더 표시 중 — 파일을 선택하거나 찾아보세요",
 		"pathPlaceholderSelectFile": "파일 선택…",
 		"browser": {
-			"cepNodeRequired": "파일 브라우저에는 CEP Node가 필요합니다",
+			"cepNodeRequired": "파일 브라우저에는 CEP Node가 필요합니다. 경로를 직접 입력하거나 찾아보기를 사용하세요.",
 			"noPresetsFolder": "프리셋 폴더가 구성되지 않았습니다",
 			"noScriptsFolder": "스크립트 폴더가 구성되지 않았습니다",
 			"noPluginsFolder": "플러그인 폴더가 구성되지 않았습니다",
@@ -360,6 +367,12 @@
 			"image": "이미지",
 			"canvas": "캔버스"
 		},
+		"tabsCompact": {
+			"text": "텍",
+			"emoji": "이모",
+			"image": "이미",
+			"canvas": "캔"
+		},
 		"emojiPicker": "이모지 선택기",
 		"selectImage": "아이콘 이미지 선택",
 		"browseImage": "아이콘 이미지 찾아보기",
@@ -367,7 +380,11 @@
 		"iconTextAria": "아이콘 텍스트",
 		"textPlaceholder": "2~6자",
 		"previewAria": "아이콘 미리보기",
-		"tabsAria": "아이콘 유형"
+		"tabsAria": "아이콘 유형",
+		"swatchBackground": "배경색",
+		"swatchText": "텍스트 색상",
+		"swatchStroke": "선",
+		"swatchStrokeColor": "선 색상"
 	},
 	"catalogBrowser": {
 		"loading": "로드 중",
@@ -400,6 +417,9 @@
 		"emptyCatalogHint": "폴더나 파일 경로에서 추가한 프리셋이 여기에 표시됩니다.",
 		"addPresets": "프리셋 추가",
 		"noMatches": "일치하는 프리셋이 없습니다",
+		"groupItems_one": "그룹 · 항목 {{count}}개",
+		"groupItems_other": "그룹 · 항목 {{count}}개",
+		"errorDetails": "기술 세부 정보",
 		"cloudOffline": "클라우드 오프라인",
 		"cloudDegradedDetail": "{{message}} — 로컬 카탈로그만 표시합니다.",
 		"cloudOfflineDetail": "이 세션에서는 클라우드 기능이 활성화되지 않았습니다 — 로컬 카탈로그만 표시합니다.",

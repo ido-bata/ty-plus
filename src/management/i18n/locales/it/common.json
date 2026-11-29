@@ -224,12 +224,16 @@
 	"debugConsole": {
 		"title": "Console",
 		"clear": "Cancella",
+		"empty": "Nessun messaggio",
 		"evaluateAria": "Valuta JavaScript",
 		"evaluatePlaceholder": "Valuta JavaScript…",
 		"rowContextHint": "Clic destro per copiare",
 		"filterLevelAria": "Filtra i messaggi della console",
 		"filterSourceAria": "Filtra i messaggi per origine",
 		"filterScopeAria": "Filtra i messaggi per ambito della sessione",
+		"filterLevelLabel": "Livello",
+		"filterSourceLabel": "Origine",
+		"filterScopeLabel": "Ambito",
 		"levels": {
 			"all": "Tutti",
 			"log": "Registro",
@@ -250,9 +254,26 @@
 			"debugConsole": "Console di debug",
 			"console": "Console"
 		},
+		"sourcesCompact": {
+			"all": "Tutte",
+			"panel": "Pannello",
+			"modeless": "Senza finestra",
+			"hostBridge": "Ponte",
+			"online": "Online",
+			"preset": "Preset",
+			"opWorker": "Worker",
+			"workspace": "Area",
+			"boot": "Avvio",
+			"debugConsole": "Debug",
+			"console": "Console"
+		},
 		"scopes": {
 			"allHistory": "Cronologia completa",
 			"thisSession": "Questa sessione"
+		},
+		"scopesCompact": {
+			"allHistory": "Cronologia",
+			"thisSession": "Sessione"
 		},
 		"contextMenu": {
 			"copyMessage": "Copia messaggio",

@@ -46,6 +46,11 @@
 			"bounce": "Bounce",
 			"elastic": "Elastic"
 		},
+		"modeCompact": {
+			"curve": "C",
+			"bounce": "B",
+			"elastic": "E"
+		},
 		"options": {
 			"mode": "Mode",
 			"grid": "Grid",
@@ -185,7 +190,7 @@
 	},
 	"quickActions": {
 		"name": "Quick actions",
-		"palettePlaceholder": "Search presets, scripts, plugins, effects, and files under roots…",
+		"palettePlaceholder": "Search presets, effects, and files…",
 		"paletteEmpty": "No matching presets or effects.",
 		"effectRowKind": "Effect",
 		"rootFileRowKind": "Disk"
@@ -360,7 +365,8 @@
 		"loadAllSystemFonts": "Load all system fonts…",
 		"hintNoLocalApi": "This Chromium build does not expose queryLocalFonts — only fonts registered on document.fonts are listed.",
 		"localAccessErrorPrefix": "Local font access:",
-		"emptyList": "No fonts loaded yet. Use “Load all system fonts” if available, or reload after the panel finishes loading styles."
+		"emptyListTitle": "No fonts loaded yet.",
+		"emptyListHint": "Use “Load all system fonts” if available, or reload after the panel finishes loading styles."
 	},
 	"viewModeToggle": {
 		"listView": "List view",

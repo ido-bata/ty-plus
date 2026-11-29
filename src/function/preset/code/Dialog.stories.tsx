@@ -1,5 +1,5 @@
 import type { Decorator, Meta, StoryObj } from "@storybook/react";
-import { expect, waitFor } from "storybook/test";
+import { expect, waitFor, within } from "storybook/test";
 
 import { OnlineServicesBoundary } from "@/storybook/online-services";
 import {
@@ -99,6 +99,15 @@ export const ExpressionType: Story = {
 		// The editor region relabels for the expression code type.
 		await waitFor(() => {
 			expect(canvasElement.textContent).not.toContain("Script code (.jsx)");
+		});
+		// Issue #753: the untouched defaults follow the type switch — the
+		// icon text field and glyph preview move CODE → EXPR instead of
+		// staying on the script preset's icon.
+		await waitFor(() => {
+			const iconText = within(canvasElement).queryByRole("textbox", {
+				name: "Icon text",
+			}) as HTMLInputElement | null;
+			expect(iconText?.value).toBe("EXPR");
 		});
 		expect(canvasElement.textContent).toContain("Save location");
 		expectFooterActions(shell);

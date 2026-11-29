@@ -46,6 +46,11 @@
 			"bounce": "Rimbalzo",
 			"elastic": "Elastico"
 		},
+		"modeCompact": {
+			"curve": "C",
+			"bounce": "R",
+			"elastic": "E"
+		},
 		"options": {
 			"mode": "Modalità",
 			"grid": "Griglia",
@@ -185,7 +190,7 @@
 	},
 	"quickActions": {
 		"name": "Quick actions",
-		"palettePlaceholder": "Cerca preset, script, plugin, effetti e file sotto le root…",
+		"palettePlaceholder": "Cerca preset, effetti e file…",
 		"paletteEmpty": "Nessun preset o effetto corrispondente.",
 		"effectRowKind": "Effetto",
 		"rootFileRowKind": "Disco"
@@ -360,7 +365,8 @@
 		"loadAllSystemFonts": "Carica tutti i font di sistema…",
 		"hintNoLocalApi": "Questa build di Chromium non espone queryLocalFonts — vengono elencati solo i font registrati su document.fonts.",
 		"localAccessErrorPrefix": "Accesso ai font locali:",
-		"emptyList": "Nessun font ancora caricato. Usa «Carica tutti i font di sistema» se disponibile, oppure ricarica dopo che il pannello ha finito di caricare gli stili."
+		"emptyListTitle": "Nessun font ancora caricato.",
+		"emptyListHint": "Usa «Carica tutti i font di sistema» se disponibile, oppure ricarica dopo che il pannello ha finito di caricare gli stili."
 	},
 	"viewModeToggle": {
 		"listView": "Vista elenco",

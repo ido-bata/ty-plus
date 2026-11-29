@@ -1,5 +1,5 @@
 import type { CSSProperties, JSX } from "react";
-import { FIELD_LABEL_CLASS } from "@/management/workspace/background/constants";
+import { SECTION_LABEL_CLASS } from "@/management/workspace/background/constants";
 import { css } from "@/styled-system/css";
 
 const root = css({
@@ -39,7 +39,11 @@ const previewBox = css({
 	borderRadius: "shell-sm",
 	borderWidth: "hairline",
 	borderStyle: "solid",
-	borderColor: "var(--color-ty-widget-border)",
+	// Issue #795: passive chrome rests on `border.subtle`; the previous
+	// `--color-ty-widget-border` (#0e0e0e) was darker than the dialog
+	// surface, so the preview bounds dissolved into the panel — worst when
+	// the composed background itself was near-black.
+	borderColor: "border.subtle",
 	backgroundColor: "surface.panel",
 });
 
@@ -52,7 +56,7 @@ export function BackgroundPreview(props: {
 	return (
 		<div className={root}>
 			<div className={headerRow}>
-				<span className={FIELD_LABEL_CLASS}>
+				<span className={SECTION_LABEL_CLASS}>
 					{t("workspaceShell.backgroundPanel.preview")}
 				</span>
 				<span className={statusText}>{status}</span>

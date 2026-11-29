@@ -117,7 +117,7 @@ const itemBaseStyle = css({
 	paddingInline: "2",
 	paddingBlock: "2",
 	textAlign: "left",
-	transitionProperty: "colors",
+	transitionProperty: "color, background-color, border-color",
 });
 
 const itemActiveStyle = css({
@@ -210,7 +210,7 @@ const iconItemBaseStyle = css({
 	paddingInline: "2",
 	paddingBlock: "2",
 	textAlign: "left",
-	transitionProperty: "colors",
+	transitionProperty: "color, background-color, border-color",
 });
 
 /**
@@ -719,7 +719,7 @@ export function AddWidgetCatalogPanel({
 				</div>
 			</div>
 			<p className={hintStyle}>{hintShortcuts}</p>
-			<div id={listboxId} className={listboxStyle}>
+			<div id={listboxId} data-add-widget-listbox className={listboxStyle}>
 				<WidgetCatalogResults
 					linearItems={linearItems}
 					viewMode={viewMode}

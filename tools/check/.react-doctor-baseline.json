@@ -1,7 +1,7 @@
 {
 	"score": 90,
-	"warningCount": 21,
+	"warningCount": 20,
 	"errorCount": 0,
-	"capturedAt": "2026-09-21",
-	"capturedBy": "bunx react-doctor@0.9.12 --json --no-cache"
+	"capturedAt": "2026-11-29",
+	"capturedBy": "bunx react-doctor@0.9.12 --json --no-cache --no-score --no-dead-code --no-supply-chain (lint-only scan, Issue #817)"
 }

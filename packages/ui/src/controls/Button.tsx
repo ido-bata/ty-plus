@@ -67,7 +67,7 @@ const base = css({
 	lineHeight: "tight",
 	fontWeight: "medium",
 	outline: "none",
-	transitionProperty: "colors",
+	transitionProperty: "color, background-color, border-color",
 	_disabled: {
 		opacity: 0.5,
 		pointerEvents: "none",
@@ -128,6 +128,23 @@ const variants: Record<ButtonVariant, string> = {
 	primary: css({
 		backgroundColor: "text.accent",
 		color: "surface.panel",
+		// Issue #763: a disabled primary must drop the accent fill — at
+		// rest-opacity 0.5 it still read as an active CTA (settings
+		// feedback submit, background editor). It rests on the same muted
+		// surface as every other disabled control; the base `_disabled`
+		// dim still applies on top.
+		// Issue #798: it must also keep the disabled-control chrome —
+		// every other variant retains its hairline `border.subtle` frame
+		// when disabled, so a chromeless disabled primary read as a bare
+		// label next to its enabled sibling. The enabled primary stays
+		// chromeless; only the disabled state gains the frame.
+		_disabled: {
+			backgroundColor: "surface.widget",
+			color: "text.muted",
+			borderWidth: "hairline",
+			borderStyle: "solid",
+			borderColor: "border.subtle",
+		},
 		_hover: { opacity: 0.9 },
 		_active: { opacity: 0.85 },
 		_focusVisible: {
@@ -153,7 +170,12 @@ const variants: Record<ButtonVariant, string> = {
 		color: "text.primary",
 		borderWidth: "hairline",
 		borderStyle: "solid",
-		borderColor: "border.strong",
+		// Issue #761: `border.strong` (#0e0e0e) is darker than the dark
+		// canvas, so the outline frame was effectively invisible. The
+		// outline variant IS the identifiable-control border, so it rests
+		// on `border.control` (text-derived α0.38) — visible on both
+		// light and dark surfaces.
+		borderColor: "border.control",
 		_hover: { backgroundColor: "interactive.hover" },
 		_active: { backgroundColor: "interactive.active" },
 		_focusVisible: {
@@ -164,7 +186,10 @@ const variants: Record<ButtonVariant, string> = {
 	ghost: css({
 		borderWidth: "hairline",
 		borderStyle: "solid",
-		borderColor: "border.control",
+		// Issue #722: ghost rests on the same `border.subtle` tier as the
+		// default/secondary/danger variants; focus escalates to
+		// `interactive.focus` + the shared ring.
+		borderColor: "border.subtle",
 		backgroundColor: "transparent",
 		color: "text.muted",
 		_hover: {

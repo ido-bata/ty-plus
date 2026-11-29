@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
+import { expect } from "storybook/test";
 import type { Layer } from "@/management/workspace/background/contract";
 import {
 	LayerEditor,
@@ -105,7 +106,36 @@ const meta = {
 export default meta;
 type Story = StoryObj<Args>;
 
-export const Color: Story = {};
+export const Color: Story = {
+	play: async ({ canvasElement }) => {
+		// Issue #748: preset swatches must stay square — the Button's fixed
+		// size height used to stretch them into wide rectangles.
+		const swatches =
+			canvasElement.querySelectorAll<HTMLButtonElement>('button[title^="#"]');
+		expect(swatches.length).toBeGreaterThan(0);
+		for (const swatch of swatches) {
+			expect(
+				Math.abs(swatch.offsetWidth - swatch.offsetHeight),
+			).toBeLessThanOrEqual(1);
+		}
+		// Issue #795: the capped 3rem preset tracks used to leave a dead
+		// strip on the right — `justify-content: space-between` now lands
+		// the last swatch flush with the hex field's right edge.
+		const hexInput = Array.from(
+			canvasElement.querySelectorAll<HTMLInputElement>("input"),
+		).find((el) => el.type === "text" && el.value.startsWith("#"));
+		const lastSwatch = swatches[swatches.length - 1];
+		if (!hexInput || !lastSwatch) {
+			throw new Error("hex input or preset swatches not found");
+		}
+		expect(
+			Math.abs(
+				lastSwatch.getBoundingClientRect().right -
+					hexInput.getBoundingClientRect().right,
+			),
+		).toBeLessThanOrEqual(2);
+	},
+};
 
 export const Pattern: Story = {
 	args: { layerType: "pattern" },
@@ -117,4 +147,15 @@ export const Image: Story = {
 
 export const Disabled: Story = {
 	args: { enabled: false, opacity: 30 },
+	play: async ({ canvasElement }) => {
+		// Issue #768: a disabled layer must read as disabled — the editor
+		// column dims like the shared controls' disabled treatment
+		// (opacity 0.5) instead of rendering at full brightness.
+		const editor = canvasElement.querySelector<HTMLElement>(
+			"[data-layer-editor]",
+		);
+		if (!editor) throw new Error("layer editor not found");
+		expect(editor.dataset.layerEnabled).toBe("false");
+		expect(getComputedStyle(editor).opacity).toBe("0.5");
+	},
 };

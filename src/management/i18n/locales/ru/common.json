@@ -224,12 +224,16 @@
 	"debugConsole": {
 		"title": "Консоль",
 		"clear": "Очистить",
+		"empty": "Нет сообщений",
 		"evaluateAria": "Вычислить JavaScript",
 		"evaluatePlaceholder": "Вычислить JavaScript…",
 		"rowContextHint": "Щелчок правой кнопкой для копирования",
 		"filterLevelAria": "Фильтровать сообщения консоли",
 		"filterSourceAria": "Фильтровать сообщения консоли по источнику",
 		"filterScopeAria": "Фильтровать сообщения консоли по области сеанса",
+		"filterLevelLabel": "Уровень",
+		"filterSourceLabel": "Источник",
+		"filterScopeLabel": "Область",
 		"levels": {
 			"all": "Все",
 			"log": "Журнал",
@@ -250,9 +254,26 @@
 			"debugConsole": "Консоль отладки",
 			"console": "Консоль"
 		},
+		"sourcesCompact": {
+			"all": "Все",
+			"panel": "Панель",
+			"modeless": "Без окна",
+			"hostBridge": "Мост",
+			"online": "Онлайн",
+			"preset": "Пресет",
+			"opWorker": "Воркер",
+			"workspace": "Область",
+			"boot": "Старт",
+			"debugConsole": "Отладка",
+			"console": "Консоль"
+		},
 		"scopes": {
 			"allHistory": "Вся история",
 			"thisSession": "Этот сеанс"
+		},
+		"scopesCompact": {
+			"allHistory": "История",
+			"thisSession": "Сеанс"
 		},
 		"contextMenu": {
 			"copyMessage": "Копировать сообщение",

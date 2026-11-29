@@ -46,6 +46,11 @@
 			"bounce": "バウンス",
 			"elastic": "エラスティック"
 		},
+		"modeCompact": {
+			"curve": "カ",
+			"bounce": "バ",
+			"elastic": "エ"
+		},
 		"options": {
 			"mode": "モード",
 			"grid": "グリッド",
@@ -185,7 +190,7 @@
 	},
 	"quickActions": {
 		"name": "クイックアクション",
-		"palettePlaceholder": "プリセット・スクリプト・プラグイン・エフェクト・ルート配下のファイルを検索…",
+		"palettePlaceholder": "プリセット・エフェクト・ファイルを検索…",
 		"paletteEmpty": "一致するプリセットやエフェクトがありません。",
 		"effectRowKind": "エフェクト",
 		"rootFileRowKind": "ディスク"
@@ -360,7 +365,8 @@
 		"loadAllSystemFonts": "システムの全フォントを読み込む…",
 		"hintNoLocalApi": "この Chromium では queryLocalFonts が使えません。document.fonts に登録されたフォントのみ表示されます。",
 		"localAccessErrorPrefix": "ローカルフォントアクセス:",
-		"emptyList": "まだフォントがありません。利用可能なら「システムの全フォントを読み込む」を押すか、スタイル読み込み後に再読み込みしてください。"
+		"emptyListTitle": "まだフォントがありません。",
+		"emptyListHint": "利用可能なら「システムの全フォントを読み込む」を押すか、スタイル読み込み後に再読み込みしてください。"
 	},
 	"viewModeToggle": {
 		"listView": "リスト表示",

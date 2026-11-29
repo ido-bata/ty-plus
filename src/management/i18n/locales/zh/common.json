@@ -224,12 +224,16 @@
 	"debugConsole": {
 		"title": "控制台",
 		"clear": "清除",
+		"empty": "暂无消息",
 		"evaluateAria": "评估 JavaScript",
 		"evaluatePlaceholder": "评估 JavaScript…",
 		"rowContextHint": "右键点击以复制",
 		"filterLevelAria": "筛选控制台消息",
 		"filterSourceAria": "按来源筛选控制台消息",
 		"filterScopeAria": "按会话范围筛选控制台消息",
+		"filterLevelLabel": "级别",
+		"filterSourceLabel": "来源",
+		"filterScopeLabel": "范围",
 		"levels": {
 			"all": "全部",
 			"log": "日志",
@@ -250,9 +254,26 @@
 			"debugConsole": "调试控制台",
 			"console": "控制台"
 		},
+		"sourcesCompact": {
+			"all": "所有",
+			"panel": "面板",
+			"modeless": "无模式",
+			"hostBridge": "桥接",
+			"online": "在线",
+			"preset": "预设",
+			"opWorker": "工作器",
+			"workspace": "工作区",
+			"boot": "启动",
+			"debugConsole": "调试",
+			"console": "控制台"
+		},
 		"scopes": {
 			"allHistory": "全部历史",
 			"thisSession": "本次会话"
+		},
+		"scopesCompact": {
+			"allHistory": "历史",
+			"thisSession": "会话"
 		},
 		"contextMenu": {
 			"copyMessage": "复制消息",

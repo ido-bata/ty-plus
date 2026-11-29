@@ -1,5 +1,7 @@
+import { Icon } from "@ty-plus/ui/Icon";
 import { AnchoredPopover } from "@ty-plus/ui/interaction/AnchoredPopover";
 import { cx } from "@ty-plus/ui/util/cx";
+import { ChevronDown } from "lucide-react";
 import type { ReactElement } from "react";
 import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -7,7 +9,18 @@ import { css } from "@/styled-system/css";
 
 type ListSelectOption = { value: string; label: string };
 
-const root = css({ width: "full", minWidth: 0 });
+const rootFull = css({ width: "full", minWidth: 0 });
+
+/*
+ * Intrinsic-width variant for compact picker rows (e.g. the font viewer
+ * sample row): the trigger shrink-wraps its label instead of claiming the
+ * full flex line and wrapping sibling controls (issue #754).
+ */
+const rootFitContent = css({
+	width: "fit-content",
+	maxWidth: "full",
+	minWidth: 0,
+});
 
 const optionBase = css({
 	display: "flex",
@@ -61,6 +74,10 @@ const triggerBase = css({
 	borderRadius: "shell-sm",
 	borderWidth: "hairline",
 	borderStyle: "solid",
+	// Issue #754: the trigger is an identifiable control (clickable select),
+	// so per the `ty-border-control` contract it rests on `border.control`
+	// like Input/Textarea/Checkbox — not the passive-chrome `border.subtle`.
+	// Focus still escalates to `interactive.focus` + the shared ring.
 	borderColor: "border.control",
 	backgroundColor: "surface.widget",
 	textAlign: "left",
@@ -85,7 +102,7 @@ const listBox = css({
 	borderRadius: "shell-sm",
 	borderWidth: "hairline",
 	borderStyle: "solid",
-	borderColor: "border.control",
+	borderColor: "border.subtle",
 	backgroundColor: "surface.dialog",
 	paddingBlock: "1",
 	color: "text.primary",
@@ -95,8 +112,9 @@ const listBox = css({
 const triggerLabel = css({ minWidth: 0, flex: 1, truncate: true });
 
 const triggerCaret = css({
+	display: "inline-flex",
 	flexShrink: 0,
-	fontSize: "text-xs",
+	alignItems: "center",
 	color: "text.muted",
 });
 
@@ -113,6 +131,12 @@ export type ListSelectProps = {
 	className?: string;
 	/** Extra classes on the trigger button (height, padding, typography). */
 	triggerClassName?: string;
+	/**
+	 * `full` (default) stretches the trigger across the container — the
+	 * form-row contract. `fitContent` shrink-wraps the trigger to its
+	 * label for compact picker rows.
+	 */
+	width?: "full" | "fitContent";
 	id?: string;
 	"aria-label"?: string;
 	disabled?: boolean;
@@ -129,6 +153,7 @@ export function ListSelect(props: ListSelectProps): ReactElement {
 		uiSize = "md",
 		className,
 		triggerClassName,
+		width = "full",
 		id: idProp,
 		"aria-label": ariaLabel,
 		disabled = false,
@@ -147,7 +172,12 @@ export function ListSelect(props: ListSelectProps): ReactElement {
 	const triggerSize = uiSize === "sm" ? triggerSm : triggerMd;
 
 	return (
-		<div className={cx(root, className)}>
+		<div
+			className={cx(
+				width === "fitContent" ? rootFitContent : rootFull,
+				className,
+			)}
+		>
 			<button
 				ref={triggerRef}
 				id={id}
@@ -161,8 +191,11 @@ export function ListSelect(props: ListSelectProps): ReactElement {
 				onClick={() => !disabled && setOpen((o) => !o)}
 			>
 				<span className={triggerLabel}>{label}</span>
+				{/* Issue #793: the text-glyph "▾" caret was a few px wide at
+				    low contrast — an identifiable-control affordance needs the
+				    shared 16px chevron (same icon the accordion triggers use). */}
 				<span className={triggerCaret} aria-hidden>
-					▾
+					<Icon icon={ChevronDown} size={16} aria-hidden />
 				</span>
 			</button>
 			<AnchoredPopover

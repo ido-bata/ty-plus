@@ -259,10 +259,11 @@
 			"presetNamePlaceholder": "Inserisci il nome del preset"
 		},
 		"titleForType": {
-			"preset": "Preset",
+			"preset": "Modifica Preimpostazione",
 			"script": "Preset di script",
 			"plugin": "Preset di plugin",
-			"footage": "Preset di footage"
+			"footage": "Preset di footage",
+			"group": "Preset di gruppo"
 		},
 		"memberLoading": "Caricamento…",
 		"memberNotFound": "Membro non trovato: {{id}}",
@@ -293,6 +294,14 @@
 		"browseMembers": "Sfoglia file e cartelle da aggiungere",
 		"addPath": "Aggiungi percorso",
 		"detectCandidates": "Rileva candidati",
+		"detecting": "Rilevamento…",
+		"detectPresets_one": "{{count}} preset rilevato",
+		"detectPresets_many": "{{count}} preset rilevati",
+		"detectPresets_other": "{{count}} preset rilevati",
+		"detectDirs_one": "{{count}} cartella rilevata",
+		"detectDirs_many": "{{count}} cartelle rilevate",
+		"detectDirs_other": "{{count}} cartelle rilevate",
+		"detectNone": "Nessun candidato rilevato",
 		"browseFolder": "Sfoglia cartella",
 		"removePath": "Rimuovi percorso",
 		"iconRules": "Regole icona",
@@ -348,7 +357,7 @@
 		"pathPlaceholderCurrentFolder": "Cartella corrente mostrata — scegli un file o sfoglia",
 		"pathPlaceholderSelectFile": "Seleziona un file…",
 		"browser": {
-			"cepNodeRequired": "Il browser dei file richiede CEP Node",
+			"cepNodeRequired": "Il browser dei file richiede CEP Node — inserisci un percorso manualmente o usa Sfoglia.",
 			"noPresetsFolder": "Nessuna cartella di preset configurata",
 			"noScriptsFolder": "Nessuna cartella di script configurata",
 			"noPluginsFolder": "Nessuna cartella di plug-in configurata",
@@ -363,6 +372,12 @@
 			"image": "Immagine",
 			"canvas": "Area disegno"
 		},
+		"tabsCompact": {
+			"text": "Txt",
+			"emoji": "Emo",
+			"image": "Img",
+			"canvas": "Diseg"
+		},
 		"emojiPicker": "Selettore emoji",
 		"selectImage": "Seleziona immagine icona",
 		"browseImage": "Sfoglia immagine icona",
@@ -370,7 +385,11 @@
 		"iconTextAria": "Testo icona",
 		"textPlaceholder": "2-6 caratteri",
 		"previewAria": "Anteprima icona",
-		"tabsAria": "Tipo di icona"
+		"tabsAria": "Tipo di icona",
+		"swatchBackground": "Colore di sfondo",
+		"swatchText": "Colore del testo",
+		"swatchStroke": "Tratto",
+		"swatchStrokeColor": "Colore del tratto"
 	},
 	"catalogBrowser": {
 		"loading": "Caricamento",
@@ -404,6 +423,10 @@
 		"emptyCatalogHint": "I preset aggiunti da una cartella o da un percorso file appaiono qui.",
 		"addPresets": "Aggiungi preset",
 		"noMatches": "Nessun preset corrispondente",
+		"groupItems_one": "Gruppo · {{count}} elemento",
+		"groupItems_other": "Gruppo · {{count}} elementi",
+		"groupItems_many": "Gruppo · {{count}} elementi",
+		"errorDetails": "Dettagli tecnici",
 		"cloudOffline": "Cloud offline",
 		"cloudDegradedDetail": "{{message}} — viene mostrato solo il catalogo locale.",
 		"cloudOfflineDetail": "Le funzioni cloud non sono attive in questa sessione — viene mostrato solo il catalogo locale.",

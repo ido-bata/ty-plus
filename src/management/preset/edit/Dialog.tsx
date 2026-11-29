@@ -7,11 +7,10 @@ import {
 	IconButton,
 	Input,
 	PathField,
-	rowMetaClass,
 	rowTitleClass,
 	sectionLabelClass,
 } from "@ty-plus/ui";
-import { FileSearch, Pencil, Play, Save, Trash2 } from "lucide-react";
+import { FileSearch, Pencil, Play, Trash2 } from "lucide-react";
 import {
 	type JSX,
 	useCallback,
@@ -131,7 +130,10 @@ const memberMissingLabelClass = css({
 
 const memberRowClass = css({
 	display: "grid",
-	gridTemplateColumns: "2.25rem 2rem minmax(0,1fr) auto",
+	// Issue #753: the leading 2.25rem column only held an empty spacer
+	// ("align with catalog list"), leaving a dead gutter that pushed every
+	// member icon off the list edge. Catalog rows have no such column.
+	gridTemplateColumns: "2rem minmax(0,1fr) auto",
 	alignItems: "center",
 	gap: "0.5",
 	columnGap: "2",
@@ -157,7 +159,23 @@ const memberActionsClass = css({
 	display: "flex",
 	flexShrink: "0",
 	alignItems: "center",
-	gap: "0.5",
+	// Issue #793: 2px between three 24px icon buttons packed the destructive
+	// trash action against Edit — 4px matches the row's internal rhythm.
+	gap: "1",
+});
+
+/**
+ * Issue #793: `rowMetaClass` renders at Panda's `xs` (12px) — LARGER than
+ * `rowTitleClass` (`shell-text-sm`, 11px), inverting the row hierarchy the
+ * catalog list rows keep (title 11px / meta `text-xs` 10px). Member rows
+ * mirror the catalog, so the meta line drops to `text-xs`.
+ */
+const memberMetaClass = css({
+	overflow: "hidden",
+	textOverflow: "ellipsis",
+	whiteSpace: "nowrap",
+	color: "text.muted",
+	fontSize: "text-xs",
 });
 
 const stackClass = css({
@@ -195,6 +213,10 @@ const editorHostClass = css({
 
 const emptyStateClass = css({
 	display: "flex",
+	// Fills the DialogBody sheet (min-height: 100%) so short states like
+	// "Preset not found" center vertically instead of pinning to the top.
+	flexGrow: "1",
+	minHeight: "0",
 	alignItems: "center",
 	justifyContent: "center",
 	padding: "8",
@@ -312,7 +334,11 @@ type DialogStatus =
 	| { phase: "saving" }
 	| { phase: "deleting" }
 	| { phase: "done" }
-	| { phase: "error"; message: string };
+	| {
+			phase: "error";
+			message: string;
+			kind: "load" | "save" | "delete";
+	  };
 
 type DialogAction =
 	| { type: "LOAD_START" }
@@ -336,19 +362,19 @@ function dialogReducer(
 		case "LOAD_SUCCESS":
 			return { phase: "loaded", preset: action.preset };
 		case "LOAD_ERROR":
-			return { phase: "error", message: action.message };
+			return { phase: "error", message: action.message, kind: "load" };
 		case "SAVE_START":
 			return { phase: "saving" };
 		case "SAVE_SUCCESS":
 			return { phase: "done" };
 		case "SAVE_ERROR":
-			return { phase: "error", message: action.message };
+			return { phase: "error", message: action.message, kind: "save" };
 		case "DELETE_START":
 			return { phase: "deleting" };
 		case "DELETE_SUCCESS":
 			return { phase: "done" };
 		case "DELETE_ERROR":
-			return { phase: "error", message: action.message };
+			return { phase: "error", message: action.message, kind: "delete" };
 		case "RESET":
 			return { phase: "idle" };
 		default:
@@ -499,8 +525,6 @@ const GroupMemberItem = ({
 
 	return (
 		<li className={memberRowClass} data-preset-id={member.id}>
-			{/* Spacer to align with catalog list */}
-			<div aria-hidden />
 			{/* Icon */}
 			<div className={memberIconCenterClass}>
 				<FramedPresetGlyph preset={member} boxClass={glyphBoxCompactPadClass} />
@@ -510,7 +534,7 @@ const GroupMemberItem = ({
 				<div className={rowTitleClass}>
 					{member.title || member.filePath.split(/[\\/]/).pop() || member.id}
 				</div>
-				<div className={rowMetaClass}>{member.type}</div>
+				<div className={memberMetaClass}>{member.type}</div>
 			</div>
 			{/* Run + Edit + Delete actions */}
 			<div className={memberActionsClass}>
@@ -890,6 +914,68 @@ const initialFormState: FormState = {
 	dirty: false,
 };
 
+const EditDialogFooter = ({
+	status,
+	canMutate,
+	onDelete,
+	onSave,
+	onCancel,
+}: {
+	status: DialogStatus;
+	canMutate: boolean;
+	onDelete: () => void;
+	onSave: () => void;
+	onCancel: () => void;
+}): JSX.Element => {
+	const { t } = useTranslation("presets");
+	const phase = status.phase;
+	const isBusy = phase === "saving" || phase === "deleting";
+	// Only a load failure leaves nothing to mutate: Delete/Save would
+	// render permanently disabled, so the footer collapses to Cancel
+	// only. Save/delete errors keep the actions so the user can retry.
+	const showMutatingActions =
+		status.phase !== "error" || status.kind !== "load";
+	return (
+		<DialogFooterActions>
+			{showMutatingActions ? (
+				<Button
+					type="button"
+					variant="danger"
+					uiSize="sm"
+					fullWidth
+					start={<Trash2 size={14} />}
+					onClick={onDelete}
+					disabled={!canMutate}
+				>
+					{phase === "deleting" ? t("edit.status.deleting") : t("edit.delete")}
+				</Button>
+			) : null}
+			<Button
+				type="button"
+				variant="ghost"
+				uiSize="sm"
+				fullWidth
+				onClick={onCancel}
+				disabled={isBusy}
+			>
+				{t("common:buttons.cancel")}
+			</Button>
+			{showMutatingActions ? (
+				<Button
+					type="button"
+					variant="primary"
+					uiSize="sm"
+					fullWidth
+					onClick={onSave}
+					disabled={!canMutate}
+				>
+					{phase === "saving" ? t("edit.status.saving") : t("edit.save")}
+				</Button>
+			) : null}
+		</DialogFooterActions>
+	);
+};
+
 export function PresetEditDialog(props: PresetEditDialogProps): JSX.Element {
 	const { presetId, onSaved, onDeleted } = props;
 	const { t } = useTranslation("presets");
@@ -1092,6 +1178,9 @@ export function PresetEditDialog(props: PresetEditDialogProps): JSX.Element {
 
 	const isBusy =
 		dialogStatus.phase === "saving" || dialogStatus.phase === "deleting";
+	const canMutate =
+		dialogStatus.phase === "loaded" ||
+		(dialogStatus.phase === "error" && dialogStatus.kind !== "load");
 	const _statusMessage =
 		dialogStatus.phase === "loading"
 			? t("edit.status.loading")
@@ -1103,58 +1192,34 @@ export function PresetEditDialog(props: PresetEditDialogProps): JSX.Element {
 						? dialogStatus.message
 						: "";
 
-	const presetType =
-		dialogStatus.phase === "loaded" ? dialogStatus.preset.type : undefined;
-
+	const loadedPreset =
+		dialogStatus.phase === "loaded" ? dialogStatus.preset : undefined;
+	const presetType = loadedPreset?.type;
+	// Group containers synthesize as `type: "preset"`, so the type-keyed
+	// title alone cannot distinguish them — check the group marker first.
+	const isGroupPreset = loadedPreset
+		? isGroupCatalogPreset(loadedPreset)
+		: false;
 	return (
 		<DialogShell
 			title={
-				presetType
-					? t(`edit.titleForType.${presetType}`, t("edit.title"))
-					: t("edit.title")
+				isGroupPreset
+					? t("edit.titleForType.group", t("edit.title"))
+					: presetType
+						? t(`edit.titleForType.${presetType}`, t("edit.title"))
+						: t("edit.title")
 			}
 			surfaceId="dialog-preset-edit"
 			contentClassName={dialogContentClass}
 			footerClassName={dialogFooterClass}
 			footer={
-				<DialogFooterActions>
-					<Button
-						type="button"
-						variant="ghost"
-						uiSize="sm"
-						fullWidth
-						onClick={() => close()}
-						disabled={isBusy}
-					>
-						{t("common:buttons.cancel")}
-					</Button>
-					<Button
-						type="button"
-						variant="danger"
-						uiSize="sm"
-						fullWidth
-						start={<Trash2 size={14} />}
-						onClick={() => void handleDelete()}
-						disabled={isBusy}
-					>
-						{dialogStatus.phase === "deleting"
-							? t("edit.status.deleting")
-							: t("edit.delete")}
-					</Button>
-					<Button
-						type="button"
-						variant="primary"
-						uiSize="sm"
-						fullWidth
-						start={<Save size={14} />}
-						onClick={() => void handleSave()}
-						disabled={isBusy}
-					>
-						{dialogStatus.phase === "saving"
-							? t("edit.status.saving")
-							: t("edit.save")}
-					</Button>
-				</DialogFooterActions>
+				<EditDialogFooter
+					status={dialogStatus}
+					canMutate={canMutate}
+					onDelete={() => void handleDelete()}
+					onSave={() => void handleSave()}
+					onCancel={() => close()}
+				/>
 			}
 		>
 			<DialogBody>

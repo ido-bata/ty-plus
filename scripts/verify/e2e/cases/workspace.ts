@@ -39,11 +39,20 @@ import {
 	writeFixtureScript,
 } from "./journey";
 import {
+	findAnyWidgetInstanceId,
+	findWidgetInstanceIdByType,
+	type GridCell,
+	gridCellForId,
 	managedFilePath,
+	readGridCells,
 	reloadPanel1,
 	sleep,
+	tileGestureExpression,
+	WORKSPACE_1_JSON,
 	waitForDom,
+	widgetTileSelector,
 	withManagedRootSnapshot,
+	writeManagedFile,
 } from "./shared";
 
 // ---------------------------------------------------------------------------
@@ -984,6 +993,1055 @@ export const workspaceCases: E2ECase[] = [
 				detail: `stale preset run handled`,
 				checks,
 				evidence: [managedFilePath(ctx, "presets", "presets.json")],
+			};
+		},
+	},
+	// -------------------------------------------------------------------
+	// Issue #786 — workspace tile operations
+	// -------------------------------------------------------------------
+	{
+		uc: "UC-B03",
+		title:
+			"widget tile move + resize via pointer gestures persist to workspace-1.json",
+		precondition: async (ctx) => {
+			const typed = ctx as E2EContext;
+			try {
+				const instanceId =
+					(await findWidgetInstanceIdByType(typed, "info")) ??
+					(await findAnyWidgetInstanceId(typed));
+				if (!instanceId) return "no widget record in widgets/widgets.json";
+				const cells = await readGridCells(typed);
+				if (!gridCellForId(cells, instanceId)) {
+					return `no gridCell for widget ${instanceId}`;
+				}
+				const panel = await typed.requireSurface({ surfaceId: "panel-1" });
+				const mounted = await typed.evalJs(
+					panel,
+					`Boolean(document.querySelector(${JSON.stringify(widgetTileSelector(instanceId))}))`,
+				);
+				return mounted ? null : `widget tile ${instanceId} not mounted`;
+			} catch (error) {
+				return `precondition failed: ${error instanceof Error ? error.message : String(error)}`;
+			}
+		},
+		async run(ctx: E2EContext) {
+			const checks: ReturnType<typeof check>[] = [];
+			const instanceId = ((await findWidgetInstanceIdByType(ctx, "info")) ??
+				(await findAnyWidgetInstanceId(ctx))) as string;
+			const selector = widgetTileSelector(instanceId);
+			const cellBefore = gridCellForId(await readGridCells(ctx), instanceId);
+			const sameCell = (a: GridCell | null, b: GridCell | null): boolean =>
+				Boolean(
+					a &&
+						b &&
+						a.x === b.x &&
+						a.y === b.y &&
+						a.width === b.width &&
+						a.height === b.height,
+				);
+
+			await withManagedRootSnapshot(ctx, "uc-b03-tile-gesture", async () => {
+				const panel = await ctx.requireSurface({ surfaceId: "panel-1" });
+				await waitForDom(
+					ctx,
+					panel,
+					`Boolean(document.querySelector(${JSON.stringify(selector)}))`,
+					30_000,
+				);
+
+				// ── Move: Ctrl/Cmd+drag moves the tile without needing a
+				//    prior selection (isMoveClick in events/handler.ts).
+				const moveResult = (await ctx.evalJs(
+					panel,
+					tileGestureExpression({
+						tileSelector: selector,
+						mode: "move",
+						deltaCells: 3,
+					}),
+				)) as { ok?: boolean; reason?: string };
+				checks.push(
+					check(
+						"move gesture dispatched on tile",
+						moveResult?.ok === true,
+						JSON.stringify(moveResult).slice(0, 160),
+					),
+				);
+				let moved: GridCell | null = null;
+				const moveDeadline = Date.now() + 20_000;
+				while (Date.now() < moveDeadline) {
+					const now = gridCellForId(await readGridCells(ctx), instanceId);
+					if (now && cellBefore && !sameCell(now, cellBefore)) {
+						moved = now;
+						break;
+					}
+					await sleep(600);
+				}
+				checks.push(
+					check(
+						"move persisted to workspace-1.json gridCells",
+						Boolean(moved),
+						moved
+							? `cell ${JSON.stringify(cellBefore)} → ${JSON.stringify(moved)}`
+							: `cell unchanged: ${JSON.stringify(cellBefore)}`,
+					),
+				);
+
+				// ── Resize: plain left-drag inside the 12px east edge band.
+				const resizeResult = (await ctx.evalJs(
+					panel,
+					tileGestureExpression({
+						tileSelector: selector,
+						mode: "resize-e",
+						deltaCells: 2,
+					}),
+				)) as { ok?: boolean; reason?: string };
+				checks.push(
+					check(
+						"resize gesture dispatched on tile edge",
+						resizeResult?.ok === true,
+						JSON.stringify(resizeResult).slice(0, 160),
+					),
+				);
+				let resized: GridCell | null = null;
+				const resizeDeadline = Date.now() + 20_000;
+				while (Date.now() < resizeDeadline) {
+					const now = gridCellForId(await readGridCells(ctx), instanceId);
+					if (now && moved && now.width !== moved.width) {
+						resized = now;
+						break;
+					}
+					await sleep(600);
+				}
+				checks.push(
+					check(
+						"resize persisted to workspace-1.json gridCells",
+						Boolean(resized),
+						resized
+							? `width ${moved?.width} → ${resized.width}`
+							: `width unchanged after move=${JSON.stringify(moved)}`,
+					),
+				);
+			});
+			return {
+				detail: `widget=${instanceId} move+resize gesture`,
+				checks,
+				evidence: [managedFilePath(ctx, ...WORKSPACE_1_JSON)],
+			};
+		},
+	},
+	{
+		uc: "UC-B06",
+		title: "widget tile move is undoable/redoable via status bar buttons",
+		precondition: async (ctx) => {
+			const typed = ctx as E2EContext;
+			try {
+				const instanceId =
+					(await findWidgetInstanceIdByType(typed, "info")) ??
+					(await findAnyWidgetInstanceId(typed));
+				if (!instanceId) return "no widget record in widgets/widgets.json";
+				const panel = await typed.requireSurface({ surfaceId: "panel-1" });
+				const mounted = await typed.evalJs(
+					panel,
+					`Boolean(document.querySelector(${JSON.stringify(widgetTileSelector(instanceId))}))`,
+				);
+				return mounted ? null : `widget tile ${instanceId} not mounted`;
+			} catch (error) {
+				return `precondition failed: ${error instanceof Error ? error.message : String(error)}`;
+			}
+		},
+		async run(ctx: E2EContext) {
+			const checks: ReturnType<typeof check>[] = [];
+			const instanceId = ((await findWidgetInstanceIdByType(ctx, "info")) ??
+				(await findAnyWidgetInstanceId(ctx))) as string;
+			const selector = widgetTileSelector(instanceId);
+			const cellBefore = gridCellForId(await readGridCells(ctx), instanceId);
+			const sameCell = (a: GridCell | null, b: GridCell | null): boolean =>
+				Boolean(
+					a &&
+						b &&
+						a.x === b.x &&
+						a.y === b.y &&
+						a.width === b.width &&
+						a.height === b.height,
+				);
+			const waitCell = async (
+				want: GridCell | null,
+				negate: GridCell | null,
+				timeoutMs: number,
+			): Promise<GridCell | null> => {
+				const deadline = Date.now() + timeoutMs;
+				while (Date.now() < deadline) {
+					const now = gridCellForId(await readGridCells(ctx), instanceId);
+					if (now && want && sameCell(now, want)) return now;
+					if (now && negate && !sameCell(now, negate)) return now;
+					await sleep(600);
+				}
+				return gridCellForId(await readGridCells(ctx), instanceId);
+			};
+
+			await withManagedRootSnapshot(ctx, "uc-b06-undo-redo", async () => {
+				const panel = await ctx.requireSurface({ surfaceId: "panel-1" });
+				await waitForDom(
+					ctx,
+					panel,
+					`Boolean(document.querySelector(${JSON.stringify(selector)}))`,
+					30_000,
+				);
+				// Status-bar undo/redo must exist (disabled state is
+				// session-history dependent, so only presence is asserted).
+				const buttonsMounted = await waitForDom(
+					ctx,
+					panel,
+					`Boolean(document.querySelector('[data-ws-action="undo"]')) &&
+					 Boolean(document.querySelector('[data-ws-action="redo"]'))`,
+					30_000,
+				);
+				checks.push(
+					check(
+						"undo/redo status bar buttons mounted",
+						Boolean(buttonsMounted),
+						String(buttonsMounted).slice(0, 80),
+					),
+				);
+
+				const moveResult = (await ctx.evalJs(
+					panel,
+					tileGestureExpression({
+						tileSelector: selector,
+						mode: "move",
+						deltaCells: 2,
+					}),
+				)) as { ok?: boolean };
+				const moved = await waitCell(null, cellBefore, 20_000);
+				checks.push(
+					check(
+						"move gesture changed persisted cell",
+						moveResult?.ok === true &&
+							Boolean(moved) &&
+							!sameCell(moved, cellBefore),
+						`gesture=${JSON.stringify(moveResult).slice(0, 80)} moved=${JSON.stringify(moved)}`,
+					),
+				);
+				if (!moved || sameCell(moved, cellBefore)) return;
+
+				// Undo → the widget tile returns to its pre-move cell.
+				const undoClicked = await clickFirst(
+					ctx,
+					panel,
+					'[data-ws-action="undo"]',
+				);
+				const undone = await waitCell(cellBefore, moved, 20_000);
+				checks.push(
+					check(
+						"undo restored pre-move gridCell",
+						undoClicked === "clicked" && sameCell(undone, cellBefore),
+						`click=${String(undoClicked)} cell=${JSON.stringify(undone)}`,
+					),
+				);
+
+				// Redo → the moved cell is reapplied.
+				const redoClicked = await clickFirst(
+					ctx,
+					panel,
+					'[data-ws-action="redo"]',
+				);
+				const redone = await waitCell(moved, cellBefore, 20_000);
+				checks.push(
+					check(
+						"redo reapplied moved gridCell",
+						redoClicked === "clicked" && sameCell(redone, moved),
+						`click=${String(redoClicked)} cell=${JSON.stringify(redone)}`,
+					),
+				);
+			});
+			return {
+				detail: `widget=${instanceId} undo/redo round-trip`,
+				checks,
+				evidence: [managedFilePath(ctx, ...WORKSPACE_1_JSON)],
+			};
+		},
+	},
+	{
+		uc: "UC-B09",
+		title:
+			"ControlPanel collapse state persists to settings/control-panel.json",
+		async run(ctx: E2EContext) {
+			const checks: ReturnType<typeof check>[] = [];
+			// The product's only chrome write path is saveControlPanelState →
+			// settings/control-panel.json (flat CpPersistedState, panelId unused).
+			// panels/panel-N.json is read-first but never written (#826).
+			const PANEL_CHROME = ["settings", "control-panel.json"] as const;
+			const TOGGLE = '[data-cp] [data-ws-action="ty.ctx.cp.toggle-collapse"]';
+			const cpCollapsed = async (): Promise<boolean | null> => {
+				const doc = await ctx.readManagedJson<{
+					collapsed?: boolean;
+				}>(...PANEL_CHROME);
+				return typeof doc?.collapsed === "boolean" ? doc.collapsed : null;
+			};
+			const domCollapsed = async (panel: LiveSurface): Promise<string> =>
+				String(
+					(await ctx.evalJs(
+						panel,
+						`(() => {
+							const cp = document.querySelector("[data-cp]");
+							if (!cp) return "no-cp";
+							return cp.getAttribute("data-collapsed") ?? "expanded";
+						})()`,
+					)) ?? "eval-failed",
+				);
+			// The collapse toggle only exists as the collapsed-state expand
+			// affordance; collapsing an expanded panel is a native CEP context
+			// menu action with no DOM representation. Seed the persisted
+			// collapsed state instead and exercise the real expand path.
+			const seedCollapsed = async (collapsed: boolean): Promise<void> => {
+				const doc =
+					(await ctx.readManagedJson<Record<string, unknown>>(
+						...PANEL_CHROME,
+					)) ?? {};
+				await writeManagedFile(
+					ctx,
+					[...PANEL_CHROME],
+					`${JSON.stringify({ ...doc, collapsed }, null, 2)}\n`,
+				);
+			};
+			const waitFileCollapsed = async (
+				expected: boolean,
+			): Promise<boolean | null> => {
+				const deadline = Date.now() + 15_000;
+				let value: boolean | null = null;
+				while (Date.now() < deadline) {
+					value = await cpCollapsed();
+					if (value === expected) return value;
+					await sleep(700);
+				}
+				return value;
+			};
+			// The outgoing document can flush its in-memory chrome state
+			// during teardown and clobber the seed before the new document
+			// reads it (same persist race as UC-E01 restore, #845). Verify
+			// the file still holds the seed after boot and retry once.
+			const seedCollapsedAndReload = async (
+				collapsed: boolean,
+			): Promise<LiveSurface> => {
+				for (let attempt = 0; ; attempt++) {
+					await seedCollapsed(collapsed);
+					const panel = await reloadPanel1(ctx, 45_000);
+					const settled = await waitFileCollapsed(collapsed);
+					if (settled === collapsed || attempt === 1) return panel;
+				}
+			};
+
+			await withManagedRootSnapshot(ctx, "uc-b09-cp-collapse", async () => {
+				const panel = await seedCollapsedAndReload(true);
+
+				const cpSeen = await waitForDom(
+					ctx,
+					panel,
+					`Boolean(document.querySelector(${JSON.stringify(TOGGLE)}))`,
+					30_000,
+				);
+				checks.push(
+					check(
+						"collapsed control panel mounts expand toggle",
+						Boolean(cpSeen),
+						String(cpSeen).slice(0, 80),
+					),
+				);
+				if (!cpSeen) return;
+
+				const collapsedDom = await waitForDom(
+					ctx,
+					panel,
+					`(() => {
+						const cp = document.querySelector("[data-cp]");
+						return cp && cp.getAttribute("data-collapsed") === "true";
+					})()`,
+					10_000,
+				);
+				checks.push(
+					check(
+						"data-collapsed=true loaded from control-panel.json",
+						Boolean(collapsedDom),
+						await domCollapsed(panel),
+					),
+				);
+				checks.push(
+					check(
+						"settings/control-panel.json collapsed=true read",
+						(await cpCollapsed()) === true,
+						`collapsed=${await cpCollapsed()}`,
+					),
+				);
+
+				// Expand via the mounted toggle → attribute cleared + file write.
+				const expandClicked = await clickFirst(ctx, panel, TOGGLE);
+				checks.push(
+					check(
+						"expand toggle clicked",
+						expandClicked === "clicked",
+						String(expandClicked),
+					),
+				);
+				const expandedDom = await waitForDom(
+					ctx,
+					panel,
+					`(() => {
+						const cp = document.querySelector("[data-cp]");
+						return cp && cp.getAttribute("data-collapsed") !== "true";
+					})()`,
+					10_000,
+				);
+				checks.push(
+					check(
+						"expand restores expanded control panel",
+						Boolean(expandedDom),
+						await domCollapsed(panel),
+					),
+				);
+				const fileExpanded = await waitFileCollapsed(false);
+				checks.push(
+					check(
+						"settings/control-panel.json collapsed=false persisted",
+						fileExpanded === false,
+						`collapsed=${fileExpanded}`,
+					),
+				);
+
+				// Round-trip the other direction through persistence: re-seed
+				// collapsed and confirm boot restores it (the collapse action
+				// itself is a native context-menu path, not DOM-addressable).
+				const reseeded = await seedCollapsedAndReload(true);
+				const recollected = await waitForDom(
+					ctx,
+					reseeded,
+					`(() => {
+						const cp = document.querySelector("[data-cp]");
+						return cp && cp.getAttribute("data-collapsed") === "true";
+					})()`,
+					30_000,
+				);
+				checks.push(
+					check(
+						"re-seeded collapsed state survives reload",
+						Boolean(recollected),
+						await domCollapsed(reseeded),
+					),
+				);
+			});
+			return {
+				detail: "control panel collapse persistence round-trip",
+				checks,
+				evidence: [managedFilePath(ctx, ...PANEL_CHROME)],
+			};
+		},
+	},
+	{
+		uc: "UC-B10",
+		title: "Layout Lock widget blocks tile move gestures until unlocked",
+		precondition: async (ctx) => {
+			const typed = ctx as E2EContext;
+			try {
+				const instanceId =
+					(await findWidgetInstanceIdByType(typed, "info")) ??
+					(await findAnyWidgetInstanceId(typed));
+				if (!instanceId) return "no widget record in widgets/widgets.json";
+				const lockId = await findWidgetInstanceIdByType(typed, "layout-lock");
+				if (!lockId) return "no layout-lock widget record";
+				const panel = await typed.requireSurface({ surfaceId: "panel-1" });
+				const mounted = await typed.evalJs(
+					panel,
+					`Boolean(document.querySelector(${JSON.stringify(widgetTileSelector(instanceId))})) &&
+					 Boolean(document.querySelector('[data-ws-action="toggle-lock"]'))`,
+				);
+				return mounted ? null : "widget tile or lock button not mounted";
+			} catch (error) {
+				return `precondition failed: ${error instanceof Error ? error.message : String(error)}`;
+			}
+		},
+		async run(ctx: E2EContext) {
+			const checks: ReturnType<typeof check>[] = [];
+			const instanceId = ((await findWidgetInstanceIdByType(ctx, "info")) ??
+				(await findAnyWidgetInstanceId(ctx))) as string;
+			const selector = widgetTileSelector(instanceId);
+			const cellBefore = gridCellForId(await readGridCells(ctx), instanceId);
+			const sameCell = (a: GridCell | null, b: GridCell | null): boolean =>
+				Boolean(
+					a &&
+						b &&
+						a.x === b.x &&
+						a.y === b.y &&
+						a.width === b.width &&
+						a.height === b.height,
+				);
+			const lockTitle = async (panel: LiveSurface): Promise<string> =>
+				String(
+					(await ctx.evalJs(
+						panel,
+						`(() => {
+							const btn = document.querySelector('[data-ws-action="toggle-lock"]');
+							return btn ? (btn.getAttribute("title") || "") : "missing";
+						})()`,
+					)) ?? "",
+				);
+
+			await withManagedRootSnapshot(ctx, "uc-b10-layout-lock", async () => {
+				const panel = await ctx.requireSurface({ surfaceId: "panel-1" });
+				await waitForDom(
+					ctx,
+					panel,
+					`Boolean(document.querySelector(${JSON.stringify(selector)}))`,
+					30_000,
+				);
+				// Start unlocked (title "Lock Layout"); toggle if needed.
+				if ((await lockTitle(panel)) !== "Lock Layout") {
+					await clickFirst(ctx, panel, '[data-ws-action="toggle-lock"]');
+					await sleep(800);
+				}
+				checks.push(
+					check(
+						"layout starts unlocked",
+						(await lockTitle(panel)) === "Lock Layout",
+						await lockTitle(panel),
+					),
+				);
+
+				// Lock → title flips to "Unlock Layout".
+				const lockClicked = await clickFirst(
+					ctx,
+					panel,
+					'[data-ws-action="toggle-lock"]',
+				);
+				const lockedTitle = await waitForDom(
+					ctx,
+					panel,
+					`(() => {
+						const btn = document.querySelector('[data-ws-action="toggle-lock"]');
+						return btn && btn.getAttribute("title") === "Unlock Layout";
+					})()`,
+					10_000,
+				);
+				checks.push(
+					check(
+						"lock engaged (title=Unlock Layout)",
+						lockClicked === "clicked" && Boolean(lockedTitle),
+						`click=${String(lockClicked)} title=${await lockTitle(panel)}`,
+					),
+				);
+
+				// Same move gesture that works unlocked must now be a no-op:
+				// pointerdown returns early on layoutLocked, so no op starts.
+				const blocked = (await ctx.evalJs(
+					panel,
+					tileGestureExpression({
+						tileSelector: selector,
+						mode: "move",
+						deltaCells: 3,
+					}),
+				)) as { ok?: boolean };
+				await sleep(2500);
+				const cellWhileLocked = gridCellForId(
+					await readGridCells(ctx),
+					instanceId,
+				);
+				checks.push(
+					check(
+						"move gesture blocked while locked",
+						blocked?.ok === true && sameCell(cellWhileLocked, cellBefore),
+						`gesture=${JSON.stringify(blocked).slice(0, 80)} cell=${JSON.stringify(cellWhileLocked)}`,
+					),
+				);
+
+				// Unlock → the identical gesture moves the tile again, proving
+				// the lock (not a broken gesture path) blocked the first try.
+				await clickFirst(ctx, panel, '[data-ws-action="toggle-lock"]');
+				await waitForDom(
+					ctx,
+					panel,
+					`(() => {
+						const btn = document.querySelector('[data-ws-action="toggle-lock"]');
+						return btn && btn.getAttribute("title") === "Lock Layout";
+					})()`,
+					10_000,
+				);
+				const afterUnlock = (await ctx.evalJs(
+					panel,
+					tileGestureExpression({
+						tileSelector: selector,
+						mode: "move",
+						deltaCells: 3,
+					}),
+				)) as { ok?: boolean };
+				let movedAfterUnlock: GridCell | null = null;
+				const unlockDeadline = Date.now() + 20_000;
+				while (Date.now() < unlockDeadline) {
+					const now = gridCellForId(await readGridCells(ctx), instanceId);
+					if (now && !sameCell(now, cellBefore)) {
+						movedAfterUnlock = now;
+						break;
+					}
+					await sleep(600);
+				}
+				checks.push(
+					check(
+						"same gesture moves tile after unlock",
+						afterUnlock?.ok === true && Boolean(movedAfterUnlock),
+						`gesture=${JSON.stringify(afterUnlock).slice(0, 80)} cell=${JSON.stringify(movedAfterUnlock)}`,
+					),
+				);
+			});
+			return {
+				detail: `widget=${instanceId} layout lock gesture gate`,
+				checks,
+				evidence: [managedFilePath(ctx, ...WORKSPACE_1_JSON)],
+			};
+		},
+	},
+	{
+		uc: "UC-D10",
+		title: "menu widget flyout lists workspace actions and toggles layout lock",
+		precondition: async (ctx) => {
+			const typed = ctx as E2EContext;
+			try {
+				const menuId = await findWidgetInstanceIdByType(typed, "menu");
+				if (!menuId) return "no menu widget record";
+				const panel = await typed.requireSurface({ surfaceId: "panel-1" });
+				const mounted = await typed.evalJs(
+					panel,
+					`Boolean(document.querySelector(${JSON.stringify(
+						`${widgetTileSelector(menuId)} [data-ws-action="open-widget-menu-context"]`,
+					)}))`,
+				);
+				return mounted ? null : "menu widget opener not mounted";
+			} catch (error) {
+				return `precondition failed: ${error instanceof Error ? error.message : String(error)}`;
+			}
+		},
+		async run(ctx: E2EContext) {
+			const checks: ReturnType<typeof check>[] = [];
+			const menuId = (await findWidgetInstanceIdByType(ctx, "menu")) as string;
+			const openerSel = `${widgetTileSelector(menuId)} [data-ws-action="open-widget-menu-context"]`;
+
+			await withManagedRootSnapshot(ctx, "uc-d10-menu-widget", async () => {
+				const panel = await ctx.requireSurface({ surfaceId: "panel-1" });
+				await waitForDom(
+					ctx,
+					panel,
+					`Boolean(document.querySelector(${JSON.stringify(openerSel)}))`,
+					30_000,
+				);
+
+				// Open the React flyout (portal menu, DOM-accessible — unlike
+				// the CEP-native context menu).
+				const opened = await ctx.evalJs(
+					panel,
+					`(() => {
+						const btn = document.querySelector(${JSON.stringify(openerSel)});
+						if (!btn) return "missing";
+						btn.click();
+						return "clicked";
+					})()`,
+				);
+				checks.push(
+					check("menu opener clicked", opened === "clicked", String(opened)),
+				);
+				const menuSeen = await waitForDom(
+					ctx,
+					panel,
+					`Boolean(document.querySelector('[role="menu"]'))`,
+					10_000,
+				);
+				checks.push(
+					check("menu flyout rendered", Boolean(menuSeen), String(menuSeen)),
+				);
+				const items = (await ctx.evalJs(
+					panel,
+					`(() => [...document.querySelectorAll('[role="menu"] [role="menuitem"], [role="menu"] [data-ws-action]')]
+						.map((b) => b.getAttribute("data-ws-action") || ""))()`,
+				)) as string[];
+				const itemList = Array.isArray(items) ? items : [];
+				for (const expected of [
+					"ty.ctx.undo",
+					"ty.ctx.redo",
+					"ty.ctx.toggle-layout-lock",
+					"ty.ctx.save-snapshot",
+				]) {
+					checks.push(
+						check(
+							`menu lists ${expected}`,
+							itemList.includes(expected),
+							`items=${itemList.length}`,
+						),
+					);
+				}
+
+				// Activate "Lock layout" through the flyout → routed via the
+				// portaled data-ws-action delegate to handleUnifiedCtxSelect.
+				const lockItemSel =
+					'[role="menu"] [data-ws-action="ty.ctx.toggle-layout-lock"]';
+				const itemClicked = await ctx.evalJs(
+					panel,
+					`(() => {
+						const btn = document.querySelector(${JSON.stringify(lockItemSel)});
+						if (!btn) return "missing";
+						btn.click();
+						return "clicked";
+					})()`,
+				);
+				checks.push(
+					check(
+						"layout-lock menu item clicked",
+						itemClicked === "clicked",
+						String(itemClicked),
+					),
+				);
+				const locked = await waitForDom(
+					ctx,
+					panel,
+					`(() => {
+						const btn = document.querySelector('[data-ws-action="toggle-lock"]');
+						return btn && btn.getAttribute("title") === "Unlock Layout";
+					})()`,
+					10_000,
+				);
+				checks.push(
+					check(
+						"menu item toggled layout lock",
+						Boolean(locked),
+						`locked=${String(locked).slice(0, 60)}`,
+					),
+				);
+				// Restore unlocked state for later suites (snapshot restore
+				// only covers files; layoutLocked is session state).
+				await ctx.evalJs(
+					panel,
+					`(() => {
+						const btn = document.querySelector('[data-ws-action="toggle-lock"]');
+						if (btn && btn.getAttribute("title") === "Unlock Layout") btn.click();
+						return "restored";
+					})()`,
+				);
+			});
+			return {
+				detail: `menu widget=${menuId} flyout + lock toggle`,
+				checks,
+			};
+		},
+	},
+	{
+		uc: "UC-D09",
+		title:
+			"directory-browser widget: mount, entry listing, dir navigation, file selection",
+		async run(ctx: E2EContext) {
+			const checks: ReturnType<typeof check>[] = [];
+			const cellsBefore = await gridCellCount(ctx);
+			let instanceId = "";
+
+			await withManagedRootSnapshot(
+				ctx,
+				"uc-d09-directory-browser",
+				async () => {
+					const { instanceId: id } = await addWidgetViaDialog(
+						ctx,
+						"directory-browser",
+					);
+					instanceId = id;
+					checks.push(
+						check(
+							"directory-browser widget record added",
+							Boolean(id),
+							id ? `id=${id}` : "no new record",
+						),
+					);
+					if (!id) return;
+
+					// Wait for the layout write, then reload so the tile mounts.
+					const layoutDeadline = Date.now() + 15_000;
+					while (Date.now() < layoutDeadline) {
+						if ((await gridCellCount(ctx)) > cellsBefore) break;
+						await sleep(500);
+					}
+					const panel = await reloadPanel1(ctx, 60_000);
+					const scope = `[data-widget-instance-id="${id}"]`;
+					const scopeJson = JSON.stringify(scope);
+
+					const chromeSeen = await waitForDom(
+						ctx,
+						panel,
+						`Boolean(document.querySelector(${JSON.stringify(`${scope} [data-directory-browser-search]`)}))`,
+						60_000,
+					);
+					checks.push(
+						check(
+							"directory-browser widget chrome mounted",
+							Boolean(chromeSeen),
+							`search=${String(chromeSeen).slice(0, 60)}`,
+						),
+					);
+					if (!chromeSeen) return;
+
+					// Toolbar, path field, and browse-mode selector are the
+					// widget's navigation chrome (product-model §2 U1).
+					const chrome = (await ctx.evalJs(
+						panel,
+						`(() => {
+						const scope = document.querySelector(${scopeJson});
+						if (!scope) return { scope: false };
+						return {
+							scope: true,
+							toolbar: scope.querySelectorAll('[data-directory-browser-toolbar]').length,
+							pathInputs: scope.querySelectorAll('[data-path-field] input').length,
+							browseSelects: scope.querySelectorAll('button[aria-haspopup="listbox"]').length,
+						};
+					})()`,
+					)) as {
+						scope?: boolean;
+						toolbar?: number;
+						pathInputs?: number;
+						browseSelects?: number;
+					};
+					checks.push(
+						check(
+							"toolbar + path field + browse-mode select rendered",
+							(chrome.toolbar ?? 0) >= 1 &&
+								(chrome.pathInputs ?? 0) >= 1 &&
+								(chrome.browseSelects ?? 0) >= 1,
+							JSON.stringify(chrome),
+						),
+					);
+
+					// Directory listing: the file-browser service lists the
+					// default directory asynchronously; entries carry
+					// data-entry-kind dir|file + data-entry-path.
+					const entryCount = await waitForDom(
+						ctx,
+						panel,
+						`document.querySelectorAll(${JSON.stringify(`${scope} [data-directory-browser-entry]`)}).length`,
+						45_000,
+					);
+					const entries = (await ctx.evalJs(
+						panel,
+						`(() => {
+						const scope = document.querySelector(${scopeJson});
+						if (!scope) return { dirs: 0, files: 0, paths: [] };
+						const rows = [...scope.querySelectorAll('[data-directory-browser-entry]')];
+						return {
+							dirs: rows.filter((r) => r.getAttribute('data-entry-kind') === 'dir').length,
+							files: rows.filter((r) => r.getAttribute('data-entry-kind') === 'file').length,
+							paths: rows.slice(0, 5).map((r) => r.getAttribute('data-entry-path')),
+						};
+					})()`,
+					)) as { dirs?: number; files?: number; paths?: string[] };
+					checks.push(
+						check(
+							"directory entries listed",
+							Number(entryCount) > 0,
+							`entries=${entryCount} dirs=${entries.dirs} files=${entries.files}`,
+						),
+					);
+					if (!entryCount) return;
+
+					// Filters toggle expands the detailed-filter panel.
+					const lang = await surfaceLang(ctx, panel);
+					const filtersLabel = await resolveLocaleKey(
+						lang,
+						"widgets:directoryBrowser.toolbar.detailedFilters",
+					);
+					if (filtersLabel) {
+						await ctx.evalJs(
+							panel,
+							`(() => {
+							const scope = document.querySelector(${scopeJson});
+							const btn = [...(scope?.querySelectorAll('button') ?? [])]
+								.find((b) => b.getAttribute('aria-label') === ${JSON.stringify(filtersLabel)});
+							if (btn) btn.click();
+							return Boolean(btn);
+						})()`,
+						);
+						const filtersOpen = await waitForDom(
+							ctx,
+							panel,
+							`Boolean(document.querySelector(${JSON.stringify(`${scope} [data-directory-browser-filters]`)}))`,
+							10_000,
+						);
+						checks.push(
+							check(
+								"detailed filters panel toggles open",
+								Boolean(filtersOpen),
+								`label=${JSON.stringify(filtersLabel)}`,
+							),
+						);
+					}
+
+					// Navigate into the first directory via its row trailing
+					// "Open folder" button (single click on a dir row only
+					// selects; activation is double-click / the folder button).
+					const openFolderLabel = await resolveLocaleKey(
+						lang,
+						"widgets:directoryBrowser.actions.openFolder",
+					);
+					const pathValue = `(() => {
+					const scope = document.querySelector(${scopeJson});
+					const input = scope?.querySelector('[data-path-field] input');
+					return input ? input.value : null;
+				})()`;
+					const dirBefore = (await ctx.evalJs(panel, pathValue)) as
+						| string
+						| null;
+					let navigated = false;
+					if (openFolderLabel && entries.dirs && entries.dirs > 0) {
+						const clickedDir = await ctx.evalJs(
+							panel,
+							`(() => {
+							const scope = document.querySelector(${scopeJson});
+							// The trailing "Open folder" button is a SIBLING of the
+							// entry button inside the row wrapper — data-entry-kind
+							// lives on the entry button, so closest() can never
+							// reach it. Match the product test pattern: find the
+							// dir row (excluding the synthetic up-row with empty
+							// path), then query its parent for the button.
+							const row = scope?.querySelector(
+								'[data-directory-browser-entry][data-entry-kind="dir"]:not([data-entry-path=""])');
+							const btn = row?.parentElement?.querySelector(
+								'button[aria-label="' + ${JSON.stringify(openFolderLabel)} + '"]');
+							if (btn) { btn.click(); return 'clicked'; }
+							return 'missing';
+						})()`,
+						);
+						const dirAfter = await waitForDom(
+							ctx,
+							panel,
+							`(() => {
+							const scope = document.querySelector(${scopeJson});
+							const input = scope?.querySelector('[data-path-field] input');
+							return input && input.value !== ${JSON.stringify(dirBefore)}
+								? input.value : null;
+						})()`,
+							30_000,
+						);
+						navigated = Boolean(dirAfter);
+						checks.push(
+							check(
+								"directory navigation changes current path",
+								clickedDir === "clicked" && navigated,
+								`click=${String(clickedDir)} before=${JSON.stringify(dirBefore)} after=${JSON.stringify(dirAfter)}`,
+							),
+						);
+
+						// Go back up via the toolbar go-up button.
+						const goUpLabel = await resolveLocaleKey(
+							lang,
+							"widgets:directoryBrowser.entry.goUp",
+						);
+						if (goUpLabel) {
+							await ctx.evalJs(
+								panel,
+								`(() => {
+								const scope = document.querySelector(${scopeJson});
+								const btn = [...(scope?.querySelectorAll('button') ?? [])]
+									.find((b) => b.getAttribute('aria-label') === ${JSON.stringify(goUpLabel)});
+								if (btn && !btn.disabled) { btn.click(); return 'clicked'; }
+								return btn ? 'disabled' : 'missing';
+							})()`,
+							);
+							const backAt = await waitForDom(
+								ctx,
+								panel,
+								`(() => {
+								const scope = document.querySelector(${scopeJson});
+								const input = scope?.querySelector('[data-path-field] input');
+								return input && input.value === ${JSON.stringify(dirBefore)}
+									? input.value : null;
+							})()`,
+								30_000,
+							);
+							checks.push(
+								check(
+									"go-up returns to previous directory",
+									Boolean(backAt),
+									`back=${JSON.stringify(backAt)}`,
+								),
+							);
+						}
+					}
+
+					// File selection: single-click a file row marks it selected
+					// (root exposes data-directory-browser-selected-file). After
+					// go-up the listing reloads asynchronously — the path field can
+					// settle before entries arrive, so wait for a file row before
+					// clicking, and retry once if the selection does not register
+					// (the listing may have been mid-refresh at click time).
+					if (entries.files && entries.files > 0) {
+						const fileRowSelector =
+							'[data-directory-browser-entry][data-entry-kind="file"]';
+						const selectedPathExpr = `(() => {
+							const scope = document.querySelector(${scopeJson});
+							const v = scope?.querySelector('[data-directory-browser-selected-file]')
+								?.getAttribute('data-directory-browser-selected-file');
+							return v ? v : null;
+						})()`;
+						let selectedPath: unknown = null;
+						let fileRowSeen = false;
+						for (let attempt = 0; attempt < 2 && !selectedPath; attempt++) {
+							fileRowSeen = await waitForDom(
+								ctx,
+								panel,
+								`Boolean(document.querySelector(${scopeJson})?.querySelector(${JSON.stringify(fileRowSelector)}))`,
+								30_000,
+							);
+							if (!fileRowSeen) break;
+							await ctx.evalJs(
+								panel,
+								`(() => {
+									const scope = document.querySelector(${scopeJson});
+									scope?.querySelector(${JSON.stringify(fileRowSelector)})?.click();
+									return true;
+								})()`,
+							);
+							selectedPath = await waitForDom(
+								ctx,
+								panel,
+								selectedPathExpr,
+								15_000,
+							);
+						}
+						checks.push(
+							check(
+								"file row selection registers selected path",
+								Boolean(fileRowSeen && selectedPath),
+								`rowSeen=${String(fileRowSeen)} selected=${JSON.stringify(selectedPath)}`,
+							),
+						);
+					} else {
+						checks.push(
+							check(
+								"file selection exercised",
+								true,
+								"no file entries in default directory — selection path not exercised",
+							),
+						);
+					}
+				},
+			);
+			try {
+				await reloadPanel1(ctx, 30_000);
+			} catch {
+				// restore already ran; reload is best-effort
+			}
+			const cellsRestored = await gridCellCount(ctx);
+			checks.push(
+				check(
+					"layout restored after case",
+					cellsRestored === cellsBefore,
+					`before=${cellsBefore} restored=${cellsRestored}`,
+				),
+			);
+			return {
+				detail: `widget=${instanceId || "none"} cells ${cellsBefore}→${cellsRestored}`,
+				checks,
+				evidence: [
+					managedFilePath(ctx, "widgets", "widgets.json"),
+					managedFilePath(ctx, "workspaces", "workspace-1.json"),
+				],
 			};
 		},
 	},

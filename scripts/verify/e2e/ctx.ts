@@ -108,9 +108,19 @@ export class E2EContext {
 		script: string,
 		timeoutMs = 60_000,
 	): Promise<string> {
+		// CSInterface.js loads asynchronously after navigation; a surface that
+		// was just (re)loaded can evaluate before the global exists. Wait for
+		// it in-page so callers do not have to race panel boot. The wait is
+		// bounded below the CDP timeout so a missing global still surfaces as
+		// "e2e-error:" rather than a client-side timeout.
+		const waitMs = Math.min(20_000, Math.max(2_000, timeoutMs - 10_000));
 		const out = await this.evalJs(
 			surface,
 			`(async () => {
+				const deadline = Date.now() + ${waitMs};
+				while (typeof CSInterface === "undefined" && Date.now() < deadline) {
+					await new Promise((r) => setTimeout(r, 250));
+				}
 				try {
 					const cs = new CSInterface();
 					return await new Promise((res) =>
@@ -208,7 +218,33 @@ export class E2EContext {
 	async snapshotManagedRoot(snapshotDir: string): Promise<void> {
 		await rm(snapshotDir, { recursive: true, force: true });
 		await mkdir(snapshotDir, { recursive: true });
-		await cp(this.managedRoot(), snapshotDir, { recursive: true });
+		// The product writes files via tmp+rename, so a `*.tmp-*` file can
+		// vanish between readdir and lstat mid-copy (ENOENT), and live
+		// writers can hold transient locks (EPERM/EACCES/EBUSY). The
+		// snapshot is a point-in-time copy, so retry the whole copy.
+		const transient = new Set([
+			"ENOENT",
+			"EPERM",
+			"EACCES",
+			"EBUSY",
+			"ENOTEMPTY",
+		]);
+		const maxAttempts = 4;
+		let lastError: unknown;
+		for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+			try {
+				await cp(this.managedRoot(), snapshotDir, { recursive: true });
+				return;
+			} catch (error) {
+				lastError = error;
+				const code = (error as NodeJS.ErrnoException)?.code;
+				if (!code || !transient.has(code) || attempt === maxAttempts) {
+					throw error;
+				}
+				await sleep(500 * attempt);
+			}
+		}
+		throw lastError;
 	}
 
 	/**

@@ -259,10 +259,11 @@
 			"presetNamePlaceholder": "Digite o nome do preset"
 		},
 		"titleForType": {
-			"preset": "Predefinição",
+			"preset": "Editar predefinição",
 			"script": "Preset de script",
 			"plugin": "Preset de plugin",
-			"footage": "Preset de footage"
+			"footage": "Preset de footage",
+			"group": "Preset de grupo"
 		},
 		"memberLoading": "A carregar…",
 		"memberNotFound": "Membro não encontrado: {{id}}",
@@ -293,6 +294,14 @@
 		"browseMembers": "Procurar ficheiros e pastas a adicionar",
 		"addPath": "Adicionar caminho",
 		"detectCandidates": "Detetar candidatos",
+		"detecting": "A detectar…",
+		"detectPresets_one": "{{count}} predefinição detetada",
+		"detectPresets_many": "{{count}} predefinições detetadas",
+		"detectPresets_other": "{{count}} predefinições detetadas",
+		"detectDirs_one": "{{count}} pasta detetada",
+		"detectDirs_many": "{{count}} pastas detetadas",
+		"detectDirs_other": "{{count}} pastas detetadas",
+		"detectNone": "Nenhum candidato detetado",
 		"browseFolder": "Procurar pasta",
 		"removePath": "Remover caminho",
 		"iconRules": "Regras de ícone",
@@ -348,7 +357,7 @@
 		"pathPlaceholderCurrentFolder": "Pasta atual visível — escolha um ficheiro ou procure",
 		"pathPlaceholderSelectFile": "Selecionar um ficheiro…",
 		"browser": {
-			"cepNodeRequired": "O navegador de ficheiros requer CEP Node",
+			"cepNodeRequired": "O navegador de ficheiros requer CEP Node — introduza um caminho manualmente ou use Procurar.",
 			"noPresetsFolder": "Nenhuma pasta de predefinições configurada",
 			"noScriptsFolder": "Nenhuma pasta de scripts configurada",
 			"noPluginsFolder": "Nenhuma pasta de plug-ins configurada",
@@ -363,6 +372,12 @@
 			"image": "Imagem",
 			"canvas": "Tela"
 		},
+		"tabsCompact": {
+			"text": "Txt",
+			"emoji": "Emo",
+			"image": "Img",
+			"canvas": "Tel"
+		},
 		"emojiPicker": "Seletor de emoji",
 		"selectImage": "Selecionar imagem do ícone",
 		"browseImage": "Procurar imagem do ícone",
@@ -370,7 +385,11 @@
 		"iconTextAria": "Texto do ícone",
 		"textPlaceholder": "2 a 6 caracteres",
 		"previewAria": "Pré-visualização do ícone",
-		"tabsAria": "Tipo de ícone"
+		"tabsAria": "Tipo de ícone",
+		"swatchBackground": "Cor de fundo",
+		"swatchText": "Cor do texto",
+		"swatchStroke": "Traço",
+		"swatchStrokeColor": "Cor do traço"
 	},
 	"catalogBrowser": {
 		"loading": "A carregar",
@@ -404,6 +423,10 @@
 		"emptyCatalogHint": "As predefinições adicionadas a partir de uma pasta ou caminho de ficheiro aparecem aqui.",
 		"addPresets": "Adicionar predefinições",
 		"noMatches": "Sem predefinições correspondentes",
+		"groupItems_one": "Grupo · {{count}} item",
+		"groupItems_other": "Grupo · {{count}} itens",
+		"groupItems_many": "Grupo · {{count}} itens",
+		"errorDetails": "Detalhes técnicos",
 		"cloudOffline": "Nuvem offline",
 		"cloudDegradedDetail": "{{message}} — a mostrar apenas o catálogo local.",
 		"cloudOfflineDetail": "As funções cloud não estão ativas nesta sessão — a mostrar apenas o catálogo local.",

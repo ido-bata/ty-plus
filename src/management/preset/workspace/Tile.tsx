@@ -1,7 +1,8 @@
 import type { CSSProperties, JSX } from "react";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { logCatalogTileDisplay } from "@/management/catalog-tile-display-log";
 import type { Preset } from "@/management/preset/contract";
+import { useFrameMetrics } from "@/management/preset/frame-fit";
 import {
 	PresetCatalogGlyphHost,
 	WorkspacePresetGlyph,
@@ -21,7 +22,10 @@ const missingIconClass = css({
 	overflow: "hidden",
 	padding: "0.5px",
 	fontWeight: "medium",
-	color: "text.primary",
+	// Issue #794: the missing-state "?" used the same bright `text.primary`
+	// as a live preset glyph, so an unavailable tile read as fully
+	// active. Muted ink marks it as a placeholder state.
+	color: "text.muted",
 });
 
 const missingLabelClass = css({
@@ -32,8 +36,48 @@ const missingLabelClass = css({
 	whiteSpace: "nowrap",
 	textAlign: "center",
 	lineHeight: "none",
-	color: "text.primary",
+	color: "text.muted",
+	fontSize: "var(--missing-glyph-font-px)",
 });
+
+/**
+ * Missing-preset "?" mark. Owns its frame measurement so the hook mounts
+ * with the shell (the branch only renders when `preset` is undefined).
+ */
+function MissingGlyph(): JSX.Element {
+	const shellRef = useRef<HTMLSpanElement>(null);
+	const metrics = useFrameMetrics(shellRef);
+	// Old `clamp(8px, 10cqi, 96px)`: 10% of the frame's inline size,
+	// floored for legibility (Issue #522) and capped at 96px. The floor
+	// rises to 12px (#751): at the floor the old 8px rendered a speck-
+	// sized "?" inside 48px grid cells — 12px keeps the missing-state
+	// mark readable while large frames keep the 10% proportion.
+	// Issue #767: 10% still read as a ~9px speck inside a 128px catalog
+	// tile, so the proportion rises to 15% — the "?" is the tile's only
+	// content and must carry the whole signifier.
+	const fontPx = metrics
+		? Math.min(96, Math.max(12, metrics.boxWidth * 0.15))
+		: 12;
+	return (
+		<span
+			ref={shellRef}
+			data-ws-preset-text-fit="scale"
+			className={`ws-preset-icon ws-preset-icon--text ${missingIconClass}`}
+			aria-hidden="true"
+		>
+			<span
+				className={missingLabelClass}
+				style={
+					{
+						"--missing-glyph-font-px": `${fontPx}px`,
+					} as CSSProperties
+				}
+			>
+				?
+			</span>
+		</span>
+	);
+}
 
 export function Tile({
 	preset,
@@ -61,22 +105,7 @@ export function Tile({
 				if (presetId) onHoverChange?.(null);
 			}}
 		>
-			{preset ? (
-				<WorkspacePresetGlyph preset={preset} />
-			) : (
-				<span
-					data-ws-preset-text-fit="scale"
-					className={`ws-preset-icon ws-preset-icon--text ${missingIconClass}`}
-					aria-hidden="true"
-				>
-					<span
-						className={missingLabelClass}
-						style={{ fontSize: "clamp(8px, 10cqi, 96px)" } as CSSProperties}
-					>
-						?
-					</span>
-				</span>
-			)}
+			{preset ? <WorkspacePresetGlyph preset={preset} /> : <MissingGlyph />}
 		</PresetCatalogGlyphHost>
 	);
 }

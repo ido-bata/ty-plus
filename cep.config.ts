@@ -19,6 +19,15 @@ const isDevelopmentBuild =
 const startingDebugPort = Number(
 	process.env.CEP_DEBUG_BASE ?? (isDevelopmentBuild ? 9170 : 8970),
 );
+
+/**
+ * First port of the OS ephemeral/dynamic range on macOS and Windows
+ * (49152-65535). `.debug` ports are baked into the bundle at build time and
+ * cannot be reprobed on the machine that installs it, so they must stay below
+ * this floor: Windows Hyper-V/WSL `excludedportrange` reservations live in the
+ * ephemeral range and made CEPHtmlEngine fail to bind devtools there (#682).
+ */
+const CEP_DEBUG_EPHEMERAL_PORT_FLOOR = 49152;
 const disableGpu = /^(1|true|yes)$/i.test(
 	String(process.env.CEP_DISABLE_GPU ?? ""),
 );
@@ -59,6 +68,23 @@ const RELEASE_TRUST_MODE = "release" as const;
 export const CEP_EXTENSION_BUNDLE_ID = isDevelopmentBuild
 	? "app.ty-plus.dev"
 	: "app.ty-plus";
+
+/**
+ * Window>Extensions menu label per panel. Dev and release bundles can be
+ * installed side by side (#86 / ADR-0005), but AE resolves
+ * `findMenuCommandId`/`executeCommand` by menu name and identical labels
+ * made dev and release entries ambiguous (#835). Dev labels get a ` dev`
+ * suffix so they never collide with the release labels, which must stay
+ * exactly `ty-plus` / `ty-plus panel N` for installed users.
+ */
+const panelMenuDisplayName = (panelNumber: number): string => {
+	if (isDevelopmentBuild) {
+		return panelNumber === 1
+			? "ty-plus dev"
+			: `ty-plus dev panel ${panelNumber}`;
+	}
+	return panelNumber === 1 ? "ty-plus" : `ty-plus panel ${panelNumber}`;
+};
 
 export const OPERATION_WORKER_EXPECTED_TRUST_MODE = isDevelopmentBuild
 	? DEVELOPMENT_UNSIGNED_TRUST_MODE
@@ -140,7 +166,7 @@ const config: CEP_Config = {
 			mainPath: CEP_PANEL_HTML_BY_NUMBER[1],
 			scriptPath: CEP_HOST_SCRIPT,
 			name: "panel1",
-			panelDisplayName: "ty-plus",
+			panelDisplayName: panelMenuDisplayName(1),
 			autoVisible: true,
 			type: "Panel",
 			width: CEP_PANEL_FRAME.width,
@@ -150,7 +176,7 @@ const config: CEP_Config = {
 			mainPath: CEP_PANEL_HTML_BY_NUMBER[panelNumber],
 			scriptPath: CEP_HOST_SCRIPT,
 			name: `panel${panelNumber}`,
-			panelDisplayName: `ty-plus panel ${panelNumber}`,
+			panelDisplayName: panelMenuDisplayName(panelNumber),
 			// Must stay true: AE/CEF often leaves aux panels blank from the Window menu when false
 			// (Motion Tools Pro uses true for every panel row; see docs/no-use/decisions.md).
 			autoVisible: true,
@@ -309,4 +335,22 @@ const config: CEP_Config = {
 	copyAssets: [],
 	copyZipAssets: [],
 };
+
+// vite-cep-plugin assigns `.debug` ports sequentially from
+// `startingDebugPort`, one per panel per host. Warn when the span reaches the
+// OS ephemeral range — the baked ports may fail to bind on some machines.
+const lastDebugPort =
+	startingDebugPort + config.panels.length * config.hosts.length - 1;
+if (
+	startingDebugPort < 1024 ||
+	lastDebugPort >= CEP_DEBUG_EPHEMERAL_PORT_FLOOR
+) {
+	console.warn(
+		`[cep.config] .debug port span ${startingDebugPort}-${lastDebugPort} ` +
+			`reaches the OS ephemeral range (>=${CEP_DEBUG_EPHEMERAL_PORT_FLOOR}); ` +
+			"devtools/CDP may fail to bind on machines with reserved port ranges " +
+			"(#682). Set CEP_DEBUG_BASE below 49152.",
+	);
+}
+
 export default config;

@@ -36,14 +36,17 @@ const LAYERS_JSON = JSON.stringify({
 			id: "layer-color-1",
 			type: "color",
 			enabled: true,
-			opacity: 1,
+			// Issue #761: layer opacity contract is 0-100 (layer-factory
+			// default 100, LayerEditor clamps 0-100, style.ts divides by
+			// 100). `opacity: 1` rendered as 1% and blanked the preview.
+			opacity: 100,
 			color: "#1e1e2e",
 		},
 		{
 			id: "layer-pattern-1",
 			type: "pattern",
 			enabled: true,
-			opacity: 0.6,
+			opacity: 60,
 			patternType: "dots",
 		},
 	],
@@ -103,6 +106,29 @@ export const Empty: Story = {
 		expect(labels).toContain("Clear all");
 		expect(labels).toContain("Cancel");
 		expect(labels).toContain("Save");
+		// Issue #768: the footer contract (dialog/shell/Footer.tsx) allows
+		// leading icons on destructive actions only — none of these
+		// non-destructive buttons may render one.
+		for (const button of footer.querySelectorAll("button")) {
+			expect(button.querySelector("svg")).toBeNull();
+		}
+		// Issue #754: the default layer colour (#1e1e1e) is the first preset
+		// swatch — its selection ring must be perceptible (ink-40), not the
+		// near-invisible ink-12 that read as "no selection". Preset swatches
+		// carry `title={color}`; the layer-list chip must not match. The
+		// editor mounts after the async persistence read, so poll for it.
+		await waitFor(() => {
+			const swatch = canvasElement.querySelector<HTMLButtonElement>(
+				'button[title="#1e1e1e"]',
+			);
+			if (!swatch) throw new Error("selected colour swatch not found");
+			const ring = getComputedStyle(swatch).boxShadow;
+			expect(ring).not.toBe("none");
+			const alphaMatch = ring.match(/rgba?\([^)]*,\s*([\d.]+)\)/);
+			expect(alphaMatch ? Number.parseFloat(alphaMatch[1]) : 0).toBeGreaterThan(
+				0.3,
+			);
+		});
 	},
 };
 
@@ -118,5 +144,23 @@ export const WithLayers: Story = {
 			expect(canvasElement.textContent).toContain("Dots");
 		});
 		expect(canvasElement.textContent).toContain("Color");
+		// Issue #754: the seeded pattern layer carries no `patternColor`, so
+		// the preview must still paint the dots gradient — the old
+		// `var(--color-ws-transparent-rgb-*)` fallback invalidated the whole
+		// `background-image` and the box rendered solid.
+		const preview = Array.from(
+			canvasElement.querySelectorAll<HTMLElement>("div"),
+		).find((el) => el.style.backgroundImage.includes("radial-gradient"));
+		if (!preview) throw new Error("background preview gradient not found");
+		expect(preview.style.backgroundImage).not.toContain("ws-transparent-rgb");
+		// Issue #761: layer opacity is a 0-100 contract — the seeded color
+		// layer (opacity 100) must bake alpha 1 and the pattern layer
+		// (opacity 60) alpha 0.6 into the rendered gradients. A 0-1 fixture
+		// produced ~1%/0.6% alphas and a blank preview.
+		// Note: the DOM serializes alpha-1 `rgba()` as `rgb()`, and
+		// comma-separated channels gain spaces.
+		expect(preview.style.backgroundImage).toContain("rgb(30, 30, 46)");
+		expect(preview.style.backgroundImage).toContain("rgba(56, 56, 56, 0.6)");
+		expect(preview.style.backgroundImage).not.toContain("0.01");
 	},
 };

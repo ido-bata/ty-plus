@@ -13,7 +13,15 @@ import { Shell } from "./Layout";
  * tested is "a modifier class reaches the shell root and changes its
  * appearance".
  */
-const modifierDemoClass = css({ bg: "surface.panel" });
+// Issue #769: the demo modifier also carries a hairline border — a bare
+// `surface.panel` fill is indistinguishable from the dark canvas, leaving
+// the shell boundary invisible in the snapshot.
+const modifierDemoClass = css({
+	bg: "surface.panel",
+	borderWidth: "hairline",
+	borderStyle: "solid",
+	borderColor: "border.default",
+});
 
 type Args = {
 	title: string;
@@ -145,13 +153,37 @@ export const WithFooter: Story = {
 		const lastButton = actions?.querySelector("button:last-child");
 		expect(footer).not.toBeNull();
 		expect(lastButton).not.toBeNull();
-		if (!footer || !lastButton) return;
+		if (!footer || !lastButton || !actions) return;
+		// Issue #674: the footer band owns the canonical inline inset, so the
+		// last action sits one `padding-inline` inside the footer edge — the
+		// same inset `Content` applies to the body.
+		const footerStyle = getComputedStyle(footer);
+		const content = canvasElement.querySelector("[data-dialog-content]");
+		if (content) {
+			const contentStyle = getComputedStyle(content);
+			expect(footerStyle.paddingLeft).toBe(contentStyle.paddingLeft);
+			expect(footerStyle.paddingRight).toBe(contentStyle.paddingRight);
+		}
+		const insetRight = Number.parseFloat(footerStyle.paddingRight);
 		expect(
 			Math.abs(
-				lastButton.getBoundingClientRect().right -
-					footer.getBoundingClientRect().right,
+				footer.getBoundingClientRect().right -
+					insetRight -
+					lastButton.getBoundingClientRect().right,
 			),
 		).toBeLessThanOrEqual(1);
+		// Issue #732: the action group is compact — bounded equal columns
+		// anchored right, never stretched to the full footer width.
+		const actionsRect = actions.getBoundingClientRect();
+		const footerRect = footer.getBoundingClientRect();
+		expect(actionsRect.width).toBeLessThan(footerRect.width * 0.9);
+		const buttons = Array.from(actions.querySelectorAll("button"));
+		expect(buttons.length).toBeGreaterThan(0);
+		const widths = buttons.map((b) => b.getBoundingClientRect().width);
+		const firstWidth = widths[0] ?? 0;
+		for (const w of widths) {
+			expect(Math.abs(w - firstWidth)).toBeLessThanOrEqual(1);
+		}
 	},
 };
 
@@ -242,6 +274,22 @@ export const ComputedStyleShellWithFooter: Story = {
 		if (footerStyle.justifyContent !== "space-between") {
 			throw new Error(
 				`Dialog footer justify-content expected "space-between", got "${footerStyle.justifyContent}"`,
+			);
+		}
+		// Issue #674: footer horizontal inset must match the content inset.
+		const content = canvasElement.querySelector(
+			"[data-dialog-content]",
+		) as HTMLElement | null;
+		if (!content) throw new Error("Dialog content not rendered");
+		const contentStyle = getComputedStyle(content);
+		if (footerStyle.paddingLeft !== contentStyle.paddingLeft) {
+			throw new Error(
+				`Dialog footer padding-left "${footerStyle.paddingLeft}" does not match content "${contentStyle.paddingLeft}"`,
+			);
+		}
+		if (footerStyle.paddingRight !== contentStyle.paddingRight) {
+			throw new Error(
+				`Dialog footer padding-right "${footerStyle.paddingRight}" does not match content "${contentStyle.paddingRight}"`,
 			);
 		}
 		expectCanvasLayout(canvasElement);

@@ -46,6 +46,11 @@
 			"bounce": "弹跳",
 			"elastic": "弹性"
 		},
+		"modeCompact": {
+			"curve": "曲",
+			"bounce": "跳",
+			"elastic": "性"
+		},
 		"options": {
 			"mode": "模式",
 			"grid": "网格",
@@ -185,7 +190,7 @@
 	},
 	"quickActions": {
 		"name": "Quick actions",
-		"palettePlaceholder": "搜索根目录下的预设、脚本、插件、效果和文件…",
+		"palettePlaceholder": "搜索预设、效果和文件…",
 		"paletteEmpty": "没有匹配的预设或效果。",
 		"effectRowKind": "效果",
 		"rootFileRowKind": "磁盘"
@@ -346,7 +351,8 @@
 		"loadAllSystemFonts": "加载所有系统字体…",
 		"hintNoLocalApi": "此 Chromium 版本未暴露 queryLocalFonts — 仅列出已在 document.fonts 中注册的字体。",
 		"localAccessErrorPrefix": "本地字体访问：",
-		"emptyList": "尚未加载字体。如可用，请使用“加载所有系统字体”，或在面板完成样式加载后重新加载。"
+		"emptyListTitle": "尚未加载字体。",
+		"emptyListHint": "如可用，请使用“加载所有系统字体”，或在面板完成样式加载后重新加载。"
 	},
 	"folderDirectoryPicker": {
 		"label": "文件夹浏览器",

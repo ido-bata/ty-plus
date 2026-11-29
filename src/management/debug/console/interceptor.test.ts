@@ -49,6 +49,25 @@ describe("clearLogs layered semantics (Issue #151)", () => {
 		expect(getEntries()).toEqual([]);
 	});
 
+	test("executeCommand publishes eval results to the LogBus without console.log (#843)", async () => {
+		// Production bundles strip `console.log`/`console.info` call sites
+		// (`dropConsoleLogInfoPlugin`), so the REPL must emit its result
+		// through the diagnostic bus directly — `console.error` alone
+		// surviving the strip is what made only the error path visible.
+		const { executeCommand } = await import(
+			"@/management/debug/console/interceptor"
+		);
+		const { clearEntries, getEntries } = await import(
+			"@/management/debug/logger"
+		);
+
+		clearEntries();
+		executeCommand('"repl-result-" + (6 * 7)');
+
+		const messages = getEntries().map((entry) => entry.message);
+		expect(messages).toContain("repl-result-42");
+	});
+
 	test("clearLogs() does not require the win argument (canonical bus lives in JS context)", async () => {
 		// The canonical bus lives in the JS context; `win` is accepted only
 		// for source compatibility with the Issue #138 callers (`dialog-root`,

@@ -1,5 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect } from "storybook/test";
+import {
+	assertBorderToken,
+	borderTopColor,
+	resolveBorderToken,
+} from "@/storybook/quality/border";
 import { expectCanvasLayout } from "@/storybook/quality/layout";
 import { css } from "@/styled-system/css";
 
@@ -54,6 +59,54 @@ export const Default: Story = {
 
 export const Disabled: Story = {
 	args: { disabled: true },
+};
+
+/*
+ * Issue #763: a disabled `primary` button must not keep the accent fill —
+ * review captures showed the settings "Open GitHub issue" / "Open panel
+ * editor" CTAs reading as active steel-blue buttons. The resting fill
+ * must match the muted `surface.widget` tier every other disabled
+ * control uses, probed through the same Panda token (not a literal).
+ */
+export const DisabledPrimary: Story = {
+	args: { variant: "primary", disabled: true },
+	render: (args) => (
+		<div className={css({ display: "flex", gap: "2" })}>
+			<Button {...args}>Disabled primary</Button>
+			<Button {...args} disabled={false}>
+				Enabled primary
+			</Button>
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		const buttons = Array.from(
+			canvasElement.querySelectorAll<HTMLButtonElement>("button"),
+		);
+		const disabledBtn = buttons.find((b) => b.disabled);
+		const enabledBtn = buttons.find((b) => !b.disabled);
+		if (!disabledBtn || !enabledBtn) {
+			throw new Error("disabled/enabled primary buttons not found");
+		}
+		const probe = document.createElement("div");
+		probe.className = css({ backgroundColor: "surface.widget" });
+		document.body.appendChild(probe);
+		try {
+			expect(getComputedStyle(disabledBtn).backgroundColor).toBe(
+				getComputedStyle(probe).backgroundColor,
+			);
+		} finally {
+			probe.remove();
+		}
+		// And it must differ from the enabled accent fill.
+		expect(getComputedStyle(disabledBtn).backgroundColor).not.toBe(
+			getComputedStyle(enabledBtn).backgroundColor,
+		);
+		// Issue #798: the disabled primary must keep the disabled-control
+		// chrome — a hairline `border.subtle` frame like every other
+		// disabled variant — not render as chromeless text.
+		expect(getComputedStyle(disabledBtn).borderTopWidth).not.toBe("0px");
+		expect(borderTopColor(disabledBtn)).toBe(resolveBorderToken("subtle"));
+	},
 };
 
 // Issue #146: hover-state capture — a real-pointer hover must lift the
@@ -121,6 +174,29 @@ export const AllVariants: Story = {
 			</Button>
 		</div>
 	),
+	play: async ({ canvasElement }) => {
+		expectCanvasLayout(canvasElement);
+		// Issue #722: bordered non-primary variants rest on the
+		// non-assertive `border.subtle` tier — ghost included.
+		// Issue #761: `outline` is the exception — its whole purpose is a
+		// visible frame on a transparent surface, so it rests on
+		// `border.control` (the old `border.strong` #0e0e0e was darker than
+		// the dark canvas and rendered the frame invisible).
+		const byText = (label: string): HTMLButtonElement => {
+			const el = Array.from(
+				canvasElement.querySelectorAll<HTMLButtonElement>("button"),
+			).find((b) => b.textContent === label);
+			if (!el) throw new Error(`button "${label}" not found`);
+			return el;
+		};
+		for (const label of ["Default", "Secondary", "Ghost", "Danger"]) {
+			const el = byText(label);
+			assertBorderToken(el, "subtle");
+			expect(borderTopColor(el)).not.toBe(resolveBorderToken("control"));
+		}
+		const outline = byText("Outline");
+		assertBorderToken(outline, "control");
+	},
 };
 
 export const AllSizes: Story = {
@@ -137,4 +213,20 @@ export const AllSizes: Story = {
 			</Button>
 		</div>
 	),
+	// Issue #798: the size story must vary ONLY the size tier — a review
+	// capture read the large button as a different variant. Pin the
+	// shared variant chrome (fill + border) across all three.
+	play: async ({ canvasElement }) => {
+		const buttons = Array.from(
+			canvasElement.querySelectorAll<HTMLButtonElement>("button"),
+		);
+		expect(buttons).toHaveLength(3);
+		const [first, ...rest] = buttons;
+		for (const el of rest) {
+			expect(getComputedStyle(el).backgroundColor).toBe(
+				getComputedStyle(first).backgroundColor,
+			);
+			expect(borderTopColor(el)).toBe(borderTopColor(first));
+		}
+	},
 };

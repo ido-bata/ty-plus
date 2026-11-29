@@ -1,0 +1,117 @@
+{
+  "schema": "ty-plus.e2e-run/1",
+  "suite": "debug",
+  "capturedAt": "2026-11-28T19:10:33.788Z",
+  "extensionDir": "C:\\Users\\rebui\\AppData\\Roaming\\Adobe\\CEP\\extensions\\app.ty-plus.dev",
+  "managedRoot": "C:/Users/rebui/AppData/Local/Temp/ty-plus-e2e-sandbox/2026-11-28T19-09-54-409Z-67568/ty-plus",
+  "realManagedRoot": "D:/4_apps/adobe/Adobe After Effects 2027/Support Files/ty-plus",
+  "aeSession": {
+    "attached": false,
+    "pid": null,
+    "ownership": null,
+    "version": null,
+    "sessionRoot": null,
+    "error": "attach-only is not available through script invocation on Windows: every script delivery spawns AfterFX.exe -r, which creates a process. Use transport \"in-ae-dispatcher\" (a running After Effects with the dispatcher activated) or supply your own HostTransport."
+  },
+  "aeDiagnostics": null,
+  "sandbox": {
+    "enabled": true,
+    "sandboxRoot": "C:/Users/rebui/AppData/Local/Temp/ty-plus-e2e-sandbox/2026-11-28T19-09-54-409Z-67568/ty-plus",
+    "integrity": {
+      "realRoot": "D:/4_apps/adobe/Adobe After Effects 2027/Support Files/ty-plus",
+      "checkedAt": "2026-11-28T19:10:33.785Z",
+      "driftBeforeRepair": {
+        "changed": 4,
+        "added": 0,
+        "removed": 0
+      },
+      "filesRepaired": [
+        "cache/layout-undo/panel-1/stack.json",
+        "cache/layout-undo/panel-4/stack.json",
+        "cache/layout-undo/panel-5/stack.json",
+        "cache/layout-undo/panel-3/stack.json"
+      ],
+      "cleanAfterRepair": true
+    }
+  },
+  "totals": {
+    "PASS": 2,
+    "FAIL": 0,
+    "BLOCKED": 0,
+    "SKIP": 0
+  },
+  "results": [
+    {
+      "uc": "UC-G02",
+      "title": "debug console reopen replays previously logged messages",
+      "status": "PASS",
+      "detail": "close → reopen replay",
+      "checks": [
+        {
+          "name": "marker persisted to shared log store",
+          "ok": true,
+          "detail": "in ty_plus_debug_logs_v1"
+        },
+        {
+          "name": "debug console opens",
+          "ok": true,
+          "detail": "live"
+        },
+        {
+          "name": "marker message visible in first open",
+          "ok": true,
+          "detail": "msgs=128 marker=true"
+        },
+        {
+          "name": "debug console closes",
+          "ok": true,
+          "detail": "closed"
+        },
+        {
+          "name": "debug console reopens",
+          "ok": true,
+          "detail": "live"
+        },
+        {
+          "name": "reopened console replays history (msg count > 0)",
+          "ok": true,
+          "detail": "msgs=128 (first open had 128)"
+        },
+        {
+          "name": "replayed history includes pre-close marker",
+          "ok": true,
+          "detail": "hasMarker=true"
+        }
+      ],
+      "evidence": [],
+      "durationMs": 23253
+    },
+    {
+      "uc": "UC-G03",
+      "title": "operation worker verify: spawn → accept → result → exit",
+      "status": "PASS",
+      "detail": "worker pid=115168 sha=afddef100f91",
+      "checks": [
+        {
+          "name": "rowCount > 0",
+          "ok": true,
+          "detail": "rows=511"
+        },
+        {
+          "name": "progress stages reach finished",
+          "ok": true,
+          "detail": "discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>discovering>finished"
+        },
+        {
+          "name": "worker accepted + final response + stdout EOF + exit 0",
+          "ok": true,
+          "detail": "accepted=true final=true eof=true exit=0"
+        }
+      ],
+      "evidence": [
+        "uc-g03-operation-worker.json"
+      ],
+      "durationMs": 3698
+    }
+  ]
+}

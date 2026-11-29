@@ -15,7 +15,12 @@ import os from "node:os";
 import path from "node:path";
 
 import type { E2EContext } from "../ctx";
-import type { LiveSurface } from "../surfaces";
+import {
+	type LiveSurface,
+	listLiveSurfaces,
+	type SurfaceRef,
+	waitForDebugPortFree,
+} from "../surfaces";
 
 export const sleep = (ms: number): Promise<void> =>
 	new Promise((resolve) => setTimeout(resolve, ms));
@@ -105,22 +110,41 @@ export const waitForDom = async <T = unknown>(
 };
 
 /**
- * Close a surface and keep it closed. `openCepDialogSurface` re-issues
- * `requestOpenExtension` on a ~6s retry schedule for slow CEF boots, so a
- * surface closed inside that window can be resurrected by a pending retry.
- * Close once, wait for the target to disappear, then re-check after the
- * retry window and close again if it came back.
+ * Close a surface and keep it closed. `requestOpenExtension` re-issues
+ * on a ~6s retry schedule for slow CEF boots, so a surface closed inside
+ * that window can be resurrected by a pending retry. Close once, wait for
+ * the target to disappear, then re-check after the retry window and close
+ * again if it came back.
+ *
+ * Port-squat guard (Issue #836): modeless CEP surfaces share one
+ * `cep_cache` profile per extensionId, and the `.debug` port is fixed. A
+ * closed-but-lingering CEPHtmlEngine keeps the port bound, so a fast
+ * reopen fails `bind()` (WSAEADDRINUSE) and the new surface never comes
+ * up. After the close settles, wait — bounded — for the port to stop
+ * serving CDP and fail with a diagnostic naming the port when it does
+ * not. The `SurfaceRef` (from `.debug`) supplies the port even when no
+ * page target is live, which is exactly the zombie-engine case.
  */
 export const closeSurfaceSettled = async (
-	findSurface: () => Promise<LiveSurface | null>,
+	ctx: E2EContext,
+	match: (surface: SurfaceRef) => boolean,
 	close: (surface: LiveSurface) => Promise<unknown>,
 	retryWindowMs = 7_000,
+	portReleaseTimeoutMs = 20_000,
 ): Promise<void> => {
+	const refs = await ctx.surfaces();
+	const ref = refs.find(match);
+	const findSurface = async (): Promise<LiveSurface | null> =>
+		(await listLiveSurfaces(refs)).find(match) ?? null;
 	const first = await findSurface();
 	if (first) await close(first);
 	await sleep(retryWindowMs);
 	const second = await findSurface();
 	if (second) await close(second);
+	const port = (second ?? first)?.port ?? ref?.port;
+	if (port !== undefined) {
+		await waitForDebugPortFree(port, portReleaseTimeoutMs);
+	}
 };
 
 /** Snapshot → run → restore (always). Returns the callback's value. */
@@ -224,6 +248,20 @@ export const readManagedFileBytes = async (
 	}
 };
 
+/**
+ * Snapshot-restore checks must compare against the PRE-CASE bytes, not just
+ * non-null: a file the case created inside `withManagedRootSnapshot` is
+ * correctly absent again after restore when it did not exist beforehand
+ * (Issue #812 — `restored !== null` failed on a legitimate restore).
+ */
+export const managedFileBytesEqual = (
+	a: Buffer | null,
+	b: Buffer | null,
+): boolean => {
+	if (a === null || b === null) return a === b;
+	return a.equals(b);
+};
+
 export const writeManagedFile = async (
 	ctx: E2EContext,
 	segments: string[],
@@ -241,3 +279,137 @@ export const corruptJsonBytes = (prefix: string): Buffer =>
 export const tileCountExpression = `document.querySelectorAll(
 	"[data-workspace-preset-tile], [data-workspace-widget-tile], [data-workspace-group-tile]"
 ).length`;
+
+// ---------------------------------------------------------------------------
+// Workspace tile geometry + widget lookup (Issue #786)
+// ---------------------------------------------------------------------------
+
+export const WORKSPACE_1_JSON = ["workspaces", "workspace-1.json"] as const;
+const WIDGET_RECORDS_JSON = ["widgets", "widgets.json"] as const;
+
+export type GridCell = {
+	id?: string;
+	x?: number;
+	y?: number;
+	width?: number;
+	height?: number;
+};
+
+/** `gridCells` rows of `workspaces/workspace-1.json` ([] when unreadable). */
+export const readGridCells = async (ctx: E2EContext): Promise<GridCell[]> => {
+	const doc = await ctx.readManagedJson<{ gridCells?: GridCell[] }>(
+		...WORKSPACE_1_JSON,
+	);
+	return Array.isArray(doc?.gridCells) ? doc.gridCells : [];
+};
+
+export const gridCellForId = (
+	cells: readonly GridCell[],
+	id: string,
+): GridCell | null => cells.find((c) => c?.id === id) ?? null;
+
+/** First widget record id of `type` in `widgets/widgets.json` (or null). */
+export const findWidgetInstanceIdByType = async (
+	ctx: E2EContext,
+	type: string,
+): Promise<string | null> => {
+	const doc = await ctx.readManagedJson<{
+		widgets?: { id?: string; type?: string }[];
+	}>(...WIDGET_RECORDS_JSON);
+	const record = (doc?.widgets ?? []).find((w) => w?.type === type);
+	const id = typeof record?.id === "string" ? record.id.trim() : "";
+	return id || null;
+};
+
+/** First widget record id of any type (deterministic file order). */
+export const findAnyWidgetInstanceId = async (
+	ctx: E2EContext,
+): Promise<string | null> => {
+	const doc = await ctx.readManagedJson<{
+		widgets?: { id?: string; type?: string }[];
+	}>(...WIDGET_RECORDS_JSON);
+	for (const w of doc?.widgets ?? []) {
+		const id = typeof w?.id === "string" ? w.id.trim() : "";
+		if (id) return id;
+	}
+	return null;
+};
+
+/**
+ * Selector for a widget tile shell. For widget tiles the shell itself
+ * carries both `data-workspace-surface-index` (placement index) and
+ * `data-widget-instance-id`, so this element is also the drag/resize
+ * target used by `setupInteractionEvents`.
+ */
+export const widgetTileSelector = (instanceId: string): string =>
+	`[data-widget-instance-id="${instanceId}"]`;
+
+/**
+ * In-page async expression that performs a real pointer gesture on a tile
+ * shell: `pointerdown` → `pointermove`(s) → `pointerup`, exactly the event
+ * sequence `setupInteractionEvents` consumes (container capture
+ * `pointerdown`, bubble `pointermove`/`pointerup`, plus the document-level
+ * move/up listeners — the same dispatched event object is deduplicated by
+ * the handler's WeakSet).
+ *
+ * - `mode: "move"` uses Ctrl/Cmd+left-drag (`isMoveClick`), which moves a
+ *   tile regardless of selection state.
+ * - `mode: "resize-e"|"resize-w"|"resize-s"|"resize-n"` uses a plain
+ *   left-drag starting inside the RESIZE_MARGIN (12px) edge band.
+ *
+ * `deltaCells` is expressed in grid cells; the px delta is derived from the
+ * live `--ty-ws-cell`/`--ty-ws-grid-gap` custom properties so it tracks the
+ * persisted grid settings. Returns a small result object; never throws —
+ * failures come back as `{ ok:false, reason }`.
+ */
+export const tileGestureExpression = (args: {
+	tileSelector: string;
+	mode: "move" | "resize-e" | "resize-w" | "resize-s" | "resize-n";
+	deltaCells: number;
+}): string => {
+	const { tileSelector, mode, deltaCells } = args;
+	const isResize = mode !== "move";
+	const edge = isResize ? mode.slice("resize-".length) : "";
+	return `(async () => {
+		const el = document.querySelector(${JSON.stringify(tileSelector)});
+		if (!el) return { ok: false, reason: "no-tile" };
+		const r = el.getBoundingClientRect();
+		if (r.width < 4 || r.height < 4) return { ok: false, reason: "no-rect", rect: { w: r.width, h: r.height } };
+		const cs = getComputedStyle(document.documentElement);
+		const cellPx = parseFloat(cs.getPropertyValue("--ty-ws-cell")) || 48;
+		const gapPx = parseFloat(cs.getPropertyValue("--ty-ws-grid-gap")) || 0;
+		const step = cellPx + gapPx;
+		const delta = ${deltaCells} * step;
+		const mk = (type, x, y, init) => new PointerEvent(type, Object.assign(
+			{ bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 1, isPrimary: true, buttons: 1 },
+			init));
+		let sx, sy, ex, ey, downInit, moveInit;
+		if (${JSON.stringify(isResize)}) {
+			// Grab inside the 12px edge band on the requested side, vertically
+			// (or horizontally) centered so no corner is hit accidentally.
+			const edgeInset = 4;
+			if (${JSON.stringify(edge)} === "e") { sx = r.right - edgeInset; sy = r.top + r.height / 2; }
+			else if (${JSON.stringify(edge)} === "w") { sx = r.left + edgeInset; sy = r.top + r.height / 2; }
+			else if (${JSON.stringify(edge)} === "s") { sx = r.left + r.width / 2; sy = r.bottom - edgeInset; }
+			else { sx = r.left + r.width / 2; sy = r.top + edgeInset; }
+			ex = sx + (${JSON.stringify(edge)} === "e" ? delta : ${JSON.stringify(edge)} === "w" ? -delta : 0);
+			ey = sy + (${JSON.stringify(edge)} === "s" ? delta : ${JSON.stringify(edge)} === "n" ? -delta : 0);
+			downInit = { button: 0 };
+			moveInit = { button: 0 };
+		} else {
+			sx = r.left + r.width / 2; sy = r.top + r.height / 2;
+			ex = sx + delta; ey = sy;
+			// Ctrl/Cmd+left = workspace move gesture (isMoveClick).
+			downInit = { button: 0, ctrlKey: true, metaKey: true };
+			moveInit = { button: 0, ctrlKey: true, metaKey: true };
+		}
+		const before = { left: r.left, top: r.top, width: r.width, height: r.height };
+		el.dispatchEvent(mk("pointerdown", sx, sy, downInit));
+		for (const f of [0.4, 0.7, 1]) {
+			el.dispatchEvent(mk("pointermove", sx + (ex - sx) * f, sy + (ey - sy) * f, moveInit));
+			await new Promise((res) => setTimeout(res, 40));
+		}
+		document.dispatchEvent(mk("pointerup", ex, ey, { button: 0, buttons: 0 }));
+		return { ok: true, before, target: { x: ex, y: ey }, step };
+	})()`;
+};

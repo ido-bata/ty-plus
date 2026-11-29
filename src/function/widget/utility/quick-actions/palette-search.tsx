@@ -31,7 +31,8 @@ export function PaletteSearch({
 				display: "flex",
 				minHeight: 0,
 				minWidth: 0,
-				flex: 1,
+				width: "full",
+				flexShrink: 0,
 				alignItems: "stretch",
 				gap: "var(--ty-space-1-5)",
 			})}

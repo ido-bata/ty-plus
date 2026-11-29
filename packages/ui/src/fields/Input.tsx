@@ -42,13 +42,15 @@ const base = css({
 	paddingInline: "2.5",
 	color: "text.primary",
 	outline: "none",
-	transitionProperty: "colors",
+	transitionProperty: "color, background-color, border-color",
 	_disabled: { opacity: 0.5 },
 });
 
 const errorState = css({
+	// Issue #761: the error signal is the `status.error` border plus the
+	// error label — dimming the whole control to 0.6 washed out the text
+	// and background, so the "active" error state read as disabled-ish.
 	borderColor: "status.error",
-	opacity: 0.6,
 	_focus: { borderColor: "status.error" },
 });
 
@@ -60,6 +62,13 @@ const defaultState = css({
 		borderColor: "interactive.focus",
 		boxShadow: "var(--color-focus-ring)",
 	},
+	// Issue #798: disabled text-entry chrome drops to the passive
+	// `border.subtle` tier — the same contract SearchField's wrapper
+	// adopted in #768. `border.control` at the 0.5 element dim still
+	// read as an enabled field (number-field disabled capture). It lives
+	// on the default state only, so a disabled field with an `error`
+	// keeps its `status.error` signal.
+	_disabled: { borderColor: "border.subtle" },
 });
 
 const numberSpinnerHidden = css({

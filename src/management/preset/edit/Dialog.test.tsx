@@ -200,6 +200,26 @@ describe("PresetEditDialog", () => {
 				expect(screen.getByText(/load failed/i)).toBeInTheDocument();
 			});
 		});
+
+		it("collapses the footer to cancel only when preset is not found", async () => {
+			mockGetPreset.mockResolvedValue(undefined);
+
+			renderDialog("nonexistent");
+
+			await waitFor(() => {
+				expect(screen.getByText(/preset not found/i)).toBeInTheDocument();
+			});
+
+			// A load failure leaves nothing to mutate, so Save/Delete are
+			// not rendered at all rather than shown permanently disabled.
+			expect(
+				screen.queryByRole("button", { name: /save/i }),
+			).not.toBeInTheDocument();
+			expect(
+				screen.queryByRole("button", { name: /delete/i }),
+			).not.toBeInTheDocument();
+			expect(screen.getByRole("button", { name: /cancel/i })).toBeEnabled();
+		});
 	});
 
 	describe("preset loaded state", () => {

@@ -26,12 +26,21 @@ export function FontViewerSampleRow({
 				display: "flex",
 				flexShrink: 0,
 				flexWrap: "wrap",
-				alignItems: "flex-end",
+				// Issue #797: `flex-end` bottom-aligned the controls, but the
+				// ListSelect `sm` trigger is one step taller than the `sm`
+				// Input, so the input's top edge sat ~4px lower. Center
+				// alignment keeps the control midlines on one keyline
+				// regardless of the two components' height tiers.
+				alignItems: "center",
 				gap: "2",
 			})}
 		>
 			<ListSelect
 				uiSize="sm"
+				// Issue #754: intrinsic width keeps the preset picker on the
+				// same row as the sample Input instead of claiming 100% and
+				// wrapping it to a second line.
+				width="fitContent"
 				className={css({ flexShrink: 0 })}
 				options={[
 					...presets.map((p) => ({
@@ -67,6 +76,10 @@ export function FontViewerSampleRow({
 					fontFamily: "mono",
 				})}
 				value={sample}
+				// Issue #797: the single-line field scrolls long samples
+				// horizontally; `title` keeps the full text reachable on
+				// hover instead of clipping mid-word with no affordance.
+				title={sample}
 				onChange={(e: ChangeEvent<HTMLInputElement>) => {
 					onSampleChange(e.target.value);
 					onPresetChoiceChange("custom");

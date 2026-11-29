@@ -9,6 +9,8 @@ export type ColorSwatchProps = {
 	disabled?: boolean;
 	className?: string;
 	"aria-label"?: string;
+	/** Tooltip shown on hover — pair with `aria-label` when two swatches sit side by side. */
+	title?: string;
 };
 
 const swatch = css({
@@ -23,7 +25,7 @@ const swatch = css({
 	borderColor: "border.control",
 	backgroundColor: "surface.widget",
 	padding: 0,
-	transitionProperty: "colors",
+	transitionProperty: "color, background-color, border-color",
 	"&::-webkit-color-swatch-wrapper": {
 		padding: "0.5",
 	},
@@ -43,6 +45,13 @@ const swatch = css({
 	},
 });
 
+// Known limitation (issue #748): `<input type="color">` cannot represent
+// alpha, so non-hex values such as `"transparent"` silently render as the
+// opaque `COLOR_INPUT_FALLBACK_HEX` chip even though the stored value is
+// fully transparent. Callers that accept non-hex colours should layer
+// their own transparent-state affordance on top (see
+// `src/management/workspace/background/Fields.tsx`); a dedicated swatch
+// component with alpha support is deferred as real scope.
 function normalizeHexForColorInput(value: string): string {
 	const trimmed = value.trim();
 	if (trimmed.startsWith("#") && trimmed.length >= 4) {
@@ -60,6 +69,7 @@ export function ColorSwatch({
 	disabled,
 	className,
 	"aria-label": ariaLabel,
+	title,
 }: ColorSwatchProps): JSX.Element {
 	const swatchColor = normalizeHexForColorInput(value);
 
@@ -69,6 +79,7 @@ export function ColorSwatch({
 			value={swatchColor}
 			onChange={(e) => onChange(e.target.value)}
 			aria-label={ariaLabel ?? "Color"}
+			title={title}
 			className={cx(swatch, className)}
 			disabled={disabled}
 		/>
