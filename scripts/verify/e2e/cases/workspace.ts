@@ -52,6 +52,7 @@ import {
 	waitForDom,
 	widgetTileSelector,
 	withManagedRootSnapshot,
+	writeManagedFile,
 } from "./shared";
 
 // ---------------------------------------------------------------------------
@@ -1262,10 +1263,11 @@ export const workspaceCases: E2ECase[] = [
 	},
 	{
 		uc: "UC-B09",
-		title: "ControlPanel collapse toggle persists to panels/panel-1.json",
+		title: "ControlPanel collapse state persists to panels/panel-1.json",
 		async run(ctx: E2EContext) {
 			const checks: ReturnType<typeof check>[] = [];
 			const PANEL_CHROME = ["panels", "panel-1.json"] as const;
+			const TOGGLE = '[data-cp] [data-ws-action="ty.ctx.cp.toggle-collapse"]';
 			const cpCollapsed = async (): Promise<boolean | null> => {
 				const doc = await ctx.readManagedJson<{
 					controlPanel?: { collapsed?: boolean };
@@ -1286,48 +1288,61 @@ export const workspaceCases: E2ECase[] = [
 						})()`,
 					)) ?? "eval-failed",
 				);
+			// The collapse toggle only exists as the collapsed-state expand
+			// affordance; collapsing an expanded panel is a native CEP context
+			// menu action with no DOM representation. Seed the persisted
+			// collapsed state instead and exercise the real expand path.
+			const seedCollapsed = async (collapsed: boolean): Promise<void> => {
+				const doc =
+					(await ctx.readManagedJson<Record<string, unknown>>(
+						...PANEL_CHROME,
+					)) ?? {};
+				const cp =
+					typeof doc.controlPanel === "object" && doc.controlPanel !== null
+						? (doc.controlPanel as Record<string, unknown>)
+						: {};
+				await writeManagedFile(
+					ctx,
+					[...PANEL_CHROME],
+					`${JSON.stringify(
+						{ ...doc, controlPanel: { ...cp, collapsed } },
+						null,
+						2,
+					)}\n`,
+				);
+			};
+			const waitFileCollapsed = async (
+				expected: boolean,
+			): Promise<boolean | null> => {
+				const deadline = Date.now() + 15_000;
+				let value: boolean | null = null;
+				while (Date.now() < deadline) {
+					value = await cpCollapsed();
+					if (value === expected) return value;
+					await sleep(700);
+				}
+				return value;
+			};
 
 			await withManagedRootSnapshot(ctx, "uc-b09-cp-collapse", async () => {
-				const panel = await ctx.requireSurface({ surfaceId: "panel-1" });
+				await seedCollapsed(true);
+				const panel = await reloadPanel1(ctx, 45_000);
+
 				const cpSeen = await waitForDom(
 					ctx,
 					panel,
-					`Boolean(document.querySelector('[data-cp] [data-ws-action="ty.ctx.cp.toggle-collapse"]'))`,
+					`Boolean(document.querySelector(${JSON.stringify(TOGGLE)}))`,
 					30_000,
 				);
 				checks.push(
 					check(
-						"control panel + collapse toggle mounted",
+						"collapsed control panel mounts expand toggle",
 						Boolean(cpSeen),
 						String(cpSeen).slice(0, 80),
 					),
 				);
 				if (!cpSeen) return;
 
-				// Ensure we start expanded: panel-1 defaults to expanded, but a
-				// prior run may have persisted collapsed=true.
-				if ((await domCollapsed(panel)) === "true") {
-					await clickFirst(
-						ctx,
-						panel,
-						'[data-cp] [data-ws-action="ty.ctx.cp.toggle-collapse"]',
-					);
-					await sleep(800);
-				}
-
-				// Collapse → data-collapsed + persisted chrome file.
-				const collapseClicked = await clickFirst(
-					ctx,
-					panel,
-					'[data-cp] [data-ws-action="ty.ctx.cp.toggle-collapse"]',
-				);
-				checks.push(
-					check(
-						"collapse toggle clicked",
-						collapseClicked === "clicked",
-						String(collapseClicked),
-					),
-				);
 				const collapsedDom = await waitForDom(
 					ctx,
 					panel,
@@ -1339,31 +1354,27 @@ export const workspaceCases: E2ECase[] = [
 				);
 				checks.push(
 					check(
-						"data-collapsed=true after collapse",
+						"data-collapsed=true loaded from panel-1.json",
 						Boolean(collapsedDom),
 						await domCollapsed(panel),
 					),
 				);
-				let fileCollapsed: boolean | null = null;
-				const fileDeadline = Date.now() + 15_000;
-				while (Date.now() < fileDeadline) {
-					fileCollapsed = await cpCollapsed();
-					if (fileCollapsed === true) break;
-					await sleep(700);
-				}
 				checks.push(
 					check(
-						"panels/panel-1.json controlPanel.collapsed persisted",
-						fileCollapsed === true,
-						`collapsed=${fileCollapsed}`,
+						"panels/panel-1.json controlPanel.collapsed=true read",
+						(await cpCollapsed()) === true,
+						`collapsed=${await cpCollapsed()}`,
 					),
 				);
 
-				// Expand again → attribute cleared + file flipped back.
-				await clickFirst(
-					ctx,
-					panel,
-					'[data-cp] [data-ws-action="ty.ctx.cp.toggle-collapse"]',
+				// Expand via the mounted toggle → attribute cleared + file write.
+				const expandClicked = await clickFirst(ctx, panel, TOGGLE);
+				checks.push(
+					check(
+						"expand toggle clicked",
+						expandClicked === "clicked",
+						String(expandClicked),
+					),
 				);
 				const expandedDom = await waitForDom(
 					ctx,
@@ -1381,13 +1392,7 @@ export const workspaceCases: E2ECase[] = [
 						await domCollapsed(panel),
 					),
 				);
-				const expandDeadline = Date.now() + 15_000;
-				let fileExpanded: boolean | null = null;
-				while (Date.now() < expandDeadline) {
-					fileExpanded = await cpCollapsed();
-					if (fileExpanded === false) break;
-					await sleep(700);
-				}
+				const fileExpanded = await waitFileCollapsed(false);
 				checks.push(
 					check(
 						"panels/panel-1.json collapsed=false persisted",
@@ -1395,9 +1400,31 @@ export const workspaceCases: E2ECase[] = [
 						`collapsed=${fileExpanded}`,
 					),
 				);
+
+				// Round-trip the other direction through persistence: re-seed
+				// collapsed and confirm boot restores it (the collapse action
+				// itself is a native context-menu path, not DOM-addressable).
+				await seedCollapsed(true);
+				await reloadPanel1(ctx, 45_000);
+				const recollected = await waitForDom(
+					ctx,
+					panel,
+					`(() => {
+						const cp = document.querySelector("[data-cp]");
+						return cp && cp.getAttribute("data-collapsed") === "true";
+					})()`,
+					30_000,
+				);
+				checks.push(
+					check(
+						"re-seeded collapsed state survives reload",
+						Boolean(recollected),
+						await domCollapsed(panel),
+					),
+				);
 			});
 			return {
-				detail: "control panel collapse round-trip",
+				detail: "control panel collapse persistence round-trip",
 				checks,
 				evidence: [managedFilePath(ctx, ...PANEL_CHROME)],
 			};
