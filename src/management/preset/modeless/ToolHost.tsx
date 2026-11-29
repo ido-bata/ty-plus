@@ -122,6 +122,142 @@ function tryReadSurfaceFromCepArgs(win: Window): string | null {
 	return parsePresetToolSurfaceId(args);
 }
 
+function BootBody({ bootError }: { bootError: string | null }): JSX.Element {
+	const { t } = useTranslation("presets");
+	if (bootError) {
+		return <p className={errorTextClass}>{bootError}</p>;
+	}
+	return (
+		<div className={bootColumnClass}>
+			<div className={preparingRowClass}>
+				<span className={preparingLabelClass}>
+					{t("presetTool.boot.preparing")}
+				</span>
+				<div aria-hidden className={progressTrackClass}>
+					<span className={progressBarClass} />
+				</div>
+			</div>
+			<AuthoringGrid>
+				<AuthoringField span={3}>
+					<div className={placeholderFieldClass}>
+						<span
+							className={css({
+								height: "3",
+								width: "20",
+								borderRadius: "shell-sm",
+								backgroundColor: "surface.widget",
+								animation: "pulse",
+							})}
+						/>
+						<span
+							className={css({
+								display: "block",
+								height: "9",
+								width: "full",
+								borderRadius: "shell-sm",
+								backgroundColor: "surface.widget",
+								animation: "pulse",
+							})}
+						/>
+					</div>
+				</AuthoringField>
+				<AuthoringField span={3}>
+					<div className={placeholderFieldClass}>
+						<span
+							className={css({
+								height: "3",
+								width: "14",
+								borderRadius: "shell-sm",
+								backgroundColor: "surface.widget",
+								animation: "pulse",
+							})}
+						/>
+						<span
+							className={css({
+								display: "block",
+								height: "9",
+								width: "full",
+								borderRadius: "shell-sm",
+								backgroundColor: "surface.widget",
+								animation: "pulse",
+							})}
+						/>
+					</div>
+				</AuthoringField>
+				<AuthoringField span={6}>
+					<div className={placeholderFieldClass}>
+						<span
+							className={css({
+								height: "3",
+								width: "24",
+								borderRadius: "shell-sm",
+								backgroundColor: "surface.widget",
+								animation: "pulse",
+							})}
+						/>
+						<span
+							className={css({
+								display: "block",
+								height: "9",
+								width: "full",
+								borderRadius: "shell-sm",
+								backgroundColor: "surface.widget",
+								animation: "pulse",
+							})}
+						/>
+					</div>
+				</AuthoringField>
+				<AuthoringField span={3}>
+					<div className={placeholderFieldTightClass}>
+						<span
+							className={css({
+								height: "3",
+								width: "16",
+								borderRadius: "shell-sm",
+								backgroundColor: "surface.widget",
+								animation: "pulse",
+							})}
+						/>
+						<span
+							className={css({
+								display: "block",
+								height: "32",
+								width: "full",
+								borderRadius: "shell-sm",
+								backgroundColor: "surface.widget",
+								animation: "pulse",
+							})}
+						/>
+					</div>
+				</AuthoringField>
+				<AuthoringField span={3}>
+					<div className={placeholderFieldTightClass}>
+						<span
+							className={css({
+								height: "3",
+								width: "20",
+								borderRadius: "shell-sm",
+								backgroundColor: "surface.widget",
+								animation: "pulse",
+							})}
+						/>
+						<span
+							className={css({
+								display: "block",
+								height: "32",
+								width: "full",
+								borderRadius: "shell-sm",
+								backgroundColor: "surface.widget",
+								animation: "pulse",
+							})}
+						/>
+					</div>
+				</AuthoringField>
+			</AuthoringGrid>
+		</div>
+	);
+}
+
 /**
  * Modeless host for the CEP preset-add pool. `getArguments` is often
  * empty, and in AE the APPLICATION `dispatchEvent` may not reach a
@@ -253,19 +389,26 @@ export function ToolHost(): JSX.Element {
 
 		let ticks = 0;
 		const maxTicks = 600;
+		// After the fast window shows the boot error, keep a slow poll alive:
+		// a re-open can only focus this surface (no fresh document), so a late
+		// handoff would otherwise never be consumed and the slot stays dead.
+		const slowPollStride = 16;
+		let bootErrorShown = false;
 		pollId = window.setInterval(() => {
 			if (cancelled || resolvedRef.current) {
 				return;
 			}
 			ticks += 1;
-			tick();
-			if (ticks >= maxTicks && !resolvedRef.current) {
-				if (pollId != null) {
-					window.clearInterval(pollId);
-					pollId = null;
+			if (ticks >= maxTicks) {
+				if (!bootErrorShown) {
+					bootErrorShown = true;
+					setBootError(t("presetTool.boot.handoffError"));
 				}
-				setBootError(t("presetTool.boot.handoffError"));
+				if (ticks % slowPollStride !== 0) {
+					return;
+				}
 			}
+			tick();
 		}, 32);
 
 		tick();
@@ -292,137 +435,7 @@ export function ToolHost(): JSX.Element {
 			contentClassName={shellContentClass}
 		>
 			<DialogBody>
-				{bootError ? (
-					<p className={errorTextClass}>{bootError}</p>
-				) : (
-					<div className={bootColumnClass}>
-						<div className={preparingRowClass}>
-							<span className={preparingLabelClass}>
-								{t("presetTool.boot.preparing")}
-							</span>
-							<div aria-hidden className={progressTrackClass}>
-								<span className={progressBarClass} />
-							</div>
-						</div>
-						<AuthoringGrid>
-							<AuthoringField span={3}>
-								<div className={placeholderFieldClass}>
-									<span
-										className={css({
-											height: "3",
-											width: "20",
-											borderRadius: "shell-sm",
-											backgroundColor: "surface.widget",
-											animation: "pulse",
-										})}
-									/>
-									<span
-										className={css({
-											display: "block",
-											height: "9",
-											width: "full",
-											borderRadius: "shell-sm",
-											backgroundColor: "surface.widget",
-											animation: "pulse",
-										})}
-									/>
-								</div>
-							</AuthoringField>
-							<AuthoringField span={3}>
-								<div className={placeholderFieldClass}>
-									<span
-										className={css({
-											height: "3",
-											width: "14",
-											borderRadius: "shell-sm",
-											backgroundColor: "surface.widget",
-											animation: "pulse",
-										})}
-									/>
-									<span
-										className={css({
-											display: "block",
-											height: "9",
-											width: "full",
-											borderRadius: "shell-sm",
-											backgroundColor: "surface.widget",
-											animation: "pulse",
-										})}
-									/>
-								</div>
-							</AuthoringField>
-							<AuthoringField span={6}>
-								<div className={placeholderFieldClass}>
-									<span
-										className={css({
-											height: "3",
-											width: "24",
-											borderRadius: "shell-sm",
-											backgroundColor: "surface.widget",
-											animation: "pulse",
-										})}
-									/>
-									<span
-										className={css({
-											display: "block",
-											height: "9",
-											width: "full",
-											borderRadius: "shell-sm",
-											backgroundColor: "surface.widget",
-											animation: "pulse",
-										})}
-									/>
-								</div>
-							</AuthoringField>
-							<AuthoringField span={3}>
-								<div className={placeholderFieldTightClass}>
-									<span
-										className={css({
-											height: "3",
-											width: "16",
-											borderRadius: "shell-sm",
-											backgroundColor: "surface.widget",
-											animation: "pulse",
-										})}
-									/>
-									<span
-										className={css({
-											display: "block",
-											height: "32",
-											width: "full",
-											borderRadius: "shell-sm",
-											backgroundColor: "surface.widget",
-											animation: "pulse",
-										})}
-									/>
-								</div>
-							</AuthoringField>
-							<AuthoringField span={3}>
-								<div className={placeholderFieldTightClass}>
-									<span
-										className={css({
-											height: "3",
-											width: "20",
-											borderRadius: "shell-sm",
-											backgroundColor: "surface.widget",
-											animation: "pulse",
-										})}
-									/>
-									<span
-										className={css({
-											display: "block",
-											height: "32",
-											width: "full",
-											borderRadius: "shell-sm",
-											backgroundColor: "surface.widget",
-											animation: "pulse",
-										})}
-									/>
-								</div>
-							</AuthoringField>
-						</AuthoringGrid>
-					</div>
-				)}
+				<BootBody bootError={bootError} />
 			</DialogBody>
 		</Shell>
 	);
