@@ -335,7 +335,8 @@ export const smokeCases: E2ECase[] = [
 					if (!mounted) {
 						await closeSurfaceSettled(
 							ctx,
-							(s) => s.kind === "debug-console" || s.surfaceId.includes("debug"),
+							(s) =>
+								s.kind === "debug-console" || s.surfaceId.includes("debug"),
 							(s) => closeLiveSurface(ctx, s),
 						);
 						consoleSurface = null;
