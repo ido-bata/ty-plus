@@ -70,6 +70,50 @@ export const findDebugFile = async (extensionDir: string): Promise<string> => {
 	throw new Error(`no .debug file under ${extensionDir}`);
 };
 
+/**
+ * Whether a CEP surface's CDP debug endpoint is still answering HTTP on
+ * `port`. A live page target is NOT required: a closed-but-lingering
+ * CEPHtmlEngine keeps its devtools server up (and keeps the fixed `.debug`
+ * port bound) long after the window is gone, which is exactly what makes a
+ * fast close → reopen fail `bind()` with WSAEADDRINUSE on Windows.
+ */
+const isDebugPortBound = async (port: number): Promise<boolean> => {
+	try {
+		// Any HTTP response — even an error status — proves something still
+		// listens on the port. Only a connection failure means it is free.
+		await fetch(`http://localhost:${port}/json/list`, {
+			signal: AbortSignal.timeout(2_000),
+		});
+		return true;
+	} catch {
+		return false;
+	}
+};
+
+/**
+ * Wait until `port` stops serving CDP (previous engine exited) or throw a
+ * diagnostic naming the port. Used before re-opening a surface whose port a
+ * lingering CEPHtmlEngine may still hold.
+ */
+export const waitForDebugPortFree = async (
+	port: number,
+	timeoutMs = 20_000,
+	intervalMs = 500,
+	isBound: (port: number) => Promise<boolean> = isDebugPortBound,
+): Promise<void> => {
+	const deadline = Date.now() + timeoutMs;
+	while (Date.now() < deadline) {
+		if (!(await isBound(port))) return;
+		await new Promise((r) => setTimeout(r, intervalMs));
+	}
+	if (await isBound(port)) {
+		throw new Error(
+			`CEP debug port ${port} is still bound after ${timeoutMs}ms — ` +
+				"the previous CEPHtmlEngine has not exited; a reopen would fail bind()",
+		);
+	}
+};
+
 /** All live page targets across the given ports. */
 export const listLiveSurfaces = async (
 	surfaces: SurfaceRef[],

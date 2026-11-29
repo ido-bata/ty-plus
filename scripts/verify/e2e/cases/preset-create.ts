@@ -970,10 +970,8 @@ export const presetCreateCases: E2ECase[] = [
 					),
 				);
 				await closeSurfaceSettled(
-					async () =>
-						(await listLiveSurfaces(await ctx.surfaces())).find(
-							(s) => s.surfaceId === "dialog-presets",
-						) ?? null,
+					ctx,
+					(s) => s.surfaceId === "dialog-presets",
 					async (s) => closeLiveSurface(ctx, s),
 				);
 			});
@@ -1539,10 +1537,8 @@ export const presetCreateCases: E2ECase[] = [
 						return "cleaned";
 					})()`);
 					await closeSurfaceSettled(
-						async () =>
-							(await listLiveSurfaces(await ctx.surfaces())).find(
-								(s) => s.surfaceId === "dialog-presets",
-							) ?? null,
+						ctx,
+						(s) => s.surfaceId === "dialog-presets",
 						async (s) => closeLiveSurface(ctx, s),
 					);
 				}
@@ -1998,10 +1994,8 @@ export const presetCreateCases: E2ECase[] = [
 				}
 
 				await closeSurfaceSettled(
-					async () =>
-						(await listLiveSurfaces(await ctx.surfaces())).find(
-							(s) => s.surfaceId === "dialog-presets",
-						) ?? null,
+					ctx,
+					(s) => s.surfaceId === "dialog-presets",
 					async (s) => closeLiveSurface(ctx, s),
 				);
 			});

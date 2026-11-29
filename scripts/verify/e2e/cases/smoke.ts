@@ -555,7 +555,11 @@ export const smokeCases: E2ECase[] = [
 				// Never leak an open console into later suites — a leftover
 				// surface becomes the next run's `preExisting` and skews open
 				// timing (same discipline as cases/debug.ts).
-				await closeSurfaceSettled(findConsole, (s) => closeLiveSurface(ctx, s));
+				await closeSurfaceSettled(
+					ctx,
+					(s) => s.kind === "debug-console" || s.surfaceId.includes("debug"),
+					(s) => closeLiveSurface(ctx, s),
+				);
 			}
 		},
 	},

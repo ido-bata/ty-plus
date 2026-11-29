@@ -26,7 +26,7 @@
 
 ## 実行方法
 
-自動化ハーネスは `scripts/verify/e2e/` にある。前提: 対象ビルドが CEP extensions にインストール済みで、After Effects が起動し対象パネルが開いていること（パネルを開く操作自体が UC の対象になる場合を除く）。
+自動化ハーネスは `scripts/verify/e2e/` にある。前提: 対象ビルドが CEP extensions にインストール済みで、After Effects が起動していること。パネルが開いていない場合でも `--ensure-panels` を付けると、ハーネスが ae-a8n の in-AE dispatcher 経由で AE へ attach し、Window メニューコマンド（先頭パネル）と `requestOpenExtension`（残り）でパネルを自律的に開く。dispatcher の導入は `ae-a8n dispatcher prepare` + `ae-a8n startup install`（`a8n-dispatcher.jsx` が `<AE>/Scripts/Startup` に置かれ、AE 起動時に自己活性化。heartbeat は `~/.ae-a8n/dispatcher`）。Windows ではこの dispatcher 経路が唯一の attach 手段である。フラグなしでは従来どおり live surface が無ければ即座に失敗する。
 
 ```sh
 # dev build の例。managed root は AE インストール内の ty-plus-init.json から自動検出する

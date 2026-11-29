@@ -22,7 +22,6 @@ import { dismissHostConfirmDialog } from "../host-dialog";
 import { scanRealPresetPack } from "../real-preset-pack";
 import { check, type E2ECase } from "../report";
 import type { LiveSurface } from "../surfaces";
-import { listLiveSurfaces } from "../surfaces";
 import { resolveLocaleKey, surfaceLang } from "./i18n";
 import {
 	aeUserDataDir,
@@ -69,10 +68,8 @@ const closeDialogById = async (
 	surfaceId: string,
 ): Promise<void> => {
 	await closeSurfaceSettled(
-		async () => {
-			const live = await listLiveSurfaces(await ctx.surfaces());
-			return live.find((s) => s.surfaceId === surfaceId) ?? null;
-		},
+		ctx,
+		(s) => s.surfaceId === surfaceId,
 		async (s) => {
 			try {
 				const conn = await ctx.cdp(s);

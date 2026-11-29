@@ -245,10 +245,8 @@ const reloadSettingsDialog = async (
 /** Close every live `dialog-settings` surface, surviving open retries. */
 const closeSettingsDialog = async (ctx: E2EContext): Promise<void> => {
 	await closeSurfaceSettled(
-		async () =>
-			(await listLiveSurfaces(await ctx.surfaces())).find(
-				(s) => s.surfaceId === "dialog-settings",
-			) ?? null,
+		ctx,
+		(s) => s.surfaceId === "dialog-settings",
 		(s) => closeSurfaceBestEffort(ctx, s),
 	);
 };
@@ -350,10 +348,8 @@ export const settingsCases: E2ECase[] = [
 				// Close by surfaceId (not the possibly-stale handle) and wait
 				// out the open-retry window so the dialog cannot resurrect.
 				await closeSurfaceSettled(
-					async () => {
-						const live = await listLiveSurfaces(await ctx.surfaces());
-						return live.find((s) => s.surfaceId === "dialog-settings") ?? null;
-					},
+					ctx,
+					(s) => s.surfaceId === "dialog-settings",
 					(s) => closeSurfaceBestEffort(ctx, s),
 				);
 				try {

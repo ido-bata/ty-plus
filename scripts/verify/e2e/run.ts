@@ -11,6 +11,21 @@
  *     --managed-root "/Applications/Adobe After Effects 2026/ty-plus" \
  *     --suite smoke \
  *     --out docs/verification/e2e-acceptance/results
+ *
+ * Options:
+ *   --ensure-panels  When no panel surface is live, attach to the running
+ *                    After Effects through the ae-a8n in-AE dispatcher and
+ *                    open the missing panels autonomously (Window-menu
+ *                    command for the first panel, requestOpenExtension for
+ *                    the rest). Requires the dispatcher to be installed and
+ *                    active: `ae-a8n dispatcher prepare` +
+ *                    `ae-a8n startup install` (a8n-dispatcher.jsx lands in
+ *                    <AE>/Scripts/Startup and self-activates on AE launch;
+ *                    heartbeat under ~/.ae-a8n/dispatcher). This is the only
+ *                    attach lane on Windows. Bring-up evidence is written to
+ *                    panel-bringup.json in the evidence dir. Without the
+ *                    flag the runner keeps failing fast when no CEP surface
+ *                    is live.
  */
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -26,6 +41,7 @@ import {
 	attachAeSession,
 	collectAeDiagnostics,
 	describeAeSession,
+	isAeSessionHandle,
 } from "./ae-session";
 import { catalogCases } from "./cases/catalog";
 import { debugCases } from "./cases/debug";
@@ -41,6 +57,12 @@ import { smokeCases } from "./cases/smoke";
 import { widgetCases } from "./cases/widgets";
 import { workspaceCases } from "./cases/workspace";
 import { E2EContext } from "./ctx";
+import {
+	ensureLivePanels,
+	type PanelBringUpEvidence,
+	panelPredicate,
+	readPanelMenuLabels,
+} from "./panel-bringup";
 import type { CaseResult, E2ECase } from "./report";
 import {
 	prepareSandbox,
@@ -220,14 +242,64 @@ const main = async (): Promise<void> => {
 		managedRoot: option("managed-root"),
 		evidenceDir: outDir,
 	});
+	const ensurePanels = process.argv.includes("--ensure-panels");
+	const surfaces = await ctx.surfaces();
+	let liveNow = await listLiveSurfaces(surfaces);
+	const liveIds = new Set(liveNow.map((s) => s.extensionId));
+	// Same panel definition as ensureLivePanels: the manifest is
+	// authoritative, so e.g. `dialog-background-panel` (kind "panel" by
+	// substring) never triggers a bring-up on its own.
+	const menuLabels = await readPanelMenuLabels(ctx.options.extensionDir);
+	const isPanel = panelPredicate(menuLabels);
+	const missingPanels = surfaces.filter(
+		(s) => isPanel(s) && !liveIds.has(s.extensionId),
+	);
+	let panelBringUp: PanelBringUpEvidence | null = null;
+	// Reused below so the suite's diagnostics attach is the SAME ae-a8n
+	// session that performed the bring-up (one dispatcher channel, one
+	// sessionRoot under the evidence dir).
+	let attachedSession: AeSessionHandle | AeSessionEvidence | null = null;
+	if (ensurePanels && missingPanels.length > 0) {
+		// Bring-up runs before the AE-instance lock: the lock scope needs
+		// the managed root, which is only resolvable once a panel is live
+		// for the version probe. The unlocked window is limited to the
+		// attach + panel opens themselves; every mutating case still runs
+		// under the lock.
+		const session = await attachAeSession(outDir, { menuCommands: true });
+		if (!isAeSessionHandle(session)) {
+			throw new Error(
+				`--ensure-panels: could not attach to After Effects via the ae-a8n ` +
+					`in-AE dispatcher (${session.error}). Prerequisite: After ` +
+					"Effects must be running with the dispatcher installed and " +
+					"active — run `ae-a8n dispatcher prepare` then `ae-a8n startup " +
+					"install` (places a8n-dispatcher.jsx in <AE>/Scripts/Startup; " +
+					"it self-activates on AE launch and heartbeats under " +
+					"~/.ae-a8n/dispatcher). On Windows this is the only attach " +
+					"lane: the default script transport cannot attach.",
+			);
+		}
+		attachedSession = session;
+		panelBringUp = await ensureLivePanels(ctx, session.ae);
+		const opened = panelBringUp.entries.filter(
+			(e) => e.mechanism !== "already-live",
+		);
+		console.log(
+			`panel bring-up: ${opened
+				.map((e) => `${e.surfaceId} via ${e.mechanism}`)
+				.join(", ")}`,
+		);
+		liveNow = await listLiveSurfaces(await ctx.surfaces());
+	}
 	// With no live surfaces the managed-root probe cannot identify the
 	// hosting AE and falls back to "newest install wins" — which can point
 	// at a different AE version entirely. Fail fast instead of sandboxing
 	// or mutating the wrong install.
-	const liveNow = await listLiveSurfaces(await ctx.surfaces());
 	if (liveNow.length === 0) {
 		throw new Error(
-			"no live CEP surfaces — start After Effects and open a ty-plus panel first",
+			ensurePanels
+				? "--ensure-panels: no live CEP surfaces after bring-up — " +
+						"see panel-bringup.json in the evidence dir"
+				: "no live CEP surfaces — start After Effects and open a ty-plus panel first",
 		);
 	}
 
@@ -292,8 +364,10 @@ const main = async (): Promise<void> => {
 	try {
 		// Read-only AE session attach (Issue #657): proves which host process
 		// this run drives and gives failure paths a diagnostics bundle.
-		// Best-effort — never blocks the suite.
-		const aeSession = await attachAeSession(outDir);
+		// Reuse the bring-up session when --ensure-panels already attached —
+		// it carries the same sessionRoot and (on Windows) the only transport
+		// that can reach the host. Best-effort — never blocks the suite.
+		const aeSession = attachedSession ?? (await attachAeSession(outDir));
 		const aeEvidence = await describeAeSession(aeSession);
 		await runSuites(
 			ctx,
@@ -303,6 +377,7 @@ const main = async (): Promise<void> => {
 			outDir,
 			aeSession,
 			aeEvidence,
+			panelBringUp,
 		);
 	} finally {
 		if (aeLock) {
@@ -320,6 +395,7 @@ const runSuites = async (
 	outDir: string,
 	aeSession: AeSessionHandle | AeSessionEvidence,
 	aeEvidence: AeSessionEvidence,
+	panelBringUp: PanelBringUpEvidence | null,
 ): Promise<void> => {
 	// Put the locator back if a previous run died mid-sandbox.
 	const recovery = await recoverInterruptedSandbox(ctx);
@@ -445,6 +521,7 @@ const runSuites = async (
 		managedRoot,
 		realManagedRoot: sandbox?.realRoot ?? managedRoot,
 		aeSession: aeEvidence,
+		panelBringUp,
 		aeDiagnostics,
 		sandbox: sandbox
 			? {

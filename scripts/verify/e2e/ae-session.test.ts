@@ -31,9 +31,13 @@ const unattached: AeSessionEvidence = {
 describe("isAeSessionHandle", () => {
 	it("narrows attached handles from evidence records", () => {
 		expect(isAeSessionHandle(unattached)).toBe(false);
-		expect(isAeSessionHandle({ ae: {} as never, sessionRoot: "/tmp/x" })).toBe(
-			true,
-		);
+		expect(
+			isAeSessionHandle({
+				ae: {} as never,
+				sessionRoot: "/tmp/x",
+				transport: "in-ae-dispatcher",
+			}),
+		).toBe(true);
 	});
 });
 
