@@ -224,6 +224,20 @@ export const readManagedFileBytes = async (
 	}
 };
 
+/**
+ * Snapshot-restore checks must compare against the PRE-CASE bytes, not just
+ * non-null: a file the case created inside `withManagedRootSnapshot` is
+ * correctly absent again after restore when it did not exist beforehand
+ * (Issue #812 — `restored !== null` failed on a legitimate restore).
+ */
+export const managedFileBytesEqual = (
+	a: Buffer | null,
+	b: Buffer | null,
+): boolean => {
+	if (a === null || b === null) return a === b;
+	return a.equals(b);
+};
+
 export const writeManagedFile = async (
 	ctx: E2EContext,
 	segments: string[],

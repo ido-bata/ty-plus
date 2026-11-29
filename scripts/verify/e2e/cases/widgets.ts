@@ -26,6 +26,7 @@ import { resolveLocaleKey, surfaceLang } from "./i18n";
 import { aeUserDataDir, e2eFixtureDir } from "./journey";
 import {
 	findWidgetInstanceIdByType,
+	managedFileBytesEqual,
 	managedFilePath,
 	readManagedFileBytes,
 	reloadPanel1,
@@ -86,6 +87,10 @@ export const widgetCases: E2ECase[] = [
 		async run(ctx: E2EContext) {
 			const checks: ReturnType<typeof check>[] = [];
 			const instanceId = (await findEasingInstanceId(ctx)) as string;
+			const easingBeforeBytes = await readManagedFileBytes(
+				ctx,
+				...EASING_STATE,
+			);
 
 			await withManagedRootSnapshot(ctx, "uc-d11-widget-state", async () => {
 				// Merge into any existing catalog rows for other instances.
@@ -176,7 +181,7 @@ export const widgetCases: E2ECase[] = [
 			checks.push(
 				check(
 					"widgets/state/easing.json restored after case",
-					restored !== null,
+					managedFileBytesEqual(restored, easingBeforeBytes),
 					managedFilePath(ctx, ...EASING_STATE),
 				),
 			);
