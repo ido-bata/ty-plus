@@ -1922,15 +1922,21 @@ export const presetCreateCases: E2ECase[] = [
 					30_000,
 				);
 				if (presetEditDlg) {
-					await waitForDom(
-						ctx,
-						presetEditDlg,
-						`document.querySelectorAll('input[placeholder]').length > 0`,
-						20_000,
-					);
 					const presetPlaceholder = await resolveLocaleKey(
 						await surfaceLang(ctx, presetEditDlg),
 						"presets:edit.fields.presetNamePlaceholder",
+					);
+					// The pooled edit surface can still render the previous
+					// (group) form while the preset record loads — wait for
+					// THIS preset's title input, not any placeholder input
+					// (#838).
+					await waitForDom(
+						ctx,
+						presetEditDlg,
+						presetPlaceholder
+							? `Boolean(document.querySelector(${JSON.stringify(`input[placeholder="${presetPlaceholder}"]`)}))`
+							: `document.querySelectorAll('input[placeholder]').length > 0`,
+						20_000,
 					);
 					const PRESET_RENAMED = "E2E Renamed FadeIn";
 					const presetRenamed = presetPlaceholder
@@ -1939,7 +1945,12 @@ export const presetCreateCases: E2ECase[] = [
 								`(() => {
 									const el = document.querySelector(
 										${JSON.stringify(`input[placeholder="${presetPlaceholder}"]`)});
-									if (!el) return "missing-input";
+									if (!el) {
+										const seen = [...document.querySelectorAll("input[placeholder]")]
+											.map((i) => i.getAttribute("placeholder"))
+											.join("|");
+										return "missing-input:placeholders=" + seen;
+									}
 									const setter = Object.getOwnPropertyDescriptor(
 										window.HTMLInputElement.prototype, "value").set;
 									setter.call(el, ${JSON.stringify(PRESET_RENAMED)});
@@ -1948,7 +1959,7 @@ export const presetCreateCases: E2ECase[] = [
 									return el.value;
 								})()`,
 							)
-						: "missing-placeholder";
+						: await setFirstTextInput(ctx, presetEditDlg, PRESET_RENAMED);
 					checks.push(
 						check(
 							"preset title field accepted rename",
