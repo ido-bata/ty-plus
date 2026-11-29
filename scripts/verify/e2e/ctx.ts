@@ -108,9 +108,19 @@ export class E2EContext {
 		script: string,
 		timeoutMs = 60_000,
 	): Promise<string> {
+		// CSInterface.js loads asynchronously after navigation; a surface that
+		// was just (re)loaded can evaluate before the global exists. Wait for
+		// it in-page so callers do not have to race panel boot. The wait is
+		// bounded below the CDP timeout so a missing global still surfaces as
+		// "e2e-error:" rather than a client-side timeout.
+		const waitMs = Math.min(20_000, Math.max(2_000, timeoutMs - 10_000));
 		const out = await this.evalJs(
 			surface,
 			`(async () => {
+				const deadline = Date.now() + ${waitMs};
+				while (typeof CSInterface === "undefined" && Date.now() < deadline) {
+					await new Promise((r) => setTimeout(r, 250));
+				}
 				try {
 					const cs = new CSInterface();
 					return await new Promise((res) =>
