@@ -73,6 +73,55 @@ describe("CEP debug port band (#100)", () => {
 	});
 });
 
+describe("CEP panel menu labels (#835)", () => {
+	const labelsFor = (cfg: typeof config) =>
+		cfg.panels
+			.filter((panel) => panel.name.startsWith("panel"))
+			.map((panel) => panel.panelDisplayName);
+
+	test("release builds keep the canonical menu labels", async () => {
+		const cfg = await loadConfigWithEnv({
+			NODE_ENV: "production",
+			TY_PLUS_CEP_BUILD_MODE: undefined,
+		});
+		expect(labelsFor(cfg)).toEqual([
+			"ty-plus",
+			"ty-plus panel 2",
+			"ty-plus panel 3",
+			"ty-plus panel 4",
+			"ty-plus panel 5",
+		]);
+	});
+
+	test("dev builds get unambiguous menu labels", async () => {
+		const cfg = await loadConfigWithEnv({
+			NODE_ENV: "production",
+			TY_PLUS_CEP_BUILD_MODE: "development",
+		});
+		expect(labelsFor(cfg)).toEqual([
+			"ty-plus dev",
+			"ty-plus dev panel 2",
+			"ty-plus dev panel 3",
+			"ty-plus dev panel 4",
+			"ty-plus dev panel 5",
+		]);
+	});
+
+	test("dialog/modeless surfaces never emit a menu label", async () => {
+		const cfg = await loadConfigWithEnv({
+			NODE_ENV: "production",
+			TY_PLUS_CEP_BUILD_MODE: "development",
+		});
+		const dialogs = cfg.panels.filter(
+			(panel) => !panel.name.startsWith("panel"),
+		);
+		expect(dialogs.length).toBeGreaterThan(0);
+		for (const panel of dialogs) {
+			expect(panel.panelDisplayName).toBe("");
+		}
+	});
+});
+
 describe("CEP debug port ephemeral-range guard (#682)", () => {
 	// vite-cep-plugin assigns .debug ports sequentially from
 	// startingDebugPort, one per panel per host.

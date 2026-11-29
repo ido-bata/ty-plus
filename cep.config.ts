@@ -69,6 +69,23 @@ export const CEP_EXTENSION_BUNDLE_ID = isDevelopmentBuild
 	? "app.ty-plus.dev"
 	: "app.ty-plus";
 
+/**
+ * Window>Extensions menu label per panel. Dev and release bundles can be
+ * installed side by side (#86 / ADR-0005), but AE resolves
+ * `findMenuCommandId`/`executeCommand` by menu name and identical labels
+ * made dev and release entries ambiguous (#835). Dev labels get a ` dev`
+ * suffix so they never collide with the release labels, which must stay
+ * exactly `ty-plus` / `ty-plus panel N` for installed users.
+ */
+const panelMenuDisplayName = (panelNumber: number): string => {
+	if (isDevelopmentBuild) {
+		return panelNumber === 1
+			? "ty-plus dev"
+			: `ty-plus dev panel ${panelNumber}`;
+	}
+	return panelNumber === 1 ? "ty-plus" : `ty-plus panel ${panelNumber}`;
+};
+
 export const OPERATION_WORKER_EXPECTED_TRUST_MODE = isDevelopmentBuild
 	? DEVELOPMENT_UNSIGNED_TRUST_MODE
 	: RELEASE_TRUST_MODE;
@@ -149,7 +166,7 @@ const config: CEP_Config = {
 			mainPath: CEP_PANEL_HTML_BY_NUMBER[1],
 			scriptPath: CEP_HOST_SCRIPT,
 			name: "panel1",
-			panelDisplayName: "ty-plus",
+			panelDisplayName: panelMenuDisplayName(1),
 			autoVisible: true,
 			type: "Panel",
 			width: CEP_PANEL_FRAME.width,
@@ -159,7 +176,7 @@ const config: CEP_Config = {
 			mainPath: CEP_PANEL_HTML_BY_NUMBER[panelNumber],
 			scriptPath: CEP_HOST_SCRIPT,
 			name: `panel${panelNumber}`,
-			panelDisplayName: `ty-plus panel ${panelNumber}`,
+			panelDisplayName: panelMenuDisplayName(panelNumber),
 			// Must stay true: AE/CEF often leaves aux panels blank from the Window menu when false
 			// (Motion Tools Pro uses true for every panel row; see docs/no-use/decisions.md).
 			autoVisible: true,
