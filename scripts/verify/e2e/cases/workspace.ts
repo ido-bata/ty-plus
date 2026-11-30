@@ -1018,9 +1018,11 @@ export const workspaceCases: E2ECase[] = [
 					return `no gridCell for widget ${instanceId}`;
 				}
 				const panel = await typed.requireSurface({ surfaceId: "panel-1" });
-				const mounted = await typed.evalJs(
+				const mounted = await waitForDom(
+					typed,
 					panel,
 					`Boolean(document.querySelector(${JSON.stringify(widgetTileSelector(instanceId))}))`,
+					20_000,
 				);
 				return mounted ? null : `widget tile ${instanceId} not mounted`;
 			} catch (error) {
@@ -1143,9 +1145,11 @@ export const workspaceCases: E2ECase[] = [
 					(await findAnyWidgetInstanceId(typed));
 				if (!instanceId) return "no widget record in widgets/widgets.json";
 				const panel = await typed.requireSurface({ surfaceId: "panel-1" });
-				const mounted = await typed.evalJs(
+				const mounted = await waitForDom(
+					typed,
 					panel,
 					`Boolean(document.querySelector(${JSON.stringify(widgetTileSelector(instanceId))}))`,
+					20_000,
 				);
 				return mounted ? null : `widget tile ${instanceId} not mounted`;
 			} catch (error) {
@@ -1477,10 +1481,12 @@ export const workspaceCases: E2ECase[] = [
 				const lockId = await findWidgetInstanceIdByType(typed, "layout-lock");
 				if (!lockId) return "no layout-lock widget record";
 				const panel = await typed.requireSurface({ surfaceId: "panel-1" });
-				const mounted = await typed.evalJs(
+				const mounted = await waitForDom(
+					typed,
 					panel,
 					`Boolean(document.querySelector(${JSON.stringify(widgetTileSelector(instanceId))})) &&
 					 Boolean(document.querySelector('[data-ws-action="toggle-lock"]'))`,
+					20_000,
 				);
 				return mounted ? null : "widget tile or lock button not mounted";
 			} catch (error) {
@@ -1634,11 +1640,13 @@ export const workspaceCases: E2ECase[] = [
 				const menuId = await findWidgetInstanceIdByType(typed, "menu");
 				if (!menuId) return "no menu widget record";
 				const panel = await typed.requireSurface({ surfaceId: "panel-1" });
-				const mounted = await typed.evalJs(
+				const mounted = await waitForDom(
+					typed,
 					panel,
 					`Boolean(document.querySelector(${JSON.stringify(
 						`${widgetTileSelector(menuId)} [data-ws-action="open-widget-menu-context"]`,
 					)}))`,
+					20_000,
 				);
 				return mounted ? null : "menu widget opener not mounted";
 			} catch (error) {
