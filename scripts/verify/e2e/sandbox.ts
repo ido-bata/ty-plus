@@ -530,13 +530,35 @@ export const prepareSandbox = async (
 	}
 
 	const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-	const sandboxParent = path.join(
-		os.tmpdir(),
-		"ty-plus-e2e-sandbox",
-		`${stamp}-${process.pid}`,
-	);
+	const sandboxParentRoot = path.join(os.tmpdir(), "ty-plus-e2e-sandbox");
+	const sandboxParent = path.join(sandboxParentRoot, `${stamp}-${process.pid}`);
 	const sandboxRoot = path.join(sandboxParent, MANAGED_LEAF);
 	const backupDir = path.join(sandboxParent, "real-root-backup");
+
+	// Each sandbox copies the whole managed root (~hundreds of MB); without
+	// pruning, repeated runs filled the devnode's system drive to 0 bytes
+	// and every subsequent suite failed at spawn/probe time. Keep the
+	// newest few for post-mortem debugging, drop the rest. Best-effort:
+	// a prune failure must never block a run.
+	try {
+		const siblings = (
+			await readdir(sandboxParentRoot, {
+				withFileTypes: true,
+			})
+		)
+			.filter((e) => e.isDirectory())
+			.map((e) => e.name)
+			.sort()
+			.reverse();
+		for (const stale of siblings.slice(5)) {
+			await rm(path.join(sandboxParentRoot, stale), {
+				recursive: true,
+				force: true,
+			});
+		}
+	} catch {
+		// pruning is hygiene, not correctness
+	}
 
 	// 1. Preserve real user data: full backup + content manifest.
 	await mkdir(sandboxParent, { recursive: true });
