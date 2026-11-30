@@ -840,7 +840,6 @@ export const executeCommand = (code: string): void => {
 
 let _broadcastEnabled = false;
 let _broadcastWin: Window | null = null;
-let _pendingWrite: ReturnType<typeof setTimeout> | null = null;
 let _replayUnsub: (() => void) | null = null;
 
 /**
@@ -1192,26 +1191,97 @@ const _broadcastMessage = (msg: LogMessage): void => {
 	// 1000` cap, and `refreshSharedLogs` only notifies local subscribers,
 	// so this is safe to leave on. Operators rely on this for post-mortem
 	// triage after an AE process restart.
-	if (_pendingWrite) clearTimeout(_pendingWrite);
-	_pendingWrite = setTimeout(() => {
-		if (_broadcastWin) {
-			const win = _broadcastWin;
-			void writeSharedLogs(win, _messages)
-				.then(() => {
-					try {
-						_dispatchTS("debugLogSync", { updatedAt: Date.now() });
-					} catch (error) {
-						reportTransportFailure("notify", error);
-					}
-					try {
-						return refreshSharedLogs(win);
-					} catch (error) {
-						reportTransportFailure("retention", error);
-						return undefined;
-					}
-				})
-				.catch((error: unknown) => reportTransportFailure("retention", error));
+	requestRetentionFlush();
+};
+
+// ── Retention flush scheduler (Issue #866) ──────────────────────────────
+//
+// `writeSharedLogs` persists the whole `_messages` buffer (tombstone-
+// filtered, capped at `MAX_SHARED_LOGS`) to CEP shared storage through a
+// single `evalScript` round trip with a 500ms timeout. Under ExtendScript
+// congestion that call can time out, and the previous fire-and-forget
+// debounce dropped the write permanently: the store stayed stale until
+// the next console.* arrived, silently losing post-mortem history.
+//
+// The scheduler below makes the write convergent instead of
+// best-effort-once:
+//
+//   debounce      — broadcasts coalesce into one flush 100ms after the
+//                   last message, same as the previous `_pendingWrite`.
+//   latest state  — every attempt calls `writeSharedLogs(win, _messages)`
+//                   at run time, so a retry persists the newest buffer,
+//                   never a stale snapshot.
+//   dirty mark    — a broadcast arriving while a flush is in flight sets
+//                   `_retentionFlushDirty`; the flush schedules exactly
+//                   one follow-up pass after settling, so no message is
+//                   lost between the snapshot read and the write.
+//   backoff       — a failed attempt reschedules with exponential
+//                   backoff capped at `RETENTION_RETRY_MAX_MS`, and keeps
+//                   retrying while the surface is alive. The transport
+//                   failure budget in `reportTransportFailure` still
+//                   bounds diagnostic spam, and each attempt is two
+//                   bounded evalScript calls, so a dead transport costs
+//                   ~1s of ExtendScript time per 10s at most.
+const RETENTION_DEBOUNCE_MS = 100;
+const RETENTION_RETRY_BASE_MS = 250;
+const RETENTION_RETRY_MAX_MS = 10_000;
+
+let _retentionTimer: ReturnType<typeof setTimeout> | null = null;
+let _retentionFlushInFlight = false;
+let _retentionFlushDirty = false;
+let _retentionFlushFailures = 0;
+
+const retentionRetryDelayMs = (failures: number): number =>
+	Math.min(
+		RETENTION_RETRY_MAX_MS,
+		RETENTION_RETRY_BASE_MS * 2 ** Math.max(0, failures - 1),
+	);
+
+const scheduleRetentionFlush = (delayMs: number): void => {
+	if (_retentionTimer !== null) clearTimeout(_retentionTimer);
+	_retentionTimer = setTimeout(() => {
+		_retentionTimer = null;
+		void runRetentionFlush();
+	}, delayMs);
+};
+
+const requestRetentionFlush = (): void => {
+	_retentionFlushDirty = true;
+	if (_retentionFlushInFlight) return;
+	scheduleRetentionFlush(RETENTION_DEBOUNCE_MS);
+};
+
+const runRetentionFlush = async (): Promise<void> => {
+	if (_retentionFlushInFlight) return;
+	const win = _broadcastWin;
+	if (!win) {
+		_retentionFlushDirty = false;
+		return;
+	}
+	_retentionFlushInFlight = true;
+	_retentionFlushDirty = false;
+	try {
+		await writeSharedLogs(win, _messages);
+		_retentionFlushFailures = 0;
+		try {
+			_dispatchTS("debugLogSync", { updatedAt: Date.now() });
+		} catch (error) {
+			reportTransportFailure("notify", error);
 		}
-		_pendingWrite = null;
-	}, 100);
+		try {
+			await refreshSharedLogs(win);
+		} catch (error) {
+			reportTransportFailure("retention", error);
+		}
+	} catch (error) {
+		_retentionFlushFailures += 1;
+		reportTransportFailure("retention", error);
+	} finally {
+		_retentionFlushInFlight = false;
+		if (_retentionFlushDirty) {
+			scheduleRetentionFlush(RETENTION_DEBOUNCE_MS);
+		} else if (_retentionFlushFailures > 0) {
+			scheduleRetentionFlush(retentionRetryDelayMs(_retentionFlushFailures));
+		}
+	}
 };
