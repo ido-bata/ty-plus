@@ -929,11 +929,14 @@ export const workspaceCases: E2ECase[] = [
 				}
 				const allAlerts = [...seenAlerts];
 
-				// No blocking modal may appear over the panel.
+				// No blocking modal may appear over the panel. The widget
+				// tutorial bubble is a non-modal `<dialog open>` (its scrim is
+				// pointer-events:none), so `dialog[open]` alone false-positives
+				// on every fresh profile — exclude it via data-tutorial-bubble.
 				const modal = await ctx.evalJs(
 					panel,
 					`Boolean(document.querySelector(
-						'dialog[open], [role="alertdialog"], .modal-open'))`,
+						'dialog[open]:not([data-tutorial-bubble]), [role="alertdialog"], .modal-open'))`,
 				);
 				checks.push(
 					check(
