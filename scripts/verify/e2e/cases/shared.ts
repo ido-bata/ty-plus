@@ -320,7 +320,11 @@ export const gridCellForId = (
  * tile exists — callers must intersect with placed ids (Issue #882).
  */
 const placedPanel1TileIds = async (ctx: E2EContext): Promise<Set<string>> =>
-	new Set((await readGridCells(ctx)).map((c) => c?.id).filter(Boolean));
+	new Set(
+		(await readGridCells(ctx))
+			.map((c) => c?.id)
+			.filter((id): id is string => typeof id === "string" && id.length > 0),
+	);
 
 /** First widget record id of `type` placed on panel-1 (or null). */
 export const findWidgetInstanceIdByType = async (
