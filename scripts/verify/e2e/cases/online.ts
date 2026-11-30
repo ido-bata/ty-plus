@@ -101,6 +101,42 @@ const closeDialogBySurfaceId = async (
 	);
 };
 
+/**
+ * Click a settings sidebar item until its section mounts. The dialog body
+ * mounts one frame after the surface goes live and React attaches handlers
+ * asynchronously — a single click can land before hydration and silently
+ * no-op (observed as UC-F04/E07 "section missing" flakes right after open).
+ */
+const openSettingsSection = async (
+	ctx: E2EContext,
+	dialog: LiveSurface,
+	sectionId: string,
+	timeoutMs = 20_000,
+): Promise<boolean> => {
+	const deadline = Date.now() + timeoutMs;
+	while (Date.now() < deadline) {
+		await ctx.evalJs(
+			dialog,
+			`(() => {
+				const sec = document.querySelector('[data-settings-sidebar-section="${sectionId}"]');
+				if (sec) return "mounted";
+				const tab = document.querySelector('[data-settings-sidebar-item="${sectionId}"]');
+				if (tab) tab.click();
+				return tab ? "clicked" : "no-tab";
+			})()`,
+		);
+		const mounted = await waitForDom(
+			ctx,
+			dialog,
+			`Boolean(document.querySelector('[data-settings-sidebar-section="${sectionId}"]'))`,
+			2_000,
+		);
+		if (mounted) return true;
+		await sleep(500);
+	}
+	return false;
+};
+
 const readNotificationStore = async (
 	ctx: E2EContext,
 ): Promise<{
@@ -564,27 +600,14 @@ export const onlineCases: E2ECase[] = [
 					),
 				);
 
-				// Navigate to the Updates section.
-				await ctx.evalJs(
-					dialog,
-					`(() => {
-						const tab = document.querySelector(
-							'[data-settings-sidebar-item="update"]');
-						if (tab) tab.click();
-						return Boolean(tab);
-					})()`,
-				);
-				const sectionMounted = await waitForDom(
-					ctx,
-					dialog,
-					`Boolean(document.querySelector('[data-settings-sidebar-section="update"]'))`,
-					15_000,
-				);
+				// Navigate to the Updates section (retry the tab click until
+				// the section mounts — see openSettingsSection).
+				const sectionMounted = await openSettingsSection(ctx, dialog, "update");
 				checks.push(
 					check(
 						"Updates section mounted",
-						Boolean(sectionMounted),
-						String(sectionMounted).slice(0, 80),
+						sectionMounted,
+						String(sectionMounted),
 					),
 				);
 				if (!sectionMounted)
@@ -909,15 +932,7 @@ export const onlineCases: E2ECase[] = [
 					);
 					if (!dialog) return;
 
-					await ctx.evalJs(
-						dialog,
-						`(() => {
-							const tab = document.querySelector(
-								'[data-settings-sidebar-item="update"]');
-							if (tab) tab.click();
-							return Boolean(tab);
-						})()`,
-					);
+					await openSettingsSection(ctx, dialog, "update");
 					const sectionMounted = await waitForDom(
 						ctx,
 						dialog,
