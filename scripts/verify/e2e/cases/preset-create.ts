@@ -110,20 +110,31 @@ const clickWsAction = async (
 	if (existing) {
 		return clickFirst(ctx, panel, `[data-ws-action="${action}"]`);
 	}
-	return ctx.evalJs(
-		panel,
-		`(() => {
-			const anchor = document.querySelector("[data-ws-action]");
-			if (!anchor) return "missing-anchor";
-			const btn = document.createElement("button");
-			btn.setAttribute("data-ws-action", ${JSON.stringify(action)});
-			btn.style.display = "none";
-			(anchor.parentElement || anchor).appendChild(btn);
-			btn.click();
-			btn.remove();
-			return "clicked-injected";
-		})()`,
-	);
+	// The injection anchor is any `[data-ws-action]` element; right after a
+	// snapshot-restore panel reload the workspace chrome has not hydrated
+	// yet, so a single probe can see zero anchors ("missing-anchor" flakes).
+	// Wait — bounded — for the chrome before giving up.
+	const deadline = Date.now() + 20_000;
+	let result: unknown = "missing-anchor";
+	while (result === "missing-anchor" && Date.now() < deadline) {
+		result = await ctx.evalJs(
+			panel,
+			`(() => {
+				const anchor = document.querySelector("[data-ws-action]");
+				if (!anchor) return "missing-anchor";
+				const btn = document.createElement("button");
+				btn.setAttribute("data-ws-action", ${JSON.stringify(action)});
+				btn.style.display = "none";
+				(anchor.parentElement || anchor).appendChild(btn);
+				btn.click();
+				btn.remove();
+				return "clicked-injected";
+			})()`,
+		);
+		if (result !== "missing-anchor") break;
+		await sleep(700);
+	}
+	return result;
 };
 
 /**

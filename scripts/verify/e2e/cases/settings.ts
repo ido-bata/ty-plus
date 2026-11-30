@@ -66,12 +66,26 @@ const expectedTablistAriaLabel = (locale: string): string =>
 
 /**
  * app.json is rewritten (re-serialized) by the panel on boot, so restore
- * verification compares parsed content rather than raw bytes. Key order is
- * not significant — the boot rewrite may re-serialize identical content in a
- * different order, which `JSON.stringify` would report as a diff.
+ * verification cannot require byte/deep equality with the pre-case
+ * snapshot: the sandbox copy is not boot-normalized, and the panel's
+ * post-restore persist legitimately re-adds normalized keys the snapshot
+ * never had. Comparing `before` as a subset of the live file still catches
+ * a failed restore — a mutated value or a dropped key — while ignoring
+ * panel-added defaults. Key order is not significant either way.
  */
-const appJsonMatches = (a: AppJson | null, b: AppJson | null): boolean =>
-	isDeepStrictEqual(a ?? null, b ?? null);
+const appJsonCoversSnapshot = (before: unknown, actual: unknown): boolean => {
+	if (before === null || typeof before !== "object" || Array.isArray(before)) {
+		return isDeepStrictEqual(before ?? null, actual ?? null);
+	}
+	if (actual === null || typeof actual !== "object" || Array.isArray(actual)) {
+		return false;
+	}
+	const actualRecord = actual as Record<string, unknown>;
+	return Object.entries(before as Record<string, unknown>).every(
+		([key, value]) =>
+			key in actualRecord && appJsonCoversSnapshot(value, actualRecord[key]),
+	);
+};
 
 export const openSettingsDialog = async (
 	ctx: E2EContext,
@@ -243,7 +257,7 @@ const waitForRestoredAppJson = async (
 ): Promise<AppJson | null> => {
 	const deadline = Date.now() + timeoutMs;
 	let last = await readAppJson(ctx);
-	while (!appJsonMatches(last, before) && Date.now() < deadline) {
+	while (!appJsonCoversSnapshot(before, last) && Date.now() < deadline) {
 		await sleep(700);
 		last = await readAppJson(ctx);
 	}
@@ -384,7 +398,7 @@ export const settingsCases: E2ECase[] = [
 			checks.push(
 				check(
 					"settings/app.json restored after case",
-					appJsonMatches(restored, before),
+					appJsonCoversSnapshot(before, restored),
 					`${appJsonPath} language=${restored?.ui?.language}`,
 				),
 			);
@@ -577,7 +591,7 @@ export const settingsCases: E2ECase[] = [
 			checks.push(
 				check(
 					"settings/app.json restored after case",
-					appJsonMatches(restored, before),
+					appJsonCoversSnapshot(before, restored),
 					`language=${restored?.ui?.language}`,
 				),
 			);
@@ -773,7 +787,7 @@ export const settingsCases: E2ECase[] = [
 			checks.push(
 				check(
 					"settings/app.json restored after case",
-					appJsonMatches(restored, before),
+					appJsonCoversSnapshot(before, restored),
 					`accent=${restored?.ui?.accentColor}`,
 				),
 			);

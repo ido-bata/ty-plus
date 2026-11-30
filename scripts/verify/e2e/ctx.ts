@@ -256,7 +256,15 @@ export class E2EContext {
 	async restoreManagedRoot(snapshotDir: string): Promise<void> {
 		await this.assertManagedRootSafe();
 		const root = this.managedRoot();
-		const transient = new Set(["EPERM", "EACCES", "EBUSY", "ENOTEMPTY"]);
+		// EEXIST: a live panel watcher can recreate the managed root between
+		// `rm` and `cp`, so the copy's own mkdir collides with the fresh dir.
+		const transient = new Set([
+			"EPERM",
+			"EACCES",
+			"EBUSY",
+			"ENOTEMPTY",
+			"EEXIST",
+		]);
 		const maxAttempts = 10;
 		let lastError: unknown;
 		for (let attempt = 1; attempt <= maxAttempts; attempt++) {

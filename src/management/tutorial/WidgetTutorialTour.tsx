@@ -354,6 +354,7 @@ export function WidgetTutorialTour({
 				ref={bubbleRef}
 				className={bubble}
 				open
+				data-tutorial-bubble
 				aria-label={title || undefined}
 				style={{
 					visibility: placement ? "visible" : "hidden",
