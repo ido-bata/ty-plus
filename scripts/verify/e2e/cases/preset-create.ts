@@ -50,7 +50,12 @@ import type { E2EContext } from "../ctx";
 import { check, type E2ECase } from "../report";
 import type { LiveSurface } from "../surfaces";
 import { listLiveSurfaces } from "../surfaces";
-import { resolveLocaleKey, surfaceLang, templateAffixes } from "./i18n";
+import {
+	renderedPlaceholder,
+	resolveLocaleKey,
+	surfaceLang,
+	templateAffixes,
+} from "./i18n";
 import {
 	aeUserDataDir,
 	clickButtonByLabels,
@@ -1929,20 +1934,15 @@ export const presetCreateCases: E2ECase[] = [
 					30_000,
 				);
 				if (presetEditDlg) {
-					const presetPlaceholder = await resolveLocaleKey(
-						await surfaceLang(ctx, presetEditDlg),
-						"presets:edit.fields.presetNamePlaceholder",
-					);
 					// The pooled edit surface can still render the previous
-					// (group) form while the preset record loads — wait for
-					// THIS preset's title input, not any placeholder input
-					// (#838).
-					await waitForDom(
+					// (group) form while the preset record loads, and
+					// documentElement.lang can lag the rendered strings —
+					// resolve the placeholder from the DOM itself and let the
+					// poll absorb the form-mount wait (#838, #876).
+					const presetPlaceholder = await renderedPlaceholder(
 						ctx,
 						presetEditDlg,
-						presetPlaceholder
-							? `Boolean(document.querySelector(${JSON.stringify(`input[placeholder="${presetPlaceholder}"]`)}))`
-							: `document.querySelectorAll('input[placeholder]').length > 0`,
+						"presets:edit.fields.presetNamePlaceholder",
 						20_000,
 					);
 					const PRESET_RENAMED = "E2E Renamed FadeIn";
