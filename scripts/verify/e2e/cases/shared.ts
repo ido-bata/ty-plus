@@ -10,7 +10,7 @@
  *   navigation, which is the only honest way to exercise "app reads the
  *   file at startup" behaviour.
  */
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
@@ -166,6 +166,11 @@ export const withManagedRootSnapshot = async <T>(
 		return await fn();
 	} finally {
 		await ctx.restoreManagedRoot(snapshotDir);
+		// Snapshots are full managed-root copies kept under %TEMP%; leaving
+		// them accumulates GBs across cases and runs — the devnode's system
+		// drive hit ENOSPC mid-suite. The restore has consumed the snapshot,
+		// so drop it best-effort (a failed rm must not mask case results).
+		await rm(snapshotDir, { recursive: true, force: true }).catch(() => {});
 		// The live panel still holds the mutated in-memory layout and will
 		// re-persist it over the restored files. Reload so it resyncs from
 		// disk; best-effort — suites without a live panel skip this.

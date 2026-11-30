@@ -560,6 +560,35 @@ export const prepareSandbox = async (
 		// pruning is hygiene, not correctness
 	}
 
+	// Same hygiene for managed-root snapshots: each `withManagedRootSnapshot`
+	// case copies the whole root under %TEMP%\ty-plus-e2e-snapshots\<pid>\,
+	// and a killed run leaves its pid dir behind forever. Cases delete
+	// their own snapshot after restore; this sweep only catches orphans.
+	// Directories are named by pid (not chronological), so rank by mtime.
+	try {
+		const snapshotParent = path.join(os.tmpdir(), "ty-plus-e2e-snapshots");
+		const snapshotDirs = await readdir(snapshotParent, {
+			withFileTypes: true,
+		});
+		const ranked = await Promise.all(
+			snapshotDirs
+				.filter((e) => e.isDirectory())
+				.map(async (e) => ({
+					name: e.name,
+					mtime: (await stat(path.join(snapshotParent, e.name))).mtimeMs,
+				})),
+		);
+		ranked.sort((a, b) => b.mtime - a.mtime);
+		for (const stale of ranked.slice(3)) {
+			await rm(path.join(snapshotParent, stale.name), {
+				recursive: true,
+				force: true,
+			});
+		}
+	} catch {
+		// pruning is hygiene, not correctness
+	}
+
 	// 1. Preserve real user data: full backup + content manifest.
 	await mkdir(sandboxParent, { recursive: true });
 	await cp(realRoot, backupDir, { recursive: true });
