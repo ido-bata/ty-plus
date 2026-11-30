@@ -73,9 +73,11 @@ export const widgetCases: E2ECase[] = [
 					return "no easing widget record in widgets/widgets.json";
 				}
 				const panel = await typed.requireSurface({ surfaceId: "panel-1" });
-				const mounted = await typed.evalJs(
+				const mounted = await waitForDom(
+					typed,
 					panel,
 					`Boolean(document.querySelector('[data-widget-instance-id="${instanceId}"]'))`,
+					20_000,
 				);
 				return mounted
 					? null
@@ -205,11 +207,13 @@ export const widgetCases: E2ECase[] = [
 				const instanceId = await findWidgetInstanceIdByType(typed, "easing");
 				if (!instanceId) return "no easing widget record";
 				const panel = await typed.requireSurface({ surfaceId: "panel-1" });
-				const mounted = await typed.evalJs(
+				const mounted = await waitForDom(
+					typed,
 					panel,
 					`Boolean(document.querySelector(${JSON.stringify(
 						`${widgetTileSelector(instanceId)} [data-ws-action="easing-apply-current"]`,
 					)}))`,
+					20_000,
 				);
 				return mounted ? null : "easing apply button not mounted";
 			} catch (error) {
@@ -323,11 +327,13 @@ export const widgetCases: E2ECase[] = [
 				const alignId = await findWidgetInstanceIdByType(typed, "align");
 				if (!alignId) return "no align widget record";
 				const panel = await typed.requireSurface({ surfaceId: "panel-1" });
-				const mounted = await typed.evalJs(
+				const mounted = await waitForDom(
+					typed,
 					panel,
 					`Boolean(document.querySelector(${JSON.stringify(
 						`${widgetTileSelector(alignId)} [data-ws-action="align-left"]`,
 					)}))`,
+					20_000,
 				);
 				return mounted ? null : "align widget not mounted";
 			} catch (error) {
@@ -501,11 +507,13 @@ export const widgetCases: E2ECase[] = [
 				);
 				if (!anchorId) return "no anchor-point widget record";
 				const panel = await typed.requireSurface({ surfaceId: "panel-1" });
-				const mounted = await typed.evalJs(
+				const mounted = await waitForDom(
+					typed,
 					panel,
 					`Boolean(document.querySelector(${JSON.stringify(
 						`${widgetTileSelector(anchorId)} [data-ws-action="anchor-point"][data-anchor="top-left"]`,
 					)}))`,
+					20_000,
 				);
 				return mounted ? null : "anchor-point widget not mounted";
 			} catch (error) {
@@ -649,11 +657,13 @@ export const widgetCases: E2ECase[] = [
 				const infoId = await findWidgetInstanceIdByType(typed, "info");
 				if (!infoId) return "no info widget record";
 				const panel = await typed.requireSurface({ surfaceId: "panel-1" });
-				const mounted = await typed.evalJs(
+				const mounted = await waitForDom(
+					typed,
 					panel,
 					`Boolean(document.querySelector(${JSON.stringify(
 						`${widgetTileSelector(infoId)} [data-mode]`,
 					)})) && document.querySelectorAll("[data-workspace-preset-tile]").length > 0`,
+					20_000,
 				);
 				return mounted ? null : "info widget or preset tile not mounted";
 			} catch (error) {
