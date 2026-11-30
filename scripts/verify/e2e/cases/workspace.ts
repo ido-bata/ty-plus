@@ -1232,6 +1232,15 @@ export const workspaceCases: E2ECase[] = [
 				if (!moved || sameCell(moved, cellBefore)) return;
 
 				// Undo → the widget tile returns to its pre-move cell.
+				// `canUndo` reaches the DOM one render after the history
+				// push; clicking a still-disabled button is a silent no-op,
+				// so wait for the enabled state before clicking (Issue #882).
+				const undoEnabled = await waitForDom(
+					ctx,
+					panel,
+					`(() => { const b = document.querySelector('[data-ws-action="undo"]'); return Boolean(b && !b.disabled); })()`,
+					20_000,
+				);
 				const undoClicked = await clickFirst(
 					ctx,
 					panel,
@@ -1241,12 +1250,20 @@ export const workspaceCases: E2ECase[] = [
 				checks.push(
 					check(
 						"undo restored pre-move gridCell",
-						undoClicked === "clicked" && sameCell(undone, cellBefore),
-						`click=${String(undoClicked)} cell=${JSON.stringify(undone)}`,
+						Boolean(undoEnabled) &&
+							undoClicked === "clicked" &&
+							sameCell(undone, cellBefore),
+						`enabled=${String(undoEnabled)} click=${String(undoClicked)} cell=${JSON.stringify(undone)}`,
 					),
 				);
 
 				// Redo → the moved cell is reapplied.
+				const redoEnabled = await waitForDom(
+					ctx,
+					panel,
+					`(() => { const b = document.querySelector('[data-ws-action="redo"]'); return Boolean(b && !b.disabled); })()`,
+					20_000,
+				);
 				const redoClicked = await clickFirst(
 					ctx,
 					panel,
@@ -1256,8 +1273,10 @@ export const workspaceCases: E2ECase[] = [
 				checks.push(
 					check(
 						"redo reapplied moved gridCell",
-						redoClicked === "clicked" && sameCell(redone, moved),
-						`click=${String(redoClicked)} cell=${JSON.stringify(redone)}`,
+						Boolean(redoEnabled) &&
+							redoClicked === "clicked" &&
+							sameCell(redone, moved),
+						`enabled=${String(redoEnabled)} click=${String(redoClicked)} cell=${JSON.stringify(redone)}`,
 					),
 				);
 			});

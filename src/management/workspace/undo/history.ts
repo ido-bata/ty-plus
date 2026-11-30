@@ -70,6 +70,19 @@ export const createHistoryManager = (panelIdArg: string, win: Window) => {
 			fireSave();
 		},
 
+		/**
+		 * Overwrite the current stack entry with the live pre-edit widget
+		 * layout. Widget tile ids can change through non-edit paths
+		 * (async layout restore, disk adoption, reseed) without a push;
+		 * without this the entry below the next push describes a different
+		 * id generation and undo restores tiles the user never saw.
+		 */
+		rebaseCurrent(widgets: Layout[]): void {
+			if (!initialized) return;
+			stack.replaceCurrent({ panelId: panelIdArg, widgets });
+			fireSave();
+		},
+
 		undo(): Layout[] | null {
 			const snap = stack.undo();
 			if (snap) fireSave();
