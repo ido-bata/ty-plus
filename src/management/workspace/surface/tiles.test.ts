@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { parseGridCells } from "../layout/grid-document";
-import { clipSelection, serialize, tilesFromDocument } from "./tiles";
+import {
+	clipSelection,
+	mergeRestoredWidgetInstanceTypes,
+	serialize,
+	tilesFromDocument,
+} from "./tiles";
 
 describe("clipSelection", () => {
 	it("drops out-of-range, non-finite, and duplicate indices", () => {
@@ -90,5 +95,43 @@ describe("tilesFromDocument", () => {
 		});
 		expect(tiles).toHaveLength(1);
 		expect(tiles[0]?.id).toBe(catId);
+	});
+});
+
+describe("mergeRestoredWidgetInstanceTypes (Issue #882)", () => {
+	const tiles = [
+		{ id: "w-live", x: 0, y: 0, width: 1, height: 1 },
+		{ id: "w-recorded", x: 1, y: 0, width: 1, height: 1 },
+		{ id: "preset-a", x: 2, y: 0, width: 1, height: 1 },
+	];
+
+	it("backfills live types for tile ids the records file does not know", () => {
+		const merged = mergeRestoredWidgetInstanceTypes(
+			{ "w-recorded": "menu" },
+			{ "w-live": "info", "w-recorded": "easing" },
+			tiles,
+		);
+		expect(merged["w-live"]).toBe("info");
+		// Records stay authoritative for ids they know.
+		expect(merged["w-recorded"]).toBe("menu");
+	});
+
+	it("does not leak live types for ids absent from the restored tiles", () => {
+		const merged = mergeRestoredWidgetInstanceTypes(
+			{},
+			{ "w-elsewhere": "align", "w-live": "info" },
+			tiles,
+		);
+		expect(merged).not.toHaveProperty("w-elsewhere");
+		expect(merged["w-live"]).toBe("info");
+	});
+
+	it("skips tiles without a usable id", () => {
+		const merged = mergeRestoredWidgetInstanceTypes(
+			{},
+			{ "": "info", "   ": "menu" },
+			[{ id: "  ", x: 0, y: 0, width: 1, height: 1 }],
+		);
+		expect(merged).toEqual({});
 	});
 });

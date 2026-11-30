@@ -184,6 +184,7 @@ import { logWorkspaceGrid } from "@/management/workspace/surface/grid-log";
 import {
 	clipSelection,
 	layoutsFromSurface,
+	mergeRestoredWidgetInstanceTypes,
 	serialize,
 	type Tile,
 	tilesFromDocument,
@@ -571,7 +572,35 @@ export function useWorkspaceRuntime(root: Element | null): {
 		// session the cache survives panel reloads (F5 / close-reopen).
 		void initLayoutUndoCache(window, panelId).catch(() => {});
 
-		const history = createHistoryManager(panelId, window);
+		const historyBase = createHistoryManager(panelId, window);
+		// Undo/redo button state must track the stack synchronously. Routing
+		// it only through refreshSnapshotListUi() couples it to snapshot-list
+		// file I/O: the buttons stay stale (or disabled) until that read
+		// resolves, and stay stale forever if it fails.
+		const syncHistoryButtons = (): void => {
+			setUi({
+				canUndo: historyBase.canUndo(),
+				canRedo: historyBase.canRedo(),
+				snapshots: snapshotsRef.current,
+			});
+		};
+		const history = {
+			...historyBase,
+			push(widgets: Parameters<typeof historyBase.push>[0]): void {
+				historyBase.push(widgets);
+				syncHistoryButtons();
+			},
+			undo(): ReturnType<typeof historyBase.undo> {
+				const result = historyBase.undo();
+				syncHistoryButtons();
+				return result;
+			},
+			redo(): ReturnType<typeof historyBase.redo> {
+				const result = historyBase.redo();
+				syncHistoryButtons();
+				return result;
+			},
+		};
 		// Snapshot-list refresh is best-effort UI state: a failed read
 		// (e.g. a persistence I/O error while the host is loaded, Issue
 		// #713) must not escape as an unhandled rejection — the debug
@@ -603,6 +632,7 @@ export function useWorkspaceRuntime(root: Element | null): {
 						widgetResolutionFromCatalogContext(getState()),
 					),
 				);
+				syncHistoryButtons();
 				refreshSnapshotListUi();
 			})
 			.catch((error) => {
@@ -1038,6 +1068,7 @@ export function useWorkspaceRuntime(root: Element | null): {
 					},
 				}),
 			);
+			history.rebaseCurrent(widgets);
 			history.push(nextWidgets);
 			commit({
 				...cur,
@@ -1187,6 +1218,15 @@ export function useWorkspaceRuntime(root: Element | null): {
 			// boot-time writer that file has (Issue #216).
 			let uiSettingsSupportRoot: string | undefined;
 			try {
+				// Issue #882: a reload triggered while a persist is still
+				// chained reads the pre-persist disk state and reverts live
+				// tiles to a stale generation — fresh widget ids, dead undo
+				// snapshots, `widgetInstanceTypes` desync. Drain the persist
+				// chain first so the restore reads the newest durable
+				// layout + records pair. The chain never rejects
+				// (`.catch(() => {})` prefix) and persist tasks never await
+				// reloads, so this cannot deadlock.
+				await workspacePersistChain;
 				wsIndex = indexFromPanelId(getState().panelId);
 				const allowImplicitAllPresetsWhenLayoutEmpty =
 					getState().panelId === "panel-1";
@@ -1278,10 +1318,24 @@ export function useWorkspaceRuntime(root: Element | null): {
 						widgetRecordById,
 					);
 
+					// Issue #882: tiles preserved from the live surface can carry
+					// ids the records file does not know yet — the persist that
+					// would upsert them is still in flight when this reload
+					// reads disk. Rebuilding `widgetInstanceTypes` from records
+					// alone orphans those tiles: `layoutsFromSurface` drops
+					// them, `ensurePrimaryPanelWidgets` reads that as "no
+					// widgets" and reseeds fresh ids, churning every undo
+					// snapshot generation.
+					const restoredWidgetInstanceTypes = mergeRestoredWidgetInstanceTypes(
+						catalogClassifyCtx.widgetInstanceTypes,
+						baseState.widgetInstanceTypes,
+						mergedTiles,
+					);
+
 					let loadedState: SurfaceState = {
 						...baseState,
 						surfaceTiles: mergedTiles,
-						widgetInstanceTypes: catalogClassifyCtx.widgetInstanceTypes,
+						widgetInstanceTypes: restoredWidgetInstanceTypes,
 						groupCatalogEntries,
 						presets,
 						selectedSurfaceIndices: clipSelection(
@@ -2752,6 +2806,12 @@ export function useWorkspaceRuntime(root: Element | null): {
 							widgetInstanceTypes: nextWidgetTypes,
 						}),
 					);
+					history.rebaseCurrent(
+						layoutsFromSurface(
+							prevTiles,
+							widgetResolutionFromCatalogContext(cur),
+						),
+					);
 					history.push(remainingLayouts);
 					commit({
 						...cur,
@@ -3567,6 +3627,10 @@ export function useWorkspaceRuntime(root: Element | null): {
 				commit(next);
 				persistSurfaceState();
 				if (widgetsChanged) {
+					// Repair unrecorded widget-id drift (async restore /
+					// adoption / reseed) so undo returns the true pre-edit
+					// generation instead of a stale snapshot (Issue #882).
+					history.rebaseCurrent(prevW);
 					history.push(nextW);
 					if (nextWidgetsSnapshot != null) {
 						lastWidgetsSnapshot = nextWidgetsSnapshot;

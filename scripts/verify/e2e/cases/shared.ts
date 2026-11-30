@@ -313,29 +313,50 @@ export const gridCellForId = (
 	id: string,
 ): GridCell | null => cells.find((c) => c?.id === id) ?? null;
 
-/** First widget record id of `type` in `widgets/widgets.json` (or null). */
+/**
+ * Ids of tiles actually placed on panel-1 (`workspace-1.json` gridCells).
+ * `widgets.json` records accumulate orphaned entries across widget
+ * generations (upsert-only), so a record id alone does not prove a live
+ * tile exists — callers must intersect with placed ids (Issue #882).
+ */
+const placedPanel1TileIds = async (ctx: E2EContext): Promise<Set<string>> =>
+	new Set(
+		(await readGridCells(ctx))
+			.map((c) => c?.id)
+			.filter((id): id is string => typeof id === "string" && id.length > 0),
+	);
+
+/** First widget record id of `type` placed on panel-1 (or null). */
 export const findWidgetInstanceIdByType = async (
 	ctx: E2EContext,
 	type: string,
 ): Promise<string | null> => {
-	const doc = await ctx.readManagedJson<{
-		widgets?: { id?: string; type?: string }[];
-	}>(...WIDGET_RECORDS_JSON);
-	const record = (doc?.widgets ?? []).find((w) => w?.type === type);
+	const [doc, placed] = await Promise.all([
+		ctx.readManagedJson<{
+			widgets?: { id?: string; type?: string }[];
+		}>(...WIDGET_RECORDS_JSON),
+		placedPanel1TileIds(ctx),
+	]);
+	const record = (doc?.widgets ?? []).find(
+		(w) => w?.type === type && typeof w?.id === "string" && placed.has(w.id),
+	);
 	const id = typeof record?.id === "string" ? record.id.trim() : "";
 	return id || null;
 };
 
-/** First widget record id of any type (deterministic file order). */
+/** First widget record id of any type placed on panel-1 (deterministic file order). */
 export const findAnyWidgetInstanceId = async (
 	ctx: E2EContext,
 ): Promise<string | null> => {
-	const doc = await ctx.readManagedJson<{
-		widgets?: { id?: string; type?: string }[];
-	}>(...WIDGET_RECORDS_JSON);
+	const [doc, placed] = await Promise.all([
+		ctx.readManagedJson<{
+			widgets?: { id?: string; type?: string }[];
+		}>(...WIDGET_RECORDS_JSON),
+		placedPanel1TileIds(ctx),
+	]);
 	for (const w of doc?.widgets ?? []) {
 		const id = typeof w?.id === "string" ? w.id.trim() : "";
-		if (id) return id;
+		if (id && placed.has(id)) return id;
 	}
 	return null;
 };

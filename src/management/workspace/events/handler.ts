@@ -1265,8 +1265,17 @@ export const setupInteractionEvents = (
 	const onClick = (ev: MouseEvent): void => {
 		if (suppressNextClick) {
 			suppressNextClick = false;
-			ev.stopImmediatePropagation();
-			return;
+			// The flag exists to swallow the click that concludes a tile
+			// drag so it cannot toggle tile selection. It must be scoped
+			// to tile clicks: when the post-drag click never materialises
+			// (synthetic gestures, drags ending off-tile), an unrelated
+			// click — e.g. the status-bar undo button — would otherwise
+			// be eaten by stopImmediatePropagation (Issue #882).
+			const suppressTarget = ev.target as StyledElement | null;
+			if (suppressTarget?.closest(`[${ATTR_PLACEMENT_INDEX}]`)) {
+				ev.stopImmediatePropagation();
+				return;
+			}
 		}
 		// Defense in depth: even if the pointerdown capture handler somehow
 		// failed to set the suppress flag (e.g. timing window, focus

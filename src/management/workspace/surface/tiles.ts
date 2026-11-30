@@ -166,6 +166,30 @@ export const layoutsFromSurface = (
 	return out;
 };
 
+/**
+ * Issue #882: rebuild the widget type map for a layout restore. Records
+ * from `widgets.json` stay authoritative for ids they know, but tiles the
+ * merge kept from the live surface can carry ids whose persist is still in
+ * flight — records alone would orphan them, `layoutsFromSurface` would
+ * drop them and `ensurePrimaryPanelWidgets` would reseed fresh ids,
+ * churning every undo snapshot generation. A widget id's type is immutable,
+ * so backfilling missing entries from the live map is safe.
+ */
+export const mergeRestoredWidgetInstanceTypes = (
+	recordsTypes: Readonly<Record<string, WidgetType>>,
+	liveTypes: Readonly<Record<string, WidgetType>>,
+	tiles: readonly Tile[],
+): Record<string, WidgetType> => {
+	const merged: Record<string, WidgetType> = { ...recordsTypes };
+	for (const tile of tiles) {
+		const id = String(tile.id ?? "").trim();
+		if (!id || merged[id] !== undefined) continue;
+		const liveType = liveTypes[id];
+		if (liveType !== undefined) merged[id] = liveType;
+	}
+	return merged;
+};
+
 export const serialize = (tiles: readonly Tile[]): string =>
 	serializePersistedLayoutDocument({
 		gridCells: tiles.map((t) => ({
