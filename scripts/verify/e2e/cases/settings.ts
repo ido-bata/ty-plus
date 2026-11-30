@@ -334,7 +334,13 @@ export const settingsCases: E2ECase[] = [
 			let dialogSurface: LiveSurface | null = null;
 			try {
 				await withManagedRootSnapshot(ctx, "uc-e01-locale", async () => {
-					const doc: AppJson = before ?? { version: 2 };
+					// Clone: `before` is the restore-check baseline — writing
+					// `language: target` into the same object would corrupt it
+					// and make the post-restore subset check fail on
+					// ui.language even when the file restored correctly.
+					const doc: AppJson = before
+						? (JSON.parse(JSON.stringify(before)) as AppJson)
+						: { version: 2 };
 					doc.ui = { ...(doc.ui ?? {}), language: target };
 					await writeManagedFile(
 						ctx,
