@@ -117,3 +117,41 @@ export const templateAffixes = (
 	const [pre = "", post = ""] = template.split("{{name}}");
 	return { pre, post };
 };
+
+/**
+ * Resolve `key` to the placeholder string the surface actually rendered.
+ * `document.documentElement.lang` can lag the rendered i18n strings on a
+ * freshly opened or reused pooled surface, so a single `surfaceLang`
+ * snapshot can pick the wrong locale and an exact `input[placeholder]`
+ * selector never matches (Issues #874, #876). Instead this collects the
+ * `placeholder` attributes present in the DOM and keeps the locale
+ * resolution that is actually rendered. Polling until the budget ends
+ * also absorbs the form-mount wait: while a pooled surface still shows
+ * the previous form, none of the candidate strings are present.
+ */
+export const renderedPlaceholder = async (
+	ctx: E2EContext,
+	surface: LiveSurface,
+	key: string,
+	timeoutMs = 20_000,
+): Promise<string | null> => {
+	const deadline = Date.now() + timeoutMs;
+	while (Date.now() < deadline) {
+		const placeholders = (await ctx.evalJs(
+			surface,
+			`[...document.querySelectorAll("input[placeholder]")]
+				.map((i) => i.getAttribute("placeholder"))`,
+		)) as unknown;
+		if (Array.isArray(placeholders)) {
+			const present = new Set(
+				placeholders.filter((p): p is string => typeof p === "string"),
+			);
+			for (const lang of SUPPORTED) {
+				const value = await resolveLocaleKey(lang, key);
+				if (value && present.has(value)) return value;
+			}
+		}
+		await new Promise((resolve) => setTimeout(resolve, 400));
+	}
+	return null;
+};
