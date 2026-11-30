@@ -20,17 +20,15 @@ const cepState = {
 const logWrites: Array<{ key: string; payload: unknown }> = [];
 
 vi.mock("@/management/storage/cep", () => ({
-	setCepSharedData: vi.fn(
-		async (_win: Window, key: string, value: unknown) => {
-			if (key === "ty_plus_debug_logs_v1") {
-				logWrites.push({ key, payload: value });
-				if (cepState.failWrites > 0) {
-					cepState.failWrites -= 1;
-					throw new Error("CEP evalScript timeout");
-				}
+	setCepSharedData: vi.fn(async (_win: Window, key: string, value: unknown) => {
+		if (key === "ty_plus_debug_logs_v1") {
+			logWrites.push({ key, payload: value });
+			if (cepState.failWrites > 0) {
+				cepState.failWrites -= 1;
+				throw new Error("CEP evalScript timeout");
 			}
-		},
-	),
+		}
+	}),
 	getCepSharedData: vi.fn(async () => null),
 	deleteCepSharedData: vi.fn(async () => {}),
 	setCepSharedDataMax: vi.fn(
