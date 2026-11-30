@@ -87,6 +87,39 @@ const appJsonCoversSnapshot = (before: unknown, actual: unknown): boolean => {
 	);
 };
 
+/**
+ * Diagnostic companion to `appJsonCoversSnapshot`: returns the first
+ * key path where `actual` fails to cover `before` (or null when it
+ * does). Restore-check details embed this so a FAIL names the diverging
+ * key instead of only the last-polled language/accent value — the
+ * transient mid-persist states observed on loaded hosts otherwise give
+ * no hint which section had not converged yet.
+ */
+const firstAppJsonMismatch = (
+	before: unknown,
+	actual: unknown,
+	path = "",
+): string | null => {
+	if (before === null || typeof before !== "object" || Array.isArray(before)) {
+		return isDeepStrictEqual(before ?? null, actual ?? null)
+			? null
+			: path || "(root)";
+	}
+	if (actual === null || typeof actual !== "object" || Array.isArray(actual)) {
+		return path || "(root)";
+	}
+	const actualRecord = actual as Record<string, unknown>;
+	for (const [key, value] of Object.entries(
+		before as Record<string, unknown>,
+	)) {
+		const childPath = path ? `${path}.${key}` : key;
+		if (!(key in actualRecord)) return childPath;
+		const nested = firstAppJsonMismatch(value, actualRecord[key], childPath);
+		if (nested) return nested;
+	}
+	return null;
+};
+
 export const openSettingsDialog = async (
 	ctx: E2EContext,
 ): Promise<LiveSurface | null> => {
@@ -253,7 +286,7 @@ const waitForAppJson = async (
 const waitForRestoredAppJson = async (
 	ctx: E2EContext,
 	before: AppJson | null,
-	timeoutMs = 25_000,
+	timeoutMs = 60_000,
 ): Promise<AppJson | null> => {
 	const deadline = Date.now() + timeoutMs;
 	let last = await readAppJson(ctx);
@@ -399,7 +432,7 @@ export const settingsCases: E2ECase[] = [
 				check(
 					"settings/app.json restored after case",
 					appJsonCoversSnapshot(before, restored),
-					`${appJsonPath} language=${restored?.ui?.language}`,
+					`${appJsonPath} language=${restored?.ui?.language} mismatch=${firstAppJsonMismatch(before, restored)}`,
 				),
 			);
 			return {
@@ -592,7 +625,7 @@ export const settingsCases: E2ECase[] = [
 				check(
 					"settings/app.json restored after case",
 					appJsonCoversSnapshot(before, restored),
-					`language=${restored?.ui?.language}`,
+					`language=${restored?.ui?.language} mismatch=${firstAppJsonMismatch(before, restored)}`,
 				),
 			);
 			return {
@@ -788,7 +821,7 @@ export const settingsCases: E2ECase[] = [
 				check(
 					"settings/app.json restored after case",
 					appJsonCoversSnapshot(before, restored),
-					`accent=${restored?.ui?.accentColor}`,
+					`accent=${restored?.ui?.accentColor} mismatch=${firstAppJsonMismatch(before, restored)}`,
 				),
 			);
 			return {

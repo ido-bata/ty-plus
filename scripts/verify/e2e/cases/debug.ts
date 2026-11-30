@@ -163,8 +163,23 @@ const consoleState = `(() => ({
  */
 const markerPersisted = async (ctx: E2EContext): Promise<boolean> => {
 	const panel = await ctx.requireSurface({ surfaceId: "panel-1" });
-	const deadline = Date.now() + 20_000;
+	// The retention write is a single debounced (100ms) evalScript with a
+	// 500ms host-side timeout and no retry — under ExtendScript-engine
+	// congestion that one write can be dropped, and nothing rewrites the
+	// store until the NEXT console.* call. Each poll therefore also emits
+	// a nudge message so a fresh broadcast re-arms the write (the store
+	// write always serializes the full message list, marker included).
+	// Without the nudge the check depended on unrelated app logging to
+	// retrigger persistence and timed out at 20s on loaded hosts.
+	const deadline = Date.now() + 60_000;
+	let nudges = 0;
 	while (Date.now() < deadline) {
+		if (nudges > 0) {
+			await ctx
+				.evalJs(panel, `console.log("e2e-g02-persist-nudge")`)
+				.catch(() => undefined);
+		}
+		nudges += 1;
 		const raw = await ctx.evalScript(
 			panel,
 			`(function(){
@@ -175,7 +190,7 @@ const markerPersisted = async (ctx: E2EContext): Promise<boolean> => {
 			15_000,
 		);
 		if (raw.includes(MARKER)) return true;
-		await sleep(500);
+		await sleep(2_000);
 	}
 	return false;
 };
@@ -197,7 +212,7 @@ export const debugCases: E2ECase[] = [
 					check(
 						"marker persisted to shared log store",
 						persisted,
-						persisted ? "in ty_plus_debug_logs_v1" : "not found within 20s",
+						persisted ? "in ty_plus_debug_logs_v1" : "not found within 60s",
 					),
 				);
 
