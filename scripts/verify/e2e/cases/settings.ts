@@ -259,6 +259,32 @@ const readControlValue = async (
 		})()`,
 	) as Promise<string | null>;
 
+/**
+ * Poll a control until it reads `expected` or the budget ends, returning
+ * the last observed value. After a surface reload the settings dialog
+ * re-initializes i18n asynchronously, so a locale-dependent selector
+ * (e.g. a ColorField's localized `aria-label`) can lag the
+ * locale-independent section attribute — a single-shot
+ * `readControlValue` then observes `null` even though the persisted value
+ * is correct (Issue #870). Waiting for the expected value absorbs that
+ * settle window without masking a genuinely wrong display.
+ */
+const waitForControlValue = async (
+	ctx: E2EContext,
+	surface: LiveSurface,
+	selector: string,
+	expected: string,
+	timeoutMs = 15_000,
+): Promise<string | null> => {
+	const deadline = Date.now() + timeoutMs;
+	let last = await readControlValue(ctx, surface, selector);
+	while (last !== expected && Date.now() < deadline) {
+		await sleep(400);
+		last = await readControlValue(ctx, surface, selector);
+	}
+	return last;
+};
+
 /** Poll `settings/app.json` until `predicate` holds or the budget ends. */
 const waitForAppJson = async (
 	ctx: E2EContext,
@@ -792,10 +818,11 @@ export const settingsCases: E2ECase[] = [
 							check("appearance section reopened after reload", section2, ""),
 						);
 						if (section2) {
-							const accentAgain = await readControlValue(
+							const accentAgain = await waitForControlValue(
 								ctx,
 								dialog2,
 								accentSelector,
+								ACCENT,
 							);
 							checks.push(
 								check(
@@ -804,10 +831,11 @@ export const settingsCases: E2ECase[] = [
 									`value=${accentAgain}`,
 								),
 							);
-							const opacityAgain = await readControlValue(
+							const opacityAgain = await waitForControlValue(
 								ctx,
 								dialog2,
 								rangeSelector,
+								String(WIDGET_OPACITY),
 							);
 							checks.push(
 								check(
