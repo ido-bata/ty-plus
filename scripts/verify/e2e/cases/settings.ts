@@ -339,7 +339,7 @@ export const settingsCases: E2ECase[] = [
 					// and make the post-restore subset check fail on
 					// ui.language even when the file restored correctly.
 					const doc: AppJson = before
-						? (JSON.parse(JSON.stringify(before)) as AppJson)
+						? structuredClone(before)
 						: { version: 2 };
 					doc.ui = { ...(doc.ui ?? {}), language: target };
 					await writeManagedFile(
