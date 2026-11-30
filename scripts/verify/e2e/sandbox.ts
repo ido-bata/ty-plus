@@ -39,7 +39,7 @@ import path from "node:path";
 import { reloadSurface, sleep } from "./cases/shared";
 import type { E2EContext } from "./ctx";
 import { seedRealPresetPack } from "./real-preset-pack";
-import { listLiveSurfaces } from "./surfaces";
+import { type LiveSurface, listLiveSurfaces } from "./surfaces";
 
 const LOCATOR_NAME = "ty-plus-init.json";
 const MANAGED_LEAF = "ty-plus";
@@ -436,9 +436,32 @@ const findFirstFileByExt = async (
 	return null;
 };
 
+const RELOAD_TIMEOUT_MS = 120_000;
+
 const reloadAllSurfaces = async (ctx: E2EContext): Promise<void> => {
-	const live = await listLiveSurfaces(await ctx.surfaces());
-	await Promise.allSettled(live.map((s) => reloadSurface(ctx, s, 45_000)));
+	// A surface whose CDP target is mid-respawn fails both reload paths;
+	// retry once after a short settle instead of silently leaving it on
+	// the previous managed root (the accent probe is the only detector
+	// and it cannot tell "reload lost" from "root not applied").
+	//
+	// panel-1 reloads alone first: every panel boot queues ExtendScript
+	// work on the single shared engine, so five simultaneous boots
+	// serialize into minutes on a loaded host (observed ~3 min on the
+	// Windows devnode) and the 45s probe deadline aborts mid-boot. The
+	// sandbox proof only needs panel-1; the rest reload afterwards.
+	for (let round = 0; round < 2; round++) {
+		const live = await listLiveSurfaces(await ctx.surfaces());
+		const panel1 = live.filter((s) => s.surfaceId === "panel-1");
+		const rest = live.filter((s) => s.surfaceId !== "panel-1");
+		const first = await Promise.allSettled(
+			panel1.map((s) => reloadSurface(ctx, s, RELOAD_TIMEOUT_MS)),
+		);
+		const second = await Promise.allSettled(
+			rest.map((s) => reloadSurface(ctx, s, RELOAD_TIMEOUT_MS)),
+		);
+		if ([...first, ...second].every((r) => r.status === "fulfilled")) return;
+		if (round === 0) await sleep(2_000);
+	}
 };
 
 const writeState = async (
@@ -472,6 +495,7 @@ export const recoverInterruptedSandbox = async (
 	try {
 		await writeFile(state.initPath, state.originalInit);
 		await reloadAllSurfaces(ctx);
+		await ctx.refreshLiveSurfaces().catch(() => {});
 		// Repair any real-root drift the interrupted run left behind.
 		const before = await manifestTree(state.backupDir);
 		const after = await manifestTree(state.realRoot);
@@ -599,6 +623,10 @@ export const prepareSandbox = async (
 	);
 	try {
 		await reloadAllSurfaces(ctx);
+		// The live-surface cache may predate the reloads (fixture seeding
+		// resolves panel-1 earlier in the run); re-enumerate so the probe
+		// and every later case see post-reload targets.
+		await ctx.refreshLiveSurfaces();
 
 		// 5. Prove a panel resolved the sandbox: the marker accent color is
 		//    only present if boot read the sandbox's settings/theme. A file-
@@ -606,21 +634,25 @@ export const prepareSandbox = async (
 		//    The accent is applied by the async boot-time theme reconcile
 		//    (theme-reconcile.ts), which lands a few seconds after
 		//    Page.reload — poll instead of sampling once.
-		const panel = await ctx.requireSurface({ surfaceId: "panel-1" });
 		const accentProbe = `(() => {
 			const v = getComputedStyle(document.documentElement)
 				.getPropertyValue("--color-ty-accent") || "";
 			return v.trim().toLowerCase().includes("e2b701") ? "sandbox" : "real:" + v.trim();
 		})()`;
-		const probeDeadline = Date.now() + 45_000;
+		const probeDeadline = Date.now() + 90_000;
 		let probe: unknown = null;
+		let panel: LiveSurface | null = null;
 		while (Date.now() < probeDeadline) {
 			try {
+				panel ??= await ctx.requireSurface({ surfaceId: "panel-1" });
 				probe = await ctx.evalJs(panel, accentProbe, 15_000);
 			} catch {
-				// Transient CDP stall (host under load): keep polling until the
-				// deadline instead of aborting the whole sandbox activation.
+				// Transient CDP stall (host under load) or a panel-1 respawn
+				// invalidating the cached target: re-enumerate and retry
+				// instead of aborting the whole sandbox activation.
 				probe = null;
+				panel = null;
+				await ctx.refreshLiveSurfaces().catch(() => {});
 			}
 			if (probe === "sandbox") break;
 			await sleep(500);
@@ -681,6 +713,7 @@ export const teardownSandbox = async (
 	//    sandbox-state writes can still land in the real root during this
 	//    window — the repair pass below is the guarantee, not the timing.
 	await reloadAllSurfaces(ctx);
+	await ctx.refreshLiveSurfaces().catch(() => {});
 	// Let debounced writes flush, then check once more after a beat.
 	await sleep(2_000);
 
