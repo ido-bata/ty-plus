@@ -511,35 +511,23 @@ export const recoverInterruptedSandbox = async (
 };
 
 /**
- * Enter sandbox mode. Returns the session; the caller must pass the
- * returned `sandboxRoot` to the suite (ctx.options.managedRoot) and call
- * `teardownSandbox` in a finally.
+ * Prune leftover e2e working directories under the OS temp dir.
+ *
+ * Each sandbox copies the whole managed root (~hundreds of MB) and each
+ * `withManagedRootSnapshot` case copies it again under
+ * `%TEMP%/ty-plus-e2e-snapshots/<pid>/`; killed runs leave both behind
+ * forever — the devnode's system drive once hit ENOSPC mid-suite. This
+ * sweep keeps the newest few of each for post-mortem debugging and drops
+ * the rest. Cases delete their own snapshot after restore; this only
+ * catches orphans.
+ *
+ * Exported so `run.ts` can call it unconditionally: `--no-sandbox` runs
+ * skip `prepareSandbox` but still create per-case snapshots, so the
+ * sweep must not live inside sandbox activation only. Best-effort — a
+ * prune failure must never block a run.
  */
-export const prepareSandbox = async (
-	ctx: E2EContext,
-	realRoot: string,
-	_evidenceDir: string,
-	statePath = STATE_FILE,
-): Promise<SandboxSession> => {
-	const locator = await findLocator(realRoot);
-	if (!locator) {
-		throw new Error(
-			`cannot locate ${LOCATOR_NAME} governing ${realRoot} — ` +
-				"refusing sandbox mode (pass --no-sandbox to run against the real root)",
-		);
-	}
-
-	const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+export const pruneE2eSandboxArtifacts = async (): Promise<void> => {
 	const sandboxParentRoot = path.join(os.tmpdir(), "ty-plus-e2e-sandbox");
-	const sandboxParent = path.join(sandboxParentRoot, `${stamp}-${process.pid}`);
-	const sandboxRoot = path.join(sandboxParent, MANAGED_LEAF);
-	const backupDir = path.join(sandboxParent, "real-root-backup");
-
-	// Each sandbox copies the whole managed root (~hundreds of MB); without
-	// pruning, repeated runs filled the devnode's system drive to 0 bytes
-	// and every subsequent suite failed at spawn/probe time. Keep the
-	// newest few for post-mortem debugging, drop the rest. Best-effort:
-	// a prune failure must never block a run.
 	try {
 		const siblings = (
 			await readdir(sandboxParentRoot, {
@@ -560,11 +548,8 @@ export const prepareSandbox = async (
 		// pruning is hygiene, not correctness
 	}
 
-	// Same hygiene for managed-root snapshots: each `withManagedRootSnapshot`
-	// case copies the whole root under %TEMP%\ty-plus-e2e-snapshots\<pid>\,
-	// and a killed run leaves its pid dir behind forever. Cases delete
-	// their own snapshot after restore; this sweep only catches orphans.
-	// Directories are named by pid (not chronological), so rank by mtime.
+	// Managed-root snapshots are named by pid (not chronological), so
+	// rank by mtime.
 	try {
 		const snapshotParent = path.join(os.tmpdir(), "ty-plus-e2e-snapshots");
 		const snapshotDirs = await readdir(snapshotParent, {
@@ -588,6 +573,36 @@ export const prepareSandbox = async (
 	} catch {
 		// pruning is hygiene, not correctness
 	}
+};
+
+/**
+ * Enter sandbox mode. Returns the session; the caller must pass the
+ * returned `sandboxRoot` to the suite (ctx.options.managedRoot) and call
+ * `teardownSandbox` in a finally.
+ */
+export const prepareSandbox = async (
+	ctx: E2EContext,
+	realRoot: string,
+	_evidenceDir: string,
+	statePath = STATE_FILE,
+): Promise<SandboxSession> => {
+	const locator = await findLocator(realRoot);
+	if (!locator) {
+		throw new Error(
+			`cannot locate ${LOCATOR_NAME} governing ${realRoot} — ` +
+				"refusing sandbox mode (pass --no-sandbox to run against the real root)",
+		);
+	}
+
+	const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+	const sandboxParent = path.join(
+		path.join(os.tmpdir(), "ty-plus-e2e-sandbox"),
+		`${stamp}-${process.pid}`,
+	);
+	const sandboxRoot = path.join(sandboxParent, MANAGED_LEAF);
+	const backupDir = path.join(sandboxParent, "real-root-backup");
+
+	await pruneE2eSandboxArtifacts();
 
 	// 1. Preserve real user data: full backup + content manifest.
 	await mkdir(sandboxParent, { recursive: true });

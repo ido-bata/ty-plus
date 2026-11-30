@@ -66,6 +66,7 @@ import {
 import type { CaseResult, E2ECase } from "./report";
 import {
 	prepareSandbox,
+	pruneE2eSandboxArtifacts,
 	recoverInterruptedSandbox,
 	type SandboxSession,
 	teardownSandbox,
@@ -400,6 +401,11 @@ const runSuites = async (
 	// Put the locator back if a previous run died mid-sandbox.
 	const recovery = await recoverInterruptedSandbox(ctx);
 	if (recovery) console.log(`sandbox: ${recovery}`);
+
+	// Sweep leftover sandbox dirs and managed-root snapshot orphans on
+	// every run — including --no-sandbox runs, which skip prepareSandbox
+	// but still create per-case snapshots (Issue #868).
+	await pruneE2eSandboxArtifacts();
 
 	// Sandbox mode (default): run the whole suite against a throwaway copy
 	// of the managed root so real user data is never the write target.
