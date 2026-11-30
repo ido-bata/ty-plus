@@ -112,12 +112,15 @@ const clickDialogButton = async (
 };
 
 /**
- * Windows counterpart of `clickDialogButton`: UI Automation over the
- * AfterFX processes' top-level windows. ExtendScript `confirm()` shows a
- * Win32 dialog (class `#32770`) owned by the AE process; we prefer that
- * class and fall back to any non-main window so a different dialog class
- * still resolves. The main window handle is excluded so palette buttons
- * can never match.
+ * Windows counterpart of `clickDialogButton`. ExtendScript `confirm()`
+ * shows a Win32 dialog (class `#32770`, title "Script Alert") that is an
+ * *owned top-level* window of the AE process — it is owned by the main
+ * window but has no parent, so it never appears under
+ * `EnumChildWindows(MainWindowHandle)` (verified by live window dump on
+ * the Windows devnode; Issue #851). It does show up in `EnumWindows`
+ * filtered by the AfterFX pid. The buttons are plain `Button` class
+ * children whose text may carry a `&` accelerator prefix; `BM_CLICK`
+ * dismisses them without needing focus.
  */
 const clickDialogButtonWindows = async (
 	buttonNames: string[],
@@ -125,42 +128,67 @@ const clickDialogButtonWindows = async (
 	const namesJson = JSON.stringify(buttonNames);
 	const script = `
 $ErrorActionPreference = "SilentlyContinue"
-Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
-$names = ${namesJson} | ConvertFrom-Json
-$procs = @(Get-Process AfterFX -ErrorAction SilentlyContinue)
-if ($procs.Count -eq 0) { exit 1 }
-$aePids = @($procs | ForEach-Object { $_.Id })
-$mainHandles = @($procs | ForEach-Object { $_.MainWindowHandle })
-$root = [System.Windows.Automation.AutomationElement]::RootElement
-$winCond = New-Object System.Windows.Automation.PropertyCondition(
-  [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
-  [System.Windows.Automation.ControlType]::Window)
-$wins = $root.FindAll([System.Windows.Automation.TreeScope]::Children, $winCond)
-$invoke = {
-  param($b)
-  try {
-    $p = $b.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)
-    if ($p) { $p.Invoke(); return $true }
-  } catch {}
-  try {
-    $p = $b.GetCurrentPattern([System.Windows.Automation.LegacyIAccessiblePattern]::Pattern)
-    if ($p) { $p.DoDefaultAction(); return $true }
-  } catch {}
-  return $false
+$names = '${namesJson}' | ConvertFrom-Json
+$pids = @{}
+foreach ($p in @(Get-Process AfterFX -ErrorAction SilentlyContinue)) { $pids[[int]$p.Id] = $true }
+if ($pids.Count -eq 0) { exit 1 }
+Add-Type @"
+using System;
+using System.Text;
+using System.Runtime.InteropServices;
+using System.Collections.Generic;
+public class W32Dlg {
+  public delegate bool EnumProc(IntPtr h, IntPtr l);
+  [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc cb, IntPtr l);
+  [DllImport("user32.dll")] public static extern bool EnumChildWindows(IntPtr parent, EnumProc cb, IntPtr l);
+  [DllImport("user32.dll")] public static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll")] public static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+  [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
+  public static List<IntPtr> TopLevel() {
+    var list = new List<IntPtr>();
+    EnumWindows((h, l) => { list.Add(h); return true; }, IntPtr.Zero);
+    return list;
+  }
+  public static List<IntPtr> Children(IntPtr parent) {
+    var list = new List<IntPtr>();
+    EnumChildWindows(parent, (h, l) => { list.Add(h); return true; }, IntPtr.Zero);
+    return list;
+  }
+  public static string Cls(IntPtr h) { var s = new StringBuilder(64); GetClassName(h, s, 64); return s.ToString(); }
+  public static string Text(IntPtr h) { var s = new StringBuilder(256); GetWindowText(h, s, 256); return s.ToString(); }
+  public static uint Pid(IntPtr h) { uint pid; GetWindowThreadProcessId(h, out pid); return pid; }
 }
-foreach ($pass in @('#32770', '*')) {
-  foreach ($w in $wins) {
-    if ($aePids -notcontains $w.Current.ProcessId) { continue }
-    if ($mainHandles -contains $w.Current.NativeWindowHandle) { continue }
-    if ($pass -eq '#32770' -and $w.Current.ClassName -ne '#32770') { continue }
-    $btnCond = New-Object System.Windows.Automation.PropertyCondition(
-      [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
-      [System.Windows.Automation.ControlType]::Button)
-    $btns = $w.FindAll([System.Windows.Automation.TreeScope]::Descendants, $btnCond)
-    foreach ($b in $btns) {
-      if ($names -contains $b.Current.Name) {
-        if (& $invoke $b) { Write-Output $b.Current.Name; exit 0 }
-      }
+"@
+$BM_CLICK = 0x00F5
+$dialogs = New-Object System.Collections.Generic.List[IntPtr]
+foreach ($h in [W32Dlg]::TopLevel()) {
+  if (-not $pids.ContainsKey([int][W32Dlg]::Pid($h))) { continue }
+  if (-not [W32Dlg]::IsWindowVisible($h)) { continue }
+  if ([W32Dlg]::Cls($h) -eq '#32770') { $dialogs.Add($h) }
+}
+# Fallback: some hosts may parent the dialog instead of owning it.
+foreach ($proc in @(Get-Process AfterFX -ErrorAction SilentlyContinue)) {
+  $main = $proc.MainWindowHandle
+  if ($main -eq [IntPtr]::Zero) { continue }
+  foreach ($ch in [W32Dlg]::Children($main)) {
+    if ([W32Dlg]::IsWindowVisible($ch) -and [W32Dlg]::Cls($ch) -eq '#32770') { $dialogs.Add($ch) }
+  }
+}
+if ($dialogs.Count -gt 8) { $dialogs = $dialogs.GetRange(0, 8) }
+# Prefer dialogs titled like the scripting alert; fall back to any
+# #32770 that carries a matching button label.
+$ordered = @($dialogs | Where-Object { [W32Dlg]::Text($_) -match '(?i)script' }) +
+           @($dialogs | Where-Object { [W32Dlg]::Text($_) -notmatch '(?i)script' })
+foreach ($dlg in $ordered) {
+  foreach ($btn in [W32Dlg]::Children($dlg)) {
+    if ([W32Dlg]::Cls($btn) -ne 'Button') { continue }
+    $label = ([W32Dlg]::Text($btn) -replace '&', '')
+    if ($names -contains $label) {
+      [W32Dlg]::SendMessage($btn, $BM_CLICK, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
+      Write-Output $label
+      exit 0
     }
   }
 }
