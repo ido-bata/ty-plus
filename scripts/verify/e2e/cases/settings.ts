@@ -346,6 +346,25 @@ const closeSettingsDialog = async (ctx: E2EContext): Promise<void> => {
 	);
 };
 
+/**
+ * Locale-independent selector for the accent ColorField's hex input.
+ * ColorField labels its text input `${label} value` where `label` is the
+ * localized `settings:colorAccent` string, so an exact aria-label match
+ * built from the pre-reload surface locale misses forever when the
+ * post-reload dialog resolves a different i18n label (Issue #874). Within
+ * the appearance tabpanel the accent field is the first `... value`
+ * input in DOM order — the swatch inputs end in `... color`, and
+ * StyleSection renders accent before text/widget/panel colors.
+ */
+const APPEARANCE_ACCENT_SELECTOR = `[data-settings-sidebar-section="appearance"] input[aria-label$=" value"]`;
+
+/** Aria-labels of every input in the appearance section, for failure detail. */
+const appearanceInputLabels = (ctx: E2EContext, surface: LiveSurface) =>
+	ctx.evalJs(
+		surface,
+		`JSON.stringify([...document.querySelectorAll('[data-settings-sidebar-section="appearance"] input[aria-label]')].map((el) => el.getAttribute("aria-label")))`,
+	) as Promise<string | null>;
+
 export const settingsCases: E2ECase[] = [
 	{
 		uc: "UC-E01",
@@ -696,13 +715,9 @@ export const settingsCases: E2ECase[] = [
 					if (!sectionOk) return;
 
 					// ColorField hex input: aria-label = `${label} value` where
-					// label is the localized `settings:colorAccent` string.
-					const lang = await surfaceLang(ctx, dialog);
-					const accentLabel = await resolveLocaleKey(
-						lang,
-						"settings:colorAccent",
-					);
-					const accentSelector = `input[aria-label=${JSON.stringify(`${accentLabel ?? "Accent"} value`)}]`;
+					// label is the localized `settings:colorAccent` string —
+					// select it locale-independently (Issue #874).
+					const accentSelector = APPEARANCE_ACCENT_SELECTOR;
 
 					const accentSet = await setControlValue(
 						ctx,
@@ -824,11 +839,15 @@ export const settingsCases: E2ECase[] = [
 								accentSelector,
 								ACCENT,
 							);
+							const accentDetail =
+								accentAgain === ACCENT
+									? `value=${accentAgain}`
+									: `value=${accentAgain} labels=${await appearanceInputLabels(ctx, dialog2)}`;
 							checks.push(
 								check(
 									"accent ColorField re-displays persisted value",
 									accentAgain === ACCENT,
-									`value=${accentAgain}`,
+									accentDetail,
 								),
 							);
 							const opacityAgain = await waitForControlValue(
@@ -918,11 +937,7 @@ export const settingsCases: E2ECase[] = [
 					// A real field edit triggers updateSettings → the queued
 					// save fails → saveError banner (role="alert").
 					const lang = await surfaceLang(ctx, dialog);
-					const accentLabel = await resolveLocaleKey(
-						lang,
-						"settings:colorAccent",
-					);
-					const accentSelector = `input[aria-label=${JSON.stringify(`${accentLabel ?? "Accent"} value`)}]`;
+					const accentSelector = APPEARANCE_ACCENT_SELECTOR;
 					const setResult = await setControlValue(
 						ctx,
 						dialog,
