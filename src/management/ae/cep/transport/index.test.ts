@@ -441,6 +441,33 @@ describe("surface lifecycle ready gating (Issue #893)", () => {
 		expect(opens).toHaveLength(11);
 	});
 
+	it("coalesces overlapping open bursts for the same extensionId", async () => {
+		const { win, opens } = createOpenWindow();
+		openCepDialogSurface(win, { extensionId: TARGET_EXT, params: {} });
+		openCepDialogSurface(win, { extensionId: TARGET_EXT, params: {} });
+		await vi.advanceTimersByTimeAsync(0);
+		// First burst: immediate + microtask. Second (coalesced): same two
+		// immediate calls only — no second resend schedule.
+		expect(opens).toHaveLength(4);
+
+		await vi.advanceTimersByTimeAsync(10_000);
+		// 11 from the first burst + 2 immediate from the coalesced call.
+		expect(opens).toHaveLength(13);
+	});
+
+	it("allows a fresh burst after the in-flight window expires", async () => {
+		const { win, opens } = createOpenWindow();
+		openCepDialogSurface(win, { extensionId: TARGET_EXT, params: {} });
+		await vi.advanceTimersByTimeAsync(0);
+
+		await vi.advanceTimersByTimeAsync(8_000);
+		openCepDialogSurface(win, { extensionId: TARGET_EXT, params: {} });
+		await vi.advanceTimersByTimeAsync(0);
+		await vi.advanceTimersByTimeAsync(10_000);
+		// First burst ran its full 11; the second open started a new burst.
+		expect(opens.length).toBeGreaterThanOrEqual(22);
+	});
+
 	it("announceSurfaceReady publishes a lifecycle ready envelope on both scopes", () => {
 		const dispatched: string[] = [];
 		const win = {

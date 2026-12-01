@@ -373,6 +373,18 @@ export const subscribeSurfaceReady = (
 	});
 };
 
+/**
+ * Issue #892: extensionId -> epoch ms until which a resend burst is
+ * considered in flight. Stacking a second burst while the host is still
+ * processing the first lets CEP spawn parallel CEPHtmlEngine browser
+ * processes for one surface; on Windows the loser faults inside libcef
+ * (CrBrowserMain null deref, ae-a8n#483 family) and the survivor can wedge
+ * with the debug port bound but no live page. Entries clear on `ready`
+ * (spawn finished) or expire with the burst schedule.
+ */
+const inFlightOpenBursts = new WeakMap<Window, Map<string, number>>();
+const OPEN_BURST_WINDOW_MS = 7500;
+
 const openDialogSurface = (
 	win: Window,
 	input: {
@@ -402,11 +414,17 @@ const openDialogSurface = (
 	// already live, spawn failed, or non-CEP host), matching prior behaviour.
 	let ready = false;
 	const pending = new Set<ReturnType<typeof setTimeout>>();
+	let bursts = inFlightOpenBursts.get(win);
+	if (!bursts) {
+		bursts = new Map();
+		inFlightOpenBursts.set(win, bursts);
+	}
 	let unsubReady: (() => void) | null = subscribeSurfaceReady(
 		win,
 		input.extensionId,
 		() => {
 			ready = true;
+			bursts?.delete(input.extensionId);
 			for (const id of pending) {
 				clearTimeout(id);
 			}
@@ -427,6 +445,17 @@ const openDialogSurface = (
 	if (typeof queueMicrotask === "function") {
 		queueMicrotask(callOpen);
 	}
+
+	// Issue #892: a burst for this extension is already in flight — its own
+	// resend schedule still covers the open, so skip stacking a second one.
+	// Keep the immediate calls above so a genuinely dropped first attempt
+	// still gets one cheap retry.
+	const burstUntil = bursts.get(input.extensionId) ?? 0;
+	if (burstUntil > Date.now()) {
+		return;
+	}
+	bursts.set(input.extensionId, Date.now() + OPEN_BURST_WINDOW_MS);
+
 	if (typeof globalThis.setTimeout === "function") {
 		const followMs = [16, 48, 112, 220, 400, 700, 1100, 1800, 2600] as const;
 		for (const ms of followMs) {
