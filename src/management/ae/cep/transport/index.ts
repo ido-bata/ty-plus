@@ -297,14 +297,21 @@ const nextLifecycleMessageId = (): string => {
 	return `lc-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
 };
 
-const isSurfaceReadyPayload = (
+const isSurfaceLifecyclePayload = (
 	payload: unknown,
 ): payload is SurfaceLifecyclePayload =>
 	typeof payload === "object" &&
 	payload !== null &&
-	(payload as SurfaceLifecyclePayload).event === "ready" &&
+	((payload as SurfaceLifecyclePayload).event === "ready" ||
+		(payload as SurfaceLifecyclePayload).event === "closing") &&
 	typeof (payload as SurfaceLifecyclePayload).extensionId === "string" &&
 	(payload as SurfaceLifecyclePayload).extensionId.length > 0;
+
+const isSurfaceReadyPayload = (
+	payload: unknown,
+): payload is SurfaceLifecyclePayload & { event: "ready" } =>
+	isSurfaceLifecyclePayload(payload) &&
+	(payload as SurfaceLifecyclePayload).event === "ready";
 
 /**
  * Issue #893: a modeless surface announces itself once its document has
@@ -317,8 +324,9 @@ const isSurfaceReadyPayload = (
  * dropped by receivers and openers simply keep retrying to their cap — the
  * pre-#893 behaviour.
  */
-export const announceSurfaceReady = (
+const publishSurfaceLifecycle = (
 	win: Window,
+	event: SurfaceLifecyclePayload["event"],
 	ids: { extensionId: string; surfaceId: string },
 ): void => {
 	const extensionId = ids.extensionId.trim();
@@ -334,7 +342,7 @@ export const announceSurfaceReady = (
 			sourceSurfaceId: surfaceId,
 			createdAt: Date.now(),
 			payload: {
-				event: "ready",
+				event,
 				extensionId,
 				surfaceId,
 			},
@@ -343,6 +351,21 @@ export const announceSurfaceReady = (
 		/* lifecycle announce is best-effort; never break boot */
 	}
 };
+
+export const announceSurfaceReady = (
+	win: Window,
+	ids: { extensionId: string; surfaceId: string },
+): void => publishSurfaceLifecycle(win, "ready", ids);
+
+/**
+ * Issue #904: a modeless surface announces teardown (pagehide) so openers
+ * can defer `requestOpenExtension` until the host finishes destroying the
+ * previous CEP browser process for the same extensionId.
+ */
+export const announceSurfaceClosing = (
+	win: Window,
+	ids: { extensionId: string; surfaceId: string },
+): void => publishSurfaceLifecycle(win, "closing", ids);
 
 /**
  * Subscribes to `surfaceLifecycle` ready announcements for one physical
@@ -374,6 +397,69 @@ export const subscribeSurfaceReady = (
 };
 
 /**
+ * Issue #904: subscribes to `closing` lifecycle announcements for every
+ * physical Extension Id. Used once per opener window to maintain the
+ * close-settle registry consulted by `openDialogSurface`.
+ */
+export const subscribeSurfaceClosingEvents = (
+	win: Window,
+	onClosing: (payload: SurfaceLifecyclePayload) => void,
+): (() => void) => {
+	const transport = createSurfaceLink(win);
+	return transport.subscribe((envelope) => {
+		if (
+			envelope.channel !== SHELL_CHANNELS.surfaceLifecycle ||
+			envelope.kind !== "publish" ||
+			!isSurfaceLifecyclePayload(envelope.payload) ||
+			envelope.payload.event !== "closing"
+		) {
+			return;
+		}
+		onClosing(envelope.payload);
+	});
+};
+
+/**
+ * Issue #904: after a surface announces `closing`, defer
+ * `requestOpenExtension` for the same extensionId until the host has had
+ * time to destroy the previous CEP browser process. Without the gap the
+ * host can spawn the replacement while teardown is still in flight and
+ * the two browser processes race inside libcef (ae-a8n#483 family,
+ * libcef+0x582d3ad). Surfaces killed without pagehide (host-initiated
+ * teardown) simply never populate the registry — opens behave as before.
+ */
+const CLOSING_SETTLE_MS = 2000;
+const closingSettlements = new WeakMap<Window, Map<string, number>>();
+const closingSubscriptions = new WeakMap<Window, () => void>();
+/** extensionId -> pending deferred open timer (one per opener window). */
+const deferredOpenCalls = new WeakMap<
+	Window,
+	Map<string, ReturnType<typeof setTimeout>>
+>();
+
+const closingSettlementFor = (win: Window, extensionId: string): number => {
+	const settlements = closingSettlements.get(win);
+	const until = settlements?.get(extensionId) ?? 0;
+	return until > Date.now() ? until - Date.now() : 0;
+};
+
+const ensureClosingSubscription = (win: Window): void => {
+	if (closingSubscriptions.has(win)) {
+		return;
+	}
+	const settlements = new Map<string, number>();
+	closingSettlements.set(win, settlements);
+	const unsub = subscribeSurfaceClosingEvents(win, (payload) => {
+		const extensionId = payload.extensionId.trim();
+		if (!extensionId) {
+			return;
+		}
+		settlements.set(extensionId, Date.now() + CLOSING_SETTLE_MS);
+	});
+	closingSubscriptions.set(win, unsub);
+};
+
+/**
  * Issue #892: extensionId -> epoch ms until which a resend burst is
  * considered in flight. Stacking a second burst while the host is still
  * processing the first lets CEP spawn parallel CEPHtmlEngine browser
@@ -395,8 +481,30 @@ const openDialogSurface = (
 	const keys = Object.keys(input.params);
 	const payload = keys.length === 0 ? "" : JSON.stringify(input.params);
 	const csFactory = getCsFactory(win);
+	ensureClosingSubscription(win);
+	const settleKey = input.extensionId.trim();
 
 	const callOpen = (): void => {
+		// Issue #904: while a `closing` announcement for this extension is
+		// still settling, collapse every open attempt into a single deferred
+		// fire at the settle boundary so the host finishes teardown before
+		// the replacement browser process spawns.
+		const delay = closingSettlementFor(win, settleKey);
+		if (delay > 0 && typeof globalThis.setTimeout === "function") {
+			let pendingDeferred = deferredOpenCalls.get(win);
+			if (!pendingDeferred) {
+				pendingDeferred = new Map();
+				deferredOpenCalls.set(win, pendingDeferred);
+			}
+			if (!pendingDeferred.has(settleKey)) {
+				const id = globalThis.setTimeout(() => {
+					pendingDeferred?.delete(settleKey);
+					callOpen();
+				}, delay);
+				pendingDeferred.set(settleKey, id);
+			}
+			return;
+		}
 		if (csFactory) {
 			const cs = new csFactory();
 			cs.requestOpenExtension?.(input.extensionId, payload);
@@ -441,32 +549,51 @@ const openDialogSurface = (
 		}, 8000);
 	}
 
-	callOpen();
-	if (typeof queueMicrotask === "function") {
-		queueMicrotask(callOpen);
-	}
-
-	// Issue #892: a burst for this extension is already in flight — its own
-	// resend schedule still covers the open, so skip stacking a second one.
-	// Keep the immediate calls above so a genuinely dropped first attempt
-	// still gets one cheap retry.
 	const burstUntil = bursts.get(input.extensionId) ?? 0;
 	if (burstUntil > Date.now()) {
+		// Issue #892: a burst for this extension is already in flight — its own
+		// resend schedule still covers the open. Keep the immediate calls so a
+		// genuinely dropped first attempt still gets one cheap retry; during a
+		// close-settle window callOpen defers them past teardown itself.
+		callOpen();
+		if (typeof queueMicrotask === "function") {
+			queueMicrotask(callOpen);
+		}
 		return;
 	}
-	bursts.set(input.extensionId, Date.now() + OPEN_BURST_WINDOW_MS);
+	// Issue #904: when the previous surface for this extension announced
+	// `closing`, hold the whole burst until the settle boundary so the host
+	// finishes destroying the old browser process before the replacement
+	// spawn race can start. The burst window covers the deferred start.
+	const settleDelay = closingSettlementFor(win, settleKey);
+	bursts.set(
+		input.extensionId,
+		Date.now() + settleDelay + OPEN_BURST_WINDOW_MS,
+	);
 
-	if (typeof globalThis.setTimeout === "function") {
-		const followMs = [16, 48, 112, 220, 400, 700, 1100, 1800, 2600] as const;
-		for (const ms of followMs) {
-			const id = globalThis.setTimeout(() => {
-				pending.delete(id);
-				if (!ready) {
-					callOpen();
-				}
-			}, ms);
-			pending.add(id);
+	const beginBurst = (): void => {
+		callOpen();
+		if (typeof queueMicrotask === "function") {
+			queueMicrotask(callOpen);
 		}
+		if (typeof globalThis.setTimeout === "function") {
+			const followMs = [16, 48, 112, 220, 400, 700, 1100, 1800, 2600] as const;
+			for (const ms of followMs) {
+				const id = globalThis.setTimeout(() => {
+					pending.delete(id);
+					if (!ready) {
+						callOpen();
+					}
+				}, ms);
+				pending.add(id);
+			}
+		}
+	};
+
+	if (settleDelay > 0 && typeof globalThis.setTimeout === "function") {
+		globalThis.setTimeout(beginBurst, settleDelay);
+	} else {
+		beginBurst();
 	}
 };
 
