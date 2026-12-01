@@ -1,0 +1,239 @@
+{
+  "schema": "ty-plus.e2e-run/1",
+  "suite": "widgets",
+  "capturedAt": "2026-12-01T00:38:07.396Z",
+  "extensionDir": "/Users/rebui/Library/Application Support/Adobe/CEP/extensions/app.ty-plus.dev",
+  "managedRoot": "/var/folders/1l/fmlzfnk57zndv1pxwwkw6xrc0000gn/T/ty-plus-e2e-sandbox/2026-12-01T00-36-41-394Z-76934/ty-plus",
+  "realManagedRoot": "/Applications/Adobe After Effects 2027/ty-plus",
+  "aeSession": {
+    "attached": true,
+    "pid": null,
+    "ownership": {
+      "kind": "attached",
+      "evidence": "the dispatcher runs inside an After Effects this session did not start and cannot identify; the channel proves only that it shares this OS user"
+    },
+    "version": "27.0x78",
+    "sessionRoot": "/Users/rebui/work/ty-plus/docs/verification/e2e-acceptance/results/2026-12-01-device-macos-ae2027-dev-0140/widgets/ae-session",
+    "transport": "in-ae-dispatcher"
+  },
+  "panelBringUp": null,
+  "aeDiagnostics": null,
+  "sandbox": {
+    "enabled": true,
+    "sandboxRoot": "/var/folders/1l/fmlzfnk57zndv1pxwwkw6xrc0000gn/T/ty-plus-e2e-sandbox/2026-12-01T00-36-41-394Z-76934/ty-plus",
+    "integrity": {
+      "realRoot": "/Applications/Adobe After Effects 2027/ty-plus",
+      "checkedAt": "2026-12-01T00:38:07.392Z",
+      "driftBeforeRepair": {
+        "changed": 0,
+        "added": 0,
+        "removed": 0
+      },
+      "filesRepaired": [],
+      "cleanAfterRepair": true
+    }
+  },
+  "totals": {
+    "PASS": 5,
+    "FAIL": 0,
+    "BLOCKED": 0,
+    "SKIP": 2
+  },
+  "results": [
+    {
+      "uc": "UC-D11",
+      "title": "easing widget state file restores mode after reload (legacy loop coerces to curve)",
+      "status": "SKIP",
+      "detail": "easing widget 6cf7a658-6bad-4b74-a732-6b0afbf4959a not mounted on panel-1",
+      "checks": [],
+      "evidence": [],
+      "durationMs": 20129
+    },
+    {
+      "uc": "UC-D02",
+      "title": "easing Apply with no AE keyframe selection surfaces the structured no-selection notice",
+      "status": "PASS",
+      "detail": "easing apply empty-selection path (widget=561a54ce-a9f0-4030-a520-3760d6950ff2)",
+      "checks": [
+        {
+          "name": "empty AE comp activated for selection gate",
+          "ok": true,
+          "detail": "comp-ready"
+        },
+        {
+          "name": "easing apply triggered",
+          "ok": true,
+          "detail": "clicked"
+        },
+        {
+          "name": "empty-selection notice surfaced (non-blocking)",
+          "ok": true,
+          "detail": "needle=\"Ty Plus イージング: キーフレームが選択\" seen=true"
+        },
+        {
+          "name": "panel still responsive after apply",
+          "ok": true,
+          "detail": "eval=2"
+        }
+      ],
+      "evidence": [],
+      "durationMs": 116
+    },
+    {
+      "uc": "UC-D05",
+      "title": "align widget aligns two selected AE layers (align-left)",
+      "status": "PASS",
+      "detail": "align-left applied (widget=31174cc2-443c-4eb2-9faf-b031bd1bd28f)",
+      "checks": [
+        {
+          "name": "two AE layers selected in active comp",
+          "ok": true,
+          "detail": "ready:2"
+        },
+        {
+          "name": "align-left enabled once AE selection seen",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "align-left clicked",
+          "ok": true,
+          "detail": "clicked"
+        },
+        {
+          "name": "AE layer positions aligned left (x equal)",
+          "ok": true,
+          "detail": "positions={\"x1\":120,\"x2\":120}"
+        }
+      ],
+      "evidence": [],
+      "durationMs": 966
+    },
+    {
+      "uc": "UC-D06",
+      "title": "anchor-point widget moves AE anchor to top-left of selected layer",
+      "status": "PASS",
+      "detail": "anchor-point top-left applied (widget=512b2176-ae3c-4ecb-b973-1780a478264c)",
+      "checks": [
+        {
+          "name": "AE comp + selected layer ready",
+          "ok": true,
+          "detail": "ready anchor=100,75"
+        },
+        {
+          "name": "anchor-point top-left clicked",
+          "ok": true,
+          "detail": "clicked"
+        },
+        {
+          "name": "AE anchor moved to layer source-rect top-left",
+          "ok": true,
+          "detail": "probe={\"anchor\":[0,0],\"rectLeft\":0,\"rectTop\":0}"
+        }
+      ],
+      "evidence": [],
+      "durationMs": 75
+    },
+    {
+      "uc": "UC-D07",
+      "title": "info widget shows preset details when a preset tile is selected",
+      "status": "SKIP",
+      "detail": "info widget or preset tile not mounted",
+      "checks": [],
+      "evidence": [],
+      "durationMs": 20102
+    },
+    {
+      "uc": "UC-D08",
+      "title": "font-viewer widget lists fonts and search filters the catalog",
+      "status": "PASS",
+      "detail": "font-viewer add + search round-trip",
+      "checks": [
+        {
+          "name": "font-viewer widget record created",
+          "ok": true,
+          "detail": "id=8f8e3a01-c561-4e1f-ab51-0f7c9045ddcd"
+        },
+        {
+          "name": "font-viewer list mounted",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "font catalog settled (rows or explicit empty/error state)",
+          "ok": true,
+          "detail": "rows=112 settled=112"
+        },
+        {
+          "name": "font search field mounted",
+          "ok": true,
+          "detail": "aria=\"フォントを検索\""
+        },
+        {
+          "name": "search filters font list to zero matches",
+          "ok": true,
+          "detail": "{\"rows\":0,\"noMatch\":false}"
+        },
+        {
+          "name": "clearing search restores font rows",
+          "ok": true,
+          "detail": "rows=112"
+        }
+      ],
+      "evidence": [],
+      "durationMs": 16181
+    },
+    {
+      "uc": "UC-D09",
+      "title": "directory-browser widget opens a folder, lists entries, filters, and navigates",
+      "status": "PASS",
+      "detail": "directory-browser open/search/navigate",
+      "checks": [
+        {
+          "name": "directory-browser widget record created",
+          "ok": true,
+          "detail": "id=594e4a3e-5395-4dfa-bb16-0e33083054bf"
+        },
+        {
+          "name": "directory-browser search UI mounted",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "browser-open-dir event dispatched",
+          "ok": true,
+          "detail": "dispatched"
+        },
+        {
+          "name": "fixture folder entries listed",
+          "ok": true,
+          "detail": "entries=4"
+        },
+        {
+          "name": "search filters entries to the matching file",
+          "ok": true,
+          "detail": "filtered=1"
+        },
+        {
+          "name": "sub-directory entry activated",
+          "ok": true,
+          "detail": "clicked"
+        },
+        {
+          "name": "navigation into sub-directory listed its file",
+          "ok": true,
+          "detail": "subEntries=1"
+        },
+        {
+          "name": "go-up affordance enabled inside sub-directory",
+          "ok": true,
+          "detail": "canGoUp=true"
+        }
+      ],
+      "evidence": [
+        "/Users/rebui/Library/Application Support/ty-plus-e2e/dir-browser-e2e"
+      ],
+      "durationMs": 19836
+    }
+  ]
+}

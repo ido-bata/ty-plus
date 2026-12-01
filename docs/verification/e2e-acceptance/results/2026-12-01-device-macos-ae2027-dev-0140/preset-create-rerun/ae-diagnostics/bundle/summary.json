@@ -1,0 +1,169 @@
+{
+  "collectedAt": "2026-12-01T01:28:33.015Z",
+  "sessionRoot": "/Users/rebui/work/ty-plus/docs/verification/e2e-acceptance/results/2026-12-01-device-macos-ae2027-dev-0140/preset-create-rerun/ae-session",
+  "artifactsDir": "/Users/rebui/work/ty-plus/docs/verification/e2e-acceptance/results/2026-12-01-device-macos-ae2027-dev-0140/preset-create-rerun/ae-session/artifacts",
+  "bundleDir": "/Users/rebui/work/ty-plus/docs/verification/e2e-acceptance/results/2026-12-01-device-macos-ae2027-dev-0140/preset-create-rerun/ae-session/artifacts/diagnostics",
+  "host": {
+    "state": "unknown",
+    "ownership": {
+      "kind": "attached",
+      "evidence": "the dispatcher runs inside an After Effects this session did not start and cannot identify; the channel proves only that it shares this OS user"
+    },
+    "pid": null,
+    "transport": "in-ae-dispatcher"
+  },
+  "crashReports": [],
+  "logs": [
+    {
+      "bundlePath": "/Users/rebui/work/ty-plus/docs/verification/e2e-acceptance/results/2026-12-01-device-macos-ae2027-dev-0140/preset-create-rerun/ae-session/artifacts/diagnostics/logs/__sentry-breadcrumb1",
+      "sourcePath": "/Users/rebui/Library/Caches/Adobe/After Effects/27.0/SentryIO-db/2053afc2-9b27-42ff-db61-94f4d2363762.run/__sentry-breadcrumb1",
+      "bytes": 6459,
+      "truncated": false,
+      "attribution": "app"
+    },
+    {
+      "bundlePath": "/Users/rebui/work/ty-plus/docs/verification/e2e-acceptance/results/2026-12-01-device-macos-ae2027-dev-0140/preset-create-rerun/ae-session/artifacts/diagnostics/logs/__sentry-event",
+      "sourcePath": "/Users/rebui/Library/Caches/Adobe/After Effects/27.0/SentryIO-db/2053afc2-9b27-42ff-db61-94f4d2363762.run/__sentry-event",
+      "bytes": 1625,
+      "truncated": false,
+      "attribution": "app"
+    },
+    {
+      "bundlePath": "/Users/rebui/work/ty-plus/docs/verification/e2e-acceptance/results/2026-12-01-device-macos-ae2027-dev-0140/preset-create-rerun/ae-session/artifacts/diagnostics/logs/8e690937-ee6d-4b60-bb27-da6520762dd1.envelope",
+      "sourcePath": "/Users/rebui/Library/Caches/Adobe/After Effects/27.0/SentryIO-db/external/8e690937-ee6d-4b60-bb27-da6520762dd1.envelope",
+      "bytes": 309,
+      "truncated": false,
+      "attribution": "app"
+    },
+    {
+      "bundlePath": "/Users/rebui/work/ty-plus/docs/verification/e2e-acceptance/results/2026-12-01-device-macos-ae2027-dev-0140/preset-create-rerun/ae-session/artifacts/diagnostics/logs/After_Effects_2026-12-01.log",
+      "sourcePath": "/Users/rebui/Library/Logs/Adobe/GrowthSDK/Production/After Effects_2026-12-01.log",
+      "bytes": 262144,
+      "truncated": true,
+      "attribution": "app"
+    },
+    {
+      "bundlePath": "/Users/rebui/work/ty-plus/docs/verification/e2e-acceptance/results/2026-12-01-device-macos-ae2027-dev-0140/preset-create-rerun/ae-session/artifacts/diagnostics/logs/UXPLogs_2026-12-01_10-28-24_510257.log",
+      "sourcePath": "/Users/rebui/Library/Logs/Adobe/Adobe After Effects 2027/UXPLogs_2026-12-01_10-28-24_510257.log",
+      "bytes": 33242,
+      "truncated": false,
+      "attribution": "app"
+    },
+    {
+      "bundlePath": "/Users/rebui/work/ty-plus/docs/verification/e2e-acceptance/results/2026-12-01-device-macos-ae2027-dev-0140/preset-create-rerun/ae-session/artifacts/diagnostics/logs/Adobe_PDFLFonts.lst",
+      "sourcePath": "/Users/rebui/Library/Caches/Adobe/After Effects/27.0/Typesupport/Adobe_PDFLFonts.lst",
+      "bytes": 14602,
+      "truncated": false,
+      "attribution": "app"
+    },
+    {
+      "bundlePath": "/Users/rebui/work/ty-plus/docs/verification/e2e-acceptance/results/2026-12-01-device-macos-ae2027-dev-0140/preset-create-rerun/ae-session/artifacts/diagnostics/logs/settings.dat",
+      "sourcePath": "/Users/rebui/Library/Caches/Adobe/After Effects/27.0/SentryIO-db/settings.dat",
+      "bytes": 40,
+      "truncated": false,
+      "attribution": "app"
+    },
+    {
+      "bundlePath": "/Users/rebui/work/ty-plus/docs/verification/e2e-acceptance/results/2026-12-01-device-macos-ae2027-dev-0140/preset-create-rerun/ae-session/artifacts/diagnostics/logs/__sentry-breadcrumb2",
+      "sourcePath": "/Users/rebui/Library/Caches/Adobe/After Effects/27.0/SentryIO-db/2053afc2-9b27-42ff-db61-94f4d2363762.run/__sentry-breadcrumb2",
+      "bytes": 0,
+      "truncated": false,
+      "attribution": "app"
+    },
+    {
+      "bundlePath": "/Users/rebui/work/ty-plus/docs/verification/e2e-acceptance/results/2026-12-01-device-macos-ae2027-dev-0140/preset-create-rerun/ae-session/artifacts/diagnostics/logs/5ed56908-024a-41b9-2b09-d35d285aabcb.envelope",
+      "sourcePath": "/Users/rebui/Library/Caches/Adobe/After Effects/27.0/SentryIO-db/external/5ed56908-024a-41b9-2b09-d35d285aabcb.envelope",
+      "bytes": 310,
+      "truncated": false,
+      "attribution": "app"
+    },
+    {
+      "bundlePath": "/Users/rebui/work/ty-plus/docs/verification/e2e-acceptance/results/2026-12-01-device-macos-ae2027-dev-0140/preset-create-rerun/ae-session/artifacts/diagnostics/logs/UXPLogs_2026-12-01_10-28-04_470014.log",
+      "sourcePath": "/Users/rebui/Library/Logs/Adobe/Adobe After Effects 2027/UXPLogs_2026-12-01_10-28-04_470014.log",
+      "bytes": 33242,
+      "truncated": false,
+      "attribution": "app"
+    },
+    {
+      "bundlePath": "/Users/rebui/work/ty-plus/docs/verification/e2e-acceptance/results/2026-12-01-device-macos-ae2027-dev-0140/preset-create-rerun/ae-session/artifacts/diagnostics/logs/81712237-874c-4ec5-ef38-c00a49ee3b44.envelope",
+      "sourcePath": "/Users/rebui/Library/Caches/Adobe/After Effects/27.0/SentryIO-db/external/81712237-874c-4ec5-ef38-c00a49ee3b44.envelope",
+      "bytes": 310,
+      "truncated": false,
+      "attribution": "app"
+    },
+    {
+      "bundlePath": "/Users/rebui/work/ty-plus/docs/verification/e2e-acceptance/results/2026-12-01-device-macos-ae2027-dev-0140/preset-create-rerun/ae-session/artifacts/diagnostics/logs/UXPLogs_2026-12-01_10-27-43_995261.log",
+      "sourcePath": "/Users/rebui/Library/Logs/Adobe/Adobe After Effects 2027/UXPLogs_2026-12-01_10-27-43_995261.log",
+      "bytes": 33242,
+      "truncated": false,
+      "attribution": "app"
+    },
+    {
+      "bundlePath": "/Users/rebui/work/ty-plus/docs/verification/e2e-acceptance/results/2026-12-01-device-macos-ae2027-dev-0140/preset-create-rerun/ae-session/artifacts/diagnostics/logs/8e679ff3-2a8b-41c9-6ad9-efd9491776ad.envelope",
+      "sourcePath": "/Users/rebui/Library/Caches/Adobe/After Effects/27.0/SentryIO-db/external/8e679ff3-2a8b-41c9-6ad9-efd9491776ad.envelope",
+      "bytes": 308,
+      "truncated": false,
+      "attribution": "app"
+    },
+    {
+      "bundlePath": "/Users/rebui/work/ty-plus/docs/verification/e2e-acceptance/results/2026-12-01-device-macos-ae2027-dev-0140/preset-create-rerun/ae-session/artifacts/diagnostics/logs/UXPLogs_2026-12-01_10-27-29_863817.log",
+      "sourcePath": "/Users/rebui/Library/Logs/Adobe/Adobe After Effects 2027/UXPLogs_2026-12-01_10-27-29_863817.log",
+      "bytes": 33242,
+      "truncated": false,
+      "attribution": "app"
+    },
+    {
+      "bundlePath": "/Users/rebui/work/ty-plus/docs/verification/e2e-acceptance/results/2026-12-01-device-macos-ae2027-dev-0140/preset-create-rerun/ae-session/artifacts/diagnostics/logs/b33c0a0f-2e16-46fc-a871-9770ad5ded50.envelope",
+      "sourcePath": "/Users/rebui/Library/Caches/Adobe/After Effects/27.0/SentryIO-db/external/b33c0a0f-2e16-46fc-a871-9770ad5ded50.envelope",
+      "bytes": 310,
+      "truncated": false,
+      "attribution": "app"
+    },
+    {
+      "bundlePath": "/Users/rebui/work/ty-plus/docs/verification/e2e-acceptance/results/2026-12-01-device-macos-ae2027-dev-0140/preset-create-rerun/ae-session/artifacts/diagnostics/logs/UXPLogs_2026-12-01_10-26-58_226498.log",
+      "sourcePath": "/Users/rebui/Library/Logs/Adobe/Adobe After Effects 2027/UXPLogs_2026-12-01_10-26-58_226498.log",
+      "bytes": 33242,
+      "truncated": false,
+      "attribution": "app"
+    },
+    {
+      "bundlePath": "/Users/rebui/work/ty-plus/docs/verification/e2e-acceptance/results/2026-12-01-device-macos-ae2027-dev-0140/preset-create-rerun/ae-session/artifacts/diagnostics/logs/f162b113-4325-4929-f993-9580036f71ac.envelope",
+      "sourcePath": "/Users/rebui/Library/Caches/Adobe/After Effects/27.0/SentryIO-db/external/f162b113-4325-4929-f993-9580036f71ac.envelope",
+      "bytes": 301,
+      "truncated": false,
+      "attribution": "app"
+    },
+    {
+      "bundlePath": "/Users/rebui/work/ty-plus/docs/verification/e2e-acceptance/results/2026-12-01-device-macos-ae2027-dev-0140/preset-create-rerun/ae-session/artifacts/diagnostics/logs/UXPLogs_2026-12-01_10-26-37_255493.log",
+      "sourcePath": "/Users/rebui/Library/Logs/Adobe/Adobe After Effects 2027/UXPLogs_2026-12-01_10-26-37_255493.log",
+      "bytes": 33213,
+      "truncated": false,
+      "attribution": "app"
+    },
+    {
+      "bundlePath": "/Users/rebui/work/ty-plus/docs/verification/e2e-acceptance/results/2026-12-01-device-macos-ae2027-dev-0140/preset-create-rerun/ae-session/artifacts/diagnostics/logs/4b4d6458-d0f1-4bd8-27ca-c9be9659d89f.envelope",
+      "sourcePath": "/Users/rebui/Library/Caches/Adobe/After Effects/27.0/SentryIO-db/external/4b4d6458-d0f1-4bd8-27ca-c9be9659d89f.envelope",
+      "bytes": 310,
+      "truncated": false,
+      "attribution": "app"
+    },
+    {
+      "bundlePath": "/Users/rebui/work/ty-plus/docs/verification/e2e-acceptance/results/2026-12-01-device-macos-ae2027-dev-0140/preset-create-rerun/ae-session/artifacts/diagnostics/logs/UXPLogs_2026-12-01_10-25-53_432903.log",
+      "sourcePath": "/Users/rebui/Library/Logs/Adobe/Adobe After Effects 2027/UXPLogs_2026-12-01_10-25-53_432903.log",
+      "bytes": 33242,
+      "truncated": false,
+      "attribution": "app"
+    }
+  ],
+  "trace": {
+    "sourcePath": "/Users/rebui/work/ty-plus/docs/verification/e2e-acceptance/results/2026-12-01-device-macos-ae2027-dev-0140/preset-create-rerun/ae-session/trace.jsonl",
+    "bundlePath": "/Users/rebui/work/ty-plus/docs/verification/e2e-acceptance/results/2026-12-01-device-macos-ae2027-dev-0140/preset-create-rerun/ae-session/artifacts/diagnostics/trace.jsonl",
+    "events": 4,
+    "truncated": false
+  },
+  "notes": [
+    "the diagnostics bundle is unsanitised: collected files can contain user names, absolute paths, project names and serial numbers. It is written only under this session's artifact directory and is never uploaded — review it before sharing.",
+    "24 more host-log file(s) touched during the session were not collected (cap 20)",
+    "no crash reports matched the After Effects binaries and the session window; a kill or a clean quit leaves none either, so an empty list is not evidence of how the host ended"
+  ]
+}

@@ -1,0 +1,4 @@
+{"seq":0,"ts":"2026-12-01T00:36:24.229Z","op":"session.probe","status":"ok","durationMs":313,"args":{"method":"app.info"},"result":{"version":"27.0x78","build":"78"}}
+{"seq":1,"ts":"2026-12-01T00:36:24.230Z","op":"session.launch","status":"ok","durationMs":317,"args":{"transport":"in-ae-dispatcher"},"result":{"version":"27.0x78","build":"78","ownership":{"kind":"attached","evidence":"the dispatcher runs inside an After Effects this session did not start and cannot identify; the channel proves only that it shares this OS user"}}}
+{"seq":2,"ts":"2026-12-01T00:36:24.230Z","op":"session.authorization","status":"ok","durationMs":0,"result":{"ownership":"attached","granted":[]}}
+{"seq":3,"ts":"2026-12-01T00:36:24.303Z","op":"app.info","status":"error","durationMs":1,"args":{},"error":{"name":"ScriptNotSentError","message":"the answering dispatcher is now instance i1a22f06979f837cac, not the i1a22f0756128570c2 this session bound to; the request was not sent"}}

@@ -1,0 +1,4 @@
+{"seq":0,"ts":"2026-12-01T00:35:45.732Z","op":"session.probe","status":"ok","durationMs":56,"args":{"method":"app.info"},"result":{"version":"27.0x78","build":"78"}}
+{"seq":1,"ts":"2026-12-01T00:35:45.732Z","op":"session.launch","status":"ok","durationMs":59,"args":{"transport":"in-ae-dispatcher"},"result":{"version":"27.0x78","build":"78","ownership":{"kind":"attached","evidence":"the dispatcher runs inside an After Effects this session did not start and cannot identify; the channel proves only that it shares this OS user"}}}
+{"seq":2,"ts":"2026-12-01T00:35:45.732Z","op":"session.authorization","status":"ok","durationMs":0,"result":{"ownership":"attached","granted":[]}}
+{"seq":3,"ts":"2026-12-01T00:35:46.029Z","op":"app.info","status":"ok","durationMs":215,"args":{"method":"app.info"},"result":{"version":"27.0x78","build":"78"}}

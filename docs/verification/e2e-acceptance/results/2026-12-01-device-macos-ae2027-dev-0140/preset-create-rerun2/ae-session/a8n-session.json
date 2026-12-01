@@ -1,0 +1,7 @@
+{
+  "v": 1,
+  "transport": "in-ae-dispatcher",
+  "hostScript": "/Users/rebui/work/ty-plus/node_modules/@ido-bata/ae-a8n/host/a8n-host.js",
+  "stagedHostScript": "/Users/rebui/work/ty-plus/docs/verification/e2e-acceptance/results/2026-12-01-device-macos-ae2027-dev-0140/preset-create-rerun2/ae-session/staging/a8n-host.js",
+  "pid": 5756
+}
