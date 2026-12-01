@@ -388,11 +388,33 @@ export function drawWaveScene(
 		ctx.fillText(labels[info.handle.key], info.label.x, info.label.y);
 	}
 	// Edge-clamped chips can still cover a sibling handle dot; redraw it.
+	// A redrawn dot can in turn sit on a label's glyphs (the chip rect is
+	// larger than the text box), so repaint any struck label afterwards —
+	// text stays on top (jobs6 remnant: the damping dot crossed "Damping").
+	const redrawnDots: { x: number; y: number; radius: number }[] = [];
 	for (const handle of placedHandles) {
 		if (
 			placedLabels.some((info) => pointInRect(handle.x, handle.y, info.chip))
 		) {
 			drawHandleDot(handle);
+			redrawnDots.push({
+				x: handle.x,
+				y: handle.y,
+				radius: handle.radius + DOT_HALO_PAD,
+			});
+		}
+	}
+	for (const info of placedLabels) {
+		const struck = redrawnDots.some(
+			(dot) =>
+				dot.x + dot.radius > info.label.x &&
+				dot.x - dot.radius < info.label.x + info.labelWidth &&
+				dot.y + dot.radius > info.label.y - LABEL_HEIGHT / 2 &&
+				dot.y - dot.radius < info.label.y + LABEL_HEIGHT / 2,
+		);
+		if (struck) {
+			ctx.fillStyle = info.handle.active ? accent : muted;
+			ctx.fillText(labels[info.handle.key], info.label.x, info.label.y);
 		}
 	}
 	// The playhead: the current time and the value at that time.

@@ -1,5 +1,5 @@
 import { Button, Icon, PathField, sectionLabelClass } from "@ty-plus/ui";
-import { ChevronDown, FileSearch } from "lucide-react";
+import { ChevronDown, FileSearch, ImageOff } from "lucide-react";
 import { forwardRef, type JSX, useImperativeHandle, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { selectFile } from "@/management/ae/cep/dialog-shim/bolt";
@@ -55,6 +55,14 @@ const previewImageClass = css({
 	maxHeight: "40",
 	width: "full",
 	objectFit: "contain",
+});
+
+const previewFallbackClass = css({
+	display: "flex",
+	minHeight: "24",
+	alignItems: "center",
+	justifyContent: "center",
+	color: "text.muted",
 });
 
 const containerNoAccordionClass = css({
@@ -161,6 +169,10 @@ export const ArchiveDetailsSection = forwardRef<
 	const browseHint = props.browseDir.trim();
 	const useAccordion = props.useAccordion ?? true;
 	const [isOpen, setIsOpen] = useState(props.defaultOpen ?? false);
+	// Tracks the src that failed to load so a broken image collapses the
+	// preview into a visible fallback instead of a thin empty frame
+	// (jobs6 remnant). Keyed by src so a new path retries automatically.
+	const [failedImageSrc, setFailedImageSrc] = useState<string | null>(null);
 
 	useImperativeHandle(
 		ref,
@@ -212,12 +224,22 @@ export const ArchiveDetailsSection = forwardRef<
 			/>
 			{props.descriptionImage.trim() ? (
 				<div className={previewBoxClass}>
-					<img
-						src={props.descriptionImage.trim()}
-						alt=""
-						loading="lazy"
-						className={previewImageClass}
-					/>
+					{failedImageSrc === props.descriptionImage.trim() ? (
+						<div
+							className={previewFallbackClass}
+							data-testid="description-image-fallback"
+						>
+							<Icon icon={ImageOff} size={20} aria-hidden />
+						</div>
+					) : (
+						<img
+							src={props.descriptionImage.trim()}
+							alt=""
+							loading="lazy"
+							className={previewImageClass}
+							onError={() => setFailedImageSrc(props.descriptionImage.trim())}
+						/>
+					)}
 				</div>
 			) : null}
 		</div>

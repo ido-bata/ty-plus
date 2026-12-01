@@ -155,6 +155,21 @@ const canvasFieldsRowClass = css({
 });
 
 /**
+ * The background/stroke (or background/text) swatch pair. Each field is
+ * content-sized, so when the row wrapped the shorter label's field ended
+ * up narrower and its right-aligned chip landed ~38px left of the sibling
+ * chip (jobs6 remnant). Equal grid tracks keep both chips on one right
+ * key line whether the pair sits side by side or stacked.
+ */
+const swatchPairClass = css({
+	display: "grid",
+	gridTemplateColumns: "repeat(auto-fit, minmax(8rem, 1fr))",
+	gap: "2",
+	flex: "1 1 auto",
+	minWidth: "0",
+});
+
+/**
  * Issue #778: the background/foreground swatches are identical square
  * chips — aria-labels alone left no visible cue for which chip controls
  * what. Each swatch now carries a small field label (same treatment as
@@ -446,22 +461,24 @@ function DefaultTextFields({
 				/>
 			</div>
 
-			<LabeledColorSwatch
-				field="background"
-				label={i18n.t("presets:iconEditor.swatchBackground")}
-				value={draft.bgColor}
-				onChange={(v) => set({ bgColor: v })}
-				disabled={disabled}
-				ariaLabel={i18n.t("common:settings.labels.backgroundColor")}
-			/>
-			<LabeledColorSwatch
-				field="text"
-				label={i18n.t("presets:iconEditor.swatchText")}
-				value={draft.color}
-				onChange={(v) => set({ color: v })}
-				disabled={disabled}
-				ariaLabel={i18n.t("common:settings.labels.textColor")}
-			/>
+			<div className={swatchPairClass}>
+				<LabeledColorSwatch
+					field="background"
+					label={i18n.t("presets:iconEditor.swatchBackground")}
+					value={draft.bgColor}
+					onChange={(v) => set({ bgColor: v })}
+					disabled={disabled}
+					ariaLabel={i18n.t("common:settings.labels.backgroundColor")}
+				/>
+				<LabeledColorSwatch
+					field="text"
+					label={i18n.t("presets:iconEditor.swatchText")}
+					value={draft.color}
+					onChange={(v) => set({ color: v })}
+					disabled={disabled}
+					ariaLabel={i18n.t("common:settings.labels.textColor")}
+				/>
+			</div>
 		</div>
 	);
 }
@@ -526,24 +543,26 @@ export function IconEditor({
 			) : null}
 			{draft.type === "canvas" ? (
 				<div className={canvasFieldsRowClass}>
-					<LabeledColorSwatch
-						field="background"
-						label={i18n.t("presets:iconEditor.swatchBackground")}
-						value={draft.bgColor}
-						onChange={(v) => set({ bgColor: v })}
-						disabled={disabled}
-						ariaLabel={i18n.t("common:settings.labels.backgroundColor")}
-					/>
-					<LabeledColorSwatch
-						field="text"
-						// Issue #793: the canvas tab edits a curve, not text —
-						// "Text" mislabeled the stroke color swatch.
-						label={i18n.t("presets:iconEditor.swatchStroke")}
-						value={draft.color}
-						onChange={(v) => set({ color: v })}
-						disabled={disabled}
-						ariaLabel={i18n.t("presets:iconEditor.swatchStrokeColor")}
-					/>
+					<div className={swatchPairClass}>
+						<LabeledColorSwatch
+							field="background"
+							label={i18n.t("presets:iconEditor.swatchBackground")}
+							value={draft.bgColor}
+							onChange={(v) => set({ bgColor: v })}
+							disabled={disabled}
+							ariaLabel={i18n.t("common:settings.labels.backgroundColor")}
+						/>
+						<LabeledColorSwatch
+							field="text"
+							// Issue #793: the canvas tab edits a curve, not text —
+							// "Text" mislabeled the stroke color swatch.
+							label={i18n.t("presets:iconEditor.swatchStroke")}
+							value={draft.color}
+							onChange={(v) => set({ color: v })}
+							disabled={disabled}
+							ariaLabel={i18n.t("presets:iconEditor.swatchStrokeColor")}
+						/>
+					</div>
 				</div>
 			) : null}
 		</div>
