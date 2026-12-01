@@ -1,0 +1,264 @@
+{
+  "schema": "ty-plus.e2e-run/1",
+  "suite": "widgets",
+  "capturedAt": "2026-12-01T10:38:18.033Z",
+  "extensionDir": "C:\\Users\\rebui\\AppData\\Roaming\\Adobe\\CEP\\extensions\\app.ty-plus.dev",
+  "managedRoot": "C:/Users/rebui/AppData/Local/Temp/ty-plus-e2e-sandbox/2026-12-01T10-35-05-161Z-40596/ty-plus",
+  "realManagedRoot": "D:/4_apps/adobe/Adobe After Effects 2027/Support Files/ty-plus",
+  "aeSession": {
+    "attached": false,
+    "pid": null,
+    "ownership": null,
+    "version": null,
+    "sessionRoot": null,
+    "error": "session.attach failed: the selected After Effects did not answer the readiness probe — it is busy, blocked by a dialog, or not the instance the census named. Attach never resends or retries; inspect the host and attach again."
+  },
+  "panelBringUp": null,
+  "aeDiagnostics": null,
+  "sandbox": {
+    "enabled": true,
+    "sandboxRoot": "C:/Users/rebui/AppData/Local/Temp/ty-plus-e2e-sandbox/2026-12-01T10-35-05-161Z-40596/ty-plus",
+    "integrity": {
+      "realRoot": "D:/4_apps/adobe/Adobe After Effects 2027/Support Files/ty-plus",
+      "checkedAt": "2026-12-01T10:38:18.016Z",
+      "driftBeforeRepair": {
+        "changed": 1,
+        "added": 0,
+        "removed": 1
+      },
+      "filesRepaired": [
+        "cache/layout-undo/panel-1/stack.json",
+        "restored:locks/persistence.lock/owner.json",
+        "cache/layout-undo/panel-2/stack.json",
+        "cache/layout-undo/panel-4/stack.json",
+        "cache/layout-undo/panel-3/stack.json",
+        "cache/layout-undo/panel-5/stack.json"
+      ],
+      "cleanAfterRepair": false
+    }
+  },
+  "totals": {
+    "PASS": 6,
+    "FAIL": 0,
+    "BLOCKED": 0,
+    "SKIP": 1
+  },
+  "results": [
+    {
+      "uc": "UC-D11",
+      "title": "easing widget state file restores mode after reload (legacy loop coerces to curve)",
+      "status": "SKIP",
+      "detail": "easing widget 5019574b-1c02-43e8-840c-15b88a9ecf39 not mounted on panel-1",
+      "checks": [],
+      "evidence": [],
+      "durationMs": 20094
+    },
+    {
+      "uc": "UC-D02",
+      "title": "easing Apply with no AE keyframe selection surfaces the structured no-selection notice",
+      "status": "PASS",
+      "detail": "easing apply empty-selection path (widget=4d92efd7-e9b0-44e2-ab46-189abfc52f5b)",
+      "checks": [
+        {
+          "name": "empty AE comp activated for selection gate",
+          "ok": true,
+          "detail": "comp-ready"
+        },
+        {
+          "name": "easing apply triggered",
+          "ok": true,
+          "detail": "clicked"
+        },
+        {
+          "name": "empty-selection notice surfaced (non-blocking)",
+          "ok": true,
+          "detail": "needle=\"Ty Plus easing: no keyfr\" seen=true"
+        },
+        {
+          "name": "panel still responsive after apply",
+          "ok": true,
+          "detail": "eval=2"
+        }
+      ],
+      "evidence": [],
+      "durationMs": 1897
+    },
+    {
+      "uc": "UC-D05",
+      "title": "align widget aligns two selected AE layers (align-left)",
+      "status": "PASS",
+      "detail": "align-left applied (widget=394c83d9-80c8-42c3-b4b5-7d01d94fdcf0)",
+      "checks": [
+        {
+          "name": "two AE layers selected in active comp",
+          "ok": true,
+          "detail": "ready:2"
+        },
+        {
+          "name": "align-left enabled once AE selection seen",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "align-left clicked",
+          "ok": true,
+          "detail": "clicked"
+        },
+        {
+          "name": "AE layer positions aligned left (x equal)",
+          "ok": true,
+          "detail": "positions={\"x1\":120,\"x2\":120}"
+        }
+      ],
+      "evidence": [],
+      "durationMs": 1485
+    },
+    {
+      "uc": "UC-D06",
+      "title": "anchor-point widget moves AE anchor to top-left of selected layer",
+      "status": "PASS",
+      "detail": "anchor-point top-left applied (widget=d4bd70d4-ec58-471d-84fc-087b4988aec6)",
+      "checks": [
+        {
+          "name": "AE comp + selected layer ready",
+          "ok": true,
+          "detail": "ready anchor=100,75"
+        },
+        {
+          "name": "anchor-point top-left clicked",
+          "ok": true,
+          "detail": "clicked"
+        },
+        {
+          "name": "AE anchor moved to layer source-rect top-left",
+          "ok": true,
+          "detail": "probe={\"anchor\":[0,0],\"rectLeft\":0,\"rectTop\":0}"
+        }
+      ],
+      "evidence": [],
+      "durationMs": 1041
+    },
+    {
+      "uc": "UC-D07",
+      "title": "info widget shows preset details when a preset tile is selected",
+      "status": "PASS",
+      "detail": "info selection mode=single",
+      "checks": [
+        {
+          "name": "preset tile located for selection",
+          "ok": true,
+          "detail": "{\"surfaceIndex\":\"7\",\"presetId\":\"53c9ed3c-dabd-4649-8297-8fa8ed2b8762\",\"title\":\"FFX\"}"
+        },
+        {
+          "name": "preset tile ctrl+click dispatched",
+          "ok": true,
+          "detail": "clicked"
+        },
+        {
+          "name": "info widget left empty mode on selection",
+          "ok": true,
+          "detail": "before=empty after=single"
+        },
+        {
+          "name": "info widget renders selected preset identity",
+          "ok": true,
+          "detail": "mode=single textHead=FFX075526_Stretch_GlitchSelection075526_Stretch_Glitch.ffxpreset"
+        }
+      ],
+      "evidence": [],
+      "durationMs": 110
+    },
+    {
+      "uc": "UC-D08",
+      "title": "font-viewer widget lists fonts and search filters the catalog",
+      "status": "PASS",
+      "detail": "font-viewer add + search round-trip",
+      "checks": [
+        {
+          "name": "font-viewer widget record created",
+          "ok": true,
+          "detail": "id=c5f6d5ec-4aa0-4d9e-b63e-c766d5a68aab"
+        },
+        {
+          "name": "font-viewer list mounted",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "font catalog settled (rows or explicit empty/error state)",
+          "ok": true,
+          "detail": "rows=298 settled=298"
+        },
+        {
+          "name": "font search field mounted",
+          "ok": true,
+          "detail": "aria=\"Search fonts\""
+        },
+        {
+          "name": "search filters font list to zero matches",
+          "ok": true,
+          "detail": "{\"rows\":0,\"noMatch\":true}"
+        },
+        {
+          "name": "clearing search restores font rows",
+          "ok": true,
+          "detail": "rows=298"
+        }
+      ],
+      "evidence": [],
+      "durationMs": 111378
+    },
+    {
+      "uc": "UC-D09",
+      "title": "directory-browser widget opens a folder, lists entries, filters, and navigates",
+      "status": "PASS",
+      "detail": "directory-browser open/search/navigate",
+      "checks": [
+        {
+          "name": "directory-browser widget record created",
+          "ok": true,
+          "detail": "id=c5677d21-8eba-48d6-b768-740eb6a0edc4"
+        },
+        {
+          "name": "directory-browser search UI mounted",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "browser-open-dir event dispatched",
+          "ok": true,
+          "detail": "dispatched"
+        },
+        {
+          "name": "fixture folder entries listed",
+          "ok": true,
+          "detail": "entries=430"
+        },
+        {
+          "name": "search filters entries to the matching file",
+          "ok": true,
+          "detail": "filtered=1"
+        },
+        {
+          "name": "sub-directory entry activated",
+          "ok": true,
+          "detail": "clicked"
+        },
+        {
+          "name": "navigation into sub-directory listed its file",
+          "ok": true,
+          "detail": "subEntries=1"
+        },
+        {
+          "name": "go-up affordance enabled inside sub-directory",
+          "ok": true,
+          "detail": "canGoUp=true"
+        }
+      ],
+      "evidence": [
+        "C:\\Users\\rebui\\AppData\\Roaming\\ty-plus-e2e\\dir-browser-e2e"
+      ],
+      "durationMs": 16833
+    }
+  ]
+}

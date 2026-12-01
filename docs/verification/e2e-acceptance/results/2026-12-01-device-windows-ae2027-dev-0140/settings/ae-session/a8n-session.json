@@ -1,0 +1,7 @@
+{
+  "v": 1,
+  "transport": "in-ae-dispatcher",
+  "hostScript": "C:\\Users\\rebui\\ty-plus\\node_modules\\@ido-bata\\ae-a8n\\host\\a8n-host.js",
+  "stagedHostScript": "C:\\Users\\rebui\\ty-e2e\\results-verify-final-192201-settings\\ae-session\\staging\\a8n-host.js",
+  "pid": 39576
+}

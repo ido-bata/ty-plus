@@ -1,0 +1,7 @@
+{"seq":0,"ts":"2026-12-01T09:43:46.078Z","op":"session.probe","status":"ok","durationMs":169,"args":{"method":"app.info"},"result":{"version":"27.0x78","build":"78"}}
+{"seq":1,"ts":"2026-12-01T09:43:46.080Z","op":"session.launch","status":"ok","durationMs":591,"args":{"transport":"in-ae-dispatcher"},"result":{"version":"27.0x78","build":"78","ownership":{"kind":"attached","evidence":"the dispatcher runs inside an After Effects this session did not start and cannot identify; the channel proves only that it shares this OS user"}}}
+{"seq":2,"ts":"2026-12-01T09:43:46.081Z","op":"session.authorization","status":"ok","durationMs":0,"result":{"ownership":"attached","granted":["menuCommands"]}}
+{"seq":3,"ts":"2026-12-01T09:43:46.359Z","op":"menu.find","status":"ok","durationMs":226,"args":{"method":"menu.find","name":"ty-plus dev"},"result":{"id":5118,"name":"ty-plus dev"}}
+{"seq":4,"ts":"2026-12-01T09:43:47.198Z","op":"menu.execute","status":"ok","durationMs":838,"args":{"method":"menu.execute","id":5118},"result":{"id":5118,"durationMs":387,"before":"{...}","after":"{...}"}}
+{"seq":5,"ts":"2026-12-01T09:43:47.199Z","op":"menu.execute.scene","status":"ok","durationMs":0,"args":{"id":5118,"name":"ty-plus dev"},"result":{"comp":null,"itemsBefore":0,"itemsAfter":0,"layersBefore":[],"layersAfter":[],"added":[],"removed":[]}}
+{"seq":6,"ts":"2026-12-01T09:43:53.882Z","op":"app.info","status":"ok","durationMs":412,"args":{"method":"app.info"},"result":{"version":"27.0x78","build":"78"}}

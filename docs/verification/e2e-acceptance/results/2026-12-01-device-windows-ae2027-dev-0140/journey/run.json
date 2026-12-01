@@ -1,0 +1,176 @@
+{
+  "schema": "ty-plus.e2e-run/1",
+  "suite": "journey",
+  "capturedAt": "2026-12-01T10:28:54.322Z",
+  "extensionDir": "C:\\Users\\rebui\\AppData\\Roaming\\Adobe\\CEP\\extensions\\app.ty-plus.dev",
+  "managedRoot": "C:/Users/rebui/AppData/Local/Temp/ty-plus-e2e-sandbox/2026-12-01T10-28-01-199Z-3028/ty-plus",
+  "realManagedRoot": "D:/4_apps/adobe/Adobe After Effects 2027/Support Files/ty-plus",
+  "aeSession": {
+    "attached": false,
+    "pid": null,
+    "ownership": null,
+    "version": null,
+    "sessionRoot": null,
+    "error": "session.attach failed: the selected After Effects did not answer the readiness probe — it is busy, blocked by a dialog, or not the instance the census named. Attach never resends or retries; inspect the host and attach again."
+  },
+  "panelBringUp": null,
+  "aeDiagnostics": null,
+  "sandbox": {
+    "enabled": true,
+    "sandboxRoot": "C:/Users/rebui/AppData/Local/Temp/ty-plus-e2e-sandbox/2026-12-01T10-28-01-199Z-3028/ty-plus",
+    "integrity": {
+      "realRoot": "D:/4_apps/adobe/Adobe After Effects 2027/Support Files/ty-plus",
+      "checkedAt": "2026-12-01T10:28:53.275Z",
+      "driftBeforeRepair": {
+        "changed": 5,
+        "added": 0,
+        "removed": 0
+      },
+      "filesRepaired": [
+        "cache/layout-undo/panel-1/stack.json",
+        "cache/layout-undo/panel-2/stack.json",
+        "cache/layout-undo/panel-4/stack.json",
+        "cache/layout-undo/panel-5/stack.json",
+        "cache/layout-undo/panel-3/stack.json"
+      ],
+      "cleanAfterRepair": true
+    }
+  },
+  "totals": {
+    "PASS": 3,
+    "FAIL": 0,
+    "BLOCKED": 0,
+    "SKIP": 0
+  },
+  "results": [
+    {
+      "uc": "UC-C11",
+      "title": "script preset (.jsx) run from catalog executes in AE",
+      "status": "PASS",
+      "detail": "marker=1796120908243|27.0x78",
+      "checks": [
+        {
+          "name": "catalog lists dg-script-marker preset",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "catalog Run button clicked",
+          "ok": true,
+          "detail": "clicked"
+        },
+        {
+          "name": "ExtendScript side effect: marker.txt written by AE",
+          "ok": true,
+          "detail": "content=1796120908243|27.0x78"
+        }
+      ],
+      "evidence": [
+        "C:\\Users\\rebui\\AppData\\Roaming\\ty-plus\\dg-presets\\marker.txt"
+      ],
+      "durationMs": 4338
+    },
+    {
+      "uc": "UC-C10",
+      "title": ".ffx preset run applies effect to selected AE layer",
+      "status": "PASS",
+      "detail": "effects 0→2: [\"ADBE CM AutoscrollVertical|Autoscroll - vertical\",\"ADBE Tile|(Motion Tile)\"]",
+      "checks": [
+        {
+          "name": "AE comp + selected layer ready",
+          "ok": true,
+          "detail": "{\"comp\":\"TYPlus E2E Comp\",\"layers\":1,\"effectsBefore\":0}"
+        },
+        {
+          "name": "catalog lists dg-ffx-fadein preset",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "catalog Run button clicked",
+          "ok": true,
+          "detail": "clicked"
+        },
+        {
+          "name": "layer gained effects from .ffx preset",
+          "ok": true,
+          "detail": "before=0 after=2 fx=[\"ADBE CM AutoscrollVertical|Autoscroll - vertical\",\"ADBE Tile|(Motion Tile)\"]"
+        }
+      ],
+      "evidence": [],
+      "durationMs": 3836
+    },
+    {
+      "uc": "UC-H02",
+      "title": "preset journey: create via dialog → tile placed → run → reload → re-run (UC-J02 chain)",
+      "status": "PASS",
+      "detail": "preset journey completed (presetId=92b6948b-7cf9-4837-b382-8a3415e91c3a)",
+      "checks": [
+        {
+          "name": "toolbar create-file-preset clicked",
+          "ok": true,
+          "detail": "clicked"
+        },
+        {
+          "name": "preset path field accepts file path",
+          "ok": true,
+          "detail": "C:\\Users\\rebui\\AppData\\Roaming\\ty-plus-e2e\\e2e-journey.jsx"
+        },
+        {
+          "name": "preset name field accepts title",
+          "ok": true,
+          "detail": "E2E Journey Script"
+        },
+        {
+          "name": "Create submitted",
+          "ok": true,
+          "detail": "clicked"
+        },
+        {
+          "name": "presets.json persisted new record",
+          "ok": true,
+          "detail": "id=92b6948b-7cf9-4837-b382-8a3415e91c3a"
+        },
+        {
+          "name": "workspace tile rendered for new preset",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "workspace-1.json gridCells grew (tile persisted)",
+          "ok": true,
+          "detail": "before=8 after=9"
+        },
+        {
+          "name": "tile click dispatched",
+          "ok": true,
+          "detail": "clicked"
+        },
+        {
+          "name": "run #1 produced AE-side artifact",
+          "ok": true,
+          "detail": "content=1796120915268|27.0x78"
+        },
+        {
+          "name": "tile survives panel reload",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "run #2 after reload re-executed script",
+          "ok": true,
+          "detail": "click=clicked marker1=1796120915268|27.0x78 marker2=1796120919868|27.0x78"
+        },
+        {
+          "name": "presets.json restored after journey",
+          "ok": true,
+          "detail": "before=3 after=3"
+        }
+      ],
+      "evidence": [
+        "C:\\Users\\rebui\\AppData\\Local\\Temp\\ty-plus-e2e-sandbox\\2026-12-01T10-28-01-199Z-3028\\ty-plus\\presets\\presets.json"
+      ],
+      "durationMs": 11010
+    }
+  ]
+}

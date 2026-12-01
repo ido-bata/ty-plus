@@ -1,6 +1,6 @@
 # Release Candidate 0.14.0 (stable) — 検証記録
 
-- Status: 候補確定・配布物監査済み。**Windows実機E2Eのみ未検証**（devnode の Disk 1 消失、後述）。公開は未実施・本人承認待ち。
+- Status: 候補確定・配布物監査済み。両OSの実機E2E証跡あり。**Windows は dialog-* surface の CEPHtmlEngine クラッシュ（既知 ae-a8n#483 系）により degraded** — dialog 非依存ケースは全 PASS、dialog 依存ケースは FAIL/BLOCKED。公開は未実施・本人承認待ち。
 - sourceCommit: `cd0d0c5afb89eb9d5924ee3dda6e9439f886d73d`（`release-0-14-0` HEAD、package.json `0.14.0`）
 - channel: `stable` / trustMode: `release`
 
@@ -26,19 +26,20 @@
 | macOS e2e 全suite | `f3aa027a` | PASS（docs/verification/e2e-acceptance/results/2026-12-01-*） |
 | macOS e2e delta（#885 UI修正の影響面）: smoke/settings/workspace/catalog/preset-create/widgets | `9933f6b0` | PASS（`.tmp/e2e-9933/`、UC-D07/D11 は fixture-seed 起因の既知 SKIP で前回と同一） |
 | jobs6 視覚レビュー | `9933f6b0` | 529 captures → 確認済み実不具合 ~10件を #885 で修正・DOM実測確認 |
-| Windows e2e | — | **未実施**（下記ブロッカー） |
+| Windows e2e @ `cd0d0c5a`（dev bundle 0.14.0） | `cd0d0c5a` | **degraded**: 非dialog依存 45 PASS / 0 FAIL。dialog依存は CEPHtmlEngine クラッシュで FAIL/BLOCKED（`results/2026-12-01-device-windows-ae2027-dev-0140.md`） |
 
 - `9933f6b0 → cd0d0c5a` の差分は package.json version `0.13.1→0.14.0` のみ（#887）。runtime code 不変だが、CEP `ExtensionBundleVersion`・panel bundle の注入 binding（`currentReleaseVersion`/`buildReleaseChannel`）・更新feedの version 識別は 0.14.0 へ更新される。e2e の動作証跡は version 文字列に依存しないため `9933f6b0` の結果を適用し、配布物側は `cd0d0c5a` で再監査済み。
 
-## Windows 実機ブロッカー（未検証範囲の確定）
+## Windows 実機検証の状況（degraded、クラッシュ再現）
 
-- `devnode-win-uuu-recreated`（100.118.123.62）の **Disk 1 が 2026-12-01 12:46 に消失**。`System` ログ `disk` event 157「ディスクが突然消えました」。同イベントは 11/22・11/23・11/24 にもあり **再発性**。Get-Disk は Samsung NVMe(C:) のみ。D: 配下の AE2027 他 Adobe 一式が全て不可視に。
-- 同時刻に `CEPHtmlEngine.exe`/`dynamiclinkmanager.exe`(0xc0000006 in-page error)/`crashpad_handler.exe` がクラッシュ後 AfterFX 終了。ty-plus managed root 未生成のため ty-plus 起因とは断定できないが、ストレージ消失と時刻一致。**物理的な disk 取り外れ・接続不良が最有力だが未確定**。復旧には当該マシンへの物理操作（disk の再接続/電源再投入）が必要と判断。
-- 代替経路の検討結果: SSH config の devnode は win-uuu / win-uuu-recreated のみで同一 host。他 Windows 環境・AE 別インストール経路は現時点で存在しない。GitHub hosted runner では AE 実機検証は不可。
-- ディスパッチャ: `a8n-dispatcher.jsx` を Scripts/Startup に install 済みだが、クラッシュリペア dialog 通過後に `app.scheduleTask` heartbeat が停止（再起動後に再検証要）。
+- `devnode-win-uuu-recreated` の Disk 1（D:）は 12:46 に消失後 ~15:00 に自発復帰（Micron CT1000X8SSD9、Event 157 の再発パターンと一致）。C: が一時 0 bytes まで枯渇したが recycle bin 清掃で復旧。AE2027・dev bundle 0.14.0（`cd0d0c5a`）を再 install し、e2e を実行した。
+- 結果: dialog 非依存の全ケースが PASS（smoke 6 / workspace 11 / catalog 1 / resilience 5 / debug 2 / host 1 / journey 3 / onboarding 1 / widgets 6+SKIP1 / journeys の非dialog 3件 / online の非dialog 3件）。
+- **dialog-* pooled surface（dialog-settings / dialog-preset-add* / dialog-*-preset / dialog-presets）の spawn が CEPHtmlEngine.exe → libcef.dll 99.2.15.0 で間欠クラッシュ**（0xc000041d/0xc0000005、fault offset `libcef+0x582d3ad`）。settings UC-E02・online UC-F04/E07・journeys UC-J02/J05/J06・preset-create UC-C01–C08 がこれに帰着。README「CEPHtmlEngine クラッシュ（ae-a8n#483 系）」の既知事象と同一シグネチャで、最終 SHA で**再現を確認**。原因未確定・環境起因とは断定しない。
+- 影響範囲: 発生時は当該 dialog が開かない degraded 動作（panel 本体は継続）。macOS では同一 SHA で全 suite PASS・未再現。他 Windows 環境での発生率は不明。
+- ホスト環境注意: 同一 devnode で他エージェントの provisioning/task が並走し、AE の外部 kill/再 launch が起こり得る。preset-create-rerun は途中で dispatcher 応答停止（AE 高負荷）が加わり更に劣化。
 
 ## 未実施項目
 
-- Windows AE2027 での最終SHA E2E（D: 復旧待ち）
+- dialog-* surface を要する Windows ケースのクリーン PASS（CEPHtmlEngine クラッシュのトリガー未同定のため現状不可）
 - GitHub Release 公開（draft 作成・upload・tag は本人承認後）
 - 公開後検証（release URL・asset digest・旧版からの更新検出）

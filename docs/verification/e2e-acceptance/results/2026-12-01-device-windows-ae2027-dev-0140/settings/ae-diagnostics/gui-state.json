@@ -1,0 +1,5 @@
+{
+  "status": "unavailable",
+  "reason": "no owned After Effects process and GUI session is attested for this session (ownership must be \"owned\" and the transport must name its target); there is no proven window list to report",
+  "observedAt": "2026-12-01T10:23:52.082Z"
+}
