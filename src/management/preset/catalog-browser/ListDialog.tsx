@@ -275,6 +275,13 @@ const iconNavigateUpTitleClass = css({
 	marginTop: "0.5",
 	minWidth: "0",
 	paddingInline: "0.5",
+	// Match the preset tile title row (`min-h-7` + centered text in
+	// PresetIconTile): without the same band the "All presets" label sat
+	// ~7px above the member tiles' labels in the drilldown grid
+	// (jobs6 remnant).
+	display: "flex",
+	minHeight: "7",
+	alignItems: "center",
 });
 
 const iconNavigateUpTitleTextClass = css({

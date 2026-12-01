@@ -234,7 +234,18 @@ describe("drawWaveScene label legibility", () => {
 		"draws a surface chip behind every handle label (%ix%i)",
 		(width, height) => {
 			const ops = renderScene(width, height);
-			const texts = ops.filter((op) => op.op === "fillText");
+			// A handle dot redrawn over an edge-clamped chip can strike a
+			// label's glyphs; the scene repaints that label on top, so the
+			// same (x, y) fillText may legitimately appear twice. Dedupe by
+			// position — the contract is one chip per distinct label.
+			const seen = new Set<string>();
+			const texts = ops.filter((op) => {
+				if (op.op !== "fillText") return false;
+				const key = JSON.stringify(op.args);
+				if (seen.has(key)) return false;
+				seen.add(key);
+				return true;
+			});
 			expect(texts).toHaveLength(3);
 			const chips = ops.filter(
 				(op) => op.op === "fillRect" && op.fillStyle === "#1e1e1e",

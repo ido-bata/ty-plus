@@ -152,6 +152,8 @@ const bodyStyle = css({
 	flexDirection: "column",
 	overflowX: "hidden",
 	overflowY: "auto",
+	paddingInline: "var(--ty-shell-pad-inline)",
+	paddingBlockEnd: "var(--ty-shell-space)",
 });
 
 // Canonical page heading for the active section in the right pane.
