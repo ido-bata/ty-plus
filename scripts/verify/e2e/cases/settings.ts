@@ -66,12 +66,59 @@ const expectedTablistAriaLabel = (locale: string): string =>
 
 /**
  * app.json is rewritten (re-serialized) by the panel on boot, so restore
- * verification compares parsed content rather than raw bytes. Key order is
- * not significant — the boot rewrite may re-serialize identical content in a
- * different order, which `JSON.stringify` would report as a diff.
+ * verification cannot require byte/deep equality with the pre-case
+ * snapshot: the sandbox copy is not boot-normalized, and the panel's
+ * post-restore persist legitimately re-adds normalized keys the snapshot
+ * never had. Comparing `before` as a subset of the live file still catches
+ * a failed restore — a mutated value or a dropped key — while ignoring
+ * panel-added defaults. Key order is not significant either way.
  */
-const appJsonMatches = (a: AppJson | null, b: AppJson | null): boolean =>
-	isDeepStrictEqual(a ?? null, b ?? null);
+const appJsonCoversSnapshot = (before: unknown, actual: unknown): boolean => {
+	if (before === null || typeof before !== "object" || Array.isArray(before)) {
+		return isDeepStrictEqual(before ?? null, actual ?? null);
+	}
+	if (actual === null || typeof actual !== "object" || Array.isArray(actual)) {
+		return false;
+	}
+	const actualRecord = actual as Record<string, unknown>;
+	return Object.entries(before as Record<string, unknown>).every(
+		([key, value]) =>
+			key in actualRecord && appJsonCoversSnapshot(value, actualRecord[key]),
+	);
+};
+
+/**
+ * Diagnostic companion to `appJsonCoversSnapshot`: returns the first
+ * key path where `actual` fails to cover `before` (or null when it
+ * does). Restore-check details embed this so a FAIL names the diverging
+ * key instead of only the last-polled language/accent value — the
+ * transient mid-persist states observed on loaded hosts otherwise give
+ * no hint which section had not converged yet.
+ */
+const firstAppJsonMismatch = (
+	before: unknown,
+	actual: unknown,
+	path = "",
+): string | null => {
+	if (before === null || typeof before !== "object" || Array.isArray(before)) {
+		return isDeepStrictEqual(before ?? null, actual ?? null)
+			? null
+			: path || "(root)";
+	}
+	if (actual === null || typeof actual !== "object" || Array.isArray(actual)) {
+		return path || "(root)";
+	}
+	const actualRecord = actual as Record<string, unknown>;
+	for (const [key, value] of Object.entries(
+		before as Record<string, unknown>,
+	)) {
+		const childPath = path ? `${path}.${key}` : key;
+		if (!(key in actualRecord)) return childPath;
+		const nested = firstAppJsonMismatch(value, actualRecord[key], childPath);
+		if (nested) return nested;
+	}
+	return null;
+};
 
 export const openSettingsDialog = async (
 	ctx: E2EContext,
@@ -116,15 +163,37 @@ const closeSurfaceBestEffort = async (
 	ctx: E2EContext,
 	surface: LiveSurface,
 ): Promise<void> => {
-	try {
-		const conn = await ctx.cdp(surface);
-		await conn.send("Page.close", {}, 5_000);
-	} catch {
+	// Windows: prefer window.close (the product's own close path). Page.close
+	// is an abnormal teardown for pooled CEP dialogs — the next respawn
+	// crashes CEPHtmlEngine/libcef (ae-a8n#483 family). See shared.ts.
+	const pageFirst = process.platform !== "win32";
+	const attempts: Array<() => Promise<unknown>> = pageFirst
+		? [
+				async () => {
+					const conn = await ctx.cdp(surface);
+					await conn.send("Page.close", {}, 5_000);
+				},
+				() =>
+					ctx.evalJs(
+						surface,
+						`(() => { try { window.close(); return "window.close"; } catch (e) { return String(e); } })()`,
+					),
+			]
+		: [
+				() =>
+					ctx.evalJs(
+						surface,
+						`(() => { try { window.close(); return "window.close"; } catch (e) { return String(e); } })()`,
+					),
+				async () => {
+					const conn = await ctx.cdp(surface);
+					await conn.send("Page.close", {}, 5_000);
+				},
+			];
+	for (const attempt of attempts) {
 		try {
-			await ctx.evalJs(
-				surface,
-				`(() => { try { window.close(); return "window.close"; } catch (e) { return String(e); } })()`,
-			);
+			await attempt();
+			return;
 		} catch {
 			// best-effort only
 		}
@@ -212,6 +281,32 @@ const readControlValue = async (
 		})()`,
 	) as Promise<string | null>;
 
+/**
+ * Poll a control until it reads `expected` or the budget ends, returning
+ * the last observed value. After a surface reload the settings dialog
+ * re-initializes i18n asynchronously, so a locale-dependent selector
+ * (e.g. a ColorField's localized `aria-label`) can lag the
+ * locale-independent section attribute — a single-shot
+ * `readControlValue` then observes `null` even though the persisted value
+ * is correct (Issue #870). Waiting for the expected value absorbs that
+ * settle window without masking a genuinely wrong display.
+ */
+const waitForControlValue = async (
+	ctx: E2EContext,
+	surface: LiveSurface,
+	selector: string,
+	expected: string,
+	timeoutMs = 15_000,
+): Promise<string | null> => {
+	const deadline = Date.now() + timeoutMs;
+	let last = await readControlValue(ctx, surface, selector);
+	while (last !== expected && Date.now() < deadline) {
+		await sleep(400);
+		last = await readControlValue(ctx, surface, selector);
+	}
+	return last;
+};
+
 /** Poll `settings/app.json` until `predicate` holds or the budget ends. */
 const waitForAppJson = async (
 	ctx: E2EContext,
@@ -239,11 +334,11 @@ const waitForAppJson = async (
 const waitForRestoredAppJson = async (
 	ctx: E2EContext,
 	before: AppJson | null,
-	timeoutMs = 25_000,
+	timeoutMs = 60_000,
 ): Promise<AppJson | null> => {
 	const deadline = Date.now() + timeoutMs;
 	let last = await readAppJson(ctx);
-	while (!appJsonMatches(last, before) && Date.now() < deadline) {
+	while (!appJsonCoversSnapshot(before, last) && Date.now() < deadline) {
 		await sleep(700);
 		last = await readAppJson(ctx);
 	}
@@ -273,6 +368,25 @@ const closeSettingsDialog = async (ctx: E2EContext): Promise<void> => {
 	);
 };
 
+/**
+ * Locale-independent selector for the accent ColorField's hex input.
+ * ColorField labels its text input `${label} value` where `label` is the
+ * localized `settings:colorAccent` string, so an exact aria-label match
+ * built from the pre-reload surface locale misses forever when the
+ * post-reload dialog resolves a different i18n label (Issue #874). Within
+ * the appearance tabpanel the accent field is the first `... value`
+ * input in DOM order — the swatch inputs end in `... color`, and
+ * StyleSection renders accent before text/widget/panel colors.
+ */
+const APPEARANCE_ACCENT_SELECTOR = `[data-settings-sidebar-section="appearance"] input[aria-label$=" value"]`;
+
+/** Aria-labels of every input in the appearance section, for failure detail. */
+const appearanceInputLabels = (ctx: E2EContext, surface: LiveSurface) =>
+	ctx.evalJs(
+		surface,
+		`JSON.stringify([...document.querySelectorAll('[data-settings-sidebar-section="appearance"] input[aria-label]')].map((el) => el.getAttribute("aria-label")))`,
+	) as Promise<string | null>;
+
 export const settingsCases: E2ECase[] = [
 	{
 		uc: "UC-E01",
@@ -287,7 +401,13 @@ export const settingsCases: E2ECase[] = [
 			let dialogSurface: LiveSurface | null = null;
 			try {
 				await withManagedRootSnapshot(ctx, "uc-e01-locale", async () => {
-					const doc: AppJson = before ?? { version: 2 };
+					// Clone: `before` is the restore-check baseline — writing
+					// `language: target` into the same object would corrupt it
+					// and make the post-restore subset check fail on
+					// ui.language even when the file restored correctly.
+					const doc: AppJson = before
+						? structuredClone(before)
+						: { version: 2 };
 					doc.ui = { ...(doc.ui ?? {}), language: target };
 					await writeManagedFile(
 						ctx,
@@ -384,8 +504,8 @@ export const settingsCases: E2ECase[] = [
 			checks.push(
 				check(
 					"settings/app.json restored after case",
-					appJsonMatches(restored, before),
-					`${appJsonPath} language=${restored?.ui?.language}`,
+					appJsonCoversSnapshot(before, restored),
+					`${appJsonPath} language=${restored?.ui?.language} mismatch=${firstAppJsonMismatch(before, restored)}`,
 				),
 			);
 			return {
@@ -577,8 +697,8 @@ export const settingsCases: E2ECase[] = [
 			checks.push(
 				check(
 					"settings/app.json restored after case",
-					appJsonMatches(restored, before),
-					`language=${restored?.ui?.language}`,
+					appJsonCoversSnapshot(before, restored),
+					`language=${restored?.ui?.language} mismatch=${firstAppJsonMismatch(before, restored)}`,
 				),
 			);
 			return {
@@ -617,13 +737,9 @@ export const settingsCases: E2ECase[] = [
 					if (!sectionOk) return;
 
 					// ColorField hex input: aria-label = `${label} value` where
-					// label is the localized `settings:colorAccent` string.
-					const lang = await surfaceLang(ctx, dialog);
-					const accentLabel = await resolveLocaleKey(
-						lang,
-						"settings:colorAccent",
-					);
-					const accentSelector = `input[aria-label=${JSON.stringify(`${accentLabel ?? "Accent"} value`)}]`;
+					// label is the localized `settings:colorAccent` string —
+					// select it locale-independently (Issue #874).
+					const accentSelector = APPEARANCE_ACCENT_SELECTOR;
 
 					const accentSet = await setControlValue(
 						ctx,
@@ -739,22 +855,28 @@ export const settingsCases: E2ECase[] = [
 							check("appearance section reopened after reload", section2, ""),
 						);
 						if (section2) {
-							const accentAgain = await readControlValue(
+							const accentAgain = await waitForControlValue(
 								ctx,
 								dialog2,
 								accentSelector,
+								ACCENT,
 							);
+							const accentDetail =
+								accentAgain === ACCENT
+									? `value=${accentAgain}`
+									: `value=${accentAgain} labels=${await appearanceInputLabels(ctx, dialog2)}`;
 							checks.push(
 								check(
 									"accent ColorField re-displays persisted value",
 									accentAgain === ACCENT,
-									`value=${accentAgain}`,
+									accentDetail,
 								),
 							);
-							const opacityAgain = await readControlValue(
+							const opacityAgain = await waitForControlValue(
 								ctx,
 								dialog2,
 								rangeSelector,
+								String(WIDGET_OPACITY),
 							);
 							checks.push(
 								check(
@@ -773,8 +895,8 @@ export const settingsCases: E2ECase[] = [
 			checks.push(
 				check(
 					"settings/app.json restored after case",
-					appJsonMatches(restored, before),
-					`accent=${restored?.ui?.accentColor}`,
+					appJsonCoversSnapshot(before, restored),
+					`accent=${restored?.ui?.accentColor} mismatch=${firstAppJsonMismatch(before, restored)}`,
 				),
 			);
 			return {
@@ -837,11 +959,7 @@ export const settingsCases: E2ECase[] = [
 					// A real field edit triggers updateSettings → the queued
 					// save fails → saveError banner (role="alert").
 					const lang = await surfaceLang(ctx, dialog);
-					const accentLabel = await resolveLocaleKey(
-						lang,
-						"settings:colorAccent",
-					);
-					const accentSelector = `input[aria-label=${JSON.stringify(`${accentLabel ?? "Accent"} value`)}]`;
+					const accentSelector = APPEARANCE_ACCENT_SELECTOR;
 					const setResult = await setControlValue(
 						ctx,
 						dialog,

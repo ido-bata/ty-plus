@@ -7,12 +7,15 @@
  * the receiving side. We exercise the validator directly so this
  * invariant does not regress.
  */
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
 	__resetTransportSubscriberDiagnosticsForTest,
+	announceSurfaceReady,
 	createCepSurfaceTransport,
 	isSurfaceMessageEnvelope,
+	openCepDialogSurface,
+	subscribeSurfaceReady,
 } from "@/management/ae/cep/transport/index";
 import { _resetBusForTests, getEntries } from "@/management/debug/logger";
 import {
@@ -340,5 +343,194 @@ describe("createCepSurfaceTransport — subscriber failure diagnostics (Issue #7
 			(e) => e.action === "transport:subscriber-error",
 		);
 		expect(entries).toHaveLength(5);
+	});
+});
+
+describe("surface lifecycle ready gating (Issue #893)", () => {
+	const TARGET_EXT = "app.ty-plus.dev.dialog-settings";
+
+	const createOpenWindow = () => {
+		const listeners = new Map<string, (ev: { data: string }) => void>();
+		const opens: string[] = [];
+		const win = {
+			__adobe_cep__: {
+				requestOpenExtension: (extensionId: string) => {
+					opens.push(extensionId);
+				},
+				addEventListener: (
+					type: string,
+					handler: (ev: { data: string }) => void,
+				) => {
+					listeners.set(type, handler);
+				},
+				removeEventListener: (
+					type: string,
+					handler: (ev: { data: string }) => void,
+				) => {
+					if (listeners.get(type) === handler) {
+						listeners.delete(type);
+					}
+				},
+				dispatchEvent: () => {},
+			},
+		} as unknown as Window;
+		return { win, listeners, opens };
+	};
+
+	const fireEnvelope = (
+		listeners: Map<string, (ev: { data: string }) => void>,
+		overrides: Partial<SurfaceMessageEnvelope> = {},
+	) =>
+		listeners.get("com.typlus.surfaceMessage")?.({
+			data: JSON.stringify(baseEnvelope(overrides)),
+		});
+
+	const fireReady = (
+		listeners: Map<string, (ev: { data: string }) => void>,
+		extensionId: string,
+		surfaceId = "dialog-settings",
+	) =>
+		fireEnvelope(listeners, {
+			channel: SHELL_CHANNELS.surfaceLifecycle,
+			sourceSurfaceId: surfaceId,
+			payload: { event: "ready", extensionId, surfaceId },
+		});
+
+	beforeEach(() => {
+		vi.useFakeTimers();
+	});
+
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
+	it("stops resending requestOpenExtension once the surface announces ready", async () => {
+		const { win, listeners, opens } = createOpenWindow();
+		openCepDialogSurface(win, {
+			extensionId: TARGET_EXT,
+			params: { openerSurfaceId: "panel-1" },
+		});
+		await vi.advanceTimersByTimeAsync(0);
+		expect(opens).toHaveLength(2); // immediate + microtask
+
+		await vi.advanceTimersByTimeAsync(300);
+		const before = opens.length;
+		expect(before).toBeGreaterThan(2);
+
+		fireReady(listeners, TARGET_EXT);
+		await vi.advanceTimersByTimeAsync(10_000);
+		expect(opens).toHaveLength(before);
+	});
+
+	it("keeps the full retry schedule when no ready arrives", async () => {
+		const { win, opens } = createOpenWindow();
+		openCepDialogSurface(win, { extensionId: TARGET_EXT, params: {} });
+		await vi.advanceTimersByTimeAsync(0);
+		await vi.advanceTimersByTimeAsync(10_000);
+		// immediate + microtask + 9 scheduled retries
+		expect(opens).toHaveLength(11);
+	});
+
+	it("ignores ready announcements for a different extensionId", async () => {
+		const { win, listeners, opens } = createOpenWindow();
+		openCepDialogSurface(win, { extensionId: TARGET_EXT, params: {} });
+		await vi.advanceTimersByTimeAsync(0);
+
+		fireReady(listeners, "app.ty-plus.dev.dialog-presets");
+		await vi.advanceTimersByTimeAsync(10_000);
+		expect(opens).toHaveLength(11);
+	});
+
+	it("coalesces overlapping open bursts for the same extensionId", async () => {
+		const { win, opens } = createOpenWindow();
+		openCepDialogSurface(win, { extensionId: TARGET_EXT, params: {} });
+		openCepDialogSurface(win, { extensionId: TARGET_EXT, params: {} });
+		await vi.advanceTimersByTimeAsync(0);
+		// First burst: immediate + microtask. Second (coalesced): same two
+		// immediate calls only — no second resend schedule.
+		expect(opens).toHaveLength(4);
+
+		await vi.advanceTimersByTimeAsync(10_000);
+		// 11 from the first burst + 2 immediate from the coalesced call.
+		expect(opens).toHaveLength(13);
+	});
+
+	it("allows a fresh burst after the in-flight window expires", async () => {
+		const { win, opens } = createOpenWindow();
+		openCepDialogSurface(win, { extensionId: TARGET_EXT, params: {} });
+		await vi.advanceTimersByTimeAsync(0);
+
+		await vi.advanceTimersByTimeAsync(8_000);
+		openCepDialogSurface(win, { extensionId: TARGET_EXT, params: {} });
+		await vi.advanceTimersByTimeAsync(0);
+		await vi.advanceTimersByTimeAsync(10_000);
+		// First burst ran its full 11; the second open started a new burst.
+		expect(opens.length).toBeGreaterThanOrEqual(22);
+	});
+
+	it("announceSurfaceReady publishes a lifecycle ready envelope on both scopes", () => {
+		const dispatched: string[] = [];
+		const win = {
+			__adobe_cep__: {
+				dispatchEvent: (event: { data: string }) => {
+					dispatched.push(event.data);
+				},
+			},
+		} as unknown as Window;
+
+		announceSurfaceReady(win, {
+			extensionId: TARGET_EXT,
+			surfaceId: "dialog-settings",
+		});
+
+		expect(dispatched).toHaveLength(2); // APPLICATION + GLOBAL
+		const envelope = JSON.parse(
+			dispatched[0] ?? "{}",
+		) as SurfaceMessageEnvelope;
+		expect(envelope.channel).toBe(SHELL_CHANNELS.surfaceLifecycle);
+		expect(envelope.kind).toBe("publish");
+		expect(envelope.sourceSurfaceId).toBe("dialog-settings");
+		expect(envelope.payload).toMatchObject({
+			event: "ready",
+			extensionId: TARGET_EXT,
+			surfaceId: "dialog-settings",
+		});
+		expect(isSurfaceMessageEnvelope(envelope)).toBe(true);
+	});
+
+	it("announceSurfaceReady is a no-op for empty ids", () => {
+		const dispatched: string[] = [];
+		const win = {
+			__adobe_cep__: {
+				dispatchEvent: (event: { data: string }) => {
+					dispatched.push(event.data);
+				},
+			},
+		} as unknown as Window;
+
+		announceSurfaceReady(win, {
+			extensionId: "",
+			surfaceId: "dialog-settings",
+		});
+		announceSurfaceReady(win, { extensionId: TARGET_EXT, surfaceId: "" });
+		expect(dispatched).toHaveLength(0);
+	});
+
+	it("subscribeSurfaceReady fires only for the matching extensionId", () => {
+		const { win, listeners } = createOpenWindow();
+		let calls = 0;
+		const unsub = subscribeSurfaceReady(win, TARGET_EXT, () => {
+			calls += 1;
+		});
+
+		fireReady(listeners, "app.typlus.dev.dialog-presets");
+		expect(calls).toBe(0);
+
+		fireReady(listeners, TARGET_EXT);
+		expect(calls).toBe(1);
+
+		unsub();
+		fireReady(listeners, TARGET_EXT);
+		expect(calls).toBe(1);
 	});
 });

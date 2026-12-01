@@ -3,115 +3,115 @@
   "skills": {
     "github-delivery": {
       "source": "rebuildup/project-init",
-      "ref": "v0.9.0",
+      "ref": "v0.14.2",
       "sourceType": "github",
       "skillPath": "skills/github-delivery",
-      "computedHash": "f990d8e87fcf504195aa1088cc1db967df7037cabaa704814da06a3e33940489"
+      "computedHash": "d1bc3a5ae6b76446714f9737b815e81e81e2a388ab051047cf77deb47db22fc2"
     },
     "agent-recovery": {
       "source": "rebuildup/project-init",
-      "ref": "v0.9.0",
+      "ref": "v0.14.2",
       "sourceType": "github",
       "skillPath": "skills/agent-recovery",
-      "computedHash": "745dcf6a951a44af151ebd2940b8a9695e7731e6b16617c2cee69aad6b22caa4"
+      "computedHash": "2b274482cb58d5bca150d5074826d3f254664bcb7562096893e2cb5dec8d38c4"
     },
     "parallel-orchestration": {
       "source": "rebuildup/project-init",
-      "ref": "v0.9.0",
+      "ref": "v0.14.2",
       "sourceType": "github",
       "skillPath": "skills/parallel-orchestration",
-      "computedHash": "e2f1368412e5df5b13af75074362682a9daec6b46758cd6c3b51d0e94b04aff0"
+      "computedHash": "a835a7bc6c7963a11f31f71428ccb855d03bc076bcb1949f4daf1d0a764e3bca"
     },
     "quality-gate": {
       "source": "rebuildup/project-init",
-      "ref": "v0.9.0",
+      "ref": "v0.14.2",
       "sourceType": "github",
       "skillPath": "skills/quality-gate",
-      "computedHash": "74c40309e6528c433eb327344858f88d3fc9d4ad1d99a5574c571836705ec15e"
+      "computedHash": "47695993863c8d7399a37375e37f61eeea8936aa111f64b0e01f092037f96027"
     },
     "design-refinement": {
       "source": "rebuildup/project-init",
-      "ref": "v0.9.0",
+      "ref": "v0.14.2",
       "sourceType": "github",
       "skillPath": "skills/design-refinement",
-      "computedHash": "cbcd546dd3665ebe70ec5f02cbb2f807cf06f8e1089406dedea530f07ac86914"
+      "computedHash": "80511596e5b0769b6df730604365926c6b402ab9b475e459592d41f27cc4bfe1"
     },
     "engineering-decisions": {
       "source": "rebuildup/project-init",
-      "ref": "v0.9.0",
+      "ref": "v0.14.2",
       "sourceType": "github",
       "skillPath": "skills/engineering-decisions",
-      "computedHash": "52e8de0a64cba76cc4dcb23f54faf999fcea2eb478f66caceda21b7b9f884dee"
+      "computedHash": "fe196ef58bba86a73ec041946ecdf2959e5831f4e335476e09bb245d0a6e24f5"
     },
     "correctness-assurance": {
       "source": "rebuildup/project-init",
-      "ref": "v0.9.0",
+      "ref": "v0.14.2",
       "sourceType": "github",
       "skillPath": "skills/correctness-assurance",
-      "computedHash": "7cf4969d12213263adc93ab3d76c6fba42e6c7c06046056d83ba0df9dafe11fa"
+      "computedHash": "ad7a8e3f7bd4abb415171fb2fa7fbf75016850ece76a24fb70e4ad4f6b150ff3"
     },
     "code-naming": {
       "source": "rebuildup/project-init",
-      "ref": "v0.9.0",
+      "ref": "v0.14.2",
       "sourceType": "github",
       "skillPath": "skills/code-naming",
-      "computedHash": "c3710b56a5bb4c916457aeeef092ad6a648c7c395377889e97ccd8e545911615"
+      "computedHash": "6fb5ddde396c93953c82a44accdcec17e395f3cbdcc0fe62034261836f10f9d5"
     },
     "security-maintenance": {
       "source": "rebuildup/project-init",
-      "ref": "v0.9.0",
+      "ref": "v0.14.2",
       "sourceType": "github",
       "skillPath": "skills/security-maintenance",
       "computedHash": "e17934113a433328b82102f06b8222793c04a420849d3f1e5a303a34e2dcb35d"
     },
     "security-audit": {
       "source": "rebuildup/project-init",
-      "ref": "v0.9.0",
+      "ref": "v0.14.2",
       "sourceType": "github",
       "skillPath": "skills/security-audit",
-      "computedHash": "cf392461db4a22248f7968de0801df5ffa5605f42f7f5ffe9bb12e001801d1b0"
+      "computedHash": "cf01f4d250eebc61162ea76d32bbb4a6b26d3b8d40c40138d52545b0245ed967"
     },
     "secrets-management": {
       "source": "rebuildup/project-init",
-      "ref": "v0.9.0",
+      "ref": "v0.14.2",
       "sourceType": "github",
       "skillPath": "skills/secrets-management",
       "computedHash": "0503990897791cf757262598082f3ecfd45996f21c37837cb5300b41c4ea038d"
     },
     "agent-delivery-estimation": {
       "source": "rebuildup/project-init",
-      "ref": "v0.9.0",
+      "ref": "v0.14.2",
       "sourceType": "github",
       "skillPath": "skills/agent-delivery-estimation",
-      "computedHash": "af0f7f2cbdfb4f320dffe2bf7283a0e03e63f0406a0d616f018dd6cc868817d2"
+      "computedHash": "4c8a999a7bee9556f66082c36b79451b19c23966b79b041ce0aefac290b52021"
     },
     "onboarding": {
       "source": "rebuildup/project-init",
-      "ref": "v0.9.0",
+      "ref": "v0.14.2",
       "sourceType": "github",
       "skillPath": "skills/onboarding",
       "computedHash": "9652c2c2783c65009816097494cc56c39ac7692531696887e891ed265a474cb3"
     },
     "interaction-discipline": {
       "source": "rebuildup/project-init",
-      "ref": "v0.9.0",
+      "ref": "v0.14.2",
       "sourceType": "github",
       "skillPath": "skills/interaction-discipline",
-      "computedHash": "437b1e19f03634ca6937b39283a74d4814a4ee70d911508fb7cbe6fe8f32e9d3"
+      "computedHash": "fec17787736fcc74042f5d566fdb9c09750dbb8f24b77a378ac374c69039867b"
     },
     "worktree-workflow": {
       "source": "rebuildup/project-init",
-      "ref": "v0.9.0",
+      "ref": "v0.14.2",
       "sourceType": "github",
       "skillPath": "skills/worktree-workflow",
-      "computedHash": "89169bdd92ad649a3abd722bd5fcf589d2b237ca48b522c2c03af68707df6d7c"
+      "computedHash": "d253a091990d822395addf3081bcc6aee7b281113bba540081bc27eb3334c191"
     },
     "skill-selection": {
       "source": "rebuildup/project-init",
-      "ref": "v0.9.0",
+      "ref": "v0.14.2",
       "sourceType": "github",
       "skillPath": "skills/skill-selection",
-      "computedHash": "73a9d08b47c182c469f7115f08e7a6590e57e3401fa60ef26205eb8e66d223d4"
+      "computedHash": "7c42de2a174b9a25a8cfcff6ec688c7925326dd39858d82f3d2bbe2388a03993"
     },
     "writing-discipline": {
       "source": "rebuildup/writing-skills",

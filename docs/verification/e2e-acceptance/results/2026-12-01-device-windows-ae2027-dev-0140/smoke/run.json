@@ -1,0 +1,315 @@
+{
+  "schema": "ty-plus.e2e-run/1",
+  "suite": "smoke",
+  "capturedAt": "2026-12-01T09:44:19.264Z",
+  "extensionDir": "C:\\Users\\rebui\\AppData\\Roaming\\Adobe\\CEP\\extensions\\app.ty-plus.dev",
+  "managedRoot": "C:/Users/rebui/AppData/Local/Temp/ty-plus-e2e-sandbox/2026-12-01T09-43-53-956Z-38876/ty-plus",
+  "realManagedRoot": "D:/4_apps/adobe/Adobe After Effects 2027/Support Files/ty-plus",
+  "aeSession": {
+    "attached": true,
+    "pid": null,
+    "ownership": {
+      "kind": "attached",
+      "evidence": "the dispatcher runs inside an After Effects this session did not start and cannot identify; the channel proves only that it shares this OS user"
+    },
+    "version": "27.0x78",
+    "sessionRoot": "C:\\Users\\rebui\\ty-e2e\\results-verify-final-184340-smoke\\ae-session",
+    "transport": "in-ae-dispatcher"
+  },
+  "panelBringUp": {
+    "schema": "ty-plus.panel-bringup/1",
+    "capturedAt": "2026-12-01T09:43:53.340Z",
+    "entries": [
+      {
+        "extensionId": "app.ty-plus.dev.panel1",
+        "surfaceId": "panel-1",
+        "port": 9170,
+        "mechanism": "menu-command",
+        "menuLabel": "ty-plus dev",
+        "detail": "live"
+      },
+      {
+        "extensionId": "app.ty-plus.dev.panel2",
+        "surfaceId": "panel-2",
+        "port": 9171,
+        "mechanism": "request-open-extension",
+        "detail": "live"
+      },
+      {
+        "extensionId": "app.ty-plus.dev.panel3",
+        "surfaceId": "panel-3",
+        "port": 9172,
+        "mechanism": "request-open-extension",
+        "detail": "live"
+      },
+      {
+        "extensionId": "app.ty-plus.dev.panel4",
+        "surfaceId": "panel-4",
+        "port": 9173,
+        "mechanism": "request-open-extension",
+        "detail": "live"
+      },
+      {
+        "extensionId": "app.ty-plus.dev.panel5",
+        "surfaceId": "panel-5",
+        "port": 9174,
+        "mechanism": "request-open-extension",
+        "detail": "live"
+      }
+    ],
+    "missing": []
+  },
+  "aeDiagnostics": null,
+  "sandbox": {
+    "enabled": true,
+    "sandboxRoot": "C:/Users/rebui/AppData/Local/Temp/ty-plus-e2e-sandbox/2026-12-01T09-43-53-956Z-38876/ty-plus",
+    "integrity": {
+      "realRoot": "D:/4_apps/adobe/Adobe After Effects 2027/Support Files/ty-plus",
+      "checkedAt": "2026-12-01T09:44:19.059Z",
+      "driftBeforeRepair": {
+        "changed": 8,
+        "added": 10,
+        "removed": 0
+      },
+      "filesRepaired": [
+        "cache/candidates/chunk-zn7gih-script-d-4-apps-adobe-adobe-after-effects-2027-s.json",
+        "cache/candidates/chunk-1ksz5o8-plugin-d-4-apps-adobe-adobe-after-effects-2027-s.json",
+        "cache/layout-undo/panel-1/stack.json",
+        "cache/layout-undo/panel-2/stack.json",
+        "cache/layout-undo/panel-4/stack.json",
+        "cache/layout-undo/panel-5/stack.json",
+        "cache/layout-undo/panel-3/stack.json",
+        "cache/candidates.json",
+        "removed:cache/candidates/chunk-1eol0bn-preset-d-4-apps-adobe-adobe-after-effects-2027-s.json.tmp-42652-44-4a6df60f-9e7d-40cb-af5e-2a4a4b161d12",
+        "removed:cache/candidates/chunk-12aqk3u-preset-d-4-apps-adobe-adobe-after-effects-2027-s.json.tmp-42652-46-ba6d851a-b689-4bfc-b984-e2fdf9f6a5bb",
+        "removed:cache/candidates/chunk-4p5ehy-preset-d-4-apps-adobe-adobe-after-effects-2027-s.json.tmp-42652-47-cc297568-fc3c-4f5e-8212-a3458deadc23",
+        "removed:cache/candidates/chunk-1524w17-preset-d-4-apps-adobe-adobe-after-effects-2027-s.json.tmp-42652-48-03b6c2e1-e347-47a7-a26f-c11a7ff77dc2",
+        "removed:cache/candidates/chunk-18axsg9-preset-d-4-apps-adobe-adobe-after-effects-2027-s.json.tmp-42652-49-705c05fd-5ab8-4d42-b9c6-657b95822a19",
+        "removed:cache/candidates/chunk-1l9weas-preset-d-4-apps-adobe-adobe-after-effects-2027-s.json.tmp-42652-50-a255df99-e3d9-490b-8148-68526950239b",
+        "removed:cache/candidates/chunk-y769j3-preset-d-4-apps-adobe-adobe-after-effects-2027-s.json.tmp-42652-51-e9dbfe17-0e93-4ccf-9621-45bf5d6d0eeb",
+        "removed:cache/candidates/chunk-140z1lq-preset-d-4-apps-adobe-adobe-after-effects-2027-s.json.tmp-42652-52-650d5b5a-7126-4da8-b24a-9915a310224a",
+        "removed:cache/candidates/chunk-zn7gih-script-d-4-apps-adobe-adobe-after-effects-2027-s.json.tmp-42652-53-a0913ed0-9daa-46d9-a458-f11c3d221690",
+        "removed:cache/candidates/directory-signatures-199ump4.json.tmp-42652-54-2709e7ec-5aeb-48b0-aad2-798de6d19b63"
+      ],
+      "cleanAfterRepair": true
+    }
+  },
+  "totals": {
+    "PASS": 6,
+    "FAIL": 0,
+    "BLOCKED": 0,
+    "SKIP": 0
+  },
+  "results": [
+    {
+      "uc": "UC-A03",
+      "title": "live surfaces boot with CEP bridge and extension origin",
+      "status": "PASS",
+      "detail": "5 live surfaces checked",
+      "checks": [
+        {
+          "name": "at least one surface is live",
+          "ok": true,
+          "detail": "5 live surfaces"
+        },
+        {
+          "name": "panel-1 is live",
+          "ok": true,
+          "detail": "panel-1,panel-2,panel-3,panel-4,panel-5"
+        },
+        {
+          "name": "panel-1 boots",
+          "ok": true,
+          "detail": "readyState=complete body=73589 cs=true"
+        },
+        {
+          "name": "panel-1 loads from CEP extensions",
+          "ok": true,
+          "detail": "file:///C:/Users/rebui/AppData/Roaming/Adobe/CEP/extensions/app.ty-plus.dev/panel/index.html"
+        },
+        {
+          "name": "panel-2 boots",
+          "ok": true,
+          "detail": "readyState=complete body=2789 cs=true"
+        },
+        {
+          "name": "panel-2 loads from CEP extensions",
+          "ok": true,
+          "detail": "file:///C:/Users/rebui/AppData/Roaming/Adobe/CEP/extensions/app.ty-plus.dev/panel/index.html"
+        },
+        {
+          "name": "panel-3 boots",
+          "ok": true,
+          "detail": "readyState=complete body=2789 cs=true"
+        },
+        {
+          "name": "panel-3 loads from CEP extensions",
+          "ok": true,
+          "detail": "file:///C:/Users/rebui/AppData/Roaming/Adobe/CEP/extensions/app.ty-plus.dev/panel/index.html"
+        },
+        {
+          "name": "panel-4 boots",
+          "ok": true,
+          "detail": "readyState=complete body=2789 cs=true"
+        },
+        {
+          "name": "panel-4 loads from CEP extensions",
+          "ok": true,
+          "detail": "file:///C:/Users/rebui/AppData/Roaming/Adobe/CEP/extensions/app.ty-plus.dev/panel/index.html"
+        },
+        {
+          "name": "panel-5 boots",
+          "ok": true,
+          "detail": "readyState=complete body=2789 cs=true"
+        },
+        {
+          "name": "panel-5 loads from CEP extensions",
+          "ok": true,
+          "detail": "file:///C:/Users/rebui/AppData/Roaming/Adobe/CEP/extensions/app.ty-plus.dev/panel/index.html"
+        }
+      ],
+      "evidence": [
+        "C:\\Users\\rebui\\ty-e2e\\results-verify-final-184340-smoke\\smoke-panel-1.png",
+        "C:\\Users\\rebui\\ty-e2e\\results-verify-final-184340-smoke\\smoke-panel-2.png",
+        "C:\\Users\\rebui\\ty-e2e\\results-verify-final-184340-smoke\\smoke-panel-3.png",
+        "C:\\Users\\rebui\\ty-e2e\\results-verify-final-184340-smoke\\smoke-panel-4.png"
+      ],
+      "durationMs": 282
+    },
+    {
+      "uc": "UC-H01",
+      "title": "ExtendScript host responds and host bundle contract is callable",
+      "status": "PASS",
+      "detail": "AE 27.0x78",
+      "checks": [
+        {
+          "name": "app.version responds",
+          "ok": true,
+          "detail": "27.0x78"
+        },
+        {
+          "name": "host bundle exposes callable contract",
+          "ok": true,
+          "detail": "contract-ok"
+        }
+      ],
+      "evidence": [],
+      "durationMs": 1146
+    },
+    {
+      "uc": "UC-A02",
+      "title": "persisted settings/layout/theme files exist and parse",
+      "status": "PASS",
+      "detail": "managed root files",
+      "checks": [
+        {
+          "name": "settings/app.json parses",
+          "ok": true,
+          "detail": "ok"
+        },
+        {
+          "name": "workspaces/workspace-1.json parses",
+          "ok": true,
+          "detail": "ok"
+        },
+        {
+          "name": "presets/presets.json parses",
+          "ok": true,
+          "detail": "ok"
+        },
+        {
+          "name": "styles/theme.css state consistent with overrides",
+          "ok": true,
+          "detail": "122 bytes"
+        }
+      ],
+      "evidence": [],
+      "durationMs": 3
+    },
+    {
+      "uc": "UC-B04",
+      "title": "grid settings persisted value reaches panel CSS variables",
+      "status": "PASS",
+      "detail": "grid token convergence",
+      "checks": [
+        {
+          "name": "settings.workspace.grid.cellSize resolves (persisted or default)",
+          "ok": true,
+          "detail": "cellSize=48 persisted=48"
+        },
+        {
+          "name": "--ty-ws-cell reflects persisted grid",
+          "ok": true,
+          "detail": "computed=48px expected=48px"
+        }
+      ],
+      "evidence": [],
+      "durationMs": 2
+    },
+    {
+      "uc": "UC-E02",
+      "title": "ui accent color persisted in app.json reaches theme.css tokens",
+      "status": "PASS",
+      "detail": "ui.* → theme pipeline",
+      "checks": [
+        {
+          "name": "ui.accentColor present in app.json",
+          "ok": true,
+          "detail": "accent=#e2b701"
+        },
+        {
+          "name": "theme.css accent token matches ui.* projection",
+          "ok": true,
+          "detail": "--color-ty-accent: #e2b701"
+        }
+      ],
+      "evidence": [],
+      "durationMs": 1
+    },
+    {
+      "uc": "UC-G01",
+      "title": "debug console surface aggregates logs and evaluates JS",
+      "status": "PASS",
+      "detail": "debug console eval/filter/clear",
+      "checks": [
+        {
+          "name": "debug console DOM mounted",
+          "ok": true,
+          "detail": "body=10153 msgs=1"
+        },
+        {
+          "name": "level filter reset to all",
+          "ok": true,
+          "detail": "{\"ok\":true,\"pressed\":\"true\"}"
+        },
+        {
+          "name": "console REPL input accepted expression",
+          "ok": true,
+          "detail": "sent:"
+        },
+        {
+          "name": "evaluated result logged as console message",
+          "ok": true,
+          "detail": "rowWithResult=true"
+        },
+        {
+          "name": "throwing expression logged as error row",
+          "ok": true,
+          "detail": "rowWithError=true"
+        },
+        {
+          "name": "level filter isolates error rows",
+          "ok": true,
+          "detail": "click={\"ok\":true,\"pressed\":\"false\"} rows=1 nonError=0 marker=true"
+        },
+        {
+          "name": "clear empties the console buffer",
+          "ok": true,
+          "detail": "click=clicked lastRows=0"
+        }
+      ],
+      "evidence": [],
+      "durationMs": 12486
+    }
+  ]
+}

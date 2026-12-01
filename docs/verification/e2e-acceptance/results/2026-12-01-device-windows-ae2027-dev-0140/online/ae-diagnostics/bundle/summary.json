@@ -1,0 +1,29 @@
+{
+  "collectedAt": "2026-12-01T10:34:16.567Z",
+  "sessionRoot": "C:\\Users\\rebui\\ty-e2e\\results-verify-final-193140-online\\ae-session",
+  "artifactsDir": "C:\\Users\\rebui\\ty-e2e\\results-verify-final-193140-online\\ae-session\\artifacts",
+  "bundleDir": "C:\\Users\\rebui\\ty-e2e\\results-verify-final-193140-online\\ae-session\\artifacts\\diagnostics",
+  "host": {
+    "state": "unknown",
+    "ownership": {
+      "kind": "attached",
+      "evidence": "the dispatcher runs inside an After Effects this session did not start and cannot identify; the channel proves only that it shares this OS user"
+    },
+    "pid": null,
+    "transport": "in-ae-dispatcher"
+  },
+  "crashReports": [],
+  "logs": [],
+  "trace": {
+    "sourcePath": "C:\\Users\\rebui\\ty-e2e\\results-verify-final-193140-online\\ae-session\\trace.jsonl",
+    "bundlePath": null,
+    "events": 4,
+    "truncated": true
+  },
+  "notes": [
+    "the diagnostics bundle is unsanitised: collected files can contain user names, absolute paths, project names and serial numbers. It is written only under this session's artifact directory and is never uploaded — review it before sharing.",
+    "no diagnostics collector for win32: crash reports and host logs are not gathered on this platform",
+    "the session trace was not copied: the bundle byte budget was already exhausted",
+    "the trace tail was not written: the bundle byte budget was already exhausted"
+  ]
+}

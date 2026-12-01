@@ -24,6 +24,34 @@
 - 未実施・未確認を PASS にしない。FAIL は Issue 化して追跡する。
 - 各結果には Build（commit SHA・bundle flavor）・Host（AE/OS バージョン）・実行日時・証跡パスを記録する。
 
+## 既知の保証境界
+
+PASS は「その build・host・sandbox 条件で確認対象の成果物が実在した」ことだけを意味する。次の境界を越える保証は本体系の結果からは導かない。
+
+### CEPHtmlEngine クラッシュ（ae-a8n#483 系）
+
+Windows AE2027 で `dialog-settings` surface の CEPHtmlEngine が spawn 直後に libcef.dll（Chromium 99.2.15.0）でクラッシュする事象を観測済み（0xc000041d / 0xc0000005、dump 解析で RIP=libcef+0x582d3ad・反復フレームによる深い再帰＝スタック枯渇の形）。原因は未確定であり、bundle 版・managed root・CEF profile・launch params・manifest のいずれにも非依存であることを除外実験で確認したが、残るトリガー条件は未同定。
+
+macOS AE2027 の dev-0140 包括 e2e（全 suite 連続実行、`results/2026-12-01-device-macos-ae2027-dev-0140/`）では本クラッシュは**未再現**である。ただし未再現は原因確定を意味しない。本体系の PASS が保証するのは「実行したケースが通った経路」の範囲に限られ、未踏の surface・タイミング・ホスト状態での CEPHtmlEngine 安定性は保証しない。
+
+最終 SHA `cd0d0c5a` での Windows AE2027 再検証（`results/2026-12-01-device-windows-ae2027-dev-0140/`）では本クラッシュが**再現**した。`dialog-settings` / `dialog-preset-add*` / `dialog-*-preset` 等の pooled dialog surface が spawn 時に libcef+0x582d3ad で落ち、当該 surface が live にならない。settings UC-E01 通過後の UC-E02 open 試行とクラッシュ時刻が一致し、再現性あり。dialog 非依存ケースは全て PASS で、dialog 依存ケースのみが本欠陥で FAIL/BLOCKED となる。原因は未確定のまま（製品/ホストスタックの欠陥として扱い、環境起因とは断定しない）。
+
+### SKIP / 未実施 / 部分PASS
+
+`use-case-matrix.md` に残る項目は本体系の PASS に含まれない。特に widget fixture 未 mount による SKIP（UC-D07, UC-D11 on AE2027 dev-0140）と、live gateway を要する download leg（UC-F01）は未検証のまま記録する。
+
+### snapshot 資源の上限
+
+named snapshot は `MAX_SNAPSHOTS = 10`、undo cache stack は `MAX_STACK_SIZE = 30` で頭打ちになる。ハーネス側も sandbox コピーと managed-root snapshot orphan を毎実行 prune する（#868, #864）。異常終了・連続実行での無制限蓄積はこの二重の bound で抑止するが、OS クラッシュ等プロセス外の要因は対象外。
+
+### LogBus retention
+
+shared-log retention の書き込みは timeout 延長ではなく収束まで retry する（#866）。収束しない場合は FAIL/BLOCKED として記録され、PASS にはならない。
+
+### sandbox integrity
+
+`sandbox-integrity.json` の `cleanAfterRepair: false` の実行は実ユーザーデータへの影響が残るため PASS 扱いしない。
+
 ## 実行方法
 
 自動化ハーネスは `scripts/verify/e2e/` にある。前提: 対象ビルドが CEP extensions にインストール済みで、After Effects が起動していること。パネルが開いていない場合でも `--ensure-panels` を付けると、ハーネスが ae-a8n の in-AE dispatcher 経由で AE へ attach し、Window メニューコマンド（先頭パネル）と `requestOpenExtension`（残り）でパネルを自律的に開く。dispatcher の導入は `ae-a8n dispatcher prepare` + `ae-a8n startup install`（`a8n-dispatcher.jsx` が `<AE>/Scripts/Startup` に置かれ、AE 起動時に自己活性化。heartbeat は `~/.ae-a8n/dispatcher`）。Windows ではこの dispatcher 経路が唯一の attach 手段である。フラグなしでは従来どおり live surface が無ければ即座に失敗する。

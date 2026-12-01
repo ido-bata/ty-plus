@@ -1,0 +1,13 @@
+{
+  "realRoot": "D:/4_apps/adobe/Adobe After Effects 2027/Support Files/ty-plus",
+  "checkedAt": "2026-12-01T10:34:59.656Z",
+  "driftBeforeRepair": {
+    "changed": 0,
+    "added": 0,
+    "removed": 1
+  },
+  "filesRepaired": [
+    "restored:locks/persistence.lock/owner.json"
+  ],
+  "cleanAfterRepair": true
+}

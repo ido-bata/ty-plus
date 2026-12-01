@@ -1,0 +1,30 @@
+{
+  "realRoot": "D:/4_apps/adobe/Adobe After Effects 2027/Support Files/ty-plus",
+  "checkedAt": "2026-12-01T09:44:19.059Z",
+  "driftBeforeRepair": {
+    "changed": 8,
+    "added": 10,
+    "removed": 0
+  },
+  "filesRepaired": [
+    "cache/candidates/chunk-zn7gih-script-d-4-apps-adobe-adobe-after-effects-2027-s.json",
+    "cache/candidates/chunk-1ksz5o8-plugin-d-4-apps-adobe-adobe-after-effects-2027-s.json",
+    "cache/layout-undo/panel-1/stack.json",
+    "cache/layout-undo/panel-2/stack.json",
+    "cache/layout-undo/panel-4/stack.json",
+    "cache/layout-undo/panel-5/stack.json",
+    "cache/layout-undo/panel-3/stack.json",
+    "cache/candidates.json",
+    "removed:cache/candidates/chunk-1eol0bn-preset-d-4-apps-adobe-adobe-after-effects-2027-s.json.tmp-42652-44-4a6df60f-9e7d-40cb-af5e-2a4a4b161d12",
+    "removed:cache/candidates/chunk-12aqk3u-preset-d-4-apps-adobe-adobe-after-effects-2027-s.json.tmp-42652-46-ba6d851a-b689-4bfc-b984-e2fdf9f6a5bb",
+    "removed:cache/candidates/chunk-4p5ehy-preset-d-4-apps-adobe-adobe-after-effects-2027-s.json.tmp-42652-47-cc297568-fc3c-4f5e-8212-a3458deadc23",
+    "removed:cache/candidates/chunk-1524w17-preset-d-4-apps-adobe-adobe-after-effects-2027-s.json.tmp-42652-48-03b6c2e1-e347-47a7-a26f-c11a7ff77dc2",
+    "removed:cache/candidates/chunk-18axsg9-preset-d-4-apps-adobe-adobe-after-effects-2027-s.json.tmp-42652-49-705c05fd-5ab8-4d42-b9c6-657b95822a19",
+    "removed:cache/candidates/chunk-1l9weas-preset-d-4-apps-adobe-adobe-after-effects-2027-s.json.tmp-42652-50-a255df99-e3d9-490b-8148-68526950239b",
+    "removed:cache/candidates/chunk-y769j3-preset-d-4-apps-adobe-adobe-after-effects-2027-s.json.tmp-42652-51-e9dbfe17-0e93-4ccf-9621-45bf5d6d0eeb",
+    "removed:cache/candidates/chunk-140z1lq-preset-d-4-apps-adobe-adobe-after-effects-2027-s.json.tmp-42652-52-650d5b5a-7126-4da8-b24a-9915a310224a",
+    "removed:cache/candidates/chunk-zn7gih-script-d-4-apps-adobe-adobe-after-effects-2027-s.json.tmp-42652-53-a0913ed0-9daa-46d9-a458-f11c3d221690",
+    "removed:cache/candidates/directory-signatures-199ump4.json.tmp-42652-54-2709e7ec-5aeb-48b0-aad2-798de6d19b63"
+  ],
+  "cleanAfterRepair": true
+}

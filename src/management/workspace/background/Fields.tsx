@@ -30,6 +30,11 @@ const colorControls = css({
 
 const colorSwatchWrap = css({
 	position: "relative",
+	// The wrap is a block box around an inline-block `<input type="color">`;
+	// without flex the line box keeps a descender gap under the swatch, so
+	// the absolutely-positioned checkerboard badge (inset: 0) painted 5 px
+	// below the input's bottom edge (jobs6 remnant).
+	display: "flex",
 });
 
 const colorSwatch = css({

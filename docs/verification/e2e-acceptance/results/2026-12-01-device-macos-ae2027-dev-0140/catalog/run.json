@@ -1,0 +1,87 @@
+{
+  "schema": "ty-plus.e2e-run/1",
+  "suite": "catalog",
+  "capturedAt": "2026-12-01T00:36:40.745Z",
+  "extensionDir": "/Users/rebui/Library/Application Support/Adobe/CEP/extensions/app.ty-plus.dev",
+  "managedRoot": "/var/folders/1l/fmlzfnk57zndv1pxwwkw6xrc0000gn/T/ty-plus-e2e-sandbox/2026-12-01T00-36-24-305Z-73037/ty-plus",
+  "realManagedRoot": "/Applications/Adobe After Effects 2027/ty-plus",
+  "aeSession": {
+    "attached": true,
+    "pid": null,
+    "ownership": {
+      "kind": "attached",
+      "evidence": "the dispatcher runs inside an After Effects this session did not start and cannot identify; the channel proves only that it shares this OS user"
+    },
+    "version": null,
+    "sessionRoot": "/Users/rebui/work/ty-plus/docs/verification/e2e-acceptance/results/2026-12-01-device-macos-ae2027-dev-0140/catalog/ae-session",
+    "transport": "in-ae-dispatcher"
+  },
+  "panelBringUp": null,
+  "aeDiagnostics": null,
+  "sandbox": {
+    "enabled": true,
+    "sandboxRoot": "/var/folders/1l/fmlzfnk57zndv1pxwwkw6xrc0000gn/T/ty-plus-e2e-sandbox/2026-12-01T00-36-24-305Z-73037/ty-plus",
+    "integrity": {
+      "realRoot": "/Applications/Adobe After Effects 2027/ty-plus",
+      "checkedAt": "2026-12-01T00:36:40.745Z",
+      "driftBeforeRepair": {
+        "changed": 3,
+        "added": 2,
+        "removed": 0
+      },
+      "filesRepaired": [
+        "cache/layout-undo/panel-2/stack.json",
+        "cache/layout-undo/panel-4/stack.json",
+        "cache/layout-undo/panel-1/stack.json",
+        "removed:cache/layout-undo/panel-5/stack.json.tmp-54796-1-c6f477ce-36c6-4cf9-bcea-31e96159436f",
+        "removed:cache/layout-undo/panel-3/stack.json.tmp-54486-1-d6c95104-b051-48a4-8251-6e25892b4c52",
+        "cache/layout-undo/panel-5/stack.json",
+        "cache/layout-undo/panel-3/stack.json"
+      ],
+      "cleanAfterRepair": true
+    }
+  },
+  "totals": {
+    "PASS": 1,
+    "FAIL": 0,
+    "BLOCKED": 0,
+    "SKIP": 0
+  },
+  "results": [
+    {
+      "uc": "UC-C15",
+      "title": "preset with missing asset: record survives boot, host verify reports missing",
+      "status": "PASS",
+      "detail": "stale record 0523ecf6-89c2-4956-963b-3fe35d9a796f → /tmp/ty-plus-e2e-missing-6338b8d4-f6ce-4363-800e-c1792f5dc40d.ffx",
+      "checks": [
+        {
+          "name": "panel boots with workspace grid after stale record added",
+          "ok": true,
+          "detail": "body=67594 grid=true tiles=7"
+        },
+        {
+          "name": "stale preset record not dropped or rewritten on boot",
+          "ok": true,
+          "detail": "filePath=/tmp/ty-plus-e2e-missing-6338b8d4-f6ce-4363-800e-c1792f5dc40d.ffx"
+        },
+        {
+          "name": "sibling preset records unaffected",
+          "ok": true,
+          "detail": "before=381 after=382"
+        },
+        {
+          "name": "host verifyPresetAsset reports exists:false for stale path",
+          "ok": true,
+          "detail": "raw={\"ok\":true,\"hostId\":\"after-effects\",\"value\":{\"exists\":false,\"path\":\"/tmp/ty-plus-e2e-missing-6338b8d4-f6ce-4363-800e-c1792f5dc40d.ffx\"}}"
+        },
+        {
+          "name": "presets/presets.json restored after case",
+          "ok": true,
+          "detail": "/var/folders/1l/fmlzfnk57zndv1pxwwkw6xrc0000gn/T/ty-plus-e2e-sandbox/2026-12-01T00-36-24-305Z-73037/ty-plus/presets/presets.json 138112 bytes"
+        }
+      ],
+      "evidence": [],
+      "durationMs": 4292
+    }
+  ]
+}

@@ -71,15 +71,37 @@ const closeDialogById = async (
 		ctx,
 		(s) => s.surfaceId === surfaceId,
 		async (s) => {
-			try {
-				const conn = await ctx.cdp(s);
-				await conn.send("Page.close", {}, 5_000);
-			} catch {
+			// Windows: prefer window.close — Page.close is an abnormal teardown
+			// for pooled CEP dialogs; the respawn crashes CEPHtmlEngine/libcef
+			// (ae-a8n#483 family). See shared.ts closeLiveSurface.
+			const pageFirst = process.platform !== "win32";
+			const attempts: Array<() => Promise<unknown>> = pageFirst
+				? [
+						async () => {
+							const conn = await ctx.cdp(s);
+							await conn.send("Page.close", {}, 5_000);
+						},
+						() =>
+							ctx.evalJs(
+								s,
+								`(() => { try { window.close(); return "ok"; } catch (e) { return String(e); } })()`,
+							),
+					]
+				: [
+						() =>
+							ctx.evalJs(
+								s,
+								`(() => { try { window.close(); return "ok"; } catch (e) { return String(e); } })()`,
+							),
+						async () => {
+							const conn = await ctx.cdp(s);
+							await conn.send("Page.close", {}, 5_000);
+						},
+					];
+			for (const attempt of attempts) {
 				try {
-					await ctx.evalJs(
-						s,
-						`(() => { try { window.close(); return "ok"; } catch (e) { return String(e); } })()`,
-					);
+					await attempt();
+					return;
 				} catch {
 					// best-effort
 				}
@@ -1100,6 +1122,17 @@ export const journeySuiteCases: E2ECase[] = [
 			const dialog = await openPresetCatalog(ctx);
 
 			// Folder hierarchy: every pack directory became a group tile.
+			// openPresetCatalog resolves once the dialog shell mounts, but the
+			// catalog reads presets/groups asynchronously — poll for the group
+			// tiles themselves so a slow DATA_LOADED is not counted as "no
+			// groups". On a genuine product failure this still times out and
+			// reports groups=0.
+			await waitForDom(
+				ctx,
+				dialog,
+				`document.querySelectorAll('[data-preset-group-id^="mvfx-grp-"]').length > 0`,
+				30_000,
+			);
 			const groupCount = Number(
 				await ctx.evalJs(
 					dialog,

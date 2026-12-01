@@ -34,7 +34,11 @@ const cellStyle = css({
 	minWidth: 0,
 	borderWidth: "hairline",
 	borderStyle: "solid",
-	borderColor: "ws.gridcell-ring-border",
+	// The real placement ring (`ws.gridcell-ring-border`, #0e0e0e) is darker
+	// than `surface.widget`, so on this dark preview the cell edges all but
+	// disappeared (jobs6 remnant). `border.subtle` keeps a hairline keyline
+	// readable — the same treatment catalog tiles use inside the ring.
+	borderColor: "border.subtle",
 	backgroundColor: "surface.widget",
 });
 

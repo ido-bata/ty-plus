@@ -1,0 +1,18 @@
+{
+  "realRoot": "D:/4_apps/adobe/Adobe After Effects 2027/Support Files/ty-plus",
+  "checkedAt": "2026-12-01T10:23:52.036Z",
+  "driftBeforeRepair": {
+    "changed": 3,
+    "added": 1,
+    "removed": 0
+  },
+  "filesRepaired": [
+    "cache/layout-undo/panel-1/stack.json",
+    "cache/layout-undo/panel-5/stack.json",
+    "cache/layout-undo/panel-3/stack.json",
+    "removed:locks/persistence.lock/owner.json",
+    "cache/layout-undo/panel-4/stack.json",
+    "cache/layout-undo/panel-2/stack.json"
+  ],
+  "cleanAfterRepair": true
+}

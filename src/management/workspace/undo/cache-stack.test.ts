@@ -165,3 +165,22 @@ describe("LayoutUndoStack — clear", () => {
 		expect(s.canRedo()).toBe(false);
 	});
 });
+
+describe("LayoutUndoStack — replaceCurrent", () => {
+	it("overwrites the current entry without moving idx", () => {
+		const s = new LayoutUndoStack();
+		s.push(snap("a"));
+		s.push(snap("b"));
+		s.replaceCurrent(snap("rebased"));
+		expect(s.peekCurrent()?.widgets[0]?.id).toBe("rebased");
+		expect(s.canUndo()).toBe(true);
+		expect(s.undo()?.widgets[0]?.id).toBe("a");
+	});
+
+	it("is a no-op on an empty stack", () => {
+		const s = new LayoutUndoStack();
+		s.replaceCurrent(snap("x"));
+		expect(s.size()).toBe(0);
+		expect(s.canUndo()).toBe(false);
+	});
+});

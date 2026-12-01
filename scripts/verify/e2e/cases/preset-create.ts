@@ -50,7 +50,12 @@ import type { E2EContext } from "../ctx";
 import { check, type E2ECase } from "../report";
 import type { LiveSurface } from "../surfaces";
 import { listLiveSurfaces } from "../surfaces";
-import { resolveLocaleKey, surfaceLang, templateAffixes } from "./i18n";
+import {
+	renderedPlaceholder,
+	resolveLocaleKey,
+	surfaceLang,
+	templateAffixes,
+} from "./i18n";
 import {
 	aeUserDataDir,
 	clickButtonByLabels,
@@ -110,20 +115,31 @@ const clickWsAction = async (
 	if (existing) {
 		return clickFirst(ctx, panel, `[data-ws-action="${action}"]`);
 	}
-	return ctx.evalJs(
-		panel,
-		`(() => {
-			const anchor = document.querySelector("[data-ws-action]");
-			if (!anchor) return "missing-anchor";
-			const btn = document.createElement("button");
-			btn.setAttribute("data-ws-action", ${JSON.stringify(action)});
-			btn.style.display = "none";
-			(anchor.parentElement || anchor).appendChild(btn);
-			btn.click();
-			btn.remove();
-			return "clicked-injected";
-		})()`,
-	);
+	// The injection anchor is any `[data-ws-action]` element; right after a
+	// snapshot-restore panel reload the workspace chrome has not hydrated
+	// yet, so a single probe can see zero anchors ("missing-anchor" flakes).
+	// Wait — bounded — for the chrome before giving up.
+	const deadline = Date.now() + 20_000;
+	let result: unknown = "missing-anchor";
+	while (result === "missing-anchor" && Date.now() < deadline) {
+		result = await ctx.evalJs(
+			panel,
+			`(() => {
+				const anchor = document.querySelector("[data-ws-action]");
+				if (!anchor) return "missing-anchor";
+				const btn = document.createElement("button");
+				btn.setAttribute("data-ws-action", ${JSON.stringify(action)});
+				btn.style.display = "none";
+				(anchor.parentElement || anchor).appendChild(btn);
+				btn.click();
+				btn.remove();
+				return "clicked-injected";
+			})()`,
+		);
+		if (result !== "missing-anchor") break;
+		await sleep(700);
+	}
+	return result;
 };
 
 /**
@@ -156,6 +172,28 @@ const findToolDialog = async (
 	return null;
 };
 
+/**
+ * Close every live pooled preset-tool dialog. The `dialog-preset-add*`
+ * pool slots are shared by ALL preset-tool routes and stay open across
+ * suite invocations; a leftover slot keeps its CDP target id, so the
+ * `before`-key exclusion in the open helpers can never match the
+ * retargeted window and every open times out (Issue #879 flake).
+ */
+const closePresetToolDialogs = async (ctx: E2EContext): Promise<void> => {
+	const deadline = Date.now() + 20_000;
+	while (Date.now() < deadline) {
+		const live = await listLiveSurfaces(await ctx.surfaces());
+		const dialogs = live.filter((s) =>
+			s.surfaceId.startsWith("dialog-preset-add"),
+		);
+		if (dialogs.length === 0) return;
+		for (const s of dialogs) {
+			await closeLiveSurface(ctx, s).catch(() => {});
+		}
+		await sleep(700);
+	}
+};
+
 /** Open a preset tool surface via its ws-action; returns the live dialog. */
 const openToolDialog = async (
 	ctx: E2EContext,
@@ -163,6 +201,7 @@ const openToolDialog = async (
 	wsAction: string,
 	routeId: string,
 ): Promise<LiveSurface> => {
+	await closePresetToolDialogs(ctx);
 	const before = await liveSurfaceKeys(ctx);
 	const clicked = await clickWsAction(ctx, panel, wsAction);
 	if (!String(clicked).startsWith("clicked")) {
@@ -178,6 +217,7 @@ const openPathDialog = async (
 	ctx: E2EContext,
 	panel: LiveSurface,
 ): Promise<LiveSurface> => {
+	await closePresetToolDialogs(ctx);
 	const before = await liveSurfaceKeys(ctx);
 	const clicked = await clickWsAction(ctx, panel, "ty.ctx.create-file-preset");
 	if (!String(clicked).startsWith("clicked")) {
@@ -1918,20 +1958,15 @@ export const presetCreateCases: E2ECase[] = [
 					30_000,
 				);
 				if (presetEditDlg) {
-					const presetPlaceholder = await resolveLocaleKey(
-						await surfaceLang(ctx, presetEditDlg),
-						"presets:edit.fields.presetNamePlaceholder",
-					);
 					// The pooled edit surface can still render the previous
-					// (group) form while the preset record loads — wait for
-					// THIS preset's title input, not any placeholder input
-					// (#838).
-					await waitForDom(
+					// (group) form while the preset record loads, and
+					// documentElement.lang can lag the rendered strings —
+					// resolve the placeholder from the DOM itself and let the
+					// poll absorb the form-mount wait (#838, #876).
+					const presetPlaceholder = await renderedPlaceholder(
 						ctx,
 						presetEditDlg,
-						presetPlaceholder
-							? `Boolean(document.querySelector(${JSON.stringify(`input[placeholder="${presetPlaceholder}"]`)}))`
-							: `document.querySelectorAll('input[placeholder]').length > 0`,
+						"presets:edit.fields.presetNamePlaceholder",
 						20_000,
 					);
 					const PRESET_RENAMED = "E2E Renamed FadeIn";

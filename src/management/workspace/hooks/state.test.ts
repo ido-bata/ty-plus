@@ -72,6 +72,28 @@ describe("ensurePrimaryPanelWidgets", () => {
 			expect(next.surfaceTiles[0]?.id).toBe(tile.id);
 		},
 	);
+	it("keeps unresolvable widget-intent tiles instead of reseeding (Issue #882)", () => {
+		const base = createInitialSurfaceState({
+			mode: "static",
+			panelId: "panel-1",
+		});
+		const tile: Tile = {
+			id: createInstanceId(),
+			x: 1,
+			y: 1,
+			width: 2,
+			height: 2,
+		};
+		const desynced: SurfaceStateLike = {
+			...base,
+			surfaceTiles: [tile],
+			widgetInstanceTypes: {},
+		};
+		const next = ensurePrimaryPanelWidgets(desynced);
+		expect(next.surfaceTiles).toHaveLength(1);
+		expect(next.surfaceTiles[0]?.id).toBe(tile.id);
+	});
+
 });
 
 // Minimal shape required by `ensurePrimaryPanelWidgets` (keeps the test

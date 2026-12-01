@@ -929,11 +929,14 @@ export const workspaceCases: E2ECase[] = [
 				}
 				const allAlerts = [...seenAlerts];
 
-				// No blocking modal may appear over the panel.
+				// No blocking modal may appear over the panel. The widget
+				// tutorial bubble is a non-modal `<dialog open>` (its scrim is
+				// pointer-events:none), so `dialog[open]` alone false-positives
+				// on every fresh profile — exclude it via data-tutorial-bubble.
 				const modal = await ctx.evalJs(
 					panel,
 					`Boolean(document.querySelector(
-						'dialog[open], [role="alertdialog"], .modal-open'))`,
+						'dialog[open]:not([data-tutorial-bubble]), [role="alertdialog"], .modal-open'))`,
 				);
 				checks.push(
 					check(
@@ -1015,9 +1018,11 @@ export const workspaceCases: E2ECase[] = [
 					return `no gridCell for widget ${instanceId}`;
 				}
 				const panel = await typed.requireSurface({ surfaceId: "panel-1" });
-				const mounted = await typed.evalJs(
+				const mounted = await waitForDom(
+					typed,
 					panel,
 					`Boolean(document.querySelector(${JSON.stringify(widgetTileSelector(instanceId))}))`,
+					20_000,
 				);
 				return mounted ? null : `widget tile ${instanceId} not mounted`;
 			} catch (error) {
@@ -1140,9 +1145,11 @@ export const workspaceCases: E2ECase[] = [
 					(await findAnyWidgetInstanceId(typed));
 				if (!instanceId) return "no widget record in widgets/widgets.json";
 				const panel = await typed.requireSurface({ surfaceId: "panel-1" });
-				const mounted = await typed.evalJs(
+				const mounted = await waitForDom(
+					typed,
 					panel,
 					`Boolean(document.querySelector(${JSON.stringify(widgetTileSelector(instanceId))}))`,
+					20_000,
 				);
 				return mounted ? null : `widget tile ${instanceId} not mounted`;
 			} catch (error) {
@@ -1225,6 +1232,15 @@ export const workspaceCases: E2ECase[] = [
 				if (!moved || sameCell(moved, cellBefore)) return;
 
 				// Undo → the widget tile returns to its pre-move cell.
+				// `canUndo` reaches the DOM one render after the history
+				// push; clicking a still-disabled button is a silent no-op,
+				// so wait for the enabled state before clicking (Issue #882).
+				const undoEnabled = await waitForDom(
+					ctx,
+					panel,
+					`(() => { const b = document.querySelector('[data-ws-action="undo"]'); return Boolean(b && !b.disabled); })()`,
+					20_000,
+				);
 				const undoClicked = await clickFirst(
 					ctx,
 					panel,
@@ -1234,12 +1250,20 @@ export const workspaceCases: E2ECase[] = [
 				checks.push(
 					check(
 						"undo restored pre-move gridCell",
-						undoClicked === "clicked" && sameCell(undone, cellBefore),
-						`click=${String(undoClicked)} cell=${JSON.stringify(undone)}`,
+						Boolean(undoEnabled) &&
+							undoClicked === "clicked" &&
+							sameCell(undone, cellBefore),
+						`enabled=${String(undoEnabled)} click=${String(undoClicked)} cell=${JSON.stringify(undone)}`,
 					),
 				);
 
 				// Redo → the moved cell is reapplied.
+				const redoEnabled = await waitForDom(
+					ctx,
+					panel,
+					`(() => { const b = document.querySelector('[data-ws-action="redo"]'); return Boolean(b && !b.disabled); })()`,
+					20_000,
+				);
 				const redoClicked = await clickFirst(
 					ctx,
 					panel,
@@ -1249,8 +1273,10 @@ export const workspaceCases: E2ECase[] = [
 				checks.push(
 					check(
 						"redo reapplied moved gridCell",
-						redoClicked === "clicked" && sameCell(redone, moved),
-						`click=${String(redoClicked)} cell=${JSON.stringify(redone)}`,
+						Boolean(redoEnabled) &&
+							redoClicked === "clicked" &&
+							sameCell(redone, moved),
+						`enabled=${String(redoEnabled)} click=${String(redoClicked)} cell=${JSON.stringify(redone)}`,
 					),
 				);
 			});
@@ -1264,13 +1290,15 @@ export const workspaceCases: E2ECase[] = [
 	{
 		uc: "UC-B09",
 		title:
-			"ControlPanel collapse state persists to settings/control-panel.json",
+			"ControlPanel collapse state persists to panels/panel-1.json + settings/control-panel.json",
 		async run(ctx: E2EContext) {
 			const checks: ReturnType<typeof check>[] = [];
-			// The product's only chrome write path is saveControlPanelState →
-			// settings/control-panel.json (flat CpPersistedState, panelId unused).
-			// panels/panel-N.json is read-first but never written (#826).
+			// Post-#830 chrome persistence: panels/panel-N.json is the primary
+			// read for every panel; settings/control-panel.json is the panel-1
+			// legacy fallback and mirror write. Seeding must hit the primary
+			// path or a previously persisted panels/panel-1.json shadows it.
 			const PANEL_CHROME = ["settings", "control-panel.json"] as const;
+			const PANEL_CHROME_PRIMARY = ["panels", "panel-1.json"] as const;
 			const TOGGLE = '[data-cp] [data-ws-action="ty.ctx.cp.toggle-collapse"]';
 			const cpCollapsed = async (): Promise<boolean | null> => {
 				const doc = await ctx.readManagedJson<{
@@ -1302,6 +1330,30 @@ export const workspaceCases: E2ECase[] = [
 					ctx,
 					[...PANEL_CHROME],
 					`${JSON.stringify({ ...doc, collapsed }, null, 2)}\n`,
+				);
+				const primary =
+					(await ctx.readManagedJson<Record<string, unknown>>(
+						...PANEL_CHROME_PRIMARY,
+					)) ?? {};
+				const controlPanel = (
+					primary.controlPanel &&
+					typeof primary.controlPanel === "object" &&
+					!Array.isArray(primary.controlPanel)
+						? (primary.controlPanel as Record<string, unknown>)
+						: {}
+				) as Record<string, unknown>;
+				await writeManagedFile(
+					ctx,
+					[...PANEL_CHROME_PRIMARY],
+					`${JSON.stringify(
+						{
+							...primary,
+							version: 1,
+							controlPanel: { ...controlPanel, collapsed },
+						},
+						null,
+						2,
+					)}\n`,
 				);
 			};
 			const waitFileCollapsed = async (
@@ -1448,10 +1500,12 @@ export const workspaceCases: E2ECase[] = [
 				const lockId = await findWidgetInstanceIdByType(typed, "layout-lock");
 				if (!lockId) return "no layout-lock widget record";
 				const panel = await typed.requireSurface({ surfaceId: "panel-1" });
-				const mounted = await typed.evalJs(
+				const mounted = await waitForDom(
+					typed,
 					panel,
 					`Boolean(document.querySelector(${JSON.stringify(widgetTileSelector(instanceId))})) &&
 					 Boolean(document.querySelector('[data-ws-action="toggle-lock"]'))`,
+					20_000,
 				);
 				return mounted ? null : "widget tile or lock button not mounted";
 			} catch (error) {
@@ -1605,11 +1659,13 @@ export const workspaceCases: E2ECase[] = [
 				const menuId = await findWidgetInstanceIdByType(typed, "menu");
 				if (!menuId) return "no menu widget record";
 				const panel = await typed.requireSurface({ surfaceId: "panel-1" });
-				const mounted = await typed.evalJs(
+				const mounted = await waitForDom(
+					typed,
 					panel,
 					`Boolean(document.querySelector(${JSON.stringify(
 						`${widgetTileSelector(menuId)} [data-ws-action="open-widget-menu-context"]`,
 					)}))`,
+					20_000,
 				);
 				return mounted ? null : "menu widget opener not mounted";
 			} catch (error) {

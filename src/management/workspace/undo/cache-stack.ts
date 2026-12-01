@@ -74,6 +74,18 @@ export class LayoutUndoStack {
 		return snap ? cloneSnapshot(snap) : null;
 	}
 
+	/**
+	 * Overwrite the snapshot at the current index without moving `idx`.
+	 * Repairs drift when the live widget layout changed through a path
+	 * that bypassed `push` (async layout restore, disk adoption, reseed):
+	 * the entry below the next push then describes the true pre-edit
+	 * state instead of a stale widget-id generation.
+	 */
+	replaceCurrent(snapshot: LayoutSnapshot): void {
+		if (this.idx < 0 || this.idx >= this.stack.length) return;
+		this.stack[this.idx] = cloneSnapshot(snapshot);
+	}
+
 	clear(): void {
 		this.stack = [];
 		this.idx = -1;

@@ -2,6 +2,7 @@ import { DialogBody } from "@ty-plus/ui";
 import { type JSX, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
+	announceSurfaceReady,
 	createCepSurfaceTransport,
 	readCepOpenParams,
 } from "@/management/ae/cep/transport";
@@ -273,7 +274,7 @@ export function ToolHost(): JSX.Element {
 
 	useEffect(() => {
 		let cancelled = false;
-		let pollId: number | null = null;
+		let timerId: number | null = null;
 		const resolvedRef = { current: false };
 
 		const apply = (sid: string): void => {
@@ -281,11 +282,17 @@ export function ToolHost(): JSX.Element {
 				return;
 			}
 			resolvedRef.current = true;
-			if (pollId != null) {
-				window.clearInterval(pollId);
-				pollId = null;
+			if (timerId != null) {
+				window.clearTimeout(timerId);
+				timerId = null;
 			}
 			setSurfaceId(sid);
+			// Issue #893: pool surfaces have no fixed surfaceId at boot, so the
+			// ready announcement fires here once the handoff resolves one.
+			announceSurfaceReady(window, {
+				extensionId: readPhysicalExtensionId(),
+				surfaceId: sid,
+			});
 		};
 
 		const drainBusHint = (): void => {
@@ -387,29 +394,40 @@ export function ToolHost(): JSX.Element {
 		window.addEventListener("focus", onWake);
 		document.addEventListener("visibilitychange", onWake);
 
+		// The bus hint and getArguments() paths resolve instantly; the file
+		// handoff poll is only a fallback, so it backs off instead of running
+		// at a fixed 32ms for the whole boot window (issue #897). Fast phase
+		// covers the first ~2s, mid phase brings the total fast window to
+		// ~19s (same as the old 600-tick window), then a 1s slow poll stays
+		// alive: a re-open can only focus this surface, so a late handoff
+		// would otherwise never be consumed and the slot stays dead.
+		const fastTicks = 62;
+		const midTicks = 68;
+		const slowTickMs = 1000;
+		const errorTick = fastTicks + midTicks;
 		let ticks = 0;
-		const maxTicks = 600;
-		// After the fast window shows the boot error, keep a slow poll alive:
-		// a re-open can only focus this surface (no fresh document), so a late
-		// handoff would otherwise never be consumed and the slot stays dead.
-		const slowPollStride = 16;
 		let bootErrorShown = false;
-		pollId = window.setInterval(() => {
+		const schedule = (): void => {
 			if (cancelled || resolvedRef.current) {
 				return;
 			}
-			ticks += 1;
-			if (ticks >= maxTicks) {
-				if (!bootErrorShown) {
+			const delay =
+				ticks < fastTicks ? 32 : ticks < errorTick ? 250 : slowTickMs;
+			timerId = window.setTimeout(() => {
+				timerId = null;
+				if (cancelled || resolvedRef.current) {
+					return;
+				}
+				ticks += 1;
+				if (ticks === errorTick && !bootErrorShown) {
 					bootErrorShown = true;
 					setBootError(t("presetTool.boot.handoffError"));
 				}
-				if (ticks % slowPollStride !== 0) {
-					return;
-				}
-			}
-			tick();
-		}, 32);
+				tick();
+				schedule();
+			}, delay);
+		};
+		schedule();
 
 		tick();
 
@@ -418,8 +436,8 @@ export function ToolHost(): JSX.Element {
 			unsubBus();
 			window.removeEventListener("focus", onWake);
 			document.removeEventListener("visibilitychange", onWake);
-			if (pollId != null) {
-				window.clearInterval(pollId);
+			if (timerId != null) {
+				window.clearTimeout(timerId);
 			}
 		};
 	}, [t]);

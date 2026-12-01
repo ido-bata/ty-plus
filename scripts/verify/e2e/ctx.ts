@@ -54,6 +54,18 @@ export class E2EContext {
 		return this.liveCache;
 	}
 
+	/**
+	 * Drop the cached live-surface list and re-enumerate CDP targets.
+	 * Surfaces whose CEPHtmlEngine respawned mid-run hold a stale
+	 * `webSocketDebuggerUrl` in the cache; sandbox activation reloads
+	 * every surface and must probe the post-reload targets, not the
+	 * pre-reload ones.
+	 */
+	async refreshLiveSurfaces(): Promise<LiveSurface[]> {
+		this.liveCache = await listLiveSurfaces(await this.surfaces());
+		return this.liveCache;
+	}
+
 	async requireSurface(match: {
 		surfaceId?: string;
 		extensionId?: string;
@@ -256,7 +268,15 @@ export class E2EContext {
 	async restoreManagedRoot(snapshotDir: string): Promise<void> {
 		await this.assertManagedRootSafe();
 		const root = this.managedRoot();
-		const transient = new Set(["EPERM", "EACCES", "EBUSY", "ENOTEMPTY"]);
+		// EEXIST: a live panel watcher can recreate the managed root between
+		// `rm` and `cp`, so the copy's own mkdir collides with the fresh dir.
+		const transient = new Set([
+			"EPERM",
+			"EACCES",
+			"EBUSY",
+			"ENOTEMPTY",
+			"EEXIST",
+		]);
 		const maxAttempts = 10;
 		let lastError: unknown;
 		for (let attempt = 1; attempt <= maxAttempts; attempt++) {

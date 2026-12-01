@@ -10,7 +10,7 @@
  *   navigation, which is the only honest way to exercise "app reads the
  *   file at startup" behaviour.
  */
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
@@ -166,6 +166,11 @@ export const withManagedRootSnapshot = async <T>(
 		return await fn();
 	} finally {
 		await ctx.restoreManagedRoot(snapshotDir);
+		// Snapshots are full managed-root copies kept under %TEMP%; leaving
+		// them accumulates GBs across cases and runs — the devnode's system
+		// drive hit ENOSPC mid-suite. The restore has consumed the snapshot,
+		// so drop it best-effort (a failed rm must not mask case results).
+		await rm(snapshotDir, { recursive: true, force: true }).catch(() => {});
 		// The live panel still holds the mutated in-memory layout and will
 		// re-persist it over the restored files. Reload so it resyncs from
 		// disk; best-effort — suites without a live panel skip this.
@@ -215,20 +220,43 @@ export const closeLiveSurface = async (
 	ctx: E2EContext,
 	surface: LiveSurface,
 ): Promise<void> => {
-	try {
-		const conn = await ctx.cdp(surface);
-		await conn.send("Page.close", {}, 5_000);
-		return;
-	} catch {
-		// fall through to window.close
-	}
-	try {
-		await ctx.evalJs(
-			surface,
-			`(() => { try { window.close(); return "ok"; } catch (e) { return String(e); } })()`,
-		);
-	} catch {
-		// best-effort only
+	// On Windows, `Page.close` is an abnormal teardown for pooled CEP dialog
+	// surfaces: the engine dies but the host keeps the slot, and the next
+	// `requestOpenExtension` respawn crashes CEPHtmlEngine/libcef
+	// (ae-a8n#483 family, libcef+0x582d3ad). `window.close()` is the path
+	// the product itself uses and survives repeated cycles, so prefer it
+	// there. macOS CEF honours Page.close cleanly — keep it first there.
+	const pageFirst = process.platform !== "win32";
+	const attempts: Array<() => Promise<unknown>> = pageFirst
+		? [
+				async () => {
+					const conn = await ctx.cdp(surface);
+					await conn.send("Page.close", {}, 5_000);
+				},
+				() =>
+					ctx.evalJs(
+						surface,
+						`(() => { try { window.close(); return "ok"; } catch (e) { return String(e); } })()`,
+					),
+			]
+		: [
+				() =>
+					ctx.evalJs(
+						surface,
+						`(() => { try { window.close(); return "ok"; } catch (e) { return String(e); } })()`,
+					),
+				async () => {
+					const conn = await ctx.cdp(surface);
+					await conn.send("Page.close", {}, 5_000);
+				},
+			];
+	for (const attempt of attempts) {
+		try {
+			await attempt();
+			return;
+		} catch {
+			// try next close path
+		}
 	}
 };
 
@@ -308,29 +336,50 @@ export const gridCellForId = (
 	id: string,
 ): GridCell | null => cells.find((c) => c?.id === id) ?? null;
 
-/** First widget record id of `type` in `widgets/widgets.json` (or null). */
+/**
+ * Ids of tiles actually placed on panel-1 (`workspace-1.json` gridCells).
+ * `widgets.json` records accumulate orphaned entries across widget
+ * generations (upsert-only), so a record id alone does not prove a live
+ * tile exists — callers must intersect with placed ids (Issue #882).
+ */
+const placedPanel1TileIds = async (ctx: E2EContext): Promise<Set<string>> =>
+	new Set(
+		(await readGridCells(ctx))
+			.map((c) => c?.id)
+			.filter((id): id is string => typeof id === "string" && id.length > 0),
+	);
+
+/** First widget record id of `type` placed on panel-1 (or null). */
 export const findWidgetInstanceIdByType = async (
 	ctx: E2EContext,
 	type: string,
 ): Promise<string | null> => {
-	const doc = await ctx.readManagedJson<{
-		widgets?: { id?: string; type?: string }[];
-	}>(...WIDGET_RECORDS_JSON);
-	const record = (doc?.widgets ?? []).find((w) => w?.type === type);
+	const [doc, placed] = await Promise.all([
+		ctx.readManagedJson<{
+			widgets?: { id?: string; type?: string }[];
+		}>(...WIDGET_RECORDS_JSON),
+		placedPanel1TileIds(ctx),
+	]);
+	const record = (doc?.widgets ?? []).find(
+		(w) => w?.type === type && typeof w?.id === "string" && placed.has(w.id),
+	);
 	const id = typeof record?.id === "string" ? record.id.trim() : "";
 	return id || null;
 };
 
-/** First widget record id of any type (deterministic file order). */
+/** First widget record id of any type placed on panel-1 (deterministic file order). */
 export const findAnyWidgetInstanceId = async (
 	ctx: E2EContext,
 ): Promise<string | null> => {
-	const doc = await ctx.readManagedJson<{
-		widgets?: { id?: string; type?: string }[];
-	}>(...WIDGET_RECORDS_JSON);
+	const [doc, placed] = await Promise.all([
+		ctx.readManagedJson<{
+			widgets?: { id?: string; type?: string }[];
+		}>(...WIDGET_RECORDS_JSON),
+		placedPanel1TileIds(ctx),
+	]);
 	for (const w of doc?.widgets ?? []) {
 		const id = typeof w?.id === "string" ? w.id.trim() : "";
-		if (id) return id;
+		if (id && placed.has(id)) return id;
 	}
 	return null;
 };

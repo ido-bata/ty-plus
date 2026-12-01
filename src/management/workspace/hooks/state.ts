@@ -74,6 +74,28 @@ export const ensurePrimaryPanelWidgets = (
 	if (hasRenderable) {
 		return state;
 	}
+	// Issue #882: `layoutsFromSurface` only sees tiles whose id resolves in
+	// `widgetInstanceTypes`. A transient desync — a layout reload racing an
+	// in-flight persist, or records that do not know a just-written id yet —
+	// makes live widget tiles unresolvable. Reseeding here would mint fresh
+	// instance ids, orphan every undo snapshot generation and drop all
+	// non-widget tiles. Only reseed when the surface carries no
+	// widget-intent tiles at all (first run, or a genuinely preset/group
+	// only panel); unresolvable widget tiles are kept so their types can
+	// heal from the records file on the next restore.
+	const resolution = widgetResolutionFromCatalogContext(state);
+	const hasWidgetIntentTiles = state.surfaceTiles.some((t) => {
+		const id = String(t.id ?? "").trim();
+		if (!id) return false;
+		return !resolution.presetIds.has(id) && !resolution.groupIds.has(id);
+	});
+	if (hasWidgetIntentTiles) {
+		logWorkspace("ensurePrimaryPanelWidgets:skip-reseed-unresolvable-tiles", {
+			panelId: state.panelId,
+			tileCount: state.surfaceTiles.length,
+		});
+		return state;
+	}
 	logWorkspace("ensurePrimaryPanelWidgets:reset-default-widgets", {
 		panelId: state.panelId,
 		priorWidgetCount: widgets.length,

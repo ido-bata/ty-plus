@@ -1,0 +1,261 @@
+{
+  "schema": "ty-plus.e2e-run/1",
+  "suite": "online",
+  "capturedAt": "2026-12-01T00:50:14.848Z",
+  "extensionDir": "/Users/rebui/Library/Application Support/Adobe/CEP/extensions/app.ty-plus.dev",
+  "managedRoot": "/var/folders/1l/fmlzfnk57zndv1pxwwkw6xrc0000gn/T/ty-plus-e2e-sandbox/2026-12-01T00-48-42-066Z-44112/ty-plus",
+  "realManagedRoot": "/Applications/Adobe After Effects 2027/ty-plus",
+  "aeSession": {
+    "attached": true,
+    "pid": null,
+    "ownership": {
+      "kind": "attached",
+      "evidence": "the dispatcher runs inside an After Effects this session did not start and cannot identify; the channel proves only that it shares this OS user"
+    },
+    "version": "27.0x78",
+    "sessionRoot": "/Users/rebui/work/ty-plus/docs/verification/e2e-acceptance/results/2026-12-01-device-macos-ae2027-dev-0140/online/ae-session",
+    "transport": "in-ae-dispatcher"
+  },
+  "panelBringUp": null,
+  "aeDiagnostics": null,
+  "sandbox": {
+    "enabled": true,
+    "sandboxRoot": "/var/folders/1l/fmlzfnk57zndv1pxwwkw6xrc0000gn/T/ty-plus-e2e-sandbox/2026-12-01T00-48-42-066Z-44112/ty-plus",
+    "integrity": {
+      "realRoot": "/Applications/Adobe After Effects 2027/ty-plus",
+      "checkedAt": "2026-12-01T00:50:14.847Z",
+      "driftBeforeRepair": {
+        "changed": 5,
+        "added": 0,
+        "removed": 0
+      },
+      "filesRepaired": [
+        "cache/layout-undo/panel-2/stack.json",
+        "cache/layout-undo/panel-5/stack.json",
+        "cache/layout-undo/panel-4/stack.json",
+        "cache/layout-undo/panel-3/stack.json",
+        "cache/layout-undo/panel-1/stack.json"
+      ],
+      "cleanAfterRepair": true
+    }
+  },
+  "totals": {
+    "PASS": 5,
+    "FAIL": 0,
+    "BLOCKED": 0,
+    "SKIP": 0
+  },
+  "results": [
+    {
+      "uc": "UC-F02",
+      "title": "notification center: seeded list → detail auto-marks read → toggle persists to cache",
+      "status": "PASS",
+      "detail": "list/detail/read-state round-trip on seeded cache",
+      "checks": [
+        {
+          "name": "dialog-messages surface opened",
+          "ok": true,
+          "detail": "port=47149"
+        },
+        {
+          "name": "notification list renders seeded items",
+          "ok": true,
+          "detail": "count=2 listed=true"
+        },
+        {
+          "name": "detail view shows selected notification",
+          "ok": true,
+          "detail": "E2E Alpha Notice"
+        },
+        {
+          "name": "opening detail persisted read state to cache/notifications.json",
+          "ok": true,
+          "detail": "readAtById.e2e-n1-alpha=true"
+        },
+        {
+          "name": "mark-unread toggle persisted to cache",
+          "ok": true,
+          "detail": "click=clicked persisted=true"
+        },
+        {
+          "name": "mark-read toggle persisted to cache",
+          "ok": true,
+          "detail": "persisted=true"
+        },
+        {
+          "name": "back navigation returns to notification list",
+          "ok": true,
+          "detail": "listItems=restored"
+        },
+        {
+          "name": "cache/notifications.json restored after case",
+          "ok": true,
+          "detail": "/var/folders/1l/fmlzfnk57zndv1pxwwkw6xrc0000gn/T/ty-plus-e2e-sandbox/2026-12-01T00-48-42-066Z-44112/ty-plus/cache/notifications.json 0 bytes (before=absent)"
+        }
+      ],
+      "evidence": [
+        "/var/folders/1l/fmlzfnk57zndv1pxwwkw6xrc0000gn/T/ty-plus-e2e-sandbox/2026-12-01T00-48-42-066Z-44112/ty-plus/cache/notifications.json"
+      ],
+      "durationMs": 12124
+    },
+    {
+      "uc": "UC-F01",
+      "title": "preset library: surface chrome, search field, view-mode switch, degraded empty state",
+      "status": "PASS",
+      "detail": "browse chrome verified; download→catalog leg needs live gateway (deferred)",
+      "checks": [
+        {
+          "name": "dialog-preset-library surface opened",
+          "ok": true,
+          "detail": "port=47148"
+        },
+        {
+          "name": "preset library root mounted",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "search field rendered",
+          "ok": true,
+          "detail": "inputs=1"
+        },
+        {
+          "name": "view-mode toggle exposes gallery/cards/list",
+          "ok": true,
+          "detail": "viewButtons=3"
+        },
+        {
+          "name": "list view mode activates",
+          "ok": true,
+          "detail": "aria-label=\"リスト表示\""
+        },
+        {
+          "name": "results area settles (items or degraded empty state)",
+          "ok": true,
+          "detail": "{\"empty\":true,\"reason\":\"\",\"cards\":0,\"table\":0}"
+        },
+        {
+          "name": "degraded empty state exposes gateway boot reason",
+          "ok": true,
+          "detail": "reason=\"\""
+        }
+      ],
+      "evidence": [],
+      "durationMs": 9627
+    },
+    {
+      "uc": "UC-F04",
+      "title": "settings → Updates: provided surfaces only, feed check reaches a terminal status",
+      "status": "PASS",
+      "detail": "update check terminal=up-to-date; network-dependent content deferred",
+      "checks": [
+        {
+          "name": "dialog-settings surface opened",
+          "ok": true,
+          "detail": "port=47150"
+        },
+        {
+          "name": "unprovided network/cloud-sync section is not presented",
+          "ok": true,
+          "detail": "present=false"
+        },
+        {
+          "name": "Updates section mounted",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "channel selector offers exactly stable/beta/insider",
+          "ok": true,
+          "detail": "options=3"
+        },
+        {
+          "name": "update feed check reaches a terminal status",
+          "ok": true,
+          "detail": "status=up-to-date labels={\"upToDate\":\"最新です\",\"unavailable\":\"更新を確認できません\"}"
+        },
+        {
+          "name": "check-now affordance present and clickable",
+          "ok": true,
+          "detail": "result=clicked"
+        },
+        {
+          "name": "manual re-check reaches a terminal status",
+          "ok": true,
+          "detail": "status=up-to-date"
+        }
+      ],
+      "evidence": [],
+      "durationMs": 10269
+    },
+    {
+      "uc": "UC-F05",
+      "title": "notification feed: empty cache triggers remote sync and settles to items or empty state",
+      "status": "PASS",
+      "detail": "feed sync reached a settled state; live feed content needs network",
+      "checks": [
+        {
+          "name": "dialog-messages surface opened",
+          "ok": true,
+          "detail": "port=47149"
+        },
+        {
+          "name": "notification center settles after feed sync (items or empty)",
+          "ok": true,
+          "detail": "settled=empty"
+        },
+        {
+          "name": "store remains valid JSON with items array after refresh",
+          "ok": true,
+          "detail": "items=0"
+        },
+        {
+          "name": "cache/notifications.json restored after case",
+          "ok": true,
+          "detail": "/var/folders/1l/fmlzfnk57zndv1pxwwkw6xrc0000gn/T/ty-plus-e2e-sandbox/2026-12-01T00-48-42-066Z-44112/ty-plus/cache/notifications.json 0 bytes (before=absent)"
+        }
+      ],
+      "evidence": [
+        "/var/folders/1l/fmlzfnk57zndv1pxwwkw6xrc0000gn/T/ty-plus-e2e-sandbox/2026-12-01T00-48-42-066Z-44112/ty-plus/cache/notifications.json"
+      ],
+      "durationMs": 11882
+    },
+    {
+      "uc": "UC-E07",
+      "title": "update channel change persists ui.updateChannel to settings/app.json",
+      "status": "PASS",
+      "detail": "channel change → settings persistence round-trip",
+      "checks": [
+        {
+          "name": "dialog-settings surface opened",
+          "ok": true,
+          "detail": "port=47150"
+        },
+        {
+          "name": "Updates section channel selector mounted",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "channel option clicked",
+          "ok": true,
+          "detail": "trigger=true option=clicked"
+        },
+        {
+          "name": "ui.updateChannel persisted to settings/app.json",
+          "ok": true,
+          "detail": "before=stable persisted=beta target=beta"
+        },
+        {
+          "name": "settings/app.json restored after case",
+          "ok": true,
+          "detail": "/var/folders/1l/fmlzfnk57zndv1pxwwkw6xrc0000gn/T/ty-plus-e2e-sandbox/2026-12-01T00-48-42-066Z-44112/ty-plus/settings/app.json restored=present"
+        }
+      ],
+      "evidence": [
+        "/var/folders/1l/fmlzfnk57zndv1pxwwkw6xrc0000gn/T/ty-plus-e2e-sandbox/2026-12-01T00-48-42-066Z-44112/ty-plus/settings/app.json"
+      ],
+      "durationMs": 19945
+    }
+  ]
+}

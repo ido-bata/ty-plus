@@ -1,0 +1,43 @@
+{
+  "schema": "ty-plus.panel-bringup/1",
+  "capturedAt": "2026-12-01T01:34:24.441Z",
+  "entries": [
+    {
+      "extensionId": "app.ty-plus.dev.panel1",
+      "surfaceId": "panel-1",
+      "port": 47131,
+      "mechanism": "menu-command",
+      "menuLabel": "ty-plus dev",
+      "detail": "live"
+    },
+    {
+      "extensionId": "app.ty-plus.dev.panel2",
+      "surfaceId": "panel-2",
+      "port": 47132,
+      "mechanism": "request-open-extension",
+      "detail": "live"
+    },
+    {
+      "extensionId": "app.ty-plus.dev.panel3",
+      "surfaceId": "panel-3",
+      "port": 47133,
+      "mechanism": "request-open-extension",
+      "detail": "live"
+    },
+    {
+      "extensionId": "app.ty-plus.dev.panel4",
+      "surfaceId": "panel-4",
+      "port": 47134,
+      "mechanism": "request-open-extension",
+      "detail": "live"
+    },
+    {
+      "extensionId": "app.ty-plus.dev.panel5",
+      "surfaceId": "panel-5",
+      "port": 47135,
+      "mechanism": "request-open-extension",
+      "detail": "live"
+    }
+  ],
+  "missing": []
+}
