@@ -1,0 +1,90 @@
+{
+  "schema": "ty-plus.e2e-run/1",
+  "suite": "onboarding",
+  "capturedAt": "2026-12-01T10:34:59.659Z",
+  "extensionDir": "C:\\Users\\rebui\\AppData\\Roaming\\Adobe\\CEP\\extensions\\app.ty-plus.dev",
+  "managedRoot": "C:/Users/rebui/AppData/Local/Temp/ty-plus-e2e-sandbox/2026-12-01T10-34-24-243Z-48908/ty-plus",
+  "realManagedRoot": "D:/4_apps/adobe/Adobe After Effects 2027/Support Files/ty-plus",
+  "aeSession": {
+    "attached": false,
+    "pid": null,
+    "ownership": null,
+    "version": null,
+    "sessionRoot": null,
+    "error": "session.attach failed: the selected After Effects did not answer the readiness probe — it is busy, blocked by a dialog, or not the instance the census named. Attach never resends or retries; inspect the host and attach again."
+  },
+  "panelBringUp": null,
+  "aeDiagnostics": null,
+  "sandbox": {
+    "enabled": true,
+    "sandboxRoot": "C:/Users/rebui/AppData/Local/Temp/ty-plus-e2e-sandbox/2026-12-01T10-34-24-243Z-48908/ty-plus",
+    "integrity": {
+      "realRoot": "D:/4_apps/adobe/Adobe After Effects 2027/Support Files/ty-plus",
+      "checkedAt": "2026-12-01T10:34:59.656Z",
+      "driftBeforeRepair": {
+        "changed": 0,
+        "added": 0,
+        "removed": 1
+      },
+      "filesRepaired": [
+        "restored:locks/persistence.lock/owner.json"
+      ],
+      "cleanAfterRepair": true
+    }
+  },
+  "totals": {
+    "PASS": 1,
+    "FAIL": 0,
+    "BLOCKED": 0,
+    "SKIP": 0
+  },
+  "results": [
+    {
+      "uc": "UC-A01",
+      "title": "first-run: missing locator shows onboarding shell + step transition; restored locator hides it",
+      "status": "PASS",
+      "detail": "locator=D:\\4_apps\\adobe\\Adobe After Effects 2027\\Support Files\\ty-plus-init.json; full 10-step completion deferred (native dialogs)",
+      "checks": [
+        {
+          "name": "onboarding shell shown while locator is missing",
+          "ok": true,
+          "detail": "shell=true"
+        },
+        {
+          "name": "intro step title rendered",
+          "ok": true,
+          "detail": "title=\"1. ようこそ\" expected~\"ようこそ\""
+        },
+        {
+          "name": "step progress indicator rendered",
+          "ok": true,
+          "detail": "progress=\"1 / 10\""
+        },
+        {
+          "name": "next button clicked",
+          "ok": true,
+          "detail": "result=clicked"
+        },
+        {
+          "name": "step advanced to language step",
+          "ok": true,
+          "detail": "title=\"2. 言語を選ぶ\""
+        },
+        {
+          "name": "onboarding not shown again after locator restore",
+          "ok": true,
+          "detail": "workspace=true"
+        },
+        {
+          "name": "ty-plus-init.json bytes restored",
+          "ok": true,
+          "detail": "D:\\4_apps\\adobe\\Adobe After Effects 2027\\Support Files\\ty-plus-init.json 167 bytes"
+        }
+      ],
+      "evidence": [
+        "D:\\4_apps\\adobe\\Adobe After Effects 2027\\Support Files\\ty-plus-init.json"
+      ],
+      "durationMs": 12773
+    }
+  ]
+}

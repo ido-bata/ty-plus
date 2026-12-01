@@ -1,0 +1,190 @@
+{
+  "schema": "ty-plus.e2e-run/1",
+  "suite": "resilience",
+  "capturedAt": "2026-12-01T10:26:19.059Z",
+  "extensionDir": "C:\\Users\\rebui\\AppData\\Roaming\\Adobe\\CEP\\extensions\\app.ty-plus.dev",
+  "managedRoot": "C:/Users/rebui/AppData/Local/Temp/ty-plus-e2e-sandbox/2026-12-01T10-25-37-330Z-45108/ty-plus",
+  "realManagedRoot": "D:/4_apps/adobe/Adobe After Effects 2027/Support Files/ty-plus",
+  "aeSession": {
+    "attached": true,
+    "pid": null,
+    "ownership": {
+      "kind": "attached",
+      "evidence": "the dispatcher runs inside an After Effects this session did not start and cannot identify; the channel proves only that it shares this OS user"
+    },
+    "version": "27.0x78",
+    "sessionRoot": "C:\\Users\\rebui\\ty-e2e\\results-verify-final-192530-resilience\\ae-session",
+    "transport": "in-ae-dispatcher"
+  },
+  "panelBringUp": null,
+  "aeDiagnostics": null,
+  "sandbox": {
+    "enabled": true,
+    "sandboxRoot": "C:/Users/rebui/AppData/Local/Temp/ty-plus-e2e-sandbox/2026-12-01T10-25-37-330Z-45108/ty-plus",
+    "integrity": {
+      "realRoot": "D:/4_apps/adobe/Adobe After Effects 2027/Support Files/ty-plus",
+      "checkedAt": "2026-12-01T10:26:19.057Z",
+      "driftBeforeRepair": {
+        "changed": 4,
+        "added": 0,
+        "removed": 0
+      },
+      "filesRepaired": [
+        "cache/layout-undo/panel-1/stack.json",
+        "cache/layout-undo/panel-4/stack.json",
+        "cache/layout-undo/panel-5/stack.json",
+        "cache/layout-undo/panel-3/stack.json",
+        "cache/layout-undo/panel-2/stack.json"
+      ],
+      "cleanAfterRepair": true
+    }
+  },
+  "totals": {
+    "PASS": 5,
+    "FAIL": 0,
+    "BLOCKED": 0,
+    "SKIP": 0
+  },
+  "results": [
+    {
+      "uc": "UC-I01",
+      "title": "corrupt workspaces/workspace-1.json: banner shown, bytes preserved",
+      "status": "PASS",
+      "detail": "C:\\Users\\rebui\\AppData\\Local\\Temp\\ty-plus-e2e-sandbox\\2026-12-01T10-25-37-330Z-45108\\ty-plus\\workspaces\\workspace-1.json",
+      "checks": [
+        {
+          "name": "workspaces/workspace-1.json overwritten with corrupt bytes",
+          "ok": true,
+          "detail": "29 bytes"
+        },
+        {
+          "name": "panel boots with non-trivial DOM after corrupt file",
+          "ok": true,
+          "detail": "body=703 grid=false tiles=0"
+        },
+        {
+          "name": "layout restore banner reports corrupt",
+          "ok": true,
+          "detail": "present"
+        },
+        {
+          "name": "workspaces/workspace-1.json not silently destroyed on boot",
+          "ok": true,
+          "detail": "corrupt bytes preserved"
+        }
+      ],
+      "evidence": [],
+      "durationMs": 8044
+    },
+    {
+      "uc": "UC-I02",
+      "title": "corrupt widgets/widgets.json: boots, bytes preserved (UC-D12 alias)",
+      "status": "PASS",
+      "detail": "C:\\Users\\rebui\\AppData\\Local\\Temp\\ty-plus-e2e-sandbox\\2026-12-01T10-25-37-330Z-45108\\ty-plus\\widgets\\widgets.json",
+      "checks": [
+        {
+          "name": "widgets/widgets.json overwritten with corrupt bytes",
+          "ok": true,
+          "detail": "39 bytes"
+        },
+        {
+          "name": "panel boots with non-trivial DOM after corrupt file",
+          "ok": true,
+          "detail": "body=67796 grid=true tiles=7"
+        },
+        {
+          "name": "workspace grid still rendered",
+          "ok": true,
+          "detail": "present"
+        },
+        {
+          "name": "widgets/widgets.json not silently destroyed on boot",
+          "ok": true,
+          "detail": "corrupt bytes preserved"
+        }
+      ],
+      "evidence": [],
+      "durationMs": 3300
+    },
+    {
+      "uc": "UC-I04",
+      "title": "corrupt styles/theme.css: defaults fallback, file preserved or repaired",
+      "status": "PASS",
+      "detail": "C:\\Users\\rebui\\AppData\\Local\\Temp\\ty-plus-e2e-sandbox\\2026-12-01T10-25-37-330Z-45108\\ty-plus\\styles\\theme.css",
+      "checks": [
+        {
+          "name": "panel boots and applies fallback theme",
+          "ok": true,
+          "detail": "body=67796 grid=true accent=#58a6ff"
+        },
+        {
+          "name": "styles/theme.css preserved or regenerated",
+          "ok": true,
+          "detail": "corrupt bytes preserved (defaults applied)"
+        }
+      ],
+      "evidence": [],
+      "durationMs": 2818
+    },
+    {
+      "uc": "UC-I05",
+      "title": "corrupt settings/app.json: defaults fallback, bytes preserved",
+      "status": "PASS",
+      "detail": "C:\\Users\\rebui\\AppData\\Local\\Temp\\ty-plus-e2e-sandbox\\2026-12-01T10-25-37-330Z-45108\\ty-plus\\settings\\app.json",
+      "checks": [
+        {
+          "name": "settings/app.json overwritten with corrupt bytes",
+          "ok": true,
+          "detail": "50 bytes"
+        },
+        {
+          "name": "panel boots with non-trivial DOM after corrupt file",
+          "ok": true,
+          "detail": "body=70710 grid=true tiles=7"
+        },
+        {
+          "name": "workspace grid still rendered",
+          "ok": true,
+          "detail": "present"
+        },
+        {
+          "name": "settings/app.json not silently destroyed on boot",
+          "ok": true,
+          "detail": "corrupt bytes preserved"
+        }
+      ],
+      "evidence": [],
+      "durationMs": 2616
+    },
+    {
+      "uc": "UC-C16",
+      "title": "corrupt presets/presets.json: boots, records preserved",
+      "status": "PASS",
+      "detail": "C:\\Users\\rebui\\AppData\\Local\\Temp\\ty-plus-e2e-sandbox\\2026-12-01T10-25-37-330Z-45108\\ty-plus\\presets\\presets.json",
+      "checks": [
+        {
+          "name": "presets/presets.json overwritten with corrupt bytes",
+          "ok": true,
+          "detail": "39 bytes"
+        },
+        {
+          "name": "panel boots with non-trivial DOM after corrupt file",
+          "ok": true,
+          "detail": "body=67796 grid=true tiles=7"
+        },
+        {
+          "name": "workspace grid still rendered",
+          "ok": true,
+          "detail": "present"
+        },
+        {
+          "name": "presets/presets.json not silently destroyed on boot",
+          "ok": true,
+          "detail": "corrupt bytes preserved"
+        }
+      ],
+      "evidence": [],
+      "durationMs": 2793
+    }
+  ]
+}

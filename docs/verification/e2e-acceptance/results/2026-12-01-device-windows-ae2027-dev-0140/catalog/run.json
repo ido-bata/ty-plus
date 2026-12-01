@@ -1,0 +1,76 @@
+{
+  "schema": "ty-plus.e2e-run/1",
+  "suite": "catalog",
+  "capturedAt": "2026-12-01T09:59:09.027Z",
+  "extensionDir": "C:\\Users\\rebui\\AppData\\Roaming\\Adobe\\CEP\\extensions\\app.ty-plus.dev",
+  "managedRoot": "C:/Users/rebui/AppData/Local/Temp/ty-plus-e2e-sandbox/2026-12-01T09-58-44-231Z-18660/ty-plus",
+  "realManagedRoot": "D:/4_apps/adobe/Adobe After Effects 2027/Support Files/ty-plus",
+  "aeSession": {
+    "attached": false,
+    "pid": null,
+    "ownership": null,
+    "version": null,
+    "sessionRoot": null,
+    "error": "session.attach failed: the selected After Effects did not answer the readiness probe — it is busy, blocked by a dialog, or not the instance the census named. Attach never resends or retries; inspect the host and attach again."
+  },
+  "panelBringUp": null,
+  "aeDiagnostics": null,
+  "sandbox": {
+    "enabled": true,
+    "sandboxRoot": "C:/Users/rebui/AppData/Local/Temp/ty-plus-e2e-sandbox/2026-12-01T09-58-44-231Z-18660/ty-plus",
+    "integrity": {
+      "realRoot": "D:/4_apps/adobe/Adobe After Effects 2027/Support Files/ty-plus",
+      "checkedAt": "2026-12-01T09:59:09.025Z",
+      "driftBeforeRepair": {
+        "changed": 0,
+        "added": 0,
+        "removed": 0
+      },
+      "filesRepaired": [],
+      "cleanAfterRepair": true
+    }
+  },
+  "totals": {
+    "PASS": 1,
+    "FAIL": 0,
+    "BLOCKED": 0,
+    "SKIP": 0
+  },
+  "results": [
+    {
+      "uc": "UC-C15",
+      "title": "preset with missing asset: record survives boot, host verify reports missing",
+      "status": "PASS",
+      "detail": "stale record ec6a2097-1280-4b2b-b047-bca6c05e85fa → /tmp/ty-plus-e2e-missing-f3c801f9-f5b7-4cbe-b359-e02709ff8a6e.ffx",
+      "checks": [
+        {
+          "name": "panel boots with workspace grid after stale record added",
+          "ok": true,
+          "detail": "body=67796 grid=true tiles=7"
+        },
+        {
+          "name": "stale preset record not dropped or rewritten on boot",
+          "ok": true,
+          "detail": "filePath=/tmp/ty-plus-e2e-missing-f3c801f9-f5b7-4cbe-b359-e02709ff8a6e.ffx"
+        },
+        {
+          "name": "sibling preset records unaffected",
+          "ok": true,
+          "detail": "before=3 after=4"
+        },
+        {
+          "name": "host verifyPresetAsset reports exists:false for stale path",
+          "ok": true,
+          "detail": "raw={\"ok\":true,\"hostId\":\"after-effects\",\"value\":{\"exists\":false,\"path\":\"C:\\\\tmp\\\\ty-plus-e2e-missing-f3c801f9-f5b7-4cbe-b359-e02709ff8a6e.ffx\"}}"
+        },
+        {
+          "name": "presets/presets.json restored after case",
+          "ok": true,
+          "detail": "C:\\Users\\rebui\\AppData\\Local\\Temp\\ty-plus-e2e-sandbox\\2026-12-01T09-58-44-231Z-18660\\ty-plus\\presets\\presets.json 888 bytes"
+        }
+      ],
+      "evidence": [],
+      "durationMs": 3535
+    }
+  ]
+}

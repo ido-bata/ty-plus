@@ -1,0 +1,129 @@
+{
+  "schema": "ty-plus.e2e-run/1",
+  "suite": "preset-create",
+  "capturedAt": "2026-12-01T10:47:05.740Z",
+  "extensionDir": "C:\\Users\\rebui\\AppData\\Roaming\\Adobe\\CEP\\extensions\\app.ty-plus.dev",
+  "managedRoot": "C:/Users/rebui/AppData/Local/Temp/ty-plus-e2e-sandbox/2026-12-01T10-38-21-513Z-12480/ty-plus",
+  "realManagedRoot": "D:/4_apps/adobe/Adobe After Effects 2027/Support Files/ty-plus",
+  "aeSession": {
+    "attached": false,
+    "pid": null,
+    "ownership": null,
+    "version": null,
+    "sessionRoot": null,
+    "error": "session.attach failed: the selected After Effects did not answer the readiness probe — it is busy, blocked by a dialog, or not the instance the census named. Attach never resends or retries; inspect the host and attach again."
+  },
+  "panelBringUp": null,
+  "aeDiagnostics": {
+    "dir": null,
+    "error": "no attached AE session"
+  },
+  "sandbox": {
+    "enabled": true,
+    "sandboxRoot": "C:/Users/rebui/AppData/Local/Temp/ty-plus-e2e-sandbox/2026-12-01T10-38-21-513Z-12480/ty-plus",
+    "integrity": {
+      "realRoot": "D:/4_apps/adobe/Adobe After Effects 2027/Support Files/ty-plus",
+      "checkedAt": "2026-12-01T10:47:05.670Z",
+      "driftBeforeRepair": {
+        "changed": 0,
+        "added": 1,
+        "removed": 1
+      },
+      "filesRepaired": [
+        "restored:locks/persistence.lock/owner.json",
+        "removed:cache/layout-undo/panel-1/stack.json.tmp-16636-1-3974fc0b-244f-4ae1-aae1-f58e87de49c7"
+      ],
+      "cleanAfterRepair": true
+    }
+  },
+  "totals": {
+    "PASS": 0,
+    "FAIL": 1,
+    "BLOCKED": 7,
+    "SKIP": 0
+  },
+  "results": [
+    {
+      "uc": "UC-C01",
+      "title": "path preset: missing asset rejected, footage inferred, duplicate path → distinct record",
+      "status": "BLOCKED",
+      "detail": "dialog-preset-add did not open",
+      "checks": [],
+      "evidence": [],
+      "durationMs": 31786
+    },
+    {
+      "uc": "UC-C02",
+      "title": "group preset: rejection + folder scan → presets.json + groups.json + group tile + catalog expansion",
+      "status": "BLOCKED",
+      "detail": "dialog-preset-add-folder did not open for ty.ctx.create-folder-preset",
+      "checks": [],
+      "evidence": [],
+      "durationMs": 34871
+    },
+    {
+      "uc": "UC-C03",
+      "title": "animation preset: Create without detected .ffx rejected; step-3 reaches host no-selection guard",
+      "status": "BLOCKED",
+      "detail": "dialog-animation-preset did not open for ty.ctx.create-animation-preset",
+      "checks": [],
+      "evidence": [],
+      "durationMs": 33445
+    },
+    {
+      "uc": "UC-C04",
+      "title": "code preset: panel-authored script → .jsx on disk + catalog record",
+      "status": "BLOCKED",
+      "detail": "dialog-code-preset did not open for ty.ctx.create-code-preset",
+      "checks": [],
+      "evidence": [],
+      "durationMs": 32796
+    },
+    {
+      "uc": "UC-C05",
+      "title": "layer/comp preset: AE-state-consistent outcome, no ghost record on failure",
+      "status": "BLOCKED",
+      "detail": "dialog-layer-comp-preset did not open for ty.ctx.create-layer-comp-preset",
+      "checks": [],
+      "evidence": [],
+      "durationMs": 32784
+    },
+    {
+      "uc": "UC-C06",
+      "title": "footage + import preset dialogs → records with mode/strategy; footage runs into AE",
+      "status": "BLOCKED",
+      "detail": "dialog-footage-preset did not open for ty.ctx.create-footage-preset",
+      "checks": [],
+      "evidence": [],
+      "durationMs": 76684
+    },
+    {
+      "uc": "UC-C07",
+      "title": "easing preset: cubic-bezier curve → .jsx under scriptRoot + data.easing record",
+      "status": "BLOCKED",
+      "detail": "dialog-preset-create did not open for ty.ctx.create-easing-preset",
+      "checks": [],
+      "evidence": [],
+      "durationMs": 81404
+    },
+    {
+      "uc": "UC-C08",
+      "title": "group edit: member list renders, member Run executes, rename persists to groups.json",
+      "status": "FAIL",
+      "detail": "group edit: members + member run + rename; preset edit: rename round-trip",
+      "checks": [
+        {
+          "name": "catalog lists seeded group",
+          "ok": false,
+          "detail": "group=e2e-edit-group"
+        }
+      ],
+      "evidence": [
+        "C:\\Users\\rebui\\AppData\\Local\\Temp\\ty-plus-e2e-sandbox\\2026-12-01T10-38-21-513Z-12480\\ty-plus\\groups\\groups.json",
+        "C:\\Users\\rebui\\AppData\\Local\\Temp\\ty-plus-e2e-sandbox\\2026-12-01T10-38-21-513Z-12480\\ty-plus\\presets\\presets.json",
+        "C:\\Users\\rebui\\AppData\\Roaming\\ty-plus\\dg-presets\\marker.txt"
+      ],
+      "durationMs": 109132
+    }
+  ]
+}

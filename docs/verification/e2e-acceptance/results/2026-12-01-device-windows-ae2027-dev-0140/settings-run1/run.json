@@ -1,0 +1,183 @@
+{
+  "schema": "ty-plus.e2e-run/1",
+  "suite": "settings",
+  "capturedAt": "2026-12-01T09:57:09.444Z",
+  "extensionDir": "C:\\Users\\rebui\\AppData\\Roaming\\Adobe\\CEP\\extensions\\app.ty-plus.dev",
+  "managedRoot": "C:/Users/rebui/AppData/Local/Temp/ty-plus-e2e-sandbox/2026-12-01T09-45-14-398Z-27260/ty-plus",
+  "realManagedRoot": "D:/4_apps/adobe/Adobe After Effects 2027/Support Files/ty-plus",
+  "aeSession": {
+    "attached": true,
+    "pid": null,
+    "ownership": {
+      "kind": "attached",
+      "evidence": "the dispatcher runs inside an After Effects this session did not start and cannot identify; the channel proves only that it shares this OS user"
+    },
+    "version": "27.0x78",
+    "sessionRoot": "C:\\Users\\rebui\\ty-e2e\\results-verify-final-184506-settings\\ae-session",
+    "transport": "in-ae-dispatcher"
+  },
+  "panelBringUp": null,
+  "aeDiagnostics": {
+    "dir": "C:\\Users\\rebui\\ty-e2e\\results-verify-final-184506-settings\\ae-diagnostics"
+  },
+  "sandbox": {
+    "enabled": true,
+    "sandboxRoot": "C:/Users/rebui/AppData/Local/Temp/ty-plus-e2e-sandbox/2026-12-01T09-45-14-398Z-27260/ty-plus",
+    "integrity": {
+      "realRoot": "D:/4_apps/adobe/Adobe After Effects 2027/Support Files/ty-plus",
+      "checkedAt": "2026-12-01T09:57:08.948Z",
+      "driftBeforeRepair": {
+        "changed": 4,
+        "added": 0,
+        "removed": 0
+      },
+      "filesRepaired": [
+        "cache/layout-undo/panel-1/stack.json",
+        "cache/layout-undo/panel-4/stack.json",
+        "cache/layout-undo/panel-5/stack.json",
+        "cache/layout-undo/panel-3/stack.json"
+      ],
+      "cleanAfterRepair": true
+    }
+  },
+  "totals": {
+    "PASS": 2,
+    "FAIL": 2,
+    "BLOCKED": 0,
+    "SKIP": 0
+  },
+  "results": [
+    {
+      "uc": "UC-E01",
+      "title": "ui.language in app.json drives panel locale across reload",
+      "status": "PASS",
+      "detail": "locale en → ja → restored",
+      "checks": [
+        {
+          "name": "settings/app.json ui.language set to ja",
+          "ok": true,
+          "detail": "language=ja"
+        },
+        {
+          "name": "document.documentElement.lang reflects locale",
+          "ok": true,
+          "detail": "lang=ja expected=ja"
+        },
+        {
+          "name": "settings dialog renders ja strings",
+          "ok": true,
+          "detail": "tablist aria-label=\"設定セクション\" expected=\"設定セクション\""
+        },
+        {
+          "name": "settings/app.json restored after case",
+          "ok": true,
+          "detail": "C:\\Users\\rebui\\AppData\\Local\\Temp\\ty-plus-e2e-sandbox\\2026-12-01T09-45-14-398Z-27260\\ty-plus\\settings\\app.json language=en mismatch=null"
+        }
+      ],
+      "evidence": [],
+      "durationMs": 16194
+    },
+    {
+      "uc": "UC-E01",
+      "title": "settings UI round-trip: Language ListSelect → app.json ui.language → reload documentElement.lang",
+      "status": "PASS",
+      "detail": "language en → ja via ListSelect → restored",
+      "checks": [
+        {
+          "name": "language section opened",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "language ListSelect trigger opened",
+          "ok": true,
+          "detail": "clicked"
+        },
+        {
+          "name": "language listbox rendered all locale options",
+          "ok": true,
+          "detail": "options=10 expected=10"
+        },
+        {
+          "name": "language option ja clicked",
+          "ok": true,
+          "detail": "label=\"Japanese\""
+        },
+        {
+          "name": "app.json ui.language persisted via UI",
+          "ok": true,
+          "detail": "language=ja"
+        },
+        {
+          "name": "open dialog re-rendered in new locale",
+          "ok": true,
+          "detail": "tablist aria-label=\"設定セクション\" expected=\"設定セクション\""
+        },
+        {
+          "name": "document.documentElement.lang reflects UI-chosen locale",
+          "ok": true,
+          "detail": "lang=ja expected=ja"
+        },
+        {
+          "name": "reopened dialog renders persisted locale",
+          "ok": true,
+          "detail": "tablist aria-label=\"設定セクション\" expected=\"設定セクション\""
+        },
+        {
+          "name": "settings/app.json restored after case",
+          "ok": true,
+          "detail": "language=en mismatch=null"
+        }
+      ],
+      "evidence": [
+        "C:\\Users\\rebui\\AppData\\Local\\Temp\\ty-plus-e2e-sandbox\\2026-12-01T09-45-14-398Z-27260\\ty-plus\\settings\\app.json"
+      ],
+      "durationMs": 18317
+    },
+    {
+      "uc": "UC-E02",
+      "title": "settings UI round-trip: appearance ColorField + RangeField → app.json/theme.css → reload re-display",
+      "status": "FAIL",
+      "detail": "accent=#3355cc widgetOpacity=63 via settings UI",
+      "checks": [
+        {
+          "name": "settings dialog opened",
+          "ok": false,
+          "detail": "surface not live"
+        },
+        {
+          "name": "settings/app.json restored after case",
+          "ok": true,
+          "detail": "accent=#e2b701 mismatch=null"
+        }
+      ],
+      "evidence": [
+        "C:\\Users\\rebui\\AppData\\Local\\Temp\\ty-plus-e2e-sandbox\\2026-12-01T09-45-14-398Z-27260\\ty-plus\\settings\\app.json",
+        "C:\\Users\\rebui\\AppData\\Local\\Temp\\ty-plus-e2e-sandbox\\2026-12-01T09-45-14-398Z-27260\\ty-plus\\styles\\theme.css"
+      ],
+      "durationMs": 321659
+    },
+    {
+      "uc": "UC-E10",
+      "title": "settings save failure: role=alert shown, dialog stays open, app.json untouched",
+      "status": "FAIL",
+      "detail": "save failure surfaced role=alert; app.json preserved",
+      "checks": [
+        {
+          "name": "settings dialog opened",
+          "ok": false,
+          "detail": "surface not live"
+        },
+        {
+          "name": "settings/app.json byte-identical after failed save",
+          "ok": true,
+          "detail": "before=1352B after=1352B"
+        }
+      ],
+      "evidence": [
+        "C:\\Users\\rebui\\AppData\\Local\\Temp\\ty-plus-e2e-sandbox\\2026-12-01T09-45-14-398Z-27260\\ty-plus\\settings\\app.json"
+      ],
+      "durationMs": 345537
+    }
+  ]
+}

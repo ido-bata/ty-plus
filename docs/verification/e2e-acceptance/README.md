@@ -32,7 +32,9 @@ PASS は「その build・host・sandbox 条件で確認対象の成果物が実
 
 Windows AE2027 で `dialog-settings` surface の CEPHtmlEngine が spawn 直後に libcef.dll（Chromium 99.2.15.0）でクラッシュする事象を観測済み（0xc000041d / 0xc0000005、dump 解析で RIP=libcef+0x582d3ad・反復フレームによる深い再帰＝スタック枯渇の形）。原因は未確定であり、bundle 版・managed root・CEF profile・launch params・manifest のいずれにも非依存であることを除外実験で確認したが、残るトリガー条件は未同定。
 
-macOS AE2027 の dev-0140 包括 e2e（全 suite 連続実行、`results/2026-12-01-device-macos-ae2027-dev-0140/`）では本クラッシュは**未再現**である。ただし未再現は原因確定を意味しない。本体系の PASS が保証するのは「実行したケースが通った経路」の範囲に限られ、未踏の surface・タイミング・ホスト状態での CEPHtmlEngine 安定性は保証しない。Windows 側は `results/2026-11-29-release-0-14-0-win-ae2027/` がクラッシュ影響下の degraded 証跡であり、最終 SHA での再検証が未了である。再発時は環境起因と決めつけず、製品/ホストスタックの欠陥として切り分ける（`diagnosing-bugs` Skill の手順に従い、状態を統制した比較実験を行う）。
+macOS AE2027 の dev-0140 包括 e2e（全 suite 連続実行、`results/2026-12-01-device-macos-ae2027-dev-0140/`）では本クラッシュは**未再現**である。ただし未再現は原因確定を意味しない。本体系の PASS が保証するのは「実行したケースが通った経路」の範囲に限られ、未踏の surface・タイミング・ホスト状態での CEPHtmlEngine 安定性は保証しない。
+
+最終 SHA `cd0d0c5a` での Windows AE2027 再検証（`results/2026-12-01-device-windows-ae2027-dev-0140/`）では本クラッシュが**再現**した。`dialog-settings` / `dialog-preset-add*` / `dialog-*-preset` 等の pooled dialog surface が spawn 時に libcef+0x582d3ad で落ち、当該 surface が live にならない。settings UC-E01 通過後の UC-E02 open 試行とクラッシュ時刻が一致し、再現性あり。dialog 非依存ケースは全て PASS で、dialog 依存ケースのみが本欠陥で FAIL/BLOCKED となる。原因は未確定のまま（製品/ホストスタックの欠陥として扱い、環境起因とは断定しない）。
 
 ### SKIP / 未実施 / 部分PASS
 
