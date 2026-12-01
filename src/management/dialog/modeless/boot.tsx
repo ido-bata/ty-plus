@@ -4,8 +4,8 @@ import { createRoot } from "react-dom/client";
 import { PanelRoot } from "@/management/ae/cep/entry/PanelRoot";
 import { detectCepHostCode } from "@/management/ae/cep/runtime";
 import {
-	announceSurfaceClosing,
-	announceSurfaceReady,
+	installSurfaceClosingAnnounce,
+	scheduleSurfaceReadyAnnounces,
 } from "@/management/ae/cep/transport";
 import {
 	enableCepBroadcast,
@@ -124,10 +124,10 @@ export async function bootTyPlusModelessDialog(): Promise<void> {
 	// requestOpenExtension until the host finishes destroying this surface's
 	// browser process (libcef respawn race, ae-a8n#483 family). Pool surfaces
 	// announce from ToolHost once their concrete surfaceId resolves.
+	// CEP drops dispatches during boot/unload, so the helper announces on
+	// beforeunload and via a window.close wrapper while the surface lives.
 	if (!isPresetToolPool) {
-		window.addEventListener("pagehide", () => {
-			announceSurfaceClosing(window, { extensionId, surfaceId });
-		});
+		installSurfaceClosingAnnounce(window, () => ({ extensionId, surfaceId }));
 	}
 
 	// Issue #710: start i18n init concurrently for every surface. The
@@ -177,7 +177,7 @@ export async function bootTyPlusModelessDialog(): Promise<void> {
 				<DebugConsoleI18nGate i18nReady={i18nInit} surfaceId={surfaceId} />
 			</ErrorBoundary>,
 		);
-		announceSurfaceReady(window, { extensionId, surfaceId });
+		scheduleSurfaceReadyAnnounces(window, { extensionId, surfaceId });
 		return;
 	}
 
@@ -232,6 +232,6 @@ export async function bootTyPlusModelessDialog(): Promise<void> {
 	// Issue #893: preset-tool pool surfaces announce from ToolHost once the
 	// handoff resolves a concrete surfaceId — `surfaceId` is empty here.
 	if (!isPresetToolPool) {
-		announceSurfaceReady(window, { extensionId, surfaceId });
+		scheduleSurfaceReadyAnnounces(window, { extensionId, surfaceId });
 	}
 }
