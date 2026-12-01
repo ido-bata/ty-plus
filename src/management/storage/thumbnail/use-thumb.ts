@@ -43,10 +43,32 @@ type Gateway = NonNullable<ReturnType<typeof useAfterEffectsFilesGateway>>;
  * real chance to succeed (e.g. once a missing thumbnail is generated
  * by the Rust pipeline on a subsequent visit).
  *
- * Memory is unbounded on purpose to match the repo idiom (see
- * `usePublicLink`, `state.ts`, `cep.ts`).
+ * Bounded by `URL_CACHE_MAX_ENTRIES` with insertion-order eviction
+ * (oldest first). Entries are tiny, but an unbounded map still grows
+ * for the whole session on large folder browsing; 500 covers every
+ * realistically visible tile set while capping worst-case memory.
  */
+const URL_CACHE_MAX_ENTRIES = 500;
 const urlCache = new Map<string, ResolvedUrls>();
+
+const getCached = (key: string): ResolvedUrls | undefined => {
+	const hit = urlCache.get(key);
+	if (hit) {
+		urlCache.delete(key);
+		urlCache.set(key, hit);
+	}
+	return hit;
+};
+
+const cacheResolved = (key: string, value: ResolvedUrls): void => {
+	// Refresh recency: re-set moves the key to the newest insertion slot.
+	urlCache.delete(key);
+	urlCache.set(key, value);
+	if (urlCache.size > URL_CACHE_MAX_ENTRIES) {
+		const oldest = urlCache.keys().next();
+		if (!oldest.done) urlCache.delete(oldest.value);
+	}
+};
 
 /**
  * Outgoing batch buffer. Entries join this map when a hook asks for a
@@ -79,7 +101,7 @@ function fetchThumbnail(
 	key: string,
 	req: Request,
 ): Promise<ResolvedUrls> {
-	const cached = urlCache.get(key);
+	const cached = getCached(key);
 	if (cached) return Promise.resolve(cached);
 	let entry = pending.get(key);
 	if (!entry) {
@@ -141,7 +163,7 @@ async function flushBatch(gw: Gateway): Promise<void> {
 				? toFileUrl(r.animated_source_path)
 				: null,
 		};
-		urlCache.set(key, resolved);
+		cacheResolved(key, resolved);
 		for (const cb of entry.callbacks) cb.resolve(resolved);
 	}
 }
@@ -214,7 +236,7 @@ export function useThumbnail(
 		// without going through a `"loading"` round-trip. This keeps
 		// `staticUrl` stable and lets the consumer skip the
 		// placeholder→`<img>` swap entirely.
-		const cached = urlCache.get(key);
+		const cached = getCached(key);
 		if (cached) {
 			setState({ ...cached, status: "ready" });
 			return;
@@ -252,6 +274,18 @@ export const __resetThumbnailStateForTests = (): void => {
 	urlCache.clear();
 	pending.clear();
 	scheduledFlush = null;
+};
+
+/** Test-only: current number of cached thumbnail URL entries. */
+export const __thumbnailUrlCacheSizeForTests = (): number => urlCache.size;
+
+/** Test-only: pre-seed the URL cache through the same eviction path. */
+export const __seedThumbnailUrlCacheForTests = (
+	entries: ReadonlyArray<readonly [string, ResolvedUrls]>,
+): void => {
+	for (const [key, value] of entries) {
+		cacheResolved(key, value);
+	}
 };
 
 /**
