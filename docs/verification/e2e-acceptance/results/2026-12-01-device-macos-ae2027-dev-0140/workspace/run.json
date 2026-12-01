@@ -1,0 +1,512 @@
+{
+  "schema": "ty-plus.e2e-run/1",
+  "suite": "workspace",
+  "capturedAt": "2026-12-01T00:43:24.984Z",
+  "extensionDir": "/Users/rebui/Library/Application Support/Adobe/CEP/extensions/app.ty-plus.dev",
+  "managedRoot": "/var/folders/1l/fmlzfnk57zndv1pxwwkw6xrc0000gn/T/ty-plus-e2e-sandbox/2026-12-01T00-40-45-814Z-36728/ty-plus",
+  "realManagedRoot": "/Applications/Adobe After Effects 2027/ty-plus",
+  "aeSession": {
+    "attached": true,
+    "pid": null,
+    "ownership": {
+      "kind": "attached",
+      "evidence": "the dispatcher runs inside an After Effects this session did not start and cannot identify; the channel proves only that it shares this OS user"
+    },
+    "version": "27.0x78",
+    "sessionRoot": "/Users/rebui/work/ty-plus/docs/verification/e2e-acceptance/results/2026-12-01-device-macos-ae2027-dev-0140/workspace/ae-session",
+    "transport": "in-ae-dispatcher"
+  },
+  "panelBringUp": null,
+  "aeDiagnostics": null,
+  "sandbox": {
+    "enabled": true,
+    "sandboxRoot": "/var/folders/1l/fmlzfnk57zndv1pxwwkw6xrc0000gn/T/ty-plus-e2e-sandbox/2026-12-01T00-40-45-814Z-36728/ty-plus",
+    "integrity": {
+      "realRoot": "/Applications/Adobe After Effects 2027/ty-plus",
+      "checkedAt": "2026-12-01T00:43:24.984Z",
+      "driftBeforeRepair": {
+        "changed": 5,
+        "added": 0,
+        "removed": 0
+      },
+      "filesRepaired": [
+        "cache/layout-undo/panel-2/stack.json",
+        "cache/layout-undo/panel-5/stack.json",
+        "cache/layout-undo/panel-4/stack.json",
+        "cache/layout-undo/panel-3/stack.json",
+        "cache/layout-undo/panel-1/stack.json"
+      ],
+      "cleanAfterRepair": true
+    }
+  },
+  "totals": {
+    "PASS": 11,
+    "FAIL": 0,
+    "BLOCKED": 0,
+    "SKIP": 0
+  },
+  "results": [
+    {
+      "uc": "UC-B02",
+      "title": "Add Widget dialog places an info tile",
+      "status": "PASS",
+      "detail": "widget=f7dac9a6-545b-4d6b-9da0-2f89af771b14 cells 7→7",
+      "checks": [
+        {
+          "name": "widgets.json gained info record",
+          "ok": true,
+          "detail": "id=f7dac9a6-545b-4d6b-9da0-2f89af771b14"
+        },
+        {
+          "name": "info tile mounted on panel",
+          "ok": true,
+          "detail": "true \"\""
+        },
+        {
+          "name": "workspace-1.json gridCells grew",
+          "ok": true,
+          "detail": "before=7 after=8"
+        },
+        {
+          "name": "layout restored after case",
+          "ok": true,
+          "detail": "before=7 restored=7"
+        }
+      ],
+      "evidence": [
+        "/var/folders/1l/fmlzfnk57zndv1pxwwkw6xrc0000gn/T/ty-plus-e2e-sandbox/2026-12-01T00-40-45-814Z-36728/ty-plus/widgets/widgets.json",
+        "/var/folders/1l/fmlzfnk57zndv1pxwwkw6xrc0000gn/T/ty-plus-e2e-sandbox/2026-12-01T00-40-45-814Z-36728/ty-plus/workspaces/workspace-1.json"
+      ],
+      "durationMs": 7035
+    },
+    {
+      "uc": "UC-B05",
+      "title": "layout snapshot save → mutate → restore → delete round-trip",
+      "status": "PASS",
+      "detail": "snapshot=1796085660118 cells 7",
+      "checks": [
+        {
+          "name": "save-snapshot clicked",
+          "ok": true,
+          "detail": "clicked"
+        },
+        {
+          "name": "snapshots.json gained a new entry",
+          "ok": true,
+          "detail": "id=1796085660118"
+        },
+        {
+          "name": "snapshot row rendered in dropdown",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "layout mutated (widget tile added)",
+          "ok": true,
+          "detail": "cells 7→8 widget=46aa902b-b068-49fc-9d1b-db2f2a8c4301"
+        },
+        {
+          "name": "restore-snapshot clicked",
+          "ok": true,
+          "detail": "clicked"
+        },
+        {
+          "name": "gridCells restored to snapshot state",
+          "ok": true,
+          "detail": "before=7 mutated=8 restored=7"
+        },
+        {
+          "name": "added widget tile removed by restore",
+          "ok": true,
+          "detail": "tile=46aa902b-b068-49fc-9d1b-db2f2a8c4301"
+        },
+        {
+          "name": "delete-snapshot clicked",
+          "ok": true,
+          "detail": "clicked"
+        },
+        {
+          "name": "snapshot removed from snapshots.json",
+          "ok": true,
+          "detail": "snapId=1796085660118"
+        }
+      ],
+      "evidence": [
+        "/var/folders/1l/fmlzfnk57zndv1pxwwkw6xrc0000gn/T/ty-plus-e2e-sandbox/2026-12-01T00-40-45-814Z-36728/ty-plus/workspaces/history/snapshots.json"
+      ],
+      "durationMs": 9767
+    },
+    {
+      "uc": "UC-D10",
+      "title": "quick-actions palette runs script preset twice consecutively",
+      "status": "PASS",
+      "detail": "quick-actions runs=2 marker=1796085671688|27.0x78",
+      "checks": [
+        {
+          "name": "quick-actions search focused + query typed",
+          "ok": true,
+          "detail": "focused:DG"
+        },
+        {
+          "name": "palette lists dg-script-marker run action",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "palette run clicked",
+          "ok": true,
+          "detail": "clicked"
+        },
+        {
+          "name": "run #1 produced AE-side marker",
+          "ok": true,
+          "detail": "1796085670331|27.0x78"
+        },
+        {
+          "name": "run #2 consecutive re-execution produced new marker",
+          "ok": true,
+          "detail": "m1=1796085670331|27.0x78 m2=1796085671688|27.0x78"
+        }
+      ],
+      "evidence": [
+        "/Users/rebui/Library/Application Support/ty-plus/dg-presets/marker.txt"
+      ],
+      "durationMs": 3448
+    },
+    {
+      "uc": "UC-C12",
+      "title": "footage preset (.png) created via dialog → run imports into AE project",
+      "status": "PASS",
+      "detail": "footage preset=56f3505f-4ab3-4879-adbe-2fd66f004ac4",
+      "checks": [
+        {
+          "name": "footage preset record persisted",
+          "ok": true,
+          "detail": "id=56f3505f-4ab3-4879-adbe-2fd66f004ac4"
+        },
+        {
+          "name": "preset type inferred as footage",
+          "ok": true,
+          "detail": "type=footage"
+        },
+        {
+          "name": "catalog lists footage preset",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "catalog Run clicked",
+          "ok": true,
+          "detail": "clicked"
+        },
+        {
+          "name": "AE project gained footage item",
+          "ok": true,
+          "detail": "itemsBefore=4 hits=[\"e2e-footage.png|フッテージ\"]"
+        }
+      ],
+      "evidence": [
+        "/Users/rebui/Library/Application Support/ty-plus-e2e/e2e-footage.png"
+      ],
+      "durationMs": 10517
+    },
+    {
+      "uc": "UC-C14",
+      "title": "run preset with deleted asset fails without blocking modal",
+      "status": "PASS",
+      "detail": "stale preset run handled",
+      "checks": [
+        {
+          "name": "stale-asset preset created",
+          "ok": true,
+          "detail": "id=f80550b7-7431-46bb-8f84-48bc6e9334be"
+        },
+        {
+          "name": "catalog row present for stale preset",
+          "ok": true,
+          "detail": "{\"disabled\":false,\"aria\":\"プリセットを実行\"}"
+        },
+        {
+          "name": "run attempted or gated by disabled button",
+          "ok": true,
+          "detail": "click=clicked disabled=false"
+        },
+        {
+          "name": "no blocking modal over panel",
+          "ok": true,
+          "detail": "modal=false"
+        },
+        {
+          "name": "panel still responsive",
+          "ok": true,
+          "detail": "eval=2"
+        },
+        {
+          "name": "structured non-modal error surfaced",
+          "ok": true,
+          "detail": "toasts=[\"Ty Plus: Error: Script file not found: /Users/rebui/Library/Application Support/ty-plus-e2e/e2e-stale.jsx line=365 file=~/Library/Application%20Support/Adobe/CEP/extensions/app.ty-plus.dev/jsx/ty-plus-host.jsx\",\"プリセットが失敗しました: Error: Script file not found: /Users/rebui/Library/Application Support/ty-plus-e2e/e2e-stale.jsx line=365 file=~/Library/Application%20Support/Adobe/CEP/extensions/app.ty-plus.dev/jsx/ty-plus-host.jsx\"] gated=false rowMissing=false"
+        },
+        {
+          "name": "no AE-side artifact from stale preset",
+          "ok": true,
+          "detail": "marker absent"
+        }
+      ],
+      "evidence": [
+        "/var/folders/1l/fmlzfnk57zndv1pxwwkw6xrc0000gn/T/ty-plus-e2e-sandbox/2026-12-01T00-40-45-814Z-36728/ty-plus/presets/presets.json"
+      ],
+      "durationMs": 36296
+    },
+    {
+      "uc": "UC-B03",
+      "title": "widget tile move + resize via pointer gestures persist to workspace-1.json",
+      "status": "PASS",
+      "detail": "widget=1cca6cf5-6a85-4ec5-90a1-690dd07b5915 move+resize gesture",
+      "checks": [
+        {
+          "name": "move gesture dispatched on tile",
+          "ok": true,
+          "detail": "{\"ok\":true,\"before\":{\"left\":4,\"top\":316,\"width\":308,\"height\":152},\"target\":{\"x\":314,\"y\":392},\"step\":52}"
+        },
+        {
+          "name": "move persisted to workspace-1.json gridCells",
+          "ok": true,
+          "detail": "cell {\"id\":\"1cca6cf5-6a85-4ec5-90a1-690dd07b5915\",\"x\":0,\"y\":6,\"width\":6,\"height\":3} → {\"id\":\"1cca6cf5-6a85-4ec5-90a1-690dd07b5915\",\"x\":3,\"y\":6,\"width\":6,\"height\":3}"
+        },
+        {
+          "name": "resize gesture dispatched on tile edge",
+          "ok": true,
+          "detail": "{\"ok\":true,\"before\":{\"left\":160,\"top\":316,\"width\":308,\"height\":152},\"target\":{\"x\":568,\"y\":392},\"step\":52}"
+        },
+        {
+          "name": "resize persisted to workspace-1.json gridCells",
+          "ok": true,
+          "detail": "width 6 → 8"
+        }
+      ],
+      "evidence": [
+        "/var/folders/1l/fmlzfnk57zndv1pxwwkw6xrc0000gn/T/ty-plus-e2e-sandbox/2026-12-01T00-40-45-814Z-36728/ty-plus/workspaces/workspace-1.json"
+      ],
+      "durationMs": 8702
+    },
+    {
+      "uc": "UC-B06",
+      "title": "widget tile move is undoable/redoable via status bar buttons",
+      "status": "PASS",
+      "detail": "widget=1cca6cf5-6a85-4ec5-90a1-690dd07b5915 undo/redo round-trip",
+      "checks": [
+        {
+          "name": "undo/redo status bar buttons mounted",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "move gesture changed persisted cell",
+          "ok": true,
+          "detail": "gesture={\"ok\":true,\"before\":{\"left\":4,\"top\":316,\"width\":308,\"height\":152},\"target\":{\"x\": moved={\"id\":\"1cca6cf5-6a85-4ec5-90a1-690dd07b5915\",\"x\":2,\"y\":6,\"width\":6,\"height\":3}"
+        },
+        {
+          "name": "undo restored pre-move gridCell",
+          "ok": true,
+          "detail": "enabled=true click=clicked cell={\"id\":\"1cca6cf5-6a85-4ec5-90a1-690dd07b5915\",\"x\":0,\"y\":6,\"width\":6,\"height\":3}"
+        },
+        {
+          "name": "redo reapplied moved gridCell",
+          "ok": true,
+          "detail": "enabled=true click=clicked cell={\"id\":\"1cca6cf5-6a85-4ec5-90a1-690dd07b5915\",\"x\":2,\"y\":6,\"width\":6,\"height\":3}"
+        }
+      ],
+      "evidence": [
+        "/var/folders/1l/fmlzfnk57zndv1pxwwkw6xrc0000gn/T/ty-plus-e2e-sandbox/2026-12-01T00-40-45-814Z-36728/ty-plus/workspaces/workspace-1.json"
+      ],
+      "durationMs": 7611
+    },
+    {
+      "uc": "UC-B09",
+      "title": "ControlPanel collapse state persists to panels/panel-1.json + settings/control-panel.json",
+      "status": "PASS",
+      "detail": "control panel collapse persistence round-trip",
+      "checks": [
+        {
+          "name": "collapsed control panel mounts expand toggle",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "data-collapsed=true loaded from control-panel.json",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "settings/control-panel.json collapsed=true read",
+          "ok": true,
+          "detail": "collapsed=true"
+        },
+        {
+          "name": "expand toggle clicked",
+          "ok": true,
+          "detail": "clicked"
+        },
+        {
+          "name": "expand restores expanded control panel",
+          "ok": true,
+          "detail": "expanded"
+        },
+        {
+          "name": "settings/control-panel.json collapsed=false persisted",
+          "ok": true,
+          "detail": "collapsed=false"
+        },
+        {
+          "name": "re-seeded collapsed state survives reload",
+          "ok": true,
+          "detail": "true"
+        }
+      ],
+      "evidence": [
+        "/var/folders/1l/fmlzfnk57zndv1pxwwkw6xrc0000gn/T/ty-plus-e2e-sandbox/2026-12-01T00-40-45-814Z-36728/ty-plus/settings/control-panel.json"
+      ],
+      "durationMs": 12445
+    },
+    {
+      "uc": "UC-B10",
+      "title": "Layout Lock widget blocks tile move gestures until unlocked",
+      "status": "PASS",
+      "detail": "widget=1cca6cf5-6a85-4ec5-90a1-690dd07b5915 layout lock gesture gate",
+      "checks": [
+        {
+          "name": "layout starts unlocked",
+          "ok": true,
+          "detail": "Lock Layout"
+        },
+        {
+          "name": "lock engaged (title=Unlock Layout)",
+          "ok": true,
+          "detail": "click=clicked title=Unlock Layout"
+        },
+        {
+          "name": "move gesture blocked while locked",
+          "ok": true,
+          "detail": "gesture={\"ok\":true,\"before\":{\"left\":4,\"top\":316,\"width\":308,\"height\":152},\"target\":{\"x\": cell={\"id\":\"1cca6cf5-6a85-4ec5-90a1-690dd07b5915\",\"x\":0,\"y\":6,\"width\":6,\"height\":3}"
+        },
+        {
+          "name": "same gesture moves tile after unlock",
+          "ok": true,
+          "detail": "gesture={\"ok\":true,\"before\":{\"left\":4,\"top\":316,\"width\":308,\"height\":152},\"target\":{\"x\": cell={\"id\":\"1cca6cf5-6a85-4ec5-90a1-690dd07b5915\",\"x\":3,\"y\":6,\"width\":6,\"height\":3}"
+        }
+      ],
+      "evidence": [
+        "/var/folders/1l/fmlzfnk57zndv1pxwwkw6xrc0000gn/T/ty-plus-e2e-sandbox/2026-12-01T00-40-45-814Z-36728/ty-plus/workspaces/workspace-1.json"
+      ],
+      "durationMs": 27100
+    },
+    {
+      "uc": "UC-D10",
+      "title": "menu widget flyout lists workspace actions and toggles layout lock",
+      "status": "PASS",
+      "detail": "menu widget=09ec4ce8-8f97-40cb-af31-beb9b6b9d492 flyout + lock toggle",
+      "checks": [
+        {
+          "name": "menu opener clicked",
+          "ok": true,
+          "detail": "clicked"
+        },
+        {
+          "name": "menu flyout rendered",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "menu lists ty.ctx.undo",
+          "ok": true,
+          "detail": "items=17"
+        },
+        {
+          "name": "menu lists ty.ctx.redo",
+          "ok": true,
+          "detail": "items=17"
+        },
+        {
+          "name": "menu lists ty.ctx.toggle-layout-lock",
+          "ok": true,
+          "detail": "items=17"
+        },
+        {
+          "name": "menu lists ty.ctx.save-snapshot",
+          "ok": true,
+          "detail": "items=17"
+        },
+        {
+          "name": "layout-lock menu item clicked",
+          "ok": true,
+          "detail": "clicked"
+        },
+        {
+          "name": "menu item toggled layout lock",
+          "ok": true,
+          "detail": "locked=true"
+        }
+      ],
+      "evidence": [],
+      "durationMs": 5134
+    },
+    {
+      "uc": "UC-D09",
+      "title": "directory-browser widget: mount, entry listing, dir navigation, file selection",
+      "status": "PASS",
+      "detail": "widget=a6bda726-db0b-4c7c-bb7c-3988ff5bacb1 cells 7→7",
+      "checks": [
+        {
+          "name": "directory-browser widget record added",
+          "ok": true,
+          "detail": "id=a6bda726-db0b-4c7c-bb7c-3988ff5bacb1"
+        },
+        {
+          "name": "directory-browser widget chrome mounted",
+          "ok": true,
+          "detail": "search=true"
+        },
+        {
+          "name": "toolbar + path field + browse-mode select rendered",
+          "ok": true,
+          "detail": "{\"scope\":true,\"toolbar\":1,\"pathInputs\":1,\"browseSelects\":1}"
+        },
+        {
+          "name": "directory entries listed",
+          "ok": true,
+          "detail": "entries=340 dirs=84 files=256"
+        },
+        {
+          "name": "detailed filters panel toggles open",
+          "ok": true,
+          "detail": "label=\"フィルター\""
+        },
+        {
+          "name": "directory navigation changes current path",
+          "ok": true,
+          "detail": "click=clicked before=\"/Users/rebui\" after=\"/Users/rebui/.ae-a8n\""
+        },
+        {
+          "name": "go-up returns to previous directory",
+          "ok": true,
+          "detail": "back=\"/Users/rebui\""
+        },
+        {
+          "name": "file row selection registers selected path",
+          "ok": true,
+          "detail": "rowSeen=true selected=\"/Users/rebui/.bash_history\""
+        },
+        {
+          "name": "layout restored after case",
+          "ok": true,
+          "detail": "before=7 restored=7"
+        }
+      ],
+      "evidence": [
+        "/var/folders/1l/fmlzfnk57zndv1pxwwkw6xrc0000gn/T/ty-plus-e2e-sandbox/2026-12-01T00-40-45-814Z-36728/ty-plus/widgets/widgets.json",
+        "/var/folders/1l/fmlzfnk57zndv1pxwwkw6xrc0000gn/T/ty-plus-e2e-sandbox/2026-12-01T00-40-45-814Z-36728/ty-plus/workspaces/workspace-1.json"
+      ],
+      "durationMs": 13703
+    }
+  ]
+}

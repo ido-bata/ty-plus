@@ -1,0 +1,118 @@
+{
+  "schema": "ty-plus.e2e-run/1",
+  "suite": "preset-create",
+  "capturedAt": "2026-12-01T01:28:33.018Z",
+  "extensionDir": "/Users/rebui/Library/Application Support/Adobe/CEP/extensions/app.ty-plus.dev",
+  "managedRoot": "/var/folders/1l/fmlzfnk57zndv1pxwwkw6xrc0000gn/T/ty-plus-e2e-sandbox/2026-12-01T01-20-39-079Z-68035/ty-plus",
+  "realManagedRoot": "/Applications/Adobe After Effects 2027/ty-plus",
+  "aeSession": {
+    "attached": true,
+    "pid": null,
+    "ownership": {
+      "kind": "attached",
+      "evidence": "the dispatcher runs inside an After Effects this session did not start and cannot identify; the channel proves only that it shares this OS user"
+    },
+    "version": "27.0x78",
+    "sessionRoot": "/Users/rebui/work/ty-plus/docs/verification/e2e-acceptance/results/2026-12-01-device-macos-ae2027-dev-0140/preset-create-rerun/ae-session",
+    "transport": "in-ae-dispatcher"
+  },
+  "panelBringUp": null,
+  "aeDiagnostics": {
+    "dir": "/Users/rebui/work/ty-plus/docs/verification/e2e-acceptance/results/2026-12-01-device-macos-ae2027-dev-0140/preset-create-rerun/ae-diagnostics"
+  },
+  "sandbox": {
+    "enabled": true,
+    "sandboxRoot": "/var/folders/1l/fmlzfnk57zndv1pxwwkw6xrc0000gn/T/ty-plus-e2e-sandbox/2026-12-01T01-20-39-079Z-68035/ty-plus",
+    "integrity": {
+      "realRoot": "/Applications/Adobe After Effects 2027/ty-plus",
+      "checkedAt": "2026-12-01T01:28:32.966Z",
+      "driftBeforeRepair": {
+        "changed": 0,
+        "added": 0,
+        "removed": 0
+      },
+      "filesRepaired": [],
+      "cleanAfterRepair": true
+    }
+  },
+  "totals": {
+    "PASS": 0,
+    "FAIL": 0,
+    "BLOCKED": 8,
+    "SKIP": 0
+  },
+  "results": [
+    {
+      "uc": "UC-C01",
+      "title": "path preset: missing asset rejected, footage inferred, duplicate path → distinct record",
+      "status": "BLOCKED",
+      "detail": "dialog-preset-add did not open",
+      "checks": [],
+      "evidence": [],
+      "durationMs": 32515
+    },
+    {
+      "uc": "UC-C02",
+      "title": "group preset: rejection + folder scan → presets.json + groups.json + group tile + catalog expansion",
+      "status": "BLOCKED",
+      "detail": "dialog-preset-add-folder did not open for ty.ctx.create-folder-preset",
+      "checks": [],
+      "evidence": [],
+      "durationMs": 31856
+    },
+    {
+      "uc": "UC-C03",
+      "title": "animation preset: Create without detected .ffx rejected; step-3 reaches host no-selection guard",
+      "status": "BLOCKED",
+      "detail": "dialog-animation-preset did not open for ty.ctx.create-animation-preset",
+      "checks": [],
+      "evidence": [],
+      "durationMs": 92240
+    },
+    {
+      "uc": "UC-C04",
+      "title": "code preset: panel-authored script → .jsx on disk + catalog record",
+      "status": "BLOCKED",
+      "detail": "CDP timeout: Runtime.evaluate :: (async () => {\n\t\t\t\tconst deadline = Date.now() + 20000;\n\t\t\t\twhile (typeof CSInterface === \"undefined\" && Date.now() < de",
+      "checks": [],
+      "evidence": [],
+      "durationMs": 60002
+    },
+    {
+      "uc": "UC-C05",
+      "title": "layer/comp preset: AE-state-consistent outcome, no ghost record on failure",
+      "status": "BLOCKED",
+      "detail": "CDP timeout: Runtime.evaluate :: (async () => {\n\t\t\t\tconst deadline = Date.now() + 20000;\n\t\t\t\twhile (typeof CSInterface === \"undefined\" && Date.now() < de",
+      "checks": [],
+      "evidence": [],
+      "durationMs": 60003
+    },
+    {
+      "uc": "UC-C06",
+      "title": "footage + import preset dialogs → records with mode/strategy; footage runs into AE",
+      "status": "BLOCKED",
+      "detail": "CDP timeout: Runtime.evaluate :: (async () => {\n\t\t\t\tconst deadline = Date.now() + 20000;\n\t\t\t\twhile (typeof CSInterface === \"undefined\" && Date.now() < de",
+      "checks": [],
+      "evidence": [],
+      "durationMs": 60004
+    },
+    {
+      "uc": "UC-C07",
+      "title": "easing preset: cubic-bezier curve → .jsx under scriptRoot + data.easing record",
+      "status": "BLOCKED",
+      "detail": "CDP timeout: Runtime.evaluate :: (async () => {\n\t\t\t\tconst deadline = Date.now() + 20000;\n\t\t\t\twhile (typeof CSInterface === \"undefined\" && Date.now() < de",
+      "checks": [],
+      "evidence": [],
+      "durationMs": 60002
+    },
+    {
+      "uc": "UC-C08",
+      "title": "group edit: member list renders, member Run executes, rename persists to groups.json",
+      "status": "BLOCKED",
+      "detail": "CDP timeout: Runtime.evaluate :: (async () => {\n\t\t\t\tconst deadline = Date.now() + 20000;\n\t\t\t\twhile (typeof CSInterface === \"undefined\" && Date.now() < de",
+      "checks": [],
+      "evidence": [],
+      "durationMs": 60002
+    }
+  ]
+}

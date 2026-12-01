@@ -1,0 +1,18 @@
+{
+  "realRoot": "/Applications/Adobe After Effects 2027/ty-plus",
+  "checkedAt": "2026-12-01T00:36:23.757Z",
+  "driftBeforeRepair": {
+    "changed": 2,
+    "added": 1,
+    "removed": 0
+  },
+  "filesRepaired": [
+    "cache/layout-undo/panel-4/stack.json",
+    "cache/layout-undo/panel-1/stack.json",
+    "removed:cache/layout-undo/panel-5/stack.json.tmp-54796-1-b6a0430f-d627-4d0a-82cc-c8e6c342c49e",
+    "cache/layout-undo/panel-2/stack.json",
+    "cache/layout-undo/panel-5/stack.json",
+    "cache/layout-undo/panel-3/stack.json"
+  ],
+  "cleanAfterRepair": true
+}

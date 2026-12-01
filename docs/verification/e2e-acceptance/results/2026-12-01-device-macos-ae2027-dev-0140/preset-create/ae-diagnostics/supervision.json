@@ -1,0 +1,367 @@
+{
+  "status": "observed",
+  "source": "state",
+  "doc": {
+    "schemaVersion": "ae-a8n.supervision/v1",
+    "sessionId": null,
+    "phase": "blocked",
+    "observationHealth": "degraded",
+    "blocking": {
+      "host": "none",
+      "windows": [
+        {
+          "title": "<unobservable window>",
+          "role": "AXWindow",
+          "subrole": null,
+          "texts": [
+            "WindowServer reports 14 window(s) not visible to AX"
+          ],
+          "buttons": [],
+          "blocking": true,
+          "tier": "unknown",
+          "dialogClass": null,
+          "code": "A8N-SEC-001",
+          "content": {
+            "dialogClass": null,
+            "tier": "unknown",
+            "code": "A8N-SEC-001",
+            "evidenceLevel": null,
+            "fields": {},
+            "summary": "unclassified AXWindow \"<unobservable window>\" — WindowServer reports 14 window(s) not visible to AX"
+          }
+        }
+      ],
+      "detail": "1 blocking window(s): <unobservable window>"
+    },
+    "pendingRequests": [],
+    "enteredAt": "2026-12-01T00:57:05.188Z",
+    "deadline": "2026-12-01T01:12:05.188Z",
+    "evidence": [
+      "probe-degraded: AX tree unserviceable: WindowServer reports 14 window(s) for this pid while AX listed none attributable to it",
+      "probe-degraded: AX listing included 1 window(s) no census window accounts for — excluded as unattributed",
+      "probe-degraded: AX tree unserviceable: WindowServer reports 14 window(s) for this pid while AX listed none attributable to it; AX listing included 1 window(s) no census window accounts for — excluded as unattributed",
+      "probe-degraded: AX tree unserviceable: WindowServer reports 14 window(s) for this pid while AX listed none attributable to it",
+      "probe-degraded: AX listing included 1 window(s) no census window accounts for — excluded as unattributed",
+      "probe-degraded: AX listing included 1 window(s) no census window accounts for — excluded as unattributed; WindowServer reports 4 on-screen window(s) the Accessibility API cannot account for",
+      "probe-degraded: AX listing included 1 window(s) no census window accounts for — excluded as unattributed; WindowServer reports 3 on-screen window(s) the Accessibility API cannot account for",
+      "probe-degraded: the accessibility query in rebui's session failed: 1680:2384: execution error: System Eventsでエラーが起きました: item 4 of every window of application process \"After Effects\"を取り出すことはできません。正しくないインデックスです。 (-1719)",
+      "probe-degraded: AX tree unserviceable: WindowServer reports 15 window(s) for this pid while AX listed none attributable to it",
+      "probe-degraded: AX tree unserviceable: WindowServer reports 16 window(s) for this pid while AX listed none attributable to it",
+      "probe-degraded: AX tree unserviceable: WindowServer reports 15 window(s) for this pid while AX listed none attributable to it",
+      "probe-degraded: AX tree unserviceable: WindowServer reports 14 window(s) for this pid while AX listed none attributable to it"
+    ],
+    "monitor": {
+      "ownerId": "ae-a8n-session",
+      "pid": 68155,
+      "pidStart": null,
+      "acquiredAt": "2026-12-01T00:51:06.078Z",
+      "heartbeatAt": "2026-12-01T00:57:03.225Z"
+    },
+    "history": [
+      {
+        "from": "blocked",
+        "to": "blocked",
+        "at": "2026-12-01T00:52:19.363Z",
+        "reason": "1 blocking window(s): <unobservable window>"
+      },
+      {
+        "from": "blocked",
+        "to": "blocked",
+        "at": "2026-12-01T00:52:21.703Z",
+        "reason": "1 blocking window(s): <unobservable window>"
+      },
+      {
+        "from": "blocked",
+        "to": "blocked",
+        "at": "2026-12-01T00:52:24.027Z",
+        "reason": "1 blocking window(s): <unobservable window>"
+      },
+      {
+        "from": "blocked",
+        "to": "blocked",
+        "at": "2026-12-01T00:52:26.505Z",
+        "reason": "1 blocking window(s): <unobservable window>"
+      },
+      {
+        "from": "blocked",
+        "to": "blocked",
+        "at": "2026-12-01T00:52:28.951Z",
+        "reason": "1 blocking window(s): <unobservable window>"
+      },
+      {
+        "from": "blocked",
+        "to": "blocked",
+        "at": "2026-12-01T00:52:32.062Z",
+        "reason": "1 blocking window(s): <unobservable window>"
+      },
+      {
+        "from": "blocked",
+        "to": "blocked",
+        "at": "2026-12-01T00:52:35.397Z",
+        "reason": "1 blocking window(s): <unobservable window>"
+      },
+      {
+        "from": "blocked",
+        "to": "blocked",
+        "at": "2026-12-01T00:52:37.796Z",
+        "reason": "1 blocking window(s): <unobservable window>"
+      },
+      {
+        "from": "blocked",
+        "to": "blocked",
+        "at": "2026-12-01T00:52:40.288Z",
+        "reason": "1 blocking window(s): <unobservable window>"
+      },
+      {
+        "from": "blocked",
+        "to": "blocked",
+        "at": "2026-12-01T00:52:42.612Z",
+        "reason": "1 blocking window(s): <unobservable window>"
+      },
+      {
+        "from": "blocked",
+        "to": "blocked",
+        "at": "2026-12-01T00:52:44.977Z",
+        "reason": "1 blocking window(s): <unobservable window>"
+      },
+      {
+        "from": "blocked",
+        "to": "blocked",
+        "at": "2026-12-01T00:52:47.517Z",
+        "reason": "1 blocking window(s): <unobservable window>"
+      },
+      {
+        "from": "blocked",
+        "to": "blocked",
+        "at": "2026-12-01T00:52:49.847Z",
+        "reason": "1 blocking window(s): <unobservable window>"
+      },
+      {
+        "from": "blocked",
+        "to": "blocked",
+        "at": "2026-12-01T00:52:52.167Z",
+        "reason": "1 blocking window(s): <unobservable window>"
+      },
+      {
+        "from": "blocked",
+        "to": "blocked",
+        "at": "2026-12-01T00:52:54.461Z",
+        "reason": "1 blocking window(s): <unobservable window>"
+      },
+      {
+        "from": "blocked",
+        "to": "blocked",
+        "at": "2026-12-01T00:52:56.777Z",
+        "reason": "1 blocking window(s): <unobservable window>"
+      },
+      {
+        "from": "blocked",
+        "to": "blocked",
+        "at": "2026-12-01T00:52:59.079Z",
+        "reason": "1 blocking window(s): <unobservable window>"
+      },
+      {
+        "from": "blocked",
+        "to": "blocked",
+        "at": "2026-12-01T00:53:01.417Z",
+        "reason": "1 blocking window(s): <unobservable window>"
+      },
+      {
+        "from": "blocked",
+        "to": "blocked",
+        "at": "2026-12-01T00:53:03.820Z",
+        "reason": "1 blocking window(s): <unobservable window>"
+      },
+      {
+        "from": "blocked",
+        "to": "blocked",
+        "at": "2026-12-01T00:53:06.702Z",
+        "reason": "1 blocking window(s): <unobservable window>"
+      },
+      {
+        "from": "blocked",
+        "to": "blocked",
+        "at": "2026-12-01T00:53:10.159Z",
+        "reason": "1 blocking window(s): <unobservable window>"
+      },
+      {
+        "from": "blocked",
+        "to": "blocked",
+        "at": "2026-12-01T00:53:12.490Z",
+        "reason": "1 blocking window(s): <unobservable window>"
+      },
+      {
+        "from": "blocked",
+        "to": "blocked",
+        "at": "2026-12-01T00:53:14.934Z",
+        "reason": "1 blocking window(s): <unobservable window>"
+      },
+      {
+        "from": "blocked",
+        "to": "blocked",
+        "at": "2026-12-01T00:53:17.250Z",
+        "reason": "1 blocking window(s): <unobservable window>"
+      },
+      {
+        "from": "blocked",
+        "to": "blocked",
+        "at": "2026-12-01T00:53:19.573Z",
+        "reason": "1 blocking window(s): <unobservable window>"
+      },
+      {
+        "from": "blocked",
+        "to": "blocked",
+        "at": "2026-12-01T00:53:21.902Z",
+        "reason": "1 blocking window(s): <unobservable window>"
+      },
+      {
+        "from": "blocked",
+        "to": "blocked",
+        "at": "2026-12-01T00:53:24.433Z",
+        "reason": "1 blocking window(s): <unobservable window>"
+      },
+      {
+        "from": "blocked",
+        "to": "blocked",
+        "at": "2026-12-01T00:53:26.798Z",
+        "reason": "1 blocking window(s): <unobservable window>"
+      },
+      {
+        "from": "blocked",
+        "to": "blocked",
+        "at": "2026-12-01T00:53:29.116Z",
+        "reason": "1 blocking window(s): <unobservable window>"
+      },
+      {
+        "from": "blocked",
+        "to": "blocked",
+        "at": "2026-12-01T00:53:31.454Z",
+        "reason": "1 blocking window(s): <unobservable window>"
+      },
+      {
+        "from": "blocked",
+        "to": "blocked",
+        "at": "2026-12-01T00:53:33.882Z",
+        "reason": "1 blocking window(s): <unobservable window>"
+      },
+      {
+        "from": "blocked",
+        "to": "blocked",
+        "at": "2026-12-01T00:53:36.334Z",
+        "reason": "1 blocking window(s): <unobservable window>"
+      },
+      {
+        "from": "blocked",
+        "to": "blocked",
+        "at": "2026-12-01T00:53:38.806Z",
+        "reason": "1 blocking window(s): <unobservable window>"
+      },
+      {
+        "from": "blocked",
+        "to": "blocked",
+        "at": "2026-12-01T00:53:41.133Z",
+        "reason": "1 blocking window(s): <unobservable window>"
+      },
+      {
+        "from": "blocked",
+        "to": "blocked",
+        "at": "2026-12-01T00:53:44.031Z",
+        "reason": "1 blocking window(s): <unobservable window>"
+      },
+      {
+        "from": "blocked",
+        "to": "recovering",
+        "at": "2026-12-01T00:53:56.314Z",
+        "reason": "no blocking window or host state observed"
+      },
+      {
+        "from": "recovering",
+        "to": "blocked",
+        "at": "2026-12-01T00:55:13.804Z",
+        "reason": "1 blocking window(s): <unobservable window>"
+      },
+      {
+        "from": "blocked",
+        "to": "blocked",
+        "at": "2026-12-01T00:55:17.832Z",
+        "reason": "1 blocking window(s): <unobservable window>"
+      },
+      {
+        "from": "blocked",
+        "to": "blocked",
+        "at": "2026-12-01T00:55:20.540Z",
+        "reason": "1 blocking window(s): <unobservable window>"
+      },
+      {
+        "from": "blocked",
+        "to": "recovering",
+        "at": "2026-12-01T00:55:33.173Z",
+        "reason": "no blocking window or host state observed"
+      },
+      {
+        "from": "recovering",
+        "to": "blocked",
+        "at": "2026-12-01T00:56:27.851Z",
+        "reason": "3 blocking window(s): <unobservable window>, <unobservable window>, <unobservable window>"
+      },
+      {
+        "from": "blocked",
+        "to": "blocked",
+        "at": "2026-12-01T00:56:37.443Z",
+        "reason": "1 blocking window(s): <unobservable window>"
+      },
+      {
+        "from": "blocked",
+        "to": "blocked",
+        "at": "2026-12-01T00:56:40.304Z",
+        "reason": "1 blocking window(s): <unobservable window>"
+      },
+      {
+        "from": "blocked",
+        "to": "blocked",
+        "at": "2026-12-01T00:56:44.366Z",
+        "reason": "1 blocking window(s): <unobservable window>"
+      },
+      {
+        "from": "blocked",
+        "to": "blocked",
+        "at": "2026-12-01T00:56:47.377Z",
+        "reason": "1 blocking window(s): <unobservable window>"
+      },
+      {
+        "from": "blocked",
+        "to": "blocked",
+        "at": "2026-12-01T00:56:50.032Z",
+        "reason": "1 blocking window(s): <unobservable window>"
+      },
+      {
+        "from": "blocked",
+        "to": "blocked",
+        "at": "2026-12-01T00:56:53.258Z",
+        "reason": "1 blocking window(s): <unobservable window>"
+      },
+      {
+        "from": "blocked",
+        "to": "blocked",
+        "at": "2026-12-01T00:56:56.177Z",
+        "reason": "1 blocking window(s): <unobservable window>"
+      },
+      {
+        "from": "blocked",
+        "to": "blocked",
+        "at": "2026-12-01T00:57:01.223Z",
+        "reason": "1 blocking window(s): <unobservable window>"
+      },
+      {
+        "from": "blocked",
+        "to": "blocked",
+        "at": "2026-12-01T00:57:05.188Z",
+        "reason": "1 blocking window(s): <unobservable window>"
+      }
+    ],
+    "updatedAt": "2026-12-01T00:57:05.188Z"
+  },
+  "health": "degraded",
+  "healthDetail": null,
+  "readAt": "2026-12-01T00:57:05.641Z"
+}

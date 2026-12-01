@@ -1,0 +1,6 @@
+{"seq":0,"ts":"2026-12-01T00:43:25.349Z","op":"session.probe","status":"ok","durationMs":224,"args":{"method":"app.info"},"result":{"version":"27.0x78","build":"78"}}
+{"seq":1,"ts":"2026-12-01T00:43:25.349Z","op":"session.launch","status":"ok","durationMs":227,"args":{"transport":"in-ae-dispatcher"},"result":{"version":"27.0x78","build":"78","ownership":{"kind":"attached","evidence":"the dispatcher runs inside an After Effects this session did not start and cannot identify; the channel proves only that it shares this OS user"}}}
+{"seq":2,"ts":"2026-12-01T00:43:25.350Z","op":"session.authorization","status":"ok","durationMs":0,"result":{"ownership":"attached","granted":[]}}
+{"seq":3,"ts":"2026-12-01T00:43:25.482Z","op":"supervision.transition","status":"ok","durationMs":0,"result":{"from":"init","to":"running","reason":"supervision started","enteredAt":"2026-12-01T00:43:25.482Z"}}
+{"seq":4,"ts":"2026-12-01T00:43:26.190Z","op":"supervision.transition","status":"ok","durationMs":0,"result":{"from":"running","to":"blocked","reason":"1 blocking window(s): <unobservable window>","enteredAt":"2026-12-01T00:43:26.187Z","deadline":"2026-12-01T00:58:26.187Z"}}
+{"seq":5,"ts":"2026-12-01T00:43:26.514Z","op":"app.info","status":"ok","durationMs":323,"args":{"method":"app.info"},"result":{"version":"27.0x78","build":"78"}}

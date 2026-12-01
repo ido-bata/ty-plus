@@ -1,0 +1,3 @@
+{"event_id":"8e690937-ee6d-4b60-bb27-da6520762dd1"}
+{"type":"session","length":225}
+{"init":true,"sid":"21bff302-5806-421d-8f2a-ee4edfacfd27","status":"ok","did":"","errors":0,"started":"2026-12-01T01:28:19.270443Z","duration":7.696047,"attrs":{"release":"After Effects@27.0.0+78","environment":"Production"}}
