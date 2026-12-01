@@ -71,10 +71,12 @@ const parseArgs = (): Args => {
 	};
 	const host = get("--host");
 	const out = get("--out");
-	if (!host || !out) usage();
+	if (host == null || host.length === 0 || out == null || out.length === 0) {
+		usage();
+	}
 	return {
-		host,
-		out,
+		host: host as string,
+		out: out as string,
 		intervalMs: positive(get("--interval-ms"), 5000) ?? 5000,
 		durationSec: positive(get("--duration-sec"), null),
 	};
