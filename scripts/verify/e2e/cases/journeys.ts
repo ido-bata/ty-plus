@@ -71,15 +71,37 @@ const closeDialogById = async (
 		ctx,
 		(s) => s.surfaceId === surfaceId,
 		async (s) => {
-			try {
-				const conn = await ctx.cdp(s);
-				await conn.send("Page.close", {}, 5_000);
-			} catch {
+			// Windows: prefer window.close — Page.close is an abnormal teardown
+			// for pooled CEP dialogs; the respawn crashes CEPHtmlEngine/libcef
+			// (ae-a8n#483 family). See shared.ts closeLiveSurface.
+			const pageFirst = process.platform !== "win32";
+			const attempts: Array<() => Promise<unknown>> = pageFirst
+				? [
+						async () => {
+							const conn = await ctx.cdp(s);
+							await conn.send("Page.close", {}, 5_000);
+						},
+						() =>
+							ctx.evalJs(
+								s,
+								`(() => { try { window.close(); return "ok"; } catch (e) { return String(e); } })()`,
+							),
+					]
+				: [
+						() =>
+							ctx.evalJs(
+								s,
+								`(() => { try { window.close(); return "ok"; } catch (e) { return String(e); } })()`,
+							),
+						async () => {
+							const conn = await ctx.cdp(s);
+							await conn.send("Page.close", {}, 5_000);
+						},
+					];
+			for (const attempt of attempts) {
 				try {
-					await ctx.evalJs(
-						s,
-						`(() => { try { window.close(); return "ok"; } catch (e) { return String(e); } })()`,
-					);
+					await attempt();
+					return;
 				} catch {
 					// best-effort
 				}
