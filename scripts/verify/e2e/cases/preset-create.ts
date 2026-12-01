@@ -172,6 +172,28 @@ const findToolDialog = async (
 	return null;
 };
 
+/**
+ * Close every live pooled preset-tool dialog. The `dialog-preset-add*`
+ * pool slots are shared by ALL preset-tool routes and stay open across
+ * suite invocations; a leftover slot keeps its CDP target id, so the
+ * `before`-key exclusion in the open helpers can never match the
+ * retargeted window and every open times out (Issue #879 flake).
+ */
+const closePresetToolDialogs = async (ctx: E2EContext): Promise<void> => {
+	const deadline = Date.now() + 20_000;
+	while (Date.now() < deadline) {
+		const live = await listLiveSurfaces(await ctx.surfaces());
+		const dialogs = live.filter((s) =>
+			s.surfaceId.startsWith("dialog-preset-add"),
+		);
+		if (dialogs.length === 0) return;
+		for (const s of dialogs) {
+			await closeLiveSurface(ctx, s).catch(() => {});
+		}
+		await sleep(700);
+	}
+};
+
 /** Open a preset tool surface via its ws-action; returns the live dialog. */
 const openToolDialog = async (
 	ctx: E2EContext,
@@ -179,6 +201,7 @@ const openToolDialog = async (
 	wsAction: string,
 	routeId: string,
 ): Promise<LiveSurface> => {
+	await closePresetToolDialogs(ctx);
 	const before = await liveSurfaceKeys(ctx);
 	const clicked = await clickWsAction(ctx, panel, wsAction);
 	if (!String(clicked).startsWith("clicked")) {
@@ -194,6 +217,7 @@ const openPathDialog = async (
 	ctx: E2EContext,
 	panel: LiveSurface,
 ): Promise<LiveSurface> => {
+	await closePresetToolDialogs(ctx);
 	const before = await liveSurfaceKeys(ctx);
 	const clicked = await clickWsAction(ctx, panel, "ty.ctx.create-file-preset");
 	if (!String(clicked).startsWith("clicked")) {
