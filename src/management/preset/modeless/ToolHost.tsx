@@ -2,6 +2,7 @@ import { DialogBody } from "@ty-plus/ui";
 import { type JSX, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
+	announceSurfaceReady,
 	createCepSurfaceTransport,
 	readCepOpenParams,
 } from "@/management/ae/cep/transport";
@@ -286,6 +287,12 @@ export function ToolHost(): JSX.Element {
 				pollId = null;
 			}
 			setSurfaceId(sid);
+			// Issue #893: pool surfaces have no fixed surfaceId at boot, so the
+			// ready announcement fires here once the handoff resolves one.
+			announceSurfaceReady(window, {
+				extensionId: readPhysicalExtensionId(),
+				surfaceId: sid,
+			});
 		};
 
 		const drainBusHint = (): void => {

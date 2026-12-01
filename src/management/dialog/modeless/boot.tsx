@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 
 import { PanelRoot } from "@/management/ae/cep/entry/PanelRoot";
 import { detectCepHostCode } from "@/management/ae/cep/runtime";
+import { announceSurfaceReady } from "@/management/ae/cep/transport";
 import {
 	enableCepBroadcast,
 	enableInterceptor,
@@ -163,6 +164,7 @@ export async function bootTyPlusModelessDialog(): Promise<void> {
 				<DebugConsoleI18nGate i18nReady={i18nInit} surfaceId={surfaceId} />
 			</ErrorBoundary>,
 		);
+		announceSurfaceReady(window, { extensionId, surfaceId });
 		return;
 	}
 
@@ -214,4 +216,9 @@ export async function bootTyPlusModelessDialog(): Promise<void> {
 		action: "boot:render",
 		context: { surfaceId },
 	});
+	// Issue #893: preset-tool pool surfaces announce from ToolHost once the
+	// handoff resolves a concrete surfaceId — `surfaceId` is empty here.
+	if (!isPresetToolPool) {
+		announceSurfaceReady(window, { extensionId, surfaceId });
+	}
 }

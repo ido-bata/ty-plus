@@ -94,7 +94,23 @@ export const SHELL_CHANNELS = {
 	 * opener panel); exactly one panel executes them.
 	 */
 	updates: "com.typlus.workspace.updates",
+	/**
+	 * Issue #893: surface lifecycle announcements. A modeless surface publishes
+	 * `event: "ready"` once its document has booted and rendered, so openers
+	 * can stop resending `requestOpenExtension` / tool-open hints instead of
+	 * firing the full blind retry burst. Matched by `payload.extensionId`.
+	 */
+	surfaceLifecycle: "com.typlus.surface.lifecycle",
 } as const;
+
+/** `SurfaceMessageEnvelope.payload` for `SHELL_CHANNELS.surfaceLifecycle`. */
+export type SurfaceLifecyclePayload = {
+	event: "ready";
+	/** Physical CEP Extension Id of the announcing surface. */
+	extensionId: string;
+	/** Resolved surface id (e.g. `dialog-settings`, preset tool surface id). */
+	surfaceId: string;
+};
 
 /** For `SurfaceMessageEnvelope.payload` (preset list / sync state. Used for market fetch result sharing) */
 export type PresetsPayload =

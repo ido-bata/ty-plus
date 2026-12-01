@@ -8,7 +8,10 @@
 import { tyPlusExtensionId } from "@/management/ae/cep/extension-id";
 import { allocatePresetAddToolExtensionId } from "@/management/preset/add-dialog-pool";
 import { writePresetToolHandoff } from "@/management/preset/tool-handoff-file";
-import { openCepDialogSurface } from "@/management/ae/cep/transport";
+import {
+	openCepDialogSurface,
+	subscribeSurfaceReady,
+} from "@/management/ae/cep/transport";
 import { publishShellMessage } from "@/management/workspace/messaging/publish-shell-message";
 import type { SurfaceTransport } from "@/management/workspace/surface/contract";
 
@@ -70,14 +73,43 @@ export const openPresetToolSurface = async ({
 			});
 		}
 	};
-	publishHint();
+	// Issue #893: the hint burst exists to cover hosts that drop the first
+	// deliveries, but once the pool surface announces ready the hint has
+	// served its purpose — stop resending instead of broadcasting to every
+	// surface for the full schedule.
+	let hintsDone = false;
+	const pendingHints = new Set<ReturnType<typeof setTimeout>>();
+	let unsubReady: (() => void) | null = subscribeSurfaceReady(
+		win,
+		extensionId,
+		() => {
+			hintsDone = true;
+			for (const id of pendingHints) {
+				clearTimeout(id);
+			}
+			pendingHints.clear();
+			unsubReady?.();
+			unsubReady = null;
+		},
+	);
 	if (typeof globalThis.setTimeout === "function") {
+		globalThis.setTimeout(() => {
+			unsubReady?.();
+			unsubReady = null;
+		}, 8000);
 		for (const ms of [
 			16, 48, 112, 220, 400, 700, 1100, 1800, 2600, 3500, 5000,
 		] as const) {
-			globalThis.setTimeout(publishHint, ms);
+			const id = globalThis.setTimeout(() => {
+				pendingHints.delete(id);
+				if (!hintsDone) {
+					publishHint();
+				}
+			}, ms);
+			pendingHints.add(id);
 		}
 	}
+	publishHint();
 };
 
 /**
