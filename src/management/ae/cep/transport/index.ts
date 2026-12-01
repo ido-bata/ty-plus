@@ -2,6 +2,7 @@ import { tyPlusExtensionId } from "@/management/ae/cep/extension-id";
 import { createLogger } from "@/management/debug/logger";
 import {
 	SHELL_CHANNELS,
+	type SurfaceLifecyclePayload,
 	type SurfaceMessageEnvelope,
 	type SurfaceTransport,
 } from "@/management/workspace/surface/contract";
@@ -286,6 +287,92 @@ const createSurfaceLink = (win: Window): SurfaceTransport => {
 
 export { createSurfaceLink as createCepSurfaceTransport };
 
+const nextLifecycleMessageId = (): string => {
+	if (
+		typeof crypto !== "undefined" &&
+		typeof crypto.randomUUID === "function"
+	) {
+		return crypto.randomUUID();
+	}
+	return `lc-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
+};
+
+const isSurfaceReadyPayload = (
+	payload: unknown,
+): payload is SurfaceLifecyclePayload =>
+	typeof payload === "object" &&
+	payload !== null &&
+	(payload as SurfaceLifecyclePayload).event === "ready" &&
+	typeof (payload as SurfaceLifecyclePayload).extensionId === "string" &&
+	(payload as SurfaceLifecyclePayload).extensionId.length > 0;
+
+/**
+ * Issue #893: a modeless surface announces itself once its document has
+ * booted and rendered. Openers subscribe via `subscribeSurfaceReady` and stop
+ * their resend bursts early instead of firing the full blind retry schedule.
+ *
+ * `sourceSurfaceId` must satisfy the envelope validator's surface-id pattern;
+ * callers pass the resolved surface id (`dialog-*`, `debug-console`, preset
+ * tool surface id). If a surface cannot produce a valid id the envelope is
+ * dropped by receivers and openers simply keep retrying to their cap — the
+ * pre-#893 behaviour.
+ */
+export const announceSurfaceReady = (
+	win: Window,
+	ids: { extensionId: string; surfaceId: string },
+): void => {
+	const extensionId = ids.extensionId.trim();
+	const surfaceId = ids.surfaceId.trim();
+	if (!extensionId || !surfaceId) {
+		return;
+	}
+	try {
+		void createSurfaceLink(win).publish({
+			messageId: nextLifecycleMessageId(),
+			channel: SHELL_CHANNELS.surfaceLifecycle,
+			kind: "publish",
+			sourceSurfaceId: surfaceId,
+			createdAt: Date.now(),
+			payload: {
+				event: "ready",
+				extensionId,
+				surfaceId,
+			},
+		});
+	} catch {
+		/* lifecycle announce is best-effort; never break boot */
+	}
+};
+
+/**
+ * Subscribes to `surfaceLifecycle` ready announcements for one physical
+ * Extension Id. Returns an unsubscribe function; callers must invoke it when
+ * the wait ends (ready received or retry budget exhausted) so listeners do
+ * not accumulate on long-lived panel surfaces.
+ */
+export const subscribeSurfaceReady = (
+	win: Window,
+	extensionId: string,
+	onReady: () => void,
+): (() => void) => {
+	const target = extensionId.trim();
+	if (!target) {
+		return () => {};
+	}
+	const transport = createSurfaceLink(win);
+	return transport.subscribe((envelope) => {
+		if (
+			envelope.channel !== SHELL_CHANNELS.surfaceLifecycle ||
+			envelope.kind !== "publish" ||
+			!isSurfaceReadyPayload(envelope.payload) ||
+			envelope.payload.extensionId !== target
+		) {
+			return;
+		}
+		onReady();
+	});
+};
+
 const openDialogSurface = (
 	win: Window,
 	input: {
@@ -308,6 +395,34 @@ const openDialogSurface = (
 
 	// CEF / AE: First call may only initialize the subprocess with no UI.
 	// Resend same payload incrementally to cover until host brings Modeless to front.
+	// Issue #893: stop resending once the target surface announces ready —
+	// every extra requestOpenExtension widens the respawn race window that
+	// crashes CEPHtmlEngine's browser process (ae-a8n#483 family) and costs
+	// host IPC. The full schedule still runs when no ready arrives (surface
+	// already live, spawn failed, or non-CEP host), matching prior behaviour.
+	let ready = false;
+	const pending = new Set<ReturnType<typeof setTimeout>>();
+	let unsubReady: (() => void) | null = subscribeSurfaceReady(
+		win,
+		input.extensionId,
+		() => {
+			ready = true;
+			for (const id of pending) {
+				clearTimeout(id);
+			}
+			pending.clear();
+			unsubReady?.();
+			unsubReady = null;
+		},
+	);
+	// Bound the listener lifetime even when no ready ever arrives.
+	if (typeof globalThis.setTimeout === "function") {
+		globalThis.setTimeout(() => {
+			unsubReady?.();
+			unsubReady = null;
+		}, 8000);
+	}
+
 	callOpen();
 	if (typeof queueMicrotask === "function") {
 		queueMicrotask(callOpen);
@@ -315,7 +430,13 @@ const openDialogSurface = (
 	if (typeof globalThis.setTimeout === "function") {
 		const followMs = [16, 48, 112, 220, 400, 700, 1100, 1800, 2600] as const;
 		for (const ms of followMs) {
-			globalThis.setTimeout(callOpen, ms);
+			const id = globalThis.setTimeout(() => {
+				pending.delete(id);
+				if (!ready) {
+					callOpen();
+				}
+			}, ms);
+			pending.add(id);
 		}
 	}
 };
