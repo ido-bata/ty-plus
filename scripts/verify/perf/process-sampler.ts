@@ -112,6 +112,7 @@ const main = async (): Promise<void> => {
 	const args = parseArgs();
 	mkdirSync(dirname(args.out), { recursive: true });
 	const out = createWriteStream(args.out, { flags: "a" });
+	let linesWritten = 0;
 
 	let child: ReturnType<typeof spawn>;
 	if (args.host === "local-macos") {
@@ -171,12 +172,18 @@ const main = async (): Promise<void> => {
 			try {
 				JSON.parse(flush);
 				out.write(`${flush}\n`);
+				linesWritten++;
 			} catch {
 				/* skip */
 			}
 		}
 		out.end(() => process.exit(code));
 	};
+
+	out.on("error", (err) => {
+		console.error(`sampler output failed: ${err.message}`);
+		finish(1);
+	});
 
 	child.stdout?.on("data", (chunk: Buffer) => {
 		buffer += chunk.toString("utf8");
@@ -189,6 +196,7 @@ const main = async (): Promise<void> => {
 			try {
 				JSON.parse(line); // validate before writing
 				out.write(`${line}\n`);
+				linesWritten++;
 			} catch {
 				/* skip non-JSON noise */
 			}
@@ -201,8 +209,14 @@ const main = async (): Promise<void> => {
 	});
 	child.on("close", (code) => {
 		if (!stopping) {
-			console.error(`sampler child exited early (code=${code})`);
-			finish(code === 0 ? 0 : 1);
+			// A clean exit that produced zero samples means the remote side
+			// never started sampling — that is a failed collection, not a
+			// successful empty run.
+			const effective = code === 0 && linesWritten === 0 ? 1 : code;
+			console.error(
+				`sampler child exited early (code=${code}, samples=${linesWritten})`,
+			);
+			finish(effective === 0 ? 0 : 1);
 		}
 	});
 	process.on("SIGINT", () => finish(0));
