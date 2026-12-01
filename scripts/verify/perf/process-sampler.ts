@@ -44,25 +44,39 @@ type Args = {
 	durationSec: number | null;
 };
 
+const usage = (): never => {
+	console.error(
+		"usage: process-sampler.ts --host <ssh-alias|local-macos> --out <file.jsonl> [--interval-ms N] [--duration-sec N]",
+	);
+	process.exit(2);
+};
+
 const parseArgs = (): Args => {
 	const argv = process.argv.slice(2);
 	const get = (flag: string): string | null => {
 		const i = argv.indexOf(flag);
-		return i >= 0 ? (argv[i + 1] ?? null) : null;
+		if (i < 0) return null;
+		const value = argv[i + 1];
+		if (value == null || value.startsWith("--")) usage();
+		return value;
+	};
+	const positive = (
+		raw: string | null,
+		fallback: number | null,
+	): number | null => {
+		if (raw == null) return fallback;
+		const n = Number(raw);
+		if (!Number.isFinite(n) || n <= 0) usage();
+		return n;
 	};
 	const host = get("--host");
 	const out = get("--out");
-	if (!host || !out) {
-		console.error(
-			"usage: process-sampler.ts --host <ssh-alias|local-macos> --out <file.jsonl> [--interval-ms N] [--duration-sec N]",
-		);
-		process.exit(2);
-	}
+	if (!host || !out) usage();
 	return {
 		host,
 		out,
-		intervalMs: Number(get("--interval-ms") ?? 5000),
-		durationSec: get("--duration-sec") ? Number(get("--duration-sec")) : null,
+		intervalMs: positive(get("--interval-ms"), 5000) ?? 5000,
+		durationSec: positive(get("--duration-sec"), null),
 	};
 };
 
@@ -139,6 +153,29 @@ const main = async (): Promise<void> => {
 
 	let buffer = "";
 	const startedAt = Date.now();
+	let stopping = false;
+	let durationTimer: ReturnType<typeof setTimeout> | null = null;
+
+	const finish = (code: number): void => {
+		if (stopping) return;
+		stopping = true;
+		if (durationTimer) clearTimeout(durationTimer);
+		child.kill("SIGTERM");
+		// Drain any complete line still buffered, then close the output once
+		// the stream reports all queued writes flushed.
+		const flush = buffer.trim();
+		buffer = "";
+		if (flush.startsWith("{")) {
+			try {
+				JSON.parse(flush);
+				out.write(`${flush}\n`);
+			} catch {
+				/* skip */
+			}
+		}
+		out.end(() => process.exit(code));
+	};
+
 	child.stdout?.on("data", (chunk: Buffer) => {
 		buffer += chunk.toString("utf8");
 		let idx = buffer.indexOf("\n");
@@ -156,16 +193,21 @@ const main = async (): Promise<void> => {
 		}
 	});
 
-	const stop = (): void => {
-		child.kill("SIGTERM");
-		out.end();
-		process.exit(0);
-	};
-	process.on("SIGINT", stop);
-	process.on("SIGTERM", stop);
+	child.on("error", (err) => {
+		console.error(`sampler child failed: ${err.message}`);
+		finish(1);
+	});
+	child.on("close", (code) => {
+		if (!stopping) {
+			console.error(`sampler child exited early (code=${code})`);
+			finish(code === 0 ? 0 : 1);
+		}
+	});
+	process.on("SIGINT", () => finish(0));
+	process.on("SIGTERM", () => finish(0));
 
 	if (args.durationSec != null) {
-		setTimeout(stop, args.durationSec * 1000);
+		durationTimer = setTimeout(() => finish(0), args.durationSec * 1000);
 	}
 	console.error(
 		`sampling ${args.host} -> ${args.out} every ${args.intervalMs}ms${args.durationSec ? ` for ${args.durationSec}s` : ""}`,
