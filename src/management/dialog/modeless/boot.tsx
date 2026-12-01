@@ -3,7 +3,10 @@ import { createRoot } from "react-dom/client";
 
 import { PanelRoot } from "@/management/ae/cep/entry/PanelRoot";
 import { detectCepHostCode } from "@/management/ae/cep/runtime";
-import { announceSurfaceReady } from "@/management/ae/cep/transport";
+import {
+	announceSurfaceClosing,
+	announceSurfaceReady,
+} from "@/management/ae/cep/transport";
 import {
 	enableCepBroadcast,
 	enableInterceptor,
@@ -116,6 +119,16 @@ export async function bootTyPlusModelessDialog(): Promise<void> {
 		action: "boot:surface-id",
 		context: { surfaceId, isPresetToolPool },
 	});
+
+	// Issue #904: announce teardown so openers defer the next
+	// requestOpenExtension until the host finishes destroying this surface's
+	// browser process (libcef respawn race, ae-a8n#483 family). Pool surfaces
+	// announce from ToolHost once their concrete surfaceId resolves.
+	if (!isPresetToolPool) {
+		window.addEventListener("pagehide", () => {
+			announceSurfaceClosing(window, { extensionId, surfaceId });
+		});
+	}
 
 	// Issue #710: start i18n init concurrently for every surface. The
 	// debug-console path renders before this resolves so it can surface boot

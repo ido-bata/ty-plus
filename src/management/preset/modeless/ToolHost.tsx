@@ -2,6 +2,7 @@ import { DialogBody } from "@ty-plus/ui";
 import { type JSX, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
+	announceSurfaceClosing,
 	announceSurfaceReady,
 	createCepSurfaceTransport,
 	readCepOpenParams,
@@ -271,6 +272,20 @@ export function ToolHost(): JSX.Element {
 	const [bootError, setBootError] = useState<string | null>(null);
 	const latestBusHintRef = useRef<SurfaceMessageEnvelope | null>(null);
 	const handoffBusyRef = useRef(false);
+	const surfaceIdRef = useRef<string | null>(null);
+
+	// Issue #904: pool surfaces announce teardown so openers defer the next
+	// requestOpenExtension for this pool slot until host teardown settles.
+	useEffect(() => {
+		const onPageHide = (): void => {
+			announceSurfaceClosing(window, {
+				extensionId: readPhysicalExtensionId(),
+				surfaceId: surfaceIdRef.current ?? BOOT_SURFACE_ID,
+			});
+		};
+		window.addEventListener("pagehide", onPageHide);
+		return () => window.removeEventListener("pagehide", onPageHide);
+	}, []);
 
 	useEffect(() => {
 		let cancelled = false;
@@ -286,6 +301,7 @@ export function ToolHost(): JSX.Element {
 				window.clearTimeout(timerId);
 				timerId = null;
 			}
+			surfaceIdRef.current = sid;
 			setSurfaceId(sid);
 			// Issue #893: pool surfaces have no fixed surfaceId at boot, so the
 			// ready announcement fires here once the handoff resolves one.

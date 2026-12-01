@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
 	__resetTransportSubscriberDiagnosticsForTest,
+	announceSurfaceClosing,
 	announceSurfaceReady,
 	createCepSurfaceTransport,
 	isSurfaceMessageEnvelope,
@@ -350,7 +351,7 @@ describe("surface lifecycle ready gating (Issue #893)", () => {
 	const TARGET_EXT = "app.ty-plus.dev.dialog-settings";
 
 	const createOpenWindow = () => {
-		const listeners = new Map<string, (ev: { data: string }) => void>();
+		const listeners = new Map<string, Array<(ev: { data: string }) => void>>();
 		const opens: string[] = [];
 		const win = {
 			__adobe_cep__: {
@@ -361,15 +362,18 @@ describe("surface lifecycle ready gating (Issue #893)", () => {
 					type: string,
 					handler: (ev: { data: string }) => void,
 				) => {
-					listeners.set(type, handler);
+					const list = listeners.get(type) ?? [];
+					list.push(handler);
+					listeners.set(type, list);
 				},
 				removeEventListener: (
 					type: string,
 					handler: (ev: { data: string }) => void,
 				) => {
-					if (listeners.get(type) === handler) {
-						listeners.delete(type);
-					}
+					const list = listeners.get(type);
+					if (!list) return;
+					const idx = list.indexOf(handler);
+					if (idx >= 0) list.splice(idx, 1);
 				},
 				dispatchEvent: () => {},
 			},
@@ -378,15 +382,19 @@ describe("surface lifecycle ready gating (Issue #893)", () => {
 	};
 
 	const fireEnvelope = (
-		listeners: Map<string, (ev: { data: string }) => void>,
+		listeners: Map<string, Array<(ev: { data: string }) => void>>,
 		overrides: Partial<SurfaceMessageEnvelope> = {},
-	) =>
-		listeners.get("com.typlus.surfaceMessage")?.({
-			data: JSON.stringify(baseEnvelope(overrides)),
-		});
+	) => {
+		const ev = { data: JSON.stringify(baseEnvelope(overrides)) };
+		for (const handler of listeners.get("com.typlus.surfaceMessage") ?? []) {
+			handler(ev);
+		}
+	};
+
+	type ListenerMap = Map<string, Array<(ev: { data: string }) => void>>;
 
 	const fireReady = (
-		listeners: Map<string, (ev: { data: string }) => void>,
+		listeners: ListenerMap,
 		extensionId: string,
 		surfaceId = "dialog-settings",
 	) =>
@@ -532,5 +540,165 @@ describe("surface lifecycle ready gating (Issue #893)", () => {
 		unsub();
 		fireReady(listeners, TARGET_EXT);
 		expect(calls).toBe(1);
+	});
+});
+
+describe("surface lifecycle closing settle gate (Issue #904)", () => {
+	const TARGET_EXT = "app.ty-plus.dev.dialog-settings";
+
+	const createOpenWindow = () => {
+		const listeners = new Map<string, Array<(ev: { data: string }) => void>>();
+		const opens: string[] = [];
+		const win = {
+			__adobe_cep__: {
+				requestOpenExtension: (extensionId: string) => {
+					opens.push(extensionId);
+				},
+				addEventListener: (
+					type: string,
+					handler: (ev: { data: string }) => void,
+				) => {
+					const list = listeners.get(type) ?? [];
+					list.push(handler);
+					listeners.set(type, list);
+				},
+				removeEventListener: (
+					type: string,
+					handler: (ev: { data: string }) => void,
+				) => {
+					const list = listeners.get(type);
+					if (!list) return;
+					const idx = list.indexOf(handler);
+					if (idx >= 0) list.splice(idx, 1);
+				},
+				dispatchEvent: () => {},
+			},
+		} as unknown as Window;
+		return { win, listeners, opens };
+	};
+
+	type ListenerMap = Map<string, Array<(ev: { data: string }) => void>>;
+
+	const fireEnvelope = (
+		listeners: ListenerMap,
+		overrides: Partial<SurfaceMessageEnvelope> = {},
+	) => {
+		const ev = { data: JSON.stringify(baseEnvelope(overrides)) };
+		for (const handler of listeners.get("com.typlus.surfaceMessage") ?? []) {
+			handler(ev);
+		}
+	};
+
+	const fireClosing = (
+		listeners: ListenerMap,
+		extensionId: string,
+		surfaceId = "dialog-settings",
+	) =>
+		fireEnvelope(listeners, {
+			channel: SHELL_CHANNELS.surfaceLifecycle,
+			sourceSurfaceId: surfaceId,
+			payload: { event: "closing", extensionId, surfaceId },
+		});
+
+	beforeEach(() => {
+		vi.useFakeTimers();
+	});
+
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
+	it("defers requestOpenExtension until the close-settle boundary", async () => {
+		const { win, listeners, opens } = createOpenWindow();
+		// Prime the closing subscription via an initial open, then simulate
+		// the surface announcing teardown.
+		openCepDialogSurface(win, { extensionId: TARGET_EXT, params: {} });
+		await vi.advanceTimersByTimeAsync(0);
+		expect(opens.length).toBeGreaterThan(0);
+
+		fireClosing(listeners, TARGET_EXT);
+		const before = opens.length;
+
+		// A reopen inside the settle window must not touch the host yet.
+		await vi.advanceTimersByTimeAsync(1_000);
+		openCepDialogSurface(win, { extensionId: TARGET_EXT, params: {} });
+		await vi.advanceTimersByTimeAsync(0);
+		expect(opens).toHaveLength(before);
+
+		// After the settle boundary the deferred burst fires.
+		await vi.advanceTimersByTimeAsync(1_500);
+		expect(opens.length).toBeGreaterThan(before);
+	});
+
+	it("collapses overlapping opens during settle into the deferred burst", async () => {
+		const { win, listeners, opens } = createOpenWindow();
+		openCepDialogSurface(win, { extensionId: TARGET_EXT, params: {} });
+		await vi.advanceTimersByTimeAsync(0);
+		fireClosing(listeners, TARGET_EXT);
+		const before = opens.length;
+
+		openCepDialogSurface(win, { extensionId: TARGET_EXT, params: {} });
+		openCepDialogSurface(win, { extensionId: TARGET_EXT, params: {} });
+		await vi.advanceTimersByTimeAsync(3_000);
+		// Deferred burst ran once; no runaway duplication beyond the normal
+		// burst schedule of a single open.
+		expect(opens.length).toBeLessThanOrEqual(before + 15);
+		expect(opens.length).toBeGreaterThan(before);
+	});
+
+	it("does not defer opens for a different extensionId", async () => {
+		const { win, listeners, opens } = createOpenWindow();
+		openCepDialogSurface(win, { extensionId: TARGET_EXT, params: {} });
+		await vi.advanceTimersByTimeAsync(0);
+		fireClosing(listeners, "app.ty-plus.dev.dialog-presets");
+		const before = opens.length;
+
+		openCepDialogSurface(win, {
+			extensionId: "app.ty-plus.dev.dialog-messages",
+			params: {},
+		});
+		await vi.advanceTimersByTimeAsync(0);
+		expect(opens.length).toBe(before + 2);
+	});
+
+	it("opens normally once the settle window has expired", async () => {
+		const { win, listeners, opens } = createOpenWindow();
+		openCepDialogSurface(win, { extensionId: TARGET_EXT, params: {} });
+		await vi.advanceTimersByTimeAsync(0);
+		fireClosing(listeners, TARGET_EXT);
+
+		await vi.advanceTimersByTimeAsync(3_000);
+		const before = opens.length;
+		openCepDialogSurface(win, { extensionId: TARGET_EXT, params: {} });
+		await vi.advanceTimersByTimeAsync(0);
+		expect(opens.length).toBe(before + 2);
+	});
+
+	it("announceSurfaceClosing publishes a lifecycle closing envelope", () => {
+		const dispatched: string[] = [];
+		const win = {
+			__adobe_cep__: {
+				dispatchEvent: (event: { data: string }) => {
+					dispatched.push(event.data);
+				},
+			},
+		} as unknown as Window;
+
+		announceSurfaceClosing(win, {
+			extensionId: TARGET_EXT,
+			surfaceId: "dialog-settings",
+		});
+
+		expect(dispatched).toHaveLength(2);
+		const envelope = JSON.parse(
+			dispatched[0] ?? "{}",
+		) as SurfaceMessageEnvelope;
+		expect(envelope.channel).toBe(SHELL_CHANNELS.surfaceLifecycle);
+		expect(envelope.payload).toMatchObject({
+			event: "closing",
+			extensionId: TARGET_EXT,
+			surfaceId: "dialog-settings",
+		});
+		expect(isSurfaceMessageEnvelope(envelope)).toBe(true);
 	});
 });

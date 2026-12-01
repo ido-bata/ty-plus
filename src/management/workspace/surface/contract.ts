@@ -105,7 +105,14 @@ export const SHELL_CHANNELS = {
 
 /** `SurfaceMessageEnvelope.payload` for `SHELL_CHANNELS.surfaceLifecycle`. */
 export type SurfaceLifecyclePayload = {
-	event: "ready";
+	/**
+	 * `ready`: document booted and rendered — openers stop resend bursts.
+	 * `closing`: surface is tearing down (pagehide) — openers defer
+	 * `requestOpenExtension` for the same extensionId briefly so the host
+	 * finishes destroying the old CEP browser process before spawning a new
+	 * one (Issue #904; libcef respawn race, ae-a8n#483 family).
+	 */
+	event: "ready" | "closing";
 	/** Physical CEP Extension Id of the announcing surface. */
 	extensionId: string;
 	/** Resolved surface id (e.g. `dialog-settings`, preset tool surface id). */
