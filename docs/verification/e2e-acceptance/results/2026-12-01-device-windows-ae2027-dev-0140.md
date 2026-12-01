@@ -52,6 +52,15 @@
 - AE はクラッシュリペア dialog（"Crash Repair Options" → Continue）を毎回表示し、UIA/座標クリックで解除した。`AfterFX.exe -r boot-e2e.jsx` の script 転送は既存 instance へ forward され、単独 `-r` launch は script 実行後に終了するため、panel bring-up は e2e の `--ensure-panels`（in-ae-dispatcher 経由）に統一した。
 - 同一ホスト上で他エージェントの scheduled task / provisioning script（`pc-setup` converge/verify 等）が並走しており、AE プロセスの kill・再 launch が外部要因で起こり得る環境である。
 
+## 追記（同日 20:00–20:35 JST）— 再現実験によるトリガー絞り込み
+
+使い捨て probe（`dialog-settings` の open→close→reopen を反復）で以下を確認した:
+
+- **fresh AE session**: 1 回目の open は成功。`Page.close`（CDP）で閉じた直後の **2 回目の open で CEPHtmlEngine が libcef+0x582d3ad でクラッシュ**（20:20:23/28 に WER 記録）。以降の open は engine spawn 自体が起きず surface が永久に live にならない（session poisoned）。
+- **`window.close()`（製品本来の close 経路）**: fresh session で **5 連続 open/close が全て成功**。ただし 6 回目で同じ libcef クラッシュが発生し session poisoned — つまり製品経路でも稀に発生する実害は残るが、発生率は `Page.close` 経由より大幅に低い。
+- 結論: 本クラッシュは **abnormal teardown（CDP `Page.close`）後の pooled surface respawn で顕在化するホストスタック欠陥**。e2e の dialog FAIL/BLOCKED の大部分は harness が `Page.close` を優先していたことに起因する可能性が高い。実ユーザーの close 経路（`window.close`）では大半の cycle が成功する。
+- 対応: harness の surface close を Windows では `window.close` 優先に変更（`shared.ts` / `settings.ts` / `journeys.ts`）。macOS は従来通り `Page.close` 優先（macOS CEF では問題なく動作）。
+
 ## 保証境界
 
 - 本記録は dev build（`app.ty-plus.dev`）の実行結果であり、配布物（release trustMode）の検証ではない。

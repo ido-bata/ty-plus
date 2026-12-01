@@ -163,15 +163,37 @@ const closeSurfaceBestEffort = async (
 	ctx: E2EContext,
 	surface: LiveSurface,
 ): Promise<void> => {
-	try {
-		const conn = await ctx.cdp(surface);
-		await conn.send("Page.close", {}, 5_000);
-	} catch {
+	// Windows: prefer window.close (the product's own close path). Page.close
+	// is an abnormal teardown for pooled CEP dialogs — the next respawn
+	// crashes CEPHtmlEngine/libcef (ae-a8n#483 family). See shared.ts.
+	const pageFirst = process.platform !== "win32";
+	const attempts: Array<() => Promise<unknown>> = pageFirst
+		? [
+				async () => {
+					const conn = await ctx.cdp(surface);
+					await conn.send("Page.close", {}, 5_000);
+				},
+				() =>
+					ctx.evalJs(
+						surface,
+						`(() => { try { window.close(); return "window.close"; } catch (e) { return String(e); } })()`,
+					),
+			]
+		: [
+				() =>
+					ctx.evalJs(
+						surface,
+						`(() => { try { window.close(); return "window.close"; } catch (e) { return String(e); } })()`,
+					),
+				async () => {
+					const conn = await ctx.cdp(surface);
+					await conn.send("Page.close", {}, 5_000);
+				},
+			];
+	for (const attempt of attempts) {
 		try {
-			await ctx.evalJs(
-				surface,
-				`(() => { try { window.close(); return "window.close"; } catch (e) { return String(e); } })()`,
-			);
+			await attempt();
+			return;
 		} catch {
 			// best-effort only
 		}

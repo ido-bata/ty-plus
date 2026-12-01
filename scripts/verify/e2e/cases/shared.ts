@@ -220,20 +220,43 @@ export const closeLiveSurface = async (
 	ctx: E2EContext,
 	surface: LiveSurface,
 ): Promise<void> => {
-	try {
-		const conn = await ctx.cdp(surface);
-		await conn.send("Page.close", {}, 5_000);
-		return;
-	} catch {
-		// fall through to window.close
-	}
-	try {
-		await ctx.evalJs(
-			surface,
-			`(() => { try { window.close(); return "ok"; } catch (e) { return String(e); } })()`,
-		);
-	} catch {
-		// best-effort only
+	// On Windows, `Page.close` is an abnormal teardown for pooled CEP dialog
+	// surfaces: the engine dies but the host keeps the slot, and the next
+	// `requestOpenExtension` respawn crashes CEPHtmlEngine/libcef
+	// (ae-a8n#483 family, libcef+0x582d3ad). `window.close()` is the path
+	// the product itself uses and survives repeated cycles, so prefer it
+	// there. macOS CEF honours Page.close cleanly — keep it first there.
+	const pageFirst = process.platform !== "win32";
+	const attempts: Array<() => Promise<unknown>> = pageFirst
+		? [
+				async () => {
+					const conn = await ctx.cdp(surface);
+					await conn.send("Page.close", {}, 5_000);
+				},
+				() =>
+					ctx.evalJs(
+						surface,
+						`(() => { try { window.close(); return "ok"; } catch (e) { return String(e); } })()`,
+					),
+			]
+		: [
+				() =>
+					ctx.evalJs(
+						surface,
+						`(() => { try { window.close(); return "ok"; } catch (e) { return String(e); } })()`,
+					),
+				async () => {
+					const conn = await ctx.cdp(surface);
+					await conn.send("Page.close", {}, 5_000);
+				},
+			];
+	for (const attempt of attempts) {
+		try {
+			await attempt();
+			return;
+		} catch {
+			// try next close path
+		}
 	}
 };
 
