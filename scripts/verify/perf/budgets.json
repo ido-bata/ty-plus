@@ -14,6 +14,20 @@
 				"TeamProjectsLocalHub": { "maxCount": 2, "maxWsMB": 200 }
 			},
 			"totalMaxWsMB": 6500
+		},
+		"macos-dialog-churn": {
+			"description": "macOS arm64 host, AE2027, ty-plus dev bundle (app.ty-plus.dev), e2e dialog-heavy suites (preset-create/settings/journeys/widgets) with --ensure-panels. Baseline: /tmp/macos-perf-892-a.jsonl, 2026-12-02, 120 intervals @5s, 24 cases all PASS/SKIP, 0 crashes. NOTE: sample window included a co-tenant second AE instance, so After Effects count/ws ceilings already assume 2 instances; single-instance runs will read lower. macOS sampler emits per-process lines with helper-type names (CEPHtmlEngine Helper (Renderer) etc.) unlike Windows where all CEF processes share the CEPHtmlEngine name.",
+			"budgets": {
+				"CEPHtmlEngine": { "maxCount": 12, "maxWsMB": 900 },
+				"CEPHtmlEngine Helper": { "maxCount": 22, "maxWsMB": 650 },
+				"CEPHtmlEngine Helper (Renderer)": { "maxCount": 22, "maxWsMB": 3200 },
+				"CEPHtmlEngine Helper (GPU)": { "maxCount": 12, "maxWsMB": 950 },
+				"After Effects": { "maxCount": 3, "maxWsMB": 1600 },
+				"dynamiclinkmanager": { "maxCount": 2, "maxWsMB": 100 },
+				"crashpad_handler": { "maxCount": 6, "maxWsMB": 100 },
+				"TeamProjectsLocalHub": { "maxCount": 2, "maxWsMB": 150 }
+			},
+			"totalMaxWsMB": 6800
 		}
 	}
 }
