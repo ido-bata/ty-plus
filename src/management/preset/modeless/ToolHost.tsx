@@ -15,7 +15,10 @@ import {
 	AuthoringGrid,
 } from "@/management/preset/authoring-layout";
 import { isPresetToolDialogSurfaceId } from "@/management/preset/registry";
-import { tryConsumePresetToolHandoff } from "@/management/preset/tool-handoff-file";
+import {
+	primePresetToolHandoffPayloadCache,
+	tryConsumePresetToolHandoff,
+} from "@/management/preset/tool-handoff-file";
 import { PRESET_TOOL_OPEN_BUS_CHANNEL } from "@/management/preset/tool-open-channel";
 import type { SurfaceMessageEnvelope } from "@/management/workspace/surface/contract";
 import { css } from "@/styled-system/css";
@@ -120,8 +123,18 @@ function parsePresetToolSurfaceId(payload: unknown): string | null {
 }
 
 function tryReadSurfaceFromCepArgs(win: Window): string | null {
-	const args = readCepOpenParams<{ presetToolSurfaceId?: unknown }>(win);
-	return parsePresetToolSurfaceId(args);
+	const args = readCepOpenParams<Record<string, unknown>>(win);
+	if (!args) {
+		return null;
+	}
+	const sid = parsePresetToolSurfaceId(args);
+	if (sid) {
+		// Issue #926: args-delivered opens (incl. keep-alive reopens via the
+		// surfaceOpen override) never consume the handoff file, so prime the
+		// payload cache from the same params to keep it this open's payload.
+		primePresetToolHandoffPayloadCache(args);
+	}
+	return sid;
 }
 
 function BootBody({ bootError }: { bootError: string | null }): JSX.Element {
@@ -340,6 +353,15 @@ export function ToolHost({
 				return;
 			}
 			latestBusHintRef.current = null;
+			if (
+				hint.payload &&
+				typeof hint.payload === "object" &&
+				!Array.isArray(hint.payload)
+			) {
+				primePresetToolHandoffPayloadCache(
+					hint.payload as Record<string, unknown>,
+				);
+			}
 			apply(sid);
 		};
 
@@ -407,6 +429,15 @@ export function ToolHost({
 			}
 			const sid = parsePresetToolSurfaceId(msg.payload);
 			if (sid) {
+				if (
+					msg.payload &&
+					typeof msg.payload === "object" &&
+					!Array.isArray(msg.payload)
+				) {
+					primePresetToolHandoffPayloadCache(
+						msg.payload as Record<string, unknown>,
+					);
+				}
 				apply(sid);
 			}
 		};

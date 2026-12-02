@@ -32,6 +32,21 @@ export const getCachedPresetToolHandoffPayload = (): Record<
 > | null => lastConsumedPayload;
 
 /**
+ * Primes the handoff payload cache from params delivered through a
+ * non-file channel (`getArguments()`, the keep-alive `surfaceOpen`
+ * override, or the preset-tool bus hint). Keep-alive reopens resolve the
+ * surface id without consuming the handoff file, so without priming the
+ * cache would keep serving the previous open's payload (Issue #926).
+ */
+export const primePresetToolHandoffPayloadCache = (
+	payload: Record<string, unknown>,
+): void => {
+	const { targetExtensionId, writtenAt, presetToolSurfaceId, ...rest } =
+		payload;
+	lastConsumedPayload = rest;
+};
+
+/**
  * Reads the full handoff payload from the preset tool handoff file.
  * Returns null if the file cannot be read or is stale/invalid.
  */
