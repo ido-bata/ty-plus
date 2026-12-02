@@ -30,6 +30,8 @@
 		"scripts/utils/cdp-dump-panels.ts",
 		"scripts/verify/device-smoke.ts",
 		"scripts/verify/e2e/run.ts",
+		"scripts/verify/perf/perf-report.ts",
+		"scripts/verify/perf/process-sampler.ts",
 		"scripts/verify/web-product-capture.ts",
 		"scripts/security/pre-commit-security-check.ts"
 	],
