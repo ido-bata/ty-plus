@@ -27,6 +27,10 @@ import {
 	registerCepJsonContextMenuSurface,
 } from "@/management/dialog/context-menu";
 import { applyCepModelessShellLayoutGuards } from "@/management/dialog/layout";
+import {
+	isKeepAliveModelessExtensionId,
+	ModelessKeepAliveHost,
+} from "@/management/dialog/modeless/KeepAliveHost";
 import { ModelessDialogRoot } from "@/management/dialog/modeless/Root";
 import {
 	readPhysicalExtensionId,
@@ -194,28 +198,50 @@ export async function bootTyPlusModelessDialog(): Promise<void> {
 	modelessLog.debug("[modeless] boot: i18n initialized", {
 		action: "boot:i18n",
 	});
-	createRoot(mount).render(
-		<PanelRoot
-			value={{
-				isCep,
-				hostCode,
-				panelSurfaceId,
-				extensionId,
-				openerWorkspacePanelId,
-			}}
-		>
-			{/* Issue #140: keep a render failure inside this dialog surface
-			    instead of blanking the whole modeless window. */}
-			<ErrorBoundary name={surfaceId || "modeless"}>
-				{isPresetToolPool ? (
-					<ToolHost />
-				) : (
-					<ModelessDialogRoot surfaceId={surfaceId} />
-				)}
-				<NotificationContainer />
-			</ErrorBoundary>
-		</PanelRoot>,
-	);
+
+	// Issue #918: high-churn shell dialogs keep their surface alive — close
+	// parks (hides) instead of tearing down the CEP browser process, and the
+	// next open refocuses the same surface with fresh params via the
+	// surfaceOpen bus. Other surfaces keep the spawn-per-open lifecycle.
+	if (!isPresetToolPool && isKeepAliveModelessExtensionId(extensionId)) {
+		createRoot(mount).render(
+			<ModelessKeepAliveHost
+				win={window}
+				extensionId={extensionId}
+				surfaceId={surfaceId}
+				context={{
+					isCep,
+					hostCode,
+					panelSurfaceId,
+					extensionId,
+				}}
+				renderDialog={() => <ModelessDialogRoot surfaceId={surfaceId} />}
+			/>,
+		);
+	} else {
+		createRoot(mount).render(
+			<PanelRoot
+				value={{
+					isCep,
+					hostCode,
+					panelSurfaceId,
+					extensionId,
+					openerWorkspacePanelId,
+				}}
+			>
+				{/* Issue #140: keep a render failure inside this dialog surface
+				    instead of blanking the whole modeless window. */}
+				<ErrorBoundary name={surfaceId || "modeless"}>
+					{isPresetToolPool ? (
+						<ToolHost />
+					) : (
+						<ModelessDialogRoot surfaceId={surfaceId} />
+					)}
+					<NotificationContainer />
+				</ErrorBoundary>
+			</PanelRoot>,
+		);
+	}
 	if (!isPresetToolPool) {
 		// SCN-HOST-01 log oracle: panel-originated workspace-shell dialog
 		// opens must leave a modeless-scope boot marker. This line used to

@@ -4,6 +4,7 @@ import {
 	SHELL_CHANNELS,
 	type SurfaceLifecyclePayload,
 	type SurfaceMessageEnvelope,
+	type SurfaceOpenPayload,
 	type SurfaceTransport,
 } from "@/management/workspace/surface/contract";
 
@@ -303,7 +304,8 @@ const isSurfaceLifecyclePayload = (
 	typeof payload === "object" &&
 	payload !== null &&
 	((payload as SurfaceLifecyclePayload).event === "ready" ||
-		(payload as SurfaceLifecyclePayload).event === "closing") &&
+		(payload as SurfaceLifecyclePayload).event === "closing" ||
+		(payload as SurfaceLifecyclePayload).event === "parked") &&
 	typeof (payload as SurfaceLifecyclePayload).extensionId === "string" &&
 	(payload as SurfaceLifecyclePayload).extensionId.length > 0;
 
@@ -368,6 +370,18 @@ export const announceSurfaceClosing = (
 	win: Window,
 	ids: { extensionId: string; surfaceId: string },
 ): void => publishSurfaceLifecycle(win, "closing", ids);
+
+/**
+ * Issue #918: a keep-alive surface announces that it parked (hid itself
+ * instead of tearing down). Openers do not need to defer respawns for a
+ * parked surface — the host refocuses it in place — but the event keeps
+ * lifecycle observability complete and lets future pool-aware openers
+ * prefer parked slots.
+ */
+export const announceSurfaceParked = (
+	win: Window,
+	ids: { extensionId: string; surfaceId: string },
+): void => publishSurfaceLifecycle(win, "parked", ids);
 
 const READY_ANNOUNCE_RETRY_MS = [250, 1000, 3000, 8000] as const;
 
@@ -462,6 +476,219 @@ export const installSurfaceClosingAnnounce = (
 	return () => {
 		win.removeEventListener("beforeunload", fire);
 		win.removeEventListener("pagehide", fire);
+		if (win.close === wrappedClose) {
+			win.close = originalClose;
+		}
+	};
+};
+
+// ── Keep-alive modeless surfaces (Issue #918) ──────────────────────────────
+//
+// CEPHtmlEngine crashes inside libcef on surface spawn/teardown races
+// (ae-a8n#483 family). Verified on AE2027/macOS: hiding a live surface via
+// `documentElement.style.visibility = "hidden"` keeps its CEF process, JS
+// context and CDP endpoint alive, and a later `requestOpenExtension` makes
+// the host refocus the SAME surface instead of respawning it. Keep-alive
+// surfaces therefore replace the open/close process cycle with a
+// hide/show state transition, removing the crash exposure window entirely.
+//
+// `requestOpenExtension` params only reach `getArguments()` at boot, so a
+// parked surface would reopen with stale params. Openers additionally
+// publish the params on `SHELL_CHANNELS.surfaceOpen`; the surface applies
+// them, remounts its dialog body and restores visibility.
+
+/** Latest open params delivered out-of-band for a keep-alive surface. */
+const openParamsOverrides = new WeakMap<Window, Record<string, unknown>>();
+
+/**
+ * Records the params of the most recent open for `win`. `readCepOpenParams`
+ * prefers this over `getArguments()` so a remounted dialog body sees the
+ * params of THIS open, not the ones the surface originally booted with.
+ */
+export const setCepOpenParamsOverride = (
+	win: Window,
+	params: Record<string, unknown>,
+): void => {
+	openParamsOverrides.set(win, params);
+};
+
+const isSurfaceOpenPayload = (
+	payload: unknown,
+): payload is SurfaceOpenPayload =>
+	typeof payload === "object" &&
+	payload !== null &&
+	typeof (payload as SurfaceOpenPayload).extensionId === "string" &&
+	(payload as SurfaceOpenPayload).extensionId.length > 0 &&
+	typeof (payload as SurfaceOpenPayload).params === "object" &&
+	(payload as SurfaceOpenPayload).params !== null &&
+	!Array.isArray((payload as SurfaceOpenPayload).params);
+
+/**
+ * Publishes open params on `SHELL_CHANNELS.surfaceOpen` so a parked
+ * keep-alive surface for `extensionId` can apply them on refocus. The
+ * envelope is addressed via `targetSurfaceId = extensionId` (same convention
+ * as the preset tool-open bus). `sourceSurfaceId` reuses the caller's
+ * `openerSurfaceId` param when it satisfies the surface-id pattern;
+ * otherwise `panel-1` keeps the envelope valid — receivers only match on
+ * `payload.extensionId`/`targetSurfaceId`, never on the source.
+ */
+const publishModelessOpenParams = (
+	win: Window,
+	input: { extensionId: string; params: Record<string, unknown> },
+): void => {
+	const extensionId = input.extensionId.trim();
+	if (!extensionId) {
+		return;
+	}
+	const opener = input.params.openerSurfaceId;
+	const sourceSurfaceId =
+		typeof opener === "string" && SURFACE_ID_PATTERN.test(opener.trim())
+			? opener.trim()
+			: "panel-1";
+	try {
+		void createSurfaceLink(win).publish({
+			messageId: nextLifecycleMessageId(),
+			channel: SHELL_CHANNELS.surfaceOpen,
+			kind: "publish",
+			sourceSurfaceId,
+			targetSurfaceId: extensionId,
+			createdAt: Date.now(),
+			payload: {
+				extensionId,
+				params: input.params,
+			} satisfies SurfaceOpenPayload,
+		});
+	} catch {
+		/* open-params publish is best-effort; requestOpenExtension still runs */
+	}
+};
+
+const setSurfaceHidden = (win: Window, hidden: boolean): void => {
+	const el = win.document?.documentElement;
+	if (!el) {
+		return;
+	}
+	el.style.visibility = hidden ? "hidden" : "";
+};
+
+/**
+ * Installs keep-alive behaviour on a modeless surface:
+ *
+ * - `window.close()` parks the surface (hides the document, announces
+ *   `parked`) instead of tearing down the CEP browser process. A synthetic
+ *   `beforeunload` is dispatched first so `beforeUnloadGuard` handlers can
+ *   still veto the close.
+ * - `SHELL_CHANNELS.surfaceOpen` publishes addressed to this extensionId
+ *   deliver the next open's params; `onOpen` applies them and the surface
+ *   restores visibility.
+ * - A window `focus` event while hidden is the fallback trigger (covers
+ *   hosts that refocus without the bus message arriving); it re-applies the
+ *   latest known params.
+ *
+ * Real teardown paths (OS window close, AE quit) still fire `pagehide` /
+ * `beforeunload` and announce `closing` as before.
+ */
+export const installModelessKeepAlive = (
+	win: Window,
+	input: {
+		extensionId: string;
+		resolveSurfaceId: () => string;
+		onOpen: (params: Record<string, unknown>) => void;
+	},
+): (() => void) => {
+	const extensionId = input.extensionId.trim();
+	let parked = false;
+
+	const currentParams = (): Record<string, unknown> =>
+		openParamsOverrides.get(win) ??
+		(readOpenParams<Record<string, unknown>>(win) as Record<
+			string,
+			unknown
+		> | null) ??
+		{};
+
+	const triggerOpen = (params: Record<string, unknown>): void => {
+		// Only a parked surface consumes an open: a visible surface keeps its
+		// state on re-open, matching pre-#918 refocus-only behaviour.
+		if (!parked) {
+			return;
+		}
+		parked = false;
+		openParamsOverrides.set(win, params);
+		setSurfaceHidden(win, false);
+		input.onOpen(params);
+		announceSurfaceReady(win, {
+			extensionId,
+			surfaceId: input.resolveSurfaceId(),
+		});
+	};
+
+	const park = (): void => {
+		if (parked) {
+			return;
+		}
+		parked = true;
+		setSurfaceHidden(win, true);
+		announceSurfaceParked(win, {
+			extensionId,
+			surfaceId: input.resolveSurfaceId(),
+		});
+	};
+
+	const originalClose = win.close;
+	const wrappedClose = (): void => {
+		// Honour beforeunload guards (unsaved-changes veto) before parking.
+		try {
+			const event = new Event("beforeunload", { cancelable: true });
+			const notCancelled = win.dispatchEvent(event);
+			if (!notCancelled) {
+				return;
+			}
+		} catch {
+			/* dispatch unsupported: park anyway */
+		}
+		park();
+	};
+	try {
+		win.close = wrappedClose;
+	} catch {
+		/* read-only close binding: surface simply cannot park via close() */
+	}
+
+	const transport = createSurfaceLink(win);
+	const onMessage = (envelope: SurfaceMessageEnvelope): void => {
+		if (
+			envelope.channel !== SHELL_CHANNELS.surfaceOpen ||
+			envelope.kind !== "publish" ||
+			!isSurfaceOpenPayload(envelope.payload)
+		) {
+			return;
+		}
+		const payload = envelope.payload;
+		if (payload.extensionId !== extensionId) {
+			return;
+		}
+		const target =
+			typeof envelope.targetSurfaceId === "string"
+				? envelope.targetSurfaceId.trim()
+				: "";
+		if (target && target !== extensionId) {
+			return;
+		}
+		triggerOpen(payload.params);
+	};
+	const unsubBus = transport.subscribe(onMessage);
+
+	const onFocus = (): void => {
+		// triggerOpen no-ops unless the surface is parked, so a focus on a
+		// visible surface is harmless.
+		triggerOpen(currentParams());
+	};
+	win.addEventListener("focus", onFocus);
+
+	return () => {
+		unsubBus();
+		win.removeEventListener("focus", onFocus);
 		if (win.close === wrappedClose) {
 			win.close = originalClose;
 		}
@@ -584,6 +811,13 @@ const openDialogSurface = (
 	const csFactory = getCsFactory(win);
 	ensureClosingSubscription(win);
 	const settleKey = input.extensionId.trim();
+	// Issue #918: deliver params to a parked keep-alive surface for this
+	// extensionId. Fresh spawns miss the publish (they boot with
+	// getArguments) and visible surfaces ignore it — both correct.
+	publishModelessOpenParams(win, {
+		extensionId: input.extensionId,
+		params: input.params,
+	});
 
 	const callOpen = (): void => {
 		// Issue #904: while a `closing` announcement for this extension is
@@ -703,6 +937,13 @@ export { openDialogSurface as openCepDialogSurface };
 const readOpenParams = <T extends Record<string, unknown>>(
 	win: Window,
 ): T | null => {
+	// Issue #918: a keep-alive surface re-opened via the surfaceOpen bus
+	// carries its params out-of-band; prefer them over getArguments(),
+	// which still holds the params the surface originally booted with.
+	const override = openParamsOverrides.get(win);
+	if (override) {
+		return override as T;
+	}
 	const adobe = getAdobeHost(win);
 	const fromAdobe = (() => {
 		try {
