@@ -22,7 +22,7 @@ import path from "node:path";
 import type { E2EContext } from "../ctx";
 import { check, type E2ECase } from "../report";
 import type { LiveSurface } from "../surfaces";
-import { listLiveSurfaces } from "../surfaces";
+import { listLiveSurfaces, SURFACE_VISIBLE_PROBE } from "../surfaces";
 import { resolveLocaleKey, surfaceLang, templateAffixes } from "./i18n";
 import {
 	managedFilePath,
@@ -48,8 +48,19 @@ export const findLive = async (
 	const deadline = Date.now() + timeoutMs;
 	while (Date.now() < deadline) {
 		const live = await freshLive(ctx);
-		const found = live.find(match);
-		if (found) return found;
+		for (const s of live) {
+			if (!match(s)) continue;
+			// Keep-alive surfaces (#918/#920) stay live while parked; a
+			// parked surface is hidden and must not satisfy "open" (#922).
+			const parked = await ctx
+				.evalJs(
+					s,
+					`document.documentElement.style.visibility === "hidden"`,
+					5_000,
+				)
+				.catch(() => null);
+			if (parked !== true) return s;
+		}
 		await sleep(700);
 	}
 	return null;
@@ -318,9 +329,12 @@ export const findPresetAddDialog = async (
 		for (const s of live) {
 			if (!s.surfaceId.startsWith("dialog-preset-add")) continue;
 			try {
+				// Parked pool slots keep their DOM — require visibility so a
+				// hidden surface is not mistaken for the open dialog (#922).
 				const has = await ctx.evalJs(
 					s,
-					`Boolean(document.querySelector("[data-path-field] input"))`,
+					`(${SURFACE_VISIBLE_PROBE}) &&
+						Boolean(document.querySelector("[data-path-field] input"))`,
 					5_000,
 				);
 				if (has) return s;

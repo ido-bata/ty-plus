@@ -8,7 +8,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
-import { type CdpTarget, listTargets } from "./cdp";
+import { type Cdp, type CdpTarget, connect, listTargets } from "./cdp";
 
 type SurfaceKind = "panel" | "dialog" | "debug-console" | "unknown";
 
@@ -111,6 +111,40 @@ export const waitForDebugPortFree = async (
 			`CEP debug port ${port} is still bound after ${timeoutMs}ms — ` +
 				"the previous CEPHtmlEngine has not exited; a reopen would fail bind()",
 		);
+	}
+};
+
+/**
+ * In-page probe for keep-alive park state (Issue #922). Keep-alive
+ * modeless surfaces (#918/#920) hide `documentElement` instead of
+ * closing, so a live CDP target no longer implies an open dialog — fold
+ * this conjunct into DOM probes or check `surfaceVisibility` directly.
+ */
+export const SURFACE_VISIBLE_PROBE = `document.documentElement.style.visibility !== "hidden"`;
+
+export type SurfaceVisibility = "visible" | "parked" | "unknown";
+
+/**
+ * Classify a live surface's keep-alive state over its own CDP endpoint.
+ * `parked` means the surface hid itself and awaits refocus; `unknown`
+ * means the probe could not run (mid-navigation, dead target) — callers
+ * deciding whether a close settled must treat it conservatively.
+ */
+export const surfaceVisibility = async (
+	surface: LiveSurface,
+	timeoutMs = 5_000,
+): Promise<SurfaceVisibility> => {
+	const wsUrl = surface.target.webSocketDebuggerUrl;
+	if (!wsUrl) return "unknown";
+	let conn: Cdp | null = null;
+	try {
+		conn = await connect(wsUrl);
+		const visible = await conn.evaluate(SURFACE_VISIBLE_PROBE, timeoutMs);
+		return visible ? "visible" : "parked";
+	} catch {
+		return "unknown";
+	} finally {
+		conn?.close();
 	}
 };
 

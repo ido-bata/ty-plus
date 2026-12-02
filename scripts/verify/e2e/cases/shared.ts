@@ -19,6 +19,8 @@ import {
 	type LiveSurface,
 	listLiveSurfaces,
 	type SurfaceRef,
+	type SurfaceVisibility,
+	surfaceVisibility,
 	waitForDebugPortFree,
 } from "../surfaces";
 
@@ -124,6 +126,14 @@ export const waitForDom = async <T = unknown>(
  * serving CDP and fail with a diagnostic naming the port when it does
  * not. The `SurfaceRef` (from `.debug`) supplies the port even when no
  * page target is live, which is exactly the zombie-engine case.
+ *
+ * Keep-alive surfaces (Issue #918/#920, harness handling #922) park
+ * instead of closing: `window.close()` hides the document but the CDP
+ * target and debug port stay bound for reuse, so a parked surface is a
+ * settled end state and the port-free wait is skipped. A pending
+ * `requestOpenExtension` retry can still refocus a parked surface inside
+ * the retry window, so the whole window is watched and anything that
+ * comes back visible is closed again.
  */
 export const closeSurfaceSettled = async (
 	ctx: E2EContext,
@@ -138,12 +148,26 @@ export const closeSurfaceSettled = async (
 		(await listLiveSurfaces(refs)).find(match) ?? null;
 	const first = await findSurface();
 	if (first) await close(first);
-	await sleep(retryWindowMs);
-	const second = await findSurface();
-	if (second) await close(second);
-	const port = (second ?? first)?.port ?? ref?.port;
-	if (port !== undefined) {
-		await waitForDebugPortFree(port, portReleaseTimeoutMs);
+	const deadline = Date.now() + retryWindowMs;
+	let last: LiveSurface | null = null;
+	let lastVisibility: SurfaceVisibility | null = null;
+	while (Date.now() < deadline) {
+		last = await findSurface();
+		if (last) {
+			lastVisibility = await surfaceVisibility(last);
+			if (lastVisibility !== "parked") {
+				await close(last).catch(() => {});
+			}
+		} else {
+			lastVisibility = null;
+		}
+		await sleep(700);
+	}
+	if (lastVisibility !== "parked") {
+		const port = last?.port ?? first?.port ?? ref?.port;
+		if (port !== undefined) {
+			await waitForDebugPortFree(port, portReleaseTimeoutMs);
+		}
 	}
 };
 
@@ -215,41 +239,28 @@ export const clickDebugConsoleToggle = async (
 	return result === "clicked";
 };
 
-/** Best-effort close for a live surface (Page.close → window.close). */
+/** Best-effort close for a live surface (window.close → Page.close). */
 export const closeLiveSurface = async (
 	ctx: E2EContext,
 	surface: LiveSurface,
 ): Promise<void> => {
-	// On Windows, `Page.close` is an abnormal teardown for pooled CEP dialog
-	// surfaces: the engine dies but the host keeps the slot, and the next
-	// `requestOpenExtension` respawn crashes CEPHtmlEngine/libcef
-	// (ae-a8n#483 family, libcef+0x582d3ad). `window.close()` is the path
-	// the product itself uses and survives repeated cycles, so prefer it
-	// there. macOS CEF honours Page.close cleanly — keep it first there.
-	const pageFirst = process.platform !== "win32";
-	const attempts: Array<() => Promise<unknown>> = pageFirst
-		? [
-				async () => {
-					const conn = await ctx.cdp(surface);
-					await conn.send("Page.close", {}, 5_000);
-				},
-				() =>
-					ctx.evalJs(
-						surface,
-						`(() => { try { window.close(); return "ok"; } catch (e) { return String(e); } })()`,
-					),
-			]
-		: [
-				() =>
-					ctx.evalJs(
-						surface,
-						`(() => { try { window.close(); return "ok"; } catch (e) { return String(e); } })()`,
-					),
-				async () => {
-					const conn = await ctx.cdp(surface);
-					await conn.send("Page.close", {}, 5_000);
-				},
-			];
+	// `window.close()` is the product's own close path on every platform:
+	// for keep-alive surfaces (#918/#920) it parks (hides) without any
+	// teardown, and for the rest it performs the normal close. `Page.close`
+	// is an abnormal CDP teardown that bypasses the keep-alive wrapper and
+	// reintroduces the libcef respawn race that crashes CEPHtmlEngine
+	// (ae-a8n#483 family, libcef+0x582d3ad), so it stays the fallback only.
+	const attempts: Array<() => Promise<unknown>> = [
+		() =>
+			ctx.evalJs(
+				surface,
+				`(() => { try { window.close(); return "ok"; } catch (e) { return String(e); } })()`,
+			),
+		async () => {
+			const conn = await ctx.cdp(surface);
+			await conn.send("Page.close", {}, 5_000);
+		},
+	];
 	for (const attempt of attempts) {
 		try {
 			await attempt();

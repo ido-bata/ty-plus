@@ -20,9 +20,14 @@ import { isDeepStrictEqual } from "node:util";
 import { SUPPORTED_LOCALES } from "../../../../src/management/i18n/config";
 import type { E2EContext } from "../ctx";
 import { check, type E2ECase } from "../report";
-import { type LiveSurface, listLiveSurfaces } from "../surfaces";
+import {
+	type LiveSurface,
+	listLiveSurfaces,
+	SURFACE_VISIBLE_PROBE,
+} from "../surfaces";
 import { resolveLocaleKey, surfaceLang } from "./i18n";
 import {
+	closeLiveSurface,
 	closeSurfaceSettled,
 	managedFilePath,
 	readManagedFileBytes,
@@ -146,10 +151,13 @@ export const openSettingsDialog = async (
 			const live = await listLiveSurfaces(await ctx.surfaces());
 			const dialog = live.find((s) => s.surfaceId === "dialog-settings");
 			if (dialog) {
+				// A parked keep-alive surface keeps its DOM — only a visible
+				// one counts as the reopened dialog (#922).
 				const mounted = await waitForDom(
 					ctx,
 					dialog,
-					`document.body ? document.body.innerHTML.length > 500 : false`,
+					`(${SURFACE_VISIBLE_PROBE}) &&
+						(document.body ? document.body.innerHTML.length > 500 : false)`,
 					10_000,
 				);
 				if (mounted) return dialog;
@@ -163,41 +171,9 @@ const closeSurfaceBestEffort = async (
 	ctx: E2EContext,
 	surface: LiveSurface,
 ): Promise<void> => {
-	// Windows: prefer window.close (the product's own close path). Page.close
-	// is an abnormal teardown for pooled CEP dialogs — the next respawn
-	// crashes CEPHtmlEngine/libcef (ae-a8n#483 family). See shared.ts.
-	const pageFirst = process.platform !== "win32";
-	const attempts: Array<() => Promise<unknown>> = pageFirst
-		? [
-				async () => {
-					const conn = await ctx.cdp(surface);
-					await conn.send("Page.close", {}, 5_000);
-				},
-				() =>
-					ctx.evalJs(
-						surface,
-						`(() => { try { window.close(); return "window.close"; } catch (e) { return String(e); } })()`,
-					),
-			]
-		: [
-				() =>
-					ctx.evalJs(
-						surface,
-						`(() => { try { window.close(); return "window.close"; } catch (e) { return String(e); } })()`,
-					),
-				async () => {
-					const conn = await ctx.cdp(surface);
-					await conn.send("Page.close", {}, 5_000);
-				},
-			];
-	for (const attempt of attempts) {
-		try {
-			await attempt();
-			return;
-		} catch {
-			// best-effort only
-		}
-	}
+	// Shared close path: window.close first on every platform (the
+	// product's own close; parks keep-alive surfaces), Page.close fallback.
+	await closeLiveSurface(ctx, surface);
 };
 
 // ---------------------------------------------------------------------------

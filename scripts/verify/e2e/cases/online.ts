@@ -24,8 +24,11 @@ import { mkdir, writeFile } from "node:fs/promises";
 
 import type { E2EContext } from "../ctx";
 import { check, type E2ECase } from "../report";
-import type { LiveSurface } from "../surfaces";
-import { listLiveSurfaces } from "../surfaces";
+import {
+	type LiveSurface,
+	listLiveSurfaces,
+	SURFACE_VISIBLE_PROBE,
+} from "../surfaces";
 import { resolveLocaleKey, surfaceLang, templateAffixes } from "./i18n";
 import { openSettingsDialog } from "./settings";
 import {
@@ -76,10 +79,13 @@ const openWorkspaceToolDialog = async (
 			const live = await listLiveSurfaces(await ctx.surfaces());
 			const dialog = live.find((s) => s.surfaceId === surfaceId);
 			if (dialog) {
+				// Parked keep-alive surfaces keep their DOM — only a visible
+				// one counts as the reopened dialog (#922).
 				const mounted = await waitForDom(
 					ctx,
 					dialog,
-					`document.body ? document.body.innerHTML.length > 500 : false`,
+					`(${SURFACE_VISIBLE_PROBE}) &&
+						(document.body ? document.body.innerHTML.length > 500 : false)`,
 					10_000,
 				);
 				if (mounted) return dialog;
