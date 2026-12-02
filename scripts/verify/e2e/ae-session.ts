@@ -44,12 +44,29 @@ const attachOptions = (
 	sessionRoot: string,
 	menuCommands: boolean | undefined,
 	transport?: "in-ae-dispatcher",
-) => ({
-	sessionRoot,
-	timeoutMs: ATTACH_TIMEOUT_MS,
-	...(transport ? { transport: { kind: transport } } : {}),
-	...(menuCommands ? { authorization: { menuCommands: true } } : {}),
-});
+) => {
+	// The default dispatcher channel (~/.ae-a8n/dispatcher) is single-tenant:
+	// parallel verification runs on one machine (separate AE installs or
+	// copies) each need their own prepared channel. Select it with
+	// TY_PLUS_E2E_AE_A8N_CHANNEL_DIR; unset keeps the default.
+	const channelDir =
+		transport === "in-ae-dispatcher"
+			? process.env.TY_PLUS_E2E_AE_A8N_CHANNEL_DIR?.trim()
+			: undefined;
+	return {
+		sessionRoot,
+		timeoutMs: ATTACH_TIMEOUT_MS,
+		...(transport
+			? {
+					transport: {
+						kind: transport,
+						...(channelDir ? { channelDir } : {}),
+					},
+				}
+			: {}),
+		...(menuCommands ? { authorization: { menuCommands: true } } : {}),
+	};
+};
 
 /**
  * Attach to the running After Effects that hosts the live panels.
