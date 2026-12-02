@@ -197,11 +197,33 @@ export async function bootTyPlusModelessDialog(): Promise<void> {
 		action: "boot:i18n",
 	});
 
-	// Issue #918: high-churn shell dialogs keep their surface alive — close
+	// Issue #918/#920: high-churn dialogs keep their surface alive — close
 	// parks (hides) instead of tearing down the CEP browser process, and the
 	// next open refocuses the same surface with fresh params via the
-	// surfaceOpen bus. Other surfaces keep the spawn-per-open lifecycle.
-	if (!isPresetToolPool && isKeepAliveModelessExtensionId(extensionId)) {
+	// surfaceOpen bus. Preset-add pool slots (#920) get the same treatment:
+	// their opener prefers claiming a parked slot, and ToolHost re-resolves
+	// the concrete preset-tool surfaceId from the delivered params on
+	// remount. Other surfaces keep the spawn-per-open lifecycle.
+	if (isPresetToolPool) {
+		// Shared box: ToolHost writes the resolved preset-tool surfaceId here
+		// so keep-alive lifecycle announces can name it.
+		const poolSurfaceIdBox: { current: string | null } = { current: null };
+		createRoot(mount).render(
+			<ModelessKeepAliveHost
+				win={window}
+				extensionId={extensionId}
+				surfaceId=""
+				resolveSurfaceId={() => poolSurfaceIdBox.current ?? extensionId}
+				context={{
+					isCep,
+					hostCode,
+					panelSurfaceId,
+					extensionId,
+				}}
+				renderDialog={() => <ToolHost surfaceIdRef={poolSurfaceIdBox} />}
+			/>,
+		);
+	} else if (isKeepAliveModelessExtensionId(extensionId)) {
 		createRoot(mount).render(
 			<ModelessKeepAliveHost
 				win={window}

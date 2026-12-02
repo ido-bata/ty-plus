@@ -6,6 +6,7 @@
  */
 
 import { tyPlusExtensionId } from "@/management/ae/cep/extension-id";
+import { claimParkedSurfaceExtensionId } from "@/management/ae/cep/transport";
 
 /** Includes `dialog-preset-add` (slot 1) and `dialog-preset-add-2` … (manifest names). */
 const PRESET_ADD_DIALOG_POOL_SIZE = 8 as const;
@@ -22,9 +23,21 @@ export const PRESET_ADD_TOOL_POOL_EXTENSION_IDS: readonly string[] = (() => {
 
 let nextPresetAddSlot = 0;
 
-/** Round-robin across manifest slots so repeated opens get new windows until the pool wraps. */
-export function allocatePresetAddToolExtensionId(): string {
+/**
+ * Picks the extension id for the next preset tool open. When `win` is
+ * given, a parked keep-alive pool surface (#918/#920) is claimed first —
+ * reopening it avoids a CEP browser-process spawn entirely. Otherwise
+ * falls back to round-robin across manifest slots so repeated opens get
+ * new windows until the pool wraps.
+ */
+export function allocatePresetAddToolExtensionId(win?: Window): string {
 	const pool = PRESET_ADD_TOOL_POOL_EXTENSION_IDS;
+	if (win) {
+		const parked = claimParkedSurfaceExtensionId(win, pool);
+		if (parked) {
+			return parked;
+		}
+	}
 	const id = pool[nextPresetAddSlot % pool.length] ?? pool[0];
 	nextPresetAddSlot += 1;
 	return id;

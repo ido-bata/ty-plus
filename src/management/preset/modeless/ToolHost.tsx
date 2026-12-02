@@ -266,13 +266,23 @@ function BootBody({ bootError }: { bootError: string | null }): JSX.Element {
  * modeless surface, so the handoff file under userData
  * (`writePresetToolHandoff`) is the primary path.
  */
-export function ToolHost(): JSX.Element {
+export function ToolHost({
+	surfaceIdRef: externalSurfaceIdRef,
+}: {
+	/**
+	 * Issue #920: keep-alive pool surfaces share this ref with their host
+	 * so `parked`/`closing` lifecycle announces can name the resolved
+	 * preset-tool surface id instead of the boot placeholder.
+	 */
+	surfaceIdRef?: { current: string | null };
+} = {}): JSX.Element {
 	const { t } = useTranslation("presets");
 	const [surfaceId, setSurfaceId] = useState<string | null>(null);
 	const [bootError, setBootError] = useState<string | null>(null);
 	const latestBusHintRef = useRef<SurfaceMessageEnvelope | null>(null);
 	const handoffBusyRef = useRef(false);
-	const surfaceIdRef = useRef<string | null>(null);
+	const innerSurfaceIdRef = useRef<string | null>(null);
+	const surfaceIdRef = externalSurfaceIdRef ?? innerSurfaceIdRef;
 
 	// Issue #904: pool surfaces announce teardown so openers defer the next
 	// requestOpenExtension for this pool slot until host teardown settles.
@@ -283,7 +293,7 @@ export function ToolHost(): JSX.Element {
 			extensionId: readPhysicalExtensionId(),
 			surfaceId: surfaceIdRef.current ?? BOOT_SURFACE_ID,
 		}));
-	}, []);
+	}, [surfaceIdRef]);
 
 	useEffect(() => {
 		let cancelled = false;
@@ -454,7 +464,7 @@ export function ToolHost(): JSX.Element {
 				window.clearTimeout(timerId);
 			}
 		};
-	}, [t]);
+	}, [t, surfaceIdRef]);
 
 	if (surfaceId) {
 		return <DialogRoot surfaceId={surfaceId} />;

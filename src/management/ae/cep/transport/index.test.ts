@@ -13,6 +13,7 @@ import {
 	__resetTransportSubscriberDiagnosticsForTest,
 	announceSurfaceClosing,
 	announceSurfaceReady,
+	claimParkedSurfaceExtensionId,
 	createCepSurfaceTransport,
 	installModelessKeepAlive,
 	installSurfaceClosingAnnounce,
@@ -1007,5 +1008,78 @@ describe("modeless keep-alive surfaces (Issue #918)", () => {
 				params: { openerSurfaceId: "panel-2", foo: 1 },
 			});
 		}
+	});
+});
+
+describe("parked surface slot registry (Issue #920)", () => {
+	const POOL_EXT = "app.ty-plus.dialog-preset-add-3";
+
+	const createOpenerWindow = () => {
+		const listeners = new Map<string, Array<(ev: { data: string }) => void>>();
+		const win = {
+			document: { readyState: "complete" },
+			__adobe_cep__: {
+				addEventListener: (
+					type: string,
+					handler: (ev: { data: string }) => void,
+				) => {
+					const list = listeners.get(type) ?? [];
+					list.push(handler);
+					listeners.set(type, list);
+				},
+				removeEventListener: () => {},
+				dispatchEvent: () => {},
+			},
+		} as unknown as Window;
+		const fireLifecycle = (
+			event: "parked" | "ready" | "closing",
+			extensionId: string,
+		) => {
+			const ev = {
+				data: JSON.stringify(
+					baseEnvelope({
+						channel: SHELL_CHANNELS.surfaceLifecycle,
+						payload: { event, extensionId, surfaceId: "s" },
+					}),
+				),
+			};
+			for (const handler of listeners.get("com.typlus.surfaceMessage") ?? []) {
+				handler(ev);
+			}
+		};
+		return { win, fireLifecycle };
+	};
+
+	it("claims a parked candidate in order and refuses a second claim", () => {
+		const { win, fireLifecycle } = createOpenerWindow();
+		// First claim installs the lifecycle subscription; announces that
+		// arrive before it cannot be observed (same as production, where
+		// openDialogSurface installs it on the first open).
+		expect(claimParkedSurfaceExtensionId(win, [POOL_EXT])).toBeNull();
+		fireLifecycle("parked", POOL_EXT);
+		expect(
+			claimParkedSurfaceExtensionId(win, [
+				"app.ty-plus.dialog-preset-add",
+				POOL_EXT,
+			]),
+		).toBe(POOL_EXT);
+		expect(claimParkedSurfaceExtensionId(win, [POOL_EXT])).toBeNull();
+	});
+
+	it("returns null when no candidate is parked", () => {
+		const { win } = createOpenerWindow();
+		expect(claimParkedSurfaceExtensionId(win, [POOL_EXT])).toBeNull();
+	});
+
+	it("drops the slot on ready and closing events", () => {
+		const { win, fireLifecycle } = createOpenerWindow();
+		claimParkedSurfaceExtensionId(win, [POOL_EXT]);
+		fireLifecycle("parked", POOL_EXT);
+		fireLifecycle("ready", POOL_EXT);
+		expect(claimParkedSurfaceExtensionId(win, [POOL_EXT])).toBeNull();
+
+		fireLifecycle("parked", POOL_EXT);
+		fireLifecycle("closing", POOL_EXT);
+		expect(claimParkedSurfaceExtensionId(win, [POOL_EXT])).toBeNull();
 	});
 });

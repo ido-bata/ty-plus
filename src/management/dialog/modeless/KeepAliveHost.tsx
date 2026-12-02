@@ -15,6 +15,12 @@ type KeepAliveHostProps = {
 	extensionId: string;
 	/** Resolved dialog surface id (e.g. `dialog-settings`). */
 	surfaceId: string;
+	/**
+	 * Issue #920: surfaces whose concrete surfaceId resolves after mount
+	 * (preset-add pool slots) supply a live resolver instead of the static
+	 * `surfaceId`, which stays empty for them.
+	 */
+	resolveSurfaceId?: () => string;
 	context: Omit<CepContextValue, "openerWorkspacePanelId">;
 	/** Dialog body; remounted (via `key`) on every keep-alive re-open. */
 	renderDialog: () => ReactNode;
@@ -31,6 +37,7 @@ export function ModelessKeepAliveHost({
 	win,
 	extensionId,
 	surfaceId,
+	resolveSurfaceId,
 	context,
 	renderDialog,
 }: KeepAliveHostProps): ReactNode {
@@ -39,19 +46,18 @@ export function ModelessKeepAliveHost({
 		resolveOpenerWorkspacePanelId(win),
 	);
 
-	useEffect(
-		() =>
-			installModelessKeepAlive(win, {
-				extensionId,
-				resolveSurfaceId: () => surfaceId,
-				onOpen: (params) => {
-					setCepOpenParamsOverride(win, params);
-					setOpenerWorkspacePanelId(resolveOpenerWorkspacePanelId(win));
-					setOpenNonce((nonce) => nonce + 1);
-				},
-			}),
-		[win, extensionId, surfaceId],
-	);
+	useEffect(() => {
+		const resolveId = resolveSurfaceId ?? (() => surfaceId);
+		return installModelessKeepAlive(win, {
+			extensionId,
+			resolveSurfaceId: resolveId,
+			onOpen: (params) => {
+				setCepOpenParamsOverride(win, params);
+				setOpenerWorkspacePanelId(resolveOpenerWorkspacePanelId(win));
+				setOpenNonce((nonce) => nonce + 1);
+			},
+		});
+	}, [win, extensionId, surfaceId, resolveSurfaceId]);
 
 	return (
 		<PanelRoot

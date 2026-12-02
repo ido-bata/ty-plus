@@ -47,7 +47,7 @@ export const openPresetToolSurface = async ({
 	const { getPresetToolDialogEntry } = await _loadPresetRegistry();
 	const entry = getPresetToolDialogEntry(surfaceId);
 	if (!entry) return;
-	const extensionId = allocatePresetAddToolExtensionId();
+	const extensionId = allocatePresetAddToolExtensionId(win);
 	const payload: Record<string, unknown> = {
 		openerSurfaceId: panelId,
 		...(params ?? {}),
