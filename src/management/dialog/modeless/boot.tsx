@@ -27,10 +27,8 @@ import {
 	registerCepJsonContextMenuSurface,
 } from "@/management/dialog/context-menu";
 import { applyCepModelessShellLayoutGuards } from "@/management/dialog/layout";
-import {
-	isKeepAliveModelessExtensionId,
-	ModelessKeepAliveHost,
-} from "@/management/dialog/modeless/KeepAliveHost";
+import { ModelessKeepAliveHost } from "@/management/dialog/modeless/KeepAliveHost";
+import { isKeepAliveModelessExtensionId } from "@/management/dialog/modeless/keep-alive";
 import { ModelessDialogRoot } from "@/management/dialog/modeless/Root";
 import {
 	readPhysicalExtensionId,
