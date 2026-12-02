@@ -50,9 +50,7 @@ const modelessLog = createLogger("modeless");
 // Temporary diagnostics for #935: last completed boot stage, readable via
 // CDP on a wedged surface (`window.__tyPlusBootStage`).
 const markBootStage = (stage: string): void => {
-	(
-		window as Window & { __tyPlusBootStage?: string }
-	).__tyPlusBootStage = stage;
+	(window as Window & { __tyPlusBootStage?: string }).__tyPlusBootStage = stage;
 };
 
 // Temporary diagnostics for #935 (part 2): boot reaches "render-scheduled"

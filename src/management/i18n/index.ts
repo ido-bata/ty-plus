@@ -15,8 +15,8 @@ import {
 	saveLocaleAsync,
 } from "@/management/i18n/config";
 import {
-	DEFAULT_CEP_SHELL_LOCALE,
 	type CepShellLocale,
+	DEFAULT_CEP_SHELL_LOCALE,
 } from "@/management/i18n/locale-storage";
 
 let initPromise: Promise<typeof i18n> | null = null;
