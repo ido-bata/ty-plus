@@ -631,7 +631,7 @@ describe("surface lifecycle closing settle gate (Issue #904)", () => {
 		expect(opens).toHaveLength(before);
 
 		// After the settle boundary the deferred burst fires.
-		await vi.advanceTimersByTimeAsync(1_500);
+		await vi.advanceTimersByTimeAsync(7_500);
 		expect(opens.length).toBeGreaterThan(before);
 	});
 
@@ -644,7 +644,7 @@ describe("surface lifecycle closing settle gate (Issue #904)", () => {
 
 		openCepDialogSurface(win, { extensionId: TARGET_EXT, params: {} });
 		openCepDialogSurface(win, { extensionId: TARGET_EXT, params: {} });
-		await vi.advanceTimersByTimeAsync(3_000);
+		await vi.advanceTimersByTimeAsync(9_000);
 		// Deferred burst ran once; no runaway duplication beyond the normal
 		// burst schedule of a single open.
 		expect(opens.length).toBeLessThanOrEqual(before + 15);
@@ -672,7 +672,7 @@ describe("surface lifecycle closing settle gate (Issue #904)", () => {
 		await vi.advanceTimersByTimeAsync(0);
 		fireClosing(listeners, TARGET_EXT);
 
-		await vi.advanceTimersByTimeAsync(3_000);
+		await vi.advanceTimersByTimeAsync(9_000);
 		const before = opens.length;
 		openCepDialogSurface(win, { extensionId: TARGET_EXT, params: {} });
 		await vi.advanceTimersByTimeAsync(0);
