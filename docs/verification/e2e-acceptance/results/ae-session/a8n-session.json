@@ -1,0 +1,7 @@
+{
+  "v": 1,
+  "transport": "script-invocation",
+  "hostScript": "/Users/rebui/work/ty-plus.924/node_modules/@ido-bata/ae-a8n/host/a8n-host.js",
+  "stagedHostScript": "/Users/rebui/work/ty-plus.924/docs/verification/e2e-acceptance/results/ae-session/staging/a8n-host.js",
+  "pid": 12790
+}

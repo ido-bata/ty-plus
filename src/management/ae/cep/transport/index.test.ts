@@ -1009,6 +1009,73 @@ describe("modeless keep-alive surfaces (Issue #918)", () => {
 			});
 		}
 	});
+
+	it("evicts a parked surface through the real close path after the idle TTL", () => {
+		vi.useFakeTimers();
+		try {
+			const { win, closeMock, lifecycleEvents } = createKeepAliveWindow();
+			install(win);
+			(win as unknown as { close: () => void }).close();
+			expect(closeMock).not.toHaveBeenCalled();
+
+			vi.advanceTimersByTime(120_000);
+			expect(closeMock).toHaveBeenCalledTimes(1);
+			// The re-armed check stays pending while the surface is still
+			// parked; a second TTL boundary retries the teardown.
+			vi.advanceTimersByTime(120_000);
+			expect(closeMock).toHaveBeenCalledTimes(2);
+			expect(
+				lifecycleEvents().filter((p) => p.event === "parked"),
+			).toHaveLength(2);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it("does not evict a surface that was reopened before the idle TTL", () => {
+		vi.useFakeTimers();
+		try {
+			const { win, closeMock, fireEnvelope, style } = createKeepAliveWindow();
+			install(win);
+			(win as unknown as { close: () => void }).close();
+			fireEnvelope({
+				channel: SHELL_CHANNELS.surfaceOpen,
+				sourceSurfaceId: "panel-1",
+				targetSurfaceId: TARGET_EXT,
+				payload: { extensionId: TARGET_EXT, params: {} },
+			});
+			expect(style.visibility).toBe("");
+
+			vi.advanceTimersByTime(120_000 * 3);
+			expect(closeMock).not.toHaveBeenCalled();
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it("restarts the idle TTL when the surface parks again", () => {
+		vi.useFakeTimers();
+		try {
+			const { win, closeMock, fireEnvelope } = createKeepAliveWindow();
+			install(win);
+			(win as unknown as { close: () => void }).close();
+			vi.advanceTimersByTime(60_000);
+			fireEnvelope({
+				channel: SHELL_CHANNELS.surfaceOpen,
+				sourceSurfaceId: "panel-1",
+				targetSurfaceId: TARGET_EXT,
+				payload: { extensionId: TARGET_EXT, params: {} },
+			});
+			(win as unknown as { close: () => void }).close();
+
+			vi.advanceTimersByTime(119_999);
+			expect(closeMock).not.toHaveBeenCalled();
+			vi.advanceTimersByTime(1);
+			expect(closeMock).toHaveBeenCalledTimes(1);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
 });
 
 describe("parked surface slot registry (Issue #920)", () => {

@@ -572,6 +572,16 @@ const setSurfaceHidden = (win: Window, hidden: boolean): void => {
 };
 
 /**
+ * Issue #924: a parked surface otherwise lives for the whole session —
+ * up to ~13 keep-alive surfaces ≈ ~78 resident CEPHtmlEngine processes.
+ * After this idle TTL the surface takes the real teardown path (the
+ * pre-wrap `close` binding still runs the closing-announce chain). A
+ * close vetoed by an unsaved-changes guard simply leaves the surface
+ * parked; the check re-arms so it retries at the next TTL boundary.
+ */
+const PARKED_IDLE_TTL_MS = 120_000;
+
+/**
  * Installs keep-alive behaviour on a modeless surface:
  *
  * - `window.close()` parks the surface (hides the document, announces
@@ -584,6 +594,8 @@ const setSurfaceHidden = (win: Window, hidden: boolean): void => {
  * - A window `focus` event while hidden is the fallback trigger (covers
  *   hosts that refocus without the bus message arriving); it re-applies the
  *   latest known params.
+ * - A surface parked longer than `PARKED_IDLE_TTL_MS` evicts itself via
+ *   the real close path so parked processes stay bounded (Issue #924).
  *
  * Real teardown paths (OS window close, AE quit) still fire `pagehide` /
  * `beforeunload` and announce `closing` as before.
@@ -598,6 +610,45 @@ export const installModelessKeepAlive = (
 ): (() => void) => {
 	const extensionId = input.extensionId.trim();
 	let parked = false;
+	let parkIdleTimer: ReturnType<typeof setTimeout> | null = null;
+	const originalClose = win.close;
+
+	const clearParkIdleTimer = (): void => {
+		if (
+			parkIdleTimer !== null &&
+			typeof globalThis.clearTimeout === "function"
+		) {
+			globalThis.clearTimeout(parkIdleTimer);
+		}
+		parkIdleTimer = null;
+	};
+
+	const evictParkedSurface = (): void => {
+		parkIdleTimer = null;
+		if (!parked) {
+			return;
+		}
+		// Re-arm before tearing down: if the real close is vetoed by an
+		// unsaved-changes guard the surface stays parked and the check
+		// retries at the next TTL boundary.
+		if (typeof globalThis.setTimeout === "function") {
+			parkIdleTimer = globalThis.setTimeout(
+				evictParkedSurface,
+				PARKED_IDLE_TTL_MS,
+			);
+		}
+		originalClose.call(win);
+	};
+
+	const armParkIdleTimer = (): void => {
+		clearParkIdleTimer();
+		if (typeof globalThis.setTimeout === "function") {
+			parkIdleTimer = globalThis.setTimeout(
+				evictParkedSurface,
+				PARKED_IDLE_TTL_MS,
+			);
+		}
+	};
 
 	const currentParams = (): Record<string, unknown> =>
 		openParamsOverrides.get(win) ??
@@ -614,6 +665,7 @@ export const installModelessKeepAlive = (
 			return;
 		}
 		parked = false;
+		clearParkIdleTimer();
 		openParamsOverrides.set(win, params);
 		setSurfaceHidden(win, false);
 		input.onOpen(params);
@@ -633,9 +685,9 @@ export const installModelessKeepAlive = (
 			extensionId,
 			surfaceId: input.resolveSurfaceId(),
 		});
+		armParkIdleTimer();
 	};
 
-	const originalClose = win.close;
 	const wrappedClose = (): void => {
 		// Honour beforeunload guards (unsaved-changes veto) before parking.
 		try {
@@ -689,6 +741,7 @@ export const installModelessKeepAlive = (
 	return () => {
 		unsubBus();
 		win.removeEventListener("focus", onFocus);
+		clearParkIdleTimer();
 		if (win.close === wrappedClose) {
 			win.close = originalClose;
 		}
