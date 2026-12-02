@@ -30,6 +30,9 @@
 | #909 | #908 | surface lifecycle announce を boot/unload window 外へ配送（`load` + 250/1000/3000/8000ms retry、`window.close` wrapper + `beforeunload`/`pagehide`） | **実機検証済み**: panel listener が ready×4 + closing×1 を受信（修正前は CEP が dispatch を drop し 0 件） |
 | #903 | #902 | `scripts/verify/perf/process-sampler.ts` | AE/CEP プロセス資源の時系列計測 harness |
 | #913 | #912 | UC-D09 e2e の待機を fixture directory prefix + ≥3 entries にスコープ | e2e test bug 修正（製品コード無変更）。UC-D09 が決定的に PASS することを実機確認 |
+| #923 | #922 | e2e harness が parked keep-alive surface を closed として扱う（visibility probe + parked-aware close/finder） | e2e が keep-alive surface の残存を誤検知しない |
+| #925 | #924 | `installModelessKeepAlive` に idle TTL eviction（120s） | park 後 120s 無操作で real close 経路により surface 破棄。資源の無期限残留を防止。**実機検証済み**: park → `visibility:hidden` → ~120s で CDP target 消失、AE 生存 |
+| #927 | #926 | preset-tool handoff payload cache を全解決経路で prime（#920 regression 修正） | keep-alive 再 open 時の stale cache による `missing-curve`/`easing=null` flaky FAIL を解消。preset-create 8/8 PASS を実機確認 |
 
 ## A/B 計測（devnode、同一 harness）
 
@@ -119,16 +122,41 @@ budget は観測 max に ~25–35% の headroom を持たせた天井値。churn
 
 **接続方法**: e2e run と並行して `process-sampler.ts --host device-windows --out <run>.jsonl --duration-sec <suite 想定秒数+余裕>` を回し、終了後 `perf-report.ts --samples=<run>.jsonl --profile=windows-devnode-dialog-churn` で判定する。CI 常時接続は非目標（devnode は手動検証基盤）。
 
+## macOS 計測（#929、2026-12-02、keep-alive + TTL 適用後の初回 baseline）
+
+macOS arm64 / AE2027 / dev bundle（`app.ty-plus.dev`、#923/#925/#927 含む release-0-14-0 相当）で `process-sampler.ts --host local-macos --interval-ms 5000` を e2e churn 中に実行。
+
+**Workload**: preset-create(8) + settings(4) + journeys(7) + widgets(5 PASS / 2 SKIP) = 24 case、FAIL 0。サンプル 120 intervals（08:26–08:37 UTC）。
+
+**結果**（interval 集計 max）:
+
+| process | maxCount | maxWS |
+| --- | --- | --- |
+| CEPHtmlEngine Helper (Renderer) | 16 | 2446MB |
+| CEPHtmlEngine Helper | 16 | 478MB |
+| CEPHtmlEngine Helper (GPU) | 8 | 706MB |
+| CEPHtmlEngine | 8 | 648MB |
+| After Effects | 2 | 1208MB |
+| 対象 process 合計 | — | 5135MB（avg 3983MB） |
+
+**crash**: 計測区間（17:26–17:37 JST）に `~/Library/Logs/DiagnosticReports` の新規 `.ips` なし。**CEPHtmlEngine crash 0 件**。Windows devnode baseline（~15 crash/42min churn）との差は (a) macOS では同経路 crash が元々未観測である既知の platform 差、(b) keep-alive 化で surface respawn cycle 数が減った効果、の複合であり、現時点では分離不能。長時間稼働 A/B での定量は残件。
+
+**環境要因**: 計測区間に co-tenant の第 2 AE インスタンス（pid 67252、CPU 49% で別 workload 実行中）が存在し、`After Effects` count=2・CEPHtmlEngine 系の process 数/WS は単一 instance 運用より保守的に出ている。budget はこの条件をそのまま天井に採用。
+
+`scripts/verify/perf/budgets.json` に `macos-dialog-churn` profile を追加（観測 max + ~25–35% headroom）。`bun run verify:perf --samples=<jsonl> --profile=macos-dialog-churn` で baseline に対し PASS を確認済み。
+
 ## 保証境界（正直な記録）
 
 - crash は **再現する**（「未再現」ではない）。頻度は e2e churn 条件下で高い。
 - 実ユーザー操作での発生率は未計測。e2e は上限側の負荷。
 - macOS では同経路の crash は未観測（AE2027 macOS 全 suite PASS）。
 - crash は surface を殺すが host は respawn 可能で、製品は degraded 動作（当該 dialog が一時開けない）に留まり wedge しない — ただし頻発すれば UX 上の実害。
-- 原因は libcef 内部で修正不能。#906 の keep-alive 化で cycle 数を減らすのが残る product 側 lever。
+- 原因は libcef 内部で修正不能。#920/#924 の keep-alive + TTL eviction で respawn cycle 数を削減するのが product 側 lever（merge 済み）。
 
 ## 残件
 
-- #906: modeless surface keep-alive 化。**実機 probe で実現経路を確定**（macOS AE2027, prod bundle）: OS window 系 API（minimize/moveTo/resizeTo/getWindowForTarget/opacity/CSInterface visibility）は全て不可または効果なしだが、`documentElement.style.visibility="hidden"` で surface を視覚的に隠したまま CEF/JS/CDP を生存させ、`requestOpenExtension` 再送で host が既存 surface を respawn なしに refocus することを確認。hide→show→close の全経路を実機検証済み。Windows では独立 window frame が残る可能性があり frame の扱いは要追加確認（#906 comment に詳細）
-- 実ユーザー条件での crash 率計測（長時間稼働 A/B）
-- leak / broadcast audit: 今ラウンドで実施済み・新規 ticket 不要（上記結論）
+- ~~#906: modeless surface keep-alive 化~~ → **#920（pool keep-alive）+ #924（idle TTL eviction）として実装・merge 済み**。実機 probe で確定した `documentElement.style.visibility="hidden"` + `requestOpenExtension` refocus 経路を製品コードへ反映。Windows では独立 window frame が残る可能性があり frame の扱いは要追加確認（#906 comment に詳細）
+- Windows devnode での keep-alive + TTL の実機検証（frame 残存確認を含む）と `windows-devnode-dialog-churn` profile での再計測
+- 実ユーザー条件での crash 率計測（長時間稼働 A/B。keep-alive 前後の比較）
+- leak / broadcast audit: 実施済み・新規 ticket 不要（上記結論）。keep-alive pool は bounded（slot 数固定 + TTL eviction）であることを #924 で保証
+- Rust operation-worker 境界の再評価（実測上有利な場合のみ）
