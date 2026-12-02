@@ -378,7 +378,7 @@ export const announceSurfaceClosing = (
  * lifecycle observability complete and lets future pool-aware openers
  * prefer parked slots.
  */
-export const announceSurfaceParked = (
+const announceSurfaceParked = (
 	win: Window,
 	ids: { extensionId: string; surfaceId: string },
 ): void => publishSurfaceLifecycle(win, "parked", ids);
