@@ -129,6 +129,6 @@ budget は観測 max に ~25–35% の headroom を持たせた天井値。churn
 
 ## 残件
 
-- #906: modeless surface keep-alive 化。実機 probe の中間結果: `window.minimize` は CEP に非存在、`moveTo`/`resizeTo` は呼べるが JS geometry が全て 0 を返し OS window への効果は未確認、`Browser.getWindowForTarget` 非対応、content `opacity=0` は frame を残す。hide 可能性は未確定のまま（OS window rect の直接計測が次の一手）
+- #906: modeless surface keep-alive 化。**実機 probe で実現経路を確定**（macOS AE2027, prod bundle）: OS window 系 API（minimize/moveTo/resizeTo/getWindowForTarget/opacity/CSInterface visibility）は全て不可または効果なしだが、`documentElement.style.visibility="hidden"` で surface を視覚的に隠したまま CEF/JS/CDP を生存させ、`requestOpenExtension` 再送で host が既存 surface を respawn なしに refocus することを確認。hide→show→close の全経路を実機検証済み。Windows では独立 window frame が残る可能性があり frame の扱いは要追加確認（#906 comment に詳細）
 - 実ユーザー条件での crash 率計測（長時間稼働 A/B）
 - leak / broadcast audit: 今ラウンドで実施済み・新規 ticket 不要（上記結論）
