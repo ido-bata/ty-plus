@@ -49,7 +49,11 @@ import path from "node:path";
 import type { E2EContext } from "../ctx";
 import { check, type E2ECase } from "../report";
 import type { LiveSurface } from "../surfaces";
-import { listLiveSurfaces } from "../surfaces";
+import {
+	listLiveSurfaces,
+	SURFACE_VISIBLE_PROBE,
+	surfaceVisibility,
+} from "../surfaces";
 import {
 	renderedPlaceholder,
 	resolveLocaleKey,
@@ -86,12 +90,17 @@ import {
 const PNG_B64 =
 	"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 
-const liveSurfaceKeys = async (ctx: E2EContext): Promise<Set<string>> =>
-	new Set(
-		(await listLiveSurfaces(await ctx.surfaces())).map(
-			(s) => s.target.id ?? s.target.webSocketDebuggerUrl ?? s.extensionId,
-		),
-	);
+const liveSurfaceKeys = async (ctx: E2EContext): Promise<Set<string>> => {
+	// Parked keep-alive surfaces keep their CDP target id but are about to
+	// be *reused* by the next open — they must not enter the exclusion set
+	// or the finder would skip the very surface being reopened (#922).
+	const keys = new Set<string>();
+	for (const s of await listLiveSurfaces(await ctx.surfaces())) {
+		if ((await surfaceVisibility(s)) === "parked") continue;
+		keys.add(s.target.id ?? s.target.webSocketDebuggerUrl ?? s.extensionId);
+	}
+	return keys;
+};
 
 const surfaceKey = (s: LiveSurface): string =>
 	s.target.id ?? s.target.webSocketDebuggerUrl ?? s.extensionId;
@@ -155,7 +164,8 @@ const findToolDialog = async (
 	timeoutMs = 30_000,
 ): Promise<LiveSurface | null> => {
 	const deadline = Date.now() + timeoutMs;
-	const probe = `Boolean(document.querySelector('[data-surface-id="${routeId}"]'))`;
+	const probe = `(${SURFACE_VISIBLE_PROBE}) &&
+		Boolean(document.querySelector('[data-surface-id="${routeId}"]'))`;
 	while (Date.now() < deadline) {
 		const live = await listLiveSurfaces(await ctx.surfaces());
 		for (const s of live) {
@@ -183,9 +193,13 @@ const closePresetToolDialogs = async (ctx: E2EContext): Promise<void> => {
 	const deadline = Date.now() + 20_000;
 	while (Date.now() < deadline) {
 		const live = await listLiveSurfaces(await ctx.surfaces());
-		const dialogs = live.filter((s) =>
-			s.surfaceId.startsWith("dialog-preset-add"),
-		);
+		// Parked pool slots (#918/#920) are already "closed" for test
+		// purposes — only visible surfaces still need a close (#922).
+		const dialogs: LiveSurface[] = [];
+		for (const s of live) {
+			if (!s.surfaceId.startsWith("dialog-preset-add")) continue;
+			if ((await surfaceVisibility(s)) !== "parked") dialogs.push(s);
+		}
 		if (dialogs.length === 0) return;
 		for (const s of dialogs) {
 			await closeLiveSurface(ctx, s).catch(() => {});
@@ -232,7 +246,8 @@ const openPathDialog = async (
 			try {
 				const has = await ctx.evalJs(
 					s,
-					`Boolean(document.querySelector("[data-path-field] input"))`,
+					`(${SURFACE_VISIBLE_PROBE}) &&
+						Boolean(document.querySelector("[data-path-field] input"))`,
 					5_000,
 				);
 				if (has) return s;

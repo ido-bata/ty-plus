@@ -20,7 +20,7 @@ import path from "node:path";
 import type { E2EContext } from "../ctx";
 import { check, type E2ECase } from "../report";
 import type { LiveSurface } from "../surfaces";
-import { listLiveSurfaces } from "../surfaces";
+import { listLiveSurfaces, surfaceVisibility } from "../surfaces";
 import { resolveLocaleKey, surfaceLang } from "./i18n";
 import {
 	aeUserDataDir,
@@ -204,7 +204,15 @@ export const addWidgetViaDialog = async (
 	const addDeadline = Date.now() + 20_000;
 	while (Date.now() < addDeadline) {
 		const live = await listLiveSurfaces(await ctx.surfaces());
-		const open = live.find((s) => s.surfaceId === "dialog-widget-selector");
+		const candidate = live.find(
+			(s) => s.surfaceId === "dialog-widget-selector",
+		);
+		// A parked keep-alive surface must not be clicked — it is closed
+		// for test purposes even though its DOM still answers (#922).
+		const open =
+			candidate && (await surfaceVisibility(candidate)) !== "parked"
+				? candidate
+				: null;
 		if (!open) break;
 		const added = await readWidgetRecords(ctx);
 		if (widgetInstanceIds(added).some((id) => !beforeIdsForPoll.has(id))) {

@@ -39,7 +39,11 @@ import path from "node:path";
 import { reloadSurface, sleep } from "./cases/shared";
 import type { E2EContext } from "./ctx";
 import { seedRealPresetPack } from "./real-preset-pack";
-import { type LiveSurface, listLiveSurfaces } from "./surfaces";
+import {
+	type LiveSurface,
+	listLiveSurfaces,
+	surfaceVisibility,
+} from "./surfaces";
 
 const LOCATOR_NAME = "ty-plus-init.json";
 const MANAGED_LEAF = "ty-plus";
@@ -451,6 +455,19 @@ const reloadAllSurfaces = async (ctx: E2EContext): Promise<void> => {
 	// sandbox proof only needs panel-1; the rest reload afterwards.
 	for (let round = 0; round < 2; round++) {
 		const live = await listLiveSurfaces(await ctx.surfaces());
+		// Keep-alive modeless surfaces (#918/#920) park hidden instead of
+		// closing, but they still hold the previous managed root through
+		// their persistence gateway — they must reload like everything
+		// else. Reload clears the hide, so they are re-parked afterwards
+		// or the dialog reappears visible mid-run (#922).
+		const parkedExtensionIds = new Set<string>();
+		await Promise.all(
+			live.map(async (s) => {
+				if ((await surfaceVisibility(s)) === "parked") {
+					parkedExtensionIds.add(s.extensionId);
+				}
+			}),
+		);
 		const panel1 = live.filter((s) => s.surfaceId === "panel-1");
 		const rest = live.filter((s) => s.surfaceId !== "panel-1");
 		const first = await Promise.allSettled(
@@ -459,8 +476,49 @@ const reloadAllSurfaces = async (ctx: E2EContext): Promise<void> => {
 		const second = await Promise.allSettled(
 			rest.map((s) => reloadSurface(ctx, s, RELOAD_TIMEOUT_MS)),
 		);
-		if ([...first, ...second].every((r) => r.status === "fulfilled")) return;
+		if ([...first, ...second].every((r) => r.status === "fulfilled")) {
+			await reparkSurfaces(ctx, parkedExtensionIds);
+			return;
+		}
 		if (round === 0) await sleep(2_000);
+	}
+};
+
+/**
+ * Re-hide surfaces that were parked before a sandbox reload. Reload
+ * clears `documentElement.style.visibility`, so without this the dialog
+ * pops back visible while the opener still treats it as parked. The
+ * keep-alive `window.close()` wrapper re-parks (hide + `parked` announce);
+ * if it is not installed yet the native close destroys the surface —
+ * either way nothing stays visible. Best-effort: a surface that survives
+ * both attempts is left alone rather than failing the sandbox switch.
+ */
+const reparkSurfaces = async (
+	ctx: E2EContext,
+	extensionIds: ReadonlySet<string>,
+): Promise<void> => {
+	if (extensionIds.size === 0) return;
+	for (let attempt = 0; attempt < 2; attempt++) {
+		const live = await listLiveSurfaces(await ctx.surfaces());
+		const targets: LiveSurface[] = [];
+		for (const s of live) {
+			if (!extensionIds.has(s.extensionId)) continue;
+			if ((await surfaceVisibility(s)) === "parked") continue;
+			targets.push(s);
+		}
+		if (targets.length === 0) return;
+		for (const s of targets) {
+			try {
+				await ctx.evalJs(
+					s,
+					`(() => { try { window.close(); return "ok"; } catch (e) { return String(e); } })()`,
+					5_000,
+				);
+			} catch {
+				// target mid-respawn — nothing to re-park
+			}
+		}
+		await sleep(700);
 	}
 };
 
