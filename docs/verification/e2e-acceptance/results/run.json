@@ -1,188 +1,536 @@
 {
-	"schema": "ty-plus.e2e-run/1",
-	"suite": "workspace",
-	"capturedAt": "2026-11-15T15:06:50.090Z",
-	"extensionDir": "/Users/rebui/Library/Application Support/Adobe/CEP/extensions/app.ty-plus.dev",
-	"managedRoot": "/Applications/Adobe After Effects 2026/ty-plus",
-	"totals": {
-		"PASS": 1,
-		"FAIL": 3,
-		"BLOCKED": 1,
-		"SKIP": 0
-	},
-	"results": [
-		{
-			"uc": "UC-B02",
-			"title": "Add Widget dialog places an info tile",
-			"status": "FAIL",
-			"detail": "widget=174bb980-5174-429a-a7b9-eb4e5cb111ef cells 15→15",
-			"checks": [
-				{
-					"name": "widgets.json gained info record",
-					"ok": true,
-					"detail": "id=174bb980-5174-429a-a7b9-eb4e5cb111ef"
-				},
-				{
-					"name": "info tile mounted on panel",
-					"ok": false,
-					"detail": "null \"diag-failed\""
-				},
-				{
-					"name": "workspace-1.json gridCells grew",
-					"ok": true,
-					"detail": "before=15 after=16"
-				},
-				{
-					"name": "layout restored after case",
-					"ok": true,
-					"detail": "before=15 restored=15"
-				}
-			],
-			"evidence": [
-				"/Applications/Adobe After Effects 2026/ty-plus/widgets/widgets.json",
-				"/Applications/Adobe After Effects 2026/ty-plus/workspaces/workspace-1.json"
-			],
-			"durationMs": 157969
-		},
-		{
-			"uc": "UC-B05",
-			"title": "layout snapshot save → mutate → restore → delete round-trip",
-			"status": "FAIL",
-			"detail": "snapshot=1794754919717 cells 15",
-			"checks": [
-				{
-					"name": "save-snapshot clicked",
-					"ok": true,
-					"detail": "clicked"
-				},
-				{
-					"name": "snapshots.json gained a new entry",
-					"ok": true,
-					"detail": "id=1794754919717"
-				},
-				{
-					"name": "snapshot row rendered in dropdown",
-					"ok": false,
-					"detail": "false"
-				},
-				{
-					"name": "layout mutated (widget tile added)",
-					"ok": true,
-					"detail": "cells 15→16 widget=6ba34b7c-7ee1-40da-a530-6622c51af509"
-				},
-				{
-					"name": "restore-snapshot clicked",
-					"ok": false,
-					"detail": "missing-restore"
-				},
-				{
-					"name": "gridCells restored to snapshot state",
-					"ok": false,
-					"detail": "before=15 mutated=16 restored=16"
-				},
-				{
-					"name": "added widget tile removed by restore",
-					"ok": false,
-					"detail": "tile=6ba34b7c-7ee1-40da-a530-6622c51af509"
-				},
-				{
-					"name": "delete-snapshot clicked",
-					"ok": false,
-					"detail": "missing-delete"
-				},
-				{
-					"name": "snapshot removed from snapshots.json",
-					"ok": true,
-					"detail": "snapId=1794754919717"
-				}
-			],
-			"evidence": [
-				"/Applications/Adobe After Effects 2026/ty-plus/workspaces/history/snapshots.json"
-			],
-			"durationMs": 135947
-		},
-		{
-			"uc": "UC-D10",
-			"title": "quick-actions palette runs script preset twice consecutively",
-			"status": "FAIL",
-			"detail": "quick-actions runs=2 marker=script preset executed",
-			"checks": [
-				{
-					"name": "quick-actions search focused + query typed",
-					"ok": true,
-					"detail": "focused:DG"
-				},
-				{
-					"name": "palette lists dg-script-marker run action",
-					"ok": false,
-					"detail": "null"
-				},
-				{
-					"name": "palette run clicked",
-					"ok": true,
-					"detail": "clicked"
-				},
-				{
-					"name": "run #1 produced AE-side marker",
-					"ok": true,
-					"detail": "script preset executed"
-				},
-				{
-					"name": "run #2 consecutive re-execution produced new marker",
-					"ok": true,
-					"detail": "m1=script preset executed m2=script preset executed"
-				}
-			],
-			"evidence": [
-				"/Users/rebui/Library/Application Support/ty-plus/dg-presets/marker.txt"
-			],
-			"durationMs": 72604
-		},
-		{
-			"uc": "UC-C12",
-			"title": "footage preset (.png) created via dialog → run imports into AE project",
-			"status": "PASS",
-			"detail": "footage preset=0a72b8ac-7bc3-4b53-9f64-49f89b4ee92e",
-			"checks": [
-				{
-					"name": "footage preset record persisted",
-					"ok": true,
-					"detail": "id=0a72b8ac-7bc3-4b53-9f64-49f89b4ee92e"
-				},
-				{
-					"name": "preset type inferred as footage",
-					"ok": true,
-					"detail": "type=footage"
-				},
-				{
-					"name": "catalog lists footage preset",
-					"ok": true,
-					"detail": "true"
-				},
-				{
-					"name": "catalog Run clicked",
-					"ok": true,
-					"detail": "clicked"
-				},
-				{
-					"name": "AE project gained footage item",
-					"ok": true,
-					"detail": "itemsBefore=1 hits=[\"e2e-footage.png|フッテージ\"]"
-				}
-			],
-			"evidence": [
-				"/Users/rebui/Library/Application Support/ty-plus-e2e/e2e-footage.png"
-			],
-			"durationMs": 8360
-		},
-		{
-			"uc": "UC-C14",
-			"title": "run preset with deleted asset fails without blocking modal",
-			"status": "BLOCKED",
-			"detail": "CDP timeout: Runtime.evaluate",
-			"checks": [],
-			"evidence": [],
-			"durationMs": 74091
-		}
-	]
+  "schema": "ty-plus.e2e-run/1",
+  "suite": "preset-create",
+  "capturedAt": "2026-12-02T07:49:20.226Z",
+  "extensionDir": "/Users/rebui/Library/Application Support/Adobe/CEP/extensions/app.ty-plus.dev",
+  "managedRoot": "/var/folders/1l/fmlzfnk57zndv1pxwwkw6xrc0000gn/T/ty-plus-e2e-sandbox/2026-12-02T07-46-40-494Z-84174/ty-plus",
+  "realManagedRoot": "/Applications/Adobe After Effects 2027/ty-plus",
+  "aeSession": {
+    "attached": true,
+    "pid": null,
+    "ownership": {
+      "kind": "attached",
+      "evidence": "attached to pid 18798 (the process running since 2026-12-02T07:35:14.000Z); it was already running and is not this session's to quit in the session of rebui (uid 501, asid 100022)"
+    },
+    "version": "27.0x78",
+    "sessionRoot": "/Users/rebui/work/ty-plus.926/docs/verification/e2e-acceptance/results/ae-session",
+    "transport": "script-invocation"
+  },
+  "panelBringUp": {
+    "schema": "ty-plus.panel-bringup/1",
+    "capturedAt": "2026-12-02T07:46:40.321Z",
+    "entries": [
+      {
+        "extensionId": "app.ty-plus.dev.panel1",
+        "surfaceId": "panel-1",
+        "port": 47131,
+        "mechanism": "menu-command",
+        "menuLabel": "ty-plus dev",
+        "detail": "live"
+      },
+      {
+        "extensionId": "app.ty-plus.dev.panel2",
+        "surfaceId": "panel-2",
+        "port": 47132,
+        "mechanism": "request-open-extension",
+        "detail": "live"
+      },
+      {
+        "extensionId": "app.ty-plus.dev.panel3",
+        "surfaceId": "panel-3",
+        "port": 47133,
+        "mechanism": "request-open-extension",
+        "detail": "live"
+      },
+      {
+        "extensionId": "app.ty-plus.dev.panel4",
+        "surfaceId": "panel-4",
+        "port": 47134,
+        "mechanism": "request-open-extension",
+        "detail": "live"
+      },
+      {
+        "extensionId": "app.ty-plus.dev.panel5",
+        "surfaceId": "panel-5",
+        "port": 47135,
+        "mechanism": "request-open-extension",
+        "detail": "live"
+      }
+    ],
+    "missing": []
+  },
+  "aeDiagnostics": null,
+  "sandbox": {
+    "enabled": true,
+    "sandboxRoot": "/var/folders/1l/fmlzfnk57zndv1pxwwkw6xrc0000gn/T/ty-plus-e2e-sandbox/2026-12-02T07-46-40-494Z-84174/ty-plus",
+    "integrity": {
+      "realRoot": "/Applications/Adobe After Effects 2027/ty-plus",
+      "checkedAt": "2026-12-02T07:49:20.224Z",
+      "driftBeforeRepair": {
+        "changed": 5,
+        "added": 0,
+        "removed": 0
+      },
+      "filesRepaired": [
+        "cache/layout-undo/panel-2/stack.json",
+        "cache/layout-undo/panel-5/stack.json",
+        "cache/layout-undo/panel-4/stack.json",
+        "cache/layout-undo/panel-3/stack.json",
+        "cache/layout-undo/panel-1/stack.json"
+      ],
+      "cleanAfterRepair": true
+    }
+  },
+  "totals": {
+    "PASS": 8,
+    "FAIL": 0,
+    "BLOCKED": 0,
+    "SKIP": 0
+  },
+  "results": [
+    {
+      "uc": "UC-C01",
+      "title": "path preset: missing asset rejected, footage inferred, duplicate path → distinct record",
+      "status": "PASS",
+      "detail": "path dialog: rejection + inference + duplicate-id contract",
+      "checks": [
+        {
+          "name": "Create submitted for missing asset",
+          "ok": true,
+          "detail": "clicked"
+        },
+        {
+          "name": "missing asset produced no catalog record",
+          "ok": true,
+          "detail": "records=0"
+        },
+        {
+          "name": "dialog stayed open after rejection (no ghost close)",
+          "ok": true,
+          "detail": "open=true"
+        },
+        {
+          "name": "footage Create submitted",
+          "ok": true,
+          "detail": "clicked"
+        },
+        {
+          "name": "presets.json persisted footage record",
+          "ok": true,
+          "detail": "id=2f3e502e-7e58-4112-b98a-f51043367da3 type=footage"
+        },
+        {
+          "name": "type inferred as footage",
+          "ok": true,
+          "detail": "type=footage"
+        },
+        {
+          "name": "duplicate path registration yields distinct catalog id",
+          "ok": true,
+          "detail": "ids=2f3e502e-7e58-4112-b98a-f51043367da3,cbc091c1-dcf6-4882-8938-a94d90f1e4bb"
+        }
+      ],
+      "evidence": [
+        "/Users/rebui/Library/Application Support/ty-plus-e2e/e2e-c01-footage.png",
+        "/var/folders/1l/fmlzfnk57zndv1pxwwkw6xrc0000gn/T/ty-plus-e2e-sandbox/2026-12-02T07-46-40-494Z-84174/ty-plus/presets/presets.json"
+      ],
+      "durationMs": 23868
+    },
+    {
+      "uc": "UC-C02",
+      "title": "group preset: rejection + folder scan → presets.json + groups.json + group tile + catalog expansion",
+      "status": "PASS",
+      "detail": "group=22cd1de2-99d9-467b-9fa0-e0bcbbf7ddb4 members=f1f5d746-6319-49f9-bdb5-6212671c3ec1,a87b35e2-2d3e-4976-b11f-de23fb06c7b6",
+      "checks": [
+        {
+          "name": "group scan fixture seeded (.ffx files)",
+          "ok": true,
+          "detail": "seeded=2"
+        },
+        {
+          "name": "Create submitted (empty paths)",
+          "ok": true,
+          "detail": "clicked"
+        },
+        {
+          "name": "empty paths rejected with visible error",
+          "ok": true,
+          "detail": "フォルダーパスを1つ以上入力してください。"
+        },
+        {
+          "name": "groups.json untouched by rejected create",
+          "ok": true,
+          "detail": "groups=22"
+        },
+        {
+          "name": "folder path accepted",
+          "ok": true,
+          "detail": "/Users/rebui/Library/Application Support/ty-plus-e2e/e2e-group-empty"
+        },
+        {
+          "name": "empty folder rejected with visible error",
+          "ok": true,
+          "detail": "フォルダー内にプリセットファイル（.ffx）が見つかりません。"
+        },
+        {
+          "name": "groups.json still untouched after empty-folder create",
+          "ok": true,
+          "detail": "groups=22"
+        },
+        {
+          "name": "scan folder path accepted",
+          "ok": true,
+          "detail": "/Users/rebui/Library/Application Support/ty-plus-e2e/e2e-group-src"
+        },
+        {
+          "name": "group name accepted",
+          "ok": true,
+          "detail": "E2E Scan Group"
+        },
+        {
+          "name": "Detect candidates surfaced a status line",
+          "ok": true,
+          "detail": "true"
+        },
+        {
+          "name": "Create submitted (scan folder)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "groups.json gained E2E Scan Group",
+          "ok": true,
+          "detail": "id=22cd1de2-99d9-467b-9fa0-e0bcbbf7ddb4 members=2"
+        },
+        {
+          "name": "scanned .ffx members registered in presets.json",
+          "ok": true,
+          "detail": "members=2/2 paths=e2e-group-one.ffx,e2e-group-two.ffx"
+        },
+        {
+          "name": "workspace group tile placed",
+          "ok": true,
+          "detail": "before=0 after=true"
+        },
+        {
+          "name": "catalog lists the new group",
+          "ok": true,
+          "detail": "group=22cd1de2-99d9-467b-9fa0-e0bcbbf7ddb4"
+        },
+        {
+          "name": "group expanded in catalog",
+          "ok": true,
+          "detail": "clicked"
+        },
+        {
+          "name": "catalog group view lists member presets",
+          "ok": true,
+          "detail": "expected=2"
+        }
+      ],
+      "evidence": [
+        "/var/folders/1l/fmlzfnk57zndv1pxwwkw6xrc0000gn/T/ty-plus-e2e-sandbox/2026-12-02T07-46-40-494Z-84174/ty-plus/groups/groups.json",
+        "/var/folders/1l/fmlzfnk57zndv1pxwwkw6xrc0000gn/T/ty-plus-e2e-sandbox/2026-12-02T07-46-40-494Z-84174/ty-plus/presets/presets.json"
+      ],
+      "durationMs": 15725
+    },
+    {
+      "uc": "UC-C03",
+      "title": "animation preset: Create without detected .ffx rejected; step-3 reaches host no-selection guard",
+      "status": "PASS",
+      "detail": "animation preset guarded paths (no native dialog reached)",
+      "checks": [
+        {
+          "name": "Create submitted",
+          "ok": true,
+          "detail": "clicked"
+        },
+        {
+          "name": "savePathRequired error surfaced",
+          "ok": true,
+          "detail": "alert='まず After Effects の標準ダイアログでアニメーションプリセットを保存してください。' expected='まず After Effects の標準ダイアログでアニメーションプリセットを保存してください。'"
+        },
+        {
+          "name": "no catalog record after rejected create",
+          "ok": true,
+          "detail": "before=381 after=381"
+        },
+        {
+          "name": "step-3 save-preset button clicked",
+          "ok": true,
+          "detail": "clicked label=アニメーションプリセットを保存"
+        },
+        {
+          "name": "host no-selection guard surfaced in dialog",
+          "ok": true,
+          "detail": "expected='選択なし' cepNode=true"
+        }
+      ],
+      "evidence": [],
+      "durationMs": 4966
+    },
+    {
+      "uc": "UC-C04",
+      "title": "code preset: panel-authored script → .jsx on disk + catalog record",
+      "status": "PASS",
+      "detail": "code preset → /Users/rebui/Library/Application Support/ty-plus-e2e/code-out (monaco inject: see run checks)",
+      "checks": [
+        {
+          "name": "preset name accepted",
+          "ok": true,
+          "detail": "E2E Code Preset"
+        },
+        {
+          "name": "save folder accepted",
+          "ok": true,
+          "detail": "/Users/rebui/Library/Application Support/ty-plus-e2e/code-out"
+        },
+        {
+          "name": "Create submitted",
+          "ok": true,
+          "detail": "clicked"
+        },
+        {
+          "name": "presets.json persisted code preset",
+          "ok": true,
+          "detail": "id=259796aa-62b5-43d2-bb36-fa42a4330fe6 file=/Users/rebui/Library/Application Support/ty-plus-e2e/code-out/E2E_Code_Preset.jsx"
+        },
+        {
+          "name": ".jsx asset written and verified",
+          "ok": true,
+          "detail": "bytes=75 marker=true injected=inserted"
+        },
+        {
+          "name": "record carries codeKind=extendscript",
+          "ok": true,
+          "detail": "data={\"codeKind\":\"extendscript\"}"
+        }
+      ],
+      "evidence": [
+        "/var/folders/1l/fmlzfnk57zndv1pxwwkw6xrc0000gn/T/ty-plus-e2e-sandbox/2026-12-02T07-46-40-494Z-84174/ty-plus/presets/presets.json"
+      ],
+      "durationMs": 3385
+    },
+    {
+      "uc": "UC-C05",
+      "title": "layer/comp preset: AE-state-consistent outcome, no ghost record on failure",
+      "status": "PASS",
+      "detail": "layer/comp preset branch: unsaved-project rejection",
+      "checks": [
+        {
+          "name": "AE project state probed",
+          "ok": true,
+          "detail": "project unsaved"
+        },
+        {
+          "name": "preset name accepted",
+          "ok": true,
+          "detail": "E2E LayerComp"
+        },
+        {
+          "name": "Create submitted",
+          "ok": true,
+          "detail": "clicked"
+        },
+        {
+          "name": "unsaved project rejected with visible error",
+          "ok": true,
+          "detail": "alert='Error: このプリセットを作成する前にAfter Effectsプロジェクトを保存してください line=526 file=~/Library/Application%20Support/Adobe/CEP/extensions/app.ty-plus.dev/jsx/ty-plus-host.jsx' expected='このプリセットを作成する前にAfter Effectsプロジェクトを保存してください'"
+        },
+        {
+          "name": "no ghost record after rejection",
+          "ok": true,
+          "detail": "before=381 after=381"
+        }
+      ],
+      "evidence": [
+        "/var/folders/1l/fmlzfnk57zndv1pxwwkw6xrc0000gn/T/ty-plus-e2e-sandbox/2026-12-02T07-46-40-494Z-84174/ty-plus/presets/presets.json"
+      ],
+      "durationMs": 5220
+    },
+    {
+      "uc": "UC-C06",
+      "title": "footage + import preset dialogs → records with mode/strategy; footage runs into AE",
+      "status": "PASS",
+      "detail": "footage+import dialogs created; footage executed into AE",
+      "checks": [
+        {
+          "name": "footage name accepted",
+          "ok": true,
+          "detail": "E2E Footage Preset"
+        },
+        {
+          "name": "footage path accepted",
+          "ok": true,
+          "detail": "/Users/rebui/Library/Application Support/ty-plus-e2e/e2e-c06-footage.png"
+        },
+        {
+          "name": "footage Create submitted",
+          "ok": true,
+          "detail": "clicked"
+        },
+        {
+          "name": "footage record persisted",
+          "ok": true,
+          "detail": "id=3ebd0ac6-9350-4c88-9d8a-9f71609a2bab"
+        },
+        {
+          "name": "footageImportMode=footage recorded",
+          "ok": true,
+          "detail": "data={\"footageImportMode\":\"footage\"}"
+        },
+        {
+          "name": "import name accepted",
+          "ok": true,
+          "detail": "E2E Import Preset"
+        },
+        {
+          "name": "import Create submitted",
+          "ok": true,
+          "detail": "clicked"
+        },
+        {
+          "name": "import record persisted",
+          "ok": true,
+          "detail": "id=57d53681-cf12-4a2d-aa7d-56712823953a"
+        },
+        {
+          "name": "importStrategy=auto recorded",
+          "ok": true,
+          "detail": "data={\"importStrategy\":\"auto\"}"
+        },
+        {
+          "name": "catalog lists footage preset",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "catalog Run clicked",
+          "ok": true,
+          "detail": "clicked"
+        },
+        {
+          "name": "AE project gained footage item",
+          "ok": true,
+          "detail": "hits=[\"e2e-c06-footage.png|フッテージ\"]"
+        }
+      ],
+      "evidence": [
+        "/Users/rebui/Library/Application Support/ty-plus-e2e/e2e-c06-footage.png",
+        "/var/folders/1l/fmlzfnk57zndv1pxwwkw6xrc0000gn/T/ty-plus-e2e-sandbox/2026-12-02T07-46-40-494Z-84174/ty-plus/presets/presets.json"
+      ],
+      "durationMs": 24496
+    },
+    {
+      "uc": "UC-C07",
+      "title": "easing preset: cubic-bezier curve → .jsx under scriptRoot + data.easing record",
+      "status": "PASS",
+      "detail": "easing preset curve → jsx + data.easing",
+      "checks": [
+        {
+          "name": "preset name accepted",
+          "ok": true,
+          "detail": "E2E Easing Preset"
+        },
+        {
+          "name": "easing curve accepted",
+          "ok": true,
+          "detail": "[0.25,0.1,0.25,1]"
+        },
+        {
+          "name": "Create submitted",
+          "ok": true,
+          "detail": "clicked"
+        },
+        {
+          "name": "presets.json persisted easing preset",
+          "ok": true,
+          "detail": "id=020be2f1-769e-49e3-81ca-9a75c03ccbbe file=/Users/rebui/Library/Application Support/ty-plus-e2e/c07-scripts/ty-plus/easing/E2E_Easing_Preset.jsx"
+        },
+        {
+          "name": "data.easing carries the edited cubic",
+          "ok": true,
+          "detail": "easing={\"version\":1,\"cubic\":[0.25,0.1,0.25,1]}"
+        },
+        {
+          "name": ".jsx easing asset written under scriptRoot",
+          "ok": true,
+          "detail": "file=/Users/rebui/Library/Application Support/ty-plus-e2e/c07-scripts/ty-plus/easing/E2E_Easing_Preset.jsx bytes=3260"
+        }
+      ],
+      "evidence": [
+        "/var/folders/1l/fmlzfnk57zndv1pxwwkw6xrc0000gn/T/ty-plus-e2e-sandbox/2026-12-02T07-46-40-494Z-84174/ty-plus/presets/presets.json"
+      ],
+      "durationMs": 4117
+    },
+    {
+      "uc": "UC-C08",
+      "title": "group edit: member list renders, member Run executes, rename persists to groups.json",
+      "status": "PASS",
+      "detail": "group edit: members + member run + rename; preset edit: rename round-trip",
+      "checks": [
+        {
+          "name": "catalog lists seeded group",
+          "ok": true,
+          "detail": "group=e2e-edit-group"
+        },
+        {
+          "name": "group Edit clicked",
+          "ok": true,
+          "detail": "clicked label=グループを編集"
+        },
+        {
+          "name": "member preset list rendered",
+          "ok": true,
+          "detail": "members=[\"dg-script-marker\",\"dg-ffx-fadein\"]"
+        },
+        {
+          "name": "member Run clicked",
+          "ok": true,
+          "detail": "clicked"
+        },
+        {
+          "name": "member preset executed in AE",
+          "ok": true,
+          "detail": "1796197689324|27.0x78"
+        },
+        {
+          "name": "group title field accepted rename",
+          "ok": true,
+          "detail": "E2E Edit Group Renamed"
+        },
+        {
+          "name": "edit Save clicked",
+          "ok": true,
+          "detail": "clicked"
+        },
+        {
+          "name": "groups.json reflects rename",
+          "ok": true,
+          "detail": "title=E2E Edit Group Renamed"
+        },
+        {
+          "name": "preset Edit clicked",
+          "ok": true,
+          "detail": "clicked label=プリセットを編集"
+        },
+        {
+          "name": "preset title field accepted rename",
+          "ok": true,
+          "detail": "E2E Renamed FadeIn"
+        },
+        {
+          "name": "presets.json reflects preset rename",
+          "ok": true,
+          "detail": "title=E2E Renamed FadeIn"
+        }
+      ],
+      "evidence": [
+        "/var/folders/1l/fmlzfnk57zndv1pxwwkw6xrc0000gn/T/ty-plus-e2e-sandbox/2026-12-02T07-46-40-494Z-84174/ty-plus/groups/groups.json",
+        "/var/folders/1l/fmlzfnk57zndv1pxwwkw6xrc0000gn/T/ty-plus-e2e-sandbox/2026-12-02T07-46-40-494Z-84174/ty-plus/presets/presets.json",
+        "/Users/rebui/Library/Application Support/ty-plus/dg-presets/marker.txt"
+      ],
+      "durationMs": 70323
+    }
+  ]
 }
