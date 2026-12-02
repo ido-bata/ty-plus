@@ -278,4 +278,4 @@ crash は **destroy される側の engine が teardown 中の window message di
 - ~~CEPHtmlEngine crash の trigger 確定~~ → **確定済み（#943 節）**: destroy 側 engine の teardown 中 window message dispatch での libcef null deref。park/reuse は無害、CDP attach 無関係。緩和として PR #942（TTL 15min）merge 済み。抜本解決は CEP/Adobe 側待ち（ae-a8n#483 に証跡還元）
 - 実ユーザー条件での crash 率計測（長時間稼働 A/B。keep-alive 前後の比較）— devnode の外部 AE 再起動（約12分周期）が制約。別環境または競合解消が必要
 - leak / broadcast audit: 実施済み・新規 ticket 不要（上記結論）。keep-alive pool は bounded（slot 数固定 + TTL eviction）であることを #924 で保証
-- Rust operation-worker 境界の再評価（実測上有利な場合のみ）
+- ~~Rust operation-worker 境界の再評価~~ → **実施済み・移行不要と判定**。worker は host filesystem scan / thumbnail 生成 / storage / online / update install を既に担い、JS 側は薄い gateway のみ。panel 側の残存処理は React render・event dispatch・bounded poll（boot initial-state 2s、theme write lock 80ms、download progress は active 中のみ）で、CPU/メモリの実測ホットスポットは CEP engine 側（Chromium process 数・WS）に集中しており JS compute 起因の劣化は観測されていない。「実測上有利」の条件を満たさないため Rust 移行・再構成は行わない。再評価のトリガー: sampler で JS 側 CPU/heap の継続的な上昇、または新たな batch 処理（大量 preset 変換・画像処理の panel 側実行等）の導入時。
