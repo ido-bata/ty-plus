@@ -128,7 +128,10 @@ const main = async (): Promise<void> => {
 			`    esac`,
 			`    name=$(basename "$comm")`,
 			`    rssmb=$(echo "$rss" | awk '{printf "%.1f", $1/1024}')`,
-			`    printf '{"ts":"%s","name":"%s","pid":%s,"rssMB":%s,"cpu":"%s"}\\n' "$ts" "$name" "$pid" "$rssmb" "$cputime"`,
+			// `path` keeps the full comm so reports can separate same-named
+			// processes across AE installs/versions (e.g. two AE2027 instances
+			// or AE2026 co-tenants all report name="After Effects").
+			`    printf '{"ts":"%s","name":"%s","path":"%s","pid":%s,"rssMB":%s,"cpu":"%s"}\\n' "$ts" "$name" "$comm" "$pid" "$rssmb" "$cputime"`,
 			`  done`,
 			`  sleep $(echo "${args.intervalMs}/1000" | bc -l)`,
 			`done`,

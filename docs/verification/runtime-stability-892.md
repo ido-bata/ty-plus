@@ -145,6 +145,20 @@ macOS arm64 / AE2027 / dev bundle（`app.ty-plus.dev`、#923/#925/#927 含む re
 
 `scripts/verify/perf/budgets.json` に `macos-dialog-churn` profile を追加（観測 max + ~25–35% headroom）。`bun run verify:perf --samples=<jsonl> --profile=macos-dialog-churn` で baseline に対し PASS を確認済み。
 
+## 持続 churn soak（#931、2026-12-02、keep-alive + TTL 適用後）
+
+同一 macOS host / AE2027（`/Applications`、dev bundle）で、settings dialog の open → park(`window.close`) → reopen を連続実行し、12 cycle 毎に 130s idle を挟んで TTL eviction 経路（parked surface の 120s 破棄 → cold respawn）も周期的に通す driver を ~90 分実行した。`process-sampler --host local-macos --interval-ms 10000` を並行採取。
+
+**結果**:
+
+- 成功 cycle 累計 ~460（2 回の中断を挟む）。ty-plus 起因の crash report（`.ips`）0 件。
+- `CEPHtmlEngine Helper (Renderer)` WS は 0.4–1.2GB の範囲で推移し、~460 cycle を通じて単調増加なし。少なくともこの dialog churn 条件では renderer heap の leak 傾向は検出されなかった。
+- 2 回の「全 surface 消失」イベントを観測したが、いずれも ty-plus の crash ではなく host 側事象と相関した:
+  1. ~09:11–09:13 UTC: co-tenant の `.ae-a8n-verify` AE instance の CEPHtmlEngine が orderly exit（unified log 18:11/18:15 JST）。2 instance が同一 extension dir・`.debug` file・debug port band を共有するため、片側の engine 終了で surface が discovery 不能になり得る。`.ae-a8n-verify` 側 AE 本体は 18:30 JST に SIGABRT crash（`.ips` あり、pid 26541）。
+  2. ~10:13 UTC: `/Applications` AE2027 本体（pid 86412）が `.ips` なしで消失。quit か silent crash かはログから帰属不能（19:13 JST、user 操作の可能性を排除できない）。
+
+**計測上の問題（要対応）**: `process-sampler.ts` の macOS 経路は `basename(comm)` で集計するため、同名 process が install/instance を跨いで混在する。soak 区間では AE2026（pid 15095）+ AE2027×2 の最大 3 instance が同時計測され、total WS max 6946MB（`macos-dialog-churn` budget 6800 超過）は AE 本体 3 instance の合算が主因であり製品負荷ではない。`msedgewebview2_crashpad_handler` のように glob 衝突する無関係 process も混入する。sampler に executable path を additive に記録する修正を本 PR に含め、name 集計の限界をここに記録する。co-tenant が複数 AE instance を持つ環境での budget 判定は、path 別集計が可能になるまで参考値として扱う。
+
 ## 保証境界（正直な記録）
 
 - crash は **再現する**（「未再現」ではない）。頻度は e2e churn 条件下で高い。
