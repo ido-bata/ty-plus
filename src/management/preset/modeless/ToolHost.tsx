@@ -2,10 +2,10 @@ import { DialogBody } from "@ty-plus/ui";
 import { type JSX, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
-	announceSurfaceClosing,
-	announceSurfaceReady,
 	createCepSurfaceTransport,
+	installSurfaceClosingAnnounce,
 	readCepOpenParams,
+	scheduleSurfaceReadyAnnounces,
 } from "@/management/ae/cep/transport";
 import { Shell } from "@/management/dialog";
 import { readPhysicalExtensionId } from "@/management/dialog/modeless/surface-id";
@@ -276,15 +276,13 @@ export function ToolHost(): JSX.Element {
 
 	// Issue #904: pool surfaces announce teardown so openers defer the next
 	// requestOpenExtension for this pool slot until host teardown settles.
+	// CEP drops dispatches during boot/unload, so the helper announces on
+	// beforeunload and via a window.close wrapper while the surface lives.
 	useEffect(() => {
-		const onPageHide = (): void => {
-			announceSurfaceClosing(window, {
-				extensionId: readPhysicalExtensionId(),
-				surfaceId: surfaceIdRef.current ?? BOOT_SURFACE_ID,
-			});
-		};
-		window.addEventListener("pagehide", onPageHide);
-		return () => window.removeEventListener("pagehide", onPageHide);
+		return installSurfaceClosingAnnounce(window, () => ({
+			extensionId: readPhysicalExtensionId(),
+			surfaceId: surfaceIdRef.current ?? BOOT_SURFACE_ID,
+		}));
 	}, []);
 
 	useEffect(() => {
@@ -305,7 +303,7 @@ export function ToolHost(): JSX.Element {
 			setSurfaceId(sid);
 			// Issue #893: pool surfaces have no fixed surfaceId at boot, so the
 			// ready announcement fires here once the handoff resolves one.
-			announceSurfaceReady(window, {
+			scheduleSurfaceReadyAnnounces(window, {
 				extensionId: readPhysicalExtensionId(),
 				surfaceId: sid,
 			});

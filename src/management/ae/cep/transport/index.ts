@@ -358,14 +358,115 @@ export const announceSurfaceReady = (
 ): void => publishSurfaceLifecycle(win, "ready", ids);
 
 /**
- * Issue #904: a modeless surface announces teardown (pagehide) so openers
- * can defer `requestOpenExtension` until the host finishes destroying the
- * previous CEP browser process for the same extensionId.
+ * Issue #904: a modeless surface announces teardown so openers defer
+ * `requestOpenExtension` until the host finishes destroying the previous
+ * CEP browser process for the same extensionId. Prefer
+ * `installSurfaceClosingAnnounce`, which fires while the surface is still
+ * able to dispatch (CEP drops publishes during unload).
  */
 export const announceSurfaceClosing = (
 	win: Window,
 	ids: { extensionId: string; surfaceId: string },
 ): void => publishSurfaceLifecycle(win, "closing", ids);
+
+const READY_ANNOUNCE_RETRY_MS = [250, 1000, 3000, 8000] as const;
+
+/**
+ * CEP drops `dispatchEvent` calls issued before the surface's event channel
+ * is live — verified on AE2027/Win where boot-time publishes never reach
+ * peers while post-load publishes do. Announce `ready` on `load` (or
+ * immediately when the document is already complete) plus a bounded retry
+ * schedule; receivers treat repeats idempotently. Without a delivered
+ * `ready`, openers run their full resend burst and every extra
+ * `requestOpenExtension` widens the respawn race window.
+ */
+export const scheduleSurfaceReadyAnnounces = (
+	win: Window,
+	ids: { extensionId: string; surfaceId: string },
+): (() => void) => {
+	const timers = new Set<ReturnType<typeof setTimeout>>();
+	let cancelled = false;
+	const fire = (): void => {
+		if (!cancelled) {
+			announceSurfaceReady(win, ids);
+		}
+	};
+	const scheduleRetries = (): void => {
+		if (typeof globalThis.setTimeout !== "function") {
+			return;
+		}
+		for (const ms of READY_ANNOUNCE_RETRY_MS) {
+			const id = globalThis.setTimeout(() => {
+				timers.delete(id);
+				fire();
+			}, ms);
+			timers.add(id);
+		}
+	};
+	const onLoad = (): void => {
+		win.removeEventListener("load", onLoad);
+		fire();
+		scheduleRetries();
+	};
+	if (win.document?.readyState === "complete") {
+		fire();
+		scheduleRetries();
+	} else {
+		win.addEventListener("load", onLoad);
+	}
+	return () => {
+		cancelled = true;
+		win.removeEventListener("load", onLoad);
+		for (const id of timers) {
+			globalThis.clearTimeout(id);
+		}
+		timers.clear();
+	};
+};
+
+const CLOSING_ANNOUNCE_DEDUPE_MS = 500;
+
+/**
+ * CEP also drops `dispatchEvent` during unload, so a `pagehide`-only
+ * announce never reaches openers (verified on AE2027/Win). Announce
+ * `closing` on `beforeunload` and via a `window.close` wrapper — both fire
+ * while the surface is still alive — with `pagehide` kept as a last-ditch
+ * path for host-initiated teardown. Repeats inside the dedupe window
+ * collapse to one publish.
+ */
+export const installSurfaceClosingAnnounce = (
+	win: Window,
+	resolveIds: () => { extensionId: string; surfaceId: string },
+): (() => void) => {
+	let lastAnnounceAt = 0;
+	const fire = (): void => {
+		const now = Date.now();
+		if (now - lastAnnounceAt < CLOSING_ANNOUNCE_DEDUPE_MS) {
+			return;
+		}
+		lastAnnounceAt = now;
+		announceSurfaceClosing(win, resolveIds());
+	};
+	win.addEventListener("beforeunload", fire);
+	win.addEventListener("pagehide", fire);
+	const originalClose = win.close;
+	const wrappedClose = (): void => {
+		fire();
+		originalClose.call(win);
+	};
+	try {
+		win.close = wrappedClose;
+	} catch {
+		/* read-only close binding: beforeunload/pagehide still cover */
+	}
+	return () => {
+		win.removeEventListener("beforeunload", fire);
+		win.removeEventListener("pagehide", fire);
+		if (win.close === wrappedClose) {
+			win.close = originalClose;
+		}
+	};
+};
 
 /**
  * Subscribes to `surfaceLifecycle` ready announcements for one physical

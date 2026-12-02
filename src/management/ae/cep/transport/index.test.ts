@@ -14,8 +14,10 @@ import {
 	announceSurfaceClosing,
 	announceSurfaceReady,
 	createCepSurfaceTransport,
+	installSurfaceClosingAnnounce,
 	isSurfaceMessageEnvelope,
 	openCepDialogSurface,
+	scheduleSurfaceReadyAnnounces,
 	subscribeSurfaceReady,
 } from "@/management/ae/cep/transport/index";
 import { _resetBusForTests, getEntries } from "@/management/debug/logger";
@@ -700,5 +702,124 @@ describe("surface lifecycle closing settle gate (Issue #904)", () => {
 			surfaceId: "dialog-settings",
 		});
 		expect(isSurfaceMessageEnvelope(envelope)).toBe(true);
+	});
+});
+
+describe("lifecycle announce delivery timing (CEP drops boot/unload dispatches)", () => {
+	const TARGET_EXT = "app.ty-plus.dev.dialog-settings";
+
+	const createSurfaceWindow = (readyState: DocumentReadyState = "complete") => {
+		const dispatched: string[] = [];
+		const listeners = new Map<string, Array<() => void>>();
+		const closeMock = vi.fn();
+		const win = {
+			document: { readyState },
+			close: closeMock,
+			addEventListener: (type: string, fn: () => void) => {
+				const list = listeners.get(type) ?? [];
+				list.push(fn);
+				listeners.set(type, list);
+			},
+			removeEventListener: (type: string, fn: () => void) => {
+				const list = listeners.get(type);
+				if (!list) return;
+				const idx = list.indexOf(fn);
+				if (idx >= 0) list.splice(idx, 1);
+			},
+			__adobe_cep__: {
+				dispatchEvent: (event: { data: string }) => {
+					dispatched.push(event.data);
+				},
+			},
+		} as unknown as Window;
+		const fire = (type: string) => {
+			for (const fn of listeners.get(type) ?? []) fn();
+		};
+		const payloads = () =>
+			dispatched.map(
+				(d) =>
+					(JSON.parse(d) as SurfaceMessageEnvelope).payload as {
+						event?: string;
+						surfaceId?: string;
+					},
+			);
+		return { win, dispatched, fire, payloads, closeMock };
+	};
+
+	beforeEach(() => {
+		vi.useFakeTimers();
+	});
+
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
+	it("scheduleSurfaceReadyAnnounces waits for load then retries on a bounded schedule", () => {
+		const { win, fire, payloads } = createSurfaceWindow("loading");
+		scheduleSurfaceReadyAnnounces(win, {
+			extensionId: TARGET_EXT,
+			surfaceId: "dialog-settings",
+		});
+		expect(payloads()).toHaveLength(0);
+
+		fire("load");
+		expect(payloads().filter((p) => p.event === "ready")).toHaveLength(2);
+
+		vi.advanceTimersByTime(300);
+		expect(payloads().filter((p) => p.event === "ready")).toHaveLength(4);
+
+		vi.advanceTimersByTime(10_000);
+		// initial + 4 retries, each dispatched on APPLICATION + GLOBAL
+		expect(payloads().filter((p) => p.event === "ready")).toHaveLength(10);
+	});
+
+	it("scheduleSurfaceReadyAnnounces fires immediately when already complete", () => {
+		const { win, payloads } = createSurfaceWindow("complete");
+		scheduleSurfaceReadyAnnounces(win, {
+			extensionId: TARGET_EXT,
+			surfaceId: "dialog-settings",
+		});
+		expect(payloads().filter((p) => p.event === "ready")).toHaveLength(2);
+	});
+
+	it("installSurfaceClosingAnnounce announces on window.close before teardown", () => {
+		const { win, payloads, closeMock } = createSurfaceWindow();
+		installSurfaceClosingAnnounce(win, () => ({
+			extensionId: TARGET_EXT,
+			surfaceId: "dialog-settings",
+		}));
+		(win as unknown as { close: () => void }).close();
+		expect(closeMock).toHaveBeenCalledTimes(1);
+		expect(payloads().filter((p) => p.event === "closing")).toHaveLength(2);
+	});
+
+	it("installSurfaceClosingAnnounce dedupes beforeunload/pagehide/close repeats", () => {
+		const { win, fire, payloads, closeMock } = createSurfaceWindow();
+		installSurfaceClosingAnnounce(win, () => ({
+			extensionId: TARGET_EXT,
+			surfaceId: "dialog-settings",
+		}));
+		fire("beforeunload");
+		fire("pagehide");
+		(win as unknown as { close: () => void }).close();
+		// All three paths collapse into a single publish (two scopes).
+		expect(closeMock).toHaveBeenCalledTimes(1);
+		expect(payloads().filter((p) => p.event === "closing")).toHaveLength(2);
+	});
+
+	it("installSurfaceClosingAnnounce resolves ids lazily at fire time", () => {
+		const { win, fire, payloads } = createSurfaceWindow();
+		let surfaceId = "dialog-preset-tool-boot";
+		installSurfaceClosingAnnounce(win, () => ({
+			extensionId: TARGET_EXT,
+			surfaceId,
+		}));
+		surfaceId = "dialog-preset-add-1";
+		fire("beforeunload");
+		expect(
+			payloads()
+				.filter((p) => p.event === "closing")
+				.every((p) => p.surfaceId === "dialog-preset-add-1"),
+		).toBe(true);
 	});
 });
