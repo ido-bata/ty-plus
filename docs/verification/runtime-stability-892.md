@@ -251,7 +251,7 @@ crash は **destroy される側の engine が teardown 中の window message di
 | script 側 +6s settle（実効 ~8s） | 18 | 0 | 小サンプル（後に反証） |
 | settle=8s 製品組込（#940） | ~25 | ~10 | reopen 遅延では防げない |
 | park→reuse（destroy 無し） | 0 | 0 / 70+ cycles | reuse は完全に安全 |
-| evict churn・dialog CDP attach 無し | ~26 | ~3-6 | DevTools attach 無関係 |
+| evict churn・dialog CDP attach 無し | 34 | 6（~18%/destroy） | DevTools attach は主因でない（evict churn ~40%/destroy より低いが 0 ではない） |
 
 - 必要条件は **engine destroy**（TTL eviction → `window.close()` → real teardown）。open / park / reuse / CDP attach は全て無関係。
 - ae-a8n#483 の「高頻度 open/close」仮説を精緻化し、stack 証跡を還元済み。
