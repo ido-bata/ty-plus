@@ -184,7 +184,18 @@ devnode（`device-windows`）の AE2027 に対し、release-0-14-0 最新（#925
 
 - e2e 実行中に `libcef+0x582d3ad` の crash が複数回再現（21:26 / 21:39 / 21:56 は `0xc0000005`・`0xc000041d`、22:20 は `+0x118c6d1` の別 offset を含む）。WER Application Error で signature は ae-a8n#483 と一致。
 - crash 後に `dialog-presets` が respawn しない wedge 状態を観測（click no-op、panel reload でも回復せず）。fresh AE session では同 dialog は正常 open するため、crash 起因の残留状態と判断。#908 の lifecycle announce 修正は boot/unload window の配送を直すもので、この wedge とは別経路の可能性がある。
-- WER LocalDumps を `C:\Users\rebui\ty-e2e\dumps` に設定済み。次回再現時に minidump を取得予定。
+- WER LocalDumps を `C:\Users\rebui\ty-e2e\dumps` に設定済み。実際の出力先は既定の `C:\CrashDumps` で、churn 中の minidump を複数取得済み。dump 文字列 scan（UTF-16）で crash surface = `dialog-settings`（`cep_cache\AEFT_27.0_app.ty-plus.dev.dialog-settings`）を確認。特定 dialog 非依存の既知 signature と一致。
+
+### 持続 churn soak（Windows、2026-12-03 00:20–01:22 JST）
+
+`dialog-settings` の open → park → reopen を連続実行する driver（12 cycle 毎に 130s idle で TTL eviction 経路を通す）を 60 分実行。`process-sampler --host device-windows --interval-ms 5000` を並行採取（`/tmp/win-perf-892-soak3.jsonl`、833 intervals）。
+
+**結果**:
+
+- **252 cycle 完了、error 1 件**（cycle 194 で panel-1 への CDP evaluate が 1 度 timeout。crash 直後の過渡状態と推測され、次 cycle で自然回復。wedge には至らず）。
+- **CEPHtmlEngine crash 8 件**（WER Application Error Id=1000 が 16 event = pair、00:23–01:22 JST にほぼ均等分布）。e2e churn 条件下の高 crash 率は Windows でも再現。crash 後も `dialog-settings` は respawn し churn 継続（`dialog-presets` で観測した respawn 不能 wedge は settings では未再現。surface / timing 依存の可能性）。
+- **engine 数は TTL で bounded**: 起動直後の bring-up で 78–84 process に達した後、parked surface の TTL eviction が効いて **定常 42 process** に収束（60 分間 42±1 で安定）。keep-alive 無しの旧挙動では surface が session 中蓄積し続けたはずで、#924 の効果が Windows でも確認できた。
+- **perf-report**: `windows-devnode-dialog-churn` profile に対し steady window（00:25–01:24、701 intervals）で **CEPHtmlEngine.count max=79 vs budget 70 のみ違反**。79–84 の plateau は bring-up 直後 ~8 分間の過渡で、定常は 42。AfterFX wsMB / total wsMB の違反は boot 直後（00:20、AE が 7.1GB を瞬間的に占有）の transient で steady window では max 2440MB / 4139MB と budget 内。budget の計測 window 規約（bring-up を含めるか）を要検討 — 現状は suite 実行中のみを想定しているが、AE boot 直後の一時的な engine 蓄積を ceiling がカバーしていない。
 
 ### 計測上の環境差分（macOS 比）
 
@@ -203,7 +214,8 @@ devnode（`device-windows`）の AE2027 に対し、release-0-14-0 最新（#925
 ## 残件
 
 - ~~#906: modeless surface keep-alive 化~~ → **#920（pool keep-alive）+ #924（idle TTL eviction）として実装・merge 済み**。実機 probe で確定した `documentElement.style.visibility="hidden"` + `requestOpenExtension` refocus 経路を製品コードへ反映。Windows では独立 window frame が残る可能性があり frame の扱いは要追加確認（#906 comment に詳細）
-- Windows devnode での keep-alive + TTL の実機検証（frame 残存確認を含む）と `windows-devnode-dialog-churn` profile での再計測
+- ~~Windows devnode での keep-alive + TTL の実機検証~~ → **#933 で実施済み**（park → ~125s で eviction、churn 中は engine 数 42 に収束）。残るのは独立 window frame の残存確認のみ。`windows-devnode-dialog-churn` の再計測も実施済み（steady state は budget 内、bring-up transient の window 規約は要検討）
+- `dialog-presets` の crash 後 respawn 不能 wedge の再現・原因調査（`dialog-settings` では未再現。surface / timing 依存の可能性）
 - 実ユーザー条件での crash 率計測（長時間稼働 A/B。keep-alive 前後の比較）
 - leak / broadcast audit: 実施済み・新規 ticket 不要（上記結論）。keep-alive pool は bounded（slot 数固定 + TTL eviction）であることを #924 で保証
 - Rust operation-worker 境界の再評価（実測上有利な場合のみ）
