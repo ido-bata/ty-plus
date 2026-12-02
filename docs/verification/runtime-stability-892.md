@@ -203,6 +203,31 @@ devnode（`device-windows`）の AE2027 に対し、release-0-14-0 最新（#925
 - dispatcher activation（`AfterFX.exe -r activate.jsx`）は **interactive session 必須**。SSH 直起動の AE には dispatcher が attach しない。scheduled task `typlus-ae-activate` で代替。
 - e2e の option は `--name=value` 形式が必須（space 区切りは parse されない）。`bun run install:cep:dev` で `app.ty-plus.dev` junction を作成しないと `.debug` file が生成されず全 surface 検出に失敗する。
 
+## dialog-presets wedge 修正検証と crash dump 解析（#937、2026-12-03、AE2027 + dev bundle `ee98a090`）
+
+### #935 wedge — 修正有効を実機確認
+
+- `dialog-presets` 初回 open で `__tyPlusBootStage=pre-i18n` の停滞を観測 — issue 想定通り boot 時 locale read（ExtendScript `evalScript` 往復）が応答せず `await i18nInit` が hang。
+- `BOOT_LOCALE_READ_TIMEOUT_MS=4000` で default locale へフォールバックし boot 完走。`react-committed` まで到達し preset 一覧 UI（catalog, Run/Edit/Delete）が正常描画。
+- 計装（boot stage marker + React root error capture + commit probe）は PR #936 で恒久的な診断基盤として merge。`window.__tyPlus` は実在しない marker だったため wedge 判定は `__tyPlusBootStage` / DOM 描画状態へ移行。
+- churn 実行: presets open/close + TTL idle を含む 48 cycles、CDP error 0 件。
+
+### CEPHtmlEngine crash — minidump 解析
+
+presets churn 中に CEPHtmlEngine crash 3 件（全て `dialog-presets` surface、dump 内 UTF-16 文字列で同定）。WER / minidump より:
+
+- fault: `libcef.dll+0x582d3ad`（ACCESS_VIOLATION, null read）と `libcef.dll+0x118c6d1`（別 offset、settings churn でも観測）。
+- crash thread は user32/win32u の window message dispatch 経路上 — browser process UI thread での window 生成/破棄処理中の libcef 内部 null deref。libcef 99.2.15.0（CEPHtmlEngine 12.0.1.2 同梱）内部で symbol なしのため関数特定はここまで。
+- **相関**: WER event 時刻と churn log の照合で 3 件中 2 件が TTL eviction（parked surface の real `window.close` → engine destroy）直後に一致。残り 1 件は eviction 後 respawn engine の active churn 中。engine 生成/破棄境界が trigger である可能性が高い。
+
+### 残る crash 対策の方向
+
+- libcef 内部 bug のため product 側の直接修正は不可。lever は engine destroy/spawn の頻度と順序:
+  - TTL eviction の destroy 頻度（TTL 値・対象 surface の設計見直し）
+  - destroy 前の graceful shutdown 手順が CEP/ae-a8n 側に存在するかの確認
+  - crash が spawn 側か destroy 側かの確定（engine PID 追跡との突合）
+- 計測制約: devnode で別エージェントセッションが `tmp-ae-launch` を約12分周期で実行し AE が繰り返し再起動される（03:34–05:39 に 6 回）。AE crash event 無し・外部起因。長時間 soak はこの環境では困難。
+
 ## 保証境界（正直な記録）
 
 - crash は **再現する**（「未再現」ではない）。頻度は e2e churn 条件下で高い。
@@ -215,7 +240,8 @@ devnode（`device-windows`）の AE2027 に対し、release-0-14-0 最新（#925
 
 - ~~#906: modeless surface keep-alive 化~~ → **#920（pool keep-alive）+ #924（idle TTL eviction）として実装・merge 済み**。実機 probe で確定した `documentElement.style.visibility="hidden"` + `requestOpenExtension` refocus 経路を製品コードへ反映。Windows では独立 window frame が残る可能性があり frame の扱いは要追加確認（#906 comment に詳細）
 - ~~Windows devnode での keep-alive + TTL の実機検証~~ → **#933 で実施済み**（park → ~125s で eviction、churn 中は engine 数 42 に収束）。残るのは独立 window frame の残存確認のみ。`windows-devnode-dialog-churn` の再計測も実施済み（steady state は budget 内、bring-up transient の window 規約は要検討）
-- `dialog-presets` の crash 後 respawn 不能 wedge の再現・原因調査（`dialog-settings` では未再現。surface / timing 依存の可能性）
-- 実ユーザー条件での crash 率計測（長時間稼働 A/B。keep-alive 前後の比較）
+- ~~`dialog-presets` の crash 後 respawn 不能 wedge~~ → **#935 として issue 化、PR #936 で修正 merge**。原因は boot 時 locale read の ExtendScript `evalScript` 往復 hang で、4s timeout + default locale fallback で解消。devnode 実機で stall → 回復 → 描画完走を確認（上記節）
+- CEPHtmlEngine crash の trigger 確定: TTL eviction（engine destroy）との相関を観測済み。spawn 側か destroy 側かの切り分けと、頻度を下げる設計（TTL / graceful shutdown）の検討が残る
+- 実ユーザー条件での crash 率計測（長時間稼働 A/B。keep-alive 前後の比較）— devnode の外部 AE 再起動（約12分周期）が制約。別環境または競合解消が必要
 - leak / broadcast audit: 実施済み・新規 ticket 不要（上記結論）。keep-alive pool は bounded（slot 数固定 + TTL eviction）であることを #924 で保証
 - Rust operation-worker 境界の再評価（実測上有利な場合のみ）
