@@ -1018,11 +1018,11 @@ describe("modeless keep-alive surfaces (Issue #918)", () => {
 			(win as unknown as { close: () => void }).close();
 			expect(closeMock).not.toHaveBeenCalled();
 
-			vi.advanceTimersByTime(120_000);
+			vi.advanceTimersByTime(900_000);
 			expect(closeMock).toHaveBeenCalledTimes(1);
 			// The re-armed check stays pending while the surface is still
 			// parked; a second TTL boundary retries the teardown.
-			vi.advanceTimersByTime(120_000);
+			vi.advanceTimersByTime(900_000);
 			expect(closeMock).toHaveBeenCalledTimes(2);
 			expect(
 				lifecycleEvents().filter((p) => p.event === "parked"),
@@ -1046,7 +1046,7 @@ describe("modeless keep-alive surfaces (Issue #918)", () => {
 			});
 			expect(style.visibility).toBe("");
 
-			vi.advanceTimersByTime(120_000 * 3);
+			vi.advanceTimersByTime(900_000 * 3);
 			expect(closeMock).not.toHaveBeenCalled();
 		} finally {
 			vi.useRealTimers();
@@ -1068,7 +1068,7 @@ describe("modeless keep-alive surfaces (Issue #918)", () => {
 			});
 			(win as unknown as { close: () => void }).close();
 
-			vi.advanceTimersByTime(119_999);
+			vi.advanceTimersByTime(899_999);
 			expect(closeMock).not.toHaveBeenCalled();
 			vi.advanceTimersByTime(1);
 			expect(closeMock).toHaveBeenCalledTimes(1);

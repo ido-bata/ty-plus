@@ -578,8 +578,14 @@ const setSurfaceHidden = (win: Window, hidden: boolean): void => {
  * pre-wrap `close` binding still runs the closing-announce chain). A
  * close vetoed by an unsaved-changes guard simply leaves the surface
  * parked; the check re-arms so it retries at the next TTL boundary.
+ *
+ * Sized at 15min (#941): every TTL eviction is a libcef engine
+ * destroy+respawn, and devnode churn showed ~40% of destroys fault in
+ * libcef+0x582d3ad during window teardown (ae-a8n#483 family). Parked
+ * reuse is crash-free, so longer idle residency directly reduces crash
+ * exposure while still bounding resident engines for abandoned surfaces.
  */
-const PARKED_IDLE_TTL_MS = 120_000;
+const PARKED_IDLE_TTL_MS = 900_000;
 
 /**
  * Installs keep-alive behaviour on a modeless surface:
