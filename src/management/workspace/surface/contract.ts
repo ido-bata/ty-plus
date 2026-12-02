@@ -101,6 +101,15 @@ export const SHELL_CHANNELS = {
 	 * firing the full blind retry burst. Matched by `payload.extensionId`.
 	 */
 	surfaceLifecycle: "com.typlus.surface.lifecycle",
+	/**
+	 * Issue #918: keep-alive modeless open params. `requestOpenExtension`
+	 * payloads only reach `getArguments()` at surface boot, so a parked
+	 * (hidden but alive) surface never sees the params of a re-open.
+	 * Openers publish the same params object here, addressed by
+	 * `targetSurfaceId = extensionId`; the parked surface applies them,
+	 * remounts its dialog body and restores visibility.
+	 */
+	surfaceOpen: "com.typlus.surface.open",
 } as const;
 
 /** `SurfaceMessageEnvelope.payload` for `SHELL_CHANNELS.surfaceLifecycle`. */
@@ -111,12 +120,22 @@ export type SurfaceLifecyclePayload = {
 	 * `requestOpenExtension` for the same extensionId briefly so the host
 	 * finishes destroying the old CEP browser process before spawning a new
 	 * one (Issue #904; libcef respawn race, ae-a8n#483 family).
+	 * `parked`: keep-alive surface hid itself instead of closing (Issue
+	 * #918) — the surface stays alive and a later open refocuses it.
 	 */
-	event: "ready" | "closing";
+	event: "ready" | "closing" | "parked";
 	/** Physical CEP Extension Id of the announcing surface. */
 	extensionId: string;
 	/** Resolved surface id (e.g. `dialog-settings`, preset tool surface id). */
 	surfaceId: string;
+};
+
+/** `SurfaceMessageEnvelope.payload` for `SHELL_CHANNELS.surfaceOpen`. */
+export type SurfaceOpenPayload = {
+	/** Physical CEP Extension Id of the surface being opened. */
+	extensionId: string;
+	/** Same params object passed to `requestOpenExtension`. */
+	params: Record<string, unknown>;
 };
 
 /** For `SurfaceMessageEnvelope.payload` (preset list / sync state. Used for market fetch result sharing) */

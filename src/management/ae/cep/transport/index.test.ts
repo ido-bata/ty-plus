@@ -14,9 +14,11 @@ import {
 	announceSurfaceClosing,
 	announceSurfaceReady,
 	createCepSurfaceTransport,
+	installModelessKeepAlive,
 	installSurfaceClosingAnnounce,
 	isSurfaceMessageEnvelope,
 	openCepDialogSurface,
+	readCepOpenParams,
 	scheduleSurfaceReadyAnnounces,
 	subscribeSurfaceReady,
 } from "@/management/ae/cep/transport/index";
@@ -821,5 +823,189 @@ describe("lifecycle announce delivery timing (CEP drops boot/unload dispatches)"
 				.filter((p) => p.event === "closing")
 				.every((p) => p.surfaceId === "dialog-preset-add-1"),
 		).toBe(true);
+	});
+});
+
+describe("modeless keep-alive surfaces (Issue #918)", () => {
+	const TARGET_EXT = "app.ty-plus.dev.dialog-settings";
+
+	const createKeepAliveWindow = () => {
+		const listeners = new Map<string, Array<(ev: { data: string }) => void>>();
+		const windowListeners = new Map<string, Array<() => void>>();
+		const dispatched: string[] = [];
+		const style: { visibility: string } = { visibility: "" };
+		const closeMock = vi.fn();
+		let beforeUnloadResult = true;
+		const win = {
+			document: {
+				readyState: "complete",
+				documentElement: { style },
+			},
+			close: closeMock,
+			dispatchEvent: () => beforeUnloadResult,
+			addEventListener: (type: string, fn: () => void) => {
+				const list = windowListeners.get(type) ?? [];
+				list.push(fn);
+				windowListeners.set(type, list);
+			},
+			removeEventListener: (type: string, fn: () => void) => {
+				const list = windowListeners.get(type);
+				if (!list) return;
+				const idx = list.indexOf(fn);
+				if (idx >= 0) list.splice(idx, 1);
+			},
+			__adobe_cep__: {
+				addEventListener: (
+					type: string,
+					handler: (ev: { data: string }) => void,
+				) => {
+					const list = listeners.get(type) ?? [];
+					list.push(handler);
+					listeners.set(type, list);
+				},
+				removeEventListener: () => {},
+				dispatchEvent: (event: { data: string }) => {
+					dispatched.push(event.data);
+				},
+			},
+		} as unknown as Window;
+		const fireWindow = (type: string) => {
+			for (const fn of windowListeners.get(type) ?? []) fn();
+		};
+		const fireEnvelope = (overrides: Partial<SurfaceMessageEnvelope> = {}) => {
+			const ev = { data: JSON.stringify(baseEnvelope(overrides)) };
+			for (const handler of listeners.get("com.typlus.surfaceMessage") ?? []) {
+				handler(ev);
+			}
+		};
+		const openPayloads = () =>
+			dispatched
+				.map((d) => JSON.parse(d) as SurfaceMessageEnvelope)
+				.filter((e) => e.channel === SHELL_CHANNELS.surfaceOpen);
+		const lifecycleEvents = () =>
+			dispatched
+				.map(
+					(d) =>
+						(JSON.parse(d) as SurfaceMessageEnvelope).payload as {
+							event?: string;
+						},
+				)
+				.filter((p) => p.event === "parked" || p.event === "ready");
+		return {
+			win,
+			style,
+			closeMock,
+			fireWindow,
+			fireEnvelope,
+			openPayloads,
+			lifecycleEvents,
+			setBeforeUnloadResult: (v: boolean) => {
+				beforeUnloadResult = v;
+			},
+		};
+	};
+
+	const install = (
+		win: Window,
+		onOpen: (params: Record<string, unknown>) => void = () => {},
+	) =>
+		installModelessKeepAlive(win, {
+			extensionId: TARGET_EXT,
+			resolveSurfaceId: () => "dialog-settings",
+			onOpen,
+		});
+
+	it("window.close() parks the surface instead of tearing down", () => {
+		const { win, style, closeMock, lifecycleEvents } = createKeepAliveWindow();
+		install(win);
+		(win as unknown as { close: () => void }).close();
+		expect(closeMock).not.toHaveBeenCalled();
+		expect(style.visibility).toBe("hidden");
+		expect(lifecycleEvents().filter((p) => p.event === "parked")).toHaveLength(
+			2,
+		);
+	});
+
+	it("honours a beforeunload veto instead of parking", () => {
+		const { win, style, setBeforeUnloadResult } = createKeepAliveWindow();
+		install(win);
+		setBeforeUnloadResult(false);
+		(win as unknown as { close: () => void }).close();
+		expect(style.visibility).toBe("");
+	});
+
+	it("applies surfaceOpen params and restores visibility on a parked surface", () => {
+		const { win, style, fireEnvelope, fireWindow } = createKeepAliveWindow();
+		const onOpen = vi.fn();
+		install(win, onOpen);
+		(win as unknown as { close: () => void }).close();
+		expect(style.visibility).toBe("hidden");
+
+		const params = { openerSurfaceId: "panel-3", marker: "reopen" };
+		fireEnvelope({
+			channel: SHELL_CHANNELS.surfaceOpen,
+			sourceSurfaceId: "panel-1",
+			targetSurfaceId: TARGET_EXT,
+			payload: { extensionId: TARGET_EXT, params },
+		});
+		expect(onOpen).toHaveBeenCalledWith(params);
+		expect(style.visibility).toBe("");
+		expect(readCepOpenParams(win)).toEqual(params);
+
+		// A second identical open while visible is a no-op.
+		onOpen.mockClear();
+		fireEnvelope({
+			channel: SHELL_CHANNELS.surfaceOpen,
+			sourceSurfaceId: "panel-1",
+			targetSurfaceId: TARGET_EXT,
+			payload: { extensionId: TARGET_EXT, params },
+		});
+		expect(onOpen).not.toHaveBeenCalled();
+
+		// Focus while parked also re-opens with the latest known params.
+		(win as unknown as { close: () => void }).close();
+		expect(style.visibility).toBe("hidden");
+		fireWindow("focus");
+		expect(onOpen).toHaveBeenCalledTimes(1);
+		expect(style.visibility).toBe("");
+	});
+
+	it("ignores surfaceOpen messages for other extensionIds", () => {
+		const { win, fireEnvelope } = createKeepAliveWindow();
+		const onOpen = vi.fn();
+		install(win, onOpen);
+		(win as unknown as { close: () => void }).close();
+		fireEnvelope({
+			channel: SHELL_CHANNELS.surfaceOpen,
+			sourceSurfaceId: "panel-1",
+			targetSurfaceId: "app.ty-plus.dev.dialog-presets",
+			payload: {
+				extensionId: "app.ty-plus.dev.dialog-presets",
+				params: {},
+			},
+		});
+		expect(onOpen).not.toHaveBeenCalled();
+	});
+
+	it("openDialogSurface publishes open params on the surfaceOpen channel", () => {
+		const { win, openPayloads } = createKeepAliveWindow();
+		(
+			win as unknown as {
+				__adobe_cep__: { requestOpenExtension: () => void };
+			}
+		).__adobe_cep__.requestOpenExtension = () => {};
+		openCepDialogSurface(win, {
+			extensionId: TARGET_EXT,
+			params: { openerSurfaceId: "panel-2", foo: 1 },
+		});
+		const opens = openPayloads();
+		expect(opens.length).toBeGreaterThan(0);
+		for (const envelope of opens) {
+			expect(envelope.targetSurfaceId).toBe(TARGET_EXT);
+			expect(envelope.payload).toEqual({
+				extensionId: TARGET_EXT,
+				params: { openerSurfaceId: "panel-2", foo: 1 },
+			});
+		}
 	});
 });
