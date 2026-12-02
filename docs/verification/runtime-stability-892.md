@@ -228,6 +228,40 @@ presets churn 中に CEPHtmlEngine crash 3 件（全て `dialog-presets` surface
   - crash が spawn 側か destroy 側かの確定（engine PID 追跡との突合）
 - 計測制約: devnode で別エージェントセッションが `tmp-ae-launch` を約12分周期で実行し AE が繰り返し再起動される（03:34–05:39 に 6 回）。AE crash event 無し・外部起因。長時間 soak はこの環境では困難。
 
+## crash trigger 確定 — teardown 側 engine の destroy が必要条件（#943、2026-12-03、AE2027 + release head `31e359de` 系 dev bundle）
+
+前節の「spawn 側か destroy 側か」を minidump stack 解析と churn 実験マトリクスで確定した。
+
+### minidump stack（`CEPHtmlEngine.exe.20720.dmp`、dialog-presets、spawn ~20s の若い engine）
+
+```
+libcef+0x582d3ad  ← fault（AV null read）
+libcef+0x582d220  ← caller
+user32/win32u message dispatch
+libcef+0xef8530 … +0x2feade2（browser UI message pump）
+```
+
+crash は **destroy される側の engine が teardown 中の window message dispatch で null read**。respawn との race ではなく teardown 自体が trigger。
+
+### 実験マトリクス（dialog-presets、TTL=15s 試験 build）
+
+| 条件 | destroys | crashes | 結論 |
+| --- | --- | --- | --- |
+| settle≈3-4s 相当 | ~28 | ~5-6 | baseline |
+| script 側 +6s settle（実効 ~8s） | 18 | 0 | 小サンプル（後に反証） |
+| settle=8s 製品組込（#940） | ~25 | ~10 | reopen 遅延では防げない |
+| park→reuse（destroy 無し） | 0 | 0 / 70+ cycles | reuse は完全に安全 |
+| evict churn・dialog CDP attach 無し | 34 | 6（~18%/destroy） | DevTools attach は主因でない（evict churn ~40%/destroy より低いが 0 ではない） |
+
+- 必要条件は **engine destroy**（TTL eviction → `window.close()` → real teardown）。open / park / reuse / CDP attach は全て無関係。
+- ae-a8n#483 の「高頻度 open/close」仮説を精緻化し、stack 証跡を還元済み。
+
+### 製品対応
+
+- **PR #940（`CLOSING_SETTLE_MS` 2s→8s）**: merge 済みだが crash 低減効果は否定的（teardown 側 crash のため原理的に無効）。reopen 遅延のコストのみ残る。revert 判断は保留（respawn 側 race の副次的効果は否定できない）。
+- **PR #942（`PARKED_IDLE_TTL_MS` 120s→900s）**: merge 済み。eviction 起因の destroy 頻度を ~7.5x 削減する構造的緩和。keep-alive surface 数によるメモリ上界は不変。
+- 残る destroy 経路（実 close・長時間 idle 後の eviction・AE quit・crash 後 respawn）では libcef teardown の抽選が残る。抜本解決は Adobe/CEP 側修正が必要。
+
 ## 保証境界（正直な記録）
 
 - crash は **再現する**（「未再現」ではない）。頻度は e2e churn 条件下で高い。
@@ -241,7 +275,7 @@ presets churn 中に CEPHtmlEngine crash 3 件（全て `dialog-presets` surface
 - ~~#906: modeless surface keep-alive 化~~ → **#920（pool keep-alive）+ #924（idle TTL eviction）として実装・merge 済み**。実機 probe で確定した `documentElement.style.visibility="hidden"` + `requestOpenExtension` refocus 経路を製品コードへ反映。Windows では独立 window frame が残る可能性があり frame の扱いは要追加確認（#906 comment に詳細）
 - ~~Windows devnode での keep-alive + TTL の実機検証~~ → **#933 で実施済み**（park → ~125s で eviction、churn 中は engine 数 42 に収束）。残るのは独立 window frame の残存確認のみ。`windows-devnode-dialog-churn` の再計測も実施済み（steady state は budget 内、bring-up transient の window 規約は要検討）
 - ~~`dialog-presets` の crash 後 respawn 不能 wedge~~ → **#935 として issue 化、PR #936 で修正 merge**。原因は boot 時 locale read の ExtendScript `evalScript` 往復 hang で、4s timeout + default locale fallback で解消。devnode 実機で stall → 回復 → 描画完走を確認（上記節）
-- CEPHtmlEngine crash の trigger 確定: TTL eviction（engine destroy）との相関を観測済み。spawn 側か destroy 側かの切り分けと、頻度を下げる設計（TTL / graceful shutdown）の検討が残る
+- ~~CEPHtmlEngine crash の trigger 確定~~ → **確定済み（#943 節）**: destroy 側 engine の teardown 中 window message dispatch での libcef null deref。park/reuse は無害、CDP attach 無関係。緩和として PR #942（TTL 15min）merge 済み。抜本解決は CEP/Adobe 側待ち（ae-a8n#483 に証跡還元）
 - 実ユーザー条件での crash 率計測（長時間稼働 A/B。keep-alive 前後の比較）— devnode の外部 AE 再起動（約12分周期）が制約。別環境または競合解消が必要
 - leak / broadcast audit: 実施済み・新規 ticket 不要（上記結論）。keep-alive pool は bounded（slot 数固定 + TTL eviction）であることを #924 で保証
-- Rust operation-worker 境界の再評価（実測上有利な場合のみ）
+- ~~Rust operation-worker 境界の再評価~~ → **実施済み・移行不要と判定**。worker は host filesystem scan / thumbnail 生成 / storage / online / update install を既に担い、JS 側は薄い gateway のみ。panel 側の残存処理は React render・event dispatch・bounded poll（boot initial-state 2s、theme write lock 80ms、download progress は active 中のみ）で、CPU/メモリの実測ホットスポットは CEP engine 側（Chromium process 数・WS）に集中しており JS compute 起因の劣化は観測されていない。「実測上有利」の条件を満たさないため Rust 移行・再構成は行わない。再評価のトリガー: sampler で JS 側 CPU/heap の継続的な上昇、または新たな batch 処理（大量 preset 変換・画像処理の panel 側実行等）の導入時。
