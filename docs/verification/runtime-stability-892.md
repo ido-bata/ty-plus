@@ -91,6 +91,34 @@ process 数・メモリは前ラウンドと同水準（suite 構成差とメモ
 
 **Leak / broadcast audit 結論**: `src/management` 配下の module-level Map/Set・timer・broadcast 経路を棚卸し。LogBus/console interceptor は 1000-entry + byte cap で bounded、transport の lifecycle registry は WeakMap + 期限切れで bounded、`publishHint` burst は ready で打ち切り、layout sync は `fs.watch`（polling なし）。**新規の無制限構造は検出されず、追加 ticket は不要**と判定。
 
+## 性能予算と回帰防止契約（#916）
+
+`scripts/verify/perf/` に計測・判定系を整備した。
+
+- `process-sampler.ts` — AE/CEP プロセス資源の時系列採取（Windows devnode は SSH+PowerShell、macOS はローカル `ps`）。JSONL を `--out` に追記出力。
+- `budgets.json` — workload profile ごとの天井値。`maxCount` / `maxWsMB` は **1 サンプリング interval の process-name 集計**に対する上限、`totalMaxWsMB` は計測対象 process 合計 WS の上限。
+- `perf-report.ts` — JSONL を集計し予算と照合。違反があれば exit 1。`bun run verify:perf --samples=<file> --profile=<name>`。
+
+### Profile: `windows-devnode-dialog-churn`
+
+**Workload 定義**: `device-windows` / AE2027 / ty-plus dev bundle で e2e dialog 系 suite（settings / preset-create / journeys / online / widgets 等）を `--ensure-panels` 付きで連続実行した区間。パネル常駐 + dialog 開閉 churn を含む実利用に近い上限側負荷。
+
+**Baseline**（2026-12-02、sampler interval 5–10s）:
+
+| 指標 | round-1 `ac517994` | round-2 `ffed5e9` | 観測 max | budget |
+| --- | --- | --- | --- | --- |
+| CEPHtmlEngine count | avg 48.1 | avg 47.5 | 56 | 70 |
+| CEPHtmlEngine WS | avg ~1.0GB | avg ~1.1GB | 3288MB | 4000MB |
+| AfterFX WS | avg 298MB | avg 651MB | 2310MB | 3000MB |
+| 対象 process 合計 WS | avg 1356MB | avg 1771MB | 5114MB | 6500MB |
+| dynamiclinkmanager WS | ~5MB | ~5MB | 12MB | 200MB |
+| crashpad_handler count | 2 | 1 | 2 | 6 |
+| aerender | 0 | 0 | 0 | count≤2 / 8192MB |
+
+budget は観測 max に ~25–35% の headroom を持たせた天井値。churn 量が baseline と同程度の run で超過した場合は回帰として扱う。co-tenant 負荷（WSL2 等）でシステム全体が逼迫する期間の計測は環境要因として別記録し、budget 判定からは除外するか併記する。
+
+**接続方法**: e2e run と並行して `process-sampler.ts --host device-windows --out <run>.jsonl --duration-sec <suite 想定秒数+余裕>` を回し、終了後 `perf-report.ts --samples=<run>.jsonl --profile=windows-devnode-dialog-churn` で判定する。CI 常時接続は非目標（devnode は手動検証基盤）。
+
 ## 保証境界（正直な記録）
 
 - crash は **再現する**（「未再現」ではない）。頻度は e2e churn 条件下で高い。
