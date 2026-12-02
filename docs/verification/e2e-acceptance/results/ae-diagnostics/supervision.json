@@ -1,0 +1,6 @@
+{
+  "status": "unavailable",
+  "source": "absent",
+  "reason": "no supervision state exists for this session directory; either supervision never ran or the session dir is wrong",
+  "readAt": "2026-12-02T07:07:11.155Z"
+}
