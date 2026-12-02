@@ -47,6 +47,14 @@ import { resolveOpenerWorkspacePanelId } from "@/management/workspace/surface/op
 
 const modelessLog = createLogger("modeless");
 
+// Temporary diagnostics for #935: last completed boot stage, readable via
+// CDP on a wedged surface (`window.__tyPlusBootStage`).
+const markBootStage = (stage: string): void => {
+	(
+		window as Window & { __tyPlusBootStage?: string }
+	).__tyPlusBootStage = stage;
+};
+
 /**
  * Issue #710: `DebugDialogRoot` reads `i18n.t` directly during render, so it
  * does not react to i18n init finishing after the first paint. Re-render once
@@ -80,6 +88,7 @@ function DebugConsoleI18nGate({
 
 /** CEP Modeless HTML entry (`modeless/index.html` → `entry/dialog.tsx` shim). */
 export async function bootTyPlusModelessDialog(): Promise<void> {
+	markBootStage("entry");
 	bootstrapCepShellThemeHydration(window);
 	installCepShellStyleRecoveryOnResize(window);
 	enableInterceptor();
@@ -114,9 +123,11 @@ export async function bootTyPlusModelessDialog(): Promise<void> {
 	modelessLog.debug("[modeless] boot: resolving dialog surface id", {
 		action: "boot:surface-id",
 	});
+	markBootStage("pre-surface-id");
 	const surfaceId = isPresetToolPool
 		? ""
 		: await resolveDialogSurfaceIdForBoot();
+	markBootStage("surface-id-resolved");
 	modelessLog.debug("[modeless] boot: dialog surface id resolved", {
 		action: "boot:surface-id",
 		context: { surfaceId, isPresetToolPool },
@@ -183,7 +194,9 @@ export async function bootTyPlusModelessDialog(): Promise<void> {
 		return;
 	}
 
+	markBootStage("pre-i18n");
 	await i18nInit;
+	markBootStage("i18n-resolved");
 
 	const contextMenuSurfaceKey =
 		isPresetToolPool && extensionId.trim().length > 0 ? extensionId : surfaceId;
@@ -271,6 +284,7 @@ export async function bootTyPlusModelessDialog(): Promise<void> {
 			context: { surfaceId },
 		});
 	}
+	markBootStage("render-scheduled");
 	modelessLog.debug("[modeless] boot: initial render scheduled", {
 		action: "boot:render",
 		context: { surfaceId },
