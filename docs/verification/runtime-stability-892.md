@@ -64,14 +64,14 @@ suite 構成が異なるため厳密な比較ではないが、dialog surface 1 
 | smoke | 6/6 PASS | |
 | settings | 4/4 PASS | |
 | preset-create | 8/8 PASS | 実行中に ~7 crash、surface は全回復 |
-| journeys | 5 PASS / 1 BLOCKED / 1 SKIP | UC-J05 BLOCKED: settings dialog が当該 open で live にならず（crash 直撃の残存影響） |
+| journeys | 5 PASS / 1 BLOCKED / 1 SKIP → **UC-J05 clean rerun PASS** | UC-J05 BLOCKED は settings dialog open が crash に直撃された確率的事象。clean rerun で PASS（68.8s） |
 | online | 5/5 PASS | |
 | workspace | 11/11 PASS | |
 | catalog | 1/1 PASS | |
 | journey | 3/3 PASS | |
 | onboarding | 1/1 PASS | |
-| resilience | 初回 abort → rerun 4 PASS / 1 FAIL | 初回は sandbox setup で CDP timeout（後述のメモリ逼迫）。rerun の UC-I01 FAIL は panel boot DOM 未成立（body=74）で、同じく負荷由来の可能性が高いが clean 環境での再確認が必要 |
-| debug | 初回 abort → rerun 1 PASS / 1 FAIL | UC-G02 close→reopen replay で `msgs=undefined`。負荷由来か実退行か未確定、clean 環境での再確認が必要 |
+| resilience | 初回 abort → rerun 4 PASS / 1 FAIL → **UC-I01 clean rerun PASS** | 初回は sandbox setup で CDP timeout（後述のメモリ逼迫）。UC-I01 の FAIL も同要因と判明し、AE 再起動後の clean rerun で PASS（16.7s） |
+| debug | 初回 abort → rerun 1 PASS / 1 FAIL → **UC-G02 clean rerun PASS** | UC-G02 の FAIL もメモリ逼迫由来と判明。clean rerun で PASS（91.7s） |
 | host | PASS | |
 | widgets | 6 PASS / 1 SKIP / 0 FAIL | **UC-D09 PASS（18.2s）— #913 の fixture-scoped 待機が実機で有効** |
 
@@ -87,7 +87,7 @@ suite 構成が異なるため厳密な比較ではないが、dialog surface 1 
 
 process 数・メモリは前ラウンドと同水準（suite 構成差とメモリ逼迫期を含むため厳密比較ではない）。#898 の poll backoff は IPC 回数を減らすが sampler は process 資源のみ計測するため、IPC 削減効果は本計測系の対象外（unit test で保証）。
 
-**環境要因の記録（保証境界）**: 10:45–11:25 JST に devnode の commit が 59.6/64.2GB（99%）まで逼迫。原因は co-tenant の WSL2 Ubuntu ワークロード（Android emulator + Gradle daemon + Rust build、vmmemWSL commit ~23GB）で、ty-plus / AE 由来ではない。この期間 panel renderer の eval が数十秒 stall し、resilience/debug の初回実行が sandbox setup で abort、rerun でも UC-I01/UC-G02 が FAIL となった。**これら 2 件は環境汚染の可能性を排除できておらず、clean 環境での再実行が未了**。一方 crash signature・頻度・suite 主要結果には環境要因を差し引いても結論は変わらない。
+**環境要因の記録（保証境界）**: 10:45–11:25 JST に devnode の commit が 59.6/64.2GB（99%）まで逼迫。原因は co-tenant の WSL2 Ubuntu ワークロード（Android emulator + Gradle daemon + Rust build、vmmemWSL commit ~23GB）で、ty-plus / AE 由来ではない。この期間 panel renderer の eval が数十秒 stall し resilience/debug の初回実行が abort、rerun でも UC-I01/UC-G02 が FAIL となったが、**AE 再起動後の clean rerun で両件とも PASS を確認済み**（環境汚染と確定）。crash signature・頻度・suite 主要結果の結論は環境要因を差し引いても変わらない。
 
 **Leak / broadcast audit 結論**: `src/management` 配下の module-level Map/Set・timer・broadcast 経路を棚卸し。LogBus/console interceptor は 1000-entry + byte cap で bounded、transport の lifecycle registry は WeakMap + 期限切れで bounded、`publishHint` burst は ready で打ち切り、layout sync は `fs.watch`（polling なし）。**新規の無制限構造は検出されず、追加 ticket は不要**と判定。
 
@@ -101,7 +101,6 @@ process 数・メモリは前ラウンドと同水準（suite 構成差とメモ
 
 ## 残件
 
-- #906: modeless surface keep-alive 化（hide 手段の CEP 実効性が要実機検証。round2 で crash rate 不変を再確認したため優先度は上がった）
-- UC-I01 / UC-G02 の clean 環境再実行（devnode メモリ逼迫の影響排除後）
+- #906: modeless surface keep-alive 化。実機 probe の中間結果: `window.minimize` は CEP に非存在、`moveTo`/`resizeTo` は呼べるが JS geometry が全て 0 を返し OS window への効果は未確認、`Browser.getWindowForTarget` 非対応、content `opacity=0` は frame を残す。hide 可能性は未確定のまま（OS window rect の直接計測が次の一手）
 - 実ユーザー条件での crash 率計測（長時間稼働 A/B）
 - leak / broadcast audit: 今ラウンドで実施済み・新規 ticket 不要（上記結論）
