@@ -47,16 +47,15 @@ import { resolveOpenerWorkspacePanelId } from "@/management/workspace/surface/op
 
 const modelessLog = createLogger("modeless");
 
-// Temporary diagnostics for #935: last completed boot stage, readable via
+// Diagnostics for #935/#892: last completed boot stage, readable via
 // CDP on a wedged surface (`window.__tyPlusBootStage`).
 const markBootStage = (stage: string): void => {
 	(window as Window & { __tyPlusBootStage?: string }).__tyPlusBootStage = stage;
 };
 
-// Temporary diagnostics for #935 (part 2): boot reaches "render-scheduled"
-// but the surface never commits and no exception escapes. Capture React root
-// error callbacks and the first commit so the wedge stage is identifiable
-// from CDP (`__tyPlusBootStage` / `__tyPlusRootError`).
+// Diagnostics for #935/#892: capture React root error callbacks and the
+// first commit so a wedge stage is identifiable from CDP
+// (`__tyPlusBootStage` / `__tyPlusRootError`).
 const captureRootError =
 	(kind: string) =>
 	(error: unknown): void => {
