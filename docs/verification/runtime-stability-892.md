@@ -1,9 +1,9 @@
 # Runtime Stability / Performance Program (#892) — 調査・検証記録
 
 - Program Issue: #892
-- 最終評価 SHA: `ac517994`（`release-0-14-0` HEAD、#894/#896/#898/#899/#901/#905 統合済み）
+- 最終評価 SHA: `e83b47b5`（`release-0-14-0` HEAD。runtime は #909 merge `387f423d` と同一、#913/#911 は e2e/skills のみ）
 - 計測環境: `devnode-win-uuu-recreated` / After Effects 2027 / CEP 12.0.1.2 / libcef 99.2.15.0
-- 関連 Issue: ae-a8n#483（同一 crash signature の既知事象）、#893/#895/#897/#900/#902/#904（本 program の ticket）
+- 関連 Issue: ae-a8n#483（同一 crash signature の既知事象）、#893/#895/#897/#900/#902/#904/#908（本 program の ticket）
 
 ## 結論サマリ
 
@@ -27,7 +27,9 @@
 | #898/#899 | #897 | ToolHost handoff poll を 32ms 固定 → adaptive backoff | boot 中の storage-read IPC を ~5x 削減 |
 | #901 | #900 | thumbnail urlCache を session 内 LRU 化 | 無制限キャッシュ増殖を抑止 |
 | #905 | #904 | `pagehide` → `closing` announce + reopen を 2s settle delay | close→open の respawn race window を縮小（crash 率自体は不変と計測） |
+| #909 | #908 | surface lifecycle announce を boot/unload window 外へ配送（`load` + 250/1000/3000/8000ms retry、`window.close` wrapper + `beforeunload`/`pagehide`） | **実機検証済み**: panel listener が ready×4 + closing×1 を受信（修正前は CEP が dispatch を drop し 0 件） |
 | #903 | #902 | `scripts/verify/perf/process-sampler.ts` | AE/CEP プロセス資源の時系列計測 harness |
+| #913 | #912 | UC-D09 e2e の待機を fixture directory prefix + ≥3 entries にスコープ | e2e test bug 修正（製品コード無変更）。UC-D09 が決定的に PASS することを実機確認 |
 
 ## A/B 計測（devnode、同一 harness）
 
@@ -39,7 +41,7 @@
 | preset-create | 8/8 PASS |
 | journeys | 6 PASS / 1 SKIP / 0 FAIL |
 | online | 5/5 PASS（前回 UC-E07 `surface opened: not live` FAIL 解消） |
-| widgets | 6 PASS / 1 SKIP / 0 FAIL（UC-D09 は前回 FAIL → 今回 PASS、環境依存 flake と判定） |
+| widgets | 6 PASS / 1 SKIP / 0 FAIL（UC-D09 は前回 FAIL → 今回 PASS と判定したが、後に e2e test bug と確定 — #913 で修正済み） |
 
 前ラウンド（`3a78ec1`）比: surface-not-live FAIL 2 件 → 0 件。crash 件数は suite 時間あたり同等（確率的 cycle 欠陥のため）。
 
@@ -53,6 +55,42 @@
 
 suite 構成が異なるため厳密な比較ではないが、dialog surface 1 面 ≈ CEP 6 プロセス、churn で +12 process / +~1.5GB のスパイクを確認。`dialog-preset-add` は 8 slot round-robin pool のため連続 open/close でも毎回 cold spawn になる構造的問題を特定。
 
+### A/B Round 2（`e83b47b5` harness / runtime `ffed5e9` dev bundle、2026-12-02 10:25–11:25 JST）
+
+全 13 suite を `--ensure-panels` で連続実行。dialog churn 中の crash は **signature 完全一致で継続**（WER ReportArchive 32 件、全て `libcef.dll 99.2.15.0 +0x582d3ad`、`0xc0000005`/`0xc000041d`）。
+
+| suite | 結果 | 備考 |
+| --- | --- | --- |
+| smoke | 6/6 PASS | |
+| settings | 4/4 PASS | |
+| preset-create | 8/8 PASS | 実行中に ~7 crash、surface は全回復 |
+| journeys | 5 PASS / 1 BLOCKED / 1 SKIP → **UC-J05 clean rerun PASS** | UC-J05 BLOCKED は settings dialog open が crash に直撃された確率的事象。clean rerun で PASS（68.8s） |
+| online | 5/5 PASS | |
+| workspace | 11/11 PASS | |
+| catalog | 1/1 PASS | |
+| journey | 3/3 PASS | |
+| onboarding | 1/1 PASS | |
+| resilience | 初回 abort → rerun 4 PASS / 1 FAIL → **UC-I01 clean rerun PASS** | 初回は sandbox setup で CDP timeout（後述のメモリ逼迫）。UC-I01 の FAIL も同要因と判明し、AE 再起動後の clean rerun で PASS（16.7s） |
+| debug | 初回 abort → rerun 1 PASS / 1 FAIL → **UC-G02 clean rerun PASS** | UC-G02 の FAIL もメモリ逼迫由来と判明。clean rerun で PASS（91.7s） |
+| host | PASS | |
+| widgets | 6 PASS / 1 SKIP / 0 FAIL | **UC-D09 PASS（18.2s）— #913 の fixture-scoped 待機が実機で有効** |
+
+**crash 件数**: 10:25–11:07 JST の Application Error イベント 30 件（≈15 crash、各 crash が 2 event を出すパターン）。前ラウンド ~7 crash/40min に対し ~15 crash/42min と件数は増えたが、(a) 確率的 per-cycle 欠陥のため分散が大きい、(b) 後半は devnode のメモリ逼迫（commit 59.6/64.2GB、co-tenant WSL 負荷）が crash 率へ影響した可能性を排除できない、の 2 点から **rate 改善なし（少なくとも悪化も証明されず）** が正直な判定。cycle 数を減らさない限り crash 総数は churn 量に比例する構造は変わらない。
+
+**Process / memory（process-sampler、5s interval、10:22–11:18）**
+
+| 指標 | Round 1 `ac517994` | Round 2 `ffed5e9` |
+| --- | --- | --- |
+| CEPHtmlEngine process 数 | avg 43.4 / max 54 | avg 47.2 / max 54 |
+| CEPHtmlEngine WS | — | avg 1194MB / max 3288MB |
+| 対象 process 総 WS | avg 1202MB / max 2280MB | avg 1942MB / max 5114MB |
+
+process 数・メモリは前ラウンドと同水準（suite 構成差とメモリ逼迫期を含むため厳密比較ではない）。#898 の poll backoff は IPC 回数を減らすが sampler は process 資源のみ計測するため、IPC 削減効果は本計測系の対象外（unit test で保証）。
+
+**環境要因の記録（保証境界）**: 10:45–11:25 JST に devnode の commit が 59.6/64.2GB（99%）まで逼迫。原因は co-tenant の WSL2 Ubuntu ワークロード（Android emulator + Gradle daemon + Rust build、vmmemWSL commit ~23GB）で、ty-plus / AE 由来ではない。この期間 panel renderer の eval が数十秒 stall し resilience/debug の初回実行が abort、rerun でも UC-I01/UC-G02 が FAIL となったが、**AE 再起動後の clean rerun で両件とも PASS を確認済み**（環境汚染と確定）。crash signature・頻度・suite 主要結果の結論は環境要因を差し引いても変わらない。
+
+**Leak / broadcast audit 結論**: `src/management` 配下の module-level Map/Set・timer・broadcast 経路を棚卸し。LogBus/console interceptor は 1000-entry + byte cap で bounded、transport の lifecycle registry は WeakMap + 期限切れで bounded、`publishHint` burst は ready で打ち切り、layout sync は `fs.watch`（polling なし）。**新規の無制限構造は検出されず、追加 ticket は不要**と判定。
+
 ## 保証境界（正直な記録）
 
 - crash は **再現する**（「未再現」ではない）。頻度は e2e churn 条件下で高い。
@@ -63,6 +101,6 @@ suite 構成が異なるため厳密な比較ではないが、dialog surface 1 
 
 ## 残件
 
-- #906: modeless surface keep-alive 化（hide 手段の CEP 実効性が要実機検証）
-- leak / broadcast audit の ticket 化
+- #906: modeless surface keep-alive 化。実機 probe の中間結果: `window.minimize` は CEP に非存在、`moveTo`/`resizeTo` は呼べるが JS geometry が全て 0 を返し OS window への効果は未確認、`Browser.getWindowForTarget` 非対応、content `opacity=0` は frame を残す。hide 可能性は未確定のまま（OS window rect の直接計測が次の一手）
 - 実ユーザー条件での crash 率計測（長時間稼働 A/B）
+- leak / broadcast audit: 今ラウンドで実施済み・新規 ticket 不要（上記結論）
