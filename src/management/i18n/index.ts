@@ -14,8 +14,21 @@ import {
 	type SupportedLocale,
 	saveLocaleAsync,
 } from "@/management/i18n/config";
+import {
+	type CepShellLocale,
+	DEFAULT_CEP_SHELL_LOCALE,
+} from "@/management/i18n/locale-storage";
 
 let initPromise: Promise<typeof i18n> | null = null;
+
+/**
+ * Issue #935: the stored-locale read resolves the managed root through an
+ * ExtendScript `evalScript` round trip whose own timeout is measured in
+ * minutes. A dropped callback would otherwise hold every surface's first
+ * paint hostage. Bound the boot-time read; on timeout we boot with the
+ * default locale and re-resolve in the background.
+ */
+const BOOT_LOCALE_READ_TIMEOUT_MS = 4_000;
 
 /**
  * Initialize i18next with idempotent guard (safe to await from boot + provider).
@@ -28,7 +41,16 @@ export async function initializeI18n(win: Window): Promise<typeof i18n> {
 		return initPromise;
 	}
 
-	const initialLocale = await getStoredLocaleAsync(win);
+	let localeReadTimedOut = false;
+	const initialLocale = await Promise.race([
+		getStoredLocaleAsync(win),
+		new Promise<CepShellLocale>((resolve) => {
+			setTimeout(() => {
+				localeReadTimedOut = true;
+				resolve(DEFAULT_CEP_SHELL_LOCALE);
+			}, BOOT_LOCALE_READ_TIMEOUT_MS);
+		}),
+	]);
 
 	initPromise = i18n
 		.use(initReactI18next)
@@ -60,6 +82,23 @@ export async function initializeI18n(win: Window): Promise<typeof i18n> {
 			}
 			return i18n;
 		});
+
+	if (localeReadTimedOut) {
+		// The boot-time read timed out; storage may still answer later.
+		// Re-resolve once and apply the stored locale without writing it
+		// back (a read must not become a persistence side effect).
+		void initPromise.then(() =>
+			getStoredLocaleAsync(win).then((locale) => {
+				if (locale === initialLocale) {
+					return;
+				}
+				void i18n.changeLanguage(locale);
+				if (typeof document !== "undefined") {
+					document.documentElement.lang = locale;
+				}
+			}),
+		);
+	}
 
 	return initPromise;
 }
