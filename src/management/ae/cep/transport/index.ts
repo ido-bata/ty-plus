@@ -725,29 +725,6 @@ export const subscribeSurfaceReady = (
 };
 
 /**
- * Issue #904: subscribes to `closing` lifecycle announcements for every
- * physical Extension Id. Used once per opener window to maintain the
- * close-settle registry consulted by `openDialogSurface`.
- */
-export const subscribeSurfaceClosingEvents = (
-	win: Window,
-	onClosing: (payload: SurfaceLifecyclePayload) => void,
-): (() => void) => {
-	const transport = createSurfaceLink(win);
-	return transport.subscribe((envelope) => {
-		if (
-			envelope.channel !== SHELL_CHANNELS.surfaceLifecycle ||
-			envelope.kind !== "publish" ||
-			!isSurfaceLifecyclePayload(envelope.payload) ||
-			envelope.payload.event !== "closing"
-		) {
-			return;
-		}
-		onClosing(envelope.payload);
-	});
-};
-
-/**
  * Issue #904: after a surface announces `closing`, defer
  * `requestOpenExtension` for the same extensionId until the host has had
  * time to destroy the previous CEP browser process. Without the gap the
@@ -771,20 +748,77 @@ const closingSettlementFor = (win: Window, extensionId: string): number => {
 	return until > Date.now() ? until - Date.now() : 0;
 };
 
+/**
+ * Issue #918 follow-up (#920): extensionIds of keep-alive surfaces that
+ * announced `parked` and have not since come back (`ready`) or died
+ * (`closing`). Openers consult this to prefer reusing a parked surface
+ * over spawning a new CEP browser process.
+ */
+const parkedSurfaceIds = new WeakMap<Window, Set<string>>();
+
 const ensureClosingSubscription = (win: Window): void => {
 	if (closingSubscriptions.has(win)) {
 		return;
 	}
 	const settlements = new Map<string, number>();
 	closingSettlements.set(win, settlements);
-	const unsub = subscribeSurfaceClosingEvents(win, (payload) => {
+	const parked = new Set<string>();
+	parkedSurfaceIds.set(win, parked);
+	const transport = createSurfaceLink(win);
+	const unsub = transport.subscribe((envelope) => {
+		if (
+			envelope.channel !== SHELL_CHANNELS.surfaceLifecycle ||
+			envelope.kind !== "publish" ||
+			!isSurfaceLifecyclePayload(envelope.payload)
+		) {
+			return;
+		}
+		const payload = envelope.payload;
 		const extensionId = payload.extensionId.trim();
 		if (!extensionId) {
 			return;
 		}
-		settlements.set(extensionId, Date.now() + CLOSING_SETTLE_MS);
+		if (payload.event === "closing") {
+			settlements.set(extensionId, Date.now() + CLOSING_SETTLE_MS);
+			parked.delete(extensionId);
+			return;
+		}
+		if (payload.event === "parked") {
+			parked.add(extensionId);
+			settlements.delete(extensionId);
+			return;
+		}
+		if (payload.event === "ready") {
+			parked.delete(extensionId);
+		}
 	});
 	closingSubscriptions.set(win, unsub);
+};
+
+/**
+ * Issue #920: claims one parked keep-alive surface for reuse, preferring
+ * `candidates` order. The id is removed from the parked set immediately —
+ * the surface is being reopened, not parked — so a second allocation in
+ * the same tick cannot double-book it while the `ready` announcement is
+ * still in flight. Returns null when no candidate is parked.
+ */
+export const claimParkedSurfaceExtensionId = (
+	win: Window,
+	candidates: readonly string[],
+): string | null => {
+	ensureClosingSubscription(win);
+	const parked = parkedSurfaceIds.get(win);
+	if (!parked || parked.size === 0) {
+		return null;
+	}
+	for (const id of candidates) {
+		const trimmed = id.trim();
+		if (trimmed && parked.has(trimmed)) {
+			parked.delete(trimmed);
+			return trimmed;
+		}
+	}
+	return null;
 };
 
 /**
