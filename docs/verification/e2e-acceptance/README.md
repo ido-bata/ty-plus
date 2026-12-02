@@ -24,6 +24,14 @@
 - 未実施・未確認を PASS にしない。FAIL は Issue 化して追跡する。
 - 各結果には Build（commit SHA・bundle flavor）・Host（AE/OS バージョン）・実行日時・証跡パスを記録する。
 
+## 既知の保証境界
+
+### CEPHtmlEngine クラッシュ（ae-a8n#483 系）
+
+Windows AE2027 で `dialog-settings` surface の CEPHtmlEngine が spawn 直後に libcef.dll（Chromium 99.2.15.0）でクラッシュする事象を観測済み（0xc000041d / 0xc0000005、dump 解析で RIP=libcef+0x582d3ad・反復フレームによる深い再帰＝スタック枯渇の形）。原因は未確定であり、bundle 版・managed root・CEF profile・launch params・manifest のいずれにも非依存であることを除外実験で確認したが、残るトリガー条件は未同定。
+
+release-0-14-0 の包括 e2e（全13 suite、macOS / Windows AE2027、dev bundle）では本クラッシュは**未再現**だった。ただし未再現は原因確定を意味しない。本体系の PASS が保証するのは「実行したケースが通った経路」の範囲に限られ、未踏の surface・タイミング・ホスト状態での CEPHtmlEngine 安定性は保証しない。再発時は環境起因と決めつけず、製品/ホストスタックの欠陥として切り分ける（`diagnosing-bugs` Skill の手順に従い、状態を統制した比較実験を行う）。
+
 ## 実行方法
 
 自動化ハーネスは `scripts/verify/e2e/` にある。前提: 対象ビルドが CEP extensions にインストール済みで、After Effects が起動していること。パネルが開いていない場合でも `--ensure-panels` を付けると、ハーネスが ae-a8n の in-AE dispatcher 経由で AE へ attach し、Window メニューコマンド（先頭パネル）と `requestOpenExtension`（残り）でパネルを自律的に開く。dispatcher の導入は `ae-a8n dispatcher prepare` + `ae-a8n startup install`（`a8n-dispatcher.jsx` が `<AE>/Scripts/Startup` に置かれ、AE 起動時に自己活性化。heartbeat は `~/.ae-a8n/dispatcher`）。Windows ではこの dispatcher 経路が唯一の attach 手段である。フラグなしでは従来どおり live surface が無ければ即座に失敗する。

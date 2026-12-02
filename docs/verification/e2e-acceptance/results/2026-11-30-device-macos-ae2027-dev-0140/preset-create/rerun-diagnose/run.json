@@ -1,0 +1,122 @@
+{
+  "schema": "ty-plus.e2e-run/1",
+  "suite": "preset-create",
+  "capturedAt": "2026-11-30T15:46:01.321Z",
+  "extensionDir": "/Users/rebui/Library/Application Support/Adobe/CEP/extensions/app.ty-plus.dev",
+  "managedRoot": "/var/folders/1l/fmlzfnk57zndv1pxwwkw6xrc0000gn/T/ty-plus-e2e-sandbox/2026-11-30T15-43-38-763Z-77049/ty-plus",
+  "realManagedRoot": "/Applications/Adobe After Effects 2027/ty-plus",
+  "aeSession": {
+    "attached": true,
+    "pid": null,
+    "ownership": {
+      "kind": "attached",
+      "evidence": "attached to pid 16332 (the process running since 2026-11-30T15:08:42.000Z); it was already running and is not this session's to quit in the session of rebui (uid 501, asid 100023)"
+    },
+    "version": "27.0x78",
+    "sessionRoot": "/tmp/e2e-macos-uc-c08/ae-session",
+    "transport": "script-invocation"
+  },
+  "panelBringUp": null,
+  "aeDiagnostics": {
+    "dir": "/tmp/e2e-macos-uc-c08/ae-diagnostics"
+  },
+  "sandbox": {
+    "enabled": true,
+    "sandboxRoot": "/var/folders/1l/fmlzfnk57zndv1pxwwkw6xrc0000gn/T/ty-plus-e2e-sandbox/2026-11-30T15-43-38-763Z-77049/ty-plus",
+    "integrity": {
+      "realRoot": "/Applications/Adobe After Effects 2027/ty-plus",
+      "checkedAt": "2026-11-30T15:46:00.947Z",
+      "driftBeforeRepair": {
+        "changed": 1,
+        "added": 0,
+        "removed": 0
+      },
+      "filesRepaired": [
+        "cache/layout-undo/panel-1/stack.json",
+        "cache/layout-undo/panel-2/stack.json",
+        "cache/layout-undo/panel-3/stack.json",
+        "removed:cache/layout-undo/panel-4/stack.json.tmp-33237-1-a01450d0-04bc-449d-8a3d-0b56aec5a8ec",
+        "cache/layout-undo/panel-5/stack.json",
+        "cache/layout-undo/panel-4/stack.json"
+      ],
+      "cleanAfterRepair": false
+    }
+  },
+  "totals": {
+    "PASS": 0,
+    "FAIL": 1,
+    "BLOCKED": 0,
+    "SKIP": 0
+  },
+  "results": [
+    {
+      "uc": "UC-C08",
+      "title": "group edit: member list renders, member Run executes, rename persists to groups.json",
+      "status": "FAIL",
+      "detail": "group edit: members + member run + rename; preset edit: rename round-trip",
+      "checks": [
+        {
+          "name": "catalog lists seeded group",
+          "ok": true,
+          "detail": "group=e2e-edit-group"
+        },
+        {
+          "name": "group Edit clicked",
+          "ok": true,
+          "detail": "clicked label=グループを編集"
+        },
+        {
+          "name": "member preset list rendered",
+          "ok": true,
+          "detail": "members=[\"dg-script-marker\",\"dg-ffx-fadein\"]"
+        },
+        {
+          "name": "member Run clicked",
+          "ok": true,
+          "detail": "clicked"
+        },
+        {
+          "name": "member preset executed in AE",
+          "ok": true,
+          "detail": "1796053441028|27.0x78"
+        },
+        {
+          "name": "group title field accepted rename",
+          "ok": true,
+          "detail": "E2E Edit Group Renamed"
+        },
+        {
+          "name": "edit Save clicked",
+          "ok": true,
+          "detail": "clicked"
+        },
+        {
+          "name": "groups.json reflects rename",
+          "ok": true,
+          "detail": "title=E2E Edit Group Renamed"
+        },
+        {
+          "name": "preset Edit clicked",
+          "ok": true,
+          "detail": "clicked label=プリセットを編集"
+        },
+        {
+          "name": "preset title field accepted rename",
+          "ok": false,
+          "detail": "missing-input:placeholders=プリセット名を入力|ファイルから読み込む…|2〜6文字|画像パスまたはURL"
+        },
+        {
+          "name": "presets.json reflects preset rename",
+          "ok": false,
+          "detail": "title unchanged"
+        }
+      ],
+      "evidence": [
+        "/var/folders/1l/fmlzfnk57zndv1pxwwkw6xrc0000gn/T/ty-plus-e2e-sandbox/2026-11-30T15-43-38-763Z-77049/ty-plus/groups/groups.json",
+        "/var/folders/1l/fmlzfnk57zndv1pxwwkw6xrc0000gn/T/ty-plus-e2e-sandbox/2026-11-30T15-43-38-763Z-77049/ty-plus/presets/presets.json",
+        "/Users/rebui/Library/Application Support/ty-plus/dg-presets/marker.txt"
+      ],
+      "durationMs": 121728
+    }
+  ]
+}
