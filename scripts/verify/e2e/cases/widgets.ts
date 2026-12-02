@@ -993,14 +993,24 @@ export const widgetCases: E2ECase[] = [
 							String(opened),
 						),
 					);
+					// The widget keeps showing its previous directory until the
+					// fixture listing resolves, so a bare entry count passes on
+					// the stale default-directory listing (home dir, ~430 rows on
+					// the Windows devnode). Scope the wait to paths inside
+					// fixtureRoot — data-entry-path is always "/" separated.
+					const fixturePrefix = fixtureRoot.replaceAll("\\", "/");
 					const entries = await waitForDom(
 						ctx,
 						panel,
 						`(() => {
 							const host = document.querySelector(${JSON.stringify(tileSel)});
 							if (!host) return null;
-							const n = host.querySelectorAll("[data-directory-browser-entry]").length;
-							return n >= 2 ? n : null;
+							const n = [...host.querySelectorAll("[data-directory-browser-entry][data-entry-path]")]
+								.filter((r) =>
+									(r.getAttribute("data-entry-path") || "")
+										.startsWith(${JSON.stringify(fixturePrefix)}))
+								.length;
+							return n >= 3 ? n : null;
 						})()`,
 						60_000,
 						1_500,
@@ -1008,11 +1018,11 @@ export const widgetCases: E2ECase[] = [
 					checks.push(
 						check(
 							"fixture folder entries listed",
-							typeof entries === "number" && entries >= 2,
+							typeof entries === "number" && entries >= 3,
 							`entries=${String(entries)}`,
 						),
 					);
-					if (typeof entries !== "number" || entries < 2) return;
+					if (typeof entries !== "number" || entries < 3) return;
 
 					// Search narrows the listing to the matching file.
 					const searchInput = `${tileSel} [data-directory-browser-search] input`;
