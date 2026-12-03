@@ -209,21 +209,22 @@ const evaluate = (
 			unbudgeted.push(name);
 			continue;
 		}
-		if (budget.maxCount != null) {
+		const maxCount = budget.maxCount;
+		if (maxCount != null) {
 			const series = countSeries[name] ?? [];
 			const allowedPct = budget.maxCountExceedancePct;
 			if (allowedPct == null) {
-				if (m.maxCount > budget.maxCount) {
+				if (m.maxCount > maxCount) {
 					violations.push(
-						`${name}.count max=${m.maxCount} exceeds budget ${budget.maxCount}`,
+						`${name}.count max=${m.maxCount} exceeds budget ${maxCount}`,
 					);
 				}
 			} else {
-				const over = series.filter((c) => c > budget.maxCount).length;
+				const over = series.filter((c) => c > maxCount).length;
 				const pct = series.length === 0 ? 0 : (over / series.length) * 100;
 				if (pct > allowedPct) {
 					violations.push(
-						`${name}.count exceeded budget ${budget.maxCount} in ${pct.toFixed(1)}% of ${series.length} intervals (max=${m.maxCount}), allowed ${allowedPct}%`,
+						`${name}.count exceeded budget ${maxCount} in ${pct.toFixed(1)}% of ${series.length} intervals (max=${m.maxCount}), allowed ${allowedPct}%`,
 					);
 				}
 			}
