@@ -43,3 +43,32 @@
 - dialog-* surface を要する Windows ケースのクリーン PASS（CEPHtmlEngine クラッシュのトリガー未同定のため現状不可）
 - GitHub Release 公開（draft 作成・upload・tag は本人承認後）
 - 公開後検証（release URL・asset digest・旧版からの更新検出）
+
+## 最終 head での再検証（2026-12-03、#892 program 完了後）
+
+`cd0d0c5a` 以降に #892 program（keep-alive/TTL/i18n boot timeout/settle revert/perf budgets/parked cap #959 等）が merge されたため、release head `883a64e7` で配布物と e2e を再検証した記録。
+
+### 配布物（macOS、`release:candidate --channel=stable --release-version=0.14.0`）
+
+- sourceCommit: `883a64e777bf4da3090b2e8bfd1263c636df264b`（release-0-14-0 HEAD = PR #959 merge）
+- `[verify-release-artifacts] OK: 0.14.0 (stable), 2 artifact(s) hash-verified, secret scan clean`
+- assets: `dist/github-release/ty-plus-v0.14.0-macos.{zip,zxp}` + release-manifest.json（sha256 は manifest 記載値を正本とする）
+- 署名: operation-worker Developer ID 署名（`TY_PLUS_SIGN_IDENTITY` = 既存 identity）。notary profile 未設定のため未公証（ADR-0003 Amendment 1 の範囲、前回候補と同じ）
+- ZXP: `ZXPSignCmd -verify` PASS（監査時に再実行）
+
+### 包括 E2E（macOS AE2027、dev bundle = `883a64e7`）
+
+- 実行: `/tmp/e2e-rc-0140/<suite>/run.json`（ローカル証跡。repo evidence への恒久保存は未実施）
+- **環境障害により途中で劣化**: smoke 6/6・resilience 5/5・settings 4/4・widgets 5+SKIP2・catalog 1・host 1・onboarding 1 は PASS。debug UC-G02・journey/journeys/online/preset-create の dialog 依存ケースは「surface did not open」で FAIL/BLOCKED。
+- 切り分け結果: **製品回帰ではなくホスト環境起因**。失敗時も dialog の CEPHtmlEngine tree は spawn するが JS boot が完了せず debug file / CDP に登録されない（entry script 実行前の段階）。同一コード（cap build と同一内容）は同日 20:52 の制御 A/B で dialog 7面の open/park/evict が正常動作することを実測済み。当該時間帯のホスト状態: データボリューム残容量 8.3GB（99% 使用）・AE インスタンス複数・Safe Mode ダイアログ・dispatcher heartbeat 断続的停滞が重なっていた。
+- **要再検証項目**: ホストのディスク容量確保と AE 単一インスタンス安定化後に、debug/journey/journeys/online/preset-create/workspace の dialog 依存ケースを再実行する必要がある。
+
+### Windows 配布物
+
+- `TY_PLUS_BUILD_PLATFORM=windows` での cross-build を実行（結果は本節末尾に追記）
+- Windows 実機 e2e は devnode の AE2027 喪失（前回記録）に加え、#892 program で判明した libcef teardown crash（ae-a8n#483）と相まって、現状は前回 `cd0d0c5a` の degraded 記録が最新の実機証跡。最終 head での Windows 実機再検証は AE2027 再導入待ち。
+
+### 公開判断への影響
+
+- macOS 配布物は最終 head で監査済み・署名済み。ただし dialog 依存 e2e の最終 head 証跡が環境要因で未取得のため、**公開判断前にホスト環境を整えて dialog 系 suite を再実行することが残課題**。
+- Windows 配布物・実機証跡は前回候補の状態から前進なし（cross-build 結果のみ更新）。
