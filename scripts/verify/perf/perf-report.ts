@@ -33,6 +33,13 @@ export type IntervalAggregate = {
 export type Budget = {
 	maxCount?: number;
 	maxWsMB?: number;
+	/**
+	 * Allowed percentage of intervals (of those where the process was seen)
+	 * in which count may exceed maxCount before it is a violation. Process
+	 * counts legitimately spike during crash-respawn clusters; a sustained
+	 * elevation is what the budget guards against (#947). Absent = strict.
+	 */
+	maxCountExceedancePct?: number;
 };
 
 export type Profile = {
@@ -155,8 +162,13 @@ const aggregate = (lines: string[]): IntervalAggregate[] => {
 
 const computeMetrics = (
 	intervals: IntervalAggregate[],
-): { metrics: Record<string, NameMetrics>; maxTotalWsMB: number } => {
+): {
+	metrics: Record<string, NameMetrics>;
+	maxTotalWsMB: number;
+	countSeries: Record<string, number[]>;
+} => {
 	const metrics: Record<string, NameMetrics> = {};
+	const countSeries: Record<string, number[]> = {};
 	let maxTotalWsMB = 0;
 	for (const interval of intervals) {
 		if (interval.totalWsMB > maxTotalWsMB) {
@@ -170,17 +182,24 @@ const computeMetrics = (
 			};
 			metrics[name] = m;
 			m.intervals += 1;
+			let series = countSeries[name];
+			if (series == null) {
+				series = [];
+				countSeries[name] = series;
+			}
+			series.push(sample.count);
 			if (sample.count > m.maxCount) m.maxCount = sample.count;
 			if (sample.wsMB > m.maxWsMB) m.maxWsMB = sample.wsMB;
 		}
 	}
-	return { metrics, maxTotalWsMB };
+	return { metrics, maxTotalWsMB, countSeries };
 };
 
 const evaluate = (
 	metrics: Record<string, NameMetrics>,
 	maxTotalWsMB: number,
 	profile: Profile,
+	countSeries: Record<string, number[]> = {},
 ): { violations: string[]; unbudgeted: string[] } => {
 	const violations: string[] = [];
 	const unbudgeted: string[] = [];
@@ -190,10 +209,25 @@ const evaluate = (
 			unbudgeted.push(name);
 			continue;
 		}
-		if (budget.maxCount != null && m.maxCount > budget.maxCount) {
-			violations.push(
-				`${name}.count max=${m.maxCount} exceeds budget ${budget.maxCount}`,
-			);
+		const maxCount = budget.maxCount;
+		if (maxCount != null) {
+			const series = countSeries[name] ?? [];
+			const allowedPct = budget.maxCountExceedancePct;
+			if (allowedPct == null) {
+				if (m.maxCount > maxCount) {
+					violations.push(
+						`${name}.count max=${m.maxCount} exceeds budget ${maxCount}`,
+					);
+				}
+			} else {
+				const over = series.filter((c) => c > maxCount).length;
+				const pct = series.length === 0 ? 0 : (over / series.length) * 100;
+				if (pct > allowedPct) {
+					violations.push(
+						`${name}.count exceeded budget ${maxCount} in ${pct.toFixed(1)}% of ${series.length} intervals (max=${m.maxCount}), allowed ${allowedPct}%`,
+					);
+				}
+			}
 		}
 		if (budget.maxWsMB != null && m.maxWsMB > budget.maxWsMB) {
 			violations.push(
@@ -242,8 +276,13 @@ const main = (): void => {
 		console.error(`no valid samples in ${args.samples}`);
 		process.exit(2);
 	}
-	const { metrics, maxTotalWsMB } = computeMetrics(intervals);
-	const { violations, unbudgeted } = evaluate(metrics, maxTotalWsMB, profile);
+	const { metrics, maxTotalWsMB, countSeries } = computeMetrics(intervals);
+	const { violations, unbudgeted } = evaluate(
+		metrics,
+		maxTotalWsMB,
+		profile,
+		countSeries,
+	);
 	const report: Report = {
 		profile: args.profile,
 		samples: args.samples,

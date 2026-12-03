@@ -1,11 +1,15 @@
 {
 	"version": 1,
-	"comment": "Performance budgets for the #892 runtime program. Ceilings are per-sample-interval aggregates measured by scripts/verify/perf/process-sampler.ts. Values carry ~25-35% headroom over observed maxima so normal churn does not flake; exceeding a ceiling indicates a regression, not noise. Workload definitions are documented in docs/verification/runtime-stability-892.md.",
+	"comment": "Performance budgets for the #892 runtime program. Ceilings are per-sample-interval aggregates measured by scripts/verify/perf/process-sampler.ts. Values carry ~25-35% headroom over observed maxima so normal churn does not flake; exceeding a ceiling indicates a regression, not noise. maxWsMB and totalMaxWsMB are evaluated as peaks (leak detection). maxCount is evaluated as a peak unless maxCountExceedancePct is set, in which case the count may exceed the ceiling in up to that percentage of intervals where the process was seen — transient crash-respawn clusters are tolerated while sustained elevation still fails (#947). Workload definitions are documented in docs/verification/runtime-stability-892.md.",
 	"profiles": {
 		"windows-devnode-dialog-churn": {
 			"description": "Windows devnode (device-windows), AE2027, ty-plus dev bundle, e2e dialog-heavy suites (settings/preset-create/journeys/online/widgets) plus panel bring-up. Baseline: /tmp/devnode-perf-ab.jsonl + devnode-perf-fixed.jsonl, 2026-12-02.",
 			"budgets": {
-				"CEPHtmlEngine": { "maxCount": 70, "maxWsMB": 4000 },
+				"CEPHtmlEngine": {
+					"maxCount": 70,
+					"maxWsMB": 4000,
+					"maxCountExceedancePct": 15
+				},
 				"AfterFX": { "maxCount": 2, "maxWsMB": 3000 },
 				"aerender": { "maxCount": 2, "maxWsMB": 8192 },
 				"dynamiclinkmanager": { "maxCount": 2, "maxWsMB": 200 },
