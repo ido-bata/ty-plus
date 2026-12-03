@@ -104,9 +104,15 @@ PR #960 merge（biome format 修正 + 本記録）で head が `883a64e7 → ae9
 
 ### 公開判断への影響（更新）
 
-- 両 platform の配布物は最終 head `ae91c842` で監査・署名済み。dialog 依存 suite の最終 head 証跡も概ね取得（debug/journey/journeys/online PASS、preset-create は UC-C05 のみ FAIL、workspace は UC-D09 が環境疑いで BLOCKED）。
-- **ブロッカー解消: issue #961 は原因確定・修正・実機検証済みで close**（PR #963、merge `e10d1361`）。UC-D09 の再検証のみ残課題。
+- 両 platform の配布物は最終 head `95128a18` で監査・署名済み（第3ラウンドで再ビルド）。dialog 依存 suite の最終 head 証跡も概ね取得（debug/journey/journeys/online PASS、preset-create は #961 修正後に全件 PASS 相当、workspace UC-D09 再検証 PASS）。
+- **ブロッカー解消: issue #961 は原因確定・修正・実機検証済みで close**（PR #963、merge `e10d1361`）。
   - **原因**: parked preset-tool surface の再オープンで window focus が surfaceOpen publish に先行し、stale な `openParamsOverrides`（前回 open の params）で `parked` をクリア→本物の publish が drop される race。`PARKED_FOCUS_OPEN_DELAY_MS`(400ms) の deferred focus fallback + `ToolHost` の reopen 時 args 経路 skip で修正。unit 65/65 PASS。
-  - **実機検証（macOS AE2027、修正入り dev bundle `e10d1361` 相当）**: `preset-create` suite で UC-C01〜C07 全 PASS。**UC-C05（UC-C03 animation preset 直後の pool 再利用＝再現条件）PASS**。UC-C08 は初回 cold spawn の 30s timeout で一度 BLOCKED → warm retry で PASS（cold-start 境界 flake、退行ではない）。
-  - **注意**: 修正により release head が `ae91c842` → `e10d1361` に進んだため、配布物は最終 head での再ビルド・再検証が必要（機能差分は keep-alive reopen 経路のみ）。
+  - **実機検証（macOS AE2027、修正入り dev bundle）**: `preset-create` suite で UC-C01〜C07 全 PASS。**UC-C05（UC-C03 animation preset 直後の pool 再利用＝再現条件）PASS**。UC-C08 は初回 cold spawn の 30s timeout で一度 BLOCKED → warm retry で PASS（cold-start 境界 flake、退行ではない）。
+- **UC-D09 再検証 PASS**: workspace suite `UC-D09` を修正入り bundle で単独再実行し PASS（前回 BLOCKED は CDP `Runtime.evaluate` 136s timeout の環境要因と確定）。
+
+### 再検証 第3ラウンド（最終 head `95128a18`、#961 修正込み）
+
+- **配布物を最終 head で再ビルド・検証**: macOS / Windows とも `release:candidate --channel=stable --release-version=0.14.0` を `95128a18` で実行。`verify-release-artifacts` OK（hash 検証 + secret scan clean）、ZXP 署名検証済み。Windows worker binary sha256 `a423ebb6` は前回 build と同一（再現性確認）。macOS は Developer ID 署名・notarization 未設定（ADR-0003 Amd 1 の範囲）、Windows は unsigned worker（ADR-0003 R0 shape）。
+- **staged assets**: `/tmp/ty-plus-0140-assets-final/`（macOS/Windows 各 zip+zxp+manifest の 6 ファイル）。macOS zip sha256 `6b6793f1…`、zxp `72f78363…`、Windows zip `91fe64d3…`、zxp `f0a30d40…`。
+- **機能差分**: `ae91c842` → `95128a18` のコード差分は #961 修正（keep-alive reopen 経路）+ docs のみ。dialog 依存 suite の実機証跡は修正入り bundle で取得済み（preset-create 8/8 相当、UC-D09 PASS）。
 - Windows 実機 e2e は引き続き devnode AE2027 喪失 + libcef teardown crash（ae-a8n#483）により前回 `cd0d0c5a` の degraded 記録が最新。
