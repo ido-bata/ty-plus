@@ -105,6 +105,8 @@ PR #960 merge（biome format 修正 + 本記録）で head が `883a64e7 → ae9
 ### 公開判断への影響（更新）
 
 - 両 platform の配布物は最終 head `ae91c842` で監査・署名済み。dialog 依存 suite の最終 head 証跡も概ね取得（debug/journey/journeys/online PASS、preset-create は UC-C05 のみ FAIL、workspace は UC-D09 が環境疑いで BLOCKED）。
-- **ブロッカー: issue #961（UC-C05 の pool keep-alive cross-tool 誤動作疑い）は機能退行の可能性があり、原因確定までは公開判断を保留すべき**。UC-D09 の再検証も残課題。
-  - **原因確定・修正 PR #963**: parked preset-tool surface の再オープンで window focus が surfaceOpen publish に先行し、stale な `openParamsOverrides`（前回 open の params）で `parked` をクリア→本物の publish が drop される race。`PARKED_FOCUS_OPEN_DELAY_MS`(400ms) の deferred focus fallback + `ToolHost` の reopen 時 args 経路 skip で修正。unit 65/65 PASS。**実機 e2e（UC-C03→C05 連続再現）での確認が残る**。
+- **ブロッカー解消: issue #961 は原因確定・修正・実機検証済みで close**（PR #963、merge `e10d1361`）。UC-D09 の再検証のみ残課題。
+  - **原因**: parked preset-tool surface の再オープンで window focus が surfaceOpen publish に先行し、stale な `openParamsOverrides`（前回 open の params）で `parked` をクリア→本物の publish が drop される race。`PARKED_FOCUS_OPEN_DELAY_MS`(400ms) の deferred focus fallback + `ToolHost` の reopen 時 args 経路 skip で修正。unit 65/65 PASS。
+  - **実機検証（macOS AE2027、修正入り dev bundle `e10d1361` 相当）**: `preset-create` suite で UC-C01〜C07 全 PASS。**UC-C05（UC-C03 animation preset 直後の pool 再利用＝再現条件）PASS**。UC-C08 は初回 cold spawn の 30s timeout で一度 BLOCKED → warm retry で PASS（cold-start 境界 flake、退行ではない）。
+  - **注意**: 修正により release head が `ae91c842` → `e10d1361` に進んだため、配布物は最終 head での再ビルド・再検証が必要（機能差分は keep-alive reopen 経路のみ）。
 - Windows 実機 e2e は引き続き devnode AE2027 喪失 + libcef teardown crash（ae-a8n#483）により前回 `cd0d0c5a` の degraded 記録が最新。
