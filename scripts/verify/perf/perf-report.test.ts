@@ -4,6 +4,7 @@ import {
 	computeMetrics,
 	evaluate,
 	type Profile,
+	steadyStateIntervals,
 } from "./perf-report";
 
 const windowsLine = (ts: string, totalWsMB: number, procs: unknown[]) =>
@@ -125,5 +126,38 @@ describe("evaluate", () => {
 		expect(violations).toHaveLength(1);
 		expect(violations[0]).toContain("total.wsMB");
 		expect(unbudgeted).toEqual(["StrayProc"]);
+	});
+});
+
+describe("steadyStateIntervals", () => {
+	const lines = [
+		windowsLine("2026-01-01T00:00:00Z", 100, [
+			{ name: "CEPHtmlEngine", count: 80, wsMB: 90, cpuSec: 1, pids: [1] },
+		]),
+		windowsLine("2026-01-01T00:00:05Z", 100, [
+			{ name: "CEPHtmlEngine", count: 80, wsMB: 90, cpuSec: 1, pids: [1] },
+		]),
+		windowsLine("2026-01-01T00:00:10Z", 100, [
+			{ name: "CEPHtmlEngine", count: 40, wsMB: 90, cpuSec: 1, pids: [1] },
+		]),
+		windowsLine("2026-01-01T00:00:15Z", 100, [
+			{ name: "CEPHtmlEngine", count: 40, wsMB: 90, cpuSec: 1, pids: [1] },
+		]),
+	];
+
+	it("drops intervals inside the warm-up window", () => {
+		const out = steadyStateIntervals(aggregate(lines), 10);
+		expect(out).toHaveLength(2);
+		expect(out[0]?.ts).toBe("2026-01-01T00:00:10Z");
+	});
+
+	it("keeps all intervals when steady-after is zero", () => {
+		expect(steadyStateIntervals(aggregate(lines), 0)).toHaveLength(4);
+	});
+
+	it("excludes a bring-up count spike from steady metrics", () => {
+		const steady = steadyStateIntervals(aggregate(lines), 10);
+		const { metrics } = computeMetrics(steady);
+		expect(metrics.CEPHtmlEngine?.maxCount).toBe(40);
 	});
 });
