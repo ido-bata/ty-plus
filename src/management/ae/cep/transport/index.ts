@@ -791,10 +791,13 @@ export const subscribeSurfaceReady = (
  * the two browser processes race inside libcef (ae-a8n#483 family,
  * libcef+0x582d3ad). Surfaces killed without pagehide (host-initiated
  * teardown) simply never populate the registry — opens behave as before.
- * Sized from devnode measurement (#939): 2s left ~20%/destroy respawn
- * crashes on AE2027; ~8s settle produced zero crashes over 18 destroys.
+ * Issue #950: the crash trigger was later proven to be the dying
+ * engine's own teardown (window message dispatch during destroy), so a
+ * longer reopen-side settle cannot prevent it — devnode A/B showed
+ * 8s settle still produced ~10 crashes / ~25 destroys. Reverted to the
+ * original 2s to restore reopen latency.
  */
-const CLOSING_SETTLE_MS = 8000;
+const CLOSING_SETTLE_MS = 2000;
 const closingSettlements = new WeakMap<Window, Map<string, number>>();
 const closingSubscriptions = new WeakMap<Window, () => void>();
 /** extensionId -> pending deferred open timer (one per opener window). */
