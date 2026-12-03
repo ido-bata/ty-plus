@@ -106,4 +106,5 @@ PR #960 merge（biome format 修正 + 本記録）で head が `883a64e7 → ae9
 
 - 両 platform の配布物は最終 head `ae91c842` で監査・署名済み。dialog 依存 suite の最終 head 証跡も概ね取得（debug/journey/journeys/online PASS、preset-create は UC-C05 のみ FAIL、workspace は UC-D09 が環境疑いで BLOCKED）。
 - **ブロッカー: issue #961（UC-C05 の pool keep-alive cross-tool 誤動作疑い）は機能退行の可能性があり、原因確定までは公開判断を保留すべき**。UC-D09 の再検証も残課題。
+  - **原因確定・修正 PR #963**: parked preset-tool surface の再オープンで window focus が surfaceOpen publish に先行し、stale な `openParamsOverrides`（前回 open の params）で `parked` をクリア→本物の publish が drop される race。`PARKED_FOCUS_OPEN_DELAY_MS`(400ms) の deferred focus fallback + `ToolHost` の reopen 時 args 経路 skip で修正。unit 65/65 PASS。**実機 e2e（UC-C03→C05 連続再現）での確認が残る**。
 - Windows 実機 e2e は引き続き devnode AE2027 喪失 + libcef teardown crash（ae-a8n#483）により前回 `cd0d0c5a` の degraded 記録が最新。
