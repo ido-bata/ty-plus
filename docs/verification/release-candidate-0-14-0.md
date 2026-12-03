@@ -72,3 +72,38 @@
 
 - macOS 配布物は最終 head で監査済み・署名済み。ただし dialog 依存 e2e の最終 head 証跡が環境要因で未取得のため、**公開判断前にホスト環境を整えて dialog 系 suite を再実行することが残課題**。
 - Windows 配布物・実機証跡は前回候補の状態から前進なし（cross-build 結果のみ更新）。
+
+## 再検証 第2ラウンド（2026-12-03 夜、head `ae91c842`）
+
+PR #960 merge（biome format 修正 + 本記録）で head が `883a64e7 → ae91c842` へ進んだため、配布物を最終 head で再構築した。
+
+### 配布物（両 platform、`release:candidate --channel=stable --release-version=0.14.0`）
+
+- sourceCommit: `ae91c84265d60a230d7e9f4eb6ec88178b8e0ab3`（release-0-14-0 HEAD = PR #960 merge）
+- 両 platformとも `[verify-release-artifacts] OK: 0.14.0 (stable), 2 artifact(s) hash-verified, secret scan clean`
+- macOS: operation-worker Developer ID 署名（`valid on disk`/`satisfies DR`）、ZXP `ZXPSignCmd -verify` PASS、未公証（ADR-0003 Amendment 1 範囲）
+  - `ty-plus-v0.14.0-macos.zip` 14,756,571 bytes / sha256 `f113a156dfd3ebf722e37048e334c8c5bdda18261958e11c9338630a481b6d4e`
+  - `ty-plus-v0.14.0-macos.zxp` 14,769,006 bytes / sha256 `fc7a1523b1032a37e1890105cacd1139442ead1bec8f7dee92dd7290980e4003`
+- Windows: `TY_PLUS_BUILD_PLATFORM=windows` + `cargo xwin` cross-build（rustc 1.85.0 pin、llvm-lib は homebrew llvm 23.1.7 で供給）。worker 8,188,928 bytes・binary sha256 `a423ebb6bf5f…`（2 回 build で一致 = 再現性確認）、unsigned = ADR-0003 R0 正当形。ZXP署名・verify PASS
+  - `ty-plus-v0.14.0-windows.zip` 11,629,842 bytes / sha256 `65abaafaa63072d3672af1403769f9c669d68aa84e263f20603959c1617164d3`
+  - `ty-plus-v0.14.0-windows.zxp` 11,643,465 bytes / sha256 `b03c44b630e7a94b65eb466f22d4fc1e4e31aee882ab24d83810d359d1c80f00`
+- asset 統合 staging: `/tmp/ty-plus-0140-assets/`（platform 別 manifest 同梱。`dist/github-release` は platform 単位で上書きされるため退避）
+- 環境メモ: `node_modules/vite-cep-plugin/lib/bin/ZXPSignCmd` が non-executable（mode 664）で ZXP 署名が spawn 失敗したため `chmod +x` で復旧。`readlink app.ty-plus` EINVAL は vite-cep-plugin の symlink step の非致命警告で build は継続する
+
+### 包括 E2E（macOS AE2027、dev bundle = `ae91c842`）
+
+- ホスト環境を整理（AE2026 重複インスタンス終了・disk 確保・dispatcher 再活性化）後、dialog 依存 suite を再実行開始。
+- **preset-create: PASS=7 FAIL=1**。UC-C01/C02/C03/C04/C06/C07/C08 PASS。**UC-C05 FAIL** — layer-comp preset の未保存プロジェクト拒否で、期待する `saveProjectFirst` ではなく animation preset の `selectLayerToSave`（`ty-plus-host.jsx` line=504 = `openAnimationPresetSaveDialog`）が返った。payload.messages に日本語 selectLayerToSave が存在することから、animation authoring 経路が実際に実行されたことが確定的。**pool keep-alive（#920/#921）による cross-tool 再利用の機能退行候補**として issue #961 に記録。再現には UC-C03→C05 の連続 pool surface 再利用が必要と思われる。
+- 環境回復後の dialog 依存 suite 結果（同 dev bundle `ae91c842`、証跡 `docs/verification/e2e-acceptance/results/run.json`）:
+  - debug: UC-G02 PASS / UC-G03 SKIP（worker verify）
+  - journey: 3/3 PASS（UC-C11/C10/UC-H02 — preset dialog 経由の作成→実行→再実行を含む）
+  - journeys: 7/7 PASS（UC-J02 preset 作成 dialog→配置→実行→編集を含む全 journey）
+  - online: 5/5 PASS（UC-F01 preset library surface、UC-F04 settings→Updates 等）
+  - workspace: 8 PASS / 1 BLOCKED / 2 SKIP。**UC-D09 BLOCKED** は `[data-ws-action]` への CDP `Runtime.evaluate` が 136 秒無応答（panel surface の hang または host 高負荷が疑われる）。過去 3 回（11-30 macOS / 12-01 macOS / 12-01 Windows）は全て PASS で、単独再実行も dispatcher attach 失敗（AE が再度外部再起動）で未取得。製品回帰とは断定しないが未再検証。
+  - その後ホスト側で AE2027 が外部要因により再起動され、残 suite の再試行は断念。
+
+### 公開判断への影響（更新）
+
+- 両 platform の配布物は最終 head `ae91c842` で監査・署名済み。dialog 依存 suite の最終 head 証跡も概ね取得（debug/journey/journeys/online PASS、preset-create は UC-C05 のみ FAIL、workspace は UC-D09 が環境疑いで BLOCKED）。
+- **ブロッカー: issue #961（UC-C05 の pool keep-alive cross-tool 誤動作疑い）は機能退行の可能性があり、原因確定までは公開判断を保留すべき**。UC-D09 の再検証も残課題。
+- Windows 実機 e2e は引き続き devnode AE2027 喪失 + libcef teardown crash（ae-a8n#483）により前回 `cd0d0c5a` の degraded 記録が最新。
