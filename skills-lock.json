@@ -3,35 +3,35 @@
   "skills": {
     "agent-delivery-estimation": {
       "source": "rebuildup/project-init",
-      "ref": "v0.15.0",
+      "ref": "v0.15.2",
       "sourceType": "github",
       "skillPath": "skills/agent-delivery-estimation/SKILL.md",
       "computedHash": "4c8a999a7bee9556f66082c36b79451b19c23966b79b041ce0aefac290b52021",
-      "commit": "bb2e80b90256015dd021cd2abb4f6a6b90415760"
+      "commit": "dec768c9a6295a76103a6f4c3ac30717d57ed178"
     },
     "agent-recovery": {
       "source": "rebuildup/project-init",
-      "ref": "v0.15.0",
+      "ref": "v0.15.2",
       "sourceType": "github",
       "skillPath": "skills/agent-recovery/SKILL.md",
       "computedHash": "2b274482cb58d5bca150d5074826d3f254664bcb7562096893e2cb5dec8d38c4",
-      "commit": "bb2e80b90256015dd021cd2abb4f6a6b90415760"
+      "commit": "dec768c9a6295a76103a6f4c3ac30717d57ed178"
     },
     "code-naming": {
       "source": "rebuildup/project-init",
-      "ref": "v0.15.0",
+      "ref": "v0.15.2",
       "sourceType": "github",
       "skillPath": "skills/code-naming/SKILL.md",
-      "computedHash": "6fb5ddde396c93953c82a44accdcec17e395f3cbdcc0fe62034261836f10f9d5",
-      "commit": "bb2e80b90256015dd021cd2abb4f6a6b90415760"
+      "computedHash": "d34ca79436033ff7686781918813dbf6f4ef5f7ad1e1e16b201ff5c42252a68e",
+      "commit": "dec768c9a6295a76103a6f4c3ac30717d57ed178"
     },
     "correctness-assurance": {
       "source": "rebuildup/project-init",
-      "ref": "v0.15.0",
+      "ref": "v0.15.2",
       "sourceType": "github",
       "skillPath": "skills/correctness-assurance/SKILL.md",
-      "computedHash": "ad7a8e3f7bd4abb415171fb2fa7fbf75016850ece76a24fb70e4ad4f6b150ff3",
-      "commit": "bb2e80b90256015dd021cd2abb4f6a6b90415760"
+      "computedHash": "13fcf0f997c9b0c12c465501a3a6b937358c771741c31874618436a610a6c73c",
+      "commit": "dec768c9a6295a76103a6f4c3ac30717d57ed178"
     },
     "design-intent": {
       "source": "rebuildup/design-skills",
@@ -43,11 +43,11 @@
     },
     "design-refinement": {
       "source": "rebuildup/project-init",
-      "ref": "v0.15.0",
+      "ref": "v0.15.2",
       "sourceType": "github",
       "skillPath": "skills/design-refinement/SKILL.md",
-      "computedHash": "80511596e5b0769b6df730604365926c6b402ab9b475e459592d41f27cc4bfe1",
-      "commit": "bb2e80b90256015dd021cd2abb4f6a6b90415760"
+      "computedHash": "fa8a9b31deed5bc0996042b29e55eb3e6366f4b69f0ea37828b5b562c85d81b0",
+      "commit": "dec768c9a6295a76103a6f4c3ac30717d57ed178"
     },
     "diagnosing-bugs": {
       "source": "mattpocock/skills",
@@ -59,27 +59,27 @@
     },
     "engineering-decisions": {
       "source": "rebuildup/project-init",
-      "ref": "v0.15.0",
+      "ref": "v0.15.2",
       "sourceType": "github",
       "skillPath": "skills/engineering-decisions/SKILL.md",
-      "computedHash": "fe196ef58bba86a73ec041946ecdf2959e5831f4e335476e09bb245d0a6e24f5",
-      "commit": "bb2e80b90256015dd021cd2abb4f6a6b90415760"
+      "computedHash": "16c6ba8cb606bc0c37f392710ea654f3fc3a82bc6f78750605ef60757cc56944",
+      "commit": "dec768c9a6295a76103a6f4c3ac30717d57ed178"
     },
     "github-delivery": {
       "source": "rebuildup/project-init",
-      "ref": "v0.15.0",
+      "ref": "v0.15.2",
       "sourceType": "github",
       "skillPath": "skills/github-delivery/SKILL.md",
-      "computedHash": "d1bc3a5ae6b76446714f9737b815e81e81e2a388ab051047cf77deb47db22fc2",
-      "commit": "bb2e80b90256015dd021cd2abb4f6a6b90415760"
+      "computedHash": "5df2550253850aa24dbdcb0c3a4fa0f8285bebb80e6259dc583859df13354a93",
+      "commit": "dec768c9a6295a76103a6f4c3ac30717d57ed178"
     },
     "interaction-discipline": {
       "source": "rebuildup/project-init",
-      "ref": "v0.15.0",
+      "ref": "v0.15.2",
       "sourceType": "github",
       "skillPath": "skills/interaction-discipline/SKILL.md",
       "computedHash": "fec17787736fcc74042f5d566fdb9c09750dbb8f24b77a378ac374c69039867b",
-      "commit": "bb2e80b90256015dd021cd2abb4f6a6b90415760"
+      "commit": "dec768c9a6295a76103a6f4c3ac30717d57ed178"
     },
     "modern-web-guidance": {
       "source": "GoogleChrome/modern-web-guidance",
@@ -98,27 +98,27 @@
     },
     "onboarding": {
       "source": "rebuildup/project-init",
-      "ref": "v0.15.0",
+      "ref": "v0.15.2",
       "sourceType": "github",
       "skillPath": "skills/onboarding/SKILL.md",
-      "computedHash": "9652c2c2783c65009816097494cc56c39ac7692531696887e891ed265a474cb3",
-      "commit": "bb2e80b90256015dd021cd2abb4f6a6b90415760"
+      "computedHash": "24d8544d1e90f22984b4cd341c5ac570a3741d00f92ff6f02480597e761f05dd",
+      "commit": "dec768c9a6295a76103a6f4c3ac30717d57ed178"
     },
     "parallel-orchestration": {
       "source": "rebuildup/project-init",
-      "ref": "v0.15.0",
+      "ref": "v0.15.2",
       "sourceType": "github",
       "skillPath": "skills/parallel-orchestration/SKILL.md",
       "computedHash": "a835a7bc6c7963a11f31f71428ccb855d03bc076bcb1949f4daf1d0a764e3bca",
-      "commit": "bb2e80b90256015dd021cd2abb4f6a6b90415760"
+      "commit": "dec768c9a6295a76103a6f4c3ac30717d57ed178"
     },
     "quality-gate": {
       "source": "rebuildup/project-init",
-      "ref": "v0.15.0",
+      "ref": "v0.15.2",
       "sourceType": "github",
       "skillPath": "skills/quality-gate/SKILL.md",
-      "computedHash": "ddafc533ae97c6303ac03bbdf7338781c1bc781e17672629bf6fc37041d342d2",
-      "commit": "388d6e3e01757a4aede3efd69d7171cbc0bf9435"
+      "computedHash": "799139c0704542989bc655e1ff8575be5d721ee616a120c38975570a29dc31f9",
+      "commit": "dec768c9a6295a76103a6f4c3ac30717d57ed178"
     },
     "release-channels": {
       "source": "./project",
@@ -129,27 +129,27 @@
     },
     "secrets-management": {
       "source": "rebuildup/project-init",
-      "ref": "v0.15.0",
+      "ref": "v0.15.2",
       "sourceType": "github",
       "skillPath": "skills/secrets-management/SKILL.md",
       "computedHash": "0503990897791cf757262598082f3ecfd45996f21c37837cb5300b41c4ea038d",
-      "commit": "bb2e80b90256015dd021cd2abb4f6a6b90415760"
+      "commit": "dec768c9a6295a76103a6f4c3ac30717d57ed178"
     },
     "security-audit": {
       "source": "rebuildup/project-init",
-      "ref": "v0.15.0",
+      "ref": "v0.15.2",
       "sourceType": "github",
       "skillPath": "skills/security-audit/SKILL.md",
       "computedHash": "cf01f4d250eebc61162ea76d32bbb4a6b26d3b8d40c40138d52545b0245ed967",
-      "commit": "bb2e80b90256015dd021cd2abb4f6a6b90415760"
+      "commit": "dec768c9a6295a76103a6f4c3ac30717d57ed178"
     },
     "security-maintenance": {
       "source": "rebuildup/project-init",
-      "ref": "v0.15.0",
+      "ref": "v0.15.2",
       "sourceType": "github",
       "skillPath": "skills/security-maintenance/SKILL.md",
       "computedHash": "e17934113a433328b82102f06b8222793c04a420849d3f1e5a303a34e2dcb35d",
-      "commit": "bb2e80b90256015dd021cd2abb4f6a6b90415760"
+      "commit": "dec768c9a6295a76103a6f4c3ac30717d57ed178"
     },
     "skill-authoring": {
       "source": "rebuildup/writing-skills",
@@ -160,11 +160,11 @@
     },
     "skill-selection": {
       "source": "rebuildup/project-init",
-      "ref": "v0.15.0",
+      "ref": "v0.15.2",
       "sourceType": "github",
       "skillPath": "skills/skill-selection/SKILL.md",
-      "computedHash": "7c42de2a174b9a25a8cfcff6ec688c7925326dd39858d82f3d2bbe2388a03993",
-      "commit": "bb2e80b90256015dd021cd2abb4f6a6b90415760"
+      "computedHash": "f8655175ec93ed0f96186f4eb109180af7e9f44c0be7b91c3bb3b86285cca8e7",
+      "commit": "dec768c9a6295a76103a6f4c3ac30717d57ed178"
     },
     "tdd": {
       "source": "cursor/plugins",
@@ -183,11 +183,11 @@
     },
     "worktree-workflow": {
       "source": "rebuildup/project-init",
-      "ref": "v0.15.0",
+      "ref": "v0.15.2",
       "sourceType": "github",
       "skillPath": "skills/worktree-workflow/SKILL.md",
-      "computedHash": "d253a091990d822395addf3081bcc6aee7b281113bba540081bc27eb3334c191",
-      "commit": "bb2e80b90256015dd021cd2abb4f6a6b90415760"
+      "computedHash": "fd1347aba26130c9d00052f59f6f7a1e4176088c528424c57d816ad5cca86a97",
+      "commit": "dec768c9a6295a76103a6f4c3ac30717d57ed178"
     },
     "writing-discipline": {
       "source": "rebuildup/writing-skills",
