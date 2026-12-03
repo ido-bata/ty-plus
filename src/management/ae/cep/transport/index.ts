@@ -589,6 +589,15 @@ const setSurfaceHidden = (win: Window, hidden: boolean): void => {
 const PARKED_IDLE_TTL_MS = 900_000;
 
 /**
+ * Issue #961: window focus fires while the surfaceOpen publish carrying
+ * the new open's params is still in flight. The focus fallback must wait
+ * long enough for that publish to land, or the stale `openParamsOverrides`
+ * snapshot wins the race and the surface remounts with the previous
+ * open's params.
+ */
+const PARKED_FOCUS_OPEN_DELAY_MS = 400;
+
+/**
  * Issue #892 follow-up: bound the number of simultaneously parked
  * keep-alive surfaces. Each parked modeless surface keeps a full CEP
  * browser process tree resident (~0.3-0.7GB RSS on AE2027/macOS); with 5
@@ -813,9 +822,21 @@ export const installModelessKeepAlive = (
 	const unsubBus = transport.subscribe(onMessage);
 
 	const onFocus = (): void => {
-		// triggerOpen no-ops unless the surface is parked, so a focus on a
-		// visible surface is harmless.
-		triggerOpen(currentParams());
+		// Issue #961: `currentParams()` still holds the PREVIOUS open's
+		// params for a parked surface, and window focus races the
+		// surfaceOpen publish that carries this open's params. Firing
+		// immediately lets the stale snapshot win: the surface remounts
+		// with the old presetToolSurfaceId and the real publish arrives
+		// after `parked` already cleared, so it is ignored. Defer the
+		// focus fallback so an in-flight publish wins; triggerOpen still
+		// no-ops once parked clears, covering the publish-missed case
+		// exactly as before.
+		if (typeof globalThis.setTimeout === "function") {
+			globalThis.setTimeout(
+				() => triggerOpen(currentParams()),
+				PARKED_FOCUS_OPEN_DELAY_MS,
+			);
+		}
 	};
 	win.addEventListener("focus", onFocus);
 
