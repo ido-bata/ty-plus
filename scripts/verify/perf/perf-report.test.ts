@@ -129,6 +129,49 @@ describe("evaluate", () => {
 	});
 });
 
+describe("evaluate with maxCountExceedancePct", () => {
+	const churnProfile: Profile = {
+		budgets: {
+			CEPHtmlEngine: {
+				maxCount: 10,
+				maxWsMB: 1000,
+				maxCountExceedancePct: 20,
+			},
+		},
+	};
+	const metrics = {
+		CEPHtmlEngine: { maxCount: 15, maxWsMB: 500, intervals: 10 },
+	};
+
+	it("passes when exceedance stays within the allowed percentage", () => {
+		// 2 of 10 intervals above budget = 20%
+		const { violations } = evaluate(metrics, 1000, churnProfile, {
+			CEPHtmlEngine: [15, 15, 5, 5, 5, 5, 5, 5, 5, 5],
+		});
+		expect(violations).toEqual([]);
+	});
+
+	it("fails when exceedance exceeds the allowed percentage", () => {
+		// 3 of 10 intervals above budget = 30%
+		const { violations } = evaluate(metrics, 1000, churnProfile, {
+			CEPHtmlEngine: [15, 15, 15, 5, 5, 5, 5, 5, 5, 5],
+		});
+		expect(violations).toHaveLength(1);
+		expect(violations[0]).toContain("30.0%");
+	});
+
+	it("still applies wsMB peak strictly", () => {
+		const { violations } = evaluate(
+			{ CEPHtmlEngine: { maxCount: 5, maxWsMB: 2000, intervals: 10 } },
+			1000,
+			churnProfile,
+			{ CEPHtmlEngine: [5, 5, 5, 5, 5, 5, 5, 5, 5, 5] },
+		);
+		expect(violations).toHaveLength(1);
+		expect(violations[0]).toContain("wsMB");
+	});
+});
+
 describe("steadyStateIntervals", () => {
 	const lines = [
 		windowsLine("2026-01-01T00:00:00Z", 100, [

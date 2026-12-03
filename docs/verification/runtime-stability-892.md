@@ -99,8 +99,8 @@ process 数・メモリは前ラウンドと同水準（suite 構成差とメモ
 `scripts/verify/perf/` に計測・判定系を整備した。
 
 - `process-sampler.ts` — AE/CEP プロセス資源の時系列採取（Windows devnode は SSH+PowerShell、macOS はローカル `ps`）。JSONL を `--out` に追記出力。
-- `budgets.json` — workload profile ごとの天井値。`maxCount` / `maxWsMB` は **1 サンプリング interval の process-name 集計**に対する上限、`totalMaxWsMB` は計測対象 process 合計 WS の上限。
-- `perf-report.ts` — JSONL を集計し予算と照合。違反があれば exit 1。`bun run verify:perf --samples=<file> --profile=<name>`。
+- `budgets.json` — workload profile ごとの天井値。`maxCount` / `maxWsMB` は **1 サンプリング interval の process-name 集計**に対する上限、`totalMaxWsMB` は計測対象 process 合計 WS の上限。`maxCountExceedancePct` を指定した budget は、count が天井を超える interval の割合がその % を超えた場合のみ違反とする（crash→respawn cluster のような短時間の過渡を許容し、持続的な増加だけを検出する。#947）。`maxWsMB` / `totalMaxWsMB` は常に peak 評価。
+- `perf-report.ts` — JSONL を集計し予算と照合。違反があれば exit 1。`bun run verify:perf --samples=<file> --profile=<name>`。`--steady-after <sec>` で先頭の warm-up 区間を集計から除外できる（#945）。
 
 ### Profile: `windows-devnode-dialog-churn`
 
@@ -119,6 +119,8 @@ process 数・メモリは前ラウンドと同水準（suite 構成差とメモ
 | aerender | 0 | 0 | 0 | count≤2 / 8192MB |
 
 budget は観測 max に ~25–35% の headroom を持たせた天井値。churn 量が baseline と同程度の run で超過した場合は回帰として扱う。co-tenant 負荷（WSL2 等）でシステム全体が逼迫する期間の計測は環境要因として別記録し、budget 判定からは除外するか併記する。
+
+**count 系の sustained/peak 区別（#947）**: soak3（TTL=15s 実験期の churn）では steady window 内でも CEPHtmlEngine count が crash→respawn cluster により断続的に 70 を超え（超過 interval 5.1%、最大 84）、peak 判定では churn 中の正当な変動を violation にしていた。`windows-devnode-dialog-churn` の CEPHtmlEngine count に `maxCountExceedancePct: 15` を設定し、天井超過が観測 interval の 15% を超えた場合のみ violation とした。実測 5.1% に対し約 3 倍の headroom。process count は respawn/park で正当に増減するため持続評価とし、leak 検出が目的の `maxWsMB` / `totalMaxWsMB` は peak 評価を維持する。
 
 **接続方法**: e2e run と並行して `process-sampler.ts --host device-windows --out <run>.jsonl --duration-sec <suite 想定秒数+余裕>` を回し、終了後 `perf-report.ts --samples=<run>.jsonl --profile=windows-devnode-dialog-churn` で判定する。CI 常時接続は非目標（devnode は手動検証基盤）。
 
