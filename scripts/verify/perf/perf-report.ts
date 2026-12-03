@@ -64,7 +64,7 @@ export type Report = {
 
 const usage = (): never => {
 	console.error(
-		"usage: perf-report.ts --samples <file.jsonl> --profile <name> [--budgets <file>] [--json]",
+		"usage: perf-report.ts --samples <file.jsonl> --profile <name> [--budgets <file>] [--steady-after <seconds>] [--json]",
 	);
 	process.exit(2);
 };
@@ -83,11 +83,16 @@ const parseArgs = () => {
 	const samples = get("--samples");
 	const profile = get("--profile");
 	if (samples == null || profile == null) usage();
+	const steadyAfterRaw = get("--steady-after");
+	const steadyAfterSec =
+		steadyAfterRaw == null ? 0 : Number(steadyAfterRaw);
+	if (!Number.isFinite(steadyAfterSec) || steadyAfterSec < 0) usage();
 	return {
 		samples: samples as string,
 		profile: profile as string,
 		budgets: get("--budgets") ?? path.join(import.meta.dir, "budgets.json"),
 		json: argv.includes("--json"),
+		steadyAfterSec,
 	};
 };
 
@@ -205,7 +210,22 @@ const evaluate = (
 	return { violations, unbudgeted };
 };
 
-export { aggregate, computeMetrics, evaluate };
+/**
+ * Drop intervals within `steadyAfterSec` of the earliest sample so
+ * bring-up transients (engine pool fill, panel spawn) do not count
+ * against steady-state budgets (#945).
+ */
+const steadyStateIntervals = (
+	intervals: IntervalAggregate[],
+	steadyAfterSec: number,
+): IntervalAggregate[] => {
+	if (steadyAfterSec <= 0 || intervals.length === 0) return intervals;
+	const firstTs = Math.min(...intervals.map((i) => Date.parse(i.ts)));
+	const cutoff = firstTs + steadyAfterSec * 1000;
+	return intervals.filter((i) => Date.parse(i.ts) >= cutoff);
+};
+
+export { aggregate, computeMetrics, evaluate, steadyStateIntervals };
 
 const main = (): void => {
 	const args = parseArgs();
@@ -218,7 +238,10 @@ const main = (): void => {
 		process.exit(2);
 	}
 	const lines = readFileSync(args.samples, "utf8").split("\n");
-	const intervals = aggregate(lines);
+	const intervals = steadyStateIntervals(
+		aggregate(lines),
+		args.steadyAfterSec,
+	);
 	if (intervals.length === 0) {
 		console.error(`no valid samples in ${args.samples}`);
 		process.exit(2);
