@@ -84,8 +84,7 @@ const parseArgs = () => {
 	const profile = get("--profile");
 	if (samples == null || profile == null) usage();
 	const steadyAfterRaw = get("--steady-after");
-	const steadyAfterSec =
-		steadyAfterRaw == null ? 0 : Number(steadyAfterRaw);
+	const steadyAfterSec = steadyAfterRaw == null ? 0 : Number(steadyAfterRaw);
 	if (!Number.isFinite(steadyAfterSec) || steadyAfterSec < 0) usage();
 	return {
 		samples: samples as string,
@@ -238,10 +237,7 @@ const main = (): void => {
 		process.exit(2);
 	}
 	const lines = readFileSync(args.samples, "utf8").split("\n");
-	const intervals = steadyStateIntervals(
-		aggregate(lines),
-		args.steadyAfterSec,
-	);
+	const intervals = steadyStateIntervals(aggregate(lines), args.steadyAfterSec);
 	if (intervals.length === 0) {
 		console.error(`no valid samples in ${args.samples}`);
 		process.exit(2);

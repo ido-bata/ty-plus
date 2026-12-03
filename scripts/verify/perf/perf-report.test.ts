@@ -3,8 +3,8 @@ import {
 	aggregate,
 	computeMetrics,
 	evaluate,
-	steadyStateIntervals,
 	type Profile,
+	steadyStateIntervals,
 } from "./perf-report";
 
 const windowsLine = (ts: string, totalWsMB: number, procs: unknown[]) =>
