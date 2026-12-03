@@ -777,10 +777,7 @@ export const installModelessKeepAlive = (
 				parkedPeers.set(lifecycle.extensionId, lifecycle.surfaceId);
 				return;
 			}
-			if (
-				lifecycle.event === "ready" ||
-				lifecycle.event === "closing"
-			) {
+			if (lifecycle.event === "ready" || lifecycle.event === "closing") {
 				parkedPeers.delete(lifecycle.extensionId);
 				return;
 			}
