@@ -351,3 +351,46 @@ Issue #892 の受入条件（案）に対する最終評価。
 - vendored skills: `rebuildup/project-init` v0.15.0 → **v0.15.2** へ更新（#952 / PR #953 merge 済み）。差分のあった 9 skill を同期、`check:skills` PASS。
 - devnode 環境: ホストが再構築され `D:\` 消失・AE2027 アンインストール相当、`C:\Program Files\Adobe\Adobe After Effects 2026` は Support Files のみの stub で AfterFX.exe なし。Windows での追加実機検証は AE 再導入まで不可。
 - 残存リスクは変わらず: libcef teardown bug 本体は upstream（ae-a8n#483）、実ユーザー crash 率の長期定量は release 判断時の観測に委ねる。
+
+## 常駐負荷の分離計測と parked pool 上限化（2026-12-03、第3ラウンド / #958）
+
+keep-alive の CPU・応答改善は受容済み。残る常駐負荷について CEF 固定費とコンテンツ保持費を分離計測し、対策方式を比較した記録。
+
+### 固定費 / コンテンツ費の分離実測（macOS AE2027、CDP + ps 属性付け）
+
+| surface | tree RSS（settled） | 構成 |
+| --- | --- | --- |
+| panel（5面とも） | ~295-321MB | main + GPU + utility + renderer 群（1 ext id あたり 6 proc） |
+| dialog（parked 後） | ~308-314MB | 同上。content（JS heap + DOM）は ~33MB で固定費の ~10% |
+| dialog（open 直後） | ~450-660MB | fresh spawn の allocator 保持分を含む過渡値 |
+
+- `about:blank` navigate 実験: parked surface を blank page へ遷移させても tree RSS は不変（659→662MB）。renderer process の commit 済みメモリは page 遷移では解放されない → **休止時資源解放は無効**。
+- content unmount は ~33MB heap 規模で固定費に対し誤差 → 同じく不採用。
+- surface 統合（複数 dialog の engine 同居）は同時表示 concurrency を損ない機能退行 → 不採用。
+
+### 採用方式: parked surface のグローバル LRU cap（pool 再設計）
+
+`installModelessKeepAlive` が `surfaceLifecycle` broadcast を購読して parked registry（extensionId → surfaceId、挿入順 = park 順）を維持。`park()` 実行面が registry サイズ > `PARKED_SURFACE_CAP = 6` を検出すると、最も古い peer へ `evict` lifecycle event を発行し、victim は real close path（`originalClose`）で退去する。直前に park した surface 自身は victim 対象外。退去 surface の次回 open は cold spawn（#918 以前と同等）に戻るだけで機能退行なし。
+
+cap=6 の根拠: singleton keep-alive dialog 5種 + preset-add pool 1 slot を同時に収容でき、残りの pool slot は従来通り cold spawn にフォールバックする。
+
+### 同一負荷 A/B（macOS AE2027、同一 open/close シーケンス）
+
+負荷: status-bar dialog 4種（settings / presets / presetLibrary / messages）+ preset-add tool 3 slot を open → 全て `window.close()` で park。
+
+| 指標 | cap なし（release head） | cap=6（#958 build） |
+| --- | --- | --- |
+| parked surface 数 | **7**（全て残留） | **6**（最古の `dialog-preset-add` が evict され engine 破棄） |
+| CEPHtmlEngine process 数（post-close） | 78 | **72**（-6 proc ≈ 1 tree 分） |
+| modeless 常駐 RSS 概算 | 7 × ~310MB ≈ 2.2GB | 6 × ~310MB ≈ 1.9GB |
+| cap 内 surface の再 open | parked reuse（~24ms） | 同じ（非退行） |
+| cap 超過 surface の再 open | parked reuse | cold spawn（~2s、#918 以前と同等。preset-add は他の parked slot を claim するため実測 512ms で parked reuse のまま） |
+
+- worst case の理論上限: 13 surface 同時 parked（~4GB）→ 6 surface（~1.9GB）に制限。
+- functional 非退行: cap build で e2e smoke 6/6 PASS、park/reuse/evict/TTL の unit test 64/64 PASS。
+- crash 露出: cap evict は real close = engine destroy を伴うため destroy lottery（ae-a8n#483）の対象になり得るが、発生は「13 枚を同時 parked にする」超過時のみで頻度は低い。TTL=900s eviction と同じ性質の稀な destroy であり、parked reuse の crash-free 利得を損なわない範囲の trade-off。
+
+### 残課題
+
+- parked registry は各 surface が bus broadcast から再構成する best-effort  view。surface 起動直後の announce 取りこぼしで一時的に過小計上し得るが、次の lifecycle event で自己修復する。
+- evict 対象 surface の close が unsaved-changes guard に veto された場合、その surface は parked のまま残り registry からは除外される（他 surface の registry では計上が残るため cap は保守側に働く）。
