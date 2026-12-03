@@ -892,6 +892,15 @@ describe("modeless keep-alive surfaces (Issue #918)", () => {
 						},
 				)
 				.filter((p) => p.event === "parked" || p.event === "ready");
+		const allPayloads = () =>
+			dispatched.map(
+				(d) =>
+					(JSON.parse(d) as SurfaceMessageEnvelope).payload as {
+						event?: string;
+						extensionId?: string;
+						surfaceId?: string;
+					},
+			);
 		return {
 			win,
 			style,
@@ -900,6 +909,7 @@ describe("modeless keep-alive surfaces (Issue #918)", () => {
 			fireEnvelope,
 			openPayloads,
 			lifecycleEvents,
+			allPayloads,
 			setBeforeUnloadResult: (v: boolean) => {
 				beforeUnloadResult = v;
 			},
@@ -1075,6 +1085,99 @@ describe("modeless keep-alive surfaces (Issue #918)", () => {
 		} finally {
 			vi.useRealTimers();
 		}
+	});
+
+	const fireLifecycleEvent = (
+		fireEnvelope: (overrides?: Partial<SurfaceMessageEnvelope>) => void,
+		event: string,
+		extensionId: string,
+	): void => {
+		fireEnvelope({
+			channel: SHELL_CHANNELS.surfaceLifecycle,
+			payload: { event, extensionId, surfaceId: "peer" },
+		});
+	};
+
+	it("publishes evict for the least-recently-parked peer beyond the cap", () => {
+		const { win, fireEnvelope, allPayloads } = createKeepAliveWindow();
+		install(win);
+		for (let i = 1; i <= 6; i++) {
+			fireLifecycleEvent(
+				fireEnvelope,
+				"parked",
+				`app.ty-plus.dev.dialog-peer-${i}`,
+			);
+		}
+		(win as unknown as { close: () => void }).close();
+		// Lifecycle publishes are delivered twice in this mock (same as the
+		// parked announce), so dedupe by target extensionId.
+		const evictedIds = [
+			...new Set(
+				allPayloads()
+					.filter((p) => p.event === "evict")
+					.map((p) => p.extensionId),
+			),
+		];
+		expect(evictedIds).toEqual(["app.ty-plus.dev.dialog-peer-1"]);
+	});
+
+	it("evicts the oldest peer and never the just-parked surface", () => {
+		const { win, fireEnvelope, allPayloads, closeMock } =
+			createKeepAliveWindow();
+		install(win);
+		for (let i = 1; i <= 6; i++) {
+			fireLifecycleEvent(
+				fireEnvelope,
+				"parked",
+				`app.ty-plus.dev.dialog-peer-${i}`,
+			);
+		}
+		// Reopen peer-1 then park it again so it becomes the newest entry;
+		// the next park still evicts the oldest peer, never self.
+		fireLifecycleEvent(fireEnvelope, "ready", "app.ty-plus.dev.dialog-peer-1");
+		fireLifecycleEvent(
+			fireEnvelope,
+			"parked",
+			"app.ty-plus.dev.dialog-peer-1",
+		);
+		(win as unknown as { close: () => void }).close();
+		expect(closeMock).not.toHaveBeenCalled();
+		const evictedIds = [
+			...new Set(
+				allPayloads()
+					.filter((p) => p.event === "evict")
+					.map((p) => p.extensionId),
+			),
+		];
+		expect(evictedIds).toEqual(["app.ty-plus.dev.dialog-peer-2"]);
+	});
+
+	it("tears down through the real close path when evicted while parked", () => {
+		const { win, closeMock, fireEnvelope } = createKeepAliveWindow();
+		install(win);
+		(win as unknown as { close: () => void }).close();
+		expect(closeMock).not.toHaveBeenCalled();
+		fireLifecycleEvent(fireEnvelope, "evict", TARGET_EXT);
+		expect(closeMock).toHaveBeenCalledTimes(1);
+	});
+
+	it("ignores evict for other extensionIds and while visible", () => {
+		const { win, closeMock, fireEnvelope } = createKeepAliveWindow();
+		install(win);
+		fireLifecycleEvent(
+			fireEnvelope,
+			"evict",
+			"app.ty-plus.dev.dialog-presets",
+		);
+		(win as unknown as { close: () => void }).close();
+		// Visible->parked transition already happened; an evict for a
+		// different extension must not close this surface.
+		fireLifecycleEvent(
+			fireEnvelope,
+			"evict",
+			"app.ty-plus.dev.dialog-presets",
+		);
+		expect(closeMock).not.toHaveBeenCalled();
 	});
 });
 
