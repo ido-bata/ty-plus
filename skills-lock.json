@@ -35,11 +35,11 @@
     },
     "design-intent": {
       "source": "rebuildup/design-skills",
-      "ref": "v0.4.1",
+      "ref": "v0.7.1",
       "sourceType": "github",
       "skillPath": "skills/design-intent/SKILL.md",
-      "computedHash": "be320cf1e515d2b3701853439de09505228dde59854fda64b8497f308806cdc2",
-      "commit": "c944ef7deaf9a14237cd63a048c8fff61e2f5bb8"
+      "computedHash": "61a00f7bc2b3aa9563f64f7219339775f93cdfa546039e94102d3871dc495e11",
+      "commit": "5ca210a1b8a72ec3857a50caf7f25971b1b111b6"
     },
     "design-refinement": {
       "source": "rebuildup/project-init",
@@ -83,18 +83,19 @@
     },
     "modern-web-guidance": {
       "source": "GoogleChrome/modern-web-guidance",
-      "ref": "v1.0.0",
+      "ref": "v1.0.3",
       "sourceType": "github",
       "skillPath": "skills/modern-web-guidance/SKILL.md",
-      "computedHash": "8ea2818acb8fc266fd58123427700e9fe424e03f9913089ee4f3d1b041d72841",
-      "commit": "4dd968349e54ca45a05dd5c818fb035c9054b022"
+      "computedHash": "cfe7f24e2e66619ad6e1235c8cb698d7a45ec6f8d0a0732c8cecc72e2b3f86ce",
+      "commit": "9eb7c2884b645e85d6da1731fcaa96f5146f01a6"
     },
     "natural-japanese": {
       "source": "rebuildup/writing-skills",
-      "ref": "release-0-5-0",
+      "ref": "release-0-6-0",
       "sourceType": "github",
       "skillPath": "skills/natural-japanese",
-      "computedHash": "402da899bced745bfd68200227562ecb75a9319a108e5a23c52686754f3f6934"
+      "computedHash": "402da899bced745bfd68200227562ecb75a9319a108e5a23c52686754f3f6934",
+      "commit": "15b4c08344be401ef06472fea839079db13c0586"
     },
     "onboarding": {
       "source": "rebuildup/project-init",
@@ -153,10 +154,11 @@
     },
     "skill-authoring": {
       "source": "rebuildup/writing-skills",
-      "ref": "release-0-5-0",
+      "ref": "release-0-6-0",
       "sourceType": "github",
       "skillPath": "skills/skill-authoring",
-      "computedHash": "2c1e406f4e91d6348fd46b42c57f4bd3f5e7ff289de4549dd72bc5152c66e731"
+      "computedHash": "2c1e406f4e91d6348fd46b42c57f4bd3f5e7ff289de4549dd72bc5152c66e731",
+      "commit": "15b4c08344be401ef06472fea839079db13c0586"
     },
     "skill-selection": {
       "source": "rebuildup/project-init",
@@ -168,18 +170,18 @@
     },
     "tdd": {
       "source": "cursor/plugins",
-      "ref": "bf0c7cd80abdbf7fe47b634978a7d1b4071f71a7",
+      "ref": "ee0b0d82edfc0b352f78943a4703b7866d0f98e6",
       "sourceType": "github",
       "skillPath": "pstack/skills/tdd",
       "computedHash": "d3316fbb89ac596c91bb8d529180393c3b69fb6408f7d5cdccb74ead97cbf188"
     },
     "vercel-react-best-practices": {
       "source": "vercel-labs/agent-skills",
-      "ref": "agent-skills-1a2c79d4e6c4a2283dc2c614b6538cbe1ed5ca62",
+      "ref": "agent-skills-5a37a6329fbad3666c3207392a6a7c0110e92efb",
       "sourceType": "github",
       "skillPath": "skills/react-best-practices/SKILL.md",
-      "computedHash": "451c3cb0e335a2a9a6a1beaa54c22decbdb942f4104ae3d7b6d1979114986d79",
-      "commit": "1a2c79d4e6c4a2283dc2c614b6538cbe1ed5ca62"
+      "computedHash": "3219a1944e404ffc14d1d9d6aef6dd2e3855b81387ee0a044ccbfe14d34c2357",
+      "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb"
     },
     "worktree-workflow": {
       "source": "rebuildup/project-init",
@@ -191,10 +193,11 @@
     },
     "writing-discipline": {
       "source": "rebuildup/writing-skills",
-      "ref": "release-0-5-0",
+      "ref": "release-0-6-0",
       "sourceType": "github",
       "skillPath": "skills/writing-discipline",
-      "computedHash": "552cdb336da753e9fbffd12780b206ba740d5656720e567757d655f7b3665513"
+      "computedHash": "552cdb336da753e9fbffd12780b206ba740d5656720e567757d655f7b3665513",
+      "commit": "15b4c08344be401ef06472fea839079db13c0586"
     }
   }
 }
