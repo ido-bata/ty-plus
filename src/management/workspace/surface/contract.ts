@@ -122,8 +122,10 @@ export type SurfaceLifecyclePayload = {
 	 * one (Issue #904; libcef respawn race, ae-a8n#483 family).
 	 * `parked`: keep-alive surface hid itself instead of closing (Issue
 	 * #918) — the surface stays alive and a later open refocuses it.
+	 * `evict`: a parked surface exceeded the global parked cap and must
+	 * tear down through the real close path.
 	 */
-	event: "ready" | "closing" | "parked";
+	event: "ready" | "closing" | "parked" | "evict";
 	/** Physical CEP Extension Id of the announcing surface. */
 	extensionId: string;
 	/** Resolved surface id (e.g. `dialog-settings`, preset tool surface id). */

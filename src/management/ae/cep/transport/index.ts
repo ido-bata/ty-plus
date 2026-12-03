@@ -305,7 +305,8 @@ const isSurfaceLifecyclePayload = (
 	payload !== null &&
 	((payload as SurfaceLifecyclePayload).event === "ready" ||
 		(payload as SurfaceLifecyclePayload).event === "closing" ||
-		(payload as SurfaceLifecyclePayload).event === "parked") &&
+		(payload as SurfaceLifecyclePayload).event === "parked" ||
+		(payload as SurfaceLifecyclePayload).event === "evict") &&
 	typeof (payload as SurfaceLifecyclePayload).extensionId === "string" &&
 	(payload as SurfaceLifecyclePayload).extensionId.length > 0;
 
@@ -588,6 +589,21 @@ const setSurfaceHidden = (win: Window, hidden: boolean): void => {
 const PARKED_IDLE_TTL_MS = 900_000;
 
 /**
+ * Issue #892 follow-up: bound the number of simultaneously parked
+ * keep-alive surfaces. Each parked modeless surface keeps a full CEP
+ * browser process tree resident (~0.3-0.7GB RSS on AE2027/macOS); with 5
+ * singleton dialogs plus the 8-slot preset-add pool up to ~13 surfaces
+ * could park at once (~4.5GB worst case). The cap evicts the
+ * least-recently-parked peer through the real close path once the
+ * registry exceeds `PARKED_SURFACE_CAP`, so worst-case residency stays
+ * bounded while typical multi-dialog use (all 5 singletons + 1 pool
+ * slot) is unaffected. An evicted surface simply respawns on its next
+ * open — the pre-#918 cold path — so response time regresses only for
+ * surfaces beyond the cap.
+ */
+const PARKED_SURFACE_CAP = 6;
+
+/**
  * Installs keep-alive behaviour on a modeless surface:
  *
  * - `window.close()` parks the surface (hides the document, announces
@@ -618,6 +634,13 @@ export const installModelessKeepAlive = (
 	let parked = false;
 	let parkIdleTimer: ReturnType<typeof setTimeout> | null = null;
 	const originalClose = win.close;
+	// extensionId -> park record, fed by surfaceLifecycle broadcasts. Map
+	// iteration order is park order, so the first entry is the LRU victim.
+	// A peer is removed when its `evict` is published; if that close is
+	// vetoed the surface stays parked but uncounted here — peers that did
+	// not send the evict still count it, so the cap self-heals on the next
+	// lifecycle event.
+	const parkedPeers = new Map<string, string>();
 
 	const clearParkIdleTimer = (): void => {
 		if (
@@ -672,6 +695,7 @@ export const installModelessKeepAlive = (
 		}
 		parked = false;
 		clearParkIdleTimer();
+		parkedPeers.delete(extensionId);
 		openParamsOverrides.set(win, params);
 		setSurfaceHidden(win, false);
 		input.onOpen(params);
@@ -681,16 +705,43 @@ export const installModelessKeepAlive = (
 		});
 	};
 
+	const enforceParkedCap = (): void => {
+		while (parkedPeers.size > PARKED_SURFACE_CAP) {
+			let victimExtensionId: string | null = null;
+			for (const id of parkedPeers.keys()) {
+				if (id !== extensionId) {
+					victimExtensionId = id;
+					break;
+				}
+			}
+			if (victimExtensionId === null) {
+				return;
+			}
+			const victimSurfaceId = parkedPeers.get(victimExtensionId);
+			parkedPeers.delete(victimExtensionId);
+			if (victimSurfaceId) {
+				publishSurfaceLifecycle(win, "evict", {
+					extensionId: victimExtensionId,
+					surfaceId: victimSurfaceId,
+				});
+			}
+		}
+	};
+
 	const park = (): void => {
 		if (parked) {
 			return;
 		}
 		parked = true;
 		setSurfaceHidden(win, true);
+		const surfaceId = input.resolveSurfaceId();
 		announceSurfaceParked(win, {
 			extensionId,
-			surfaceId: input.resolveSurfaceId(),
+			surfaceId,
 		});
+		parkedPeers.delete(extensionId);
+		parkedPeers.set(extensionId, surfaceId);
+		enforceParkedCap();
 		armParkIdleTimer();
 	};
 
@@ -715,6 +766,33 @@ export const installModelessKeepAlive = (
 
 	const transport = createSurfaceLink(win);
 	const onMessage = (envelope: SurfaceMessageEnvelope): void => {
+		if (
+			envelope.channel === SHELL_CHANNELS.surfaceLifecycle &&
+			envelope.kind === "publish" &&
+			isSurfaceLifecyclePayload(envelope.payload)
+		) {
+			const lifecycle = envelope.payload;
+			if (lifecycle.event === "parked") {
+				parkedPeers.delete(lifecycle.extensionId);
+				parkedPeers.set(lifecycle.extensionId, lifecycle.surfaceId);
+				return;
+			}
+			if (
+				lifecycle.event === "ready" ||
+				lifecycle.event === "closing"
+			) {
+				parkedPeers.delete(lifecycle.extensionId);
+				return;
+			}
+			if (
+				lifecycle.event === "evict" &&
+				lifecycle.extensionId === extensionId &&
+				parked
+			) {
+				evictParkedSurface();
+			}
+			return;
+		}
 		if (
 			envelope.channel !== SHELL_CHANNELS.surfaceOpen ||
 			envelope.kind !== "publish" ||
