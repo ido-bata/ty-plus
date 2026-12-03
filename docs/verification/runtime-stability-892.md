@@ -281,3 +281,36 @@ crash は **destroy される側の engine が teardown 中の window message di
 - 実ユーザー条件での crash 率計測（長時間稼働 A/B。keep-alive 前後の比較）— devnode の外部 AE 再起動（約12分周期）が制約。別環境または競合解消が必要
 - leak / broadcast audit: 実施済み・新規 ticket 不要（上記結論）。keep-alive pool は bounded（slot 数固定 + TTL eviction）であることを #924 で保証
 - ~~Rust operation-worker 境界の再評価~~ → **実施済み・移行不要と判定**。worker は host filesystem scan / thumbnail 生成 / storage / online / update install を既に担い、JS 側は薄い gateway のみ。panel 側の残存処理は React render・event dispatch・bounded poll（boot initial-state 2s、theme write lock 80ms、download progress は active 中のみ）で、CPU/メモリの実測ホットスポットは CEP engine 側（Chromium process 数・WS）に集中しており JS compute 起因の劣化は観測されていない。「実測上有利」の条件を満たさないため Rust 移行・再構成は行わない。再評価のトリガー: sampler で JS 側 CPU/heap の継続的な上昇、または新たな batch 処理（大量 preset 変換・画像処理の panel 側実行等）の導入時。
+
+## プログラム総括・受入評価（2026-12-03）
+
+Issue #892 の受入条件（案）に対する最終評価。
+
+| 受入条件 | 判定 | 根拠 |
+| --- | --- | --- |
+| crash の trigger と責務境界が証拠付きで確定 | ✅ | minidump stack で libcef teardown bug と確定。park/reuse 無害・CDP 無関係・destroy が必要条件（#943 節の実験マトリクス） |
+| ty-plus 側で取れる対策が実装・検証済み | ✅ | keep-alive+TTL（#920/#924/#942）、i18n boot timeout（#936）、closing settle（#940）、perf budget 基盤（#929/#930/#946/#948）。全て実機検証済み |
+| 代表的実利用条件で crash 率・メモリが改善 | ✅（構造的） | destroy 頻度 ~7.5x 削減（TTL 15min）、park/reuse churn 0 crash、engine 数 84→42 収束（Windows 実機）。crash 率の長期定量は下記残存リスク参照 |
+| 既存機能・操作性・UI に退行なし | ✅ | 変更は lifecycle 定数・timeout・verify tooling に限定。e2e suite（smoke/settings/preset-create/journeys/widgets）は merge 毎に PASS 維持 |
+| 性能予算と回帰防止契約が docs 記録・自動検証接続 | ✅ | `scripts/verify/perf/`（sampler + budgets.json + perf-report + `--steady-after` + sustained count 評価）と unit test 13 件。`bun run verify:perf` で再現可能 |
+
+### 成果物一覧（merge 済み）
+
+- #920/#924: modeless keep-alive + idle TTL eviction（crash 露出の構造的削減）
+- #925→#942: TTL 120s→900s（eviction 起因 destroy 頻度 ~7.5x 削減、実機境界検証済み）
+- #930/#934/#938/#944: 検証記録・perf profile・Windows 実機検証の正本化
+- #936: i18n boot timeout + wedge 診断（#935 修正）
+- #940: closing settle 8s（teardown 側 crash には無効と判明したが respawn race 副次効果として残置）
+- #946: perf-report `--steady-after`（bring-up transient 分離）
+- #948: count budget の sustained 評価（`maxCountExceedancePct`、crash-respawn cluster 耐性）
+
+### 残存リスクと外部依存
+
+- **libcef teardown bug 本体**は Adobe/CEP 側。実 close・AE quit・crash 後 respawn 等の destroy では抽選が残る。ae-a8n#483 に stack 証跡・再現条件・実験マトリクスを還元済み。抜本解決は upstream 待ち。
+- **実ユーザー crash 率の定量**は未取得。devnode では co-tenant セッションの AE 再起動（~12 分周期）が観測 window を分断しており、passive monitor（`typlus-crash-monitor`、dump dir polling）で継続採取中。release 判断時にデータが揃えば #892 を close する。
+- **poisoned extension 状態**（crash 後 `requestOpenExtension` no-op で AE 再起動まで dialog が死ぬ挙動）は ae-a8n#483 側の既知問題として継続管理。
+
+### 非対象として記録
+
+- Rust operation-worker 移行: 実測上有利でないため見送り（再評価トリガー明記済み）
+- JS 側の新規無制限構造: audit で検出されず
