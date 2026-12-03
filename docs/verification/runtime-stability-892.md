@@ -314,3 +314,40 @@ Issue #892 の受入条件（案）に対する最終評価。
 
 - Rust operation-worker 移行: 実測上有利でないため見送り（再評価トリガー明記済み）
 - JS 側の新規無制限構造: audit で検出されず
+
+## 完了判定の再評価と同一負荷 A/B 実測（2026-12-03、第2ラウンド）
+
+「計測基盤整備」と「実性能改善」を区別して #892 の完了判定を再評価した記録。実機 A/B は macOS AE2027 で実施（devnode はホスト再構築で AE2027 が消失し AE2026 stub のみとなったため）。
+
+### 判定の区別
+
+- **計測基盤**: `scripts/verify/perf/`（sampler / budgets / perf-report / `--steady-after` / sustained count）、e2e churn driver、crash monitor — これらは改善ではなく改善を測るための基盤。
+- **実改善**: keep-alive + parked reuse（#920/#924/#942）と settle 調整（#940→#950 で revert）。下記 A/B で同一負荷の改善を実測。
+
+### settle の再評価 → revert（#950 / PR #951 merge 済み）
+
+`CLOSING_SETTLE_MS=8000`（#940）は crash trigger が dying engine 自身の teardown と確定した後は原理的に無効と判明（devnode で settle=8s 製品組込でも ~10 crashes / ~25 destroys を実測）。reopen を最大 8 秒遅延させるだけのコストだったため 2000ms へ復帰。closing announce / settle 機構自体は残置。
+
+### 同一負荷 A/B — macOS AE2027、dialog-settings open→~2s dwell→window.close×N
+
+手法: `KEEP_ALIVE_DIALOG_SUFFIXES` を空にした build（A: keep-alive off = 全 open が cold spawn、close で destroy）と通常 build（B: keep-alive on = park→reuse）を同一 worktree で切替えて `dist/cep-dev` を rebuild、panel surface を CDP `Page.reload` で新 bundle へ切替。各 20〜40 cycle、per-PID CPU sampler（3s 間隔、全 CEPHtmlEngine* process tree の CPU time 差分積算）併用。
+
+| 指標 | A: keep-alive off | B: keep-alive on | 判定 |
+| --- | --- | --- | --- |
+| open 応答 p50 | 2158ms（cold spawn 毎回） | 24ms（parked reuse） | **~90x 改善** |
+| CPU / cycle | 0.95 CPU-s（19.0s/20cyc） | 0.16 CPU-s（3.2s/20cyc） | **~6x 削減** |
+| close 後状態 | absent（毎回 destroy） | parked（engine 生存） | destroy 露出を排除 |
+| crash | 0 / 120 cycles | 0 / 120 cycles | macOS では両者 0（teardown bug は Windows で顕在化） |
+| 常駐負荷 | dialog engine なし | +1 parked surface ≈ +0.5GB WS | TTL=900s で idle eviction、suffix whitelist 5 件で上限 bounded |
+
+注意点:
+
+- keep-alive のコストは parked surface の常駐メモリ（~0.5GB/surface）。5 dialog 全てを churn しても parked 上限は whitelist サイズ、かつ各 surface は 900s idle で eviction されるため無制限増加しない。
+- macOS では crash が両群 0 のため stability の改善証拠は macOS では取れない。Windows での根拠は前節の実験マトリクス（destroy が必要条件）+ TTL=900s による destroy 頻度 ~7.5x 削減 + release head での ~5h crash 0 観測。
+- 応答改善は「2 回目以降の open」に限定される。初回 open は cold spawn のまま。
+
+### その他の再評価結果
+
+- vendored skills: `rebuildup/project-init` v0.15.0 → **v0.15.2** へ更新（#952 / PR #953 merge 済み）。差分のあった 9 skill を同期、`check:skills` PASS。
+- devnode 環境: ホストが再構築され `D:\` 消失・AE2027 アンインストール相当、`C:\Program Files\Adobe\Adobe After Effects 2026` は Support Files のみの stub で AfterFX.exe なし。Windows での追加実機検証は AE 再導入まで不可。
+- 残存リスクは変わらず: libcef teardown bug 本体は upstream（ae-a8n#483）、実ユーザー crash 率の長期定量は release 判断時の観測に委ねる。
