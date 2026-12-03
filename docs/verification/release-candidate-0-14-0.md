@@ -94,10 +94,16 @@ PR #960 merge（biome format 修正 + 本記録）で head が `883a64e7 → ae9
 
 - ホスト環境を整理（AE2026 重複インスタンス終了・disk 確保・dispatcher 再活性化）後、dialog 依存 suite を再実行開始。
 - **preset-create: PASS=7 FAIL=1**。UC-C01/C02/C03/C04/C06/C07/C08 PASS。**UC-C05 FAIL** — layer-comp preset の未保存プロジェクト拒否で、期待する `saveProjectFirst` ではなく animation preset の `selectLayerToSave`（`ty-plus-host.jsx` line=504 = `openAnimationPresetSaveDialog`）が返った。payload.messages に日本語 selectLayerToSave が存在することから、animation authoring 経路が実際に実行されたことが確定的。**pool keep-alive（#920/#921）による cross-tool 再利用の機能退行候補**として issue #961 に記録。再現には UC-C03→C05 の連続 pool surface 再利用が必要と思われる。
-- 残りの dialog 依存 suite（debug/journey/journeys/online/workspace）は、検証中にホスト側で AE2027 が外部要因により複数回再起動され（別エージェント/ユーザー操作と推定）、panel bring-up が完了しない時間帯が続いたため未取得。環境が安定次第再実行が必要。
+- 環境回復後の dialog 依存 suite 結果（同 dev bundle `ae91c842`、証跡 `docs/verification/e2e-acceptance/results/run.json`）:
+  - debug: UC-G02 PASS / UC-G03 SKIP（worker verify）
+  - journey: 3/3 PASS（UC-C11/C10/UC-H02 — preset dialog 経由の作成→実行→再実行を含む）
+  - journeys: 7/7 PASS（UC-J02 preset 作成 dialog→配置→実行→編集を含む全 journey）
+  - online: 5/5 PASS（UC-F01 preset library surface、UC-F04 settings→Updates 等）
+  - workspace: 8 PASS / 1 BLOCKED / 2 SKIP。**UC-D09 BLOCKED** は `[data-ws-action]` への CDP `Runtime.evaluate` が 136 秒無応答（panel surface の hang または host 高負荷が疑われる）。過去 3 回（11-30 macOS / 12-01 macOS / 12-01 Windows）は全て PASS で、単独再実行も dispatcher attach 失敗（AE が再度外部再起動）で未取得。製品回帰とは断定しないが未再検証。
+  - その後ホスト側で AE2027 が外部要因により再起動され、残 suite の再試行は断念。
 
 ### 公開判断への影響（更新）
 
-- 両 platform の配布物は最終 head `ae91c842` で監査・署名済み。
-- **新規ブロッカー: issue #961（UC-C05 の pool keep-alive cross-tool 誤動作疑い）は機能退行の可能性があり、原因確定までは公開判断を保留すべき**。併せて残り dialog 依存 suite の最終 head 証跡も未取得。
+- 両 platform の配布物は最終 head `ae91c842` で監査・署名済み。dialog 依存 suite の最終 head 証跡も概ね取得（debug/journey/journeys/online PASS、preset-create は UC-C05 のみ FAIL、workspace は UC-D09 が環境疑いで BLOCKED）。
+- **ブロッカー: issue #961（UC-C05 の pool keep-alive cross-tool 誤動作疑い）は機能退行の可能性があり、原因確定までは公開判断を保留すべき**。UC-D09 の再検証も残課題。
 - Windows 実機 e2e は引き続き devnode AE2027 喪失 + libcef teardown crash（ae-a8n#483）により前回 `cd0d0c5a` の degraded 記録が最新。
