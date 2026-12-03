@@ -945,7 +945,7 @@ describe("modeless keep-alive surfaces (Issue #918)", () => {
 		expect(style.visibility).toBe("");
 	});
 
-	it("applies surfaceOpen params and restores visibility on a parked surface", () => {
+	it("applies surfaceOpen params and restores visibility on a parked surface", async () => {
 		const { win, style, fireEnvelope, fireWindow } = createKeepAliveWindow();
 		const onOpen = vi.fn();
 		install(win, onOpen);
@@ -973,12 +973,46 @@ describe("modeless keep-alive surfaces (Issue #918)", () => {
 		});
 		expect(onOpen).not.toHaveBeenCalled();
 
-		// Focus while parked also re-opens with the latest known params.
+		// Focus while parked also re-opens with the latest known params,
+		// after the deferred fallback delay (Issue #961).
 		(win as unknown as { close: () => void }).close();
 		expect(style.visibility).toBe("hidden");
 		fireWindow("focus");
+		expect(onOpen).not.toHaveBeenCalled();
+		await new Promise((r) => setTimeout(r, 500));
 		expect(onOpen).toHaveBeenCalledTimes(1);
 		expect(style.visibility).toBe("");
+	});
+
+	it("lets an in-flight surfaceOpen publish win over a stale-params focus reopen (Issue #961)", async () => {
+		const { win, style, fireEnvelope, fireWindow } = createKeepAliveWindow();
+		const onOpen = vi.fn();
+		install(win, onOpen);
+		(win as unknown as { close: () => void }).close();
+		expect(style.visibility).toBe("hidden");
+
+		// Focus fires while the open's surfaceOpen publish is still in
+		// flight; the deferred fallback must not apply stale params.
+		fireWindow("focus");
+
+		const params = {
+			openerSurfaceId: "panel-9",
+			presetToolSurfaceId: "tool-layer-comp",
+		};
+		fireEnvelope({
+			channel: SHELL_CHANNELS.surfaceOpen,
+			sourceSurfaceId: "panel-1",
+			targetSurfaceId: TARGET_EXT,
+			payload: { extensionId: TARGET_EXT, params },
+		});
+		expect(onOpen).toHaveBeenCalledWith(params);
+		expect(style.visibility).toBe("");
+
+		// Once the deferred focus timer fires, parked has already cleared
+		// so triggerOpen no-ops: no second open with stale params.
+		await new Promise((r) => setTimeout(r, 500));
+		expect(onOpen).toHaveBeenCalledTimes(1);
+		expect(readCepOpenParams(win)).toEqual(params);
 	});
 
 	it("ignores surfaceOpen messages for other extensionIds", () => {

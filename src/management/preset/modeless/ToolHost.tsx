@@ -312,6 +312,14 @@ export function ToolHost({
 		let cancelled = false;
 		let timerId: number | null = null;
 		const resolvedRef = { current: false };
+		// Issue #961: on a keep-alive reopen the shared surfaceIdRef still
+		// holds the PREVIOUS tool's id, which means getArguments() and the
+		// open-params override are definitionally stale (they only refresh
+		// at process boot / last consumed open). Resolving from them can
+		// mount the wrong preset tool — e.g. a layer-comp open landing on a
+		// surface parked from an animation-preset dialog. Reopens must
+		// resolve from this open's handoff file / bus hint instead.
+		const isReopen = surfaceIdRef.current != null;
 
 		const apply = (sid: string): void => {
 			if (cancelled || resolvedRef.current) {
@@ -387,16 +395,20 @@ export function ToolHost({
 			if (cancelled || resolvedRef.current) {
 				return;
 			}
-			const fromArgs = tryReadSurfaceFromCepArgs(window);
-			if (fromArgs) {
-				apply(fromArgs);
-				return;
+			if (!isReopen) {
+				const fromArgs = tryReadSurfaceFromCepArgs(window);
+				if (fromArgs) {
+					apply(fromArgs);
+					return;
+				}
 			}
 			drainBusHint();
 			tryHandoffFile();
 		};
 
-		const fromArgsImmediate = tryReadSurfaceFromCepArgs(window);
+		const fromArgsImmediate = isReopen
+			? null
+			: tryReadSurfaceFromCepArgs(window);
 		if (fromArgsImmediate) {
 			apply(fromArgsImmediate);
 			return () => {
