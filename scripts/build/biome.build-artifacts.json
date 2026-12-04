@@ -12,7 +12,15 @@
 			"!dist/cep-dev/node_modules/**",
 			"!dist/cep-dev/vendor/**",
 			"!dist/cep-dev/cep-shell.bundle.css",
-			"!dist/cep-dev/**/*.map"
+			"!dist/cep-dev/**/*.map",
+			"dist/cep-release/**/*.html",
+			"dist/cep-release/**/*.cjs",
+			"dist/cep-release/jsx/**/*.jsx",
+			"!dist/cep-release/assets/js/chunks/**",
+			"!dist/cep-release/node_modules/**",
+			"!dist/cep-release/vendor/**",
+			"!dist/cep-release/cep-shell.bundle.css",
+			"!dist/cep-release/**/*.map"
 		]
 	},
 	"formatter": {

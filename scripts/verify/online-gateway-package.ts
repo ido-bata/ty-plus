@@ -54,6 +54,11 @@ import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { RELEASE_SIGNING_POLICY } from "../../src/management/ipc/operation-worker/binary";
+import {
+	CEP_BUNDLE_DIRS,
+	CEP_DEV_DIR,
+	findCepBundleDir,
+} from "../cep/bundle-dir";
 
 export type TrustMode = "development-unsigned" | "release" | "unknown";
 export type HostPlatform = "windows" | "macos" | "linux";
@@ -75,6 +80,7 @@ export type SmokeTestReport = Readonly<{
 	readonly startedAt: string;
 	readonly finishedAt: string;
 	readonly cepRoot: string;
+	readonly workerRoot: string;
 	readonly productVersion: string | undefined;
 	readonly workerManifestProductVersion: string | undefined;
 	readonly expectedProductVersion: string | undefined;
@@ -88,6 +94,13 @@ export type SmokeTestReport = Readonly<{
 
 export interface SmokeTestOptions {
 	readonly cepRoot: string;
+	/**
+	 * Root holding `worker/manifest.json` and the content-addressed binary.
+	 * Defaults to `cepRoot`; split from it because the development worker
+	 * lives in `dist/cep-dev` while the release panel lives in
+	 * `dist/cep-release` (#966).
+	 */
+	readonly workerRoot?: string;
 	readonly expectedProductVersion?: string | undefined;
 	readonly trustMode?: TrustMode;
 	readonly targetPlatform?: HostPlatform;
@@ -189,6 +202,7 @@ export async function runSmokeTest(
 ): Promise<SmokeTestReport> {
 	const startedAt = new Date().toISOString();
 	const cepRoot = options.cepRoot;
+	const workerRoot = options.workerRoot ?? cepRoot;
 	const expectedProductVersion = options.expectedProductVersion;
 	const trustMode: TrustMode = options.trustMode ?? "unknown";
 	const platform: HostPlatform = options.targetPlatform ?? hostPlatform();
@@ -201,7 +215,7 @@ export async function runSmokeTest(
 	const hostArtifactSupported =
 		!staticOnly && (platform === "windows" || platform === "macos");
 
-	const manifestPath = path.join(cepRoot, "worker", "manifest.json");
+	const manifestPath = path.join(workerRoot, "worker", "manifest.json");
 
 	// The binary lives at the content-addressed path the manifest declares
 	// (`worker/versions/<sha>/<platform>/operation-worker`). The runtime
@@ -222,9 +236,9 @@ export async function runSmokeTest(
 		return typeof relativePath === "string" ? relativePath : undefined;
 	})();
 	const binaryPath = manifestDeclaredBinaryPath
-		? path.join(cepRoot, manifestDeclaredBinaryPath)
+		? path.join(workerRoot, manifestDeclaredBinaryPath)
 		: path.join(
-				cepRoot,
+				workerRoot,
 				platform === "windows" ? "operation-worker.exe" : "operation-worker",
 			);
 
@@ -490,6 +504,7 @@ export async function runSmokeTest(
 		startedAt,
 		finishedAt: new Date().toISOString(),
 		cepRoot,
+		workerRoot,
 		productVersion: cepBundleVersion,
 		workerManifestProductVersion: workerManifestVersion,
 		expectedProductVersion,
@@ -529,12 +544,26 @@ const printReport = (report: SmokeTestReport, evidencePath: string): void => {
 
 const argv = process.argv.slice(2);
 const cepRootArg = argv.find((a) => a.startsWith("--cep-root="));
+const workerRootArg = argv.find((a) => a.startsWith("--worker-root="));
 const productVersionArg = argv.find((a) => a.startsWith("--product-version="));
 const trustModeArg = argv.find((a) => a.startsWith("--trust-mode="));
 
 const main = async (): Promise<number> => {
 	const staticOnly = argv.includes("--static");
-	const cepRoot = path.resolve(cepRootArg?.split("=")[1] ?? "dist/cep-dev");
+	// Default to whichever flavor bundle was actually built (#966): release
+	// output lives in dist/cep-release, development output in dist/cep-dev.
+	const defaultRoot = findCepBundleDir() ?? path.resolve("dist", CEP_DEV_DIR);
+	const cepRoot = path.resolve(cepRootArg?.split("=")[1] ?? defaultRoot);
+	// The worker manifest can live in the other flavor dir (#966): the dev
+	// worker stays in dist/cep-dev while the release panel sits in
+	// dist/cep-release. Default to whichever bundle dir actually holds one.
+	const workerRoot = path.resolve(
+		workerRootArg?.split("=")[1] ??
+			CEP_BUNDLE_DIRS.map((dir) => path.resolve("dist", dir)).find((dir) =>
+				existsSync(path.join(dir, "worker", "manifest.json")),
+			) ??
+			cepRoot,
+	);
 	// An empty env var must read as "absent", not as an empty expectation.
 	const expectedProductVersionFromEnv =
 		process.env.TY_PLUS_EXPECT_PRODUCT_VERSION?.trim() || undefined;
@@ -552,6 +581,7 @@ const main = async (): Promise<number> => {
 	try {
 		const report = await runSmokeTest({
 			cepRoot,
+			workerRoot,
 			expectedProductVersion,
 			trustMode,
 			staticOnly,
