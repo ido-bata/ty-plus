@@ -22,7 +22,7 @@ import { dismissHostConfirmDialog } from "../host-dialog";
 import { scanRealPresetPack } from "../real-preset-pack";
 import { check, type E2ECase } from "../report";
 import type { LiveSurface } from "../surfaces";
-import { resolveLocaleKey, surfaceLang } from "./i18n";
+import { renderedPlaceholder, resolveLocaleKey, surfaceLang } from "./i18n";
 import {
 	aeUserDataDir,
 	clickButtonByLabels,
@@ -361,62 +361,103 @@ export const journeySuiteCases: E2ECase[] = [
 					if (!editDialog) {
 						checks.push(check("preset edit dialog opened", false, "not live"));
 					} else {
-						await waitForDom(
+						// The pooled edit surface can still render the previous
+						// form while this preset's record loads (#838 family), so
+						// resolve the preset-name placeholder from the DOM and
+						// gate on the input actually showing THIS preset's title
+						// before typing — otherwise the rename can land on a
+						// stale form and presets.json never reflects it.
+						const presetPlaceholder = await renderedPlaceholder(
 							ctx,
 							editDialog,
-							`Boolean(document.querySelector("input:not([type=hidden])"))`,
+							"presets:edit.fields.presetNamePlaceholder",
 							20_000,
 						);
-						// The name Input is the first text input in the form.
-						await ctx.evalJs(
-							editDialog,
-							`(() => {
-							const input = [...document.querySelectorAll("input")]
-								.find((i) => !i.disabled && i.type !== "hidden"
-									&& i.type !== "checkbox" && i.type !== "file");
-							if (!input) return "missing-input";
-							const setter = Object.getOwnPropertyDescriptor(
-								window.HTMLInputElement.prototype, "value").set;
-							setter.call(input, "E2E J02 Renamed");
-							input.dispatchEvent(new Event("input", { bubbles: true }));
-							input.dispatchEvent(new Event("change", { bubbles: true }));
-							return input.value;
-						})()`,
-						);
-						await sleep(600);
-						const saveLabels = await labelsFor(ctx, editDialog, [
-							"presets:edit.save",
-							"presets:edit.status.saving",
-						]);
-						const saved = await clickButtonByLabels(
-							ctx,
-							editDialog,
-							saveLabels,
-						);
-						checks.push(
-							check("edit Save clicked", saved === "clicked", String(saved)),
-						);
-						// presets.json must reflect the rename.
-						let renamed = false;
-						const renameDeadline = Date.now() + 20_000;
-						while (Date.now() < renameDeadline && !renamed) {
-							const doc = await ctx.readManagedJson<{
-								presets?: { id?: string; title?: string }[];
-							}>("presets", "presets.json");
-							renamed = Boolean(
-								doc?.presets?.find(
-									(p) => p.id === presetId && p.title === "E2E J02 Renamed",
-								),
-							);
-							if (!renamed) await sleep(700);
-						}
+						const CURRENT_TITLE = "E2E J02 Script";
+						const titleLoaded = presetPlaceholder
+							? await waitForDom(
+									ctx,
+									editDialog,
+									`(() => {
+										const el = document.querySelector(${JSON.stringify(`input[placeholder="${presetPlaceholder}"]`)});
+										return el !== null && el.value === ${JSON.stringify(CURRENT_TITLE)};
+									})()`,
+									20_000,
+								)
+							: false;
 						checks.push(
 							check(
-								"presets.json reflects rename",
-								renamed,
-								renamed ? "title=E2E J02 Renamed" : "title unchanged",
+								"edit dialog loaded preset record",
+								Boolean(titleLoaded),
+								presetPlaceholder
+									? `placeholder=${presetPlaceholder}`
+									: "no placeholder",
 							),
 						);
+						if (titleLoaded) {
+							// The name Input is the placeholder-targeted text input.
+							await ctx.evalJs(
+								editDialog,
+								`(() => {
+								const input = ${
+									presetPlaceholder
+										? `document.querySelector(${JSON.stringify(`input[placeholder="${presetPlaceholder}"]`)})`
+										: `[...document.querySelectorAll("input")]
+										.find((i) => !i.disabled && i.type !== "hidden"
+											&& i.type !== "checkbox" && i.type !== "file")`
+								};
+								if (!input) return "missing-input";
+								const setter = Object.getOwnPropertyDescriptor(
+									window.HTMLInputElement.prototype, "value").set;
+								setter.call(input, "E2E J02 Renamed");
+								input.dispatchEvent(new Event("input", { bubbles: true }));
+								input.dispatchEvent(new Event("change", { bubbles: true }));
+								return input.value;
+							})()`,
+							);
+							await sleep(600);
+							const saveLabels = await labelsFor(ctx, editDialog, [
+								"presets:edit.save",
+								"presets:edit.status.saving",
+							]);
+							const saved = await clickButtonByLabels(
+								ctx,
+								editDialog,
+								saveLabels,
+							);
+							checks.push(
+								check("edit Save clicked", saved === "clicked", String(saved)),
+							);
+							// presets.json must reflect the rename.
+							let renamed = false;
+							const renameDeadline = Date.now() + 20_000;
+							while (Date.now() < renameDeadline && !renamed) {
+								const doc = await ctx.readManagedJson<{
+									presets?: { id?: string; title?: string }[];
+								}>("presets", "presets.json");
+								renamed = Boolean(
+									doc?.presets?.find(
+										(p) => p.id === presetId && p.title === "E2E J02 Renamed",
+									),
+								);
+								if (!renamed) await sleep(700);
+							}
+							checks.push(
+								check(
+									"presets.json reflects rename",
+									renamed,
+									renamed ? "title=E2E J02 Renamed" : "title unchanged",
+								),
+							);
+						} else {
+							checks.push(
+								check(
+									"presets.json reflects rename",
+									false,
+									"preset record never loaded",
+								),
+							);
+						}
 						await closeDialogById(ctx, "dialog-preset-edit");
 					}
 
