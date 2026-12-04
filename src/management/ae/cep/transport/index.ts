@@ -522,7 +522,9 @@ const isSurfaceOpenPayload = (
 	(payload as SurfaceOpenPayload).extensionId.length > 0 &&
 	typeof (payload as SurfaceOpenPayload).params === "object" &&
 	(payload as SurfaceOpenPayload).params !== null &&
-	!Array.isArray((payload as SurfaceOpenPayload).params);
+	!Array.isArray((payload as SurfaceOpenPayload).params) &&
+	((payload as SurfaceOpenPayload).openSeq === undefined ||
+		typeof (payload as SurfaceOpenPayload).openSeq === "number");
 
 /**
  * Publishes open params on `SHELL_CHANNELS.surfaceOpen` so a parked
@@ -557,6 +559,10 @@ const publishModelessOpenParams = (
 			payload: {
 				extensionId,
 				params: input.params,
+				// Epoch-ms generation: comparable across opener windows on
+				// the same host and monotonic enough for latest-open-wins
+				// ordering on the receiving surface (Issue #968).
+				openSeq: Date.now(),
 			} satisfies SurfaceOpenPayload,
 		});
 	} catch {
@@ -596,6 +602,16 @@ const PARKED_IDLE_TTL_MS = 900_000;
  * open's params.
  */
 const PARKED_FOCUS_OPEN_DELAY_MS = 400;
+
+/**
+ * Issue #968: how long after an open is applied a surfaceOpen publish
+ * carrying a strictly newer generation may still supersede it. Covers
+ * the deferred focus fallback beating an in-flight publish — the
+ * fallback can remount with the previous open's params, and the real
+ * publish must still win when it lands shortly after. Beyond the
+ * window a visible surface keeps the pre-#918 refocus-only semantics.
+ */
+const OPEN_SUPERSEDE_WINDOW_MS = 2_000;
 
 /**
  * Issue #892 follow-up: bound the number of simultaneously parked
@@ -696,22 +712,39 @@ export const installModelessKeepAlive = (
 		> | null) ??
 		{};
 
+	// Issue #968: generation of the last applied surfaceOpen publish
+	// (epoch ms stamped by the opener). Publishes at or below it are
+	// stale redeliveries and must never roll back newer open state.
+	let lastOpenSeq = 0;
+	let lastOpenAt = 0;
+
+	const applyOpen = (params: Record<string, unknown>, seq?: number): void => {
+		parked = false;
+		clearParkIdleTimer();
+		parkedPeers.delete(extensionId);
+		openParamsOverrides.set(win, params);
+		setSurfaceHidden(win, false);
+		lastOpenAt = Date.now();
+		if (seq !== undefined) {
+			lastOpenSeq = seq;
+		}
+		input.onOpen(params);
+		announceSurfaceReady(win, {
+			extensionId,
+			surfaceId: input.resolveSurfaceId(),
+		});
+	};
+
 	const triggerOpen = (params: Record<string, unknown>): void => {
 		// Only a parked surface consumes an open: a visible surface keeps its
 		// state on re-open, matching pre-#918 refocus-only behaviour.
 		if (!parked) {
 			return;
 		}
-		parked = false;
-		clearParkIdleTimer();
-		parkedPeers.delete(extensionId);
-		openParamsOverrides.set(win, params);
-		setSurfaceHidden(win, false);
-		input.onOpen(params);
-		announceSurfaceReady(win, {
-			extensionId,
-			surfaceId: input.resolveSurfaceId(),
-		});
+		// The focus fallback re-applies the latest known params without a
+		// generation — it belongs to the last applied open's generation,
+		// so lastOpenSeq stays unchanged.
+		applyOpen(params);
 	};
 
 	const enforceParkedCap = (): void => {
@@ -817,7 +850,29 @@ export const installModelessKeepAlive = (
 		if (target && target !== extensionId) {
 			return;
 		}
-		triggerOpen(payload.params);
+		// Issue #968: generation ordering. A publish at or below the last
+		// applied generation is a stale redelivery — ignore it on both
+		// parked and visible surfaces so it cannot roll back newer state.
+		const seq =
+			typeof payload.openSeq === "number" ? payload.openSeq : undefined;
+		if (seq !== undefined && seq <= lastOpenSeq) {
+			return;
+		}
+		if (parked) {
+			applyOpen(payload.params, seq);
+			return;
+		}
+		// The surface is already visible. A strictly newer generation that
+		// lands inside the supersede window still wins — this is the
+		// residual #961 race where the deferred focus fallback opened the
+		// surface with the previous open's params before this publish
+		// arrived. Outside the window visible surfaces stay refocus-only.
+		if (
+			seq !== undefined &&
+			Date.now() - lastOpenAt <= OPEN_SUPERSEDE_WINDOW_MS
+		) {
+			applyOpen(payload.params, seq);
+		}
 	};
 	const unsubBus = transport.subscribe(onMessage);
 
