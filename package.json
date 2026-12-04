@@ -11,7 +11,7 @@
 	"scripts": {
 		"dev": "bunx vite --config vite.config.ts",
 		"watch": "bun run scripts/cep/watch.ts",
-		"build:cep": "bun run scripts/build/clean-cep-stale-dirs.ts && cross-env NODE_ENV=production NODE_OPTIONS=--max-old-space-size=28672 vite build",
+		"build:cep": "bun run scripts/build/clean-cep-stale-dirs.ts && cross-env NODE_ENV=production TY_PLUS_CEP_BUILD=1 NODE_OPTIONS=--max-old-space-size=28672 vite build",
 		"build": "cross-env NODE_OPTIONS=--max-old-space-size=28672 bun run build:extendscript-host && bun run build:cep && bun run format:build-artifacts",
 		"format:build-artifacts": "bun run scripts/build/format-build-artifacts.ts",
 		"generate:rust-protocol-schema": "bun scripts/generate/rust-protocol-schema.ts",
