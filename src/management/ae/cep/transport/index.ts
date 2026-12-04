@@ -817,6 +817,11 @@ export const installModelessKeepAlive = (
 			if (lifecycle.event === "parked") {
 				parkedPeers.delete(lifecycle.extensionId);
 				parkedPeers.set(lifecycle.extensionId, lifecycle.surfaceId);
+				// Issue #970: enforce on received park announcements too, not
+				// only in park(). Surfaces parking in a burst each enforce on
+				// a partial view, so without this the registry can settle
+				// over cap with nobody left to evict.
+				enforceParkedCap();
 				return;
 			}
 			if (lifecycle.event === "ready" || lifecycle.event === "closing") {

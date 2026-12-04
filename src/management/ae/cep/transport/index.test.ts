@@ -1316,6 +1316,30 @@ describe("modeless keep-alive surfaces (Issue #918)", () => {
 		expect(evictedIds).toEqual(["app.ty-plus.dev.dialog-peer-2"]);
 	});
 
+	it("enforces the cap on received park announcements, not only on own park (Issue #970)", () => {
+		const { win, fireEnvelope, allPayloads } = createKeepAliveWindow();
+		install(win);
+		// Seven peers announce parked while this surface stays visible.
+		// Each surface enforces on its own park() only, so without
+		// enforcement on received announcements the registry would settle
+		// over cap with nobody left to evict.
+		for (let i = 1; i <= 7; i++) {
+			fireLifecycleEvent(
+				fireEnvelope,
+				"parked",
+				`app.ty-plus.dev.dialog-peer-${i}`,
+			);
+		}
+		const evictedIds = [
+			...new Set(
+				allPayloads()
+					.filter((p) => p.event === "evict")
+					.map((p) => p.extensionId),
+			),
+		];
+		expect(evictedIds).toEqual(["app.ty-plus.dev.dialog-peer-1"]);
+	});
+
 	it("tears down through the real close path when evicted while parked", () => {
 		const { win, closeMock, fireEnvelope } = createKeepAliveWindow();
 		install(win);
