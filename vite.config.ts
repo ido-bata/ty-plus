@@ -192,6 +192,15 @@ const assertCepBundleIdentityPlugin = (): Plugin => ({
 	},
 });
 
+/**
+ * Issue #974: the identity gate only applies to builds that actually emit
+ * the CEP bundle. `vite.config.ts` is shared with Storybook and other
+ * vite-driven builds that produce no `dist/<cepDist>` output — running
+ * the assertion there fails on a missing manifest. `bun run build:cep`
+ * is the single funnel for every CEP-producing build and sets this flag.
+ */
+const isCepBundleBuild = process.env.TY_PLUS_CEP_BUILD === "1";
+
 const input: { [key: string]: string } = {};
 /**
  * Manifest / `dist/cep-dev` keep shallow `MainPath` (`./panel/`, `./modeless/`).
@@ -261,7 +270,7 @@ export default defineConfig({
 		inlineOnigurumaWasmPlugin(),
 		dropConsoleLogInfoPlugin(LOGGER_MODULE_PATH_SUFFIX),
 		cep(config),
-		assertCepBundleIdentityPlugin(),
+		...(isCepBundleBuild ? [assertCepBundleIdentityPlugin()] : []),
 		addDataMainToScriptsPlugin({ cepDist }),
 		...(!isPackage && cepDevRedirectHost.length > 0
 			? [
