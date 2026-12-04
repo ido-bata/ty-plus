@@ -116,3 +116,31 @@ PR #960 merge（biome format 修正 + 本記録）で head が `883a64e7 → ae9
 - **staged assets**: `/tmp/ty-plus-0140-assets-final/`（macOS/Windows 各 zip+zxp+manifest の 6 ファイル）。macOS zip sha256 `6b6793f1…`、zxp `72f78363…`、Windows zip `91fe64d3…`、zxp `f0a30d40…`。
 - **機能差分**: `ae91c842` → `95128a18` のコード差分は #961 修正（keep-alive reopen 経路）+ docs のみ。dialog 依存 suite の実機証跡は修正入り bundle で取得済み（preset-create 8/8 相当、UC-D09 PASS）。
 - Windows 実機 e2e は引き続き devnode AE2027 喪失 + libcef teardown crash（ae-a8n#483）により前回 `cd0d0c5a` の degraded 記録が最新。
+
+## 訂正（Errata）
+
+### 第2ラウンド「surface did not open」の原因誤判定
+
+第2ラウンド包括 e2e（head `883a64e7`）で dialog 依存 suite が「surface did not open」で FAIL/BLOCKED となった件は「**製品回帰ではなくホスト環境起因**」と記録したが、**この判定は誤り**。真の原因は **issue #966** だった:
+
+- `release:candidate` / `bun run build` が release flavor の CEP bundle を `dist/cep-dev` へ出力し、dev extension symlink（`app.ty-plus.dev` → `dist/cep-dev`）が `app.ty-plus.*`（release 系 Extension Id）の manifest を serve していた
+- e2e harness は `.dev` scope の surface のみを監視するため、release Id で spawn した dialog surface が発見できず「did not open」となった。engine 自体は spawn するが harness の debug file / CDP 探索対象外だった
+- 証拠: 同一コードで dev bundle を再 build すると journeys 7/7・preset-create 全 PASS。失敗は RC build の実行タイミングと相関し、ホスト負荷とは無相関だった
+
+ホスト環境の劣化要因（disk 99%・AE 複数インスタンス・Safe Mode ダイアログ・dispatcher 停滞）は当時実在したが、系統的な dialog open 失敗の原因ではなかった。当該時点の「JS boot が完了しない」という観測は、release Id surface が `.dev` scope の debug file 検出に載らなかったための見かけ上の症状と解釈を改める。
+
+### 対応
+
+- **#966 恒久修正（PR #967 merged）**: dev build は `dist/cep-dev`、release build は `dist/cep-release` に出力を分離。`scripts/cep/bundle-dir.ts` を単一の正本とし、build mode からの dir 解決・bundle 発見・manifest `ExtensionBundleId` と dir flavor の一致 assert（build 時 identity gate）を追加。`release:candidate` が dev bundle を clobber する経路を根絶。
+- **#974 退行修正（PR #975 merged）**: identity gate が `vite.config.ts` を共有する storybook build でも発火し ENOENT となったため、`TY_PLUS_CEP_BUILD=1`（`build:cep` script が設定する唯一の funnel）で gate を build 種別に限定。
+- **#968 要求世代整合（PR #969 merged）**: surfaceOpen publish に epoch-ms `openSeq` を付与し、surface は最終適用 generation 以下を stale として無視。visible surface でも 2s の supersede window 内の newer generation は再適用されるため、#961 の deferred focus fallback が stale params で開いた直後でも最新 open が必ず勝つ。
+- **#970 cap enforce（PR #971）**: `parkedPeers` の cap enforcement を `park()` だけでなく `parked` lifecycle event 受信時にも実行し、burst park での overshoot 残留を解消。
+- **#972 UC-J02 flake（PR #973 merged）**: e2e harness が pooled `dialog-preset-edit` の stale form に rename を流し込み得たため、placeholder-targeted input + preset record load gate（title value 一致）に変更。record 未 load 時は Save を押さず FAIL 記録。
+
+### 再検証 第4ラウンド（最終 head `01b6bf9a`、#966/#968/#970/#972/#974 修正込み）
+
+- **配布物を最終 head で再ビルド・検証**: `release:candidate --channel=stable --release-version=0.14.0` を `01b6bf9a` で実行。macOS は Developer ID 署名・ZXP verify PASS、`verify-release-artifacts` OK（hash 検証 + secret scan clean）。Windows は `TY_PLUS_BUILD_PLATFORM=windows` + `cargo xwin` cross-build（unsigned worker = ADR-0003 R0 shape）、ZXP 署名・verify PASS。
+- **機能差分**: `95128a18` → `01b6bf9a` のコード差分は #966（CEP 出力分離 + identity gate）・#968（open generation）・#970（cap enforce）・#972（e2e harness）・#974（build gate 修正）・#976（skills のみ、runtime 非影響）。dialog 依存 suite の実機証跡は第3ラウンドの修正込み bundle で取得済み（preset-create 8/8 相当、journeys 7/7、UC-D09 PASS）。
+- **UC-J02 flake 修正（#972）の実機再検証は未取得**: 修正は e2e harness 側のみ（product code 不変）で、マージ済み。検証用 AE2027 window が co-tenant session と競合したため、次の静穏 window で `journeys --case UC-J02` を再実行して `use-case-matrix.md` を更新する。
+- **staged assets**: `/tmp/ty-plus-0140-assets-r4/`（macOS/Windows 各 zip+zxp+manifest）。
+- **未検証範囲の確定**: Windows 実機 e2e は devnode AE2027 喪失（D: drive 消失後の再 install 未実施）+ libcef teardown crash（ae-a8n#483）により前回 `cd0d0c5a` の degraded 記録が最新の実機証跡。UC-J02 harness 修正の live 再検証のみ残件。
