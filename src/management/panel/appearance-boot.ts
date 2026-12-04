@@ -8,7 +8,7 @@ import {
 } from "@/management/panel/inject-styles";
 
 const CSS_BUNDLE_ID = "ty-plus-shell-css";
-/** One bundle at extension root (`dist/cep-dev/cep-shell.bundle.css`). */
+/** One bundle at extension root (`cep-shell.bundle.css` in the flavor dir). */
 const CSS_BUNDLE_HREF = "../cep-shell.bundle.css";
 
 const injectCssBundle = (doc: Document): void => {

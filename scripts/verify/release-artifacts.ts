@@ -15,6 +15,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { CEP_RELEASE_DIR } from "../cep/bundle-dir";
 import { scanForSecrets } from "../package/release/secret-scan";
 import {
 	parseReleaseVersion,
@@ -658,7 +659,7 @@ const main = (): void => {
 	}
 	const workerManifestPath = path.join(
 		distRoot,
-		"cep-dev",
+		CEP_RELEASE_DIR,
 		"worker",
 		"manifest.json",
 	);

@@ -1,8 +1,11 @@
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
+import { findCepBundleDir } from "../cep/bundle-dir";
 
-const DIST_ROOT = path.resolve("dist", "cep-dev");
+// The bundle that was actually built: dist/cep-release (release) or
+// dist/cep-dev (development) — see scripts/cep/bundle-dir.ts (#966).
+const DIST_ROOT = findCepBundleDir() ?? path.resolve("dist", "cep-dev");
 const PANEL_ENTRY_PATH = path.join(
 	DIST_ROOT,
 	"assets",

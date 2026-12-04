@@ -201,8 +201,9 @@ export const installCepDevBundle = async ({
 		);
 	}
 	// The dev slot is named after the development Extension Bundle Id; a
-	// production-flavored dist/cep-dev (e.g. left over from `bun run build`)
-	// would install release Extension Ids under the dev folder name (#86).
+	// manifest declaring release Extension Ids would install them under the
+	// dev folder name (#86). Release builds write dist/cep-release since #966,
+	// so this now only trips on a genuinely mis-flavored dist/cep-dev.
 	const manifestXml = await readFile(manifestPath, "utf8");
 	const bundleIdMatch = manifestXml.match(/ExtensionBundleId="([^"]+)"/);
 	if (bundleIdMatch?.[1] !== "app.ty-plus.dev") {

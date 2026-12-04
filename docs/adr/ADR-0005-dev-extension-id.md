@@ -29,3 +29,7 @@
 
 - フォルダ名だけを分けて manifest Id を共有する：CEP の Id 解決衝突は解消しない（#80 の問題の根本原因）。
 - dev build に `org.loginc.ty-plus` を新たな契約名として使う：レガシー由来の識別子を公開 repo の命名規則へ持ち込まない。フォルダ名は Bundle Id と同じ `app.ty-plus.dev` に統一する。
+
+## Amendment (#966)
+
+Extension Id の分離に加えて、**build 出力 directory も flavor 別に分離**した。開発 build（`TY_PLUS_CEP_BUILD_MODE=development`）は `dist/cep-dev`、それ以外（`bun run build` / `release:candidate`）は `dist/cep-release` へ出力する（`scripts/cep/bundle-dir.ts` が正本）。従来は両 flavor が同一の `dist/cep-dev` を共有していたため、release build が dev extension symlink の実体を release Id で上書きし、e2e の surface が開けなくなる事故があった。Vite build 終了時の identity 検査（manifest の Extension Id が directory の flavor と一致すること）と `check:cep-artifacts` の同検査で、誤 flavor の成果物は build / gate の時点で失敗する。

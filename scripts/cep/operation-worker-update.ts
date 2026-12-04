@@ -17,6 +17,7 @@ import {
 	type RustTarget,
 	stageOperationWorkerTargets,
 } from "../build/operation-worker";
+import { CEP_DEV_DIR, CEP_RELEASE_DIR } from "./bundle-dir";
 
 export interface ExclusiveInstallLease {
 	replacePair(pair: OperationWorkerManifest): Promise<void>;
@@ -405,7 +406,7 @@ const buildWorker = async (
 };
 
 export async function buildDevelopmentWorker(
-	distRoot = path.resolve("dist", "cep-dev"),
+	distRoot = path.resolve("dist", CEP_DEV_DIR),
 ): Promise<DevelopmentWorkerBuildResult> {
 	return buildWorker(distRoot, () => ({
 		mode: "development-unsigned",
@@ -423,7 +424,7 @@ export async function buildDevelopmentWorker(
  */
 export async function buildReleaseWorker(
 	sign: SignStagedWorker | undefined,
-	distRoot = path.resolve("dist", "cep-dev"),
+	distRoot = path.resolve("dist", CEP_RELEASE_DIR),
 ): Promise<ReleaseWorkerBuildResult> {
 	return buildWorker(
 		distRoot,

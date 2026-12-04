@@ -28,6 +28,12 @@ See [workspace-class-hooks-check.md](./workspace-class-hooks-check.md) for integ
   `dist/cep-dev/worker/manifest.json` と content-addressed binary を書けるのは
   `buildDevelopmentWorker()` だけで、従来は `build:cep:dev` の中身にしか存在しなかった
   （Issue #191）。ゲートが要求する成果物をゲート自身が作る。
+  CEP bundle の出力は flavor 別に分かれる（#966、`scripts/cep/bundle-dir.ts`）:
+  `bun run build` は release flavor を `dist/cep-release` へ、`build:cep:dev` は
+  development flavor を `dist/cep-dev` へ書く。`build:cep:worker` が置くのは
+  development worker なので `dist/cep-dev` のままであり、`ci:static` の
+  `verify:online-gateway:package` は `--cep-root=dist/cep-release
+  --worker-root=dist/cep-dev` で panel と worker を別 directory から読む。
 - Windows / macOS では artifact を build する。その他の host では
   **理由付きで skip** を記録する — `verify:online-gateway:package` の
   host-artifact probe が同じ条件で SKIP を記録し、

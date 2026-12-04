@@ -481,7 +481,7 @@ describe("embedded identity must be unambiguous", () => {
 
 describe("platform name must match the shipped pack", () => {
 	it("rejects a windows-named artifact whose pack declares macos", () => {
-		// Regression: the staged platform came from dist/cep-dev (the last build)
+		// Regression: the staged platform came from the CEP build dir (the last build)
 		// while the bytes came from the pack, so Windows bytes could be named
 		// as macOS assets.
 		const m = manifest();

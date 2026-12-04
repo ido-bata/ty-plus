@@ -1,18 +1,31 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-
-const distRoot = path.resolve("dist", "cep-dev");
-const manifestPath = path.join(distRoot, "CSXS", "manifest.xml");
+import {
+	assertCepBundleIdentity,
+	CEP_BUNDLE_DIRS,
+	findCepBundleDir,
+} from "../cep/bundle-dir";
 
 const fail = (message: string): never => {
 	console.error(`[cep-build-artifacts] ${message}`);
 	process.exit(1);
 };
 
-if (!existsSync(manifestPath)) {
-	fail(`Missing manifest: ${manifestPath}`);
+// Inspect the bundle that was actually built (#966): release output lives in
+// dist/cep-release, development output in dist/cep-dev.
+const distRoot =
+	findCepBundleDir() ??
+	fail(
+		`Missing CEP bundle manifest under dist/ (${CEP_BUNDLE_DIRS.map((d) => `dist/${d}`).join(" or ")}). Run \`bun run build\` or \`bun run build:cep:dev\` first.`,
+	);
+
+try {
+	assertCepBundleIdentity(distRoot);
+} catch (error) {
+	fail(error instanceof Error ? error.message : String(error));
 }
 
+const manifestPath = path.join(distRoot, "CSXS", "manifest.xml");
 const manifest = readFileSync(manifestPath, "utf8");
 const mainPaths = [...manifest.matchAll(/<MainPath>([^<]+)<\/MainPath>/g)].map(
 	(match) => match[1],

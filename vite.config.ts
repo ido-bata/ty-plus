@@ -8,6 +8,10 @@ import { type CepOptions, cep, runAction } from "vite-cep-plugin";
 import cepConfig, {
 	OPERATION_WORKER_EXPECTED_TRUST_MODE,
 } from "./cep.config.js";
+import {
+	assertCepBundleIdentity,
+	cepDistDirForBuildMode,
+} from "./scripts/cep/bundle-dir.js";
 import { cepManifestPositionPlugin } from "./scripts/utils/vite-plugin-cep-manifest-position.js";
 import { inlineOnigurumaWasmPlugin } from "./scripts/utils/vite-plugin-inline-oniguruma-wasm.js";
 import {
@@ -92,8 +96,16 @@ if (releaseChannelEnv && releaseChannelEnv !== releaseChannelFromVersion) {
 const releaseChannel = releaseChannelFromVersion;
 
 const devDist = "dist";
-/** CEP bundle folder (must match `scripts/cep/install-cep-dev.ts` and packaging scripts). */
-const cepDist = "cep-dev";
+/**
+ * CEP bundle folder, split by build flavor (#966): development builds
+ * (`TY_PLUS_CEP_BUILD_MODE=development`, `bun run build:cep:dev`) write
+ * `dist/cep-dev`; everything else — `bun run build`, `release:candidate` —
+ * writes `dist/cep-release`. Keeping them separate stops a release build
+ * from overwriting the dev bundle the `app.ty-plus.dev` symlink serves.
+ * Must stay in sync with `scripts/cep/bundle-dir.ts` and the install /
+ * packaging scripts that consume each directory.
+ */
+const cepDist = cepDistDirForBuildMode();
 
 const root = path.resolve(__dirname, "src");
 const outDir = path.resolve(__dirname, "dist", cepDist);
@@ -165,6 +177,21 @@ const makeDefines = (): Record<string, string> => {
 	};
 };
 
+/**
+ * Post-build identity gate (#966): the manifest written into the output
+ * directory must declare the Extension Id family matching that directory's
+ * flavor, so a misconfigured build fails here instead of silently serving
+ * the wrong extension identity (e.g. release Ids through the `app.ty-plus.dev`
+ * symlink).
+ */
+const assertCepBundleIdentityPlugin = (): Plugin => ({
+	name: "ty-plus:assert-cep-bundle-identity",
+	apply: "build",
+	closeBundle() {
+		assertCepBundleIdentity(path.resolve(__dirname, "dist", cepDist));
+	},
+});
+
 const input: { [key: string]: string } = {};
 /**
  * Manifest / `dist/cep-dev` keep shallow `MainPath` (`./panel/`, `./modeless/`).
@@ -234,6 +261,7 @@ export default defineConfig({
 		inlineOnigurumaWasmPlugin(),
 		dropConsoleLogInfoPlugin(LOGGER_MODULE_PATH_SUFFIX),
 		cep(config),
+		assertCepBundleIdentityPlugin(),
 		addDataMainToScriptsPlugin({ cepDist }),
 		...(!isPackage && cepDevRedirectHost.length > 0
 			? [
