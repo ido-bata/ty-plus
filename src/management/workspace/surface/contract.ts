@@ -138,6 +138,14 @@ export type SurfaceOpenPayload = {
 	extensionId: string;
 	/** Same params object passed to `requestOpenExtension`. */
 	params: Record<string, unknown>;
+	/**
+	 * Open generation stamped by the opener (epoch ms at publish time).
+	 * Receivers ignore publishes at or below the last applied generation
+	 * so a stale redelivery can never roll back newer open state, and a
+	 * newer generation landing just after an open still supersedes it
+	 * (Issue #968).
+	 */
+	openSeq?: number;
 };
 
 /** For `SurfaceMessageEnvelope.payload` (preset list / sync state. Used for market fetch result sharing) */

@@ -1015,6 +1015,139 @@ describe("modeless keep-alive surfaces (Issue #918)", () => {
 		expect(readCepOpenParams(win)).toEqual(params);
 	});
 
+	it("lets a newer-generation publish supersede a stale focus-fallback open (Issue #968)", async () => {
+		const { win, style, fireEnvelope, fireWindow } = createKeepAliveWindow();
+		const onOpen = vi.fn();
+		install(win, onOpen);
+		(win as unknown as { close: () => void }).close();
+
+		// First open applies generation 1000.
+		fireEnvelope({
+			channel: SHELL_CHANNELS.surfaceOpen,
+			sourceSurfaceId: "panel-1",
+			targetSurfaceId: TARGET_EXT,
+			payload: {
+				extensionId: TARGET_EXT,
+				params: { presetToolSurfaceId: "tool-animation" },
+				openSeq: 1000,
+			},
+		});
+		expect(onOpen).toHaveBeenLastCalledWith({
+			presetToolSurfaceId: "tool-animation",
+		});
+
+		// Park again; focus fires while the next open's publish is still
+		// in flight, so the deferred fallback remounts with the PREVIOUS
+		// open's params (the residual #961 race).
+		(win as unknown as { close: () => void }).close();
+		fireWindow("focus");
+		await new Promise((r) => setTimeout(r, 500));
+		expect(onOpen).toHaveBeenLastCalledWith({
+			presetToolSurfaceId: "tool-animation",
+		});
+		expect(style.visibility).toBe("");
+
+		// The real publish for the new open arrives after the fallback
+		// already cleared `parked`. Its newer generation must still win.
+		const params = { presetToolSurfaceId: "tool-layer-comp" };
+		fireEnvelope({
+			channel: SHELL_CHANNELS.surfaceOpen,
+			sourceSurfaceId: "panel-1",
+			targetSurfaceId: TARGET_EXT,
+			payload: { extensionId: TARGET_EXT, params, openSeq: 2000 },
+		});
+		expect(onOpen).toHaveBeenLastCalledWith(params);
+		expect(readCepOpenParams(win)).toEqual(params);
+	});
+
+	it("ignores a surfaceOpen publish at or below the last applied generation (Issue #968)", () => {
+		const { win, style, fireEnvelope } = createKeepAliveWindow();
+		const onOpen = vi.fn();
+		install(win, onOpen);
+		(win as unknown as { close: () => void }).close();
+
+		fireEnvelope({
+			channel: SHELL_CHANNELS.surfaceOpen,
+			sourceSurfaceId: "panel-1",
+			targetSurfaceId: TARGET_EXT,
+			payload: {
+				extensionId: TARGET_EXT,
+				params: { v: "new" },
+				openSeq: 2000,
+			},
+		});
+		expect(onOpen).toHaveBeenCalledTimes(1);
+
+		// Park again: an older-generation redelivery must not reopen with
+		// stale params.
+		(win as unknown as { close: () => void }).close();
+		expect(style.visibility).toBe("hidden");
+		fireEnvelope({
+			channel: SHELL_CHANNELS.surfaceOpen,
+			sourceSurfaceId: "panel-1",
+			targetSurfaceId: TARGET_EXT,
+			payload: {
+				extensionId: TARGET_EXT,
+				params: { v: "old" },
+				openSeq: 1000,
+			},
+		});
+		expect(onOpen).toHaveBeenCalledTimes(1);
+		expect(style.visibility).toBe("hidden");
+
+		// A same-generation redelivery while visible is likewise ignored.
+		fireEnvelope({
+			channel: SHELL_CHANNELS.surfaceOpen,
+			sourceSurfaceId: "panel-1",
+			targetSurfaceId: TARGET_EXT,
+			payload: {
+				extensionId: TARGET_EXT,
+				params: { v: "dup" },
+				openSeq: 2000,
+			},
+		});
+		expect(onOpen).toHaveBeenCalledTimes(1);
+	});
+
+	it("ignores a newer-generation publish outside the supersede window (Issue #968)", () => {
+		vi.useFakeTimers();
+		try {
+			const { win, fireEnvelope } = createKeepAliveWindow();
+			const onOpen = vi.fn();
+			install(win, onOpen);
+			(win as unknown as { close: () => void }).close();
+
+			fireEnvelope({
+				channel: SHELL_CHANNELS.surfaceOpen,
+				sourceSurfaceId: "panel-1",
+				targetSurfaceId: TARGET_EXT,
+				payload: {
+					extensionId: TARGET_EXT,
+					params: { v: 1 },
+					openSeq: 1000,
+				},
+			});
+			expect(onOpen).toHaveBeenCalledTimes(1);
+
+			// Well past the supersede window a visible surface keeps the
+			// pre-#918 refocus-only semantics.
+			vi.advanceTimersByTime(60_000);
+			fireEnvelope({
+				channel: SHELL_CHANNELS.surfaceOpen,
+				sourceSurfaceId: "panel-1",
+				targetSurfaceId: TARGET_EXT,
+				payload: {
+					extensionId: TARGET_EXT,
+					params: { v: 2 },
+					openSeq: Date.now(),
+				},
+			});
+			expect(onOpen).toHaveBeenCalledTimes(1);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
 	it("ignores surfaceOpen messages for other extensionIds", () => {
 		const { win, fireEnvelope } = createKeepAliveWindow();
 		const onOpen = vi.fn();
@@ -1050,6 +1183,7 @@ describe("modeless keep-alive surfaces (Issue #918)", () => {
 			expect(envelope.payload).toEqual({
 				extensionId: TARGET_EXT,
 				params: { openerSurfaceId: "panel-2", foo: 1 },
+				openSeq: expect.any(Number),
 			});
 		}
 	});
