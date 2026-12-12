@@ -85,20 +85,6 @@
 	},
 	{
 		"file": "src/management/online/catalog/Dialog.tsx",
-		"line": 777,
-		"rule": "ui-override",
-		"message": "<IconButton> is a shared @ty-plus/ui component; height, width, borderWidth, borderStyle, borderColor must come from its variant/size/tone props, not className",
-		"reason": "the shared control is re-skinned locally; move the appearance into a shared variant/size/tone prop"
-	},
-	{
-		"file": "src/management/online/catalog/Dialog.tsx",
-		"line": 857,
-		"rule": "ui-override",
-		"message": "<IconButton> is a shared @ty-plus/ui component; borderWidth, borderStyle, borderColor must come from its variant/size/tone props, not className",
-		"reason": "the shared control is re-skinned locally; move the appearance into a shared variant/size/tone prop"
-	},
-	{
-		"file": "src/management/online/catalog/Dialog.tsx",
 		"line": 973,
 		"rule": "ui-override",
 		"message": "<IconButton> is a shared @ty-plus/ui component; height, width, borderRadius, borderWidth, padding must come from its variant/size/tone props, not className",
@@ -117,13 +103,6 @@
 		"rule": "ui-override",
 		"message": "<IconButton> is a shared @ty-plus/ui component; height, width, borderRadius, borderWidth, padding must come from its variant/size/tone props, not className",
 		"reason": "the shared control is re-skinned locally (strip-cell metrics were previously masked inside the dynamic viewModeBtnClass() call); move the appearance into a shared variant/size/tone prop when the segmented control family is consolidated"
-	},
-	{
-		"file": "src/management/online/catalog/Dialog.tsx",
-		"line": 1245,
-		"rule": "ui-override",
-		"message": "<IconButton> is a shared @ty-plus/ui component; borderWidth, borderStyle, borderColor must come from its variant/size/tone props, not className",
-		"reason": "the shared control is re-skinned locally; move the appearance into a shared variant/size/tone prop"
 	},
 	{
 		"file": "src/management/online/catalog/DownloadProgressIconButton.tsx",
