@@ -1,0 +1,72 @@
+# Catalog API contract（v1）
+
+公開カタログAPIのwire契約。schema（`schema/`）とfixture（`fixtures/`）が機械可読な正本であり、本文書は規約と判定表を定義する。
+
+## バージョン管理
+
+- ベースパスは `/catalog/v1`。破壊的変更は v2 を新設し、移行期間中は旧versionを並行提供する。
+- v1内での追加（optionalフィールド・新しいquery parameter）は破壊的変更としない。クライアントは未知のフィールド・parameterを無視してよい。
+- `GET /health` はversionを持たない死活確認用path。Rust側の既存connectivity probe（`{api_base}/health`）と整合する。
+
+## エンドポイント
+
+| Method | Path | 応答 |
+| --- | --- | --- |
+| GET | `/health` | `200` `{"ok":true}` |
+| GET | `/catalog/v1/contents` | 検索結果（ページング付き一覧） |
+| GET | `/catalog/v1/contents/{contentId}` | エントリ詳細 |
+| GET | `/catalog/v1/contents/{contentId}/download` | 配布descriptor |
+| GET | `/assets/{contentId}/r{revision}/{fileName}` | 配布ファイル本体 |
+
+- `download` が返す `url` はasset本体のURLである。クライアントはdescriptorの `sha256` / `sizeBytes` で検証する。URLの構造に依存しない。
+- asset本体はimmutable revision単位のURLを持ち、`Cache-Control` で長期キャッシュしてよい。撤回済みrevisionは配信面から削除されるため404となる。
+
+## 公開判定
+
+検索・詳細・配布は同一の判定に従う。manifestに存在するエントリのみが全endpointで応答し、manifestに存在しない `contentId` は未知・draft・撤回を区別せず `404` を返す。存在の推測を防ぐため、公開APIは状態の差を漏らさない。
+
+例えば `search-response.published.json` fixture にある `vintage-film-look` は、manifestに載っている間だけ検索・詳細・配布のどのendpointでも同じ応答契約で取得できる。manifestから削除された後は、同じ `contentId` への3endpointはすべて `404 content_not_found` になる。
+
+## query parameter（`GET /catalog/v1/contents`）
+
+| Parameter | 型 | 既定 | 制約 |
+| --- | --- | --- | --- |
+| `q` | string | なし | `title` / `description` / `tags` の大文字小文字を区別しない部分一致 |
+| `category` | string | なし | エントリの `category` と完全一致 |
+| `tag` | string | なし | エントリの `tags` のいずれかと完全一致 |
+| `platform` | string | なし | エントリの `platforms` のいずれかと完全一致 |
+| `limit` | integer | 50 | 1〜100。範囲外は `400 invalid_parameter` |
+| `offset` | integer | 0 | 0以上。範囲外は `400 invalid_parameter` |
+
+- 定義外のquery parameterは無視する（v1内の前方互換のため）。
+- 順序は `publishedAt` の降順。同値は `contentId` の昇順で固定する。
+- 応答は `{ "items": CatalogEntry[], "total": number, "limit": number, "offset": number }`。
+
+## エラー契約
+
+エラー応答は `{ "error": { "code": string, "message": string } }`。クライアントはstatusと `code` のみに依存する。
+
+| 条件 | HTTP | code | クライアントの期待動作 |
+| --- | --- | --- | --- |
+| parameter検証失敗 | 400 | `invalid_parameter` | 入力を修正する（自動retryしない） |
+| 未知 / 非公開 / 撤回の `contentId`、欠損asset | 404 | `content_not_found` | 一覧へ戻る。区別しない |
+| GET以外のmethod | 405 | `method_not_allowed` | 発生しないはず。開発時のみ |
+| 濫用制限発動 | 429 | `rate_limited` | 待機後retry。静的配信では原則発生しない |
+| 内部エラー | 500 | `internal_error` | fail-soft表示 |
+| 保守・障害 | 503 | `service_unavailable` | offline動作へ退避 |
+
+- 通信失敗・timeoutはHTTP statusを持たないため、クライアントは `network_unavailable` として扱う（既存Rust契約と同様）。
+- 5xx・`rate_limited` でもローカル機能には影響しない。
+
+## fixture
+
+`fixtures/v1/` 配下のJSONが契約の実行可能な検証対象である。有効例（正常検索応答・詳細・descriptor・エラー応答）はschemaに適合し、無効例は検証に失敗することをテストで固定する（`src/management/online/catalog/contract-fixtures.test.ts`）。
+
+- fixtureはテスト用データであり、実データとしては配信しない。
+- 無効例は `invalid-*` 接頭辞で置き、schema検証が拒否することを期待する。
+
+## 未確定事項
+
+- Worker名・preview URLの確定（#984）。
+- `rate_limited` の実適用（静的配信では実装しない。動的backend移行時の予約）。
+- 有料化・本番公開の承認（本契約の範囲外）。

@@ -1,0 +1,17 @@
+{
+	"contentId": "broken-entry",
+	"revision": 1,
+	"type": "preset",
+	"title": "Broken entry",
+	"platforms": ["after-effects"],
+	"author": { "name": "ty-plus" },
+	"license": { "id": "MIT" },
+	"files": [
+		{
+			"name": "broken.zip",
+			"size": 10,
+			"sha256": "zzzz-not-hex"
+		}
+	],
+	"publishedAt": "2026-12-01T00:00:00Z"
+}

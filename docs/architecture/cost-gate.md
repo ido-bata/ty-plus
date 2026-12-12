@@ -30,7 +30,7 @@ R0の公式配布・通知・更新は、次の常時課金ゼロの構成を前
 
 ## 監視
 
-- Actions / Releases / Pagesの使用量はGitHubのUIで確認できる。自動監視は導入しない（無料運用の範囲で、停止条件は人の確認を前提にする）。
+- Actions / Releasesの使用量はGitHubのUIで、公式Web・catalog配信（Cloudflare Workers）の使用量はCloudflareのdashboardで確認できる。自動監視は導入しない（無料運用の範囲で、停止条件は人の確認を前提にする）。
 - フィードの死活はクライアントの「取得失敗」表示と、リリース前の手動確認（#10のD-13〜15）で検出する。
 
 ## secret / 管理トークンの排除

@@ -45,6 +45,11 @@ architecture/
 │  ├─ connectivity.md
 │  ├─ supabase.md
 │  └─ media-surface.md
+├─ catalog/
+│  ├─ index.md
+│  ├─ api-contract.md
+│  ├─ schema/
+│  └─ fixtures/
 ├─ data/
 │  ├─ index.md
 │  ├─ contracts.md
@@ -93,11 +98,12 @@ architecture/
 6. [`ui-reconstruction/README.md`](ui-reconstruction/README.md) - React/Tailwind UI 再構築の設計と移行順
 7. [`storage/index.md`](storage/index.md) - 保存 tree と preset asset
 8. [`cloud/index.md`](cloud/index.md) - online/offline、Supabase、media surface
-9. [`data/index.md`](data/index.md) - 型定義の所在と使用元
-10. [`quality/index.md`](quality/index.md) - 実装可能性判断と品質ゲート
-11. [`i18n/index.md`](i18n/index.md) - i18n ポリシーと命名規約
-12. [`AGENTS.md`](AGENTS.md) - AI エージェント向けの読み方
-13. [`agent-operations.md`](agent-operations.md) - 並行実行、復旧、release workflow
+9. [`catalog/index.md`](catalog/index.md) - 公開カタログAPIの契約と配信基盤
+10. [`data/index.md`](data/index.md) - 型定義の所在と使用元
+11. [`quality/index.md`](quality/index.md) - 実装可能性判断と品質ゲート
+12. [`i18n/index.md`](i18n/index.md) - i18n ポリシーと命名規約
+13. [`AGENTS.md`](AGENTS.md) - AI エージェント向けの読み方
+14. [`agent-operations.md`](agent-operations.md) - 並行実行、復旧、release workflow
 
 ## 固定スコープ
 
