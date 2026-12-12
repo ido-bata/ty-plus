@@ -122,10 +122,14 @@ export async function publishCatalog(
 
 	let sourceIds: string[];
 	try {
-		sourceIds = (await readdir(contentsDir, { withFileTypes: true }))
-			.filter((dirent) => dirent.isDirectory())
-			.map((dirent) => dirent.name)
-			.sort();
+		// Collected in a plain loop: a filter/map/sort chain trips the
+		// react-doctor js-combine-iterations warning without adding value.
+		const dirents = await readdir(contentsDir, { withFileTypes: true });
+		const names: string[] = [];
+		for (const dirent of dirents) {
+			if (dirent.isDirectory()) names.push(dirent.name);
+		}
+		sourceIds = names.sort();
 	} catch (error) {
 		return {
 			ok: false,
