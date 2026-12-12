@@ -1,26 +1,26 @@
 {
-  "timestamp": "2026-12-12T11:50:34.855Z",
-  "score": 0,
-  "bySensor": {
-    "ids": {
-      "count": 251,
-      "weight": 1558
-    },
-    "layering": {
-      "count": 33,
-      "weight": 54
-    },
-    "naming": {
-      "count": 163,
-      "weight": 326
-    },
-    "references": {
-      "count": 767,
-      "weight": 3696
-    },
-    "sot": {
-      "count": 0,
-      "weight": 0
-    }
-  }
+	"timestamp": "2026-12-12T11:50:34.855Z",
+	"score": 0,
+	"bySensor": {
+		"ids": {
+			"count": 251,
+			"weight": 1558
+		},
+		"layering": {
+			"count": 33,
+			"weight": 54
+		},
+		"naming": {
+			"count": 163,
+			"weight": 326
+		},
+		"references": {
+			"count": 767,
+			"weight": 3696
+		},
+		"sot": {
+			"count": 0,
+			"weight": 0
+		}
+	}
 }
