@@ -12,6 +12,7 @@
 		".storybook/**/*.ts",
 		"src/vite-env.d.ts",
 		"scripts/**/*.ts",
+		"services/catalog/scripts/**/*.ts",
 		"*.ts"
 	]
 }
