@@ -49,10 +49,22 @@ npm exec --no -- cf deploy --prebuilt --mode preview --dry-run
 **手順の順序**（`preview` を先に、検証後に `production`）:
 
 1. **Build**: `bun run build:catalog-output` → Build Output v1（manifest + assets + bundle）を生成する。
-2. **Preview deploy**: `services/catalog/.cloudflare/output/v1` をartifactとしてそのまま `npm exec --no -- cf deploy --prebuilt --mode preview` でデプロイする（dry-runは `--dry-run` を追加）。**`cf previews deploy` は使わない** — それはCLIのversion-preview機構であり、独立preview Workerの実デプロイではない。previewビルドも `cf deploy` で全Workerデプロイする（Build Outputの `isPreview` は常にfalse）。
-3. **Smoke**: 下記チェックリストをpreview URLに対して実行する。
-4. **Production deploy**: 承認を確認してから、productionのBuild Outputを同じく `cf deploy --prebuilt --mode production` でデプロイする。
-5. **Smoke**: production URLに対して同じチェックリストを再実行する。
+2. **Preview deploy**: `services/catalog` で認証値を環境変数に置いて `npm exec --no -- cf deploy --prebuilt --mode preview` を実行する。**`cf previews deploy` は使わない** — それはCLIのversion-preview機構であり、独立preview Workerの実デプロイではない。previewビルドも `cf deploy` で全Workerデプロイする（Build Outputの `isPreview` は常にfalse）。
+
+   ```bash
+   # 認証済みCLIによる直接previewデプロイ（workflow_dispatch登録前の正規経路）。
+   # tokenはInfisical正本から取得し、ログ・PR・Issueへ出力しない。
+   cd services/catalog
+   CLOUDFLARE_API_TOKEN=<Infisicalから同期> \
+   CLOUDFLARE_ACCOUNT_ID=c6ab6651a5d4d6d0d07686bbd3c3d56f \
+     npm exec --no -- cf deploy --prebuilt --mode preview
+   ```
+
+   `.github/workflows/catalog-deploy.yml` の `workflow_dispatch` は、workflow fileが **default branch（main）に存在する場合のみ** dispatch可能である（release-0-14-0のみでは `workflow not found on the default branch` で404となることを確認済み）。mainへの統合はrelease trainでのみ行うため、main登録前のpreviewデプロイは上記の認証済みCLI経路を使う。
+3. **Remote smoke**: `bun run services/catalog/scripts/remote-smoke.ts --origin <preview origin> --manifest services/catalog/.cloudflare/output/v1/workers/default/assets/catalog-manifest.json` — manifest-derived期待値で実URLの検索/詳細/descriptor/実bytes sha256/旧revision拒否/raw manifest URL迂回を検証する。
+4. **撤回のproof**: manifestからエントリを削除して再publish → 再deploy → `remote-smoke.ts --expect-revoked <contentId>` で全routeが404になることを確認する。
+5. **Production deploy**: 承認を確認してから、productionのBuild Outputを同じく `cf deploy --prebuilt --mode production` でデプロイする。
+6. **Smoke**: production URLに対して同じチェックリストを再実行する。
 
 **GitHub Actions** `.github/workflows/catalog-deploy.yml` の `workflow_dispatch` から `target`（preview / production）と `catalog_origin`（発行されるworkers.dev originそのもの）を明示指定する。workflowは publish + bundle + ローカルsmoke + dry-run → 承認 / 環境認証 → **同一artifact**（`--prebuilt`、再buildなし）の `cf deploy` → 実URLのHTTP smoke の順。preview deployはdispatch対象のtrusted refから実行でき、productionは `main` 由来のみ許す。**`pull_request` では実行されず、Cloudflare secret をPRへ渡さない。**
 

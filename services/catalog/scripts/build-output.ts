@@ -100,8 +100,21 @@ await Bun.write(
 			compatibilityDate: "2026-11-17",
 			compatibilityFlags: ["nodejs_compat"],
 			workersDev: true,
-			// Worker identity only. The ASSETS binding + runWorkerFirst routing
-			// live in cloudflare.config.ts (cf reads it at deploy time).
+			// Worker-first routing + the ASSETS binding must be recorded in the
+			// Build Output itself: `cf deploy --prebuilt` uses only the resolved
+			// Build Output (cloudflare.config.ts is not read at deploy time),
+			// and without them the raw asset tree would be reachable at direct
+			// URLs, bypassing the public-availability judgment (#989/#984).
+			assets: { runWorkerFirst: true },
+			env: { ASSETS: { type: "assets" } },
+			// A complete manifest is required for the deploy to resolve the
+			// entry module (a partial manifest yields "no main module" and the
+			// runWorkerFirst routing is then rejected).
+			manifest: {
+				type: "complete",
+				mainModule: "index.js",
+				modules: { "index.js": { type: "esm" } },
+			},
 		},
 		null,
 		"\t",
