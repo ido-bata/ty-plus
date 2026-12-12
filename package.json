@@ -23,6 +23,8 @@
 		"verify:operation-worker:process": "bun run scripts/verify/operation-worker/operation-worker-process.ts",
 		"verify:operation-worker:cep": "bun run scripts/verify/operation-worker/operation-worker-cep.ts",
 		"verify:online-gateway:package": "bun run scripts/verify/online-gateway-package.ts",
+		"build:catalog-worker": "bun run services/catalog/scripts/build-worker.ts",
+		"smoke:catalog-worker": "bun run services/catalog/scripts/smoke-worker.ts",
 		"check:e2e-coverage": "bun run scripts/verify/e2e/coverage.ts",
 		"verify:perf": "bun run scripts/verify/perf/perf-report.ts",
 		"worker:assert": "bun run scripts/worktree/assert-worker-env.ts",

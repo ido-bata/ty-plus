@@ -60,7 +60,9 @@
 		"apps/web/cloudflare.config.ts",
 		"apps/web/scripts/audit-layout.ts",
 		"apps/web/scripts/capture-preset-stage.ts",
-		"apps/web/scripts/capture-screens.ts"
+		"apps/web/scripts/capture-screens.ts",
+		"services/catalog/cloudflare.config.ts",
+		"services/catalog/scripts/worker-entry.ts"
 	],
 	"ignoreIssues": {
 		"archive/**": ["files", "unlisted", "unresolved", "exports", "types"],

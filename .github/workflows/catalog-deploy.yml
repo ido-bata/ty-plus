@@ -1,0 +1,157 @@
+name: Catalog cf deployment
+
+# Cloudflare Workers deployment for the online catalog delivery face
+# (ADR-0008, services/catalog). Mirrors web-deploy.yml.
+#
+# Hard rule: this workflow never runs on pull_request events, and no
+# Cloudflare secret is ever exposed to a PR context. The deploy job is the
+# only job that sees CLOUDFLARE_API_TOKEN, and it is gated on a GitHub
+# Environment (catalog-preview / catalog-production, to be created by the
+# owner; production requires explicit reviewer approval).
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Target Worker (select explicitly)"
+        required: true
+        type: choice
+        options:
+          - preview
+          - production
+      catalog_origin:
+        description: "Exact https://<worker>.<subdomain>.workers.dev origin"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: catalog-cf-${{ inputs.target || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TARGET: ${{ inputs.target }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: 1.3.10
+
+      - name: Validate target origin before building
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$TARGET" == preview ]]; then expected='ty-plus-catalog-preview'; else expected='ty-plus-catalog'; fi
+          if [[ ! "$CATALOG_ORIGIN" =~ ^https://${expected}\.[a-zA-Z0-9-]+\.workers\.dev$ ]]; then
+            echo "::error::catalog_origin must be the exact https://${expected}.<account-subdomain>.workers.dev origin"
+            exit 1
+          fi
+        env:
+          CATALOG_ORIGIN: ${{ inputs.catalog_origin }}
+
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Bundle the catalog Worker
+        run: bun run services/catalog/scripts/build-worker.ts
+
+      - name: Verify the bundle is a self-contained ESM Worker
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s services/catalog/dist/worker.js
+          grep -q 'export default' services/catalog/dist/worker.js
+          if grep -qE '^\s*import\s' services/catalog/dist/worker.js; then
+            echo "::error::bundle still imports external modules; it must be self-contained"
+            exit 1
+          fi
+
+      - name: Local smoke of the bundled Worker (no network)
+        run: bun run services/catalog/scripts/smoke-worker.ts
+
+      - name: Remote-free deployment dry-run
+        working-directory: services/catalog
+        run: npm exec --no -- cf deploy --mode "$TARGET" --dry-run
+
+      - name: Upload exactly the validated bundle
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: catalog-worker-${{ github.sha }}-${{ inputs.target }}
+          path: services/catalog/dist/worker.js
+          if-no-files-found: error
+          retention-days: 3
+
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # catalog-preview / catalog-production GitHub Environments must be
+    # created with CLOUDFLARE_API_TOKEN (secret) + CLOUDFLARE_ACCOUNT_ID
+    # (variable); catalog-production additionally requires a reviewer
+    # approval so production publication is always an explicit owner action.
+    environment: catalog-${{ inputs.target }}
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      TARGET: ${{ inputs.target }}
+      CATALOG_ORIGIN: ${{ inputs.catalog_origin }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: 1.3.10
+
+      - name: Validate Cloudflare credentials are configured
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
+            echo "::error::Configure CLOUDFLARE_API_TOKEN (secret) and CLOUDFLARE_ACCOUNT_ID (variable) in catalog-$TARGET GitHub environment"
+            exit 1
+          fi
+
+      - name: Install locked deployment CLI
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: catalog-worker-${{ github.sha }}-${{ inputs.target }}
+          path: services/catalog/dist
+
+      - name: Deploy the validated bundle with cf
+        working-directory: services/catalog
+        run: npm exec --no -- cf deploy --mode "$TARGET"
+
+      - name: Smoke the deployed Worker URL
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Asset/manifest propagation can briefly 404 right after deploy;
+          # retry explicitly instead of relying on curl --retry semantics.
+          code=000
+          for attempt in 1 2 3 4 5; do
+            code=$(curl --connect-timeout 15 --max-time 45 -sS -o /dev/null -w '%{http_code}' "$CATALOG_ORIGIN/health" || true)
+            if [[ "$code" == 200 ]]; then break; fi
+            sleep 5
+          done
+          if [[ "$code" != 200 ]]; then
+            echo "::error::/health: HTTP ${code} (expected 200)"
+            exit 1
+          fi
+          code=$(curl --connect-timeout 15 --max-time 45 -sS -o /dev/null -w '%{http_code}' "$CATALOG_ORIGIN/catalog/v1/contents?limit=1" || true)
+          if [[ "$code" != 200 ]]; then
+            echo "::error::/catalog/v1/contents: HTTP ${code} (expected 200)"
+            exit 1
+          fi
+          code=$(curl --connect-timeout 15 --max-time 45 -sS -o /dev/null -w '%{http_code}' "$CATALOG_ORIGIN/nonexistent-catalog-smoke" || true)
+          if [[ "$code" != 404 ]]; then
+            echo "::error::unknown route returned ${code} instead of 404"
+            exit 1
+          fi
+          echo "Catalog smoke verified at ${CATALOG_ORIGIN} (target: ${TARGET})"
