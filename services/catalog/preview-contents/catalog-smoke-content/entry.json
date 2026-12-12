@@ -1,0 +1,22 @@
+{
+	"contentId": "catalog-smoke-content",
+	"revision": 1,
+	"type": "preset",
+	"title": "Catalog smoke content",
+	"description": "Original self-authored test script for the R1 catalog delivery pipeline. Preview publish verification only.",
+	"platforms": ["after-effects"],
+	"author": {
+		"name": "ty-plus"
+	},
+	"license": {
+		"id": "MIT"
+	},
+	"files": [
+		{
+			"name": "smoke-comp.jsx",
+			"size": 482,
+			"sha256": "d71e8980efe19e6e504ed8cbf2d969ab140d7aff5c0e606f108ab3f2cd5d4213"
+		}
+	],
+	"publishedAt": "2026-12-12T00:00:00Z"
+}

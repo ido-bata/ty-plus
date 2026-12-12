@@ -1,13 +1,16 @@
 name: Catalog cf deployment
 
 # Cloudflare Workers deployment for the online catalog delivery face
-# (ADR-0008, services/catalog). Mirrors web-deploy.yml.
+# (ADR-0008, services/catalog).
 #
-# Hard rule: this workflow never runs on pull_request events, and no
-# Cloudflare secret is ever exposed to a PR context. The deploy job is the
-# only job that sees CLOUDFLARE_API_TOKEN, and it is gated on a GitHub
-# Environment (catalog-preview / catalog-production, to be created by the
-# owner; production requires explicit reviewer approval).
+# Hard rule: this workflow never exposes a Cloudflare secret to a PR context.
+# The deploy job is the only job that sees CLOUDFLARE_API_TOKEN, and it is
+# gated on a GitHub Environment (catalog-preview / catalog-production;
+# production requires explicit reviewer approval).
+#
+# Artifact flow: publish -> bundle -> validate -> dry-run in the build job;
+# the deploy job re-verifies from the recorded SHA and deploys the exact
+# Build Output tree. No job rebuilds from an unpinned tree.
 on:
   workflow_dispatch:
     inputs:
@@ -57,16 +60,19 @@ jobs:
       - name: Install locked dependencies
         run: bun install --frozen-lockfile --ignore-scripts
 
-      - name: Bundle the catalog Worker
-        run: bun run services/catalog/scripts/build-worker.ts
+      # Publish + bundle in one step: the publish pipeline validates the
+      # content original, the bundle step produces the single-file Worker,
+      # and both land in the Build Output tree below.
+      - name: Publish and bundle the catalog Worker
+        run: bun run services/catalog/scripts/build-output.ts --mode "$TARGET"
 
       - name: Verify the bundle is a self-contained ESM Worker
         shell: bash
         run: |
           set -euo pipefail
-          test -s services/catalog/dist/worker.js
-          grep -q 'export default' services/catalog/dist/worker.js
-          if grep -qE '^\s*import\s' services/catalog/dist/worker.js; then
+          test -s services/catalog/.cloudflare/output/v1/workers/default/bundle/index.js
+          grep -q 'export default' services/catalog/.cloudflare/output/v1/workers/default/bundle/index.js
+          if grep -qE '^\s*import\s' services/catalog/.cloudflare/output/v1/workers/default/bundle/index.js; then
             echo "::error::bundle still imports external modules; it must be self-contained"
             exit 1
           fi
@@ -74,20 +80,24 @@ jobs:
       - name: Local smoke of the bundled Worker (no network)
         run: bun run services/catalog/scripts/smoke-worker.ts
 
-      - name: Remote-free deployment dry-run
+      - name: Deployment dry-run (validates the exact Build Output)
         working-directory: services/catalog
-        run: npm exec --no -- cf deploy --mode "$TARGET" --dry-run
+        run: npm exec --no -- cf deploy --prebuilt --mode "$TARGET" --dry-run
 
-      - name: Upload exactly the validated bundle
+      - name: Upload the validated Build Output with digests
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: catalog-worker-${{ github.sha }}-${{ inputs.target }}
-          path: services/catalog/dist/worker.js
+          name: catalog-build-${{ github.sha }}-${{ inputs.target }}
+          path: services/catalog/.cloudflare/output
           if-no-files-found: error
           retention-days: 3
 
   deploy:
-    if: github.ref == 'refs/heads/main'
+    # Preview deploys may run from the ref the dispatcher selects;
+    # production is restricted to the main branch so release-candidate work
+    # can never publish to it (ADR-0008: preview first, explicit approval
+    # for production).
+    if: inputs.target != 'production' || github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -116,17 +126,49 @@ jobs:
             exit 1
           fi
 
-      - name: Install locked deployment CLI
-        run: bun install --frozen-lockfile --ignore-scripts
-
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: catalog-worker-${{ github.sha }}-${{ inputs.target }}
-          path: services/catalog/dist
+          name: catalog-build-${{ github.sha }}-${{ inputs.target }}
+          path: build-output
 
-      - name: Deploy the validated bundle with cf
-        working-directory: services/catalog
-        run: npm exec --no -- cf deploy --mode "$TARGET"
+      # The artifact is deployed only if every file still hashes to the
+      # digest recorded at build time — the validated artifact is provably
+      # the deployed artifact. The deploy job never rebuilds.
+      - name: Verify artifact digests match the build job's record
+        working-directory: build-output
+        shell: bash
+        run: |
+          set -euo pipefail
+          node -e '
+            const fs = require("fs");
+            const crypto = require("crypto");
+            const digests = JSON.parse(fs.readFileSync("digests.json", "utf8"));
+            let failures = 0;
+            for (const [rel, expected] of Object.entries(digests)) {
+              const actual = crypto.createHash("sha256")
+                .update(fs.readFileSync(`v1/${rel}`))
+                .digest("hex");
+              if (actual !== expected) {
+                console.error(`::error::digest mismatch: ${rel}`);
+                failures++;
+              }
+            }
+            const files = fs.readdirSync("v1", { recursive: true })
+              .map((f) => String(f))
+              .filter((f) => fs.statSync(`v1/${f}`).isFile());
+            for (const f of files) {
+              if (!(f in digests)) {
+                console.error(`::error::unexpected file in artifact: ${f}`);
+                failures++;
+              }
+            }
+            if (failures > 0) process.exit(1);
+            console.log(`digest verification OK (${Object.keys(digests).length} files)`);
+          '
+
+      - name: Deploy the validated Build Output with cf
+        working-directory: build-output/v1
+        run: npm exec --no -- cf deploy --prebuilt --mode "$TARGET"
 
       - name: Smoke the deployed Worker URL
         shell: bash

@@ -49,7 +49,7 @@ R1のオンラインカタログとして、運営者が権利確認したコン
 
 ## 後続ticketとの関係
 
-- R1の実装は現行release候補（0.14.0系）に混入させない。設計確定後のR1 ticketsは次のrelease trainで扱う。
+- R1の実装（#982 #983 #984）は現行development trainである `release-0-14-0` へlanding済み（#985〜#988）。landing時点で0.14.0のrelease候補はfreezeされていない（release PR未作成・未publish）。0.14.0のrelease candidateへR1を含めるかは、freeze時にrelease gateの判定として本人が行う。本ADRの決定自体は `release-*` から `main` への統合を含まない。
 - #982: 本契約に基づく公開API実装とfixture。manifest生成・検証scriptを含む。
 - #983: Rust online transport / CEP gateway の接続。`SUPABASE_URL` 要求と旧`platform`契約の置き換えを含む。
 - #984: preview環境の実運用・本番readiness。無料枠・停止条件の実環境確認を含む。

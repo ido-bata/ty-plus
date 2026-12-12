@@ -19,7 +19,7 @@
 | GET | `/assets/{contentId}/r{revision}/{fileName}` | 配布ファイル本体 |
 
 - `download` が返す `url` はasset本体のURLである。クライアントはdescriptorの `sha256` / `sizeBytes` で検証する。URLの構造に依存しない。
-- asset本体はimmutable revision単位のURLを持ち、`Cache-Control` で長期キャッシュしてよい。撤回済みrevisionは配信面から削除されるため404となる。
+- asset本体はimmutable revision単位のURLを持ち、`Cache-Control: public, max-age=31536000, immutable` で長期キャッシュしてよい。ただし応答可能なのはmanifestの **現在revision** のみであり、旧revision・未来revisionのURLは同じ `404 content_not_found` となる。応答bytesはmanifestが宣言する `sha256` と照合し、一致しなければfail-closedで `500 internal_error` とする。撤回済みrevisionは配信面から削除されるため404となる。エラー応答（400/404/405/429/5xx）は `Cache-Control: no-store` を返す。
 
 ## 公開判定
 

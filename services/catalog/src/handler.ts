@@ -50,10 +50,17 @@ const MIME_BY_EXTENSION: Record<string, string> = {
 	".zip": "application/zip",
 };
 
-function jsonResponse(status: number, body: unknown): Response {
+function jsonResponse(
+	status: number,
+	body: unknown,
+	extraHeaders: Record<string, string> = {},
+): Response {
 	return new Response(JSON.stringify(body), {
 		status,
-		headers: { "content-type": "application/json; charset=utf-8" },
+		headers: {
+			"content-type": "application/json; charset=utf-8",
+			...extraHeaders,
+		},
 	});
 }
 
@@ -62,7 +69,16 @@ function errorResponse(
 	code: CatalogErrorCode,
 	message: string,
 ): Response {
-	return jsonResponse(status, { error: { code, message } });
+	// Errors (404 unknown/revoked, 400 invalid, 5xx) must never be cached:
+	// a revoked entry returns 404 immediately, and a cached 404 would keep
+	// serving "gone" after the content is republished (or vice versa).
+	return jsonResponse(
+		status,
+		{ error: { code, message } },
+		{
+			"cache-control": "no-store",
+		},
+	);
 }
 
 /**
@@ -180,6 +196,13 @@ function contentTypeForAsset(fileName: string): string {
 	const dot = fileName.lastIndexOf(".");
 	const extension = dot === -1 ? "" : fileName.slice(dot).toLowerCase();
 	return MIME_BY_EXTENSION[extension] ?? "application/octet-stream";
+}
+
+async function sha256Hex(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
+	const digest = await crypto.subtle.digest("SHA-256", bytes);
+	return [...new Uint8Array(digest)]
+		.map((b) => b.toString(16).padStart(2, "0"))
+		.join("");
 }
 
 export interface CatalogHandlerOptions {
@@ -332,6 +355,17 @@ export function createCatalogHandler(
 						"Requested content is not available.",
 					);
 				}
+				// The public URL is revision-scoped. Only the manifest's current
+				// revision is deliverable: an older or newer path segment is the
+				// same "not available" contract as an unknown contentId, so a
+				// revoked revision can never be fetched by URL guessing.
+				if (revision !== entry.revision) {
+					return errorResponse(
+						404,
+						"content_not_found",
+						"Requested content is not available.",
+					);
+				}
 				const bytes = await assets.get(contentId, revision, fileName);
 				if (!bytes) {
 					return errorResponse(
@@ -340,10 +374,20 @@ export function createCatalogHandler(
 						"Requested content is not available.",
 					);
 				}
+				// Fail closed on a stale or corrupted deploy: never deliver bytes
+				// that do not hash to the manifest's declared sha256.
+				const actualSha = await sha256Hex(bytes);
+				if (actualSha !== declaredFile.sha256) {
+					return errorResponse(500, "internal_error", "Internal error.");
+				}
 				return new Response(bytes, {
 					status: 200,
 					headers: {
 						"content-type": contentTypeForAsset(fileName),
+						// Immutable caching is safe because this response is only
+						// reachable at the manifest's current revision-scoped URL
+						// (checked above) and the served bytes are verified against
+						// the manifest's declared sha256 before responding.
 						"cache-control": "public, max-age=31536000, immutable",
 						etag: `"${declaredFile.sha256}"`,
 					},
