@@ -11,7 +11,7 @@ use ty_plus_host_filesystem::platform::{list_directory, read_entry, remove_entry
 use ty_plus_online::catalog::{
     CatalogClient, CatalogQuery, CatalogSearchResult, CatalogTransport, ReqwestCatalogTransport,
 };
-use ty_plus_online::config::SupabaseConfig;
+use ty_plus_online::config::CatalogConfig;
 use ty_plus_online::connectivity::{
     ConnectivityChecker, ConnectivityState, ConnectivityStatus, HealthProbe, ReqwestProbe,
 };
@@ -58,7 +58,7 @@ impl OnlineBoundary {
 
     /// Builds the real per-invocation network composition from explicit config.
     #[must_use]
-    pub fn from_config(managed_root: &Path, config: SupabaseConfig) -> Self {
+    pub fn from_config(managed_root: &Path, config: CatalogConfig) -> Self {
         let service = OnlineComposition::from_config(managed_root, config);
         Self {
             managed_root: managed_root.to_path_buf(),
@@ -148,7 +148,7 @@ struct DownloadCallbacks<'a> {
 }
 
 impl OnlineComposition<ReqwestProbe, ReqwestCatalogTransport, ReqwestDownloadTransport> {
-    fn from_config(root: &Path, config: SupabaseConfig) -> Self {
+    fn from_config(root: &Path, config: CatalogConfig) -> Self {
         let catalog = CatalogClient::new(config.clone());
         let search = OfflineCatalogSearch::new(
             CatalogClient::new(config.clone()),
@@ -213,12 +213,12 @@ where
             (None, Some(preset_id)) => {
                 let descriptor = self
                     .catalog
-                    .download_url(preset_id)
+                    .download_descriptor(preset_id)
                     .map_err(|error| OnlineServiceError::Catalog(error.to_string()))?;
                 SignedDownload {
                     url: descriptor.url,
                     sha256: descriptor.sha256,
-                    expires_in: descriptor.expires_in,
+                    expected_size: Some(descriptor.size_bytes),
                 }
             }
             (None, None) => {
@@ -690,15 +690,19 @@ fn download_from_payload(payload: Value) -> Result<DownloadRequest, OperationErr
     let signed = request
         .signed
         .map(|signed| {
-            let expires_in = signed
-                .expires_in
-                .map(u32::try_from)
-                .transpose()
-                .map_err(|_| OperationError::InvalidPayload("expiresIn exceeds u32".to_owned()))?;
+            // The wire still validates the legacy `expiresIn` hint, but the
+            // v1 descriptor contract has no expiry-in-seconds: integrity is
+            // enforced by sha256 (plus the declared size when the download
+            // goes through the descriptor endpoint, below).
+            if let Some(seconds) = signed.expires_in {
+                u32::try_from(seconds).map_err(|_| {
+                    OperationError::InvalidPayload("expiresIn exceeds u32".to_owned())
+                })?;
+            }
             Ok::<SignedDownload, OperationError>(SignedDownload {
                 url: signed.url,
                 sha256: signed.sha256,
-                expires_in,
+                expected_size: None,
             })
         })
         .transpose()?;
@@ -736,22 +740,50 @@ fn catalog_result_from_dto(result: OnlineCatalogSearchResult) -> CatalogSearchRe
             .into_iter()
             .map(catalog_item_from_dto)
             .collect(),
+        total: result.total,
+        limit: result.limit,
+        offset: result.offset,
     }
 }
 
 fn catalog_item_from_dto(
     item: OnlineCatalogSearchItem,
-) -> ty_plus_online::catalog::CatalogSearchItem {
-    ty_plus_online::catalog::CatalogSearchItem {
-        preset_id: item.preset_id,
-        name: item.name,
+) -> ty_plus_online::catalog::CatalogEntryDto {
+    ty_plus_online::catalog::CatalogEntryDto {
+        content_id: item.content_id,
+        revision: item.revision,
+        kind: item.kind,
+        title: item.title,
         description: item.description,
         category: item.category,
-        tag: item.tag,
-        platform: item.platform,
-        version: item.version,
-        notion_page_url: item.notion_page_url,
+        tags: item.tags,
+        platforms: item.platforms,
+        compatibility: item.compatibility.map(|compat| {
+            ty_plus_online::catalog::CatalogCompatibilityDto {
+                min_app_version: compat.min_app_version,
+                max_app_version: compat.max_app_version,
+            }
+        }),
+        author: ty_plus_online::catalog::CatalogAuthorDto {
+            name: item.author.name,
+            url: item.author.url,
+        },
+        license: ty_plus_online::catalog::CatalogLicenseDto {
+            id: item.license.id,
+            name: item.license.name,
+            url: item.license.url,
+        },
+        files: item
+            .files
+            .into_iter()
+            .map(|file| ty_plus_online::catalog::CatalogFileDto {
+                name: file.name,
+                size: file.size,
+                sha256: file.sha256,
+            })
+            .collect(),
         thumbnail_url: item.thumbnail_url,
+        published_at: item.published_at,
     }
 }
 
@@ -1041,9 +1073,7 @@ mod tests {
         let resolved_initial = invocation.resolve().unwrap();
         let managed_root = resolved_initial.managed_root().managed_root().to_path_buf();
         drop(resolved_initial);
-        let config = SupabaseConfig::new("https://example.supabase.co".to_owned())
-            .unwrap()
-            .with_media_base_url("https://media.example.com".to_owned());
+        let config = CatalogConfig::new("https://catalog.example.com".to_owned()).unwrap();
         let online = OnlineBoundary::with_components(
             &managed_root,
             ConnectivityChecker::with_probe(config.clone(), OnlineProbe),
@@ -1110,7 +1140,7 @@ mod tests {
             &MethodName::parse("online.catalog.cache.write").unwrap(),
             serde_json::json!({
                 "query": {"q": "cache-commit-cancel"},
-                "result": {"items": []}
+                "result": {"items": [], "total": 0, "limit": 50, "offset": 0}
             }),
             &token,
             &mut events,

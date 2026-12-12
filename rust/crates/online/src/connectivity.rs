@@ -1,7 +1,7 @@
 //! Connectivity operations.
 //!
-//! This module provides a network connectivity check against the product Edge
-//! function and an explicit offline state machine. Local features never depend
+//! This module provides a network connectivity check against the online
+//! catalog service and an explicit offline state machine. Local features never depend
 //! on this check completing; online-only operations use it to decide whether a
 //! remote call is worth attempting.
 
@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 
-use crate::config::SupabaseConfig;
+use crate::config::CatalogConfig;
 
 /// Connectivity state.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -155,8 +155,8 @@ pub const DEFAULT_CHECK_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// Connectivity checker.
 pub struct ConnectivityChecker<P = ReqwestProbe> {
-    /// Supabase configuration.
-    config: SupabaseConfig,
+    /// Catalog service configuration.
+    config: CatalogConfig,
     /// HTTP probe used for the health check.
     probe: P,
     /// Current status.
@@ -170,7 +170,7 @@ pub struct ConnectivityChecker<P = ReqwestProbe> {
 impl ConnectivityChecker<ReqwestProbe> {
     /// Creates a new connectivity checker with the default probe.
     #[must_use]
-    pub fn new(config: SupabaseConfig) -> Self {
+    pub fn new(config: CatalogConfig) -> Self {
         Self::with_probe(config, ReqwestProbe::default())
     }
 }
@@ -181,7 +181,7 @@ where
 {
     /// Creates a new connectivity checker with an explicit probe.
     #[must_use]
-    pub fn with_probe(config: SupabaseConfig, probe: P) -> Self {
+    pub fn with_probe(config: CatalogConfig, probe: P) -> Self {
         Self {
             config,
             probe,
@@ -204,13 +204,13 @@ where
 
     /// Checks if the service is online.
     ///
-    /// Performs a lightweight health check against the Supabase Edge function
-    /// and records an explicit online/offline state.
+    /// Performs a lightweight health check against the catalog service
+    /// (`GET /health`) and records an explicit online/offline state.
     #[must_use]
     pub fn check(&mut self) -> &ConnectivityStatus {
         self.status.state = ConnectivityState::Checking;
 
-        let url = format!("{}/health", self.config.api_base());
+        let url = self.config.health_url();
 
         match self.probe.probe(&url) {
             Ok(result) if result.is_success() => {
@@ -297,8 +297,8 @@ mod tests {
         }
     }
 
-    fn test_config() -> SupabaseConfig {
-        SupabaseConfig::new("https://example.supabase.co".to_string()).unwrap()
+    fn test_config() -> CatalogConfig {
+        CatalogConfig::new("https://catalog.example.com".to_string()).unwrap()
     }
 
     #[test]
@@ -334,10 +334,7 @@ mod tests {
         let mut checker = ConnectivityChecker::with_probe(test_config(), FakeProbe::ok(200));
         let _ = checker.check();
         let url = checker.probe.requested_url.borrow().clone();
-        assert_eq!(
-            url,
-            "https://example.supabase.co/functions/v1/typlus/health"
-        );
+        assert_eq!(url, "https://catalog.example.com/health");
     }
 
     #[test]

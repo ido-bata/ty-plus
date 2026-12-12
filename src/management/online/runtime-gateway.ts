@@ -80,7 +80,7 @@ export const mapConnectivityStatus = (
 
 // --- Catalog search ---
 
-/** Wire DTO for a catalog search query (mirrors Rust `CatalogSearchRequest`). */
+/** Wire DTO for a catalog search query (mirrors Rust `CatalogQuery`). */
 export interface CatalogSearchRequestDTO {
 	readonly q?: string;
 	readonly category?: string;
@@ -90,22 +90,41 @@ export interface CatalogSearchRequestDTO {
 	readonly offset?: number;
 }
 
-/** Wire DTO for a single catalog search row (mirrors Rust `CatalogSearchItem`). */
+/** Wire DTO for a published catalog entry (mirrors Rust `CatalogEntryDto`, v1 wire = camelCase). */
 export interface CatalogSearchItemDTO {
-	readonly preset_id: string;
-	readonly name: string;
+	readonly contentId: string;
+	readonly revision: number;
+	readonly type: string;
+	readonly title: string;
 	readonly description?: string;
 	readonly category?: string;
-	readonly tag?: string[];
-	readonly platform?: string;
-	readonly version?: string;
-	readonly notion_page_url?: string;
-	readonly thumbnail_url?: string;
+	readonly tags?: string[];
+	readonly platforms: string[];
+	readonly compatibility?: {
+		readonly minAppVersion?: string;
+		readonly maxAppVersion?: string;
+	};
+	readonly author: { readonly name: string; readonly url?: string };
+	readonly license: {
+		readonly id: string;
+		readonly name?: string;
+		readonly url?: string;
+	};
+	readonly files: ReadonlyArray<{
+		readonly name: string;
+		readonly size: number;
+		readonly sha256: string;
+	}>;
+	readonly thumbnailUrl?: string;
+	readonly publishedAt: string;
 }
 
 /** Wire DTO for a catalog search response (mirrors Rust `CatalogSearchResult`). */
 export interface CatalogSearchResultDTO {
 	readonly items: CatalogSearchItemDTO[];
+	readonly total: number;
+	readonly limit: number;
+	readonly offset: number;
 }
 
 /** Method for searching the preset catalog via the Rust HTTP client. */
@@ -117,28 +136,28 @@ export const CatalogSearchMethod: OnlineRuntimeMethod<
 };
 
 /**
- * Map a wire DTO row to the existing domain model (`PresetSearchItem`).
+ * Map a wire DTO row to the domain model (`PresetSearchItem`).
  *
- * The wire shape uses snake_case keys owned by the Rust client; the domain
- * model uses camelCase and lives in `online/contract.ts`. Wire DTOs must
- * never reach the UI — this boundary is the only conversion point.
+ * The wire shape is the v1 catalog contract (`docs/architecture/catalog/schema/
+ * catalog-entry.schema.json`, camelCase); the domain model lives in
+ * `online/contract.ts`. Wire DTOs must never reach the UI — this boundary is
+ * the only conversion point. Optional wire fields serialize as `null` (serde
+ * Option), so absent-checks must treat `null` as absent.
  */
 export const mapCatalogSearchItem = (
 	item: CatalogSearchItemDTO,
 ): PresetSearchItem => ({
-	presetId: item.preset_id,
-	name: item.name,
-	...(item.description !== undefined ? { description: item.description } : {}),
-	...(item.category !== undefined ? { category: item.category } : {}),
-	...(item.tag !== undefined && item.tag.length > 0 ? { tag: item.tag } : {}),
-	...(item.platform !== undefined ? { platform: item.platform } : {}),
-	...(item.version !== undefined ? { version: item.version } : {}),
-	...(item.notion_page_url !== undefined
-		? { notionPageUrl: item.notion_page_url }
-		: {}),
-	...(item.thumbnail_url !== undefined
-		? { thumbnailUrl: item.thumbnail_url }
-		: {}),
+	presetId: item.contentId,
+	revision: item.revision,
+	name: item.title,
+	...(item.description != null ? { description: item.description } : {}),
+	...(item.category != null ? { category: item.category } : {}),
+	...(item.tags != null && item.tags.length > 0 ? { tag: [...item.tags] } : {}),
+	platforms: [...(item.platforms ?? [])],
+	author: { ...item.author },
+	license: { ...item.license },
+	...(item.thumbnailUrl != null ? { thumbnailUrl: item.thumbnailUrl } : {}),
+	publishedAt: item.publishedAt,
 });
 
 /** Map a wire catalog search result to the domain shape used by the UI. */

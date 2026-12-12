@@ -13,14 +13,27 @@ import { PresetLibrary } from "./Dialog";
 // (plus an in-memory persistence gateway so the downloaded-preset lookup
 // resolves deterministically) for the lifetime of each story.
 
-const SAMPLE_CATALOG: PresetSearchItem[] = [
+type CatalogSeed = Omit<
+	PresetSearchItem,
+	"revision" | "platforms" | "author" | "license" | "publishedAt"
+>;
+
+const toCatalogItem = (seed: CatalogSeed): PresetSearchItem => ({
+	platforms: ["after-effects"],
+	revision: 1,
+	publishedAt: "2026-11-01T00:00:00Z",
+	author: { name: "ty-plus" },
+	license: { id: "MIT" },
+	...seed,
+});
+
+const SAMPLE_CATALOG_SEEDS: CatalogSeed[] = [
 	{
 		presetId: "cat-glow-01",
 		name: "Glow Essentials",
 		description: "Soft glow presets for text and shapes.",
 		category: "Color",
 		tag: ["glow", "light"],
-		notionPageUrl: "https://example.com/glow",
 	},
 	{
 		presetId: "cat-glow-02",
@@ -100,6 +113,9 @@ const SAMPLE_CATALOG: PresetSearchItem[] = [
 		tag: ["chroma", "keying"],
 	},
 ];
+
+const SAMPLE_CATALOG: PresetSearchItem[] =
+	SAMPLE_CATALOG_SEEDS.map(toCatalogItem);
 
 const SEARCH_PLACEHOLDER = "Filter by name, ID, description, category, tag";
 

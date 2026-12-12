@@ -13,17 +13,21 @@ use std::sync::Arc;
 use sha2::{Digest, Sha256};
 use url::Url;
 
-use crate::config::SupabaseConfig;
+use crate::config::CatalogConfig;
 
-/// A signed download URL plus its integrity contract.
+/// An asset download target plus its integrity contract.
+///
+/// With the catalog v1 contract the descriptor carries an explicit
+/// `sizeBytes` instead of a signed-URL expiry; the size is verified after the
+/// streamed download, alongside the SHA-256 digest.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SignedDownload {
-    /// Signed URL to stream from.
+    /// Asset URL to stream from.
     pub url: String,
     /// Expected SHA-256 hex digest (64 lowercase hex chars).
     pub sha256: String,
-    /// Optional signed URL expiry, in seconds.
-    pub expires_in: Option<u32>,
+    /// Expected asset size in bytes, when the descriptor declares it.
+    pub expected_size: Option<u64>,
 }
 
 impl SignedDownload {
@@ -321,17 +325,14 @@ fn is_hex64(value: &str) -> bool {
             .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
-/// Build the allowed host set for a download: the signed URL host plus the
-/// configured Supabase and media hosts.
-fn allowed_hosts(signed: &Url, config: &SupabaseConfig) -> Vec<String> {
+/// Build the allowed host set for a download: the asset URL host plus the
+/// configured catalog service host.
+fn allowed_hosts(signed: &Url, config: &CatalogConfig) -> Vec<String> {
     let mut hosts = Vec::new();
     if let Some(host) = signed.host_str() {
         hosts.push(host.to_string());
     }
-    for candidate in [
-        config.url.as_str(),
-        config.media_base_url.as_deref().unwrap_or(""),
-    ] {
+    for candidate in [config.base_url()] {
         if candidate.is_empty() {
             continue;
         }
@@ -348,8 +349,8 @@ fn allowed_hosts(signed: &Url, config: &SupabaseConfig) -> Vec<String> {
 
 /// Download client.
 pub struct DownloadClient<T = ReqwestDownloadTransport> {
-    /// Supabase configuration.
-    config: SupabaseConfig,
+    /// Catalog service configuration.
+    config: CatalogConfig,
     /// HTTP transport.
     transport: T,
 }
@@ -357,7 +358,7 @@ pub struct DownloadClient<T = ReqwestDownloadTransport> {
 impl DownloadClient<ReqwestDownloadTransport> {
     /// Creates a download client with the default transport.
     #[must_use]
-    pub fn new(config: SupabaseConfig) -> Self {
+    pub fn new(config: CatalogConfig) -> Self {
         Self::with_transport(config, ReqwestDownloadTransport::default())
     }
 }
@@ -368,7 +369,7 @@ where
 {
     /// Creates a download client with an explicit transport.
     #[must_use]
-    pub fn with_transport(config: SupabaseConfig, transport: T) -> Self {
+    pub fn with_transport(config: CatalogConfig, transport: T) -> Self {
         Self { config, transport }
     }
 
@@ -449,6 +450,14 @@ where
                 });
             }
         }
+        if let Some(expected) = signed.expected_size {
+            if bytes_written != expected {
+                return Err(DownloadError::LengthMismatch {
+                    expected,
+                    actual: bytes_written,
+                });
+            }
+        }
 
         let actual_hex = hex_encode(&hasher.finalize());
         if actual_hex != signed.sha256 {
@@ -484,10 +493,8 @@ mod tests {
         hex_encode(&Sha256::digest(bytes))
     }
 
-    fn test_config() -> SupabaseConfig {
-        SupabaseConfig::new("https://example.supabase.co".to_string())
-            .unwrap()
-            .with_media_base_url("https://media.example.com".to_string())
+    fn test_config() -> CatalogConfig {
+        CatalogConfig::new("https://catalog.example.com".to_string()).unwrap()
     }
 
     struct FakeTransport {
@@ -560,7 +567,7 @@ mod tests {
         let signed = SignedDownload {
             url: "https://media.example.com/preset.ffx?token=abc".to_string(),
             sha256: expected_sha.to_string(),
-            expires_in: Some(3600),
+            expected_size: None,
         };
         let mut sink = Vec::new();
         let receipt = client.download(&signed, &mut sink, None, None)?;
@@ -584,7 +591,7 @@ mod tests {
         let signed = SignedDownload {
             url: "http://media.example.com/preset.ffx".to_string(),
             sha256: sha256_hex(b""),
-            expires_in: None,
+            expected_size: None,
         };
         let mut sink = Vec::new();
         let error = client.download(&signed, &mut sink, None, None).unwrap_err();
@@ -598,7 +605,7 @@ mod tests {
         let signed = SignedDownload {
             url: "https://media.example.com/preset.ffx".to_string(),
             sha256: "not-a-hex-digest".to_string(),
-            expires_in: None,
+            expected_size: None,
         };
         let mut sink = Vec::new();
         let error = client.download(&signed, &mut sink, None, None).unwrap_err();
@@ -612,13 +619,13 @@ mod tests {
         let signed = SignedDownload {
             url: "https://media.example.com/preset.ffx".to_string(),
             sha256: sha256_hex(b"data"),
-            expires_in: None,
+            expected_size: None,
         };
         let mut sink = Vec::new();
         let _ = client.download(&signed, &mut sink, None, None).unwrap();
         let (_, hosts) = &client.transport.requested.borrow()[0];
         assert!(hosts.iter().any(|h| h == "media.example.com"));
-        assert!(hosts.iter().any(|h| h == "example.supabase.co"));
+        assert!(hosts.iter().any(|h| h == "catalog.example.com"));
     }
 
     #[test]
@@ -631,7 +638,7 @@ mod tests {
         let signed = SignedDownload {
             url: "https://media.example.com/missing.ffx".to_string(),
             sha256: sha256_hex(b""),
-            expires_in: None,
+            expected_size: None,
         };
         let mut sink = Vec::new();
         let error = client.download(&signed, &mut sink, None, None).unwrap_err();
@@ -649,6 +656,44 @@ mod tests {
                 actual: 5
             }
         ));
+    }
+
+    #[test]
+    fn download_detects_descriptor_size_mismatch() {
+        // The v1 descriptor carries an explicit sizeBytes; a body shorter or
+        // longer than the declared size must fail verification.
+        let body = b"declared-size";
+        let transport = FakeTransport::ok(body, None);
+        let client = DownloadClient::with_transport(test_config(), transport);
+        let signed = SignedDownload {
+            url: "https://media.example.com/preset.ffx".to_string(),
+            sha256: sha256_hex(body),
+            expected_size: Some(999),
+        };
+        let mut sink = Vec::new();
+        let error = client.download(&signed, &mut sink, None, None).unwrap_err();
+        assert!(matches!(
+            error,
+            DownloadError::LengthMismatch {
+                expected: 999,
+                actual: 13
+            }
+        ));
+    }
+
+    #[test]
+    fn download_verifies_declared_descriptor_size() {
+        let body = b"exact";
+        let transport = FakeTransport::ok(body, None);
+        let client = DownloadClient::with_transport(test_config(), transport);
+        let signed = SignedDownload {
+            url: "https://media.example.com/preset.ffx".to_string(),
+            sha256: sha256_hex(body),
+            expected_size: Some(body.len() as u64),
+        };
+        let mut sink = Vec::new();
+        let receipt = client.download(&signed, &mut sink, None, None).unwrap();
+        assert_eq!(receipt.bytes_written, body.len() as u64);
     }
 
     #[test]
@@ -670,7 +715,7 @@ mod tests {
         let signed = SignedDownload {
             url: "https://media.example.com/preset.ffx".to_string(),
             sha256: sha,
-            expires_in: None,
+            expected_size: None,
         };
         let mut sink = Vec::new();
         let last = std::cell::Cell::new(0u64);
@@ -695,7 +740,7 @@ mod tests {
         let signed = SignedDownload {
             url: "https://media.example.com/preset.ffx".to_string(),
             sha256: sha256_hex(b""),
-            expires_in: None,
+            expected_size: None,
         };
         let mut sink = Vec::new();
         let error = client.download(&signed, &mut sink, None, None).unwrap_err();
@@ -709,7 +754,7 @@ mod tests {
         let signed = SignedDownload {
             url: "https://media.example.com/preset.ffx".to_string(),
             sha256: sha256_hex(b"data"),
-            expires_in: None,
+            expected_size: None,
         };
         let flag = CancelFlag::new();
         flag.cancel();
@@ -728,7 +773,7 @@ mod tests {
         let signed = SignedDownload {
             url: "https://media.example.com/preset.ffx".to_string(),
             sha256: sha256_hex(b"evil"),
-            expires_in: None,
+            expected_size: None,
         };
         let mut sink = Vec::new();
         let error = client.download(&signed, &mut sink, None, None).unwrap_err();
@@ -778,7 +823,7 @@ mod tests {
         let signed = SignedDownload {
             url: "https://media.example.com/preset.ffx".to_string(),
             sha256: sha256_hex(&body),
-            expires_in: None,
+            expected_size: None,
         };
         let mut sink = Vec::new();
         let error = client

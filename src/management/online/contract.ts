@@ -25,24 +25,29 @@ export type PresetSearchParams = {
 	offset?: number;
 };
 
-/** Market search row (assumed Notion-synchronized metadata) */
+/** Published catalog entry (public API contract v1, `catalog-entry.schema.json`). */
 export type PresetSearchItem = {
 	presetId: string;
+	revision: number;
 	name: string;
 	description?: string;
 	category?: string;
 	tag?: string[];
-	platform?: string;
-	version?: string;
-	notionPageUrl?: string;
+	platforms: string[];
+	author: { name: string; url?: string };
+	license: { id: string; name?: string; url?: string };
 	thumbnailUrl?: string;
+	publishedAt: string;
 };
 
-/** `GET /preset/:id/download` */
+/** Download descriptor for one published revision (`download-descriptor.schema.json`). */
 type PresetDownload = {
 	url: string;
 	sha256: string;
-	expiresIn?: number;
+	sizeBytes: number;
+	fileName: string;
+	revision: number;
+	expiresAt?: string;
 };
 
 /**

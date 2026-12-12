@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { CatalogSearchItemDTO } from "./runtime-gateway";
 
 import {
 	CatalogSearchMethod,
@@ -78,63 +79,88 @@ describe("online runtime-gateway connectivity", () => {
 	});
 });
 
+/** Minimal valid v1 wire entry used as a base for mapper fixtures. */
+const WIRE_ENTRY: CatalogSearchItemDTO = {
+	contentId: "p-1",
+	revision: 2,
+	type: "preset",
+	title: "Camera Shake",
+	description: "Organic handheld wobble",
+	category: "effect",
+	tags: ["cam", "fx"],
+	platforms: ["after-effects"],
+	author: { name: "ty-plus" },
+	license: { id: "MIT" },
+	files: [{ name: "camera-shake.zip", size: 12, sha256: "a".repeat(64) }],
+	thumbnailUrl: "https://cdn.example/p1.png",
+	publishedAt: "2026-12-01T00:00:00Z",
+};
+
 describe("online runtime-gateway catalog mapper", () => {
 	it("CatalogSearchMethod has correct name", () => {
 		expect(CatalogSearchMethod.name).toBe("online.catalog.search");
 	});
 
-	it("maps a full wire row to the domain model", () => {
-		const item = mapCatalogSearchItem({
-			preset_id: "p-1",
-			name: "Camera Shake",
-			description: "Organic handheld wobble",
-			category: "effect",
-			tag: ["cam", "fx"],
-			platform: "ae",
-			version: "1.0.0",
-			notion_page_url: "https://notion.so/p1",
-			thumbnail_url: "https://cdn.example/p1.png",
-		});
+	it("maps a full wire entry to the domain model", () => {
+		const item = mapCatalogSearchItem(WIRE_ENTRY);
 
 		expect(item).toEqual({
 			presetId: "p-1",
+			revision: 2,
 			name: "Camera Shake",
 			description: "Organic handheld wobble",
 			category: "effect",
 			tag: ["cam", "fx"],
-			platform: "ae",
-			version: "1.0.0",
-			notionPageUrl: "https://notion.so/p1",
+			platforms: ["after-effects"],
+			author: { name: "ty-plus" },
+			license: { id: "MIT" },
 			thumbnailUrl: "https://cdn.example/p1.png",
+			publishedAt: "2026-12-01T00:00:00Z",
 		});
 		// Wire DTO keys must never leak into the domain shape.
-		expect(Object.keys(item)).not.toContain("preset_id");
-		expect(Object.keys(item)).not.toContain("notion_page_url");
+		expect(Object.keys(item)).not.toContain("contentId");
 	});
 
 	it("drops empty tags instead of emitting an empty array", () => {
 		const item = mapCatalogSearchItem({
-			preset_id: "p-2",
-			name: "Minimal",
-			tag: [],
+			...WIRE_ENTRY,
+			contentId: "p-2",
+			title: "Minimal",
+			tags: [],
 		});
 		expect(item.tag).toBeUndefined();
 	});
 
 	it("maps a sparse wire row without optional fields", () => {
 		const item = mapCatalogSearchItem({
-			preset_id: "p-3",
-			name: "Bare",
+			...WIRE_ENTRY,
+			contentId: "p-3",
+			title: "Bare",
+			description: undefined,
+			category: undefined,
+			tags: undefined,
+			thumbnailUrl: undefined,
 		});
-		expect(item).toEqual({ presetId: "p-3", name: "Bare" });
+		expect(item).toEqual({
+			presetId: "p-3",
+			revision: WIRE_ENTRY.revision,
+			name: "Bare",
+			platforms: WIRE_ENTRY.platforms,
+			author: WIRE_ENTRY.author,
+			license: WIRE_ENTRY.license,
+			publishedAt: WIRE_ENTRY.publishedAt,
+		});
 	});
 
 	it("maps a full result preserving item order", () => {
 		const result = mapCatalogSearchResult({
 			items: [
-				{ preset_id: "a", name: "Alpha" },
-				{ preset_id: "b", name: "Beta" },
+				{ ...WIRE_ENTRY, contentId: "a", title: "Alpha" },
+				{ ...WIRE_ENTRY, contentId: "b", title: "Beta" },
 			],
+			total: 2,
+			limit: 50,
+			offset: 0,
 		});
 		expect(result.items.map((row) => row.presetId)).toEqual(["a", "b"]);
 	});

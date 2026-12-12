@@ -133,13 +133,17 @@ describe("createRuntimeCloudGateway", () => {
 		const request = vi.fn().mockResolvedValue({
 			items: [
 				{
-					preset_id: "preset.cloud.example",
-					name: "My Preset",
+					contentId: "preset.cloud.example",
+					revision: 1,
+					title: "My Preset",
 					category: "preset",
-					tag: ["ffx"],
+					tags: ["ffx"],
 				},
 			],
-		} as CatalogSearchResultDTO);
+			total: 1,
+			limit: 50,
+			offset: 0,
+		} as unknown as CatalogSearchResultDTO);
 		const gateway = createRuntimeCloudGateway(fakePort(request));
 		const result = await gateway.searchPresets?.({ q: "My", limit: 10 });
 		expect(request).toHaveBeenCalledWith(

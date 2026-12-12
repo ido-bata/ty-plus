@@ -315,19 +315,42 @@ mod tests {
     use std::collections::BTreeMap;
     use std::path::{Path, PathBuf};
 
+    fn sample_entry(content_id: &str) -> crate::catalog::CatalogEntryDto {
+        crate::catalog::CatalogEntryDto {
+            content_id: content_id.to_string(),
+            revision: 1,
+            kind: "preset".to_string(),
+            title: "Easing Pack".to_string(),
+            description: Some("curves".to_string()),
+            category: Some("preset".to_string()),
+            tags: Some(vec!["easing".to_string(), "curve".to_string()]),
+            platforms: vec!["after-effects".to_string()],
+            compatibility: None,
+            author: crate::catalog::CatalogAuthorDto {
+                name: "ty-plus".to_string(),
+                url: None,
+            },
+            license: crate::catalog::CatalogLicenseDto {
+                id: "MIT".to_string(),
+                name: None,
+                url: None,
+            },
+            files: vec![crate::catalog::CatalogFileDto {
+                name: "easing-pack.zip".to_string(),
+                size: 1024,
+                sha256: "0".repeat(64),
+            }],
+            thumbnail_url: None,
+            published_at: "2026-12-01T00:00:00Z".to_string(),
+        }
+    }
+
     fn sample_result() -> CatalogSearchResult {
         CatalogSearchResult {
-            items: vec![crate::catalog::CatalogSearchItem {
-                preset_id: "preset-1".to_string(),
-                name: "Easing Pack".to_string(),
-                description: Some("curves".to_string()),
-                category: Some("preset".to_string()),
-                tag: Some(vec!["easing".to_string(), "curve".to_string()]),
-                platform: Some("win".to_string()),
-                version: Some("1.0".to_string()),
-                notion_page_url: None,
-                thumbnail_url: None,
-            }],
+            items: vec![sample_entry("preset-1")],
+            total: 1,
+            limit: 20,
+            offset: 0,
         }
     }
 
@@ -562,7 +585,12 @@ mod tests {
         let store = MemoryStore::new();
         let cache = SearchCache::new(store);
         let first = sample_result();
-        let second = CatalogSearchResult { items: Vec::new() };
+        let second = CatalogSearchResult {
+            items: Vec::new(),
+            total: 0,
+            limit: 50,
+            offset: 0,
+        };
 
         cache.update(&TEST_PERMIT, &query("ease"), &first).unwrap();
         cache.update(&TEST_PERMIT, &query("ease"), &second).unwrap();

@@ -84,22 +84,74 @@ pub struct OnlineDownloadRequest {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub struct OnlineCatalogSearchItem {
-    pub preset_id: String,
+pub struct OnlineCatalogAuthor {
     pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct OnlineCatalogLicense {
+    pub id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct OnlineCatalogFile {
+    pub name: String,
+    pub size: u64,
+    pub sha256: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct OnlineCatalogCompatibility {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub min_app_version: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_app_version: Option<String>,
+}
+
+/// Published catalog entry — mirrors the v1 wire contract
+/// (`catalog-entry.schema.json`); unknown fields are rejected at this IPC
+/// boundary because the DTO set is versioned together with the protocol.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct OnlineCatalogSearchItem {
+    pub content_id: String,
+    pub revision: u32,
+    #[serde(rename = "type")]
+    pub kind: String,
+    pub title: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub category: Option<String>,
-    pub tag: Option<Vec<String>>,
-    pub platform: Option<String>,
-    pub version: Option<String>,
-    pub notion_page_url: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tags: Option<Vec<String>>,
+    pub platforms: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub compatibility: Option<OnlineCatalogCompatibility>,
+    pub author: OnlineCatalogAuthor,
+    pub license: OnlineCatalogLicense,
+    pub files: Vec<OnlineCatalogFile>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub thumbnail_url: Option<String>,
+    pub published_at: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct OnlineCatalogSearchResult {
     pub items: Vec<OnlineCatalogSearchItem>,
+    pub total: u64,
+    pub limit: u32,
+    pub offset: u64,
 }
 
 /// Connectivity status payload for `online.connectivity.check`.

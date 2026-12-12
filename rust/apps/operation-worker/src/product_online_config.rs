@@ -1,64 +1,48 @@
 //! Compile-time product online configuration for the worker executable.
+//!
+//! The online catalog (ADR-0008) is a single secret-free public service: the
+//! only build-time input is the catalog service base URL
+//! (`TY_PLUS_CATALOG_BASE_URL`). Absent input disables remote operations
+//! (`Unconfigured`); malformed input fails closed (`Invalid`).
 
-use ty_plus_online::config::SupabaseConfig;
+use ty_plus_online::config::CatalogConfig;
 use url::Url;
 
 /// The product configuration state embedded in one worker binary.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ProductOnlineConfig {
-    /// Development binaries may omit all remote configuration.
+    /// Development binaries may omit the remote configuration.
     Unconfigured,
     /// A complete, typed remote configuration.
-    Configured(SupabaseConfig),
-    /// Partial or malformed compile-time input. Remote operations fail closed.
+    Configured(CatalogConfig),
+    /// Malformed compile-time input. Remote operations fail closed.
     Invalid,
 }
 
 /// Builds product configuration from compile-time inputs only.
 #[must_use]
 pub fn build_product_online_config() -> ProductOnlineConfig {
-    product_online_config_from_inputs(
-        option_env!("TY_PLUS_WORKER_SUPABASE_URL"),
-        option_env!("TY_PLUS_WORKER_SUPABASE_PUBLISHABLE_KEY"),
-        option_env!("TY_PLUS_WORKER_SUPABASE_API_BASE"),
-    )
+    product_online_config_from_inputs(option_env!("TY_PLUS_CATALOG_BASE_URL"))
 }
 
-/// Converts explicit compile-time input values into the typed online config.
+/// Converts an explicit compile-time input value into the typed online config.
 ///
 /// This helper is public so tests can exercise the same validation used by the
 /// `option_env!` factory without mutating process-global environment state.
 #[must_use]
-pub fn product_online_config_from_inputs(
-    url: Option<&str>,
-    publishable_key: Option<&str>,
-    api_base: Option<&str>,
-) -> ProductOnlineConfig {
-    let (Some(url), Some(publishable_key), Some(api_base)) = (url, publishable_key, api_base)
-    else {
-        return if url.is_none() && publishable_key.is_none() && api_base.is_none() {
-            ProductOnlineConfig::Unconfigured
-        } else {
-            ProductOnlineConfig::Invalid
-        };
+pub fn product_online_config_from_inputs(base_url: Option<&str>) -> ProductOnlineConfig {
+    let Some(base_url) = base_url else {
+        return ProductOnlineConfig::Unconfigured;
     };
 
-    if parse_product_url(url).is_none()
-        || parse_product_url(api_base).is_none()
-        || publishable_key.trim().is_empty()
-        || publishable_key.chars().any(char::is_whitespace)
-    {
+    if parse_product_url(base_url).is_none() {
         return ProductOnlineConfig::Invalid;
     }
 
-    let Ok(config) = SupabaseConfig::new(url.to_owned()) else {
-        return ProductOnlineConfig::Invalid;
-    };
-    ProductOnlineConfig::Configured(
-        config
-            .with_publishable_key(publishable_key.to_owned())
-            .with_api_base(api_base.to_owned()),
-    )
+    match CatalogConfig::new(base_url.to_owned()) {
+        Ok(config) => ProductOnlineConfig::Configured(config),
+        Err(_) => ProductOnlineConfig::Invalid,
+    }
 }
 
 /// Parses product endpoints under one explicit policy: HTTP(S), host required,
@@ -82,80 +66,44 @@ mod tests {
     use super::*;
 
     #[test]
-    fn all_compile_time_inputs_build_typed_config() {
-        let config = product_online_config_from_inputs(
-            Some("https://example.supabase.co"),
-            Some("publishable-key"),
-            Some("https://example.supabase.co/functions/v1/typlus"),
-        );
+    fn compile_time_base_url_builds_typed_config() {
+        let config = product_online_config_from_inputs(Some("https://catalog.example.com"));
         let ProductOnlineConfig::Configured(config) = config else {
             panic!("complete compile-time input must configure online boundary");
         };
-        assert_eq!(config.url, "https://example.supabase.co");
-        assert_eq!(config.publishable_key(), Some("publishable-key"));
-        assert_eq!(
-            config.api_base(),
-            "https://example.supabase.co/functions/v1/typlus"
-        );
+        assert_eq!(config.base_url(), "https://catalog.example.com");
     }
 
     #[test]
-    fn partial_or_malformed_compile_time_inputs_are_invalid() {
+    fn malformed_base_url_is_invalid() {
         assert_eq!(
-            product_online_config_from_inputs(
-                Some("https://example.supabase.co"),
-                None,
-                Some("https://example.supabase.co/functions/v1/typlus"),
-            ),
-            ProductOnlineConfig::Invalid
-        );
-        assert_eq!(
-            product_online_config_from_inputs(
-                Some("not-a-url"),
-                Some("publishable-key"),
-                Some("https://example.supabase.co/functions/v1/typlus"),
-            ),
-            ProductOnlineConfig::Invalid
-        );
-        assert_eq!(
-            product_online_config_from_inputs(
-                Some("https://example.supabase.co"),
-                Some(""),
-                Some("https://example.supabase.co/functions/v1/typlus"),
-            ),
+            product_online_config_from_inputs(Some("not-a-url")),
             ProductOnlineConfig::Invalid
         );
         for invalid_url in [
-            "ftp://example.supabase.co",
+            "ftp://catalog.example.com",
             "https://?query",
-            "https://example.supabase.co?query",
-            "https://example.supabase.co#fragment",
-            "https://user:password@example.supabase.co",
+            "https://catalog.example.com?query",
+            "https://catalog.example.com#fragment",
+            "https://user:password@catalog.example.com",
+            "https://catalog.example.com?query",
         ] {
             assert_eq!(
-                product_online_config_from_inputs(
-                    Some(invalid_url),
-                    Some("publishable-key"),
-                    Some("https://example.supabase.co/functions/v1/typlus"),
-                ),
+                product_online_config_from_inputs(Some(invalid_url)),
                 ProductOnlineConfig::Invalid,
                 "URL policy must reject {invalid_url}"
             );
         }
         assert_eq!(
-            product_online_config_from_inputs(
-                Some("https://example.supabase.co"),
-                Some("publishable-key"),
-                Some("https://example.supabase.co/functions/v1/typlus?query"),
-            ),
+            product_online_config_from_inputs(Some("https://catalog.example.com/path?query")),
             ProductOnlineConfig::Invalid
         );
     }
 
     #[test]
-    fn all_missing_inputs_disable_remote_without_invalid_state() {
+    fn missing_input_disables_remote_without_invalid_state() {
         assert_eq!(
-            product_online_config_from_inputs(None, None, None),
+            product_online_config_from_inputs(None),
             ProductOnlineConfig::Unconfigured
         );
     }

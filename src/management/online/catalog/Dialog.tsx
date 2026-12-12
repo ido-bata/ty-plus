@@ -8,7 +8,6 @@ import {
 	SearchField,
 } from "@ty-plus/ui";
 import {
-	ExternalLink,
 	FilterX,
 	Grid3x3,
 	LayoutGrid,
@@ -52,7 +51,6 @@ import {
 } from "@/management/online/runtime-gateway-health";
 import type { GatewayBootFailureReason } from "@/management/panel/cloud-gateway-boot";
 import { tryGetDataServices } from "@/management/workspace/core/services";
-import { openUrlInDefaultBrowser } from "@/management/workspace/hooks/open-surfaces";
 import { notifyPanelsAfterPresetSave } from "@/management/workspace/placement/notify-panels-after-preset-save";
 import { css } from "@/styled-system/css";
 
@@ -665,7 +663,6 @@ const CTX = {
 	clearAllFilters: "ty.ctx.online-preset-library.clear-all",
 	itemDownload: "ty.ctx.online-preset-library.item.download",
 	itemImport: "ty.ctx.online-preset-library.item.import",
-	itemOpenNotion: "ty.ctx.online-preset-library.item.open-notion",
 } as const;
 
 function initialsFromName(name: string): string {
@@ -771,21 +768,7 @@ function GalleryCard(props: {
 					<h3 className={galleryTitleClass}>{item.name}</h3>
 					<div className={galleryActionsClass}>
 						{/* jobs6 (#792): the download action is pinned rightmost
-						    so its slot does not shift left on cards that also
-						    carry a Notion link. */}
-						{item.notionPageUrl ? (
-							<IconButton
-								size="sm"
-								variant="ghost"
-								title={i18n.t("online:catalog.openNotion")}
-								onClick={() =>
-									openUrlInDefaultBrowser(item.notionPageUrl ?? "")
-								}
-								className={iconSquareSmallClass}
-							>
-								<Icon icon={ExternalLink} size={12} />
-							</IconButton>
-						) : null}
+						    so its slot does not shift left on neighboring cards. */}
 						<DownloadProgressIconButton
 							iconSize={9}
 							onClick={onDownload}
@@ -854,19 +837,6 @@ function CardItem(props: {
 					<p className={itemDescriptionClass}>{item.description ?? ""}</p>
 					<div className={itemActionsClass}>
 						{/* jobs6 (#792): download pinned rightmost (see GalleryCard). */}
-						{item.notionPageUrl ? (
-							<IconButton
-								size="sm"
-								variant="ghost"
-								title={i18n.t("online:catalog.openNotion")}
-								onClick={() =>
-									openUrlInDefaultBrowser(item.notionPageUrl ?? "")
-								}
-								className={borderedButtonClass}
-							>
-								<Icon icon={ExternalLink} size={12} />
-							</IconButton>
-						) : null}
 						<DownloadProgressIconButton
 							iconSize={10}
 							onClick={onDownload}
@@ -1267,19 +1237,6 @@ function ListTableView(props: {
 							<td className={listTableCellClass}>
 								<div className={listTableActionsClass}>
 									{/* jobs6 (#792): download pinned rightmost (see GalleryCard). */}
-									{item.notionPageUrl ? (
-										<IconButton
-											size="sm"
-											variant="ghost"
-											title={i18n.t("online:catalog.openNotion")}
-											onClick={() =>
-												openUrlInDefaultBrowser(item.notionPageUrl ?? "")
-											}
-											className={borderedButtonClass}
-										>
-											<Icon icon={ExternalLink} size={12} />
-										</IconButton>
-									) : null}
 									<DownloadProgressIconButton
 										iconSize={10}
 										onClick={() => void onDownload(item.presetId)}
@@ -1700,12 +1657,6 @@ export function PresetLibrary(): JSX.Element {
 					id: CTX.itemImport,
 					label: i18n.t("online:catalog.import"),
 				});
-				if (hoveredItem.notionPageUrl) {
-					menu.push({
-						id: CTX.itemOpenNotion,
-						label: i18n.t("online:catalog.openManualNotion"),
-					});
-				}
 			} else {
 				menu.push({ label: "---" });
 				menu.push({
@@ -1779,13 +1730,6 @@ export function PresetLibrary(): JSX.Element {
 			}
 			if (menuId === CTX.itemImport && contextItemIdRef.current) {
 				void handleDownload(contextItemIdRef.current);
-				return;
-			}
-			if (menuId === CTX.itemOpenNotion && contextItemIdRef.current) {
-				const item = catalog.find(
-					(i) => i.presetId === contextItemIdRef.current,
-				);
-				if (item?.notionPageUrl) openUrlInDefaultBrowser(item.notionPageUrl);
 				return;
 			}
 		};

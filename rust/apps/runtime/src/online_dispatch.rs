@@ -20,7 +20,7 @@ use ty_plus_host_filesystem::platform::{list_directory, read_entry, remove_entry
 use ty_plus_online::catalog::{
     CatalogClient, CatalogQuery, CatalogSearchResult, CatalogTransport, ReqwestCatalogTransport,
 };
-use ty_plus_online::config::SupabaseConfig;
+use ty_plus_online::config::CatalogConfig;
 use ty_plus_online::connectivity::{
     ConnectivityChecker, ConnectivityState, ConnectivityStatus, HealthProbe, ReqwestProbe,
 };
@@ -327,7 +327,7 @@ pub struct OnlineComposition<
     /// Resolved Supabase configuration; `None` when environment variables are
     /// absent (online operations then fail with an explicit message instead of
     /// touching the network).
-    config: Option<SupabaseConfig>,
+    config: Option<CatalogConfig>,
     /// Connectivity checker with its current status.
     connectivity: Mutex<ConnectivityChecker<P>>,
     /// Offline-aware catalog search over the persistent cache.
@@ -350,11 +350,11 @@ impl OnlineComposition {
 
     /// Creates the composition with an explicit configuration.
     #[must_use]
-    pub fn with_config(config: Option<SupabaseConfig>, root: &Path) -> Self {
+    pub fn with_config(config: Option<CatalogConfig>, root: &Path) -> Self {
         let catalog_path = root.join("presets").join("presets.json");
         let cache_dir = root.join("cache").join("search");
 
-        let fallback = SupabaseConfig::new("https://unconfigured.invalid".to_string())
+        let fallback = CatalogConfig::new("https://unconfigured.invalid".to_string())
             .expect("static fallback config");
         let effective = config.clone().unwrap_or(fallback);
 
@@ -368,7 +368,7 @@ impl OnlineComposition {
         );
         let installer = PresetInstaller::new(effective, &catalog_path);
         let connectivity = ConnectivityChecker::new(config.clone().unwrap_or_else(|| {
-            SupabaseConfig::new("https://unconfigured.invalid".to_string())
+            CatalogConfig::new("https://unconfigured.invalid".to_string())
                 .expect("static fallback config")
         }));
 
@@ -386,7 +386,7 @@ where
     /// Creates the composition from explicit components (test injection).
     #[must_use]
     pub fn with_components(
-        config: Option<SupabaseConfig>,
+        config: Option<CatalogConfig>,
         connectivity: ConnectivityChecker<P>,
         search: OfflineCatalogSearch<T, S>,
         catalog: CatalogClient<T>,
@@ -461,14 +461,14 @@ where
         let state = self.current_state();
         require_online(state, OnlineOperation::Download).map_err(|e| e.to_string())?;
 
-        let dto = self
+        let descriptor = self
             .catalog
-            .download_url(&request.preset_id)
+            .download_descriptor(&request.preset_id)
             .map_err(|e| e.to_string())?;
         let signed = SignedDownload {
-            url: dto.url,
-            sha256: dto.sha256,
-            expires_in: dto.expires_in,
+            url: descriptor.url,
+            sha256: descriptor.sha256,
+            expected_size: Some(descriptor.size_bytes),
         };
         let install_request = InstallRequest {
             signed,
@@ -492,7 +492,7 @@ where
         if self.config.is_some() {
             Ok(())
         } else {
-            Err("online not configured: SUPABASE_URL is required".to_string())
+            Err("online not configured: catalog base URL is required".to_string())
         }
     }
 
@@ -516,8 +516,40 @@ mod tests {
     use ty_plus_online::connectivity::{ConnectivityState, ProbeError, ProbeResult};
     use ty_plus_online::download::{DownloadError, DownloadResponse as DownloadStream};
 
-    fn test_config() -> SupabaseConfig {
-        SupabaseConfig::new("https://example.supabase.co".to_string()).unwrap()
+    fn test_config() -> CatalogConfig {
+        CatalogConfig::new("https://catalog.example.com".to_string()).unwrap()
+    }
+
+    /// Full v1 entry fixture used by cache and search tests (the crate DTO
+    /// requires every schema-required field).
+    fn sample_entry(content_id: &str) -> ty_plus_online::catalog::CatalogEntryDto {
+        ty_plus_online::catalog::CatalogEntryDto {
+            content_id: content_id.to_string(),
+            revision: 1,
+            kind: "preset".to_string(),
+            title: "Easing Pack".to_string(),
+            description: None,
+            category: Some("preset".to_string()),
+            tags: None,
+            platforms: vec!["after-effects".to_string()],
+            compatibility: None,
+            author: ty_plus_online::catalog::CatalogAuthorDto {
+                name: "ty-plus".to_string(),
+                url: None,
+            },
+            license: ty_plus_online::catalog::CatalogLicenseDto {
+                id: "MIT".to_string(),
+                name: None,
+                url: None,
+            },
+            files: vec![ty_plus_online::catalog::CatalogFileDto {
+                name: "easing-pack.zip".to_string(),
+                size: 4,
+                sha256: "0".repeat(64),
+            }],
+            thumbnail_url: None,
+            published_at: "2026-12-01T00:00:00Z".to_string(),
+        }
     }
 
     // ---- Fakes ----
@@ -688,14 +720,14 @@ mod tests {
     }
 
     fn composition(
-        config: Option<SupabaseConfig>,
+        config: Option<CatalogConfig>,
         probe: FakeProbe,
         transport: FakeCatalogTransport,
         store: MemoryStore,
     ) -> OnlineComposition<FakeProbe, FakeCatalogTransport, FakeDownloadTransport, MemoryStore>
     {
         let effective = config.clone().unwrap_or_else(|| {
-            SupabaseConfig::new("https://example.supabase.co".to_string()).unwrap()
+            CatalogConfig::new("https://catalog.example.com".to_string()).unwrap()
         });
         let catalog = CatalogClient::with_transport(effective.clone(), transport.clone());
         let search = OfflineCatalogSearch::new(
@@ -770,17 +802,10 @@ mod tests {
     #[test]
     fn catalog_search_serves_cache_while_offline() {
         let result = CatalogSearchResult {
-            items: vec![ty_plus_online::catalog::CatalogSearchItem {
-                preset_id: "p1".to_string(),
-                name: "Easing Pack".to_string(),
-                description: None,
-                category: Some("preset".to_string()),
-                tag: None,
-                platform: None,
-                version: None,
-                notion_page_url: None,
-                thumbnail_url: None,
-            }],
+            items: vec![sample_entry("p1")],
+            total: 1,
+            limit: 50,
+            offset: 0,
         };
         let store = MemoryStore::default();
         let query = CatalogQuery::from(&search_query());
@@ -800,7 +825,7 @@ mod tests {
             .catalog_search(&search_query(), &TEST_PERMIT)
             .unwrap();
         assert_eq!(outcome.items.len(), 1);
-        assert_eq!(outcome.items[0].preset_id, "p1");
+        assert_eq!(outcome.items[0].content_id, "p1");
     }
 
     #[test]
@@ -840,7 +865,9 @@ mod tests {
             body: serde_json::json!({
                 "url": "https://media.example.com/preset.ffx?token=abc",
                 "sha256": sha,
-                "expires_in": 3600,
+                "sizeBytes": 4,
+                "fileName": "preset.ffx",
+                "revision": 1,
             })
             .to_string(),
         });
