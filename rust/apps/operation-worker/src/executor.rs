@@ -1,7 +1,7 @@
 use serde_json::Value;
 #[cfg(test)]
 use std::path::Path;
-use ty_plus_online::config::SupabaseConfig;
+use ty_plus_online::config::CatalogConfig;
 use ty_plus_protocol::{
     CURRENT_PROTOCOL_VERSION, CanonicalMethod, DiagnosticId, PluginEffectScanRequest,
     ProtocolError, RequestEnvelope, ResponseEnvelope, ResponseOutcome, StableErrorCode, Warning,
@@ -26,7 +26,7 @@ pub struct ProductionOperationExecutor {
 
 impl ProductionOperationExecutor {
     #[must_use]
-    pub fn with_online_config(config: SupabaseConfig) -> Self {
+    pub fn with_online_config(config: CatalogConfig) -> Self {
         Self::from_product_online_config(ProductOnlineConfig::Configured(config))
     }
 
@@ -399,6 +399,47 @@ mod tests {
         assert!(!path.exists(), "fixture Drop must remove its directory");
     }
 
+    /// Wire-shape v1 catalog entry used by fake remote transports and by
+    /// request/response payloads (matches `catalog-entry.schema.json` and the
+    /// serialized `ty_plus_online::catalog::CatalogEntryDto`).
+    fn v1_entry_json(content_id: &str, title: &str, category: Option<&str>) -> serde_json::Value {
+        serde_json::json!({
+            "contentId": content_id,
+            "revision": 1,
+            "type": "preset",
+            "title": title,
+            "description": null,
+            "category": category,
+            "tags": null,
+            "platforms": ["after-effects"],
+            "compatibility": null,
+            "author": { "name": "ty-plus", "url": null },
+            "license": { "id": "MIT", "name": null, "url": null },
+            "files": [{
+                "name": format!("{content_id}.zip"),
+                "size": 1,
+                "sha256": "3f79bb7b435b05321651daefd374cdc681dc06faa65e374e38337b88ca046dea"
+            }],
+            "thumbnailUrl": null,
+            "publishedAt": "2026-12-01T00:00:00Z"
+        })
+    }
+
+    /// Wire-shape v1 search response wrapper (`search-response.schema.json`).
+    fn v1_search_response(entries: Vec<serde_json::Value>) -> serde_json::Value {
+        let total = entries.len();
+        serde_json::json!({
+            "items": entries,
+            "total": total,
+            "limit": 50,
+            "offset": 0
+        })
+    }
+
+    fn v1_search_response_one(entry: serde_json::Value) -> serde_json::Value {
+        v1_search_response(vec![entry])
+    }
+
     #[derive(Debug)]
     struct RouteProbe;
 
@@ -417,16 +458,14 @@ mod tests {
             url: &str,
             _headers: &[(String, String)],
         ) -> Result<CatalogResponse, ty_plus_online::catalog::CatalogError> {
-            if url.contains("/preset/search") {
+            if url.contains("/catalog/v1/contents") {
                 return Ok(CatalogResponse {
                     status: 200,
-                    body: serde_json::json!({
-                        "items": [{
-                            "preset_id": "route-preset",
-                            "name": "Route Preset",
-                            "category": "test"
-                        }]
-                    })
+                    body: v1_search_response_one(v1_entry_json(
+                        "route-preset",
+                        "Route Preset",
+                        Some("test"),
+                    ))
                     .to_string(),
                 });
             }
@@ -456,9 +495,7 @@ mod tests {
     }
 
     fn fake_online_factory(root: &Path) -> OnlineBoundary {
-        let config = SupabaseConfig::new("https://example.supabase.co".to_owned())
-            .unwrap()
-            .with_media_base_url("https://media.example.com".to_owned());
+        let config = CatalogConfig::new("https://catalog.example.com".to_owned()).unwrap();
         OnlineBoundary::with_components(
             root,
             ConnectivityChecker::with_probe(config.clone(), RouteProbe),
@@ -552,18 +589,17 @@ mod tests {
                 thread_requests.lock().unwrap().push(path.clone());
                 let body = if path == "/health" {
                     serde_json::json!({}).to_string()
-                } else if path.starts_with("/preset/search") {
-                    serde_json::json!({
-                        "items": [{
-                            "preset_id": "configured-preset",
-                            "name": "Configured Preset"
-                        }]
-                    })
+                } else if path.starts_with("/catalog/v1/contents") {
+                    v1_search_response_one(v1_entry_json(
+                        "configured-preset",
+                        "Configured Preset",
+                        None,
+                    ))
                     .to_string()
                 } else {
                     serde_json::json!({"error": "not found"}).to_string()
                 };
-                let status = if path == "/health" || path.starts_with("/preset/search") {
+                let status = if path == "/health" || path.starts_with("/catalog/v1/contents") {
                     "200 OK"
                 } else {
                     "404 Not Found"
@@ -808,7 +844,7 @@ mod tests {
 
     #[test]
     fn configured_executor_factory_retains_explicit_online_config() {
-        let config = SupabaseConfig::new("https://example.supabase.co".to_owned()).unwrap();
+        let config = CatalogConfig::new("https://catalog.example.com".to_owned()).unwrap();
         let executor = ProductionOperationExecutor::with_online_config(config);
         assert!(matches!(
             executor.online_config,
@@ -818,25 +854,17 @@ mod tests {
 
     #[test]
     fn product_online_config_is_typed_and_invalid_inputs_disable_remote_only() {
-        let configured = product_online_config_from_inputs(
-            Some("https://example.supabase.co"),
-            Some("publishable-key"),
-            Some("https://example.supabase.co/functions/v1/typlus"),
-        );
+        let configured = product_online_config_from_inputs(Some("https://catalog.example.com"));
         assert!(matches!(
             configured,
             ProductOnlineConfig::Configured(ref config)
-                if config.publishable_key() == Some("publishable-key")
+                if config.base_url() == "https://catalog.example.com"
         ));
 
-        let incomplete = product_online_config_from_inputs(
-            Some("https://example.supabase.co"),
-            None,
-            Some("https://example.supabase.co/functions/v1/typlus"),
-        );
-        assert_eq!(incomplete, ProductOnlineConfig::Invalid);
+        let malformed = product_online_config_from_inputs(Some("not-a-url"));
+        assert_eq!(malformed, ProductOnlineConfig::Invalid);
 
-        let absent = product_online_config_from_inputs(None, None, None);
+        let absent = product_online_config_from_inputs(None);
         assert_eq!(absent, ProductOnlineConfig::Unconfigured);
     }
 
@@ -851,7 +879,7 @@ mod tests {
         cache_request.method = MethodName::parse("online.catalog.cache.write").unwrap();
         cache_request.payload = serde_json::json!({
             "query": {"q": "local-cache"},
-            "result": {"items": []}
+            "result": {"items": [], "total": 0, "limit": 50, "offset": 0}
         });
         let cache_token = CancellationToken::default();
         let mut cache_events = CancellingEvents {
@@ -927,7 +955,7 @@ mod tests {
                 }),
                 CanonicalMethod::OnlineCatalogCacheWrite => serde_json::json!({
                     "query": {"q": "route-write"},
-                    "result": {"items": []}
+                    "result": {"items": [], "total": 0, "limit": 50, "offset": 0}
                 }),
                 CanonicalMethod::OnlineCatalogCacheClear => serde_json::json!({}),
                 CanonicalMethod::OnlineConnectivityCheck => serde_json::json!({}),
@@ -984,7 +1012,7 @@ mod tests {
 
         let executor = ProductionOperationExecutor::with_test_online_factory(
             ProductOnlineConfig::Configured(
-                SupabaseConfig::new("https://example.supabase.co".to_owned()).unwrap(),
+                CatalogConfig::new("https://catalog.example.com".to_owned()).unwrap(),
             ),
             fake_online_factory,
         );
@@ -992,17 +1020,7 @@ mod tests {
         seed.method = MethodName::parse("online.catalog.cache.write").unwrap();
         seed.payload = serde_json::json!({
             "query": {"q": "seed"},
-            "result": {"items": [{
-                "presetId": "seed",
-                "name": "Seed",
-                "description": null,
-                "category": null,
-                "tag": null,
-                "platform": null,
-                "version": null,
-                "notionPageUrl": null,
-                "thumbnailUrl": null
-            }]}
+            "result": v1_search_response_one(v1_entry_json("seed", "Seed", None))
         });
         let seed_token = CancellationToken::default();
         let mut seed_events = NoopEvents;
@@ -1033,17 +1051,11 @@ mod tests {
                 }),
                 CanonicalMethod::OnlineCatalogCacheWrite => serde_json::json!({
                     "query": {"q": "executor-write-unique"},
-                    "result": {"items": [{
-                        "presetId": "executor-write",
-                        "name": "Executor Write",
-                        "description": null,
-                        "category": "test",
-                        "tag": null,
-                        "platform": null,
-                        "version": null,
-                        "notionPageUrl": null,
-                        "thumbnailUrl": null
-                    }]}
+                    "result": v1_search_response_one(v1_entry_json(
+                        "executor-write",
+                        "Executor Write",
+                        Some("test"),
+                    ))
                 }),
                 CanonicalMethod::OnlineCatalogCacheClear => serde_json::json!({}),
                 CanonicalMethod::OnlineConnectivityCheck => serde_json::json!({}),
@@ -1107,7 +1119,11 @@ mod tests {
                     setup.method = MethodName::parse("online.catalog.cache.write").unwrap();
                     setup.payload = serde_json::json!({
                         "query": {"q": "executor-delete-unique"},
-                        "result": {"items": [{"presetId": "delete-fixture", "name": "Delete Fixture"}]}
+                        "result": v1_search_response_one(v1_entry_json(
+                            "delete-fixture",
+                            "Delete Fixture",
+                            None,
+                        ))
                     });
                     let setup_token = CancellationToken::default();
                     let mut setup_events = NoopEvents;
@@ -1129,7 +1145,11 @@ mod tests {
                     setup.method = MethodName::parse("online.catalog.cache.write").unwrap();
                     setup.payload = serde_json::json!({
                         "query": {"q": "executor-clear-survivor"},
-                        "result": {"items": [{"presetId": "clear-fixture", "name": "Clear Fixture"}]}
+                        "result": v1_search_response_one(v1_entry_json(
+                            "clear-fixture",
+                            "Clear Fixture",
+                            None,
+                        ))
                     });
                     let setup_token = CancellationToken::default();
                     let mut setup_events = NoopEvents;
@@ -1177,19 +1197,11 @@ mod tests {
                 CanonicalMethod::OnlineCatalogSearch => {
                     assert_success(
                         response,
-                        serde_json::json!({
-                            "items": [{
-                                "preset_id": "route-preset",
-                                "name": "Route Preset",
-                                "description": null,
-                                "category": "test",
-                                "tag": null,
-                                "platform": null,
-                                "version": null,
-                                "notion_page_url": null,
-                                "thumbnail_url": null
-                            }]
-                        }),
+                        v1_search_response_one(v1_entry_json(
+                            "route-preset",
+                            "Route Preset",
+                            Some("test"),
+                        )),
                     );
                     assert!(root.join("support/ty-plus/cache/search").exists());
                 }
@@ -1210,19 +1222,7 @@ mod tests {
                 CanonicalMethod::OnlineCatalogCacheRead => {
                     assert_success(
                         response,
-                        serde_json::json!({
-                            "items": [{
-                                "preset_id": "seed",
-                                "name": "Seed",
-                                "description": null,
-                                "category": null,
-                                "tag": null,
-                                "platform": null,
-                                "version": null,
-                                "notion_page_url": null,
-                                "thumbnail_url": null
-                            }]
-                        }),
+                        v1_search_response_one(v1_entry_json("seed", "Seed", None)),
                     );
                 }
                 CanonicalMethod::OnlineCatalogCacheWrite => {
@@ -1232,19 +1232,11 @@ mod tests {
                     assert_eq!(
                         serde_json::from_slice::<Value>(&std::fs::read(&write_body).unwrap())
                             .unwrap(),
-                        serde_json::json!({
-                            "items": [{
-                                "preset_id": "executor-write",
-                                "name": "Executor Write",
-                                "description": null,
-                                "category": "test",
-                                "tag": null,
-                                "platform": null,
-                                "version": null,
-                                "notion_page_url": null,
-                                "thumbnail_url": null
-                            }]
-                        })
+                        v1_search_response_one(v1_entry_json(
+                            "executor-write",
+                            "Executor Write",
+                            Some("test"),
+                        ))
                     );
                     let revision: Value =
                         serde_json::from_slice(&std::fs::read(&write_revision).unwrap()).unwrap();
@@ -1314,14 +1306,11 @@ mod tests {
     }
 
     #[test]
-    fn explicit_supabase_config_reaches_real_remote_executor_route() {
+    fn explicit_catalog_config_reaches_real_remote_executor_route() {
         let root = tempdir_in("executor-configured-remote");
         std::fs::create_dir_all(root.join("support")).unwrap();
         let server = spawn_local_catalog_server();
-        let config = SupabaseConfig::new(server.base_url.clone())
-            .unwrap()
-            .with_publishable_key("configured-key".to_owned())
-            .with_api_base(server.base_url.clone());
+        let config = CatalogConfig::new(server.base_url.clone()).unwrap();
         let mut request = scan_request(&root);
         request.method = MethodName::parse("online.catalog.search").unwrap();
         request.payload = serde_json::json!({"q": "configured-route"});
@@ -1342,33 +1331,23 @@ mod tests {
         let response = executor.execute(&request, &token, &mut events).unwrap();
         assert_success(
             response,
-            serde_json::json!({
-                "items": [{
-                    "preset_id": "configured-preset",
-                    "name": "Configured Preset",
-                    "description": null,
-                    "category": null,
-                    "tag": null,
-                    "platform": null,
-                    "version": null,
-                    "notion_page_url": null,
-                    "thumbnail_url": null
-                }]
-            }),
+            v1_search_response_one(v1_entry_json(
+                "configured-preset",
+                "Configured Preset",
+                None,
+            )),
         );
         let requests = server.finish();
         assert_eq!(requests.len(), 2);
         assert_eq!(requests[0], "/health");
-        assert!(requests[1].starts_with("/preset/search?q=configured-route"));
+        assert!(requests[1].starts_with("/catalog/v1/contents?q=configured-route"));
     }
 
     #[test]
     fn configured_executor_download_has_branch_specific_success_and_side_effect() {
         let root = tempdir_in("executor-configured-download");
         std::fs::create_dir_all(root.join("support")).unwrap();
-        let config = SupabaseConfig::new("https://example.supabase.co".to_owned())
-            .unwrap()
-            .with_media_base_url("https://media.example.com".to_owned());
+        let config = CatalogConfig::new("https://catalog.example.com".to_owned()).unwrap();
         let executor = ProductionOperationExecutor::with_test_online_factory(
             ProductOnlineConfig::Configured(config),
             fake_online_factory,
