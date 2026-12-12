@@ -21,7 +21,8 @@
 Supabase実装を戻す場合に確認する事項:
 
 - secret schema（`NOTION_TOKEN` / `SYNC_TOKEN` / Supabase keys）は `docs/architecture/cloud/secrets.md` と `docs/architecture/cost-gate.md` のsecret排除契約に再適合させる。
-- Edge Functionのエンドポイント契約は旧repo実装が参照元。fixture mode（DB未設定でin-memory fixture）の挙動も旧実装に準拠する。
+- Edge Functionのエンドポイント契約は旧repo実装が参照元。ただしfixture modeの挙動は旧実装に準拠せず、本repoのdormant契約（`createFixtureCloudGateway`は空カタログを返し、実データを装わない）に従う。
+- 公開カタログの配信は ADR-0008（`docs/architecture/catalog/`）の新契約で提供する。旧Supabase資産の再移植は、catalog契約では代替済みの役割を提供しない。
 - 配信・課金の方針（無料/有料の境界、aescripts連携の要否）が確定してから着手する。
 
 ## Scope of This Document

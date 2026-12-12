@@ -1,0 +1,6 @@
+{
+	"error": {
+		"code": "content_not_found",
+		"message": "Requested content is not available."
+	}
+}
