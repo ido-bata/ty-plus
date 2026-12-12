@@ -9,8 +9,16 @@ name: Catalog cf deployment
 # production requires explicit reviewer approval).
 #
 # Artifact flow: publish -> bundle -> validate -> dry-run in the build job;
-# the deploy job re-verifies from the recorded SHA and deploys the exact
-# Build Output tree. No job rebuilds from an unpinned tree.
+# the deploy job restores the exact artifact into the standard
+# .cloudflare/output/v1 layout, re-verifies every digest, deploys it with the
+# version-matched CLI, and runs a content-aware remote smoke. No job rebuilds
+# from an unpinned tree.
+#
+# workflow_dispatch requires this workflow to be registered on the default
+# branch; until the next release train lands it there, the equivalent
+# authenticated path is the local reproduction commands in
+# docs/architecture/catalog/deploy.md (cf deploy --prebuilt from
+# services/catalog with CLOUDFLARE_API_TOKEN in the environment).
 on:
   workflow_dispatch:
     inputs:
@@ -24,6 +32,10 @@ on:
       catalog_origin:
         description: "Exact https://<worker>.<subdomain>.workers.dev origin"
         required: true
+        type: string
+      expect_revoked:
+        description: "Optional: contentId that must now 404 everywhere (revoke proof)"
+        required: false
         type: string
 
 permissions:
@@ -111,11 +123,15 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
       TARGET: ${{ inputs.target }}
       CATALOG_ORIGIN: ${{ inputs.catalog_origin }}
+      EXPECT_REVOKED: ${{ inputs.expect_revoked }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
         with:
           bun-version: 1.3.10
+
+      - name: Install locked dependencies (version-matched cf CLI)
+        run: bun install --frozen-lockfile --ignore-scripts
 
       - name: Validate Cloudflare credentials are configured
         shell: bash
@@ -131,11 +147,27 @@ jobs:
           name: catalog-build-${{ github.sha }}-${{ inputs.target }}
           path: build-output
 
+      # Restore into the standard Build Output path so the version-matched
+      # CLI sees exactly the tree the build job validated. Hidden files must
+      # survive the artifact roundtrip (and none may appear in the output);
+      # the digest verification below fails closed otherwise.
+      - name: Restore the artifact into the standard Build Output path
+        run: |
+          set -euo pipefail
+          mkdir -p services/catalog/.cloudflare/output
+          cp -a build-output/v1 services/catalog/.cloudflare/output/v1
+          cp build-output/digests.json services/catalog/.cloudflare/output/digests.json
+          hidden=$(find services/catalog/.cloudflare/output/v1 -name '.*' -not -name '.' | head -5 || true)
+          if [[ -n "$hidden" ]]; then
+            echo "::error::hidden files appeared in the restored Build Output: $hidden"
+            exit 1
+          fi
+
       # The artifact is deployed only if every file still hashes to the
       # digest recorded at build time — the validated artifact is provably
       # the deployed artifact. The deploy job never rebuilds.
       - name: Verify artifact digests match the build job's record
-        working-directory: build-output
+        working-directory: services/catalog/.cloudflare/output
         shell: bash
         run: |
           set -euo pipefail
@@ -167,33 +199,26 @@ jobs:
           '
 
       - name: Deploy the validated Build Output with cf
-        working-directory: build-output/v1
+        working-directory: services/catalog
         run: npm exec --no -- cf deploy --prebuilt --mode "$TARGET"
 
-      - name: Smoke the deployed Worker URL
+      # Content-aware remote smoke: expected values come from the deployed
+      # manifest itself (search/detail/descriptor/bytes/sha256/revision),
+      # plus the public-judgment bypass checks and, when requested, the
+      # revoke proof.
+      - name: Remote smoke (manifest-derived expectations)
         shell: bash
         run: |
           set -euo pipefail
-          # Asset/manifest propagation can briefly 404 right after deploy;
-          # retry explicitly instead of relying on curl --retry semantics.
-          code=000
-          for attempt in 1 2 3 4 5; do
-            code=$(curl --connect-timeout 15 --max-time 45 -sS -o /dev/null -w '%{http_code}' "$CATALOG_ORIGIN/health" || true)
-            if [[ "$code" == 200 ]]; then break; fi
-            sleep 5
-          done
-          if [[ "$code" != 200 ]]; then
-            echo "::error::/health: HTTP ${code} (expected 200)"
-            exit 1
+          args=(--origin "$CATALOG_ORIGIN" \
+            --manifest services/catalog/.cloudflare/output/v1/workers/default/assets/catalog-manifest.json)
+          if [[ -n "$EXPECT_REVOKED" ]]; then
+            args+=(--expect-revoked "$EXPECT_REVOKED")
           fi
-          code=$(curl --connect-timeout 15 --max-time 45 -sS -o /dev/null -w '%{http_code}' "$CATALOG_ORIGIN/catalog/v1/contents?limit=1" || true)
-          if [[ "$code" != 200 ]]; then
-            echo "::error::/catalog/v1/contents: HTTP ${code} (expected 200)"
-            exit 1
-          fi
-          code=$(curl --connect-timeout 15 --max-time 45 -sS -o /dev/null -w '%{http_code}' "$CATALOG_ORIGIN/nonexistent-catalog-smoke" || true)
-          if [[ "$code" != 404 ]]; then
-            echo "::error::unknown route returned ${code} instead of 404"
-            exit 1
-          fi
-          echo "Catalog smoke verified at ${CATALOG_ORIGIN} (target: ${TARGET})"
+          bun run services/catalog/scripts/remote-smoke.ts "${args[@]}"
+
+      - name: Record deployed version evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "deployed origin: $CATALOG_ORIGIN (target: $TARGET, source sha: $GITHUB_SHA)"

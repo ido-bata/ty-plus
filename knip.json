@@ -36,7 +36,8 @@
 		"scripts/verify/perf/process-sampler.ts",
 		"scripts/verify/web-product-capture.ts",
 		"scripts/security/pre-commit-security-check.ts",
-		"services/catalog/scripts/build-output.ts"
+		"services/catalog/scripts/build-output.ts",
+		"services/catalog/scripts/remote-smoke.ts"
 	],
 	"project": [
 		"src/**/*.{ts,tsx}",
