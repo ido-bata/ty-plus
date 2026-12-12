@@ -6,7 +6,8 @@
 	"scripts": {
 		"publish": "bun run scripts/publish.ts",
 		"build:worker": "bun run scripts/build-worker.ts",
-		"smoke:worker": "bun run scripts/smoke-worker.ts"
+		"smoke:worker": "bun run scripts/smoke-worker.ts",
+		"build:output": "bun run scripts/build-output.ts"
 	},
 	"exports": {
 		".": "./src/index.ts",

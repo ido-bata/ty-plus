@@ -529,3 +529,80 @@ describe("catalog service local flow", () => {
 		await rm(badDir, { recursive: true, force: true });
 	});
 });
+
+describe("asset route revision and integrity guards (#989)", () => {
+	const BYTES = "current-revision-bytes";
+
+	async function buildHandler(
+		entry: CatalogEntry,
+		assetBytes: string,
+	): Promise<(request: Request) => Promise<Response>> {
+		return createCatalogHandler({
+			manifest: { version: 1, generatedAt: "2026-12-12T00:00:00Z", entries: [entry] },
+			assets: {
+				get: async () => new Uint8Array(new TextEncoder().encode(assetBytes)),
+			},
+		});
+	}
+
+	it("serves only the manifest's current revision", async () => {
+		const sha = await sha256Hex(new TextEncoder().encode(BYTES));
+		const entry: CatalogEntry = {
+			contentId: "guard-entry",
+			revision: 3,
+			type: "preset",
+			title: "guard-entry",
+			platforms: ["after-effects"],
+			author: { name: "ty-plus" },
+			license: { id: "MIT" },
+			files: [{ name: "guard-entry.zip", size: BYTES.length, sha256: sha }],
+			publishedAt: "2026-12-01T00:00:00Z",
+		};
+		const handler = await buildHandler(entry, BYTES);
+		const current = await handler(
+			new Request(`${ORIGIN}/assets/guard-entry/r3/guard-entry.zip`),
+		);
+		expect(current.status).toBe(200);
+
+		for (const path of [
+			`${ORIGIN}/assets/guard-entry/r2/guard-entry.zip`,
+			`${ORIGIN}/assets/guard-entry/r4/guard-entry.zip`,
+		]) {
+			const stale = await handler(new Request(path));
+			expect(stale.status).toBe(404);
+			expect((await json(stale)) as { error: { code: string } }).toMatchObject({
+				error: { code: "content_not_found" },
+			});
+			expect(stale.headers.get("cache-control")).toBe("no-store");
+		}
+	});
+
+	it("fails closed when the served bytes do not match the declared sha256", async () => {
+		const sha = await sha256Hex(new TextEncoder().encode(BYTES));
+		const entry: CatalogEntry = {
+			contentId: "integrity-entry",
+			revision: 1,
+			type: "preset",
+			title: "integrity-entry",
+			platforms: ["after-effects"],
+			author: { name: "ty-plus" },
+			license: { id: "MIT" },
+			files: [{ name: "integrity-entry.zip", size: BYTES.length, sha256: sha }],
+			publishedAt: "2026-12-01T00:00:00Z",
+		};
+		const handler = await buildHandler(
+			entry,
+			"bytes-that-were-replaced-by-a-stale-deploy",
+		);
+		const response = await handler(
+			new Request(`${ORIGIN}/assets/integrity-entry/r1/integrity-entry.zip`),
+		);
+		expect(response.status).toBe(500);
+		expect((await json(response)) as { error: { code: string } }).toMatchObject(
+			{
+				error: { code: "internal_error" },
+			},
+		);
+		expect(response.headers.get("cache-control")).toBe("no-store");
+	});
+});
