@@ -1,0 +1,17 @@
+{
+	"name": "@ty-plus/catalog",
+	"private": true,
+	"version": "0.0.0",
+	"type": "module",
+	"scripts": {
+		"publish": "bun run scripts/publish.ts"
+	},
+	"exports": {
+		".": "./src/index.ts",
+		"./*": "./src/*"
+	},
+	"dependencies": {
+		"ajv": "^8.20.0",
+		"ajv-formats": "^3.0.1"
+	}
+}

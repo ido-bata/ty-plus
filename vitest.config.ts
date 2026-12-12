@@ -79,6 +79,7 @@ export default defineConfig({
 			"packages/**/*.test.tsx",
 			"apps/**/*.test.ts",
 			"apps/**/*.test.tsx",
+			"services/**/*.test.ts",
 			"tools/**/*.test.ts",
 			"scripts/**/*.test.ts",
 		],
