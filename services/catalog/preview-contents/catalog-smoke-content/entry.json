@@ -4,9 +4,7 @@
 	"type": "preset",
 	"title": "Catalog smoke content",
 	"description": "Original self-authored test script for the R1 catalog delivery pipeline. Preview publish verification only.",
-	"platforms": [
-		"after-effects"
-	],
+	"platforms": ["after-effects"],
 	"author": {
 		"name": "ty-plus"
 	},

@@ -538,7 +538,11 @@ describe("asset route revision and integrity guards (#989)", () => {
 		assetBytes: string,
 	): Promise<(request: Request) => Promise<Response>> {
 		return createCatalogHandler({
-			manifest: { version: 1, generatedAt: "2026-12-12T00:00:00Z", entries: [entry] },
+			manifest: {
+				version: 1,
+				generatedAt: "2026-12-12T00:00:00Z",
+				entries: [entry],
+			},
 			assets: {
 				get: async () => new Uint8Array(new TextEncoder().encode(assetBytes)),
 			},

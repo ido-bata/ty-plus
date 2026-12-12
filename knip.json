@@ -51,11 +51,7 @@
 		"**/node_modules/**",
 		"services/catalog/preview-contents/**"
 	],
-	"ignoreBinaries": [
-		"reg",
-		"rustc",
-		"pwsh"
-	],
+	"ignoreBinaries": ["reg", "rustc", "pwsh"],
 	"ignoreFiles": [
 		"src/management/ae/cep/vendor/**",
 		"src/management/ae/jsx/**",
@@ -74,20 +70,8 @@
 		"services/catalog/scripts/worker-entry.ts"
 	],
 	"ignoreIssues": {
-		"archive/**": [
-			"files",
-			"unlisted",
-			"unresolved",
-			"exports",
-			"types"
-		],
-		"docs/no-use/**": [
-			"files",
-			"unlisted",
-			"unresolved",
-			"exports",
-			"types"
-		]
+		"archive/**": ["files", "unlisted", "unresolved", "exports", "types"],
+		"docs/no-use/**": ["files", "unlisted", "unresolved", "exports", "types"]
 	},
 	"ignoreDependencies": [
 		"cf",

@@ -47,7 +47,9 @@ const serviceRoot = new URL("..", import.meta.url).pathname;
 // publish the production original (empty until approved content lands).
 const contentsDir =
 	values["contents-dir"] ??
-	(mode === "preview" ? `${serviceRoot}/preview-contents` : `${serviceRoot}/contents`);
+	(mode === "preview"
+		? `${serviceRoot}/preview-contents`
+		: `${serviceRoot}/contents`);
 const outDir = values.out ?? `${serviceRoot}/dist`;
 
 // 1. Publish the preview content original into the deploy tree.
