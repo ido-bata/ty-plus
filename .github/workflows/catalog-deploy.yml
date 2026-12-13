@@ -96,11 +96,14 @@ jobs:
         working-directory: services/catalog
         run: npm exec --no -- cf deploy --prebuilt --mode "$TARGET" --dry-run
 
+      - name: Stage the validated Build Output outside the hidden CLI directory
+        run: cp -a services/catalog/.cloudflare/output catalog-build-output
+
       - name: Upload the validated Build Output with digests
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: catalog-build-${{ github.sha }}-${{ inputs.target }}
-          path: services/catalog/.cloudflare/output
+          path: catalog-build-output
           if-no-files-found: error
           retention-days: 3
 

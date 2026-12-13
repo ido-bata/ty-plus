@@ -13,7 +13,7 @@
 | Worker entry | `services/catalog/scripts/worker-entry.ts`。manifest + assets を Static Assets binding（`env.ASSETS`）から受け取り、`/health`・`/catalog/v1/…`・`/assets/…` を共有handlerへ委譲する |
 | Deployment CLI | Cloudflare `cf` 1.0 RC。Wrangler deploy は使用しない |
 | Worker config | `services/catalog/cloudflare.config.ts`。entrypoint は `./dist/worker.js`（build済みbundleを指す） |
-| Static assets | publish pipeline（`bun run services/catalog/scripts/publish.ts --contents services/catalog/preview-contents --out services/catalog/dist/deploy`）の出力: `catalog-manifest.json` + `assets/<contentId>/r<revision>/<fileName>` のasset tree。Build Output v1 の `workers/default/assets/` に配置され、同じデプロイに含まれる。ルーティングは `cloudflare.config.ts` の `assets.runWorkerFirst: true` により全リクエストが先にWorkerを経由し、raw asset URLが公開判定を迂回しない |
+| Static assets | publish pipeline（`bun run services/catalog/scripts/publish.ts --contents services/catalog/preview-contents --out services/catalog/dist/deploy`）の出力: `catalog-manifest.json` + `assets/<contentId>/r<revision>/<fileName>` のasset tree。Build Output v1 の `workers/default/assets/` に配置され、同じデプロイに含まれる。Build Output の `assets.runWorkerFirst: true` により全リクエストが Worker を経由し、raw asset URL でも公開判定が働く |
 | Origin | `workers.dev`（account subdomain `rebuild-up-up`）。独自ドメインなし |
 | 公開URL（予定） | production: `https://ty-plus-catalog.rebuild-up-up.workers.dev` / preview: `https://ty-plus-catalog-preview.rebuild-up-up.workers.dev` |
 | Cloudflare account | `c6ab6651a5d4d6d0d07686bbd3c3d56f`（非secret識別子。`CLOUDFLARE_ACCOUNT_ID` として GitHub Environment variable に設定する） |
@@ -52,27 +52,28 @@ npm exec --no -- cf deploy --prebuilt --mode preview --dry-run
 2. **Preview deploy**: `services/catalog` で認証値を環境変数に置いて `npm exec --no -- cf deploy --prebuilt --mode preview` を実行する。**`cf previews deploy` は使わない** — それはCLIのversion-preview機構であり、独立preview Workerの実デプロイではない。previewビルドも `cf deploy` で全Workerデプロイする（Build Outputの `isPreview` は常にfalse）。
 
    ```bash
-   # 認証済みCLIによる直接previewデプロイ（workflow_dispatch登録前の正規経路）。
-   # tokenはInfisical正本から取得し、ログ・PR・Issueへ出力しない。
    cd services/catalog
-   CLOUDFLARE_API_TOKEN=<Infisicalから同期> \
    CLOUDFLARE_ACCOUNT_ID=c6ab6651a5d4d6d0d07686bbd3c3d56f \
-     npm exec --no -- cf deploy --prebuilt --mode preview
+     env -u CLOUDFLARE_API_TOKEN infisical run --domain=https://secrets.rebuildup.dev \
+       --projectId=4a42939b-5be2-47e7-8a23-f8931dfe2b1d \
+       --env=dev --path=/catalog-preview --include-imports=false \
+       --secret-overriding=false --expand=false -- \
+       sh -c 'test -n "$CLOUDFLARE_API_TOKEN" && exec npm exec --no -- cf deploy --prebuilt --mode preview'
    ```
 
    `.github/workflows/catalog-deploy.yml` の `workflow_dispatch` は、workflow fileが **default branch（main）に存在する場合のみ** dispatch可能である（release-0-14-0のみでは `workflow not found on the default branch` で404となることを確認済み）。mainへの統合はrelease trainでのみ行うため、main登録前のpreviewデプロイは上記の認証済みCLI経路を使う。
 3. **Remote smoke**: `bun run services/catalog/scripts/remote-smoke.ts --origin <preview origin> --manifest services/catalog/.cloudflare/output/v1/workers/default/assets/catalog-manifest.json` — manifest-derived期待値で実URLの検索/詳細/descriptor/実bytes sha256/旧revision拒否/raw manifest URL迂回を検証する。
-4. **撤回のproof**: manifestからエントリを削除して再publish → 再deploy → `remote-smoke.ts --expect-revoked <contentId>` で全routeが404になることを確認する。
+4. **撤回の証跡** — publish 原本からエントリを外して Build Output を再生成し、同じ preview Worker にデプロイする。撤回後の manifest を渡して `remote-smoke.ts --expect-revoked <contentId>` を実行し、一覧からの消失と詳細・download descriptor の 404 を確認する。公開時に控えた asset URL にも直接 GET し、404 と `Cache-Control: no-store` を確認する。取得済みの複製やブラウザーに保存された応答は回収できない。
 5. **Production deploy**: 承認を確認してから、productionのBuild Outputを同じく `cf deploy --prebuilt --mode production` でデプロイする。
 6. **Smoke**: production URLに対して同じチェックリストを再実行する。
 
 **GitHub Actions** `.github/workflows/catalog-deploy.yml` の `workflow_dispatch` から `target`（preview / production）と `catalog_origin`（発行されるworkers.dev originそのもの）を明示指定する。workflowは publish + bundle + ローカルsmoke + dry-run → 承認 / 環境認証 → **同一artifact**（`--prebuilt`、再buildなし）の `cf deploy` → 実URLのHTTP smoke の順。preview deployはdispatch対象のtrusted refから実行でき、productionは `main` 由来のみ許す。**`pull_request` では実行されず、Cloudflare secret をPRへ渡さない。**
 
-**GitHub Environment** `catalog-preview` / `catalog-production` は **未作成であり、オーナーが事前に作成する必要がある**（web用の `web-preview` / `web-production` tokenでは別Workerの作成権限が保証されないため、catalog専用のEnvironmentを新設する）。各Environmentに以下を設定する。
+**GitHub Environment** `catalog-preview` と `catalog-production` は作成済み。default branch への workflow 登録後、CI 配信に使う環境ごとに次を設定する。初回の直接 preview デプロイでは GitHub Environment への同期は不要。
 
-- Secret `CLOUDFLARE_API_TOKEN`: 対象アカウントの catalog 2 Worker（`ty-plus-catalog` / `ty-plus-catalog-preview`）のデプロイに限定したAPI token（Infisical正本から同期）
-- Variable `CLOUDFLARE_ACCOUNT_ID`: 対象CloudflareアカウントID
-- `catalog-production` は必要な承認者（本人）を required reviewer に指定する
+- Secret `CLOUDFLARE_API_TOKEN` — Infisical にある対象 Worker 専用トークンを使用する。preview と production の認証情報は別々に管理する。
+- Variable `CLOUDFLARE_ACCOUNT_ID` — 対象 Cloudflare アカウント ID。
+- `catalog-production` は required reviewer の承認を経てデプロイする。
 
 ### Smokeチェックリスト
 
@@ -85,23 +86,23 @@ npm exec --no -- cf deploy --prebuilt --mode preview --dry-run
 | `GET /assets/{contentId}/r{revision}/{fileName}` | `200`、descriptorの `sha256` で得たdigestと取得bytesのsha256が一致、`sizeBytes` 一致 |
 | 旧revision / 撤回済みrevision | `404` `content_not_found`（現在revisionのみ配布可） |
 | manifest未掲載のfile名 | `404` `content_not_found` |
-| 撤回後の `catalog-manifest.json` 自体 | `404`（manifestから削除済み）。API・raw asset URLとも公開判定を迂回しない |
+| `GET /catalog-manifest.json` | 公開中も撤回後も `404`。raw manifest URL から配信状態を迂回できない |
 
-デプロイ直後はasset伝播で一時的に404が返ることがあるため、smokeは明示retry（5回・5秒間隔）で吸収する。実preview公開時は、fixtureではなく権利確認済みの実assetで「公開→取得→sha256検証→撤回」までを証跡として残す。
+デプロイ直後に期待する応答が返らない場合は、Cloudflare の active deployment と version ID を照合してから再試行する。preview では権利確認済みの自作 asset を使い、URL、source SHA、Worker version ID、取得 bytes の SHA-256、撤回後の応答を記録する。
 
 ## 費用・停止条件
 
-- Workers Free を前提とする。リクエスト数・実行時間・転送量の上限と、超過時の挙動・停止条件は [cost-gate.md](../cost-gate.md) を正本とする。課金プラン変更・有料資源の作成を自動で行わない。
-- 配信は読み取り専用の静的応答のみで、書き込み系API・secretをWorkers側に置かない。管理トークンはGitHub Environmentの `CLOUDFLARE_API_TOKEN` のみで、Infisicalを正本とする。公開bundle・ログ・API応答に管理情報を含めない。
-- **正式本番公開・独自ドメイン使用・課金切替は本人の明示承認が必要**であり、承認前に実行しない。これが本ドキュメントとworkflow（`catalog-production` Environment の required reviewer）の両方に機械的に課されている。
+- Workers Free のアカウント枠は 1 日 100,000 リクエストで、00:00 UTC にリセットされる。CPU は 1 リクエスト 10 ms。静的ファイルは 1 version あたり 20,000 件、1 ファイル 25 MiB まで。配信の転送量に追加料金はない。全ルートで Worker を先に実行するため、asset へのリクエストも Worker の枠を消費する。枠を超えると 429 となり、静的ファイルの直接配信には切り替わらない。[Workers Limits](https://developers.cloudflare.com/workers/platform/limits/) / [Static Assets の課金と上限](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/) / [Workers Pricing](https://developers.cloudflare.com/workers/platform/pricing/)
+- 読み取り専用ルート、検索件数の上限とリクエスト入力の検証で処理量を抑える。account 全体の利用量と、catalog Worker のリクエスト・実行エラー・CPU を手動で確認する。配信確認には `/health` と remote smoke を併用する。継続する 429 や 5xx、整合性不一致を検知したら対象 Worker の公開を停止するか、直前の正常 version に戻す。利用者はカタログ障害時もローカル機能を使用できる。[Workers Metrics](https://developers.cloudflare.com/workers/observability/metrics-and-analytics/) / [費用ゲート](../cost-gate.md)
+- 公開バンドルと Worker bindings に管理トークンを置かない。本番公開・独自ドメイン利用・有料プランへの切り替えには本人の明示承認が必要。
 
 ## Rollback / 撤回
 
 - コンテンツ撤回: manifestからエントリを削除するcommit + deployで行う。撤回済みassetのURLは404となる（ADR-0008の公開状態規則）。
-- 緊急rollback: `cf workers deployments`（または Cloudflare dashboard）で対象Workerの旧versionへtrafficを戻す。version IDと配分を確認してから操作する。Worker script自体の削除は旧version復元ではないため行わない。
+- 緊急 rollback — Cloudflare Deployments API または `cf workers deployments` で対象 Worker の正常な既存 version に 100% のトラフィックを割り当てる。反映後に active version と remote smoke を照合する。撤回したコンテンツを含む version に戻すと再公開されるため、version の manifest を先に確認する。[Cloudflare Rollbacks](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/)
 - deploy job失敗時は公開成功と記録しない。前versionのDeploymentがそのまま配信を継続する。
 
 ## 実装・受入状況
 
 - Build Output v1 生成（`build-output.ts`: publish → bundle → 組立て）とローカルsmoke（`smoke-worker.ts`、fail-closed反例込み）は実行済み。`cf deploy --prebuilt --mode preview/production --dry-run` が実Build Output treeを検証することを確認済み（#989）。
-- **実preview deployは未実施**（認証情報・Environment作成が未整備のため）。`cf deploy --prebuilt` の実経路・実URL smoke・rollback証跡は#984の実デプロイ時に確定させる。dry-runを公開成功として扱わないこと。
+- 実 preview の配信・撤回・rollback と本番候補の判定は [#984](https://github.com/ido-bata/ty-plus/issues/984) で追跡する。
