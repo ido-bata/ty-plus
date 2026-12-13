@@ -167,7 +167,7 @@ PR #960 merge（biome format 修正 + 本記録）で head が `883a64e7 → ae9
 | 3 | Windows 実機 e2e（AE2027） | 最新実機証跡は `cd0d0c5a` degraded（dialog 系は CEPHtmlEngine crash = #892 の保証境界）。AE2027 再 install 待ち | devnode 復旧後、配布物 install → smoke 最小セット + 可能範囲で全 suite。dialog 系は ae-a8n#483 系 crash の保証境界として記録（原因未確定のまま degraded を PASS 化しない） |
 | 4 | 署名済み候補の install 経路 | v0.13.1 で zip / ZXP install・起動・旧版更新検出を実機実証済み。0.14.0 配布物では未実施 | 両 OS で zip / ZXP から実 install・起動・既存ユーザーデータ保持を確認（#10 の device gate 相当） |
 | 5 | UC-J02 再検証 | #972 harness 修正の live 再実行は未取得（第4ラウンド時点の残件） | macOS 静穏 window で `journeys --case UC-J02` を実行し matrix 更新 |
-| 6 | 受入 matrix 収束（#878 / #879） | matrix の状態列は `6ac4db15` dev-0140 証跡基準。RC 第2〜4ラウンドの修正結果（#961 / #966 / #968 / #970 / #972）は matrix 行へ未反映 | 項目2・3・5の実行後、matrix 状態列と `results/` を `ec5507b2` 証跡で更新 |
+| 6 | 受入 matrix 収束（#878 / #879） | matrix の状態列は `6ac4db15` dev-0140 証跡基準。RC 第2〜4ラウンドの修正結果（#961 / #966 / #968 / #970 / #972）は matrix 行へ未反映。`results/run.json` は harness 既定出力で上書きされるため、第2/3ラウンドの dialog suite 証跡の恒久保存は未実施（現存ファイルは 2026-12-02 の settings 実行） | 項目2・3・5の実行後、matrix 状態列と `results/` を `ec5507b2` 証跡で更新。証跡は `results/<date>-<host>-0140-<suite>/` 形式の専用 directory に保存し（`results/run.json` 直接出力を避ける）、各 run.json に SHA を記録 |
 
 ### 残存課題の照合（#888 指定分）
 
