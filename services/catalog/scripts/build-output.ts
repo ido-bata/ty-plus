@@ -106,6 +106,7 @@ await Bun.write(
 			compatibilityDate: "2026-11-17",
 			compatibilityFlags: ["nodejs_compat"],
 			workersDev: true,
+			previewUrls: false,
 			// Worker-first routing + the ASSETS binding must be recorded in the
 			// Build Output itself: `cf deploy --prebuilt` uses only the resolved
 			// Build Output (cloudflare.config.ts is not read at deploy time),

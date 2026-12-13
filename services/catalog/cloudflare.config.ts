@@ -19,6 +19,7 @@ const baseWorker = {
 	compatibilityDate: "2026-11-17",
 	compatibilityFlags: ["nodejs_compat"],
 	workersDev: true,
+	previewUrls: false,
 	assets: { runWorkerFirst: true },
 	bindings: { ASSETS: bindings.assets() },
 };

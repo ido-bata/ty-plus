@@ -17,7 +17,7 @@
 | Origin | `workers.dev`（account subdomain `rebuild-up-up`）。独自ドメインなし |
 | 公開URL（予定） | production: `https://ty-plus-catalog.rebuild-up-up.workers.dev` / preview: `https://ty-plus-catalog-preview.rebuild-up-up.workers.dev` |
 | Cloudflare account | `c6ab6651a5d4d6d0d07686bbd3c3d56f`（非secret識別子。`CLOUDFLARE_ACCOUNT_ID` として GitHub Environment variable に設定する） |
-| Release permissions | preview は独立Worker。production初回公開・変更は **本人の明示的な承認** が必要 |
+| Release permissions | preview は独立 Worker。version preview URL は無効にする。production初回公開・変更は **本人の明示的な承認** が必要 |
 
 `cf` は **Node.jsランタイム** で実行する。repository内のバージョンを使うため `npm exec --no -- cf ...` とする。Bunはbundle生成用にのみ使う。
 
@@ -92,7 +92,7 @@ npm exec --no -- cf deploy --prebuilt --mode preview --dry-run
 
 ## 費用・停止条件
 
-- Workers Free のアカウント枠は 1 日 100,000 リクエストで、00:00 UTC にリセットされる。CPU は 1 リクエスト 10 ms。静的ファイルは 1 version あたり 20,000 件、1 ファイル 25 MiB まで。配信の転送量に追加料金はない。全ルートで Worker を先に実行するため、asset へのリクエストも Worker の枠を消費する。枠を超えると 429 となり、静的ファイルの直接配信には切り替わらない。[Workers Limits](https://developers.cloudflare.com/workers/platform/limits/) / [Static Assets の課金と上限](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/) / [Workers Pricing](https://developers.cloudflare.com/workers/platform/pricing/)
+- Workers Free のアカウント枠は 1 日 100,000 リクエストで、00:00 UTC にリセットされる。CPU は 1 リクエスト 10 ms。静的ファイルは 1 version あたり 20,000 件、1 ファイル 25 MiB まで。配信の転送量に追加料金はない。全ルートで Worker を先に実行するため、asset へのリクエストも Worker の枠を消費する。公開を続ける前に、対象アカウントのサブスクリプションで Workers Free を確認する。枠を超えると 429 となり、静的ファイルの直接配信には切り替わらない。[Workers Limits](https://developers.cloudflare.com/workers/platform/limits/) / [Static Assets の課金と上限](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/) / [Workers Pricing](https://developers.cloudflare.com/workers/platform/pricing/)
 - 読み取り専用ルート、検索件数の上限とリクエスト入力の検証で処理量を抑える。account 全体の利用量と、catalog Worker のリクエスト・実行エラー・CPU を手動で確認する。配信確認には `/health` と remote smoke を併用する。継続する 429 や 5xx、整合性不一致を検知したら対象 Worker の公開を停止するか、直前の正常 version に戻す。利用者はカタログ障害時もローカル機能を使用できる。[Workers Metrics](https://developers.cloudflare.com/workers/observability/metrics-and-analytics/) / [費用ゲート](../cost-gate.md)
 - 公開バンドルと Worker bindings に管理トークンを置かない。本番公開・独自ドメイン利用・有料プランへの切り替えには本人の明示承認が必要。
 
@@ -100,9 +100,10 @@ npm exec --no -- cf deploy --prebuilt --mode preview --dry-run
 
 - コンテンツ撤回: manifestからエントリを削除するcommit + deployで行う。撤回済みassetのURLは404となる（ADR-0008の公開状態規則）。
 - 緊急 rollback — Cloudflare Deployments API または `cf workers deployments` で対象 Worker の正常な既存 version に 100% のトラフィックを割り当てる。反映後に active version と remote smoke を照合する。撤回したコンテンツを含む version に戻すと再公開されるため、version の manifest を先に確認する。[Cloudflare Rollbacks](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/)
-- deploy job失敗時は公開成功と記録しない。前versionのDeploymentがそのまま配信を継続する。
+- 停止するには対象 Worker の [Subdomain API](https://developers.cloudflare.com/api/workers/legacy/scripts/subdomain/methods/create/) で workers.dev と version preview URL を無効にする。設定の再取得と health の 404 で停止を確認する。
+- deploy job が失敗した場合は active deployment の version と実 URL の応答を照合し、必要なら直前の正常 version へ戻す。
 
 ## 実装・受入状況
 
 - Build Output v1 生成（`build-output.ts`: publish → bundle → 組立て）とローカルsmoke（`smoke-worker.ts`、fail-closed反例込み）は実行済み。`cf deploy --prebuilt --mode preview/production --dry-run` が実Build Output treeを検証することを確認済み（#989）。
-- 実 preview の配信・撤回・rollback と本番候補の判定は [#984](https://github.com/ido-bata/ty-plus/issues/984) で追跡する。
+- 実 preview の配信・撤回・rollback と本番候補の判定は [0.14.0 の検証記録](../../verification/catalog-preview-0-14-0.md) を参照する。

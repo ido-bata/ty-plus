@@ -34,6 +34,8 @@ Cloudflare の認証情報は self-hosted Infisical の既存プロジェクト 
 
 直接 preview は認証済みの Infisical CLI から対象パスの値を `cf` の子プロセスにだけ注入する。GitHub Environment の同期は default branch への workflow 登録後に行う。初回に Worker 枠の作成が必要な場合、その操作には既存の作成権限を使用し、以降のデプロイは対象 Worker の編集権限で実行する。コマンドと検証手順は [Catalog デプロイ](../catalog/deploy.md) を参照する。
 
+preview の検証用トークンは発行から7日で失効する。デプロイ前に、Infisical から値を注入して Cloudflare の [Account Token Verify API](https://developers.cloudflare.com/api/accounts/tokens/methods/verify/) で `active` と失効日時を確認する。次回作業が失効日を越える場合は、同じ対象 Worker とロールで更新し、Infisical の preview キーを差し替える。新しい値で preview の照会と Web・production の拒否を確認してから古い値を失効させる。公開停止後も rollback に備えて次の作業日と失効日を照合する。
+
 ## 排除契約
 
 - `.env` はdocumentation-onlyで実値を持たない（#5でschema縮小済み）。

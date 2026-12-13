@@ -25,7 +25,13 @@
  *     invocation of `toggleFileSelected`, opt-in via devtools
  */
 
-import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
+import {
+	act,
+	cleanup,
+	fireEvent,
+	render,
+	waitFor,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { FileBrowserEntry } from "@/management/storage/file-browser-service";
@@ -315,35 +321,30 @@ describe("DirectoryBrowserWidget multi-select checkbox end-to-end (Issue #41)", 
 		});
 	}, 20000);
 
-	it("clicking the checkbox does NOT trigger the tile main button (single-select / navigation)", async () => {
-		// If the label's `stopPropagation` regressed, the tile click handler
-		// would also fire and call `setSelectedPath` / `setCurrentDir`.
-		// We assert the click count on listDirectory did not change.
+	it("toggles the directory checkbox without selecting its tile or navigating", async () => {
 		const { container } = render(<DirectoryBrowserWidget state={baseState} />);
-
-		await waitFor(() => {
-			expect(
-				container.querySelector(
-					'input[type="checkbox"][data-entry-path="/preset/root/alpha"]',
-				),
-			).not.toBeNull();
+		const checkbox = await waitFor(() => {
+			const input = container.querySelector<HTMLInputElement>(
+				'input[type="checkbox"][data-entry-path="/preset/root/alpha"]',
+			);
+			expect(input).not.toBeNull();
+			return input as HTMLInputElement;
 		});
 
-		const callsBeforeClick = mocks.listDirectory.mock.calls.length;
+		await act(async () => {
+			fireEvent.click(checkbox);
+		});
+		expect(checkbox).toBeChecked();
 
-		const checkbox = container.querySelector(
-			'input[type="checkbox"][data-entry-path="/preset/root/alpha"]',
-		) as HTMLInputElement | null;
-		fireEvent.click(checkbox as HTMLElement);
-
-		await new Promise((r) => setTimeout(r, 0));
-
-		// No extra listDirectory call for the alpha directory path.
-		const callsAfter = mocks.listDirectory.mock.calls.slice(callsBeforeClick);
-		const navigatedToDir = callsAfter.some(
-			(call) => call[0] === "/preset/root/alpha",
-		);
-		expect(navigatedToDir).toBe(false);
+		await act(async () => {
+			fireEvent.click(checkbox);
+		});
+		expect(checkbox).not.toBeChecked();
+		expect(
+			container.querySelector(
+				'input[type="checkbox"][data-entry-path="/preset/root/b.txt"]',
+			),
+		).not.toBeNull();
 	}, 20000);
 
 	it("the diagnostic instrumentation is opt-in: no debug bag means no throw on click", async () => {
