@@ -56,6 +56,7 @@ Issue本文の詳細を伝言・再定義せず、正本Issueを直接参照す�
 | design-before-build | design-refinement | 非自明なfeature / architecture / product designの実装前整理 |
 | engineering-decisions | engineering-decisions | 実装判断の優先順位、userへ返す判断の境界、tool選定 |
 | debugging | diagnosing-bugs | 再現できる失敗の原因特定 |
+| debug-execution | debug-execution | AE実機・GUI・native appの検証・観測経路の選択（launch前にroute決定、background backend優先。実機gateの証跡取得で使用） |
 | correctness | correctness-assurance | 保存/復元・offline core等の不変条件の保証設計 |
 | code-naming | code-naming | 命名・リネーム・命名レビュー |
 | security-advisory | security-maintenance | 外部dependencyの脆弱性情報 |
