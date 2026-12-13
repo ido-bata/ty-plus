@@ -1,0 +1,11 @@
+{
+	"accountId": "3c03bd4712433aa2a4d16bb085a66592",
+	"preview": {
+		"worker": "ty-plus-catalog-preview",
+		"origin": "https://ty-plus-catalog-preview.ty-plus-catalog.workers.dev"
+	},
+	"production": {
+		"worker": "ty-plus-catalog",
+		"origin": "https://ty-plus-catalog.ty-plus-catalog.workers.dev"
+	}
+}

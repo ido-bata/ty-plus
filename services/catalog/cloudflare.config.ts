@@ -1,4 +1,5 @@
 import { bindings, defineConfig } from "cf/config";
+import deployment from "./deployment.json";
 
 // Keep the production Worker identity stable. cf modes are full Worker
 // configurations: "preview" must never accidentally replace production.
@@ -27,6 +28,9 @@ const baseWorker = {
 export default defineConfig(({ mode }) => ({
 	worker: {
 		...baseWorker,
-		name: mode === "preview" ? "ty-plus-catalog-preview" : "ty-plus-catalog",
+		name:
+			mode === "preview"
+				? deployment.preview.worker
+				: deployment.production.worker,
 	},
 }));

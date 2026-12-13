@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { promises as fileSystem } from "node:fs";
 import path from "node:path";
+import deployment from "../../services/catalog/deployment.json";
 import {
 	canonicalMethods,
 	protocolVersion,
@@ -347,11 +348,13 @@ const buildWorker = async (
 	distRoot: string,
 	buildTrust: (signature: ArtifactSignature | undefined) => ArtifactTrust,
 	sign?: SignStagedWorker,
+	catalogOrigin?: string,
 ): Promise<WorkerBuildResult> => {
 	const platform = platformForHost();
 	const stagingRoot = path.join(distRoot, ".worker-staging");
 	const staged = await stageOperationWorkerTargets(targetsForHost(), {
 		stagingRoot,
+		...(catalogOrigin === undefined ? {} : { catalogOrigin }),
 	});
 	const stagedPath = staged[platform]?.stagedPath;
 	if (stagedPath === undefined) {
@@ -446,5 +449,6 @@ export async function buildReleaseWorker(
 			return { mode: "release", signature };
 		},
 		sign,
+		deployment.production.origin,
 	);
 }

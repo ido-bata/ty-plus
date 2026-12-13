@@ -32,8 +32,9 @@ const makeTemporaryDirectory = async (label: string): Promise<string> => {
 	return directory;
 };
 
-const fakeBuildCommand = async ({ args, cwd }: BuildCommand): Promise<void> => {
-	observedCommands.push({ args: [...args], cwd });
+const fakeBuildCommand = async (command: BuildCommand): Promise<void> => {
+	const { args, cwd } = command;
+	observedCommands.push(command);
 	if (args[0] === "cargo") {
 		const target = args[args.indexOf("--target") + 1];
 		const binary =
@@ -69,8 +70,10 @@ afterEach(async () => {
 describe("buildOperationWorkerArtifacts", () => {
 	it("stages paired Windows and universal macOS workers without release fields", async () => {
 		const root = await makeTemporaryDirectory("paired");
+		const catalogOrigin = "https://catalog.example.com";
 		const staging = await buildOperationWorkerArtifacts(targets, {
 			buildRoot: root,
+			catalogOrigin,
 			stagingRoot: path.join(root, "staging"),
 			sourceCommit: "fixture-commit",
 			runCommand: fakeBuildCommand,
@@ -87,6 +90,11 @@ describe("buildOperationWorkerArtifacts", () => {
 		expect(staging.extensionVersion).toBe(productVersion);
 		expect(staging.protocolVersion).toEqual({ major: 1, minor: 0 });
 		expect(staging.capabilities.length).toBeGreaterThan(0);
+		expect(
+			observedCommands
+				.filter((command) => command.args.includes("cargo"))
+				.map((command) => command.env?.TY_PLUS_CATALOG_BASE_URL),
+		).toEqual([catalogOrigin, catalogOrigin, catalogOrigin]);
 		expect(
 			observedCommands.find((command) => command.args[0] === "lipo"),
 		).toEqual({

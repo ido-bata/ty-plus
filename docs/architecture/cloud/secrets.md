@@ -29,10 +29,10 @@ Cloudflare の認証情報は self-hosted Infisical の既存プロジェクト 
 
 | 対象 | Infisical | Cloudflare 権限 |
 | --- | --- | --- |
-| Catalog preview | `dev:/catalog-preview` の `CLOUDFLARE_API_TOKEN` | `ty-plus-catalog-preview` の Individual Workers Editor |
-| Catalog production | 公開準備の段階で設定 | `ty-plus-catalog` 専用。preview の値とは別に管理する |
+| Catalog Free preview | `dev:/catalog-free-preview` の `CLOUDFLARE_API_TOKEN` | 専用 Free アカウントの `ty-plus-catalog-preview` に対する Individual Workers Editor |
+| Catalog Free production | `dev:/catalog-free-production` の `CLOUDFLARE_API_TOKEN` | 同アカウントの `ty-plus-catalog` に対する Individual Workers Editor |
 
-直接 preview は認証済みの Infisical CLI から対象パスの値を `cf` の子プロセスにだけ注入する。GitHub Environment の同期は default branch への workflow 登録後に行う。初回に Worker 枠の作成が必要な場合、その操作には既存の作成権限を使用し、以降のデプロイは対象 Worker の編集権限で実行する。コマンドと検証手順は [Catalog デプロイ](../catalog/deploy.md) を参照する。
+直接 preview は認証済みの Infisical CLI から対象パスの値を `cf` の子プロセスにだけ注入する。GitHub Environment の同期は default branch への workflow 登録後に行う。枠の初回作成には Free アカウント内の短期 Workers Admin を使用し、アカウントの通常のデプロイから分離する。Paid 実証用の `dev:/catalog-preview` は旧アカウントの Worker 専用で、Free では使用しない。Worker 枠の作成では公開ルートを無効にする。コマンドと検証手順は [Catalog デプロイ](../catalog/deploy.md) を参照する。
 
 preview の検証用トークンは発行から7日で失効する。デプロイ前に、Infisical から値を注入して Cloudflare の [Account Token Verify API](https://developers.cloudflare.com/api/accounts/tokens/methods/verify/) で `active` と失効日時を確認する。次回作業が失効日を越える場合は、同じ対象 Worker とロールで更新し、Infisical の preview キーを差し替える。新しい値で preview の照会と Web・production の拒否を確認してから古い値を失効させる。公開停止後も rollback に備えて次の作業日と失効日を照合する。
 

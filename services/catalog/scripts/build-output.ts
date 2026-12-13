@@ -24,8 +24,9 @@
  * The output is the unit `cf deploy --prebuilt` uploads; the same tree is
  * validated by smoke-worker.ts against bundle/index.js + the ASSETS stub.
  */
-import { rm } from "node:fs/promises";
+import { rm, stat } from "node:fs/promises";
 import { parseArgs } from "node:util";
+import deployment from "../deployment.json";
 
 const { values } = parseArgs({
 	args: Bun.argv.slice(2),
@@ -40,6 +41,12 @@ const { values } = parseArgs({
 const mode = values.mode;
 if (mode !== "preview" && mode !== "production") {
 	console.error(`build-output: unsupported mode "${mode}"`);
+	process.exit(1);
+}
+if (mode === "production" && values["contents-dir"] !== undefined) {
+	console.error(
+		"build-output: production must use the tracked catalog originals",
+	);
 	process.exit(1);
 }
 
@@ -91,6 +98,18 @@ const outputDir = `${serviceRoot}/.cloudflare/output`;
 const outputRoot = `${outputDir}/v1`;
 const workerDir = `${outputRoot}/workers/default`;
 const digestPath = `${outputDir}/digests.json`;
+const sourceOut = `${outDir}/deploy`;
+const assetFiles = await Array.fromAsync(
+	new Bun.Glob("**/*").scan({ cwd: sourceOut, onlyFiles: true }),
+);
+if (assetFiles.length > 20_000) {
+	throw new Error("catalog exceeds the Workers Free static asset file limit");
+}
+for (const file of assetFiles) {
+	if ((await stat(`${sourceOut}/${file}`)).size > 25 * 1024 * 1024) {
+		throw new Error(`catalog asset exceeds the 25 MiB file limit: ${file}`);
+	}
+}
 // Each Build Output must contain only the files published for this run.
 await rm(digestPath, { force: true });
 await rm(outputRoot, { force: true, recursive: true });
@@ -102,7 +121,7 @@ await Bun.write(
 	`${workerDir}/worker.config.json`,
 	JSON.stringify(
 		{
-			name: mode === "preview" ? "ty-plus-catalog-preview" : "ty-plus-catalog",
+			name: deployment[mode].worker,
 			compatibilityDate: "2026-11-17",
 			compatibilityFlags: ["nodejs_compat"],
 			workersDev: true,
