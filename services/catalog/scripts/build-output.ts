@@ -24,6 +24,7 @@
  * The output is the unit `cf deploy --prebuilt` uploads; the same tree is
  * validated by smoke-worker.ts against bundle/index.js + the ASSETS stub.
  */
+import { rm } from "node:fs/promises";
 import { parseArgs } from "node:util";
 
 const { values } = parseArgs({
@@ -86,8 +87,13 @@ if (build.exitCode !== 0) {
 console.log("build-output: worker bundle OK");
 
 // 3. Assemble the Build Output v1 tree.
-const outputRoot = `${serviceRoot}/.cloudflare/output/v1`;
+const outputDir = `${serviceRoot}/.cloudflare/output`;
+const outputRoot = `${outputDir}/v1`;
 const workerDir = `${outputRoot}/workers/default`;
+const digestPath = `${outputDir}/digests.json`;
+// Each Build Output must contain only the files published for this run.
+await rm(digestPath, { force: true });
+await rm(outputRoot, { force: true, recursive: true });
 await Bun.write(
 	`${workerDir}/bundle/index.js`,
 	Bun.file(`${outDir}/worker.js`),
@@ -100,6 +106,7 @@ await Bun.write(
 			compatibilityDate: "2026-11-17",
 			compatibilityFlags: ["nodejs_compat"],
 			workersDev: true,
+			previewUrls: false,
 			// Worker-first routing + the ASSETS binding must be recorded in the
 			// Build Output itself: `cf deploy --prebuilt` uses only the resolved
 			// Build Output (cloudflare.config.ts is not read at deploy time),
@@ -161,10 +168,7 @@ for await (const rel of files) {
 		.map((b) => b.toString(16).padStart(2, "0"))
 		.join("");
 }
-await Bun.write(
-	`${serviceRoot}/.cloudflare/output/digests.json`,
-	JSON.stringify(digestEntries, null, "\t"),
-);
+await Bun.write(digestPath, JSON.stringify(digestEntries, null, "\t"));
 
 console.log(
 	`build-output: OK — ${outputRoot} (${Object.keys(digestEntries).length} files)`,

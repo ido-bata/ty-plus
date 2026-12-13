@@ -13,8 +13,8 @@
 | --- | --- | --- | --- |
 | `ZXP_CERT_PASSWORD` | Secret | Optional (#32のみ) | ZXP証明書の署名。`sign-zxp.ts`。Infisical等のsecret managerで管理し、クライアントに配信しない |
 | `GITHUB_TOKEN` | CI managed | workflow内のみ | CIの `contents: read` に最小化済み（`docs/architecture/cost-gate.md`） |
-| `CLOUDFLARE_API_TOKEN` | Secret | Web deploy時 | GitHub Environment `web-preview` / `web-production` のSecret。Workers Scripts編集に限定したAPI token。正本はInfisical |
-| `CLOUDFLARE_ACCOUNT_ID` | 非secret識別子 | Web deploy時 | 同EnvironmentのVariable。CloudflareアカウントID |
+| `CLOUDFLARE_API_TOKEN` | Secret | Web / catalog deploy時 | catalog では対象 Worker 専用トークンを実行時に注入する。Web では GitHub Environment `web-preview` / `web-production` のSecret。Workers Scripts編集に限定したAPI token。正本はInfisical |
+| `CLOUDFLARE_ACCOUNT_ID` | 非secret識別子 | Web / catalog deploy時 | Cloudflare アカウント ID。直接 preview のコマンドまたは GitHub Environment の Variable で渡す |
 
 ## Cloudflare Web deploy（#358）
 
@@ -22,6 +22,19 @@
 - GitHub Environment `web-preview`（保護なし）/ `web-production`（required reviewer = repo運用者）を使用する。Environment変数・secretの値はリポジトリに置かない。
 - Infisical正本: project `ty-plus`（project ID `4a42939b-5be2-47e7-8a23-f8931dfe2b1d`、self-hosted `https://secrets.rebuildup.dev`）。現行projectは `dev` environmentのみを持ち、`CLOUDFLARE_API_TOKEN` は `dev`・`/` pathへ登録済み（2026-11-21）。GitHub Environment `web-preview` / `web-production` のsecretへ同期済み。`CLOUDFLARE_ACCOUNT_ID` は非secretのためGitHub Environment variableへ直接設定済み。
 - `dev` environmentに残存する `NOTION_TOKEN` / `SYNC_TOKEN` は旧repo由来の孤立secretであり、本repoにconsumerが存在しない。削除は別途本人判断とする。
+
+## Cloudflare catalog deploy（#984）
+
+Cloudflare の認証情報は self-hosted Infisical の既存プロジェクト `ty-plus` で管理する。プロジェクト ID は `4a42939b-5be2-47e7-8a23-f8931dfe2b1d`、サイトは `https://secrets.rebuildup.dev`。
+
+| 対象 | Infisical | Cloudflare 権限 |
+| --- | --- | --- |
+| Catalog preview | `dev:/catalog-preview` の `CLOUDFLARE_API_TOKEN` | `ty-plus-catalog-preview` の Individual Workers Editor |
+| Catalog production | 公開準備の段階で設定 | `ty-plus-catalog` 専用。preview の値とは別に管理する |
+
+直接 preview は認証済みの Infisical CLI から対象パスの値を `cf` の子プロセスにだけ注入する。GitHub Environment の同期は default branch への workflow 登録後に行う。初回に Worker 枠の作成が必要な場合、その操作には既存の作成権限を使用し、以降のデプロイは対象 Worker の編集権限で実行する。コマンドと検証手順は [Catalog デプロイ](../catalog/deploy.md) を参照する。
+
+preview の検証用トークンは発行から7日で失効する。デプロイ前に、Infisical から値を注入して Cloudflare の [Account Token Verify API](https://developers.cloudflare.com/api/accounts/tokens/methods/verify/) で `active` と失効日時を確認する。次回作業が失効日を越える場合は、同じ対象 Worker とロールで更新し、Infisical の preview キーを差し替える。新しい値で preview の照会と Web・production の拒否を確認してから古い値を失効させる。公開停止後も rollback に備えて次の作業日と失効日を照合する。
 
 ## 排除契約
 
