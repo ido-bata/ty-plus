@@ -27,12 +27,14 @@ export type UnsignedWorkerPair = Readonly<{
 export type BuildCommand = Readonly<{
 	args: readonly string[];
 	cwd: string;
+	env?: NodeJS.ProcessEnv;
 }>;
 
 export type BuildCommandRunner = (command: BuildCommand) => Promise<void>;
 
 export type BuildOperationWorkerOptions = Readonly<{
 	buildRoot?: string;
+	catalogOrigin?: string;
 	extensionVersion?: string;
 	productVersion?: string;
 	protocolVersion?: ProtocolVersion;
@@ -66,11 +68,12 @@ const binaryNameForTarget = (target: RustTarget): string =>
 const stagedNameForPlatform = (platform: OperationWorkerPlatform): string =>
 	platform === "windows" ? "operation-worker.exe" : "operation-worker";
 
-const defaultRunCommand: BuildCommandRunner = async ({ args, cwd }) => {
+const defaultRunCommand: BuildCommandRunner = async ({ args, cwd, env }) => {
 	const [program, ...programArgs] = args;
 	const result = spawnSync(program, programArgs, {
 		cwd,
 		stdio: "inherit",
+		...(env === undefined ? {} : { env: { ...process.env, ...env } }),
 	});
 	if (result.status !== 0) {
 		throw new Error(`operation-worker build command failed: ${args.join(" ")}`);
@@ -164,6 +167,7 @@ const buildTarget = async (
 	buildRoot: string,
 	target: RustTarget,
 	runCommand: BuildCommandRunner,
+	catalogOrigin: string | undefined,
 ): Promise<string> => {
 	// A Windows target on a non-Windows host needs the MSVC toolchain and the
 	// Windows SDK, which plain `cargo build` cannot supply. `cargo xwin` runs
@@ -185,6 +189,9 @@ const buildTarget = async (
 			target,
 		],
 		cwd: buildRoot,
+		...(catalogOrigin === undefined
+			? {}
+			: { env: { TY_PLUS_CATALOG_BASE_URL: catalogOrigin } }),
 	});
 	const artifact = path.join(
 		buildRoot,
@@ -233,7 +240,10 @@ const stageArtifacts = async (
 	const runCommand = options.runCommand ?? defaultRunCommand;
 	const built = new Map<RustTarget, string>();
 	for (const target of targets) {
-		built.set(target, await buildTarget(buildRoot, target, runCommand));
+		built.set(
+			target,
+			await buildTarget(buildRoot, target, runCommand, options.catalogOrigin),
+		);
 	}
 
 	const workers: Partial<

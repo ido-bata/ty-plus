@@ -14,9 +14,7 @@
 | Deployment CLI | Cloudflare `cf` 1.0 RC。Wrangler deploy は使用しない |
 | Worker config | `services/catalog/cloudflare.config.ts`。entrypoint は `./dist/worker.js`（build済みbundleを指す） |
 | Static assets | publish pipeline（`bun run services/catalog/scripts/publish.ts --contents services/catalog/preview-contents --out services/catalog/dist/deploy`）の出力: `catalog-manifest.json` + `assets/<contentId>/r<revision>/<fileName>` のasset tree。Build Output v1 の `workers/default/assets/` に配置され、同じデプロイに含まれる。Build Output の `assets.runWorkerFirst: true` により全リクエストが Worker を経由し、raw asset URL でも公開判定が働く |
-| Origin | `workers.dev`（account subdomain `rebuild-up-up`）。独自ドメインなし |
-| 公開URL（予定） | production: `https://ty-plus-catalog.rebuild-up-up.workers.dev` / preview: `https://ty-plus-catalog-preview.rebuild-up-up.workers.dev` |
-| Cloudflare account | `c6ab6651a5d4d6d0d07686bbd3c3d56f`（非secret識別子。`CLOUDFLARE_ACCOUNT_ID` として GitHub Environment variable に設定する） |
+| 配信先 | Catalog 専用の Cloudflare Workers Free アカウント。ID と確定した workers.dev origin、対象 Worker は [deployment.json](../../../services/catalog/deployment.json) を参照 |
 | Release permissions | preview は独立 Worker。version preview URL は無効にする。production初回公開・変更は **本人の明示的な承認** が必要 |
 
 `cf` は **Node.jsランタイム** で実行する。repository内のバージョンを使うため `npm exec --no -- cf ...` とする。Bunはbundle生成用にのみ使う。
@@ -53,12 +51,11 @@ npm exec --no -- cf deploy --prebuilt --mode preview --dry-run
 
    ```bash
    cd services/catalog
-   CLOUDFLARE_ACCOUNT_ID=c6ab6651a5d4d6d0d07686bbd3c3d56f \
-     env -u CLOUDFLARE_API_TOKEN infisical run --domain=https://secrets.rebuildup.dev \
+   env -u CLOUDFLARE_API_TOKEN infisical run --domain=https://secrets.rebuildup.dev \
        --projectId=4a42939b-5be2-47e7-8a23-f8931dfe2b1d \
-       --env=dev --path=/catalog-preview --include-imports=false \
+       --env=dev --path=/catalog-free-preview --include-imports=false \
        --secret-overriding=false --expand=false -- \
-       sh -c 'test -n "$CLOUDFLARE_API_TOKEN" && exec npm exec --no -- cf deploy --prebuilt --mode preview'
+       sh -ec 'test -n "$CLOUDFLARE_API_TOKEN"; export CLOUDFLARE_ACCOUNT_ID="$(node -p "require(\"./deployment.json\").accountId")"; exec npm exec --no -- cf deploy --prebuilt --mode preview'
    ```
 
    `.github/workflows/catalog-deploy.yml` の `workflow_dispatch` は、workflow fileが **default branch（main）に存在する場合のみ** dispatch可能である（release-0-14-0のみでは `workflow not found on the default branch` で404となることを確認済み）。mainへの統合はrelease trainでのみ行うため、main登録前のpreviewデプロイは上記の認証済みCLI経路を使う。
@@ -67,12 +64,11 @@ npm exec --no -- cf deploy --prebuilt --mode preview --dry-run
 5. **Production deploy**: 承認を確認してから、productionのBuild Outputを同じく `cf deploy --prebuilt --mode production` でデプロイする。
 6. **Smoke**: production URLに対して同じチェックリストを再実行する。
 
-**GitHub Actions** `.github/workflows/catalog-deploy.yml` の `workflow_dispatch` から `target`（preview / production）と `catalog_origin`（発行されるworkers.dev originそのもの）を明示指定する。workflowは publish + bundle + ローカルsmoke + dry-run → 承認 / 環境認証 → **同一artifact**（`--prebuilt`、再buildなし）の `cf deploy` → 実URLのHTTP smoke の順。preview deployはdispatch対象のtrusted refから実行でき、productionは `main` 由来のみ許す。**`pull_request` では実行されず、Cloudflare secret をPRへ渡さない。**
+**GitHub Actions** `.github/workflows/catalog-deploy.yml` の `workflow_dispatch` から `target`（preview / production）を明示指定する。アカウント ID と smoke の origin は同じ `deployment.json` から取得する。workflowは publish + bundle + ローカルsmoke + dry-run → 承認 / 環境認証 → **同一artifact**（`--prebuilt`、再buildなし）の `cf deploy` → 実URLのHTTP smoke の順。preview deployはdispatch対象のtrusted refから実行でき、productionは `main` 由来のみ許す。**`pull_request` では実行されず、Cloudflare secret をPRへ渡さない。**
 
 **GitHub Environment** `catalog-preview` と `catalog-production` は作成済み。default branch への workflow 登録後、CI 配信に使う環境ごとに次を設定する。初回の直接 preview デプロイでは GitHub Environment への同期は不要。
 
 - Secret `CLOUDFLARE_API_TOKEN` — Infisical にある対象 Worker 専用トークンを使用する。preview と production の認証情報は別々に管理する。
-- Variable `CLOUDFLARE_ACCOUNT_ID` — 対象 Cloudflare アカウント ID。
 - `catalog-production` は required reviewer の承認を経てデプロイする。
 
 ### Smokeチェックリスト
@@ -90,9 +86,13 @@ npm exec --no -- cf deploy --prebuilt --mode preview --dry-run
 
 デプロイ直後に期待する応答が返らない場合は、Cloudflare の active deployment と version ID を照合してから再試行する。preview では権利確認済みの自作 asset を使い、URL、source SHA、Worker version ID、取得 bytes の SHA-256、撤回後の応答を記録する。
 
+## クライアントの配信先
+
+署名付き候補と Windows の release-trust パッケージは、`deployment.json` の production origin を Rust worker のビルド時に渡す。CEP は検索・取得を IPC に委譲し、配信用トークンを持たない。開発ビルドで配信先を明示しない場合はローカル機能を利用できる。公式 Web の製品デモは同梱データを使い、Catalog の配信先や認証情報を持たない。
+
 ## 費用・停止条件
 
-- Workers Free のアカウント枠は 1 日 100,000 リクエストで、00:00 UTC にリセットされる。CPU は 1 リクエスト 10 ms。静的ファイルは 1 version あたり 20,000 件、1 ファイル 25 MiB まで。配信の転送量に追加料金はない。全ルートで Worker を先に実行するため、asset へのリクエストも Worker の枠を消費する。公開を続ける前に、対象アカウントのサブスクリプションで Workers Free を確認する。枠を超えると 429 となり、静的ファイルの直接配信には切り替わらない。[Workers Limits](https://developers.cloudflare.com/workers/platform/limits/) / [Static Assets の課金と上限](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/) / [Workers Pricing](https://developers.cloudflare.com/workers/platform/pricing/)
+- Workers Free のアカウント枠は 1 日 100,000 リクエストで、00:00 UTC にリセットされる。CPU は 1 リクエスト 10 ms。静的ファイルは 1 version あたり 20,000 件、1 ファイル 25 MiB まで。ビルド時に配信ファイルと manifest を数え、上限を超える成果物の生成を中止する。配信の転送量に追加料金はない。全ルートで Worker を先に実行するため、asset へのリクエストも Worker の枠を消費する。公開を続ける前に、対象アカウントのサブスクリプションで Workers Free を確認する。枠を超えると 429 となり、静的ファイルの直接配信には切り替わらない。[Workers Limits](https://developers.cloudflare.com/workers/platform/limits/) / [Static Assets の課金と上限](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/) / [Workers Pricing](https://developers.cloudflare.com/workers/platform/pricing/)
 - 読み取り専用ルート、検索件数の上限とリクエスト入力の検証で処理量を抑える。account 全体の利用量と、catalog Worker のリクエスト・実行エラー・CPU を手動で確認する。配信確認には `/health` と remote smoke を併用する。継続する 429 や 5xx、整合性不一致を検知したら対象 Worker の公開を停止するか、直前の正常 version に戻す。利用者はカタログ障害時もローカル機能を使用できる。[Workers Metrics](https://developers.cloudflare.com/workers/observability/metrics-and-analytics/) / [費用ゲート](../cost-gate.md)
 - 公開バンドルと Worker bindings に管理トークンを置かない。本番公開・独自ドメイン利用・有料プランへの切り替えには本人の明示承認が必要。
 
@@ -106,4 +106,4 @@ npm exec --no -- cf deploy --prebuilt --mode preview --dry-run
 ## 実装・受入状況
 
 - Build Output v1 生成（`build-output.ts`: publish → bundle → 組立て）とローカルsmoke（`smoke-worker.ts`、fail-closed反例込み）は実行済み。`cf deploy --prebuilt --mode preview/production --dry-run` が実Build Output treeを検証することを確認済み（#989）。
-- 実 preview の配信・撤回・rollback と本番候補の判定は [0.14.0 の検証記録](../../verification/catalog-preview-0-14-0.md) を参照する。
+- 正式候補の判定と専用 Free 環境での配信・撤回・rollback は [Free の検証記録](../../verification/catalog-free.md) を参照する。旧 Paid 環境の結果は [0.14.0 の検証記録](../../verification/catalog-preview-0-14-0.md) に保持する。
