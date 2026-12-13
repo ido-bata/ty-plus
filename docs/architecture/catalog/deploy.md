@@ -106,4 +106,4 @@ npm exec --no -- cf deploy --prebuilt --mode preview --dry-run
 ## 実装・受入状況
 
 - Build Output v1 生成（`build-output.ts`: publish → bundle → 組立て）とローカルsmoke（`smoke-worker.ts`、fail-closed反例込み）は実行済み。`cf deploy --prebuilt --mode preview/production --dry-run` が実Build Output treeを検証することを確認済み（#989）。
-- 実 preview の配信・撤回・rollback と本番候補の判定は [0.14.0 の検証記録](../../verification/catalog-preview-0-14-0.md) を参照する。
+- 正式候補の判定と専用 Free 環境での配信・撤回・rollback は [Free の検証記録](../../verification/catalog-free.md) を参照する。旧 Paid 環境の結果は [0.14.0 の検証記録](../../verification/catalog-preview-0-14-0.md) に保持する。

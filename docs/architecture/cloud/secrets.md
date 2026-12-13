@@ -34,7 +34,9 @@ Cloudflare の認証情報は self-hosted Infisical の既存プロジェクト 
 
 直接 preview は認証済みの Infisical CLI から対象パスの値を `cf` の子プロセスにだけ注入する。GitHub Environment の同期は default branch への workflow 登録後に行う。枠の初回作成には Free アカウント内の短期 Workers Admin を使用し、アカウントの通常のデプロイから分離する。Paid 実証用の `dev:/catalog-preview` は旧アカウントの Worker 専用で、Free では使用しない。Worker 枠の作成では公開ルートを無効にする。コマンドと検証手順は [Catalog デプロイ](../catalog/deploy.md) を参照する。
 
-preview の検証用トークンは発行から7日で失効する。デプロイ前に、Infisical から値を注入して Cloudflare の [Account Token Verify API](https://developers.cloudflare.com/api/accounts/tokens/methods/verify/) で `active` と失効日時を確認する。次回作業が失効日を越える場合は、同じ対象 Worker とロールで更新し、Infisical の preview キーを差し替える。新しい値で preview の照会と Web・production の拒否を確認してから古い値を失効させる。公開停止後も rollback に備えて次の作業日と失効日を照合する。
+初回作成用トークンを `dev:/catalog-free-bootstrap` に置いた場合は、個別トークンで Worker の権限を検証した後に Cloudflare 側で失効させ、同じ注入経路の verify が拒否されることを確認する。[Free 環境での検証結果](../../verification/catalog-free.md#認証権限)
+
+Free の preview / production トークンは発行から7日で失効する。デプロイ前に、Infisical から値を注入して Cloudflare の [Account Token Verify API](https://developers.cloudflare.com/api/accounts/tokens/methods/verify/) で `active` と失効日時を確認する。次回作業が失効日を越える場合は、同じ対象 Worker とロールで更新し、Infisical の該当環境のキーを差し替える。新しい値で対象 Worker の照会と、別環境の Worker および旧 Paid アカウントの拒否を確認してから古い値を失効させる。公開停止後も rollback に備えて次の作業日と失効日を照合する。
 
 ## 排除契約
 
