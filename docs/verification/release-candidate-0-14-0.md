@@ -1,6 +1,7 @@
 # Release Candidate 0.14.0 (stable) — 検証記録
 
 - Status: 候補確定・配布物監査済み。両OSの実機E2E証跡あり。**Windows は dialog-* surface の CEPHtmlEngine クラッシュ（既知 ae-a8n#483 系）により degraded** — dialog 非依存ケースは全 PASS、dialog 依存ケースは FAIL/BLOCKED。公開は未実施・本人承認待ち。
+- **最新（2026-12-13）: 最終候補を R1 catalog 統合後の release-0-14-0 HEAD `ec5507b2` へ更新。同 SHA での署名済み配布物・実機 e2e は未実施。現状と残項目は文末「最終候補の確定（第5ラウンド）」参照。以下の第1〜4ラウンドの記録は旧候補 SHA の実績として保持する。**
 - sourceCommit: `cd0d0c5afb89eb9d5924ee3dda6e9439f886d73d`（`release-0-14-0` HEAD、package.json `0.14.0`）
 - channel: `stable` / trustMode: `release`
 
@@ -144,3 +145,43 @@ PR #960 merge（biome format 修正 + 本記録）で head が `883a64e7 → ae9
 - **UC-J02 flake 修正（#972）の実機再検証は未取得**: 修正は e2e harness 側のみ（product code 不変）で、マージ済み。検証用 AE2027 window が co-tenant session と競合したため、次の静穏 window で `journeys --case UC-J02` を再実行して `use-case-matrix.md` を更新する。
 - **staged assets**: `/tmp/ty-plus-0140-assets-r4/`（macOS/Windows 各 zip+zxp+manifest）。
 - **未検証範囲の確定**: Windows 実機 e2e は devnode AE2027 喪失（D: drive 消失後の再 install 未実施）+ libcef teardown crash（ae-a8n#483）により前回 `cd0d0c5a` の degraded 記録が最新の実機証跡。UC-J02 harness 修正の live 再検証のみ残件。
+
+
+
+## 最終候補の確定（第5ラウンド、head `ec5507b2`、2026-12-13）
+
+### 候補の更新
+
+- **最終候補SHA: `ec5507b2`**（`release-0-14-0` HEAD = PR #997 merge）。第4ラウンド（`01b6bf9a`）からの差分:
+  - R1 Online Catalog（#264）: #982 公開API・発行pipeline（PR #986）、#983 Rust/CEP 接続（PR #987）、#984 Worker bundle 化・deploy pipeline（PR #988、#990–#992 是正含む）、#994 catalog contents（PR #995）。配信基盤の readiness 記録は [catalog-free.md](catalog-free.md) — 専用 Cloudflare Free 環境で公開・検索・詳細・検証付き取得・撤回・復旧・停止を実測し **GO**。
+  - vendored skills を `rebuildup/aude-skills` v0.17.1 へ更新（PR #997。skills/docs のみで runtime code 不変）。
+- CI: `release-0-14-0` push run `49125548904` success（@ `ec5507b2`）。
+- **#888 の原則どおり、第1〜4ラウンドの配布物・実機証跡（`cd0d0c5a`〜`01b6bf9a`）を本候補の合格証跡としては扱わない。** catalog delta は runtime（Rust online crate・CEP catalog 接続・catalog contents）に及ぶため、本候補 SHA での再検証が必須。
+
+### 本候補での再検証項目（署名済み配布物・実機 gate）
+
+| # | 項目 | 現状 | 必要な作業 |
+| --- | --- | --- | --- |
+| 1 | 署名済み配布物（両 platform） | 第4ラウンドの staged assets は `01b6bf9a`。本候補での再 build 未実施 | macOS host で `release:candidate --channel=stable --release-version=0.14.0` を `ec5507b2` で実行。macOS Developer ID 署名 + ZXP verify、Windows cross-build + ZXP verify、`release:verify` で hash / secret scan 確認 |
+| 2 | macOS 実機 e2e（AE2027） | catalog / online suite の v1 接続後（`641cc530` 以降）の実機実行は未取得。旧 SHA の dialog suite PASS は参考証跡 | debug-execution 正規経路（ae-a8n dispatcher + CDP）で dev bundle `ec5507b2` を全 suite 実行。catalog / online は preview origin 実接続で UC-F 系を確認 |
+| 3 | Windows 実機 e2e（AE2027） | 最新実機証跡は `cd0d0c5a` degraded（dialog 系は CEPHtmlEngine crash = #892 の保証境界）。AE2027 再 install 待ち | devnode 復旧後、配布物 install → smoke 最小セット + 可能範囲で全 suite。dialog 系は ae-a8n#483 系 crash の保証境界として記録（原因未確定のまま degraded を PASS 化しない） |
+| 4 | 署名済み候補の install 経路 | v0.13.1 で zip / ZXP install・起動・旧版更新検出を実機実証済み。0.14.0 配布物では未実施 | 両 OS で zip / ZXP から実 install・起動・既存ユーザーデータ保持を確認（#10 の device gate 相当） |
+| 5 | UC-J02 再検証 | #972 harness 修正の live 再実行は未取得（第4ラウンド時点の残件） | macOS 静穏 window で `journeys --case UC-J02` を実行し matrix 更新 |
+| 6 | 受入 matrix 収束（#878 / #879） | matrix の状態列は `6ac4db15` dev-0140 証跡基準。RC 第2〜4ラウンドの修正結果（#961 / #966 / #968 / #970 / #972）は matrix 行へ未反映 | 項目2・3・5の実行後、matrix 状態列と `results/` を `ec5507b2` 証跡で更新 |
+
+### 残存課題の照合（#888 指定分）
+
+| Issue | 現状 | 公開承認への影響 |
+| --- | --- | --- |
+| #878 / #879 | OPEN。RC doc 第2〜4ラウンドで修正・実機再検証の記録は済み。matrix 状態列・`results/` の最終候補 SHA 収束が残る（上表6） | blocker（実機検証後に収束） |
+| #10 | OPEN。実機 / 回帰 / 公開 gate。v0.13.1 で install 経路は実証済み、0.14.0 配布物は未実施（上表4） | blocker（実機検証で充足） |
+| #32 | OPEN。macOS notarization 未設定。Developer ID 署名・ZXP 署名は実証済み。notarization は ADR-0003 Amendment 1 の許容範囲 | blocker ではない。公開時に制約として明示 |
+| #665 / #725 | OPEN（UI 品質継続 program）。0.14.0 RC 向け修正（#885 等）は反映済み。残 finding は公開承認判断時に照合 | blocker ではない。既知残 finding を承認材料に列挙 |
+| #892 | OPEN（runtime 安定性 program）。CEPHtmlEngine crash の signature は未解明。保証境界（「未再現 ≠ 原因確定」）は本体系 README / matrix / 本 doc に記録済み | blocker ではない（保証境界として管理）。Windows dialog 系は degraded 記録を維持 |
+| #980 | OPEN。guard 指摘の追跡。catalog 関連は PR #996 で収録済み | blocker ではない |
+| Cloudflare Workers Builds（`Workers Builds: ty-plus` check） | `release-0-14-0` push / PR で fail（`851b4a72` 時点から既存）。正規の配信経路は authenticated `cf deploy`（catalog-deploy.yml dispatch / deploy.md）で、git integration は失敗状態 | blocker ではない。公開前整理で fix するか integration を解除するか判断 |
+
+### 判定
+
+- **現時点の判定: NO-GO（候補確定済み・承認材料未取得）。** 最終候補は `ec5507b2` で確定。上表1〜6の実機検証と証跡収束が完了し、改めて本 doc に GO / NO-GO を記録した時点で正式公開承認の材料が揃う。
+- 正式 production 公開・`release-0-14-0` → `main`・tag 作成・GitHub Release 公開・課金開始は本人の明示承認まで実施しない（本記録の対象外）。
