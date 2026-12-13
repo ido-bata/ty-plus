@@ -72,7 +72,8 @@
 	],
 	"ignoreIssues": {
 		"archive/**": ["files", "unlisted", "unresolved", "exports", "types"],
-		"docs/no-use/**": ["files", "unlisted", "unresolved", "exports", "types"]
+		"docs/no-use/**": ["files", "unlisted", "unresolved", "exports", "types"],
+		"services/catalog/contents/work-area/assets/fit-selection.jsx": ["files"]
 	},
 	"ignoreDependencies": [
 		"cf",
