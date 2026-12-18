@@ -513,13 +513,15 @@ async function handleGitHubWebhook(
 	if (targets.length === 0) {
 		return new Response(null, { status: 204 });
 	}
-	for (const pkg of targets) {
-		await syncGitHubRelease(deps, pkg, webhook.release, {
-			kind: "github-release",
-			repo,
-			tag: webhook.release.tag_name,
-		});
-	}
+	await Promise.all(
+		targets.map((pkg) =>
+			syncGitHubRelease(deps, pkg, webhook.release, {
+				kind: "github-release",
+				repo,
+				tag: webhook.release.tag_name,
+			}),
+		),
+	);
 	return new Response(null, { status: 204 });
 }
 

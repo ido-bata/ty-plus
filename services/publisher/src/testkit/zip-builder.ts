@@ -29,14 +29,25 @@ export async function buildZip(entries: ZipEntrySpec[]): Promise<Uint8Array> {
 	const centrals: Uint8Array[] = [];
 	let offset = 0;
 
-	for (const spec of entries) {
-		const nameBytes = encoder.encode(spec.name);
-		const raw =
-			typeof spec.data === "string" ? encoder.encode(spec.data) : spec.data;
-		const method = spec.method ?? 0;
-		const flags = spec.flags ?? 0;
-		const payload = method === 8 ? await deflateRaw(raw) : raw;
+	const prepared = await Promise.all(
+		entries.map(async (spec) => {
+			const nameBytes = encoder.encode(spec.name);
+			const raw =
+				typeof spec.data === "string" ? encoder.encode(spec.data) : spec.data;
+			const method = spec.method ?? 0;
+			const payload = method === 8 ? await deflateRaw(raw) : raw;
+			return {
+				spec,
+				nameBytes,
+				raw,
+				method,
+				flags: spec.flags ?? 0,
+				payload,
+			};
+		}),
+	);
 
+	for (const { spec, nameBytes, raw, method, flags, payload } of prepared) {
 		const local = new DataView(new ArrayBuffer(30));
 		local.setUint32(0, 0x04034b50, true);
 		local.setUint16(4, 20, true);
