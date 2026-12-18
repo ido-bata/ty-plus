@@ -1,0 +1,63 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://ty-plus.dev/publisher/v1/package-create-request.schema.json",
+	"title": "Package create request",
+	"description": "Body of POST /publisher/v1/packages. Mirrors the editable subset of ty-plus.manifest.json; the manifest embedded in the uploaded ZIP remains authoritative and must match on publish.",
+	"type": "object",
+	"required": [
+		"contentId",
+		"version",
+		"type",
+		"title",
+		"description",
+		"platforms",
+		"license"
+	],
+	"additionalProperties": false,
+	"properties": {
+		"contentId": {
+			"type": "string",
+			"pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$"
+		},
+		"version": {
+			"type": "string",
+			"pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(-[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?(\\+[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?$"
+		},
+		"type": {
+			"enum": ["preset", "script", "plugin", "footage"]
+		},
+		"title": { "type": "string", "minLength": 1, "maxLength": 200 },
+		"description": { "type": "string", "minLength": 1, "maxLength": 2000 },
+		"category": { "type": "string", "maxLength": 100 },
+		"tags": {
+			"type": "array",
+			"items": { "type": "string", "maxLength": 50 },
+			"maxItems": 20,
+			"uniqueItems": true
+		},
+		"platforms": {
+			"type": "array",
+			"items": { "type": "string", "minLength": 1 },
+			"minItems": 1,
+			"uniqueItems": true
+		},
+		"compatibility": {
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"minAppVersion": { "type": "string" },
+				"maxAppVersion": { "type": "string" }
+			}
+		},
+		"license": {
+			"type": "object",
+			"required": ["id"],
+			"additionalProperties": false,
+			"properties": {
+				"id": { "type": "string", "minLength": 1, "maxLength": 100 },
+				"name": { "type": "string", "maxLength": 200 },
+				"url": { "type": "string", "format": "uri" }
+			}
+		}
+	}
+}

@@ -1,0 +1,16 @@
+{
+	"action": "published",
+	"release": {
+		"tag_name": "v1.3.0",
+		"assets": [
+			{
+				"name": "grain-overlay-1.3.0.zip",
+				"size": 3145728,
+				"browser_download_url": "https://github.com/grain-studio/grain-overlay/releases/download/v1.3.0/grain-overlay-1.3.0.zip"
+			}
+		]
+	},
+	"repository": {
+		"full_name": "grain-studio/grain-overlay"
+	}
+}
