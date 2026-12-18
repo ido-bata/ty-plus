@@ -456,7 +456,7 @@ mod tests {
         // Production break caught: a missing or duplicate Rust-owned policy entry
         // would leave generated retry metadata ambiguous for a canonical method.
         let methods = CanonicalMethod::all();
-        assert_eq!(methods.len(), 13);
+        assert_eq!(methods.len(), 17);
         assert_eq!(
             methods
                 .iter()
@@ -475,6 +475,10 @@ mod tests {
                 "online.catalog.search",
                 "online.connectivity.check",
                 "online.download",
+                "online.package.check-updates",
+                "online.package.install",
+                "online.package.list",
+                "online.package.uninstall",
                 "update.install",
             ]
             .into_iter()
@@ -548,5 +552,28 @@ mod tests {
                 retry_crash_before_accept: false,
             }
         );
+        for method in [
+            CanonicalMethod::OnlinePackageInstall,
+            CanonicalMethod::OnlinePackageUninstall,
+        ] {
+            assert_eq!(
+                method.operation_policy(),
+                CanonicalOperationPolicy {
+                    idempotency_key: IdempotencyPolicy::Forbidden,
+                    retry_class: RetryClass::NonIdempotent,
+                    cancellable: true,
+                    retry_crash_before_accept: false,
+                }
+            );
+        }
+        for method in [
+            CanonicalMethod::OnlinePackageList,
+            CanonicalMethod::OnlinePackageCheckUpdates,
+        ] {
+            assert_eq!(
+                method.operation_policy().retry_class,
+                RetryClass::Idempotent
+            );
+        }
     }
 }

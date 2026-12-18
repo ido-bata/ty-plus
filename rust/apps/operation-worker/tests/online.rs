@@ -585,12 +585,16 @@ fn cache_write_rejects_item_missing_required_title() {
     let invocation = invocation();
     let resolved = invocation.resolve().unwrap();
     let mut events = Events;
+    let mut item = v1_entry_json("preset-1");
+    item.as_object_mut()
+        .expect("catalog entry must be an object")
+        .remove("title");
     let result = dispatch_online(
         &resolved,
         &MethodName::parse("online.catalog.cache.write").unwrap(),
         serde_json::json!({
             "query": {"q": "ease"},
-            "result": {"items": [v1_entry_json("preset-1")], "total": 1, "limit": 50, "offset": 0}
+            "result": {"items": [item], "total": 1, "limit": 50, "offset": 0}
         }),
         &mut events,
     );
