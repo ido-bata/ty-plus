@@ -9,25 +9,25 @@
 
 export type CatalogEntryType = "preset" | "script" | "plugin" | "footage";
 
-export interface CatalogAuthor {
+interface CatalogAuthor {
 	name: string;
 	url?: string;
 }
 
-export interface CatalogLicense {
+interface CatalogLicense {
 	/** SPDX identifier or a terms URL slug — display verbatim. */
 	id: string;
 	name?: string;
 	url?: string;
 }
 
-export interface CatalogFile {
+interface CatalogFile {
 	name: string;
 	size: number;
 	sha256: string;
 }
 
-export interface CatalogCompatibility {
+interface CatalogCompatibility {
 	minAppVersion?: string;
 	maxAppVersion?: string;
 }
@@ -84,7 +84,7 @@ export type CatalogErrorCode =
 	| "internal_error"
 	| "service_unavailable";
 
-export interface CatalogErrorEnvelope {
+interface CatalogErrorEnvelope {
 	error: {
 		code: CatalogErrorCode;
 		message: string;
