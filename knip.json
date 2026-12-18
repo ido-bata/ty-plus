@@ -17,6 +17,7 @@
 		"vitest.scenario-spec.config.ts",
 		"packages/ui/package.json",
 		"services/catalog/package.json",
+		"services/publisher/package.json",
 		"services/catalog/scripts/publish.ts",
 		"apps/web/cloudflare.config.ts",
 		"apps/web/scripts/audit-layout.ts",
