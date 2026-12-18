@@ -81,13 +81,13 @@ export type PresetDownloadResult = {
 // --- Catalog packages (ADR-0009 public catalog install) ---
 
 /** App compatibility bounds recorded from the package manifest. */
-export type PackageCompatibility = {
+type PackageCompatibility = {
 	minAppVersion?: string;
 	maxAppVersion?: string;
 };
 
 /** One verified payload file recorded at install time. */
-export type InstalledPackageFile = {
+type InstalledPackageFile = {
 	path: string;
 	size: number;
 	sha256: string;
@@ -113,7 +113,7 @@ export type InstalledPackage = {
 };
 
 /** Update-check outcome for one installed package (snake_case wire states). */
-export type PackageUpdateState =
+type PackageUpdateState =
 	| "up_to_date"
 	| "update_available"
 	| "incompatible"

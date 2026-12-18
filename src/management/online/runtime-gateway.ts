@@ -261,13 +261,13 @@ export interface OnlinePackageInstallRequestDTO {
 }
 
 /** App compatibility bounds recorded from the package manifest. */
-export interface PackageCompatibilityDTO {
+interface PackageCompatibilityDTO {
 	readonly minAppVersion?: string;
 	readonly maxAppVersion?: string;
 }
 
 /** One verified payload file recorded at install time. */
-export interface InstalledPackageFileDTO {
+interface InstalledPackageFileDTO {
 	readonly path: string;
 	readonly size: number;
 	readonly sha256: string;
@@ -306,7 +306,7 @@ export interface OnlinePackageCheckUpdatesRequestDTO {
 }
 
 /** Update-check outcome states (mirrors Rust `PackageUpdateState`, snake_case). */
-export type PackageUpdateStateDTO =
+type PackageUpdateStateDTO =
 	| "up_to_date"
 	| "update_available"
 	| "incompatible"
