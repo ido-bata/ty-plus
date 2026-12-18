@@ -1,0 +1,884 @@
+import { readFileSync } from "node:fs";
+import { createMemoryAssetStore } from "@ty-plus/catalog/adapters/asset-store";
+import { SqlCatalogRepository } from "@ty-plus/catalog/adapters/catalog-repository";
+import { SqlPackageRepository } from "@ty-plus/catalog/adapters/package-repository";
+import { createInMemoryCatalogDb } from "@ty-plus/catalog/adapters/sqlite";
+import { describe, expect, it } from "vitest";
+import { createAuthHandler } from "./auth/handler";
+import { createMemoryAuthStore } from "./auth/memory-store";
+import { hmacSha256Hex, sha256Hex } from "./crypto";
+import {
+	createPublisherHandler,
+	type PublisherConfig,
+	type PublisherDeps,
+} from "./handler";
+import { buildZip, packageZip } from "./testkit/zip-builder";
+
+/**
+ * Isolated-environment integration tests for the dynamic publishing
+ * plane: real handler + real SQL (node:sqlite running the production
+ * migration) + in-memory asset store + the landed `/auth/v1` plane
+ * (Issue #1003, in-memory AuthStore) + scripted GitHub fetch. Covers the
+ * Issue #1004 acceptance flows end to end.
+ */
+
+const MIGRATION_SQL = readFileSync(
+	new URL("../migrations/0002_dynamic_catalog.sql", import.meta.url),
+	"utf8",
+);
+
+const ORIGIN = "https://publisher.test";
+const WEBHOOK_SECRET = "test-webhook-secret";
+const ADMIN_ID = 999;
+
+interface FakeGitHub {
+	/** Current user returned by GET /user (Bearer token = `tok-<login>`). */
+	userId: number;
+	login: string;
+	/** repo -> tag -> release payload */
+	releases: Map<string, Map<string, unknown>>;
+	/** asset URL -> bytes */
+	assets: Map<string, Uint8Array>;
+}
+
+function makeFetch(github: FakeGitHub): typeof fetch {
+	return (async (input: RequestInfo | URL, init?: RequestInit) => {
+		const url =
+			typeof input === "string"
+				? input
+				: input instanceof URL
+					? input.href
+					: input.url;
+		const parsed = new URL(url);
+
+		if (
+			parsed.origin === "https://github.com" &&
+			parsed.pathname === "/login/oauth/access_token"
+		) {
+			const body = new URLSearchParams(String(init?.body ?? ""));
+			return Response.json({ access_token: `tok-${body.get("code")}` });
+		}
+		if (
+			parsed.origin === "https://api.github.com" &&
+			parsed.pathname === "/user"
+		) {
+			return Response.json({ id: github.userId, login: github.login });
+		}
+		const releaseMatch =
+			/^\/repos\/([^/]+\/[^/]+)\/releases\/tags\/([^/]+)$/.exec(
+				parsed.pathname,
+			);
+		if (parsed.origin === "https://api.github.com" && releaseMatch) {
+			const [, repo, tag] = releaseMatch;
+			const release = github.releases
+				.get(repo ?? "")
+				?.get(decodeURIComponent(tag ?? ""));
+			if (!release) {
+				return new Response("not found", { status: 404 });
+			}
+			return Response.json(release);
+		}
+		const latestMatch = /^\/repos\/([^/]+\/[^/]+)\/releases\/latest$/.exec(
+			parsed.pathname,
+		);
+		if (parsed.origin === "https://api.github.com" && latestMatch) {
+			const repo = latestMatch[1] ?? "";
+			const tags = github.releases.get(repo);
+			const lastTag = tags ? [...tags.keys()].at(-1) : undefined;
+			const release = lastTag ? tags?.get(lastTag) : undefined;
+			if (!release) {
+				return new Response("not found", { status: 404 });
+			}
+			return Response.json(release);
+		}
+		const asset = github.assets.get(url);
+		if (asset) {
+			return new Response(
+				asset.buffer.slice(
+					asset.byteOffset,
+					asset.byteOffset + asset.byteLength,
+				) as ArrayBuffer,
+				{ status: 200 },
+			);
+		}
+		return new Response(`unmocked fetch: ${url}`, { status: 500 });
+	}) as typeof fetch;
+}
+
+function makeEnv(
+	options: { maxArchiveBytes?: number; maxPackagesPerCreator?: number } = {},
+) {
+	const { executor } = createInMemoryCatalogDb(MIGRATION_SQL);
+	const packages = new SqlPackageRepository(executor);
+	const catalog = new SqlCatalogRepository(executor);
+	const assets = createMemoryAssetStore();
+	const github: FakeGitHub = {
+		userId: 12345,
+		login: "testuser",
+		releases: new Map(),
+		assets: new Map(),
+	};
+	const fetchImpl = makeFetch(github);
+	const config: PublisherConfig = {
+		githubWebhookSecret: WEBHOOK_SECRET,
+		...(options.maxArchiveBytes !== undefined
+			? { maxArchiveBytes: options.maxArchiveBytes }
+			: {}),
+		...(options.maxPackagesPerCreator !== undefined
+			? { maxPackagesPerCreator: options.maxPackagesPerCreator }
+			: {}),
+	};
+	const now = () => new Date("2026-06-01T00:00:00Z");
+	// The landed auth plane (Issue #1003): in-memory AuthStore + real
+	// /auth/v1 handler, delegated to by the publisher handler.
+	const authStore = createMemoryAuthStore();
+	const authHandler = createAuthHandler({
+		store: authStore,
+		oauth: {
+			clientId: "cid",
+			clientSecret: "csec",
+			adminGithubUserIds: new Set([ADMIN_ID]),
+		},
+		fetchImpl,
+		now,
+	});
+	const deps: PublisherDeps = {
+		packages,
+		catalog,
+		assets,
+		authStore,
+		authHandler,
+		config,
+		fetchImpl,
+		now,
+	};
+	return {
+		handler: createPublisherHandler(deps),
+		github,
+		assets,
+		packages,
+		catalog,
+		authStore,
+	};
+}
+
+/** Drive the real OAuth flow and return the session cookie header. */
+async function login(
+	handler: (r: Request) => Promise<Response>,
+	github: FakeGitHub,
+	userId: number,
+	loginName: string,
+): Promise<string> {
+	github.userId = userId;
+	github.login = loginName;
+	const start = await handler(
+		new Request(`${ORIGIN}/auth/v1/github/start?returnTo=/dashboard`),
+	);
+	expect(start.status).toBe(302);
+	const location = start.headers.get("location") ?? "";
+	const state = new URL(location).searchParams.get("state") ?? "";
+	expect(state).not.toBe("");
+	const callback = await handler(
+		new Request(
+			`${ORIGIN}/auth/v1/github/callback?code=login-${loginName}&state=${state}`,
+		),
+	);
+	expect(callback.status).toBe(302);
+	const cookie = callback.headers.get("set-cookie") ?? "";
+	expect(cookie).toContain("ty_plus_session=");
+	expect(cookie).toContain("HttpOnly");
+	return cookie.split(";")[0] ?? "";
+}
+
+function toBody(
+	body: BodyInit | Uint8Array | null | undefined,
+): BodyInit | null {
+	if (body === null || body === undefined) {
+		return null;
+	}
+	if (body instanceof Uint8Array) {
+		return body.buffer.slice(
+			body.byteOffset,
+			body.byteOffset + body.byteLength,
+		) as ArrayBuffer;
+	}
+	return body;
+}
+
+function req(
+	path: string,
+	init: {
+		method?: string;
+		cookie?: string;
+		body?: BodyInit | Uint8Array | null;
+		headers?: Record<string, string>;
+	} = {},
+): Request {
+	const headers: Record<string, string> = { ...(init.headers ?? {}) };
+	if (init.cookie) {
+		headers.cookie = init.cookie;
+	}
+	return new Request(`${ORIGIN}${path}`, {
+		method: init.method ?? "GET",
+		headers,
+		body: toBody(init.body),
+	});
+}
+
+async function createPackage(
+	handler: (r: Request) => Promise<Response>,
+	cookie: string,
+	contentId: string,
+	version = "1.0.0",
+): Promise<{ packageId: string }> {
+	const response = await handler(
+		req("/publisher/v1/packages", {
+			method: "POST",
+			cookie,
+			body: JSON.stringify({
+				contentId,
+				version,
+				type: "plugin",
+				title: `Pkg ${contentId}`,
+				description: "desc",
+				platforms: ["after-effects"],
+				license: { id: "MIT" },
+			}),
+			headers: { "content-type": "application/json" },
+		}),
+	);
+	expect(response.status).toBe(201);
+	const record = (await response.json()) as { packageId: string };
+	return record;
+}
+
+async function publishZipFlow(
+	handler: (r: Request) => Promise<Response>,
+	cookie: string,
+	contentId: string,
+	version = "1.0.0",
+): Promise<{ packageId: string; zip: Uint8Array; sha256: string }> {
+	const { packageId } = await createPackage(
+		handler,
+		cookie,
+		contentId,
+		version,
+	);
+	const zip = await packageZip(contentId, version);
+	const upload = await handler(
+		req(`/publisher/v1/packages/${packageId}/archive`, {
+			method: "PUT",
+			cookie,
+			body: zip,
+		}),
+	);
+	expect(upload.status).toBe(200);
+	const publish = await handler(
+		req(`/publisher/v1/packages/${packageId}/publish`, {
+			method: "POST",
+			cookie,
+		}),
+	);
+	expect(publish.status).toBe(200);
+	const sha256 = await sha256Hex(zip);
+	return { packageId, zip, sha256 };
+}
+
+describe("auth", () => {
+	it("rejects unauthenticated publisher access", async () => {
+		const { handler } = makeEnv();
+		const response = await handler(
+			req("/publisher/v1/packages", { method: "POST", body: "{}" }),
+		);
+		expect(response.status).toBe(401);
+		expect(
+			((await response.json()) as { error: { code: string } }).error.code,
+		).toBe("unauthenticated");
+	});
+
+	it("serves session principal and logout", async () => {
+		const { handler, github } = makeEnv();
+		const cookie = await login(handler, github, 4242, "alice");
+		const session = await handler(req("/auth/v1/session", { cookie }));
+		expect(session.status).toBe(200);
+		const body = (await session.json()) as {
+			principal: { creatorId: string; role: string };
+		};
+		expect(body.principal.creatorId).toBe("github-4242");
+		expect(body.principal.role).toBe("creator");
+
+		const anon = await handler(req("/auth/v1/session"));
+		expect(anon.status).toBe(401);
+
+		const logout = await handler(
+			req("/auth/v1/logout", { method: "POST", cookie }),
+		);
+		expect(logout.status).toBe(204);
+		const after = await handler(req("/auth/v1/session", { cookie }));
+		expect(after.status).toBe(401);
+	});
+
+	it("grants admin role only via the server allowlist", async () => {
+		const { handler, github } = makeEnv();
+		const cookie = await login(handler, github, ADMIN_ID, "root");
+		const session = await handler(req("/auth/v1/session", { cookie }));
+		const body = (await session.json()) as { principal: { role: string } };
+		expect(body.principal.role).toBe("admin");
+	});
+
+	it("rejects a replayed OAuth state", async () => {
+		const { handler, github } = makeEnv();
+		github.userId = 1;
+		github.login = "x";
+		const start = await handler(new Request(`${ORIGIN}/auth/v1/github/start`));
+		const state =
+			new URL(start.headers.get("location") ?? "").searchParams.get("state") ??
+			"";
+		const first = await handler(
+			new Request(`${ORIGIN}/auth/v1/github/callback?code=c&state=${state}`),
+		);
+		expect(first.status).toBe(302);
+		const replay = await handler(
+			new Request(`${ORIGIN}/auth/v1/github/callback?code=c&state=${state}`),
+		);
+		expect(replay.status).toBe(400);
+	});
+});
+
+describe("ZIP publish -> catalog -> revoke", () => {
+	it("publishes a ZIP, serves it via /catalog/v1 with matching sha256, then 404s after revoke", async () => {
+		const { handler, github } = makeEnv();
+		const cookie = await login(handler, github, 111, "carol");
+		const { packageId, sha256 } = await publishZipFlow(
+			handler,
+			cookie,
+			"grain-overlay",
+			"1.0.0",
+		);
+
+		// Catalog detail
+		const detail = await handler(req("/catalog/v1/contents/grain-overlay"));
+		expect(detail.status).toBe(200);
+		const entry = (await detail.json()) as {
+			contentId: string;
+			creatorId: string;
+			revision: number;
+			files: { name: string; sha256: string; size: number }[];
+		};
+		expect(entry.contentId).toBe("grain-overlay");
+		expect(entry.creatorId).toBe("github-111");
+		expect(entry.revision).toBe(1);
+		expect(entry.files[0].sha256).toBe(sha256);
+
+		// Search listing
+		const search = await handler(req("/catalog/v1/contents?q=grain"));
+		const searchBody = (await search.json()) as {
+			total: number;
+			items: { contentId: string }[];
+		};
+		expect(searchBody.total).toBe(1);
+		expect(searchBody.items[0].contentId).toBe("grain-overlay");
+
+		// Download descriptor -> asset bytes -> sha256 match
+		const descriptor = await handler(
+			req("/catalog/v1/contents/grain-overlay/download"),
+		);
+		expect(descriptor.status).toBe(200);
+		const desc = (await descriptor.json()) as {
+			url: string;
+			sha256: string;
+			fileName: string;
+			revision: number;
+		};
+		expect(desc.sha256).toBe(sha256);
+		const assetPath = new URL(desc.url).pathname;
+		const asset = await handler(req(assetPath));
+		expect(asset.status).toBe(200);
+		const assetBytes = new Uint8Array(await asset.arrayBuffer());
+		expect(await sha256Hex(assetBytes)).toBe(sha256);
+		expect(asset.headers.get("cache-control")).toContain("immutable");
+
+		// Revoke -> everything 404s
+		const revoke = await handler(
+			req(`/publisher/v1/packages/${packageId}/revoke`, {
+				method: "POST",
+				cookie,
+			}),
+		);
+		expect(revoke.status).toBe(200);
+		expect(
+			(await handler(req("/catalog/v1/contents/grain-overlay"))).status,
+		).toBe(404);
+		expect(
+			(await handler(req("/catalog/v1/contents/grain-overlay/download")))
+				.status,
+		).toBe(404);
+		expect((await handler(req(assetPath))).status).toBe(404);
+	});
+
+	it("publishes a semver update as a new revision and drops the old asset URL", async () => {
+		const { handler, github } = makeEnv();
+		const cookie = await login(handler, github, 112, "dave");
+		const { packageId } = await publishZipFlow(
+			handler,
+			cookie,
+			"update-pack",
+			"1.0.0",
+		);
+
+		const v2 = await packageZip("update-pack", "1.1.0");
+		const upload = await handler(
+			req(`/publisher/v1/packages/${packageId}/archive`, {
+				method: "PUT",
+				cookie,
+				body: v2,
+			}),
+		);
+		expect(upload.status).toBe(200);
+		const publish = await handler(
+			req(`/publisher/v1/packages/${packageId}/publish`, {
+				method: "POST",
+				cookie,
+			}),
+		);
+		expect(publish.status).toBe(200);
+		const record = (await publish.json()) as { version: string };
+		expect(record.version).toBe("1.1.0");
+
+		const detail = await handler(req("/catalog/v1/contents/update-pack"));
+		const entry = (await detail.json()) as {
+			revision: number;
+			version?: string;
+		};
+		expect(entry.revision).toBe(2);
+		// Old revision URL is gone; new revision serves the new bytes.
+		expect(
+			(await handler(req("/assets/update-pack/r1/update-pack-r1.zip"))).status,
+		).toBe(404);
+		const newAsset = await handler(
+			req("/assets/update-pack/r2/update-pack-r2.zip"),
+		);
+		expect(newAsset.status).toBe(200);
+		expect(await sha256Hex(new Uint8Array(await newAsset.arrayBuffer()))).toBe(
+			await sha256Hex(v2),
+		);
+	});
+});
+
+describe("GitHub release sync", () => {
+	function registerRelease(
+		github: FakeGitHub,
+		repo: string,
+		tag: string,
+		zip: Uint8Array,
+		assetName = "pkg.zip",
+	) {
+		const assetUrl = `https://github.com/${repo}/releases/download/${tag}/${assetName}`;
+		github.assets.set(assetUrl, zip);
+		let tags = github.releases.get(repo);
+		if (!tags) {
+			tags = new Map();
+			github.releases.set(repo, tags);
+		}
+		tags.set(tag, {
+			tag_name: tag,
+			assets: [
+				{
+					name: assetName,
+					size: zip.byteLength,
+					browser_download_url: assetUrl,
+				},
+			],
+		});
+		return assetUrl;
+	}
+
+	async function webhook(
+		handler: (r: Request) => Promise<Response>,
+		payload: unknown,
+		signature?: string,
+	): Promise<Response> {
+		const body = JSON.stringify(payload);
+		const sig =
+			signature ?? `sha256=${await hmacSha256Hex(WEBHOOK_SECRET, body)}`;
+		return handler(
+			req("/webhooks/github", {
+				method: "POST",
+				body,
+				headers: {
+					"content-type": "application/json",
+					"x-github-event": "release",
+					"x-hub-signature-256": sig,
+				},
+			}),
+		);
+	}
+
+	function releasePayload(
+		repo: string,
+		tag: string,
+		assetUrl: string,
+		size: number,
+	) {
+		return {
+			action: "published",
+			release: {
+				tag_name: tag,
+				assets: [
+					{
+						name: "pkg.zip",
+						size,
+						browser_download_url: assetUrl,
+					},
+				],
+			},
+			repository: { full_name: repo },
+		};
+	}
+
+	it("syncs a registered repo on source/github, updates via webhook, then revokes", async () => {
+		const { handler, github } = makeEnv();
+		const cookie = await login(handler, github, 222, "erin");
+		const repo = "erin/pkg";
+
+		// v1.0.0 release asset
+		const zipV1 = await packageZip("gh-pack", "1.0.0");
+		registerRelease(github, repo, "v1.0.0", zipV1);
+
+		const { packageId } = await createPackage(
+			handler,
+			cookie,
+			"gh-pack",
+			"1.0.0",
+		);
+		const sync = await handler(
+			req(`/publisher/v1/packages/${packageId}/source/github`, {
+				method: "POST",
+				cookie,
+				body: JSON.stringify({ repo, tag: "v1.0.0" }),
+				headers: { "content-type": "application/json" },
+			}),
+		);
+		expect(sync.status).toBe(200);
+		const synced = (await sync.json()) as { status: string; version: string };
+		expect(synced.status).toBe("published");
+		expect(synced.version).toBe("1.0.0");
+
+		let detail = await handler(req("/catalog/v1/contents/gh-pack"));
+		expect(detail.status).toBe(200);
+		let entry = (await detail.json()) as {
+			revision: number;
+			creatorId?: string;
+		};
+		expect(entry.creatorId).toBe("github-222");
+		expect(entry.revision).toBe(1);
+
+		// Webhook for v1.1.0 -> update to revision 2
+		const zipV2 = await packageZip("gh-pack", "1.1.0");
+		const assetV2 = registerRelease(github, repo, "v1.1.0", zipV2);
+		const hook = await webhook(
+			handler,
+			releasePayload(repo, "v1.1.0", assetV2, zipV2.byteLength),
+		);
+		expect(hook.status).toBe(204);
+
+		detail = await handler(req("/catalog/v1/contents/gh-pack"));
+		entry = (await detail.json()) as { revision: number; creatorId?: string };
+		expect(entry.revision).toBe(2);
+		const desc = await handler(req("/catalog/v1/contents/gh-pack/download"));
+		const descBody = (await desc.json()) as { sha256: string };
+		expect(descBody.sha256).toBe(await sha256Hex(zipV2));
+
+		// Webhook redelivery of the same release is a no-op (still r2).
+		const replay = await webhook(
+			handler,
+			releasePayload(repo, "v1.1.0", assetV2, zipV2.byteLength),
+		);
+		expect(replay.status).toBe(204);
+		detail = await handler(req("/catalog/v1/contents/gh-pack"));
+		entry = (await detail.json()) as { revision: number; creatorId?: string };
+		expect(entry.revision).toBe(2);
+
+		// Revoke -> 404
+		const revoke = await handler(
+			req(`/publisher/v1/packages/${packageId}/revoke`, {
+				method: "POST",
+				cookie,
+			}),
+		);
+		expect(revoke.status).toBe(200);
+		expect((await handler(req("/catalog/v1/contents/gh-pack"))).status).toBe(
+			404,
+		);
+	});
+
+	it("ignores webhooks for unregistered repos and non-release events", async () => {
+		const { handler, github } = makeEnv();
+		await login(handler, github, 223, "fred");
+		const zip = await packageZip("other", "1.0.0");
+		const asset = registerRelease(github, "someone/else", "v9.9.9", zip);
+		const hook = await webhook(
+			handler,
+			releasePayload("someone/else", "v9.9.9", asset, zip.byteLength),
+		);
+		expect(hook.status).toBe(204);
+		expect((await handler(req("/catalog/v1/contents/other"))).status).toBe(404);
+	});
+});
+
+describe("rejections", () => {
+	it("rejects a bad webhook signature", async () => {
+		const { handler } = makeEnv();
+		const response = await handler(
+			req("/webhooks/github", {
+				method: "POST",
+				body: "{}",
+				headers: {
+					"content-type": "application/json",
+					"x-github-event": "release",
+					"x-hub-signature-256": "sha256=deadbeef",
+				},
+			}),
+		);
+		expect(response.status).toBe(401);
+		expect(
+			((await response.json()) as { error: { code: string } }).error.code,
+		).toBe("invalid_signature");
+	});
+
+	it("rejects traversal / invalid ZIP uploads", async () => {
+		const { handler, github } = makeEnv();
+		const cookie = await login(handler, github, 333, "gina");
+		const { packageId } = await createPackage(handler, cookie, "bad-pack");
+		const evil = await buildZip([{ name: "../escape.txt", data: "x" }]);
+		const response = await handler(
+			req(`/publisher/v1/packages/${packageId}/archive`, {
+				method: "PUT",
+				cookie,
+				body: evil,
+			}),
+		);
+		expect(response.status).toBe(422);
+		expect(
+			((await response.json()) as { error: { code: string } }).error.code,
+		).toBe("invalid_package");
+	});
+
+	it("rejects archives over the size limit", async () => {
+		const { handler, github } = makeEnv({ maxArchiveBytes: 256 });
+		const cookie = await login(handler, github, 334, "hank");
+		const { packageId } = await createPackage(handler, cookie, "big-pack");
+		const zip = await packageZip("big-pack", "1.0.0");
+		// Pad beyond the tiny test limit.
+		const padded = new Uint8Array(zip.byteLength + 512);
+		padded.set(zip);
+		const response = await handler(
+			req(`/publisher/v1/packages/${packageId}/archive`, {
+				method: "PUT",
+				cookie,
+				body: padded,
+			}),
+		);
+		expect(response.status).toBe(422);
+	});
+
+	it("rejects publish without a validated archive", async () => {
+		const { handler, github } = makeEnv();
+		const cookie = await login(handler, github, 335, "ivan");
+		const { packageId } = await createPackage(handler, cookie, "noarch");
+		const response = await handler(
+			req(`/publisher/v1/packages/${packageId}/publish`, {
+				method: "POST",
+				cookie,
+			}),
+		);
+		expect(response.status).toBe(422);
+	});
+
+	it("enforces contentId uniqueness across creators", async () => {
+		const { handler, github } = makeEnv();
+		const cookieA = await login(handler, github, 401, "alice");
+		await publishZipFlow(handler, cookieA, "contested-id", "1.0.0");
+
+		const cookieB = await login(handler, github, 402, "bob");
+		const { packageId } = await createPackage(
+			handler,
+			cookieB,
+			"contested-id",
+			"1.0.0",
+		);
+		const zip = await packageZip("contested-id", "1.0.0");
+		await handler(
+			req(`/publisher/v1/packages/${packageId}/archive`, {
+				method: "PUT",
+				cookie: cookieB,
+				body: zip,
+			}),
+		);
+		const publish = await handler(
+			req(`/publisher/v1/packages/${packageId}/publish`, {
+				method: "POST",
+				cookie: cookieB,
+			}),
+		);
+		expect(publish.status).toBe(409);
+		expect(
+			((await publish.json()) as { error: { code: string } }).error.code,
+		).toBe("conflict");
+	});
+
+	it("rejects non-increasing semver on update", async () => {
+		const { handler, github } = makeEnv();
+		const cookie = await login(handler, github, 403, "carol");
+		const { packageId } = await publishZipFlow(
+			handler,
+			cookie,
+			"semver-pack",
+			"2.0.0",
+		);
+		const downgrade = await packageZip("semver-pack", "1.0.0");
+		await handler(
+			req(`/publisher/v1/packages/${packageId}/archive`, {
+				method: "PUT",
+				cookie,
+				body: downgrade,
+			}),
+		);
+		const publish = await handler(
+			req(`/publisher/v1/packages/${packageId}/publish`, {
+				method: "POST",
+				cookie,
+			}),
+		);
+		expect(publish.status).toBe(409);
+	});
+
+	it("forbids non-owners and non-admins from moderation", async () => {
+		const { handler, github } = makeEnv();
+		const cookie = await login(handler, github, 501, "mallory");
+		const mod = await handler(
+			req("/publisher/v1/moderation/packages", { cookie }),
+		);
+		expect(mod.status).toBe(403);
+	});
+
+	it("lets admins list and force-revoke packages", async () => {
+		const { handler, github } = makeEnv();
+		const creator = await login(handler, github, 601, "creator1");
+		const { packageId } = await publishZipFlow(
+			handler,
+			creator,
+			"admin-target",
+			"1.0.0",
+		);
+
+		const admin = await login(handler, github, ADMIN_ID, "admin1");
+		const list = await handler(
+			req("/publisher/v1/moderation/packages?status=published", {
+				cookie: admin,
+			}),
+		);
+		expect(list.status).toBe(200);
+		const listBody = (await list.json()) as { total: number };
+		expect(listBody.total).toBe(1);
+
+		const force = await handler(
+			req(`/publisher/v1/moderation/packages/${packageId}/revoke`, {
+				method: "POST",
+				cookie: admin,
+			}),
+		);
+		expect(force.status).toBe(200);
+		expect(
+			(await handler(req("/catalog/v1/contents/admin-target"))).status,
+		).toBe(404);
+	});
+
+	it("accepts reports on published content and lists them for admins", async () => {
+		const { handler, github } = makeEnv();
+		const creator = await login(handler, github, 701, "reporter-target");
+		await publishZipFlow(handler, creator, "reportable", "1.0.0");
+		const reporter = await login(handler, github, 702, "watcher");
+		const report = await handler(
+			req("/publisher/v1/reports", {
+				method: "POST",
+				cookie: reporter,
+				body: JSON.stringify({
+					contentId: "reportable",
+					reason: "spam",
+					detail: "repost",
+				}),
+				headers: { "content-type": "application/json" },
+			}),
+		);
+		expect(report.status).toBe(201);
+		const admin = await login(handler, github, ADMIN_ID, "mod1");
+		const reports = await handler(
+			req("/publisher/v1/moderation/reports?status=open", { cookie: admin }),
+		);
+		expect(reports.status).toBe(200);
+		const body = (await reports.json()) as {
+			total: number;
+			items: { contentId: string; reporterId: string }[];
+		};
+		expect(body.total).toBe(1);
+		expect(body.items[0].contentId).toBe("reportable");
+		expect(body.items[0].reporterId).toBe("github-702");
+	});
+
+	it("enforces the per-creator package quota", async () => {
+		const { handler, github } = makeEnv({ maxPackagesPerCreator: 2 });
+		const cookie = await login(handler, github, 801, "quota");
+		await createPackage(handler, cookie, "q-one");
+		await createPackage(handler, cookie, "q-two");
+		const third = await handler(
+			req("/publisher/v1/packages", {
+				method: "POST",
+				cookie,
+				body: JSON.stringify({
+					contentId: "q-three",
+					version: "1.0.0",
+					type: "plugin",
+					title: "t",
+					description: "d",
+					platforms: ["after-effects"],
+					license: { id: "MIT" },
+				}),
+				headers: { "content-type": "application/json" },
+			}),
+		);
+		expect(third.status).toBe(429);
+	});
+});
+
+describe("manifest edge cases", () => {
+	it("rejects a manifest whose contentId differs from the package", async () => {
+		const { handler, github } = makeEnv();
+		const cookie = await login(handler, github, 901, "zoe");
+		const { packageId } = await createPackage(handler, cookie, "right-id");
+		const zip = await packageZip("wrong-id", "1.0.0");
+		const response = await handler(
+			req(`/publisher/v1/packages/${packageId}/archive`, {
+				method: "PUT",
+				cookie,
+				body: zip,
+			}),
+		);
+		expect(response.status).toBe(422);
+	});
+
+	it("rejects a zip without ty-plus.manifest.json", async () => {
+		const { handler, github } = makeEnv();
+		const cookie = await login(handler, github, 902, "yan");
+		const { packageId } = await createPackage(handler, cookie, "nomanifest");
+		const zip = await buildZip([{ name: "file.txt", data: "x" }]);
+		const response = await handler(
+			req(`/publisher/v1/packages/${packageId}/archive`, {
+				method: "PUT",
+				cookie,
+				body: zip,
+			}),
+		);
+		expect(response.status).toBe(422);
+	});
+});
