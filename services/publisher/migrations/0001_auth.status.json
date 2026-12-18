@@ -1,0 +1,7 @@
+{
+	"artifact": "0001_auth.sql",
+	"status": "active",
+	"decision": "keep",
+	"reason": "Persistent D1 migration history for the /auth/v1 plane (ADR-0009, Issue #1003). Required for every environment that provisions the auth database; applied migrations are never temporary.",
+	"decided_at": "2026-12-19"
+}

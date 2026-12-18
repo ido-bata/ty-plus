@@ -11,7 +11,8 @@
 		"src/**/*.tsx",
 		"packages/ui/src/**/*.ts",
 		"packages/ui/src/**/*.tsx",
-		"services/catalog/src/**/*.ts"
+		"services/catalog/src/**/*.ts",
+		"services/publisher/src/**/*.ts"
 	],
 	"exclude": [
 		"src/**/*.test.ts",

@@ -1,0 +1,492 @@
+import type {
+	AuthErrorCode,
+	AuthSessionResponse,
+	CreatorPrincipal,
+} from "@ty-plus/catalog";
+
+import { canAccessCreatorResource } from "./authorization";
+import { randomToken, sha256Hex } from "./crypto";
+import {
+	createGitHubOAuthClient,
+	DEFAULT_SESSION_TTL_MS,
+	type GitHubOAuthClient,
+	type GitHubOAuthConfig,
+	OAuthAuthenticationError,
+	OAuthStateError,
+	OAuthUpstreamError,
+} from "./oauth";
+import type { AuthStore, CreatorProfile, CreatorProfilePatch } from "./store";
+
+/**
+ * Fetch-style router for the `/auth/v1/*` surface (ADR-0009 contract 3,
+ * Issue #1003).
+ *
+ * Routes (contract-frozen names first, Issue #1003 aliases noted):
+ *   GET  /auth/v1/github/start?returnTo=<path>  -> 302 GitHub authorize URL
+ *   GET  /auth/v1/github/callback?code&state    -> 302 returnTo + Set-Cookie
+ *   GET  /auth/v1/session                        -> 200 {principal} / 401
+ *   GET  /auth/v1/me                             -> same as /session (#1003)
+ *   POST /auth/v1/logout                         -> 204, session revoked
+ *   GET  /auth/v1/profile[?creatorId=]           -> 200 {profile}
+ *   PUT  /auth/v1/profile                        -> 200 {profile} (self only)
+ *   POST /auth/v1/profile/revoke                 -> 200 {profile} (owner/admin)
+ *
+ * The handler returns `null` for any path outside `/auth/v1/` so a service
+ * composer can delegate other surfaces (`/catalog/v1`, `/publisher/v1`)
+ * without this module interfering — unauthenticated public reads are never
+ * gated here.
+ *
+ * Error mapping: the auth-error envelope has no generic `invalid_parameter`
+ * code, so client-state violations (bad `returnTo`, missing params, unknown
+ * route/method, malformed profile payloads, edits to a withdrawn profile)
+ * use `400/404/405 invalid_state`. Upstream GitHub failures use
+ * `503 service_unavailable`, rejected credentials `401 unauthenticated`,
+ * authorization failures `403 forbidden`.
+ */
+
+export const SESSION_COOKIE_NAME = "ty_plus_session";
+export const SESSION_COOKIE_MAX_AGE_SECONDS = DEFAULT_SESSION_TTL_MS / 1000;
+
+export interface AuthHandlerOptions {
+	store: AuthStore;
+	/**
+	 * OAuth relying-party config. When absent (or when `clientId` /
+	 * `clientSecret` are empty) the `/auth/v1/github/*` routes answer
+	 * `503 service_unavailable` while session/profile routes keep working.
+	 */
+	oauth?: GitHubOAuthConfig;
+	fetchImpl?: typeof fetch;
+	now?: () => Date;
+}
+
+function jsonResponse(
+	status: number,
+	body: unknown,
+	extraHeaders: Record<string, string> = {},
+): Response {
+	return new Response(JSON.stringify(body), {
+		status,
+		headers: {
+			"content-type": "application/json; charset=utf-8",
+			"cache-control": "no-store",
+			...extraHeaders,
+		},
+	});
+}
+
+function authError(
+	status: number,
+	code: AuthErrorCode,
+	message: string,
+): Response {
+	return jsonResponse(status, { error: { code, message } });
+}
+
+function redirectResponse(
+	location: string,
+	extraHeaders: Record<string, string> = {},
+): Response {
+	return new Response(null, {
+		status: 302,
+		headers: {
+			location,
+			"cache-control": "no-store",
+			...extraHeaders,
+		},
+	});
+}
+
+function sessionCookie(token: string, maxAgeSeconds: number): string {
+	return [
+		`${SESSION_COOKIE_NAME}=${token}`,
+		"Path=/",
+		"HttpOnly",
+		"Secure",
+		"SameSite=Lax",
+		`Max-Age=${maxAgeSeconds}`,
+	].join("; ");
+}
+
+function clearedSessionCookie(): string {
+	return [
+		`${SESSION_COOKIE_NAME}=`,
+		"Path=/",
+		"HttpOnly",
+		"Secure",
+		"SameSite=Lax",
+		"Max-Age=0",
+	].join("; ");
+}
+
+function readSessionToken(request: Request): string | null {
+	const header = request.headers.get("cookie");
+	if (!header) return null;
+	for (const part of header.split(";")) {
+		const eq = part.indexOf("=");
+		if (eq === -1) continue;
+		const name = part.slice(0, eq).trim();
+		if (name !== SESSION_COOKIE_NAME) continue;
+		const value = part.slice(eq + 1).trim();
+		// base64url tokens never contain whitespace or ';'; anything else is
+		// treated as absent rather than hashed into a lookup.
+		if (value.length === 0 || value.length > 128) return null;
+		if (!/^[A-Za-z0-9_-]+$/.test(value)) return null;
+		return value;
+	}
+	return null;
+}
+
+/**
+ * `returnTo` must be a same-origin relative path (ADR-0009): a single
+ * leading `/`, never `//host`, and free of characters that could break out
+ * of the `Location` header or be reinterpreted as a different origin.
+ */
+export function sanitizeReturnTo(raw: string | null): string | null {
+	if (raw === null) return "/";
+	if (raw.length === 0 || raw.length > 2048) return null;
+	if (!raw.startsWith("/") || raw.startsWith("//")) return null;
+	// Reject backslashes (some browsers normalize `\` to `/`, enabling
+	// `/<backslash>/<backslash>host` open redirects) and control characters.
+	for (const char of raw) {
+		const code = char.codePointAt(0) ?? 0;
+		if (char === "\\" || code < 0x20 || code === 0x7f) return null;
+	}
+	return raw;
+}
+
+const PROFILE_DISPLAY_NAME_MAX = 100;
+const PROFILE_BIO_MAX = 2000;
+const PROFILE_WEBSITE_MAX = 500;
+
+interface ParsedProfilePatch {
+	displayName?: unknown;
+	bio?: unknown;
+	website?: unknown;
+}
+
+function parseProfilePatch(body: unknown): CreatorProfilePatch | null {
+	if (typeof body !== "object" || body === null) return null;
+	const candidate = body as ParsedProfilePatch;
+	if (typeof candidate.displayName !== "string") return null;
+	const displayName = candidate.displayName.trim();
+	if (
+		displayName.length === 0 ||
+		displayName.length > PROFILE_DISPLAY_NAME_MAX
+	) {
+		return null;
+	}
+	const patch: CreatorProfilePatch = { displayName };
+	if (candidate.bio !== undefined) {
+		if (
+			typeof candidate.bio !== "string" ||
+			candidate.bio.length > PROFILE_BIO_MAX
+		) {
+			return null;
+		}
+		patch.bio = candidate.bio;
+	}
+	if (candidate.website !== undefined) {
+		if (
+			typeof candidate.website !== "string" ||
+			candidate.website.length > PROFILE_WEBSITE_MAX
+		) {
+			return null;
+		}
+		try {
+			const url = new URL(candidate.website);
+			if (url.protocol !== "https:" && url.protocol !== "http:") {
+				return null;
+			}
+		} catch {
+			return null;
+		}
+		patch.website = candidate.website;
+	}
+	return patch;
+}
+
+function profileResponse(profile: CreatorProfile | null): Response {
+	return jsonResponse(200, { profile });
+}
+
+export function createAuthHandler(
+	options: AuthHandlerOptions,
+): (request: Request) => Promise<Response | null> {
+	const { store } = options;
+	const now = options.now ?? (() => new Date());
+	const oauth: GitHubOAuthClient | null =
+		options.oauth &&
+		options.oauth.clientId.length > 0 &&
+		options.oauth.clientSecret.length > 0
+			? createGitHubOAuthClient(options.oauth, store, options.fetchImpl)
+			: null;
+
+	async function requirePrincipal(
+		request: Request,
+	): Promise<CreatorPrincipal | Response> {
+		const token = readSessionToken(request);
+		if (!token) {
+			return authError(401, "unauthenticated", "No valid session.");
+		}
+		const tokenHash = await sha256Hex(token);
+		const principal = await store.getSessionPrincipal(
+			tokenHash,
+			now().toISOString(),
+		);
+		if (!principal) {
+			return authError(401, "unauthenticated", "No valid session.");
+		}
+		return principal;
+	}
+
+	async function oauthUnavailable(): Promise<Response> {
+		return authError(
+			503,
+			"service_unavailable",
+			"GitHub sign-in is not configured on this deployment.",
+		);
+	}
+
+	async function handleGithubStart(url: URL): Promise<Response> {
+		if (!oauth) return oauthUnavailable();
+		const returnTo = sanitizeReturnTo(url.searchParams.get("returnTo"));
+		if (returnTo === null) {
+			return authError(
+				400,
+				"invalid_state",
+				"returnTo must be a same-origin relative path.",
+			);
+		}
+		const state = randomToken();
+		const redirectUri =
+			options.oauth?.redirectUri ?? `${url.origin}/auth/v1/github/callback`;
+		const authorizeUrl = await oauth.beginLogin({
+			state,
+			returnTo,
+			redirectUri,
+			now: now(),
+		});
+		return redirectResponse(authorizeUrl);
+	}
+
+	async function handleGithubCallback(url: URL): Promise<Response> {
+		if (!oauth) return oauthUnavailable();
+		const code = url.searchParams.get("code");
+		const state = url.searchParams.get("state");
+		if (!code || !state) {
+			return authError(
+				400,
+				"invalid_state",
+				"Callback requires code and state parameters.",
+			);
+		}
+		const redirectUri =
+			options.oauth?.redirectUri ?? `${url.origin}/auth/v1/github/callback`;
+		try {
+			const { returnTo, sessionToken } = await oauth.completeLogin({
+				code,
+				state,
+				redirectUri,
+				now: now(),
+			});
+			return redirectResponse(returnTo, {
+				"set-cookie": sessionCookie(
+					sessionToken,
+					SESSION_COOKIE_MAX_AGE_SECONDS,
+				),
+			});
+		} catch (error) {
+			if (error instanceof OAuthStateError) {
+				return authError(400, "invalid_state", error.message);
+			}
+			if (error instanceof OAuthAuthenticationError) {
+				return authError(401, "unauthenticated", error.message);
+			}
+			if (error instanceof OAuthUpstreamError) {
+				return authError(503, "service_unavailable", error.message);
+			}
+			throw error;
+		}
+	}
+
+	async function handleSession(request: Request): Promise<Response> {
+		const result = await requirePrincipal(request);
+		if (result instanceof Response) return result;
+		const body: AuthSessionResponse = { principal: result };
+		return jsonResponse(200, body);
+	}
+
+	async function handleLogout(request: Request): Promise<Response> {
+		const token = readSessionToken(request);
+		if (token) {
+			const tokenHash = await sha256Hex(token);
+			await store.revokeSession(tokenHash, now().toISOString());
+		}
+		return new Response(null, {
+			status: 204,
+			headers: {
+				"set-cookie": clearedSessionCookie(),
+				"cache-control": "no-store",
+			},
+		});
+	}
+
+	async function handleProfileGet(
+		request: Request,
+		url: URL,
+	): Promise<Response> {
+		const result = await requirePrincipal(request);
+		if (result instanceof Response) return result;
+		const requested = url.searchParams.get("creatorId") ?? undefined;
+		const target = requested ?? result.creatorId;
+		if (!canAccessCreatorResource(result, target)) {
+			return authError(
+				403,
+				"forbidden",
+				"Only the owner or an admin may view this profile.",
+			);
+		}
+		// Cross-creator reads are admin-only; a missing profile is `null`,
+		// never an error, so existence is not leaked beyond the guard.
+		const profile = await store.getProfile(target);
+		return profileResponse(profile);
+	}
+
+	async function handleProfilePut(request: Request): Promise<Response> {
+		const result = await requirePrincipal(request);
+		if (result instanceof Response) return result;
+		let body: unknown;
+		try {
+			body = await request.json();
+		} catch {
+			return authError(400, "invalid_state", "Request body must be JSON.");
+		}
+		const patch = parseProfilePatch(body);
+		if (!patch) {
+			return authError(
+				400,
+				"invalid_state",
+				"Profile requires a non-empty displayName (<=100 chars), optional bio (<=2000) and http(s) website (<=500).",
+			);
+		}
+		const existing = await store.getProfile(result.creatorId);
+		if (existing?.status === "withdrawn") {
+			return authError(
+				403,
+				"forbidden",
+				"A withdrawn profile cannot be edited.",
+			);
+		}
+		const profile = await store.upsertProfile(
+			result.creatorId,
+			patch,
+			now().toISOString(),
+		);
+		return profileResponse(profile);
+	}
+
+	async function handleProfileRevoke(request: Request): Promise<Response> {
+		const result = await requirePrincipal(request);
+		if (result instanceof Response) return result;
+		let requestedCreatorId: string | undefined;
+		const contentType = request.headers.get("content-type") ?? "";
+		if (contentType.includes("application/json")) {
+			let body: unknown;
+			try {
+				body = await request.json();
+			} catch {
+				return authError(400, "invalid_state", "Request body must be JSON.");
+			}
+			if (typeof body === "object" && body !== null) {
+				const candidate = (body as Record<string, unknown>).creatorId;
+				if (candidate !== undefined) {
+					if (typeof candidate !== "string" || candidate.length === 0) {
+						return authError(
+							400,
+							"invalid_state",
+							"creatorId must be a non-empty string.",
+						);
+					}
+					requestedCreatorId = candidate;
+				}
+			}
+		}
+		const target = requestedCreatorId ?? result.creatorId;
+		// Owner may withdraw only their own profile; admin may withdraw any.
+		if (!canAccessCreatorResource(result, target)) {
+			return authError(
+				403,
+				"forbidden",
+				"Only the owner or an admin may withdraw this profile.",
+			);
+		}
+		if (target !== result.creatorId) {
+			// Admin force-withdraw requires the target account to exist; the
+			// profiles FK references auth_creators, so verify first.
+			const creator = await store.getCreator(target);
+			if (!creator) {
+				return authError(400, "invalid_state", "Unknown creator.");
+			}
+		}
+		const profile = await store.withdrawProfile(target, now().toISOString());
+		return profileResponse(profile);
+	}
+
+	return async (request: Request): Promise<Response | null> => {
+		const url = new URL(request.url);
+		const segments = url.pathname.split("/").filter((s) => s.length > 0);
+
+		// Only the /auth/v1 surface is claimed; everything else is delegated.
+		if (segments[0] !== "auth" || segments[1] !== "v1") {
+			return null;
+		}
+
+		try {
+			const route = segments.slice(2).join("/");
+			const method = request.method.toUpperCase();
+
+			if (route === "github/start" && method === "GET") {
+				return await handleGithubStart(url);
+			}
+			if (route === "github/callback" && method === "GET") {
+				return await handleGithubCallback(url);
+			}
+			if ((route === "session" || route === "me") && method === "GET") {
+				return await handleSession(request);
+			}
+			if (route === "logout" && method === "POST") {
+				return await handleLogout(request);
+			}
+			if (route === "profile" && method === "GET") {
+				return await handleProfileGet(request, url);
+			}
+			if (route === "profile" && method === "PUT") {
+				return await handleProfilePut(request);
+			}
+			if (route === "profile/revoke" && method === "POST") {
+				return await handleProfileRevoke(request);
+			}
+
+			// Known auth paths with the wrong method, and unknown auth
+			// subroutes, are client-state violations on this surface.
+			const knownPath =
+				route === "github/start" ||
+				route === "github/callback" ||
+				route === "session" ||
+				route === "me" ||
+				route === "logout" ||
+				route === "profile" ||
+				route === "profile/revoke";
+			if (knownPath) {
+				return authError(405, "invalid_state", "Method not allowed.");
+			}
+			return authError(404, "invalid_state", "Unknown auth route.");
+		} catch (error) {
+			return authError(
+				500,
+				"internal_error",
+				error instanceof Error ? error.message : "Internal error.",
+			);
+		}
+	};
+}
