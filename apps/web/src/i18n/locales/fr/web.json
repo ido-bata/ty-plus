@@ -12,7 +12,8 @@
 		"download": "Télécharger",
 		"docs": "Documentation",
 		"changelog": "Journal des modifications",
-		"support": "Assistance"
+		"support": "Assistance",
+		"catalog": "Catalogue"
 	},
 	"footer": {
 		"description": "Extension gratuite et open source (MIT) pour After Effects, axée sur le local-first. Aucun compte requis.",
@@ -350,5 +351,65 @@
 			"placeholder": "Sélectionner…"
 		}
 	},
-	"metaDescription": "{{tagline}} Gratuit, open source, axé sur le local-first."
+	"metaDescription": "{{tagline}} Gratuit, open source, axé sur le local-first.",
+	"catalog": {
+		"aria": "Catalogue",
+		"eyebrow": "Communauté",
+		"title": "Catalogue",
+		"lead": "Parcourez les presets, scripts, plugins et rushes partagés pour ty-plus. Aucun compte requis.",
+		"metaTitle": "Catalogue — {{name}}",
+		"metaDescription": "Parcourez les presets, scripts, plugins et rushes publics pour ty-plus.",
+		"filters": {
+			"queryLabel": "Rechercher dans le catalogue",
+			"queryPlaceholder": "Rechercher dans le titre, la description ou les tags",
+			"category": "Catégorie",
+			"tag": "Tag",
+			"platform": "Plateforme",
+			"anyValue": "Tous",
+			"submit": "Rechercher",
+			"reset": "Réinitialiser"
+		},
+		"results": {
+			"showing": "{{from}}–{{to}} sur {{total}} affichés",
+			"emptyTitle": "Aucun résultat",
+			"emptyBody": "Rien ne correspond à la recherche ou aux filtres actuels. Essayez d'autres mots-clés ou réinitialisez les filtres."
+		},
+		"states": {
+			"invalidTitle": "Recherche non comprise",
+			"invalidBody": "Le catalogue a rejeté les paramètres de recherche. Ajustez les filtres et réessayez.",
+			"unavailableTitle": "Catalogue indisponible",
+			"unavailableBody": "Le catalogue est momentanément injoignable. Les fonctions locales de ty-plus ne sont pas affectées — réessayez dans un instant.",
+			"retry": "Réessayer"
+		},
+		"pagination": {
+			"aria": "Pages du catalogue",
+			"position": "Page {{page}} sur {{pageCount}}",
+			"previous": "Précédent",
+			"next": "Suivant"
+		},
+		"type": {
+			"preset": "Preset",
+			"script": "Script",
+			"plugin": "Plugin",
+			"footage": "Rushes"
+		},
+		"detail": {
+			"eyebrow": "Entrée du catalogue",
+			"backToCatalog": "Retour au catalogue",
+			"author": "Auteur",
+			"license": "Licence",
+			"published": "Publié",
+			"revision": "Révision",
+			"compatibility": "Compatibilité",
+			"files": "Fichiers",
+			"sha256": "SHA-256",
+			"download": "Télécharger {{fileName}}",
+			"installTitle": "Utiliser dans ty-plus",
+			"installBody": "Installez ty-plus pour appliquer ce contenu dans After Effects. Tout fonctionne localement — aucun compte requis.",
+			"installCta": "Obtenir ty-plus",
+			"notFoundTitle": "Introuvable",
+			"notFoundBody": "Cette entrée du catalogue n'est pas publiée ou n'est plus disponible.",
+			"metaTitle": "{{title}} — {{name}}"
+		}
+	}
 }

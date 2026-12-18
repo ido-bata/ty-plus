@@ -13,7 +13,8 @@
 		"download": "Scarica",
 		"docs": "Documentazione",
 		"changelog": "Changelog",
-		"support": "Supporto"
+		"support": "Supporto",
+		"catalog": "Catalogo"
 	},
 	"footer": {
 		"description": "Estensione gratuita e open source (MIT) per Adobe After Effects, local-first. Nessun account richiesto.",
@@ -349,6 +350,66 @@
 		},
 		"listSelect": {
 			"placeholder": "Seleziona…"
+		}
+	},
+	"catalog": {
+		"aria": "Catalogo",
+		"eyebrow": "Community",
+		"title": "Catalogo",
+		"lead": "Sfoglia preset, script, plugin e footage condivisi per ty-plus. Nessun account richiesto.",
+		"metaTitle": "Catalogo — {{name}}",
+		"metaDescription": "Sfoglia preset, script, plugin e footage pubblici per ty-plus.",
+		"filters": {
+			"queryLabel": "Cerca nel catalogo",
+			"queryPlaceholder": "Cerca titolo, descrizione o tag",
+			"category": "Categoria",
+			"tag": "Tag",
+			"platform": "Piattaforma",
+			"anyValue": "Tutti",
+			"submit": "Cerca",
+			"reset": "Reimposta"
+		},
+		"results": {
+			"showing": "Visualizzati {{from}}–{{to}} di {{total}}",
+			"emptyTitle": "Nessun risultato",
+			"emptyBody": "Niente corrisponde alla ricerca o ai filtri attuali. Prova parole chiave diverse o reimposta i filtri."
+		},
+		"states": {
+			"invalidTitle": "Ricerca non compresa",
+			"invalidBody": "Il catalogo ha rifiutato i parametri di ricerca. Regola i filtri e riprova.",
+			"unavailableTitle": "Catalogo non disponibile",
+			"unavailableBody": "Il catalogo non è raggiungibile al momento. Le funzioni locali di ty-plus non sono interessate — riprova tra poco.",
+			"retry": "Riprova"
+		},
+		"pagination": {
+			"aria": "Pagine del catalogo",
+			"position": "Pagina {{page}} di {{pageCount}}",
+			"previous": "Precedente",
+			"next": "Successivo"
+		},
+		"type": {
+			"preset": "Preset",
+			"script": "Script",
+			"plugin": "Plugin",
+			"footage": "Footage"
+		},
+		"detail": {
+			"eyebrow": "Voce del catalogo",
+			"backToCatalog": "Torna al catalogo",
+			"author": "Autore",
+			"license": "Licenza",
+			"published": "Pubblicato",
+			"revision": "Revisione",
+			"compatibility": "Compatibilità",
+			"files": "File",
+			"sha256": "SHA-256",
+			"download": "Scarica {{fileName}}",
+			"installTitle": "Usalo in ty-plus",
+			"installBody": "Installa ty-plus per applicare questo contenuto in After Effects. Tutto gira in locale — nessun account.",
+			"installCta": "Ottieni ty-plus",
+			"notFoundTitle": "Non trovato",
+			"notFoundBody": "Questa voce del catalogo non è pubblicata o non è più disponibile.",
+			"metaTitle": "{{title}} — {{name}}"
 		}
 	}
 }

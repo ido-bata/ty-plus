@@ -12,7 +12,8 @@
 		"download": "Download",
 		"docs": "Docs",
 		"changelog": "Changelog",
-		"support": "Support"
+		"support": "Support",
+		"catalog": "Catalog"
 	},
 	"footer": {
 		"description": "Free, open-source (MIT), local-first After Effects extension. No account required.",
@@ -349,5 +350,65 @@
 			"placeholder": "Select…"
 		}
 	},
-	"metaDescription": "{{tagline}} Free, open-source, local-first."
+	"metaDescription": "{{tagline}} Free, open-source, local-first.",
+	"catalog": {
+		"aria": "Catalog",
+		"eyebrow": "Community",
+		"title": "Catalog",
+		"lead": "Browse presets, scripts, plugins, and footage shared for ty-plus. No account needed.",
+		"metaTitle": "Catalog — {{name}}",
+		"metaDescription": "Browse public presets, scripts, plugins, and footage for ty-plus.",
+		"filters": {
+			"queryLabel": "Search catalog",
+			"queryPlaceholder": "Search title, description, or tags",
+			"category": "Category",
+			"tag": "Tag",
+			"platform": "Platform",
+			"anyValue": "Any",
+			"submit": "Search",
+			"reset": "Reset"
+		},
+		"results": {
+			"showing": "Showing {{from}}–{{to}} of {{total}}",
+			"emptyTitle": "No results",
+			"emptyBody": "Nothing matches the current search or filters. Try different keywords or clear the filters."
+		},
+		"states": {
+			"invalidTitle": "Search not understood",
+			"invalidBody": "The catalog rejected the search parameters. Adjust the filters and try again.",
+			"unavailableTitle": "Catalog unavailable",
+			"unavailableBody": "The catalog could not be reached right now. Local ty-plus features are unaffected — try again in a moment.",
+			"retry": "Try again"
+		},
+		"pagination": {
+			"aria": "Catalog pages",
+			"position": "Page {{page}} of {{pageCount}}",
+			"previous": "Previous",
+			"next": "Next"
+		},
+		"type": {
+			"preset": "Preset",
+			"script": "Script",
+			"plugin": "Plugin",
+			"footage": "Footage"
+		},
+		"detail": {
+			"eyebrow": "Catalog entry",
+			"backToCatalog": "Back to catalog",
+			"author": "Author",
+			"license": "License",
+			"published": "Published",
+			"revision": "Revision",
+			"compatibility": "Compatibility",
+			"files": "Files",
+			"sha256": "SHA-256",
+			"download": "Download {{fileName}}",
+			"installTitle": "Use it in ty-plus",
+			"installBody": "Install ty-plus to apply this content inside After Effects. Everything runs locally — no account required.",
+			"installCta": "Get ty-plus",
+			"notFoundTitle": "Not found",
+			"notFoundBody": "This catalog entry is not published or is no longer available.",
+			"metaTitle": "{{title}} — {{name}}"
+		}
+	}
 }

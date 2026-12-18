@@ -13,7 +13,8 @@
 		"download": "다운로드",
 		"docs": "문서",
 		"changelog": "변경 로그",
-		"support": "지원"
+		"support": "지원",
+		"catalog": "카탈로그"
 	},
 	"footer": {
 		"description": "무료 오픈 소스(MIT) 로컬 우선 After Effects 확장입니다. 계정이 필요 없습니다.",
@@ -348,6 +349,66 @@
 		},
 		"listSelect": {
 			"placeholder": "선택…"
+		}
+	},
+	"catalog": {
+		"aria": "카탈로그",
+		"eyebrow": "커뮤니티",
+		"title": "카탈로그",
+		"lead": "ty-plus를 위해 공유된 프리셋, 스크립트, 플러그인, 푸티지를 둘러보세요. 계정이 필요 없습니다.",
+		"metaTitle": "카탈로그 — {{name}}",
+		"metaDescription": "ty-plus의 공개 프리셋, 스크립트, 플러그인, 푸티지를 둘러보세요.",
+		"filters": {
+			"queryLabel": "카탈로그 검색",
+			"queryPlaceholder": "제목, 설명 또는 태그 검색",
+			"category": "카테고리",
+			"tag": "태그",
+			"platform": "플랫폼",
+			"anyValue": "전체",
+			"submit": "검색",
+			"reset": "초기화"
+		},
+		"results": {
+			"showing": "{{total}}개 중 {{from}}–{{to}}개 표시",
+			"emptyTitle": "결과 없음",
+			"emptyBody": "현재 검색 또는 필터와 일치하는 항목이 없습니다. 다른 키워드를 사용하거나 필터를 지워 보세요."
+		},
+		"states": {
+			"invalidTitle": "검색을 이해할 수 없습니다",
+			"invalidBody": "카탈로그가 검색 매개변수를 거부했습니다. 필터를 조정한 후 다시 시도하세요.",
+			"unavailableTitle": "카탈로그를 사용할 수 없습니다",
+			"unavailableBody": "지금 카탈로그에 연결할 수 없습니다. ty-plus의 로컬 기능에는 영향이 없습니다. 잠시 후 다시 시도하세요.",
+			"retry": "다시 시도"
+		},
+		"pagination": {
+			"aria": "카탈로그 페이지",
+			"position": "{{pageCount}}페이지 중 {{page}}페이지",
+			"previous": "이전",
+			"next": "다음"
+		},
+		"type": {
+			"preset": "프리셋",
+			"script": "스크립트",
+			"plugin": "플러그인",
+			"footage": "푸티지"
+		},
+		"detail": {
+			"eyebrow": "카탈로그 항목",
+			"backToCatalog": "카탈로그로 돌아가기",
+			"author": "작성자",
+			"license": "라이선스",
+			"published": "게시일",
+			"revision": "리비전",
+			"compatibility": "호환성",
+			"files": "파일",
+			"sha256": "SHA-256",
+			"download": "{{fileName}} 다운로드",
+			"installTitle": "ty-plus에서 사용하기",
+			"installBody": "ty-plus를 설치하면 After Effects에서 이 콘텐츠를 적용할 수 있습니다. 모든 것이 로컬에서 실행되며 계정이 필요 없습니다.",
+			"installCta": "ty-plus 받기",
+			"notFoundTitle": "찾을 수 없음",
+			"notFoundBody": "이 카탈로그 항목은 게시되지 않았거나 더 이상 사용할 수 없습니다.",
+			"metaTitle": "{{title}} — {{name}}"
 		}
 	}
 }

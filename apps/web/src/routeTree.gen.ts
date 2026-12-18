@@ -15,6 +15,8 @@ import { Route as DocsRouteImport } from './routes/docs'
 import { Route as DownloadRouteImport } from './routes/download'
 import { Route as FeaturesRouteImport } from './routes/features'
 import { Route as SupportRouteImport } from './routes/support'
+import { Route as CatalogIndexRouteImport } from './routes/catalog/index'
+import { Route as CatalogContentIdRouteImport } from './routes/catalog/$contentId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -46,6 +48,16 @@ const SupportRoute = SupportRouteImport.update({
   path: '/support',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CatalogIndexRoute = CatalogIndexRouteImport.update({
+  id: '/catalog/',
+  path: '/catalog/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CatalogContentIdRoute = CatalogContentIdRouteImport.update({
+  id: '/catalog/$contentId',
+  path: '/catalog/$contentId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -54,6 +66,8 @@ export interface FileRoutesByFullPath {
   '/download': typeof DownloadRoute
   '/features': typeof FeaturesRoute
   '/support': typeof SupportRoute
+  '/catalog/$contentId': typeof CatalogContentIdRoute
+  '/catalog/': typeof CatalogIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -62,6 +76,8 @@ export interface FileRoutesByTo {
   '/download': typeof DownloadRoute
   '/features': typeof FeaturesRoute
   '/support': typeof SupportRoute
+  '/catalog/$contentId': typeof CatalogContentIdRoute
+  '/catalog': typeof CatalogIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -71,13 +87,30 @@ export interface FileRoutesById {
   '/download': typeof DownloadRoute
   '/features': typeof FeaturesRoute
   '/support': typeof SupportRoute
+  '/catalog/$contentId': typeof CatalogContentIdRoute
+  '/catalog/': typeof CatalogIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/changelog' | '/docs' | '/download' | '/features' | '/support'
+    | '/'
+    | '/changelog'
+    | '/docs'
+    | '/download'
+    | '/features'
+    | '/support'
+    | '/catalog/$contentId'
+    | '/catalog/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/changelog' | '/docs' | '/download' | '/features' | '/support'
+  to:
+    | '/'
+    | '/changelog'
+    | '/docs'
+    | '/download'
+    | '/features'
+    | '/support'
+    | '/catalog/$contentId'
+    | '/catalog'
   id:
     | '__root__'
     | '/'
@@ -86,6 +119,8 @@ export interface FileRouteTypes {
     | '/download'
     | '/features'
     | '/support'
+    | '/catalog/$contentId'
+    | '/catalog/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -95,6 +130,8 @@ export interface RootRouteChildren {
   DownloadRoute: typeof DownloadRoute
   FeaturesRoute: typeof FeaturesRoute
   SupportRoute: typeof SupportRoute
+  CatalogContentIdRoute: typeof CatalogContentIdRoute
+  CatalogIndexRoute: typeof CatalogIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -141,6 +178,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SupportRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/catalog/': {
+      id: '/catalog/'
+      path: '/catalog'
+      fullPath: '/catalog/'
+      preLoaderRoute: typeof CatalogIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/catalog/$contentId': {
+      id: '/catalog/$contentId'
+      path: '/catalog/$contentId'
+      fullPath: '/catalog/$contentId'
+      preLoaderRoute: typeof CatalogContentIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -151,6 +202,8 @@ const rootRouteChildren: RootRouteChildren = {
   DownloadRoute: DownloadRoute,
   FeaturesRoute: FeaturesRoute,
   SupportRoute: SupportRoute,
+  CatalogContentIdRoute: CatalogContentIdRoute,
+  CatalogIndexRoute: CatalogIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

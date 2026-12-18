@@ -52,3 +52,15 @@ a:focus-visible {
 	outline-offset: 2px;
 	border-radius: var(--ty-shell-radius-sm);
 }
+
+/*
+ * Catalog card description — clamp to two lines. Panda's typed style
+ * object has no -webkit-box props, so this stays plain CSS; layout only,
+ * colors/typography still come from the element's css() classes.
+ */
+.catalog-card-desc {
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+}
