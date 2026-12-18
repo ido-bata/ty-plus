@@ -84,13 +84,6 @@ export type CatalogErrorCode =
 	| "internal_error"
 	| "service_unavailable";
 
-interface CatalogErrorEnvelope {
-	error: {
-		code: CatalogErrorCode;
-		message: string;
-	};
-}
-
 /**
  * Client-side taxonomy for a failed catalog call. `network_unavailable`
  * covers transport failures (DNS, timeout, TLS) that have no HTTP status,
