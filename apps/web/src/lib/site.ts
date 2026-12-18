@@ -20,6 +20,7 @@ export const SITE = {
 
 export const NAV_LINKS = [
 	{ to: "/features", labelKey: "navLinks.features" },
+	{ to: "/catalog", labelKey: "navLinks.catalog" },
 	{ to: "/download", labelKey: "navLinks.download" },
 	{ to: "/docs", labelKey: "navLinks.docs" },
 	{ to: "/changelog", labelKey: "navLinks.changelog" },

@@ -55,7 +55,14 @@ export default defineConfig({
 			// Public pages are static: prerender every route and emit a sitemap.
 			// This config is evaluated in Node, where import.meta.env is not
 			// populated — read the workers.dev origin from process.env directly.
-			prerender: { enabled: true, crawlLinks: true },
+			prerender: {
+				enabled: true,
+				crawlLinks: true,
+				// Catalog pages render live `/catalog/v1` data — baking them
+				// into static HTML would freeze results at build time and make
+				// the build depend on catalog availability. They stay SSR-only.
+				filter: (page) => !page.path.startsWith("/catalog"),
+			},
 			sitemap: {
 				enabled: true,
 				host: process.env.VITE_TY_PLUS_SITE_ORIGIN || SITE.url,

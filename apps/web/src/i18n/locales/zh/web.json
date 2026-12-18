@@ -12,7 +12,8 @@
 		"download": "下载",
 		"docs": "文档",
 		"changelog": "更新日志",
-		"support": "支持"
+		"support": "支持",
+		"catalog": "目录"
 	},
 	"footer": {
 		"description": "免费、开源（MIT）、本地优先的 After Effects 扩展。无需账户。",
@@ -349,5 +350,65 @@
 			"placeholder": "选择…"
 		}
 	},
-	"metaDescription": "{{tagline}} 免费、开源、本地优先。"
+	"metaDescription": "{{tagline}} 免费、开源、本地优先。",
+	"catalog": {
+		"aria": "目录",
+		"eyebrow": "社区",
+		"title": "目录",
+		"lead": "浏览为 ty-plus 分享的预设、脚本、插件和素材。无需账户。",
+		"metaTitle": "目录 — {{name}}",
+		"metaDescription": "浏览 ty-plus 的公开预设、脚本、插件和素材。",
+		"filters": {
+			"queryLabel": "搜索目录",
+			"queryPlaceholder": "搜索标题、描述或标签",
+			"category": "分类",
+			"tag": "标签",
+			"platform": "平台",
+			"anyValue": "全部",
+			"submit": "搜索",
+			"reset": "重置"
+		},
+		"results": {
+			"showing": "显示第 {{from}}–{{to}} 条，共 {{total}} 条",
+			"emptyTitle": "没有结果",
+			"emptyBody": "没有符合当前搜索或筛选条件的项目。请尝试其他关键词或清除筛选。"
+		},
+		"states": {
+			"invalidTitle": "无法理解搜索条件",
+			"invalidBody": "目录拒绝了搜索参数。请调整筛选条件后重试。",
+			"unavailableTitle": "目录不可用",
+			"unavailableBody": "目录暂时无法访问。ty-plus 的本地功能不受影响——请稍后重试。",
+			"retry": "重试"
+		},
+		"pagination": {
+			"aria": "目录页面",
+			"position": "第 {{page}} 页，共 {{pageCount}} 页",
+			"previous": "上一页",
+			"next": "下一页"
+		},
+		"type": {
+			"preset": "预设",
+			"script": "脚本",
+			"plugin": "插件",
+			"footage": "素材"
+		},
+		"detail": {
+			"eyebrow": "目录条目",
+			"backToCatalog": "返回目录",
+			"author": "作者",
+			"license": "许可证",
+			"published": "发布日期",
+			"revision": "版本",
+			"compatibility": "兼容性",
+			"files": "文件",
+			"sha256": "SHA-256",
+			"download": "下载 {{fileName}}",
+			"installTitle": "在 ty-plus 中使用",
+			"installBody": "安装 ty-plus 即可在 After Effects 中应用此内容。一切都在本地运行——无需账户。",
+			"installCta": "获取 ty-plus",
+			"notFoundTitle": "未找到",
+			"notFoundBody": "此目录条目未发布或已不可用。",
+			"metaTitle": "{{title}} — {{name}}"
+		}
+	}
 }
