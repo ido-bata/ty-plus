@@ -209,6 +209,26 @@ function profileResponse(profile: CreatorProfile | null): Response {
 	return jsonResponse(200, { profile });
 }
 
+/**
+ * Resolve the session cookie on `request` to its current principal via
+ * the {@link AuthStore} port. Shared with sibling surfaces (`/publisher/v1`,
+ * `/webhooks/github` consumers) so every authenticated route applies the
+ * same cookie parsing, hashing, and expiry semantics. Returns `null` for
+ * missing, malformed, expired, or revoked sessions.
+ */
+export async function resolveSessionPrincipal(
+	request: Request,
+	store: AuthStore,
+	now: () => Date,
+): Promise<CreatorPrincipal | null> {
+	const token = readSessionToken(request);
+	if (!token) {
+		return null;
+	}
+	const tokenHash = await sha256Hex(token);
+	return store.getSessionPrincipal(tokenHash, now().toISOString());
+}
+
 export function createAuthHandler(
 	options: AuthHandlerOptions,
 ): (request: Request) => Promise<Response | null> {
@@ -224,15 +244,7 @@ export function createAuthHandler(
 	async function requirePrincipal(
 		request: Request,
 	): Promise<CreatorPrincipal | Response> {
-		const token = readSessionToken(request);
-		if (!token) {
-			return authError(401, "unauthenticated", "No valid session.");
-		}
-		const tokenHash = await sha256Hex(token);
-		const principal = await store.getSessionPrincipal(
-			tokenHash,
-			now().toISOString(),
-		);
+		const principal = await resolveSessionPrincipal(request, store, now);
 		if (!principal) {
 			return authError(401, "unauthenticated", "No valid session.");
 		}

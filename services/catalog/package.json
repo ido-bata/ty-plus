@@ -12,6 +12,7 @@
 	},
 	"exports": {
 		".": "./src/index.ts",
+		"./adapters/*": "./src/adapters/*.ts",
 		"./*": "./src/*"
 	},
 	"dependencies": {
