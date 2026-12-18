@@ -178,6 +178,40 @@ pub struct OnlineCacheWriteRequest {
     pub result: OnlineCatalogSearchResult,
 }
 
+/// Install request payload for `online.package.install`.
+///
+/// The worker resolves the download descriptor, verifies the archive, reads
+/// `ty-plus.manifest.json`, and commits the payload — the caller only names
+/// the content and optionally the host app version used for compatibility
+/// evaluation.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct OnlinePackageInstallRequest {
+    pub content_id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub app_version: Option<String>,
+}
+
+/// List request payload for `online.package.list`. Always an empty object.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OnlinePackageListRequest {}
+
+/// Update-check request payload for `online.package.check-updates`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct OnlinePackageCheckUpdatesRequest {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub app_version: Option<String>,
+}
+
+/// Uninstall request payload for `online.package.uninstall`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct OnlinePackageUninstallRequest {
+    pub content_id: String,
+}
+
 /// Cache-lookup request payload for the host thumbnail resolver.
 ///
 /// Identifies the source media by its host-stable identity triple so the

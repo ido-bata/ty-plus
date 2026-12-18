@@ -3,17 +3,21 @@ use serde_json::Value;
 use std::path::Path;
 use ty_plus_online::config::CatalogConfig;
 use ty_plus_protocol::{
-    CURRENT_PROTOCOL_VERSION, CanonicalMethod, DiagnosticId, PluginEffectScanRequest,
-    ProtocolError, RequestEnvelope, ResponseEnvelope, ResponseOutcome, StableErrorCode, Warning,
+    CURRENT_PROTOCOL_VERSION, CanonicalMethod, DiagnosticId, OnlinePackageCheckUpdatesRequest,
+    OnlinePackageInstallRequest, OnlinePackageListRequest, OnlinePackageUninstallRequest,
+    PluginEffectScanRequest, ProtocolError, RequestEnvelope, ResponseEnvelope, ResponseOutcome,
+    StableErrorCode, Warning,
 };
 
 use crate::{
     CancellationToken, EventSink, Invocation, OnlineBoundary, OperationExecutor,
-    ProductOnlineConfig, WorkerError, dispatch_online, dispatch_plugin_effect_scan_for_request,
+    ProductOnlineConfig, WorkerError, dispatch_online, dispatch_package_check_updates,
+    dispatch_package_install, dispatch_package_list, dispatch_package_uninstall,
+    dispatch_plugin_effect_scan_for_request,
     host_filesystem_thumbnail_dispatch::{
         dispatch_thumbnail_batch_for_request, dispatch_thumbnail_lookup_or_generate_for_request,
     },
-    validate_online_payload,
+    package_error_wire, validate_online_payload,
 };
 
 /// Composition root for all operations accepted by the worker executable.
@@ -88,6 +92,19 @@ impl OperationExecutor for ProductionOperationExecutor {
         // (Issue #169).
         if canonical == CanonicalMethod::UpdateInstall {
             return execute_update_install(request, cancellation, events);
+        }
+
+        // Catalog package operations report typed failures (offline,
+        // revoked/404, incompatible, unsafe archive, integrity) that must
+        // reach the wire as stable error codes (ADR-0009 client contract).
+        if matches!(
+            canonical,
+            CanonicalMethod::OnlinePackageInstall
+                | CanonicalMethod::OnlinePackageList
+                | CanonicalMethod::OnlinePackageCheckUpdates
+                | CanonicalMethod::OnlinePackageUninstall
+        ) {
+            return execute_package_operation(self, request, canonical, cancellation, events);
         }
 
         let result = match canonical {
@@ -181,8 +198,12 @@ impl OperationExecutor for ProductionOperationExecutor {
                     .map(|result| serde_json::to_value(result).expect("batch result serializes"))
                     .map_err(|error| error.to_string())
             }
-            CanonicalMethod::UpdateInstall => {
-                unreachable!("update install returns early above")
+            CanonicalMethod::UpdateInstall
+            | CanonicalMethod::OnlinePackageInstall
+            | CanonicalMethod::OnlinePackageList
+            | CanonicalMethod::OnlinePackageCheckUpdates
+            | CanonicalMethod::OnlinePackageUninstall => {
+                unreachable!("handled by early returns above")
             }
         };
 
@@ -243,6 +264,83 @@ fn execute_update_install(
     }
 }
 
+/// `online.package.*` dispatch with typed wire-error mapping. Mirrors the
+/// `update.install` path: payload DTOs parse to `InvalidRequest`, stable
+/// codes map offline / revoked-404 / incompatible / unsafe-archive /
+/// integrity / storage failures per the ADR-0009 client contract.
+fn execute_package_operation(
+    executor: &ProductionOperationExecutor,
+    request: &RequestEnvelope,
+    canonical: CanonicalMethod,
+    cancellation: &CancellationToken,
+    events: &mut dyn EventSink,
+) -> Result<ResponseEnvelope, WorkerError> {
+    let invocation = Invocation {
+        context: request.context.clone(),
+        request: request.clone(),
+    };
+    let mut resolved = match invocation.resolve() {
+        Ok(resolved) => resolved,
+        Err(_error) => {
+            return failure(
+                request,
+                StableErrorCode::InternalError,
+                "operation boundary unavailable",
+            );
+        }
+    };
+    #[cfg(test)]
+    if let Some(factory) = executor.test_online_factory {
+        resolved.online = factory(resolved.managed_root.managed_root());
+    } else if let ProductOnlineConfig::Configured(config) = &executor.online_config {
+        resolved.online =
+            OnlineBoundary::from_config(resolved.managed_root.managed_root(), config.clone());
+    }
+    #[cfg(not(test))]
+    if let ProductOnlineConfig::Configured(config) = &executor.online_config {
+        resolved.online =
+            OnlineBoundary::from_config(resolved.managed_root.managed_root(), config.clone());
+    }
+
+    let result: Result<Value, crate::PackageOpError> = match canonical {
+        CanonicalMethod::OnlinePackageInstall => {
+            dispatch_package_install(&resolved, request.payload.clone(), cancellation, events)
+        }
+        CanonicalMethod::OnlinePackageList => {
+            dispatch_package_list(&resolved, request.payload.clone())
+        }
+        CanonicalMethod::OnlinePackageCheckUpdates => {
+            dispatch_package_check_updates(&resolved, request.payload.clone())
+        }
+        CanonicalMethod::OnlinePackageUninstall => {
+            dispatch_package_uninstall(&resolved, request.payload.clone())
+        }
+        _ => unreachable!("package method check above"),
+    };
+
+    match result {
+        Ok(payload) => Ok(ResponseEnvelope {
+            protocol_version: CURRENT_PROTOCOL_VERSION,
+            request_id: request.metadata.request_id.clone(),
+            session_id: request.metadata.session_id.clone(),
+            outcome: ResponseOutcome::Success {
+                payload,
+                warnings: Vec::<Warning>::new(),
+            },
+        }),
+        Err(crate::PackageOpError::Cancelled) => {
+            Err(WorkerError::Protocol(StableErrorCode::Cancelled))
+        }
+        Err(_) if cancellation.is_cancelled() => {
+            Err(WorkerError::Protocol(StableErrorCode::Cancelled))
+        }
+        Err(error) => {
+            let (code, retryable, detail) = package_error_wire(&error);
+            failure_with_retryable(request, code, retryable, &detail)
+        }
+    }
+}
+
 fn validate_payload(method: CanonicalMethod, payload: &Value) -> Result<(), String> {
     match method {
         CanonicalMethod::HostPluginEffectScan => {
@@ -265,6 +363,26 @@ fn validate_payload(method: CanonicalMethod, payload: &Value) -> Result<(), Stri
         | CanonicalMethod::HostThumbnailBatch => {
             // All thumbnail methods share compatible wire payload shapes.
             Ok(())
+        }
+        CanonicalMethod::OnlinePackageInstall => {
+            serde_json::from_value::<OnlinePackageInstallRequest>(payload.clone())
+                .map(|_| ())
+                .map_err(|error| error.to_string())
+        }
+        CanonicalMethod::OnlinePackageList => {
+            serde_json::from_value::<OnlinePackageListRequest>(payload.clone())
+                .map(|_| ())
+                .map_err(|error| error.to_string())
+        }
+        CanonicalMethod::OnlinePackageCheckUpdates => {
+            serde_json::from_value::<OnlinePackageCheckUpdatesRequest>(payload.clone())
+                .map(|_| ())
+                .map_err(|error| error.to_string())
+        }
+        CanonicalMethod::OnlinePackageUninstall => {
+            serde_json::from_value::<OnlinePackageUninstallRequest>(payload.clone())
+                .map(|_| ())
+                .map_err(|error| error.to_string())
         }
         CanonicalMethod::UpdateInstall => {
             serde_json::from_value::<crate::UpdateInstallRequest>(payload.clone())
@@ -979,6 +1097,15 @@ mod tests {
                         }]
                     })
                 }
+                CanonicalMethod::OnlinePackageInstall => {
+                    serde_json::json!({"contentId": "pkg-route"})
+                }
+                CanonicalMethod::OnlinePackageList | CanonicalMethod::OnlinePackageCheckUpdates => {
+                    serde_json::json!({})
+                }
+                CanonicalMethod::OnlinePackageUninstall => {
+                    serde_json::json!({"contentId": "pkg-route"})
+                }
                 CanonicalMethod::UpdateInstall => serde_json::json!({
                     "release_version": "9.9.9",
                     "tag": "v9.9.9",
@@ -995,7 +1122,7 @@ mod tests {
                 method.wire_name()
             );
         }
-        assert_eq!(CanonicalMethod::all().len(), 13);
+        assert_eq!(CanonicalMethod::all().len(), 17);
     }
 
     #[test]
@@ -1079,6 +1206,15 @@ mod tests {
                         }]
                     })
                 }
+                CanonicalMethod::OnlinePackageInstall => {
+                    serde_json::json!({"contentId": "pkg-route"})
+                }
+                CanonicalMethod::OnlinePackageList | CanonicalMethod::OnlinePackageCheckUpdates => {
+                    serde_json::json!({})
+                }
+                CanonicalMethod::OnlinePackageUninstall => {
+                    serde_json::json!({"contentId": "pkg-route"})
+                }
                 CanonicalMethod::UpdateInstall => serde_json::json!({
                     "release_version": "9.9.9",
                     "tag": "v9.9.9",
@@ -1090,9 +1226,13 @@ mod tests {
                 }),
             };
             // `update.install` mutates the extension install tree and hits
-            // the network; it is covered by `update_install` unit tests,
-            // not by this every-method executor sweep.
-            if matches!(method, CanonicalMethod::UpdateInstall) {
+            // the network; `online.package.install` does the same for
+            // catalog packages. Both are covered by their dedicated unit
+            // tests, not by this every-method executor sweep.
+            if matches!(
+                method,
+                CanonicalMethod::UpdateInstall | CanonicalMethod::OnlinePackageInstall
+            ) {
                 continue;
             }
             let cache_root = root.join("support/ty-plus/cache/search");
@@ -1298,8 +1438,22 @@ mod tests {
                     assert_eq!(results.len(), 1);
                     assert!(results[0]["error"].as_str().is_some());
                 }
-                CanonicalMethod::UpdateInstall => {
-                    unreachable!("update install is skipped by the sweep above")
+                CanonicalMethod::UpdateInstall | CanonicalMethod::OnlinePackageInstall => {
+                    unreachable!("skipped by the sweep above")
+                }
+                CanonicalMethod::OnlinePackageList => {
+                    assert_success(response, serde_json::json!({"items": []}));
+                }
+                CanonicalMethod::OnlinePackageCheckUpdates => {
+                    // Unconfigured remote boundary: empty local inventory, so
+                    // the offline fallback yields an empty item list.
+                    assert_success(response, serde_json::json!({"items": []}));
+                }
+                CanonicalMethod::OnlinePackageUninstall => {
+                    assert_success(
+                        response,
+                        serde_json::json!({"contentId": "pkg-route", "removed": false}),
+                    );
                 }
             }
         }

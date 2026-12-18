@@ -70,6 +70,13 @@ function makeComposition(
 			version: "0.0.0",
 			restart_required: true,
 		})) as unknown as OperationWorkerComposition["installUpdate"],
+		installPackage: vi.fn(async () => ({}) as never) as never,
+		listPackages: vi.fn(async () => ({ items: [] })) as never,
+		checkPackageUpdates: vi.fn(async () => ({ items: [] })) as never,
+		uninstallPackage: vi.fn(async () => ({
+			contentId: "",
+			removed: false,
+		})) as never,
 		resolveCurrentBinary: vi.fn(async () => ({}) as never),
 		resolveCurrentManifest: vi.fn(async () => ({}) as never),
 		stopAccepting: vi.fn(),

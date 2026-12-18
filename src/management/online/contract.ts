@@ -78,6 +78,93 @@ export type PresetDownloadResult = {
 	destination: string;
 };
 
+// --- Catalog packages (ADR-0009 public catalog install) ---
+
+/** App compatibility bounds recorded from the package manifest. */
+type PackageCompatibility = {
+	minAppVersion?: string;
+	maxAppVersion?: string;
+};
+
+/** One verified payload file recorded at install time. */
+type InstalledPackageFile = {
+	path: string;
+	size: number;
+	sha256: string;
+};
+
+/**
+ * Locally recorded state of one installed public-catalog package
+ * (`online.package.list` / install response, domain shape).
+ */
+export type InstalledPackage = {
+	contentId: string;
+	revision: number;
+	version: string;
+	type: string;
+	title: string;
+	description?: string;
+	licenseId: string;
+	platforms: string[];
+	compatibility?: PackageCompatibility;
+	files: InstalledPackageFile[];
+	payloadDir: string;
+	installedAt: string;
+};
+
+/** Update-check outcome for one installed package (snake_case wire states). */
+type PackageUpdateState =
+	| "up_to_date"
+	| "update_available"
+	| "incompatible"
+	| "revoked"
+	| "offline"
+	| "error";
+
+/** One installed package's update-check result (`online.package.check-updates`). */
+export type PackageUpdateStatus = {
+	contentId: string;
+	state: PackageUpdateState;
+	installedRevision: number;
+	installedVersion: string;
+	latestRevision?: number;
+};
+
+/** Request for `online.package.install` — only the content id is required. */
+export type PackageInstallRequest = {
+	contentId: string;
+	appVersion?: string;
+};
+
+/** Typed failure kinds surfaced by catalog package operations. */
+export type PackageOperationFailure =
+	| "offline"
+	| "not-found"
+	| "incompatible"
+	| "integrity"
+	| "unsafe-archive"
+	| "remote"
+	| "storage"
+	| "cancelled"
+	| "unavailable";
+
+/** Error thrown by catalog package operations with an explicit failure kind. */
+export class CatalogPackageError extends Error {
+	readonly kind: PackageOperationFailure;
+	readonly retryable: boolean;
+
+	constructor(
+		kind: PackageOperationFailure,
+		message: string,
+		retryable = false,
+	) {
+		super(message);
+		this.name = "CatalogPackageError";
+		this.kind = kind;
+		this.retryable = retryable;
+	}
+}
+
 /** `POST /preset/:id/upload-url` */
 type PresetUpload = {
 	url: string;
@@ -167,6 +254,34 @@ export interface CloudGateway {
 	downloadPreset?(
 		request: PresetDownloadRequest,
 	): Promise<PresetDownloadResult>;
+	/**
+	 * ADR-0009: install a public-catalog package inside the Rust runtime.
+	 * The worker resolves the descriptor, verifies sha256/sizeBytes, reads
+	 * `ty-plus.manifest.json`, and commits the payload under the managed
+	 * `packages/` root. Failures surface as `CatalogPackageError` with an
+	 * explicit kind (offline / not-found / incompatible / integrity /
+	 * unsafe-archive / remote / storage / cancelled).
+	 */
+	installPackage?(request: PackageInstallRequest): Promise<InstalledPackage>;
+	/**
+	 * List locally installed catalog packages. Local-only: works with no
+	 * catalog configuration and while offline.
+	 */
+	listPackages?(): Promise<{ items: InstalledPackage[] }>;
+	/**
+	 * Compare installed packages against the catalog. When the remote
+	 * boundary is unconfigured every item reports `state: "offline"`.
+	 */
+	checkPackageUpdates?(
+		appVersion?: string,
+	): Promise<{ items: PackageUpdateStatus[] }>;
+	/**
+	 * Remove a catalog package's payload revisions and record. Local-only:
+	 * works with no catalog configuration and while offline.
+	 */
+	uninstallPackage?(
+		contentId: string,
+	): Promise<{ contentId: string; removed: boolean }>;
 	/** Signed upload URL (Storage etc.) */
 	getPresetUploadUrl?(
 		presetId: string,

@@ -12,6 +12,10 @@ import {
 	DownloadMethod,
 	type DownloadResponseDTO,
 	type OnlineRuntimeGatewayPort,
+	PackageCheckUpdatesMethod,
+	PackageInstallMethod,
+	PackageListMethod,
+	PackageUninstallMethod,
 } from "@/management/online/runtime-gateway";
 
 import {
@@ -210,5 +214,101 @@ describe("createRuntimeCloudGateway", () => {
 		await expect(gateway.resolvePreset("p1")).rejects.toThrow(
 			/Runtime gateway cannot resolve preset details/,
 		);
+	});
+});
+
+describe("createRuntimeCloudGateway catalog packages", () => {
+	const recordDTO = {
+		contentId: "pkg.effect.example",
+		revision: 3,
+		version: "1.2.0",
+		type: "preset",
+		title: "Example Pack",
+		licenseId: "MIT",
+		platforms: ["after-effects"],
+		files: [{ path: "preset.ffx", size: 10, sha256: "ab".repeat(32) }],
+		payloadDir: "revisions/r3",
+		installedAt: "2026-01-01T00:00:00.000Z",
+	};
+
+	it("installs a package and maps the wire record to the domain shape", async () => {
+		const request = vi.fn().mockResolvedValue(recordDTO);
+		const gateway = createRuntimeCloudGateway(fakePort(request));
+		const result = await gateway.installPackage?.({
+			contentId: "pkg.effect.example",
+			appVersion: "25.0",
+		});
+		expect(request).toHaveBeenCalledWith(PackageInstallMethod, {
+			contentId: "pkg.effect.example",
+			appVersion: "25.0",
+		});
+		expect(result).toEqual(
+			expect.objectContaining({
+				contentId: "pkg.effect.example",
+				revision: 3,
+				version: "1.2.0",
+				type: "preset",
+				licenseId: "MIT",
+				payloadDir: "revisions/r3",
+			}),
+		);
+	});
+
+	it("lists installed packages and maps each record", async () => {
+		const request = vi.fn().mockResolvedValue({ items: [recordDTO] });
+		const gateway = createRuntimeCloudGateway(fakePort(request));
+		const result = await gateway.listPackages?.();
+		expect(request).toHaveBeenCalledWith(PackageListMethod, {});
+		expect(result?.items).toHaveLength(1);
+		expect(result?.items[0]?.contentId).toBe("pkg.effect.example");
+	});
+
+	it("checks updates and maps status items", async () => {
+		const request = vi.fn().mockResolvedValue({
+			items: [
+				{
+					contentId: "pkg.effect.example",
+					state: "update_available",
+					installedRevision: 3,
+					installedVersion: "1.2.0",
+					latestRevision: 4,
+				},
+			],
+		});
+		const gateway = createRuntimeCloudGateway(fakePort(request));
+		const result = await gateway.checkPackageUpdates?.("25.0");
+		expect(request).toHaveBeenCalledWith(PackageCheckUpdatesMethod, {
+			appVersion: "25.0",
+		});
+		expect(result?.items[0]).toEqual({
+			contentId: "pkg.effect.example",
+			state: "update_available",
+			installedRevision: 3,
+			installedVersion: "1.2.0",
+			latestRevision: 4,
+		});
+	});
+
+	it("uninstalls a package by content id", async () => {
+		const request = vi
+			.fn()
+			.mockResolvedValue({ contentId: "pkg.effect.example", removed: true });
+		const gateway = createRuntimeCloudGateway(fakePort(request));
+		const result = await gateway.uninstallPackage?.("pkg.effect.example");
+		expect(request).toHaveBeenCalledWith(PackageUninstallMethod, {
+			contentId: "pkg.effect.example",
+		});
+		expect(result).toEqual({
+			contentId: "pkg.effect.example",
+			removed: true,
+		});
+	});
+
+	it("leaves package methods absent on the fixture gateway", () => {
+		const gateway = createFixtureCloudGateway();
+		expect(gateway.installPackage).toBeUndefined();
+		expect(gateway.listPackages).toBeUndefined();
+		expect(gateway.checkPackageUpdates).toBeUndefined();
+		expect(gateway.uninstallPackage).toBeUndefined();
 	});
 });

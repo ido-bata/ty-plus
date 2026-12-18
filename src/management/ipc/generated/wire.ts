@@ -35,6 +35,10 @@ export const canonicalMethods = [
 	"host_thumbnail_lookup_or_generate",
 	"host_thumbnail_batch",
 	"update_install",
+	"online_package_install",
+	"online_package_list",
+	"online_package_check_updates",
+	"online_package_uninstall",
 ] as const;
 
 export type CanonicalMethod = (typeof canonicalMethods)[number];
@@ -140,6 +144,34 @@ export const canonicalOperationPolicies: Readonly<
 		cancellable: true,
 		retryCrashBeforeAccept: false,
 		wireName: "update.install",
+	}),
+	online_package_install: Object.freeze({
+		idempotencyKey: "forbidden",
+		retryClass: "non-idempotent",
+		cancellable: true,
+		retryCrashBeforeAccept: false,
+		wireName: "online.package.install",
+	}),
+	online_package_list: Object.freeze({
+		idempotencyKey: "optional",
+		retryClass: "idempotent",
+		cancellable: true,
+		retryCrashBeforeAccept: false,
+		wireName: "online.package.list",
+	}),
+	online_package_check_updates: Object.freeze({
+		idempotencyKey: "optional",
+		retryClass: "idempotent",
+		cancellable: true,
+		retryCrashBeforeAccept: false,
+		wireName: "online.package.check-updates",
+	}),
+	online_package_uninstall: Object.freeze({
+		idempotencyKey: "forbidden",
+		retryClass: "non-idempotent",
+		cancellable: true,
+		retryCrashBeforeAccept: false,
+		wireName: "online.package.uninstall",
 	}),
 });
 

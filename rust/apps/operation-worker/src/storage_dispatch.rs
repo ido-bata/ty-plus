@@ -106,6 +106,17 @@ impl StorageBoundary {
             Some(CanonicalMethod::HostPluginEffectScan) => Ok(()),
             Some(CanonicalMethod::OnlineConnectivityCheck) => Ok(()),
             Some(CanonicalMethod::UpdateInstall) => Ok(()),
+            // Catalog package operations own `<managed_root>/packages/`:
+            // install commits payload revisions and records there, and
+            // uninstall removes them. Recovering the journal before the
+            // adapter touches the tree keeps interrupted installs
+            // fail-safe.
+            Some(
+                CanonicalMethod::OnlinePackageInstall
+                | CanonicalMethod::OnlinePackageList
+                | CanonicalMethod::OnlinePackageCheckUpdates
+                | CanonicalMethod::OnlinePackageUninstall,
+            ) => self.recover_directory("packages"),
             Some(CanonicalMethod::HostThumbnailLookup)
             | Some(CanonicalMethod::HostThumbnailGenerate)
             | Some(CanonicalMethod::HostThumbnailLookupOrGenerate)

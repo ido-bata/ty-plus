@@ -7,6 +7,7 @@ pub mod config;
 pub mod connectivity;
 pub mod download;
 pub mod offline;
+pub mod package;
 pub mod search_cache;
 
 /// Stable identifier for this crate's architectural responsibility.

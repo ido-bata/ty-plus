@@ -6,6 +6,9 @@ import {
 	ConnectivityCheckMethod,
 	DownloadMethod,
 	type DownloadRequestDTO,
+	PackageInstallMethod,
+	PackageListMethod,
+	PackageUninstallMethod,
 } from "@/management/online/runtime-gateway";
 import { createCompositionRuntimeDispatcher } from "./composition-runtime-dispatcher";
 
@@ -17,6 +20,10 @@ const makeComposition = () => {
 	const checkConnectivity = vi.fn();
 	const lookupCatalog = vi.fn();
 	const downloadPreset = vi.fn();
+	const installPackage = vi.fn();
+	const listPackages = vi.fn();
+	const checkPackageUpdates = vi.fn();
+	const uninstallPackage = vi.fn();
 	const composition: OperationWorkerComposition = {
 		scanHostPlugins: vi.fn(),
 		lookupThumbnail: vi.fn(),
@@ -25,12 +32,25 @@ const makeComposition = () => {
 		lookupCatalog: lookupCatalog as unknown as LookupCatalog,
 		downloadPreset: downloadPreset as unknown as DownloadPreset,
 		installUpdate: vi.fn(),
+		installPackage: installPackage as never,
+		listPackages: listPackages as never,
+		checkPackageUpdates: checkPackageUpdates as never,
+		uninstallPackage: uninstallPackage as never,
 		resolveCurrentBinary: vi.fn(),
 		resolveCurrentManifest: vi.fn(),
 		stopAccepting: vi.fn(),
 		drain: vi.fn(),
 	};
-	return { composition, checkConnectivity, lookupCatalog, downloadPreset };
+	return {
+		composition,
+		checkConnectivity,
+		lookupCatalog,
+		downloadPreset,
+		installPackage,
+		listPackages,
+		checkPackageUpdates,
+		uninstallPackage,
+	};
 };
 
 describe("createCompositionRuntimeDispatcher", () => {
@@ -91,6 +111,23 @@ describe("createCompositionRuntimeDispatcher", () => {
 		await dispatcher.request(DownloadMethod, request);
 
 		expect(downloadPreset).toHaveBeenCalledWith(request);
+	});
+
+	it("routes the online.package.* methods to the matching composition methods", async () => {
+		const { composition, installPackage, listPackages, uninstallPackage } =
+			makeComposition();
+		installPackage.mockResolvedValue({ contentId: "pkg-1" });
+		listPackages.mockResolvedValue({ items: [] });
+		uninstallPackage.mockResolvedValue({ contentId: "pkg-1", removed: true });
+
+		const dispatcher = createCompositionRuntimeDispatcher(composition);
+		await dispatcher.request(PackageInstallMethod, { contentId: "pkg-1" });
+		await dispatcher.request(PackageListMethod, {});
+		await dispatcher.request(PackageUninstallMethod, { contentId: "pkg-1" });
+
+		expect(installPackage).toHaveBeenCalledWith({ contentId: "pkg-1" });
+		expect(listPackages).toHaveBeenCalledWith({});
+		expect(uninstallPackage).toHaveBeenCalledWith({ contentId: "pkg-1" });
 	});
 
 	it("rejects unknown online methods without no-op", async () => {
