@@ -410,5 +410,112 @@
 			"notFoundBody": "此目录条目未发布或已不可用。",
 			"metaTitle": "{{title}} — {{name}}"
 		}
+	},
+	"dashboard": {
+		"metaTitle": "开发者仪表板 — ty-plus",
+		"metaDescription": "通过 GitHub 登录发布和管理免费的 ty-plus 插件、预设、脚本和素材包。",
+		"title": "开发者仪表板",
+		"lead": "使用 GitHub 账号登录，将免费包发布到 ty-plus 目录。",
+		"loading": "正在检查会话…",
+		"signIn": {
+			"title": "登录以发布",
+			"body": "发布使用您的 GitHub 账号。登录后即可创建包、上传压缩包、关联 GitHub Releases 并管理已发布内容。",
+			"button": "使用 GitHub 登录"
+		},
+		"account": {
+			"signedInAs": "已登录：{{handle}}",
+			"admin": "管理员",
+			"signOut": "退出登录",
+			"signingOut": "正在退出…"
+		},
+		"errors": {
+			"network": "网络错误。请检查连接后重试。",
+			"unauthenticated": "会话已过期。请重新登录。",
+			"forbidden": "您没有执行此操作的权限。",
+			"notFound": "未找到该包。它可能已被移除。",
+			"conflict": "与现有包冲突（例如 content ID 已被使用或版本未递增）。",
+			"invalidPackage": "包归档被拒绝：",
+			"rateLimited": "请求过于频繁。请稍候再试。",
+			"quotaExceeded": "您的发布配额已达上限。",
+			"generic": "出现问题。请重试。"
+		},
+		"status": {
+			"draft": "草稿",
+			"published": "已发布",
+			"revoked": "已撤回"
+		},
+		"packages": {
+			"title": "您的包",
+			"empty": "还没有包。请在下方发布您的第一个包。",
+			"refresh": "刷新",
+			"refreshing": "正在刷新…",
+			"versionLabel": "v{{version}}",
+			"sourceGitHub": "GitHub：{{repo}}",
+			"sourceZip": "ZIP 上传",
+			"updatedAt": "更新于 {{date}}"
+		},
+		"actions": {
+			"publish": "发布",
+			"publishing": "正在发布…"
+		},
+		"github": {
+			"toggle": "从 GitHub Releases 同步",
+			"formLabel": "GitHub 发布源",
+			"hint": "在此仓库发布的 Release 会自动同步。Release 资产 ZIP 必须包含有效的 ty-plus.manifest.json。",
+			"repoLabel": "仓库（owner/name）",
+			"repoInvalid": "请使用 owner/name 格式。",
+			"tagLabel": "Release 标签（可选）",
+			"save": "保存源",
+			"saving": "正在保存…",
+			"saved": "GitHub 源已保存。新 Release 将自动同步。"
+		},
+		"revoke": {
+			"open": "撤回",
+			"cancel": "取消",
+			"warning": "撤回是永久性的：包将从目录中消失，且此包 ID 无法复用。",
+			"attestation": "我确认拥有此内容的权利，并同意按照服务条款撤回它。",
+			"confirm": "确认撤回",
+			"confirming": "正在撤回…"
+		},
+		"publishSection": {
+			"title": "发布包"
+		},
+		"form": {
+			"formLabel": "发布包表单",
+			"title": "新建包",
+			"lead": "创建草稿包并上传其 ZIP 归档。归档必须包含与这些字段一致的 ty-plus.manifest.json。",
+			"contentIdLabel": "内容 ID",
+			"versionLabel": "版本",
+			"typeLabel": "类型",
+			"types": {
+				"preset": "预设",
+				"script": "脚本",
+				"plugin": "插件",
+				"footage": "素材"
+			},
+			"titleLabel": "标题",
+			"descriptionLabel": "描述",
+			"categoryLabel": "分类",
+			"tagsLabel": "标签",
+			"platformsLabel": "平台",
+			"licenseIdLabel": "许可证 ID",
+			"licenseNameLabel": "许可证名称",
+			"minAppVersionLabel": "最低应用版本",
+			"maxAppVersionLabel": "最高应用版本",
+			"archiveLabel": "包归档（.zip）",
+			"archiveHint": "最大 {{max}}。必须包含 ty-plus.manifest.json。",
+			"publishNowLabel": "上传后立即发布",
+			"submit": "创建并上传",
+			"submitting": "正在上传…",
+			"errors": {
+				"required": "必填",
+				"contentId": "请使用小写字母、数字和连字符。",
+				"version": "请使用语义化版本（例如 1.2.0）。",
+				"archiveRequired": "请选择 .zip 归档。",
+				"archiveType": "归档必须是 .zip 文件。",
+				"archiveEmpty": "归档为空。",
+				"archiveTooLarge": "归档超过 {{max}} 的限制。"
+			}
+		}
 	}
 }

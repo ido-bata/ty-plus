@@ -410,5 +410,112 @@
 			"notFoundBody": "이 카탈로그 항목은 게시되지 않았거나 더 이상 사용할 수 없습니다.",
 			"metaTitle": "{{title}} — {{name}}"
 		}
+	},
+	"dashboard": {
+		"metaTitle": "개발자 대시보드 — ty-plus",
+		"metaDescription": "GitHub 로그인으로 무료 ty-plus 플러그인, 프리셋, 스크립트, 푸티지 패키지를 게시하고 관리합니다.",
+		"title": "개발자 대시보드",
+		"lead": "GitHub 계정으로 로그인하여 무료 패키지를 ty-plus 카탈로그에 게시하세요.",
+		"loading": "세션을 확인하는 중…",
+		"signIn": {
+			"title": "게시하려면 로그인",
+			"body": "게시는 GitHub 계정을 사용합니다. 로그인하면 패키지 생성, 아카이브 업로드, GitHub Releases 연결, 게시된 콘텐츠 관리를 할 수 있습니다.",
+			"button": "GitHub로 로그인"
+		},
+		"account": {
+			"signedInAs": "{{handle}}(으)로 로그인됨",
+			"admin": "관리자",
+			"signOut": "로그아웃",
+			"signingOut": "로그아웃 중…"
+		},
+		"errors": {
+			"network": "네트워크 오류입니다. 연결을 확인하고 다시 시도하세요.",
+			"unauthenticated": "세션이 만료되었습니다. 다시 로그인하세요.",
+			"forbidden": "이 작업을 수행할 권한이 없습니다.",
+			"notFound": "패키지를 찾을 수 없습니다. 삭제되었을 수 있습니다.",
+			"conflict": "기존 패키지와 충돌합니다(예: 이미 사용 중인 content ID 또는 증가하지 않는 버전).",
+			"invalidPackage": "패키지 아카이브가 거부되었습니다:",
+			"rateLimited": "요청이 너무 많습니다. 잠시 후 다시 시도하세요.",
+			"quotaExceeded": "게시 할당량에 도달했습니다.",
+			"generic": "문제가 발생했습니다. 다시 시도하세요."
+		},
+		"status": {
+			"draft": "초안",
+			"published": "게시됨",
+			"revoked": "취소됨"
+		},
+		"packages": {
+			"title": "내 패키지",
+			"empty": "아직 패키지가 없습니다. 아래에서 첫 패키지를 게시하세요.",
+			"refresh": "새로고침",
+			"refreshing": "새로고침 중…",
+			"versionLabel": "v{{version}}",
+			"sourceGitHub": "GitHub: {{repo}}",
+			"sourceZip": "ZIP 업로드",
+			"updatedAt": "업데이트: {{date}}"
+		},
+		"actions": {
+			"publish": "게시",
+			"publishing": "게시 중…"
+		},
+		"github": {
+			"toggle": "GitHub Releases에서 동기화",
+			"formLabel": "GitHub 릴리스 소스",
+			"hint": "이 리포지토리에 게시된 릴리스는 자동으로 동기화됩니다. 릴리스 에셋 ZIP에는 유효한 ty-plus.manifest.json이 포함되어야 합니다.",
+			"repoLabel": "리포지토리 (owner/name)",
+			"repoInvalid": "owner/name 형식을 사용하세요.",
+			"tagLabel": "릴리스 태그(선택)",
+			"save": "소스 저장",
+			"saving": "저장 중…",
+			"saved": "GitHub 소스가 저장되었습니다. 새 릴리스는 자동으로 동기화됩니다."
+		},
+		"revoke": {
+			"open": "취소",
+			"cancel": "취소하기",
+			"warning": "취소는 영구적입니다. 패키지가 카탈로그에서 사라지고 이 패키지 ID는 재사용할 수 없습니다.",
+			"attestation": "이 콘텐츠에 대한 권리를 보유하고 있으며 서비스 약관에 따라 취소하는 데 동의합니다.",
+			"confirm": "취소 확정",
+			"confirming": "취소 중…"
+		},
+		"publishSection": {
+			"title": "패키지 게시"
+		},
+		"form": {
+			"formLabel": "패키지 게시 폼",
+			"title": "새 패키지",
+			"lead": "초안 패키지를 만들고 ZIP 아카이브를 업로드하세요. 아카이브에는 이 필드와 일치하는 ty-plus.manifest.json이 포함되어야 합니다.",
+			"contentIdLabel": "콘텐츠 ID",
+			"versionLabel": "버전",
+			"typeLabel": "유형",
+			"types": {
+				"preset": "프리셋",
+				"script": "스크립트",
+				"plugin": "플러그인",
+				"footage": "푸티지"
+			},
+			"titleLabel": "제목",
+			"descriptionLabel": "설명",
+			"categoryLabel": "카테고리",
+			"tagsLabel": "태그",
+			"platformsLabel": "플랫폼",
+			"licenseIdLabel": "라이선스 ID",
+			"licenseNameLabel": "라이선스 이름",
+			"minAppVersionLabel": "최소 앱 버전",
+			"maxAppVersionLabel": "최대 앱 버전",
+			"archiveLabel": "패키지 아카이브(.zip)",
+			"archiveHint": "최대 {{max}}. ty-plus.manifest.json이 포함되어야 합니다.",
+			"publishNowLabel": "업로드 후 즉시 게시",
+			"submit": "만들고 업로드",
+			"submitting": "업로드 중…",
+			"errors": {
+				"required": "필수 항목",
+				"contentId": "소문자, 숫자, 하이픈만 사용하세요.",
+				"version": "시맨틱 버전을 사용하세요(예: 1.2.0).",
+				"archiveRequired": ".zip 아카이브를 선택하세요.",
+				"archiveType": "아카이브는 .zip 파일이어야 합니다.",
+				"archiveEmpty": "아카이브가 비어 있습니다.",
+				"archiveTooLarge": "아카이브가 {{max}} 제한을 초과합니다."
+			}
+		}
 	}
 }

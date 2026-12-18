@@ -411,5 +411,112 @@
 			"notFoundBody": "Esta entrada del catálogo no está publicada o ya no está disponible.",
 			"metaTitle": "{{title}} — {{name}}"
 		}
+	},
+	"dashboard": {
+		"metaTitle": "Panel de desarrollador — ty-plus",
+		"metaDescription": "Publica y gestiona paquetes gratuitos de plugins, presets, scripts y footage de ty-plus.",
+		"title": "Panel de desarrollador",
+		"lead": "Inicia sesión con GitHub para publicar paquetes gratuitos en el catálogo de ty-plus.",
+		"loading": "Comprobando tu sesión…",
+		"signIn": {
+			"title": "Inicia sesión para publicar",
+			"body": "La publicación usa tu cuenta de GitHub. Inicia sesión para crear paquetes, subir archivos, vincular GitHub Releases y gestionar el contenido publicado.",
+			"button": "Iniciar sesión con GitHub"
+		},
+		"account": {
+			"signedInAs": "Sesión iniciada como {{handle}}",
+			"admin": "Admin",
+			"signOut": "Cerrar sesión",
+			"signingOut": "Cerrando sesión…"
+		},
+		"errors": {
+			"network": "Error de red. Comprueba tu conexión e inténtalo de nuevo.",
+			"unauthenticated": "Tu sesión ha caducado. Vuelve a iniciar sesión.",
+			"forbidden": "No tienes permiso para realizar esta acción.",
+			"notFound": "No se encontró el paquete. Puede que se haya eliminado.",
+			"conflict": "Entra en conflicto con un paquete existente (por ejemplo, un content ID ya en uso o una versión no creciente).",
+			"invalidPackage": "El archivo del paquete fue rechazado:",
+			"rateLimited": "Demasiadas solicitudes. Espera un momento e inténtalo de nuevo.",
+			"quotaExceeded": "Has alcanzado tu cuota de publicación.",
+			"generic": "Algo salió mal. Inténtalo de nuevo."
+		},
+		"status": {
+			"draft": "Borrador",
+			"published": "Publicado",
+			"revoked": "Revocado"
+		},
+		"packages": {
+			"title": "Tus paquetes",
+			"empty": "Aún no hay paquetes. Publica tu primer paquete abajo.",
+			"refresh": "Actualizar",
+			"refreshing": "Actualizando…",
+			"versionLabel": "v{{version}}",
+			"sourceGitHub": "GitHub: {{repo}}",
+			"sourceZip": "Subida ZIP",
+			"updatedAt": "Actualizado el {{date}}"
+		},
+		"actions": {
+			"publish": "Publicar",
+			"publishing": "Publicando…"
+		},
+		"github": {
+			"toggle": "Sincronizar desde GitHub Releases",
+			"formLabel": "Fuente de release de GitHub",
+			"hint": "Los releases publicados en este repositorio se sincronizan automáticamente. El ZIP del asset del release debe contener un ty-plus.manifest.json válido.",
+			"repoLabel": "Repositorio (owner/name)",
+			"repoInvalid": "Usa el formato owner/name.",
+			"tagLabel": "Etiqueta del release (opcional)",
+			"save": "Guardar fuente",
+			"saving": "Guardando…",
+			"saved": "Fuente de GitHub guardada. Los nuevos releases se sincronizarán automáticamente."
+		},
+		"revoke": {
+			"open": "Revocar",
+			"cancel": "Cancelar",
+			"warning": "La revocación es permanente: el paquete desaparece del catálogo y este ID de paquete no puede reutilizarse.",
+			"attestation": "Confirmo que tengo los derechos sobre este contenido y acepto revocarlo según los términos de servicio.",
+			"confirm": "Confirmar revocación",
+			"confirming": "Revocando…"
+		},
+		"publishSection": {
+			"title": "Publicar un paquete"
+		},
+		"form": {
+			"formLabel": "Formulario de publicación de paquete",
+			"title": "Nuevo paquete",
+			"lead": "Crea un paquete en borrador y sube su archivo ZIP. El archivo debe contener un ty-plus.manifest.json que coincida con estos campos.",
+			"contentIdLabel": "ID de contenido",
+			"versionLabel": "Versión",
+			"typeLabel": "Tipo",
+			"types": {
+				"preset": "Preset",
+				"script": "Script",
+				"plugin": "Plugin",
+				"footage": "Footage"
+			},
+			"titleLabel": "Título",
+			"descriptionLabel": "Descripción",
+			"categoryLabel": "Categoría",
+			"tagsLabel": "Etiquetas",
+			"platformsLabel": "Plataformas",
+			"licenseIdLabel": "ID de licencia",
+			"licenseNameLabel": "Nombre de la licencia",
+			"minAppVersionLabel": "Versión mínima de la app",
+			"maxAppVersionLabel": "Versión máxima de la app",
+			"archiveLabel": "Archivo del paquete (.zip)",
+			"archiveHint": "Hasta {{max}}. Debe contener ty-plus.manifest.json.",
+			"publishNowLabel": "Publicar inmediatamente después de subir",
+			"submit": "Crear y subir",
+			"submitting": "Subiendo…",
+			"errors": {
+				"required": "Obligatorio",
+				"contentId": "Usa letras minúsculas, números y guiones.",
+				"version": "Usa versionado semántico (p. ej. 1.2.0).",
+				"archiveRequired": "Elige un archivo .zip.",
+				"archiveType": "El archivo debe ser .zip.",
+				"archiveEmpty": "El archivo está vacío.",
+				"archiveTooLarge": "El archivo supera el límite de {{max}}."
+			}
+		}
 	}
 }
