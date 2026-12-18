@@ -14,7 +14,7 @@ import {
 	Surface,
 	Textarea,
 } from "@ty-plus/ui";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
 import { describeApiError } from "../../lib/api/error-message";
@@ -142,7 +142,7 @@ export function PublishForm({
 }) {
 	const { t } = useTranslation("web");
 	const [form, setForm] = useState<FormState>(INITIAL_FORM);
-	const [archive, setArchive] = useState<File | null>(null);
+	const archiveRef = useRef<File | null>(null);
 	const [publishNow, setPublishNow] = useState(false);
 	const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 	const [submitError, setSubmitError] = useState<string | null>(null);
@@ -171,7 +171,7 @@ export function PublishForm({
 			errors.platforms = t("dashboard.form.errors.required");
 		if (form.licenseId.trim().length === 0)
 			errors.licenseId = t("dashboard.form.errors.required");
-		const zipIssue = validatePackageZip(archive);
+		const zipIssue = validatePackageZip(archiveRef.current);
 		if (zipIssue === "missing")
 			errors.archive = t("dashboard.form.errors.archiveRequired");
 		else if (zipIssue === "wrong_type")
@@ -190,18 +190,19 @@ export function PublishForm({
 		const errors = validate();
 		setFieldErrors(errors);
 		setSubmitError(null);
-		if (Object.keys(errors).length > 0 || !archive) return;
+		const archiveFile = archiveRef.current;
+		if (Object.keys(errors).length > 0 || !archiveFile) return;
 
 		setPending(true);
 		try {
 			let record = await publisher.createPackage(buildCreateRequest(form));
-			record = await publisher.uploadArchive(record.packageId, archive);
+			record = await publisher.uploadArchive(record.packageId, archiveFile);
 			if (publishNow) {
 				record = await publisher.publishPackage(record.packageId);
 			}
 			onPublished(record);
 			setForm(INITIAL_FORM);
-			setArchive(null);
+			archiveRef.current = null;
 			setPublishNow(false);
 		} catch (cause) {
 			setSubmitError(describeApiError(t, cause));
@@ -351,7 +352,9 @@ export function PublishForm({
 						type="file"
 						name="archive"
 						accept=".zip,application/zip"
-						onChange={(event) => setArchive(event.target.files?.[0] ?? null)}
+						onChange={(event) => {
+							archiveRef.current = event.target.files?.[0] ?? null;
+						}}
 					/>
 					<span className={s.muted}>
 						{t("dashboard.form.archiveHint", {
