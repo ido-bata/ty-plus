@@ -61,6 +61,11 @@
 				"maxAppVersion": { "type": "string" }
 			}
 		},
+		"creatorId": {
+			"type": "string",
+			"pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$",
+			"description": "Optional publisher identity (ADR-0009). Present only on community-published entries; official Git-managed entries omit it."
+		},
 		"author": {
 			"type": "object",
 			"required": ["name"],

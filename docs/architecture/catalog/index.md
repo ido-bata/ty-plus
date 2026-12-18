@@ -36,6 +36,10 @@ catalog/
 - 欠損ファイル（sha256/sizeが検証できないasset）は公開しない。manifest生成時に検証し、検証を通らなかったエントリは配信面へ出さない。
 - 公開可否の判定はmanifest生成時に完了するため、検索・詳細・配布で規則がずれる余地がない。
 
+## 拡張（コミュニティ公開・ADR-0009）
+
+R3のクリエイター投稿に伴い、[ADR-0009](../../adr/ADR-0009-creator-publishing-and-auth.md) で動的化・認証・投稿・モデレーションの契約を固定した。`/catalog/v1` の読み取り契約は後方互換を維持し、`catalog-entry` への optional `creatorId` 追加のみを行う。パッケージ宣言（`ty-plus.manifest.json`）、`/auth/v1`、`/publisher/v1`・`/webhooks/github` のwire契約は `schema/` のJSON Schemaと `fixtures/` が正本であり、storage portは `services/catalog/src/ports.ts` を参照する。
+
 ## エントリ契約
 
 1コンテンツ（preset / script / plugin / footage）につき1エントリ。フィールドの完全定義は `schema/catalog-entry.schema.json`。主要フィールド:

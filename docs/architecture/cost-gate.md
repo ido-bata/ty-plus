@@ -49,6 +49,21 @@ R0の公式配布・通知・更新は、次の常時課金ゼロの構成を前
 | Release asset削除・破損 | 更新導線の先でダウンロードが失敗する | 誤った成果物を非公開または撤回し、Release asset digest/manifestと一致する成果物を検証して再発行する |
 | GitHub全体の障害 | 更新・通知が取得失敗。ローカル機能は無影響 | 復旧を待つ（常時接続前提の機能が存在しないため致命傷にならない） |
 
+## 改定（ADR-0009 / #1001、コミュニティ公開）
+
+R3のクリエイター投稿（[ADR-0009](../adr/ADR-0009-creator-publishing-and-auth.md)）で追加されるリソースも無料枠前提とし、上表の方針を維持する。
+
+| 機能 | 構成 | 無料枠 | 費用 |
+| --- | --- | --- | --- |
+| パッケージmetadata・セッション・通報 | Cloudflare D1 | D1無料枠（storage・read/write日に上限あり） | 0円（枠内） |
+| アップロードZIP・同期asset | Cloudflare R2 | R2無料枠（storage・Class A/B操作に月次上限） | 0円（枠内） |
+| 認証 | GitHub OAuth + opaque session | GitHub OAuth自体に費用なし | 0円 |
+| GitHub Release同期 | GitHub webhook + 公開Release assetの取得 | GitHubのrate limitに従う。同期はイベント駆動で低頻度 | 0円 |
+
+- 各サービスの無料枠を超過した場合、publisher面（`/auth/v1` `/publisher/v1` `/webhooks/github`）は `503 service_unavailable` / `429 rate_limited` でfail-softする。`/catalog/v1` 読み取り・通知feed・ローカル機能は無影響。
+- OAuth client secret・webhook署名secret・セッションstore資格情報はサーバ側secret（Infisical管理）のみ。クライアント・公開bundleに置かない（上記「secret / 管理トークンの排除」を継続適用）。
+- 動的面のWorker追加もWorkers Free枠（1日100,000リクエスト）を前提とし、publish/upload系endpointには入力検証とrate limitを適用する。
+
 ## 非目標
 
 ユーザー投稿の大容量保存、有料プラン、セルフホスト実装。

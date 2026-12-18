@@ -1,0 +1,18 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://ty-plus.dev/publisher/v1/package-list-response.schema.json",
+	"title": "Package list response",
+	"description": "Response of GET /publisher/v1/packages and GET /publisher/v1/moderation/packages. Offset pagination identical to /catalog/v1/contents.",
+	"type": "object",
+	"required": ["items", "total", "limit", "offset"],
+	"additionalProperties": false,
+	"properties": {
+		"items": {
+			"type": "array",
+			"items": { "$ref": "package.schema.json" }
+		},
+		"total": { "type": "integer", "minimum": 0 },
+		"limit": { "type": "integer", "minimum": 1, "maximum": 100 },
+		"offset": { "type": "integer", "minimum": 0 }
+	}
+}
