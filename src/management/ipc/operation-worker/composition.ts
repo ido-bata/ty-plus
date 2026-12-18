@@ -978,21 +978,18 @@ export const createOperationWorkerComposition = (
 					),
 			),
 		listPackages: (request, scanOptions) =>
-			enqueueAttempt(
-				"online_package_list",
-				scanOptions,
-				(context, manifest) =>
-					createOnlineFactory<
-						OnlinePackageListRequestDTO,
-						OnlinePackageListResponseDTO
-					>(
-						"online_package_list",
-						onlinePackageListWireName,
-						request,
-						context,
-						manifest.productVersion,
-						manifest.capabilities,
-					),
+			enqueueAttempt("online_package_list", scanOptions, (context, manifest) =>
+				createOnlineFactory<
+					OnlinePackageListRequestDTO,
+					OnlinePackageListResponseDTO
+				>(
+					"online_package_list",
+					onlinePackageListWireName,
+					request,
+					context,
+					manifest.productVersion,
+					manifest.capabilities,
+				),
 			),
 		checkPackageUpdates: (request, scanOptions) =>
 			enqueueAttempt(

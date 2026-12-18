@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-
-import { CatalogPackageError } from "@/management/online/contract";
 import { OperationWorkerError } from "@/management/ipc/operation-worker/runner";
+import { CatalogPackageError } from "@/management/online/contract";
 import { getDataServices } from "@/management/workspace/core/services";
 import {
 	checkCatalogPackageUpdates,

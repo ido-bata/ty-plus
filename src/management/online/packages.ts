@@ -1,3 +1,5 @@
+import { OperationWorkerError } from "@/management/ipc/operation-worker/runner";
+import { sanitizeOnlineErrorMessage } from "@/management/online/catalog/sanitize-error";
 import {
 	CatalogPackageError,
 	type InstalledPackage,
@@ -5,8 +7,6 @@ import {
 	type PackageOperationFailure,
 	type PackageUpdateStatus,
 } from "@/management/online/contract";
-import { sanitizeOnlineErrorMessage } from "@/management/online/catalog/sanitize-error";
-import { OperationWorkerError } from "@/management/ipc/operation-worker/runner";
 import { getDataServices } from "@/management/workspace/core/services";
 
 /**

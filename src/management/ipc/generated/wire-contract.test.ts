@@ -478,6 +478,34 @@ describe("generated canonical operation policy", () => {
 				retryCrashBeforeAccept: false,
 				wireName: "update.install",
 			},
+			online_package_install: {
+				cancellable: true,
+				idempotencyKey: "forbidden",
+				retryClass: "non-idempotent",
+				retryCrashBeforeAccept: false,
+				wireName: "online.package.install",
+			},
+			online_package_list: {
+				cancellable: true,
+				idempotencyKey: "optional",
+				retryClass: "idempotent",
+				retryCrashBeforeAccept: false,
+				wireName: "online.package.list",
+			},
+			online_package_check_updates: {
+				cancellable: true,
+				idempotencyKey: "optional",
+				retryClass: "idempotent",
+				retryCrashBeforeAccept: false,
+				wireName: "online.package.check-updates",
+			},
+			online_package_uninstall: {
+				cancellable: true,
+				idempotencyKey: "forbidden",
+				retryClass: "non-idempotent",
+				retryCrashBeforeAccept: false,
+				wireName: "online.package.uninstall",
+			},
 		});
 		expect(Object.keys(canonicalOperationPolicies).sort()).toEqual(
 			[...canonicalMethods].sort(),

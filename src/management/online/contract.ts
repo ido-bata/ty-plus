@@ -153,7 +153,11 @@ export class CatalogPackageError extends Error {
 	readonly kind: PackageOperationFailure;
 	readonly retryable: boolean;
 
-	constructor(kind: PackageOperationFailure, message: string, retryable = false) {
+	constructor(
+		kind: PackageOperationFailure,
+		message: string,
+		retryable = false,
+	) {
 		super(message);
 		this.name = "CatalogPackageError";
 		this.kind = kind;
