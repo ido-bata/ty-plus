@@ -1,4 +1,8 @@
-import type { PresetSearchItem } from "@/management/online/contract";
+import type {
+	InstalledPackage,
+	PackageUpdateStatus,
+	PresetSearchItem,
+} from "@/management/online/contract";
 
 import {
 	type RuntimeMethod,
@@ -242,3 +246,171 @@ export const decideOfflinePolicy = (
 			return "proceed";
 	}
 };
+
+// --- Catalog packages (ADR-0009 public catalog install) ---
+
+/**
+ * Install request payload for `online.package.install` (mirrors Rust
+ * `OnlinePackageInstallRequest`). The worker resolves the download
+ * descriptor, verifies the archive, reads `ty-plus.manifest.json`, and
+ * commits the payload — the caller only names the content.
+ */
+export interface OnlinePackageInstallRequestDTO {
+	readonly contentId: string;
+	readonly appVersion?: string;
+}
+
+/** App compatibility bounds recorded from the package manifest. */
+export interface PackageCompatibilityDTO {
+	readonly minAppVersion?: string;
+	readonly maxAppVersion?: string;
+}
+
+/** One verified payload file recorded at install time. */
+export interface InstalledPackageFileDTO {
+	readonly path: string;
+	readonly size: number;
+	readonly sha256: string;
+}
+
+/**
+ * Locally recorded state of one installed catalog package
+ * (mirrors Rust `InstalledPackageRecord`, camelCase wire).
+ */
+export interface InstalledPackageRecordDTO {
+	readonly contentId: string;
+	readonly revision: number;
+	readonly version: string;
+	readonly type: string;
+	readonly title: string;
+	readonly description?: string;
+	readonly licenseId: string;
+	readonly platforms: string[];
+	readonly compatibility?: PackageCompatibilityDTO;
+	readonly files: InstalledPackageFileDTO[];
+	readonly payloadDir: string;
+	readonly installedAt: string;
+}
+
+/** `online.package.list` request payload — always an empty object. */
+export type OnlinePackageListRequestDTO = Record<string, never>;
+
+/** `online.package.list` response payload. */
+export interface OnlinePackageListResponseDTO {
+	readonly items: InstalledPackageRecordDTO[];
+}
+
+/** Update-check request payload for `online.package.check-updates`. */
+export interface OnlinePackageCheckUpdatesRequestDTO {
+	readonly appVersion?: string;
+}
+
+/** Update-check outcome states (mirrors Rust `PackageUpdateState`, snake_case). */
+export type PackageUpdateStateDTO =
+	| "up_to_date"
+	| "update_available"
+	| "incompatible"
+	| "revoked"
+	| "offline"
+	| "error";
+
+/** One installed package's update-check result. */
+export interface PackageStatusItemDTO {
+	readonly contentId: string;
+	readonly state: PackageUpdateStateDTO;
+	readonly installedRevision: number;
+	readonly installedVersion: string;
+	readonly latestRevision?: number;
+}
+
+/** `online.package.check-updates` response payload. */
+export interface OnlinePackageCheckUpdatesResponseDTO {
+	readonly items: PackageStatusItemDTO[];
+}
+
+/** Uninstall request payload for `online.package.uninstall`. */
+export interface OnlinePackageUninstallRequestDTO {
+	readonly contentId: string;
+}
+
+/** `online.package.uninstall` response payload. */
+export interface OnlinePackageUninstallResponseDTO {
+	readonly contentId: string;
+	readonly removed: boolean;
+}
+
+/** Method for installing a public-catalog package inside the Rust runtime. */
+export const PackageInstallMethod: OnlineRuntimeMethod<
+	OnlinePackageInstallRequestDTO,
+	InstalledPackageRecordDTO
+> = {
+	name: "online.package.install",
+};
+
+/** Method for listing locally installed catalog packages. Local-only. */
+export const PackageListMethod: OnlineRuntimeMethod<
+	OnlinePackageListRequestDTO,
+	OnlinePackageListResponseDTO
+> = {
+	name: "online.package.list",
+};
+
+/** Method for checking installed packages against the catalog. */
+export const PackageCheckUpdatesMethod: OnlineRuntimeMethod<
+	OnlinePackageCheckUpdatesRequestDTO,
+	OnlinePackageCheckUpdatesResponseDTO
+> = {
+	name: "online.package.check-updates",
+};
+
+/** Method for uninstalling a catalog package. Local-only. */
+export const PackageUninstallMethod: OnlineRuntimeMethod<
+	OnlinePackageUninstallRequestDTO,
+	OnlinePackageUninstallResponseDTO
+> = {
+	name: "online.package.uninstall",
+};
+
+/** Map a wire install record to the domain shape used by the UI. */
+export const mapInstalledPackageRecord = (
+	record: InstalledPackageRecordDTO,
+): InstalledPackage => ({
+	contentId: record.contentId,
+	revision: record.revision,
+	version: record.version,
+	type: record.type,
+	title: record.title,
+	...(record.description !== undefined && record.description !== null
+		? { description: record.description }
+		: {}),
+	licenseId: record.licenseId,
+	platforms: [...record.platforms],
+	...(record.compatibility !== undefined
+		? {
+				compatibility: {
+					...(record.compatibility.minAppVersion !== undefined
+						? { minAppVersion: record.compatibility.minAppVersion }
+						: {}),
+					...(record.compatibility.maxAppVersion !== undefined
+						? { maxAppVersion: record.compatibility.maxAppVersion }
+						: {}),
+				},
+			}
+		: {}),
+	files: record.files.map((file) => ({ ...file })),
+	payloadDir: record.payloadDir,
+	installedAt: record.installedAt,
+});
+
+/** Map a wire update-check item to the domain shape used by the UI. */
+export const mapPackageStatusItem = (
+	item: PackageStatusItemDTO,
+): PackageUpdateStatus => ({
+	contentId: item.contentId,
+	state: item.state,
+	installedRevision: item.installedRevision,
+	installedVersion: item.installedVersion,
+	...(item.latestRevision !== undefined
+		? { latestRevision: item.latestRevision }
+		: {}),
+});

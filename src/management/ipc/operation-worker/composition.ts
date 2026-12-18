@@ -5,6 +5,14 @@ import type {
 	ConnectivityStatusDTO,
 	DownloadRequestDTO,
 	DownloadResponseDTO,
+	InstalledPackageRecordDTO,
+	OnlinePackageCheckUpdatesRequestDTO,
+	OnlinePackageCheckUpdatesResponseDTO,
+	OnlinePackageInstallRequestDTO,
+	OnlinePackageListRequestDTO,
+	OnlinePackageListResponseDTO,
+	OnlinePackageUninstallRequestDTO,
+	OnlinePackageUninstallResponseDTO,
 } from "@/management/online/runtime-gateway";
 import {
 	type CanonicalMethod,
@@ -188,6 +196,22 @@ export type OperationWorkerComposition = Readonly<{
 		request: UpdateInstallRequestDTO,
 		options?: HostPluginEffectScanOptions,
 	) => Promise<UpdateInstallResultDTO>;
+	readonly installPackage: (
+		request: OnlinePackageInstallRequestDTO,
+		options?: HostPluginEffectScanOptions,
+	) => Promise<InstalledPackageRecordDTO>;
+	readonly listPackages: (
+		request: OnlinePackageListRequestDTO,
+		options?: HostPluginEffectScanOptions,
+	) => Promise<OnlinePackageListResponseDTO>;
+	readonly checkPackageUpdates: (
+		request: OnlinePackageCheckUpdatesRequestDTO,
+		options?: HostPluginEffectScanOptions,
+	) => Promise<OnlinePackageCheckUpdatesResponseDTO>;
+	readonly uninstallPackage: (
+		request: OnlinePackageUninstallRequestDTO,
+		options?: HostPluginEffectScanOptions,
+	) => Promise<OnlinePackageUninstallResponseDTO>;
 	readonly resolveCurrentBinary: () => Promise<ResolvedWorkerBinary>;
 	readonly resolveCurrentManifest: () => Promise<OperationWorkerManifest>;
 	readonly stopAccepting: () => void;
@@ -280,6 +304,14 @@ const onlineDownloadWireName =
 	canonicalOperationPolicies.online_download.wireName;
 const updateInstallWireName =
 	canonicalOperationPolicies.update_install.wireName;
+const onlinePackageInstallWireName =
+	canonicalOperationPolicies.online_package_install.wireName;
+const onlinePackageListWireName =
+	canonicalOperationPolicies.online_package_list.wireName;
+const onlinePackageCheckUpdatesWireName =
+	canonicalOperationPolicies.online_package_check_updates.wireName;
+const onlinePackageUninstallWireName =
+	canonicalOperationPolicies.online_package_uninstall.wireName;
 
 const createHostPluginEffectScanFactory = (
 	request: PluginEffectScanRequest,
@@ -459,7 +491,11 @@ const createOnlineFactory = <Req, Res>(
 		| "online_catalog_search"
 		| "online_connectivity_check"
 		| "online_download"
-		| "update_install",
+		| "update_install"
+		| "online_package_install"
+		| "online_package_list"
+		| "online_package_check_updates"
+		| "online_package_uninstall",
 	wireName: string,
 	request: Req,
 	context: ImmutableHostContext,
@@ -922,6 +958,76 @@ export const createOperationWorkerComposition = (
 					manifest.capabilities,
 					false,
 				),
+			),
+		installPackage: (request, scanOptions) =>
+			enqueueAttempt(
+				"online_package_install",
+				scanOptions,
+				(context, manifest) =>
+					createOnlineFactory<
+						OnlinePackageInstallRequestDTO,
+						InstalledPackageRecordDTO
+					>(
+						"online_package_install",
+						onlinePackageInstallWireName,
+						request,
+						context,
+						manifest.productVersion,
+						manifest.capabilities,
+						false,
+					),
+			),
+		listPackages: (request, scanOptions) =>
+			enqueueAttempt(
+				"online_package_list",
+				scanOptions,
+				(context, manifest) =>
+					createOnlineFactory<
+						OnlinePackageListRequestDTO,
+						OnlinePackageListResponseDTO
+					>(
+						"online_package_list",
+						onlinePackageListWireName,
+						request,
+						context,
+						manifest.productVersion,
+						manifest.capabilities,
+					),
+			),
+		checkPackageUpdates: (request, scanOptions) =>
+			enqueueAttempt(
+				"online_package_check_updates",
+				scanOptions,
+				(context, manifest) =>
+					createOnlineFactory<
+						OnlinePackageCheckUpdatesRequestDTO,
+						OnlinePackageCheckUpdatesResponseDTO
+					>(
+						"online_package_check_updates",
+						onlinePackageCheckUpdatesWireName,
+						request,
+						context,
+						manifest.productVersion,
+						manifest.capabilities,
+					),
+			),
+		uninstallPackage: (request, scanOptions) =>
+			enqueueAttempt(
+				"online_package_uninstall",
+				scanOptions,
+				(context, manifest) =>
+					createOnlineFactory<
+						OnlinePackageUninstallRequestDTO,
+						OnlinePackageUninstallResponseDTO
+					>(
+						"online_package_uninstall",
+						onlinePackageUninstallWireName,
+						request,
+						context,
+						manifest.productVersion,
+						manifest.capabilities,
+						false,
+					),
 			),
 		stopAccepting: () => scheduler.stopAccepting(),
 		drain: (deadlineMs) => scheduler.drain(deadlineMs),

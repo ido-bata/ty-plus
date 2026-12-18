@@ -16,7 +16,16 @@ import {
 	type DownloadRequestDTO,
 	mapCatalogSearchResult,
 	mapConnectivityStatus,
+	mapInstalledPackageRecord,
+	mapPackageStatusItem,
+	type OnlinePackageCheckUpdatesRequestDTO,
+	type OnlinePackageInstallRequestDTO,
+	type OnlinePackageUninstallRequestDTO,
 	type OnlineRuntimeGatewayPort,
+	PackageCheckUpdatesMethod,
+	PackageInstallMethod,
+	PackageListMethod,
+	PackageUninstallMethod,
 	type PresetRecordDTO,
 } from "@/management/online/runtime-gateway";
 import type { Preset } from "@/management/preset/contract";
@@ -176,6 +185,30 @@ export const createRuntimeCloudGateway = (
 			finalUrl: response.final_url,
 			destination: response.destination,
 		};
+	},
+	async installPackage(request) {
+		const response = await port.request(PackageInstallMethod, {
+			contentId: request.contentId,
+			...(request.appVersion !== undefined
+				? { appVersion: request.appVersion }
+				: {}),
+		} satisfies OnlinePackageInstallRequestDTO);
+		return mapInstalledPackageRecord(response);
+	},
+	async listPackages() {
+		const response = await port.request(PackageListMethod, {});
+		return { items: response.items.map(mapInstalledPackageRecord) };
+	},
+	async checkPackageUpdates(appVersion) {
+		const response = await port.request(PackageCheckUpdatesMethod, {
+			...(appVersion !== undefined ? { appVersion } : {}),
+		} satisfies OnlinePackageCheckUpdatesRequestDTO);
+		return { items: response.items.map(mapPackageStatusItem) };
+	},
+	async uninstallPackage(contentId) {
+		return port.request(PackageUninstallMethod, {
+			contentId,
+		} satisfies OnlinePackageUninstallRequestDTO);
 	},
 	async getPublicLink(key) {
 		return resolveBundledPublicLink(key);

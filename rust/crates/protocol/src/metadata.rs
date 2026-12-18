@@ -216,6 +216,38 @@ canonical_methods!(
         true,
         false
     ),
+    (
+        OnlinePackageInstall,
+        "online.package.install",
+        IdempotencyPolicy::Forbidden,
+        RetryClass::NonIdempotent,
+        true,
+        false
+    ),
+    (
+        OnlinePackageList,
+        "online.package.list",
+        IdempotencyPolicy::Optional,
+        RetryClass::Idempotent,
+        true,
+        false
+    ),
+    (
+        OnlinePackageCheckUpdates,
+        "online.package.check-updates",
+        IdempotencyPolicy::Optional,
+        RetryClass::Idempotent,
+        true,
+        false
+    ),
+    (
+        OnlinePackageUninstall,
+        "online.package.uninstall",
+        IdempotencyPolicy::Forbidden,
+        RetryClass::NonIdempotent,
+        true,
+        false
+    ),
 );
 
 impl MethodName {

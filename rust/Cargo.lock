@@ -2331,12 +2331,14 @@ dependencies = [
  "serde_json",
  "sha2",
  "url",
+ "zip",
 ]
 
 [[package]]
 name = "ty-plus-operation-worker"
 version = "0.1.0"
 dependencies = [
+ "chrono",
  "reqwest",
  "serde",
  "serde_json",

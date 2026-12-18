@@ -20,13 +20,17 @@ use ty_plus_online::download::{
     SignedDownload,
 };
 use ty_plus_online::offline::{OfflineCatalogSearch, SearchError, SearchOutcome};
+use ty_plus_online::package::InstalledPackageRecord;
 use ty_plus_online::search_cache::{CacheError, CacheStore, SearchCache};
 use ty_plus_protocol::{
     CanonicalMethod, MethodName, OnlineCacheWriteRequest, OnlineCatalogQuery,
     OnlineCatalogSearchItem, OnlineCatalogSearchResult, OnlineDownloadRequest,
+    OnlinePackageCheckUpdatesRequest, OnlinePackageInstallRequest, OnlinePackageListRequest,
+    OnlinePackageUninstallRequest,
 };
 use ty_plus_storage::{MutationContext, RegisteredPath, Transaction};
 
+use crate::package_install::{self, PackageBackend, PackageOpError, PackageStatusItem};
 use crate::{CancellationToken, EventSink, ResolvedInvocation};
 
 /// The online composition owned by one invocation. It is intentionally
@@ -81,6 +85,7 @@ impl OnlineBoundary {
         D: DownloadTransport + 'static,
     {
         let service = OnlineComposition {
+            managed_root: managed_root.to_path_buf(),
             checker,
             search,
             catalog,
@@ -97,7 +102,9 @@ impl OnlineBoundary {
         &self.managed_root
     }
 
-    fn service(&self) -> Result<std::cell::RefMut<'_, Box<dyn OnlineService>>, OperationError> {
+    pub(crate) fn service(
+        &self,
+    ) -> Result<std::cell::RefMut<'_, Box<dyn OnlineService>>, OperationError> {
         let service = self.service.borrow_mut();
         if service.is_none() {
             return Err(OperationError::NetworkConfigurationUnavailable);
@@ -108,7 +115,7 @@ impl OnlineBoundary {
     }
 }
 
-trait OnlineService {
+pub(crate) trait OnlineService {
     fn search(
         &mut self,
         query: &CatalogQuery,
@@ -125,6 +132,24 @@ trait OnlineService {
         callbacks: &DownloadCallbacks<'_>,
     ) -> Result<DownloadReceipt, OnlineServiceError>;
 
+    /// Installs a catalog package (descriptor → verified download → archive
+    /// inspection → payload commit → record). Implemented by
+    /// [`package_install::install_package`] over this composition's backend.
+    fn package_install(
+        &mut self,
+        content_id: &str,
+        app_version: Option<&str>,
+        operation_id: &str,
+        authority: &MutationContext<'_>,
+        callbacks: &DownloadCallbacks<'_>,
+    ) -> Result<InstalledPackageRecord, PackageOpError>;
+
+    /// Checks installed packages against the catalog for updates.
+    fn package_check_updates(
+        &mut self,
+        app_version: Option<&str>,
+    ) -> Result<Vec<PackageStatusItem>, PackageOpError>;
+
     /// Returns the current connectivity status without mutating any state.
     fn connectivity_status(&mut self) -> ConnectivityStatus;
 }
@@ -135,13 +160,14 @@ where
     T: CatalogTransport,
     D: DownloadTransport,
 {
+    managed_root: PathBuf,
     checker: ConnectivityChecker<P>,
     search: OfflineCatalogSearch<T, PersistentSearchCacheStore>,
     catalog: CatalogClient<T>,
     downloader: DownloadClient<D>,
 }
 
-struct DownloadCallbacks<'a> {
+pub(crate) struct DownloadCallbacks<'a> {
     progress: &'a dyn Fn(u64, u64),
     cancel: &'a CancelFlag,
     before_commit: &'a dyn Fn() -> Result<(), OnlineServiceError>,
@@ -155,11 +181,49 @@ impl OnlineComposition<ReqwestProbe, ReqwestCatalogTransport, ReqwestDownloadTra
             SearchCache::new(PersistentSearchCacheStore::new(root)),
         );
         Self {
+            managed_root: root.to_path_buf(),
             checker: ConnectivityChecker::new(config.clone()),
             search,
             catalog,
             downloader: DownloadClient::new(config),
         }
+    }
+}
+
+impl<P, T, D> PackageBackend for OnlineComposition<P, T, D>
+where
+    P: HealthProbe,
+    T: CatalogTransport,
+    D: DownloadTransport,
+{
+    fn is_online(&mut self) -> bool {
+        self.checker.check().state == ConnectivityState::Online
+    }
+
+    fn download_descriptor(
+        &mut self,
+        content_id: &str,
+    ) -> Result<ty_plus_online::catalog::DownloadDescriptorDto, ty_plus_online::catalog::CatalogError>
+    {
+        self.catalog.download_descriptor(content_id)
+    }
+
+    fn entry_revision(
+        &mut self,
+        content_id: &str,
+    ) -> Result<u32, ty_plus_online::catalog::CatalogError> {
+        self.catalog.detail(content_id).map(|entry| entry.revision)
+    }
+
+    fn download_archive<W: std::io::Write>(
+        &mut self,
+        signed: &SignedDownload,
+        sink: &mut W,
+        cancel: &CancelFlag,
+        on_progress: &dyn Fn(u64, u64),
+    ) -> Result<DownloadReceipt, ty_plus_online::download::DownloadError> {
+        self.downloader
+            .download(signed, sink, Some(cancel), Some(on_progress))
     }
 }
 
@@ -271,6 +335,43 @@ where
             }
         }
     }
+
+    fn package_install(
+        &mut self,
+        content_id: &str,
+        app_version: Option<&str>,
+        operation_id: &str,
+        authority: &MutationContext<'_>,
+        callbacks: &DownloadCallbacks<'_>,
+    ) -> Result<InstalledPackageRecord, PackageOpError> {
+        let before_commit = || {
+            (callbacks.before_commit)()
+                .map_err(|error| PackageOpError::Storage(format!("{error:?}")))
+        };
+        let managed_root = self.managed_root.clone();
+        let hooks = package_install::InstallHooks {
+            cancel: callbacks.cancel,
+            on_progress: callbacks.progress,
+            before_commit: &before_commit,
+        };
+        package_install::install_package(
+            &managed_root,
+            self,
+            content_id,
+            app_version,
+            operation_id,
+            authority,
+            &hooks,
+        )
+    }
+
+    fn package_check_updates(
+        &mut self,
+        app_version: Option<&str>,
+    ) -> Result<Vec<PackageStatusItem>, PackageOpError> {
+        let managed_root = self.managed_root.clone();
+        package_install::check_updates(&managed_root, self, app_version)
+    }
 }
 
 struct TransactionSink<'a> {
@@ -301,7 +402,7 @@ impl Write for TransactionSink<'_> {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-enum OnlineServiceError {
+pub(crate) enum OnlineServiceError {
     CacheMiss,
     NetworkFailure,
     Catalog(String),
@@ -404,7 +505,11 @@ pub fn dispatch_online(
             | CanonicalMethod::HostThumbnailGenerate
             | CanonicalMethod::HostThumbnailLookupOrGenerate
             | CanonicalMethod::HostThumbnailBatch
-            | CanonicalMethod::UpdateInstall => Err(OperationError::Unsupported(
+            | CanonicalMethod::UpdateInstall
+            | CanonicalMethod::OnlinePackageInstall
+            | CanonicalMethod::OnlinePackageList
+            | CanonicalMethod::OnlinePackageCheckUpdates
+            | CanonicalMethod::OnlinePackageUninstall => Err(OperationError::Unsupported(
                 operation.wire_name().to_string(),
             )),
         };
@@ -624,6 +729,12 @@ pub fn validate_online_payload(
         )),
         CanonicalMethod::UpdateInstall => Err(OperationError::Unsupported(
             "update install is not owned by online adapter".to_owned(),
+        )),
+        CanonicalMethod::OnlinePackageInstall
+        | CanonicalMethod::OnlinePackageList
+        | CanonicalMethod::OnlinePackageCheckUpdates
+        | CanonicalMethod::OnlinePackageUninstall => Err(OperationError::Unsupported(
+            "package operation is not owned by online adapter".to_owned(),
         )),
         CanonicalMethod::HostThumbnailLookup
         | CanonicalMethod::HostThumbnailGenerate
@@ -913,6 +1024,186 @@ impl CacheStore for PersistentSearchCacheStore {
         keys.sort();
         Ok(keys)
     }
+}
+
+/* ------------------------------------------------------------------ */
+/* Catalog package operations (ADR-0009 client contract)               */
+/* ------------------------------------------------------------------ */
+
+fn package_service(
+    invocation: &ResolvedInvocation,
+) -> Result<std::cell::RefMut<'_, Box<dyn OnlineService>>, PackageOpError> {
+    invocation
+        .online()
+        .service()
+        .map_err(|_| PackageOpError::Offline)
+}
+
+/// `online.package.install` — resolves the descriptor, downloads and
+/// verifies the ZIP, validates `ty-plus.manifest.json`, commits the payload
+/// under `packages/<contentId>/revisions/r<N>/`, and records the install.
+pub fn dispatch_package_install(
+    invocation: &ResolvedInvocation,
+    payload: Value,
+    cancellation: &CancellationToken,
+    events: &mut dyn EventSink,
+) -> Result<Value, PackageOpError> {
+    cancellation
+        .checkpoint()
+        .map_err(|_| PackageOpError::Cancelled)?;
+    let request: OnlinePackageInstallRequest = serde_json::from_value(payload)
+        .map_err(|error| PackageOpError::InvalidRequest(error.to_string()))?;
+    let authority = invocation.storage().mutation_context();
+
+    let progress_error = RefCell::new(None);
+    let cancel = CancelFlag::with_upstream_probe({
+        let cancellation = cancellation.clone();
+        move || cancellation.is_cancelled()
+    });
+    let event_sink = RefCell::new(events as &mut dyn EventSink);
+    let sequence = Cell::new(0u64);
+    let progress = |completed: u64, total: u64| {
+        let next_sequence = sequence.get() + 1;
+        sequence.set(next_sequence);
+        if progress_error.borrow().is_some() {
+            return;
+        }
+        if let Err(error) = event_sink
+            .borrow_mut()
+            .progress(ty_plus_protocol::EventEnvelope {
+                protocol_version: invocation.protocol_version,
+                session_id: invocation.session_id.clone(),
+                request_id: invocation.request_id.clone(),
+                payload: ty_plus_protocol::EventPayload::Progress(
+                    ty_plus_protocol::ProgressEvent {
+                        sequence: next_sequence,
+                        stage: ty_plus_protocol::ProgressStage::Downloading,
+                        completed_units: Some(completed),
+                        total_units: Some(total),
+                        user_safe_detail: None,
+                    },
+                ),
+            })
+        {
+            *progress_error.borrow_mut() = Some(error.to_string());
+            cancel.cancel();
+        }
+    };
+    let before_commit = || {
+        emit_package_committing_progress(
+            invocation,
+            *event_sink.borrow_mut(),
+            cancellation,
+            sequence.get(),
+        )
+        .map_err(|error| OnlineServiceError::Storage(error.to_string()))
+    };
+    let callbacks = DownloadCallbacks {
+        progress: &progress,
+        cancel: &cancel,
+        before_commit: &before_commit,
+    };
+
+    let mut service = package_service(invocation)?;
+    let operation_id = invocation.request_id.as_str();
+    let result = service.package_install(
+        &request.content_id,
+        request.app_version.as_deref(),
+        operation_id,
+        &authority,
+        &callbacks,
+    );
+    if let Some(error) = progress_error.into_inner() {
+        return Err(PackageOpError::Storage(error));
+    }
+    let record = result?;
+    serde_json::to_value(record).map_err(|error| PackageOpError::Storage(error.to_string()))
+}
+
+fn emit_package_committing_progress(
+    invocation: &ResolvedInvocation,
+    events: &mut dyn EventSink,
+    cancellation: &CancellationToken,
+    sequence: u64,
+) -> Result<(), OperationError> {
+    cancellation
+        .checkpoint()
+        .map_err(|_| OperationError::Cancelled)?;
+    events
+        .progress(ty_plus_protocol::EventEnvelope {
+            protocol_version: invocation.protocol_version,
+            session_id: invocation.session_id.clone(),
+            request_id: invocation.request_id.clone(),
+            payload: ty_plus_protocol::EventPayload::Progress(ty_plus_protocol::ProgressEvent {
+                sequence: sequence + 1,
+                stage: ty_plus_protocol::ProgressStage::Committing,
+                completed_units: None,
+                total_units: None,
+                user_safe_detail: None,
+            }),
+        })
+        .map_err(|error| OperationError::Progress(error.to_string()))
+}
+
+/// `online.package.list` — returns every locally installed package record.
+/// Local-only: works with no catalog configuration and while offline.
+pub fn dispatch_package_list(
+    invocation: &ResolvedInvocation,
+    payload: Value,
+) -> Result<Value, PackageOpError> {
+    let _request: OnlinePackageListRequest = serde_json::from_value(payload)
+        .map_err(|error| PackageOpError::InvalidRequest(error.to_string()))?;
+    let records = package_install::list_installed(invocation.online().managed_root())?;
+    serde_json::to_value(serde_json::json!({ "items": records }))
+        .map_err(|error| PackageOpError::Storage(error.to_string()))
+}
+
+/// `online.package.check-updates` — compares installed records against the
+/// catalog; offline marks every item `offline` without per-item requests.
+pub fn dispatch_package_check_updates(
+    invocation: &ResolvedInvocation,
+    payload: Value,
+) -> Result<Value, PackageOpError> {
+    let request: OnlinePackageCheckUpdatesRequest = serde_json::from_value(payload)
+        .map_err(|error| PackageOpError::InvalidRequest(error.to_string()))?;
+    let items = match package_service(invocation) {
+        Ok(mut service) => service.package_check_updates(request.app_version.as_deref())?,
+        // Unconfigured remote boundary: every installed package reports the
+        // explicit offline state instead of failing the whole call.
+        Err(PackageOpError::Offline) => {
+            package_install::list_installed(invocation.online().managed_root())?
+                .into_iter()
+                .map(|record| PackageStatusItem {
+                    content_id: record.content_id,
+                    state: ty_plus_online::package::PackageUpdateState::Offline,
+                    installed_revision: record.revision,
+                    installed_version: record.version,
+                    latest_revision: None,
+                })
+                .collect()
+        }
+        Err(error) => return Err(error),
+    };
+    serde_json::to_value(serde_json::json!({ "items": items }))
+        .map_err(|error| PackageOpError::Storage(error.to_string()))
+}
+
+/// `online.package.uninstall` — removes payload revisions and the record.
+/// Local-only: works with no catalog configuration and while offline.
+pub fn dispatch_package_uninstall(
+    invocation: &ResolvedInvocation,
+    payload: Value,
+) -> Result<Value, PackageOpError> {
+    let request: OnlinePackageUninstallRequest = serde_json::from_value(payload)
+        .map_err(|error| PackageOpError::InvalidRequest(error.to_string()))?;
+    let removed = package_install::uninstall_package(
+        invocation.online().managed_root(),
+        &request.content_id,
+    )?;
+    Ok(serde_json::json!({
+        "contentId": request.content_id,
+        "removed": removed,
+    }))
 }
 
 #[cfg(test)]

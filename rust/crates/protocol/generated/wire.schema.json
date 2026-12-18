@@ -12,7 +12,11 @@
     "host_thumbnail_generate",
     "host_thumbnail_lookup_or_generate",
     "host_thumbnail_batch",
-    "update_install"
+    "update_install",
+    "online_package_install",
+    "online_package_list",
+    "online_package_check_updates",
+    "online_package_uninstall"
   ],
   "canonicalOperationPolicies": {
     "host_plugin_effect_scan": {
@@ -98,6 +102,34 @@
       "retryClass": "non-idempotent",
       "retryCrashBeforeAccept": false,
       "wireName": "online.download"
+    },
+    "online_package_check_updates": {
+      "cancellable": true,
+      "idempotencyKey": "optional",
+      "retryClass": "idempotent",
+      "retryCrashBeforeAccept": false,
+      "wireName": "online.package.check-updates"
+    },
+    "online_package_install": {
+      "cancellable": true,
+      "idempotencyKey": "forbidden",
+      "retryClass": "non-idempotent",
+      "retryCrashBeforeAccept": false,
+      "wireName": "online.package.install"
+    },
+    "online_package_list": {
+      "cancellable": true,
+      "idempotencyKey": "optional",
+      "retryClass": "idempotent",
+      "retryCrashBeforeAccept": false,
+      "wireName": "online.package.list"
+    },
+    "online_package_uninstall": {
+      "cancellable": true,
+      "idempotencyKey": "forbidden",
+      "retryClass": "non-idempotent",
+      "retryCrashBeforeAccept": false,
+      "wireName": "online.package.uninstall"
     },
     "update_install": {
       "cancellable": true,

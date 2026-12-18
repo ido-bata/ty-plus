@@ -30,8 +30,9 @@ pub use message::{
     GenerateThumbnailResponse, LookupOrGenerateThumbnailRequest, LookupOrGenerateThumbnailResponse,
     LookupThumbnailRequest, LookupThumbnailResponse, OnlineCacheWriteRequest, OnlineCatalogQuery,
     OnlineCatalogSearchItem, OnlineCatalogSearchResult, OnlineDownloadRequest,
-    OnlineSignedDownload, RequestEnvelope, ResponseEnvelope, ResponseOutcome, Warning,
-    WireDecodeError, WireMessage,
+    OnlinePackageCheckUpdatesRequest, OnlinePackageInstallRequest, OnlinePackageListRequest,
+    OnlinePackageUninstallRequest, OnlineSignedDownload, RequestEnvelope, ResponseEnvelope,
+    ResponseOutcome, Warning, WireDecodeError, WireMessage,
 };
 pub use metadata::{
     CanonicalMethod, CanonicalOperationPolicy, DeadlineUnixMs, DiagnosticId, IdempotencyKey,

@@ -7,6 +7,7 @@ mod host_filesystem_thumbnail_dispatch;
 pub mod install_lease;
 mod lifecycle;
 mod online_dispatch;
+mod package_install;
 mod platform;
 mod product_online_config;
 mod storage_dispatch;
@@ -30,8 +31,10 @@ pub use lifecycle::{
 };
 pub use online_dispatch::{
     OnlineBoundary, OperationError, PersistentSearchCacheStore, dispatch_online,
-    validate_online_payload,
+    dispatch_package_check_updates, dispatch_package_install, dispatch_package_list,
+    dispatch_package_uninstall, validate_online_payload,
 };
+pub use package_install::{PackageOpError, package_error_wire};
 pub use product_online_config::{
     ProductOnlineConfig, build_product_online_config, product_online_config_from_inputs,
 };
