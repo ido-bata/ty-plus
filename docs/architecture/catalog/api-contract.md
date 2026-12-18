@@ -64,6 +64,7 @@
 
 - fixtureはテスト用データであり、実データとしては配信しない。
 - 無効例は `invalid-*` 接頭辞で置き、schema検証が拒否することを期待する。
+- ADR-0009で追加された `/auth/v1`・`/publisher/v1`・パッケージ宣言のfixtureは `fixtures/auth/`・`fixtures/publisher/`・`fixtures/package/` に置く（契約詳細は ADR-0009 を参照）。
 
 ## 未確定事項
 
