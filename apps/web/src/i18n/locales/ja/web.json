@@ -410,5 +410,112 @@
 			"notFoundBody": "このカタログ項目は公開されていないか、現在は利用できません。",
 			"metaTitle": "{{title}} — {{name}}"
 		}
+	},
+	"dashboard": {
+		"metaTitle": "開発者ダッシュボード — ty-plus",
+		"metaDescription": "GitHubログインで無料のty-plusプラグイン・プリセット・スクリプト・フッテージを公開・管理します。",
+		"title": "開発者ダッシュボード",
+		"lead": "GitHubアカウントでサインインし、無料パッケージをty-plusカタログへ公開します。",
+		"loading": "セッションを確認しています…",
+		"signIn": {
+			"title": "公開するにはサインイン",
+			"body": "公開にはGitHubアカウントを使います。サインインすると、パッケージの作成、アーカイブのアップロード、GitHub Releases連携、公開コンテンツの管理ができます。",
+			"button": "GitHubでサインイン"
+		},
+		"account": {
+			"signedInAs": "{{handle}} でサインイン中",
+			"admin": "管理者",
+			"signOut": "サインアウト",
+			"signingOut": "サインアウトしています…"
+		},
+		"errors": {
+			"network": "ネットワークエラーです。接続を確認して再試行してください。",
+			"unauthenticated": "セッションの有効期限が切れました。再度サインインしてください。",
+			"forbidden": "この操作を行う権限がありません。",
+			"notFound": "パッケージが見つかりません。削除された可能性があります。",
+			"conflict": "既存のパッケージと競合しています（contentIdの重複やバージョンの非増加など）。",
+			"invalidPackage": "パッケージアーカイブが拒否されました:",
+			"rateLimited": "リクエストが多すぎます。しばらく待ってから再試行してください。",
+			"quotaExceeded": "公開クォータの上限に達しました。",
+			"generic": "問題が発生しました。もう一度お試しください。"
+		},
+		"status": {
+			"draft": "下書き",
+			"published": "公開中",
+			"revoked": "撤回済み"
+		},
+		"packages": {
+			"title": "あなたのパッケージ",
+			"empty": "パッケージはまだありません。下から最初のパッケージを公開してください。",
+			"refresh": "更新",
+			"refreshing": "更新しています…",
+			"versionLabel": "v{{version}}",
+			"sourceGitHub": "GitHub: {{repo}}",
+			"sourceZip": "ZIPアップロード",
+			"updatedAt": "更新日 {{date}}"
+		},
+		"actions": {
+			"publish": "公開",
+			"publishing": "公開しています…"
+		},
+		"github": {
+			"toggle": "GitHub Releasesから同期",
+			"formLabel": "GitHubリリース同期",
+			"hint": "このリポジトリで公開されたReleaseは自動的に同期されます。ReleaseアセットのZIPには有効なty-plus.manifest.jsonが必要です。",
+			"repoLabel": "リポジトリ（owner/name）",
+			"repoInvalid": "owner/name 形式で入力してください。",
+			"tagLabel": "リリースタグ（任意）",
+			"save": "ソースを保存",
+			"saving": "保存しています…",
+			"saved": "GitHubソースを保存しました。新しいリリースは自動的に同期されます。"
+		},
+		"revoke": {
+			"open": "撤回",
+			"cancel": "キャンセル",
+			"warning": "撤回は取り消せません。パッケージはカタログから消え、このパッケージIDは再利用できません。",
+			"attestation": "このコンテンツに対する権利を保有しており、利用規約に基づき撤回することに同意します。",
+			"confirm": "撤回を確定",
+			"confirming": "撤回しています…"
+		},
+		"publishSection": {
+			"title": "パッケージを公開"
+		},
+		"form": {
+			"formLabel": "パッケージ公開フォーム",
+			"title": "新規パッケージ",
+			"lead": "下書きパッケージを作成し、ZIPアーカイブをアップロードします。アーカイブにはこれらの項目と一致するty-plus.manifest.jsonが必要です。",
+			"contentIdLabel": "コンテンツID",
+			"versionLabel": "バージョン",
+			"typeLabel": "タイプ",
+			"types": {
+				"preset": "プリセット",
+				"script": "スクリプト",
+				"plugin": "プラグイン",
+				"footage": "フッテージ"
+			},
+			"titleLabel": "タイトル",
+			"descriptionLabel": "説明",
+			"categoryLabel": "カテゴリ",
+			"tagsLabel": "タグ",
+			"platformsLabel": "プラットフォーム",
+			"licenseIdLabel": "ライセンスID",
+			"licenseNameLabel": "ライセンス名",
+			"minAppVersionLabel": "最小アプリバージョン",
+			"maxAppVersionLabel": "最大アプリバージョン",
+			"archiveLabel": "パッケージアーカイブ（.zip）",
+			"archiveHint": "最大{{max}}。ty-plus.manifest.jsonを含む必要があります。",
+			"publishNowLabel": "アップロード後すぐに公開",
+			"submit": "作成してアップロード",
+			"submitting": "アップロードしています…",
+			"errors": {
+				"required": "必須項目です",
+				"contentId": "小文字・数字・ハイフンのみ使用できます。",
+				"version": "セマンティックバージョニングを使用してください（例: 1.2.0）。",
+				"archiveRequired": ".zipアーカイブを選択してください。",
+				"archiveType": ".zipファイルを選択してください。",
+				"archiveEmpty": "アーカイブが空です。",
+				"archiveTooLarge": "アーカイブが上限（{{max}}）を超えています。"
+			}
+		}
 	}
 }

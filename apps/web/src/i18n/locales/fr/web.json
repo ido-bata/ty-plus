@@ -411,5 +411,112 @@
 			"notFoundBody": "Cette entrée du catalogue n'est pas publiée ou n'est plus disponible.",
 			"metaTitle": "{{title}} — {{name}}"
 		}
+	},
+	"dashboard": {
+		"metaTitle": "Tableau de bord développeur — ty-plus",
+		"metaDescription": "Publiez et gérez des plugins, presets, scripts et contenus ty-plus gratuits.",
+		"title": "Tableau de bord développeur",
+		"lead": "Connectez-vous avec GitHub pour publier des packages gratuits dans le catalogue ty-plus.",
+		"loading": "Vérification de votre session…",
+		"signIn": {
+			"title": "Connectez-vous pour publier",
+			"body": "La publication utilise votre compte GitHub. Connectez-vous pour créer des packages, téléverser des archives, lier des GitHub Releases et gérer les contenus publiés.",
+			"button": "Se connecter avec GitHub"
+		},
+		"account": {
+			"signedInAs": "Connecté en tant que {{handle}}",
+			"admin": "Admin",
+			"signOut": "Se déconnecter",
+			"signingOut": "Déconnexion en cours…"
+		},
+		"errors": {
+			"network": "Erreur réseau. Vérifiez votre connexion et réessayez.",
+			"unauthenticated": "Votre session a expiré. Connectez-vous à nouveau.",
+			"forbidden": "Vous n'avez pas la permission d'effectuer cette action.",
+			"notFound": "Le package est introuvable. Il a peut-être été supprimé.",
+			"conflict": "Conflit avec un package existant (par exemple un content ID déjà utilisé ou une version non croissante).",
+			"invalidPackage": "L'archive du package a été rejetée :",
+			"rateLimited": "Trop de requêtes. Patientez un instant puis réessayez.",
+			"quotaExceeded": "Votre quota de publication est atteint.",
+			"generic": "Une erreur s'est produite. Veuillez réessayer."
+		},
+		"status": {
+			"draft": "Brouillon",
+			"published": "Publié",
+			"revoked": "Révoqué"
+		},
+		"packages": {
+			"title": "Vos packages",
+			"empty": "Aucun package pour le moment. Publiez votre premier package ci-dessous.",
+			"refresh": "Actualiser",
+			"refreshing": "Actualisation…",
+			"versionLabel": "v{{version}}",
+			"sourceGitHub": "GitHub : {{repo}}",
+			"sourceZip": "Téléversement ZIP",
+			"updatedAt": "Mis à jour le {{date}}"
+		},
+		"actions": {
+			"publish": "Publier",
+			"publishing": "Publication en cours…"
+		},
+		"github": {
+			"toggle": "Synchroniser depuis GitHub Releases",
+			"formLabel": "Source de release GitHub",
+			"hint": "Les releases publiées sur ce dépôt sont synchronisées automatiquement. Le ZIP de la release doit contenir un ty-plus.manifest.json valide.",
+			"repoLabel": "Dépôt (owner/name)",
+			"repoInvalid": "Utilisez le format owner/name.",
+			"tagLabel": "Tag de release (facultatif)",
+			"save": "Enregistrer la source",
+			"saving": "Enregistrement…",
+			"saved": "Source GitHub enregistrée. Les nouvelles releases seront synchronisées automatiquement."
+		},
+		"revoke": {
+			"open": "Révoquer",
+			"cancel": "Annuler",
+			"warning": "La révocation est définitive : le package disparaît du catalogue et cet ID de package ne peut pas être réutilisé.",
+			"attestation": "Je confirme détenir les droits sur ce contenu et j'accepte de le révoquer conformément aux conditions d'utilisation.",
+			"confirm": "Confirmer la révocation",
+			"confirming": "Révocation en cours…"
+		},
+		"publishSection": {
+			"title": "Publier un package"
+		},
+		"form": {
+			"formLabel": "Formulaire de publication de package",
+			"title": "Nouveau package",
+			"lead": "Créez un package brouillon et téléversez son archive ZIP. L'archive doit contenir un ty-plus.manifest.json correspondant à ces champs.",
+			"contentIdLabel": "ID de contenu",
+			"versionLabel": "Version",
+			"typeLabel": "Type",
+			"types": {
+				"preset": "Preset",
+				"script": "Script",
+				"plugin": "Plugin",
+				"footage": "Footage"
+			},
+			"titleLabel": "Titre",
+			"descriptionLabel": "Description",
+			"categoryLabel": "Catégorie",
+			"tagsLabel": "Tags",
+			"platformsLabel": "Plateformes",
+			"licenseIdLabel": "ID de licence",
+			"licenseNameLabel": "Nom de la licence",
+			"minAppVersionLabel": "Version minimale de l'app",
+			"maxAppVersionLabel": "Version maximale de l'app",
+			"archiveLabel": "Archive du package (.zip)",
+			"archiveHint": "Jusqu'à {{max}}. Doit contenir ty-plus.manifest.json.",
+			"publishNowLabel": "Publier immédiatement après le téléversement",
+			"submit": "Créer et téléverser",
+			"submitting": "Téléversement…",
+			"errors": {
+				"required": "Obligatoire",
+				"contentId": "Utilisez des lettres minuscules, des chiffres et des tirets.",
+				"version": "Utilisez le versionnage sémantique (ex. 1.2.0).",
+				"archiveRequired": "Choisissez une archive .zip.",
+				"archiveType": "L'archive doit être un fichier .zip.",
+				"archiveEmpty": "L'archive est vide.",
+				"archiveTooLarge": "L'archive dépasse la limite de {{max}}."
+			}
+		}
 	}
 }

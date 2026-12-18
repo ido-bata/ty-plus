@@ -411,5 +411,112 @@
 			"notFoundBody": "Esta entrada do catálogo não está publicada ou já não está disponível.",
 			"metaTitle": "{{title}} — {{name}}"
 		}
+	},
+	"dashboard": {
+		"metaTitle": "Painel do desenvolvedor — ty-plus",
+		"metaDescription": "Publique e gerencie pacotes gratuitos de plugins, presets, scripts e footage do ty-plus.",
+		"title": "Painel do desenvolvedor",
+		"lead": "Entre com o GitHub para publicar pacotes gratuitos no catálogo do ty-plus.",
+		"loading": "Verificando sua sessão…",
+		"signIn": {
+			"title": "Entre para publicar",
+			"body": "A publicação usa sua conta do GitHub. Entre para criar pacotes, enviar arquivos, vincular GitHub Releases e gerenciar o conteúdo publicado.",
+			"button": "Entrar com o GitHub"
+		},
+		"account": {
+			"signedInAs": "Conectado como {{handle}}",
+			"admin": "Admin",
+			"signOut": "Sair",
+			"signingOut": "Saindo…"
+		},
+		"errors": {
+			"network": "Erro de rede. Verifique sua conexão e tente novamente.",
+			"unauthenticated": "Sua sessão expirou. Entre novamente.",
+			"forbidden": "Você não tem permissão para executar esta ação.",
+			"notFound": "O pacote não foi encontrado. Ele pode ter sido removido.",
+			"conflict": "Conflito com um pacote existente (por exemplo, um content ID já em uso ou uma versão não crescente).",
+			"invalidPackage": "O arquivo do pacote foi rejeitado:",
+			"rateLimited": "Muitas requisições. Aguarde um momento e tente novamente.",
+			"quotaExceeded": "Sua cota de publicação foi atingida.",
+			"generic": "Algo deu errado. Tente novamente."
+		},
+		"status": {
+			"draft": "Rascunho",
+			"published": "Publicado",
+			"revoked": "Revogado"
+		},
+		"packages": {
+			"title": "Seus pacotes",
+			"empty": "Nenhum pacote ainda. Publique seu primeiro pacote abaixo.",
+			"refresh": "Atualizar",
+			"refreshing": "Atualizando…",
+			"versionLabel": "v{{version}}",
+			"sourceGitHub": "GitHub: {{repo}}",
+			"sourceZip": "Envio ZIP",
+			"updatedAt": "Atualizado em {{date}}"
+		},
+		"actions": {
+			"publish": "Publicar",
+			"publishing": "Publicando…"
+		},
+		"github": {
+			"toggle": "Sincronizar do GitHub Releases",
+			"formLabel": "Fonte de release do GitHub",
+			"hint": "Releases publicados neste repositório são sincronizados automaticamente. O ZIP do asset do release deve conter um ty-plus.manifest.json válido.",
+			"repoLabel": "Repositório (owner/name)",
+			"repoInvalid": "Use o formato owner/name.",
+			"tagLabel": "Tag do release (opcional)",
+			"save": "Salvar fonte",
+			"saving": "Salvando…",
+			"saved": "Fonte do GitHub salva. Novos releases serão sincronizados automaticamente."
+		},
+		"revoke": {
+			"open": "Revogar",
+			"cancel": "Cancelar",
+			"warning": "A revogação é permanente: o pacote desaparece do catálogo e este ID de pacote não pode ser reutilizado.",
+			"attestation": "Confirmo que tenho os direitos sobre este conteúdo e concordo em revogá-lo conforme os termos de serviço.",
+			"confirm": "Confirmar revogação",
+			"confirming": "Revogando…"
+		},
+		"publishSection": {
+			"title": "Publicar um pacote"
+		},
+		"form": {
+			"formLabel": "Formulário de publicação de pacote",
+			"title": "Novo pacote",
+			"lead": "Crie um pacote em rascunho e envie seu arquivo ZIP. O arquivo deve conter um ty-plus.manifest.json correspondente a estes campos.",
+			"contentIdLabel": "ID do conteúdo",
+			"versionLabel": "Versão",
+			"typeLabel": "Tipo",
+			"types": {
+				"preset": "Preset",
+				"script": "Script",
+				"plugin": "Plugin",
+				"footage": "Footage"
+			},
+			"titleLabel": "Título",
+			"descriptionLabel": "Descrição",
+			"categoryLabel": "Categoria",
+			"tagsLabel": "Tags",
+			"platformsLabel": "Plataformas",
+			"licenseIdLabel": "ID da licença",
+			"licenseNameLabel": "Nome da licença",
+			"minAppVersionLabel": "Versão mínima do app",
+			"maxAppVersionLabel": "Versão máxima do app",
+			"archiveLabel": "Arquivo do pacote (.zip)",
+			"archiveHint": "Até {{max}}. Deve conter ty-plus.manifest.json.",
+			"publishNowLabel": "Publicar imediatamente após o envio",
+			"submit": "Criar e enviar",
+			"submitting": "Enviando…",
+			"errors": {
+				"required": "Obrigatório",
+				"contentId": "Use letras minúsculas, números e hífens.",
+				"version": "Use versionamento semântico (ex.: 1.2.0).",
+				"archiveRequired": "Escolha um arquivo .zip.",
+				"archiveType": "O arquivo deve ser .zip.",
+				"archiveEmpty": "O arquivo está vazio.",
+				"archiveTooLarge": "O arquivo excede o limite de {{max}}."
+			}
+		}
 	}
 }

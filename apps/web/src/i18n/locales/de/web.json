@@ -410,5 +410,112 @@
 			"notFoundBody": "Dieser Katalogeintrag ist nicht veröffentlicht oder nicht mehr verfügbar.",
 			"metaTitle": "{{title}} — {{name}}"
 		}
+	},
+	"dashboard": {
+		"metaTitle": "Entwickler-Dashboard — ty-plus",
+		"metaDescription": "Kostenlose ty-plus-Plugins, Presets, Skripte und Footage-Pakete veröffentlichen und verwalten.",
+		"title": "Entwickler-Dashboard",
+		"lead": "Melden Sie sich mit GitHub an, um kostenlose Pakete im ty-plus-Katalog zu veröffentlichen.",
+		"loading": "Sitzung wird geprüft…",
+		"signIn": {
+			"title": "Zum Veröffentlichen anmelden",
+			"body": "Zum Veröffentlichen wird Ihr GitHub-Konto verwendet. Melden Sie sich an, um Pakete zu erstellen, Archive hochzuladen, GitHub Releases zu verknüpfen und veröffentlichte Inhalte zu verwalten.",
+			"button": "Mit GitHub anmelden"
+		},
+		"account": {
+			"signedInAs": "Angemeldet als {{handle}}",
+			"admin": "Admin",
+			"signOut": "Abmelden",
+			"signingOut": "Abmeldung läuft…"
+		},
+		"errors": {
+			"network": "Netzwerkfehler. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+			"unauthenticated": "Ihre Sitzung ist abgelaufen. Melden Sie sich erneut an.",
+			"forbidden": "Sie haben keine Berechtigung für diese Aktion.",
+			"notFound": "Das Paket wurde nicht gefunden. Es wurde möglicherweise entfernt.",
+			"conflict": "Dies steht im Konflikt mit einem vorhandenen Paket (z. B. eine bereits vergebene Content-ID oder eine nicht steigende Version).",
+			"invalidPackage": "Das Paketarchiv wurde abgelehnt:",
+			"rateLimited": "Zu viele Anfragen. Warten Sie einen Moment und versuchen Sie es erneut.",
+			"quotaExceeded": "Ihr Veröffentlichungs-Kontingent ist erreicht.",
+			"generic": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut."
+		},
+		"status": {
+			"draft": "Entwurf",
+			"published": "Veröffentlicht",
+			"revoked": "Widerrufen"
+		},
+		"packages": {
+			"title": "Ihre Pakete",
+			"empty": "Noch keine Pakete. Veröffentlichen Sie unten Ihr erstes Paket.",
+			"refresh": "Aktualisieren",
+			"refreshing": "Aktualisierung läuft…",
+			"versionLabel": "v{{version}}",
+			"sourceGitHub": "GitHub: {{repo}}",
+			"sourceZip": "ZIP-Upload",
+			"updatedAt": "Aktualisiert am {{date}}"
+		},
+		"actions": {
+			"publish": "Veröffentlichen",
+			"publishing": "Veröffentlichung läuft…"
+		},
+		"github": {
+			"toggle": "Aus GitHub Releases synchronisieren",
+			"formLabel": "GitHub-Release-Quelle",
+			"hint": "In diesem Repository veröffentlichte Releases werden automatisch synchronisiert. Das ZIP-Asset des Releases muss eine gültige ty-plus.manifest.json enthalten.",
+			"repoLabel": "Repository (owner/name)",
+			"repoInvalid": "Verwenden Sie das Format owner/name.",
+			"tagLabel": "Release-Tag (optional)",
+			"save": "Quelle speichern",
+			"saving": "Speichern läuft…",
+			"saved": "GitHub-Quelle gespeichert. Neue Releases werden automatisch synchronisiert."
+		},
+		"revoke": {
+			"open": "Widerrufen",
+			"cancel": "Abbrechen",
+			"warning": "Der Widerruf ist endgültig: Das Paket verschwindet aus dem Katalog und diese Paket-ID kann nicht wiederverwendet werden.",
+			"attestation": "Ich bestätige, dass ich die Rechte an diesem Inhalt besitze, und stimme dem Widerruf gemäß den Nutzungsbedingungen zu.",
+			"confirm": "Widerruf bestätigen",
+			"confirming": "Widerruf läuft…"
+		},
+		"publishSection": {
+			"title": "Paket veröffentlichen"
+		},
+		"form": {
+			"formLabel": "Formular zum Veröffentlichen eines Pakets",
+			"title": "Neues Paket",
+			"lead": "Erstellen Sie ein Entwurfspaket und laden Sie sein ZIP-Archiv hoch. Das Archiv muss eine ty-plus.manifest.json enthalten, die zu diesen Feldern passt.",
+			"contentIdLabel": "Content-ID",
+			"versionLabel": "Version",
+			"typeLabel": "Typ",
+			"types": {
+				"preset": "Preset",
+				"script": "Skript",
+				"plugin": "Plugin",
+				"footage": "Footage"
+			},
+			"titleLabel": "Titel",
+			"descriptionLabel": "Beschreibung",
+			"categoryLabel": "Kategorie",
+			"tagsLabel": "Tags",
+			"platformsLabel": "Plattformen",
+			"licenseIdLabel": "Lizenz-ID",
+			"licenseNameLabel": "Lizenzname",
+			"minAppVersionLabel": "Minimale App-Version",
+			"maxAppVersionLabel": "Maximale App-Version",
+			"archiveLabel": "Paketarchiv (.zip)",
+			"archiveHint": "Bis zu {{max}}. Muss ty-plus.manifest.json enthalten.",
+			"publishNowLabel": "Direkt nach dem Upload veröffentlichen",
+			"submit": "Erstellen & hochladen",
+			"submitting": "Upload läuft…",
+			"errors": {
+				"required": "Pflichtfeld",
+				"contentId": "Verwenden Sie Kleinbuchstaben, Zahlen und Bindestriche.",
+				"version": "Verwenden Sie semantische Versionierung (z. B. 1.2.0).",
+				"archiveRequired": "Wählen Sie ein .zip-Archiv.",
+				"archiveType": "Das Archiv muss eine .zip-Datei sein.",
+				"archiveEmpty": "Das Archiv ist leer.",
+				"archiveTooLarge": "Das Archiv überschreitet das Limit von {{max}}."
+			}
+		}
 	}
 }

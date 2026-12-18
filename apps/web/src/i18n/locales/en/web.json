@@ -410,5 +410,112 @@
 			"notFoundBody": "This catalog entry is not published or is no longer available.",
 			"metaTitle": "{{title}} — {{name}}"
 		}
+	},
+	"dashboard": {
+		"metaTitle": "Developer dashboard — ty-plus",
+		"metaDescription": "Publish and manage free ty-plus plugin, preset, script, and footage packages.",
+		"title": "Developer dashboard",
+		"lead": "Sign in with GitHub to publish free packages to the ty-plus catalog.",
+		"loading": "Checking your session…",
+		"signIn": {
+			"title": "Sign in to publish",
+			"body": "Publishing uses your GitHub account. Sign in to create packages, upload archives, link GitHub Releases, and manage published content.",
+			"button": "Sign in with GitHub"
+		},
+		"account": {
+			"signedInAs": "Signed in as {{handle}}",
+			"admin": "Admin",
+			"signOut": "Sign out",
+			"signingOut": "Signing out…"
+		},
+		"errors": {
+			"network": "Network error. Check your connection and try again.",
+			"unauthenticated": "Your session has expired. Sign in again.",
+			"forbidden": "You do not have permission to perform this action.",
+			"notFound": "The package was not found. It may have been removed.",
+			"conflict": "This conflicts with an existing package (for example, a content ID already in use or a non-increasing version).",
+			"invalidPackage": "The package archive was rejected:",
+			"rateLimited": "Too many requests. Wait a moment and try again.",
+			"quotaExceeded": "Your publishing quota has been reached.",
+			"generic": "Something went wrong. Please try again."
+		},
+		"status": {
+			"draft": "Draft",
+			"published": "Published",
+			"revoked": "Revoked"
+		},
+		"packages": {
+			"title": "Your packages",
+			"empty": "No packages yet. Publish your first package below.",
+			"refresh": "Refresh",
+			"refreshing": "Refreshing…",
+			"versionLabel": "v{{version}}",
+			"sourceGitHub": "GitHub: {{repo}}",
+			"sourceZip": "ZIP upload",
+			"updatedAt": "Updated {{date}}"
+		},
+		"actions": {
+			"publish": "Publish",
+			"publishing": "Publishing…"
+		},
+		"github": {
+			"toggle": "Sync from GitHub Releases",
+			"formLabel": "GitHub release source",
+			"hint": "Releases published on this repository are synced automatically. The release asset ZIP must contain a valid ty-plus.manifest.json.",
+			"repoLabel": "Repository (owner/name)",
+			"repoInvalid": "Use the owner/name format.",
+			"tagLabel": "Release tag (optional)",
+			"save": "Save source",
+			"saving": "Saving…",
+			"saved": "GitHub source saved. New releases will sync automatically."
+		},
+		"revoke": {
+			"open": "Revoke",
+			"cancel": "Cancel",
+			"warning": "Revocation is permanent: the package disappears from the catalog and this package ID cannot be reused.",
+			"attestation": "I confirm I have the rights to this content and agree to revoke it under the terms of service.",
+			"confirm": "Confirm revoke",
+			"confirming": "Revoking…"
+		},
+		"publishSection": {
+			"title": "Publish a package"
+		},
+		"form": {
+			"formLabel": "Publish package form",
+			"title": "New package",
+			"lead": "Create a draft package and upload its ZIP archive. The archive must contain a ty-plus.manifest.json matching these fields.",
+			"contentIdLabel": "Content ID",
+			"versionLabel": "Version",
+			"typeLabel": "Type",
+			"types": {
+				"preset": "Preset",
+				"script": "Script",
+				"plugin": "Plugin",
+				"footage": "Footage"
+			},
+			"titleLabel": "Title",
+			"descriptionLabel": "Description",
+			"categoryLabel": "Category",
+			"tagsLabel": "Tags",
+			"platformsLabel": "Platforms",
+			"licenseIdLabel": "License ID",
+			"licenseNameLabel": "License name",
+			"minAppVersionLabel": "Minimum app version",
+			"maxAppVersionLabel": "Maximum app version",
+			"archiveLabel": "Package archive (.zip)",
+			"archiveHint": "Up to {{max}}. Must contain ty-plus.manifest.json.",
+			"publishNowLabel": "Publish immediately after upload",
+			"submit": "Create & upload",
+			"submitting": "Uploading…",
+			"errors": {
+				"required": "Required",
+				"contentId": "Use lowercase letters, numbers, and hyphens.",
+				"version": "Use semantic versioning (e.g. 1.2.0).",
+				"archiveRequired": "Choose a .zip archive.",
+				"archiveType": "The archive must be a .zip file.",
+				"archiveEmpty": "The archive is empty.",
+				"archiveTooLarge": "The archive exceeds the {{max}} limit."
+			}
+		}
 	}
 }
