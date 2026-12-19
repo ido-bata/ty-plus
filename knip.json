@@ -69,7 +69,8 @@
 		"apps/web/scripts/capture-preset-stage.ts",
 		"apps/web/scripts/capture-screens.ts",
 		"services/catalog/cloudflare.config.ts",
-		"services/catalog/scripts/worker-entry.ts"
+		"services/catalog/scripts/worker-entry.ts",
+		"services/publisher/cloudflare.config.ts"
 	],
 	"ignoreIssues": {
 		"archive/**": ["files", "unlisted", "unresolved", "exports", "types"],
@@ -78,6 +79,7 @@
 	},
 	"ignoreDependencies": [
 		"cf",
+		"cloudflare",
 		"@babel/plugin-transform-class-properties",
 		"@babel/plugin-transform-private-methods",
 		"@babel/plugin-transform-private-property-in-object",
