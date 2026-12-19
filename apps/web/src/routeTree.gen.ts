@@ -16,8 +16,13 @@ import { Route as DocsRouteImport } from './routes/docs'
 import { Route as DownloadRouteImport } from './routes/download'
 import { Route as FeaturesRouteImport } from './routes/features'
 import { Route as SupportRouteImport } from './routes/support'
+import { Route as AssetsSplatRouteImport } from './routes/assets/$'
 import { Route as CatalogIndexRouteImport } from './routes/catalog/index'
 import { Route as CatalogContentIdRouteImport } from './routes/catalog/$contentId'
+import { Route as CatalogV1RouteImport } from './routes/catalog/v1'
+import { Route as AuthV1SplatRouteImport } from './routes/auth/v1/$'
+import { Route as CatalogV1SplatRouteImport } from './routes/catalog/v1/$'
+import { Route as PublisherV1SplatRouteImport } from './routes/publisher/v1/$'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -54,6 +59,11 @@ const SupportRoute = SupportRouteImport.update({
   path: '/support',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AssetsSplatRoute = AssetsSplatRouteImport.update({
+  id: '/assets/$',
+  path: '/assets/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CatalogIndexRoute = CatalogIndexRouteImport.update({
   id: '/catalog/',
   path: '/catalog/',
@@ -62,6 +72,26 @@ const CatalogIndexRoute = CatalogIndexRouteImport.update({
 const CatalogContentIdRoute = CatalogContentIdRouteImport.update({
   id: '/catalog/$contentId',
   path: '/catalog/$contentId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CatalogV1Route = CatalogV1RouteImport.update({
+  id: '/catalog/v1',
+  path: '/catalog/v1',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthV1SplatRoute = AuthV1SplatRouteImport.update({
+  id: '/auth/v1/$',
+  path: '/auth/v1/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CatalogV1SplatRoute = CatalogV1SplatRouteImport.update({
+  id: '/$',
+  path: '/$',
+  getParentRoute: () => CatalogV1Route,
+} as any)
+const PublisherV1SplatRoute = PublisherV1SplatRouteImport.update({
+  id: '/publisher/v1/$',
+  path: '/publisher/v1/$',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -73,8 +103,13 @@ export interface FileRoutesByFullPath {
   '/download': typeof DownloadRoute
   '/features': typeof FeaturesRoute
   '/support': typeof SupportRoute
+  '/assets/$': typeof AssetsSplatRoute
   '/catalog/$contentId': typeof CatalogContentIdRoute
+  '/catalog/v1': typeof CatalogV1RouteWithChildren
   '/catalog/': typeof CatalogIndexRoute
+  '/auth/v1/$': typeof AuthV1SplatRoute
+  '/catalog/v1/$': typeof CatalogV1SplatRoute
+  '/publisher/v1/$': typeof PublisherV1SplatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -84,8 +119,13 @@ export interface FileRoutesByTo {
   '/download': typeof DownloadRoute
   '/features': typeof FeaturesRoute
   '/support': typeof SupportRoute
+  '/assets/$': typeof AssetsSplatRoute
   '/catalog/$contentId': typeof CatalogContentIdRoute
+  '/catalog/v1': typeof CatalogV1RouteWithChildren
   '/catalog': typeof CatalogIndexRoute
+  '/auth/v1/$': typeof AuthV1SplatRoute
+  '/catalog/v1/$': typeof CatalogV1SplatRoute
+  '/publisher/v1/$': typeof PublisherV1SplatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -96,8 +136,13 @@ export interface FileRoutesById {
   '/download': typeof DownloadRoute
   '/features': typeof FeaturesRoute
   '/support': typeof SupportRoute
+  '/assets/$': typeof AssetsSplatRoute
   '/catalog/$contentId': typeof CatalogContentIdRoute
+  '/catalog/v1': typeof CatalogV1RouteWithChildren
   '/catalog/': typeof CatalogIndexRoute
+  '/auth/v1/$': typeof AuthV1SplatRoute
+  '/catalog/v1/$': typeof CatalogV1SplatRoute
+  '/publisher/v1/$': typeof PublisherV1SplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -109,8 +154,13 @@ export interface FileRouteTypes {
     | '/download'
     | '/features'
     | '/support'
+    | '/assets/$'
     | '/catalog/$contentId'
+    | '/catalog/v1'
     | '/catalog/'
+    | '/auth/v1/$'
+    | '/catalog/v1/$'
+    | '/publisher/v1/$'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -120,8 +170,13 @@ export interface FileRouteTypes {
     | '/download'
     | '/features'
     | '/support'
+    | '/assets/$'
     | '/catalog/$contentId'
+    | '/catalog/v1'
     | '/catalog'
+    | '/auth/v1/$'
+    | '/catalog/v1/$'
+    | '/publisher/v1/$'
   id:
     | '__root__'
     | '/'
@@ -131,8 +186,13 @@ export interface FileRouteTypes {
     | '/download'
     | '/features'
     | '/support'
+    | '/assets/$'
     | '/catalog/$contentId'
+    | '/catalog/v1'
     | '/catalog/'
+    | '/auth/v1/$'
+    | '/catalog/v1/$'
+    | '/publisher/v1/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -143,8 +203,12 @@ export interface RootRouteChildren {
   DownloadRoute: typeof DownloadRoute
   FeaturesRoute: typeof FeaturesRoute
   SupportRoute: typeof SupportRoute
+  AssetsSplatRoute: typeof AssetsSplatRoute
   CatalogContentIdRoute: typeof CatalogContentIdRoute
+  CatalogV1Route: typeof CatalogV1RouteWithChildren
   CatalogIndexRoute: typeof CatalogIndexRoute
+  AuthV1SplatRoute: typeof AuthV1SplatRoute
+  PublisherV1SplatRoute: typeof PublisherV1SplatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -198,6 +262,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SupportRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/assets/$': {
+      id: '/assets/$'
+      path: '/assets/$'
+      fullPath: '/assets/$'
+      preLoaderRoute: typeof AssetsSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/catalog/': {
       id: '/catalog/'
       path: '/catalog'
@@ -212,8 +283,48 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CatalogContentIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/catalog/v1': {
+      id: '/catalog/v1'
+      path: '/catalog/v1'
+      fullPath: '/catalog/v1'
+      preLoaderRoute: typeof CatalogV1RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/v1/$': {
+      id: '/auth/v1/$'
+      path: '/auth/v1/$'
+      fullPath: '/auth/v1/$'
+      preLoaderRoute: typeof AuthV1SplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/catalog/v1/$': {
+      id: '/catalog/v1/$'
+      path: '/$'
+      fullPath: '/catalog/v1/$'
+      preLoaderRoute: typeof CatalogV1SplatRouteImport
+      parentRoute: typeof CatalogV1Route
+    }
+    '/publisher/v1/$': {
+      id: '/publisher/v1/$'
+      path: '/publisher/v1/$'
+      fullPath: '/publisher/v1/$'
+      preLoaderRoute: typeof PublisherV1SplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
+
+interface CatalogV1RouteChildren {
+  CatalogV1SplatRoute: typeof CatalogV1SplatRoute
+}
+
+const CatalogV1RouteChildren: CatalogV1RouteChildren = {
+  CatalogV1SplatRoute: CatalogV1SplatRoute,
+}
+
+const CatalogV1RouteWithChildren = CatalogV1Route._addFileChildren(
+  CatalogV1RouteChildren,
+)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
@@ -223,8 +334,12 @@ const rootRouteChildren: RootRouteChildren = {
   DownloadRoute: DownloadRoute,
   FeaturesRoute: FeaturesRoute,
   SupportRoute: SupportRoute,
+  AssetsSplatRoute: AssetsSplatRoute,
   CatalogContentIdRoute: CatalogContentIdRoute,
+  CatalogV1Route: CatalogV1RouteWithChildren,
   CatalogIndexRoute: CatalogIndexRoute,
+  AuthV1SplatRoute: AuthV1SplatRoute,
+  PublisherV1SplatRoute: PublisherV1SplatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

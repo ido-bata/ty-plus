@@ -1,0 +1,362 @@
+import { readFileSync } from "node:fs";
+import {
+	createMemoryAuthStore,
+	createPublisherHandlerFromEnv,
+	sha256Hex,
+} from "@ty-plus/publisher";
+import { createSqliteD1Database } from "@ty-plus/publisher/testkit/d1-sqlite";
+import { createMemoryR2Bucket } from "@ty-plus/publisher/testkit/r2-memory";
+import { packageZip } from "@ty-plus/publisher/testkit/zip-builder";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+	publisherUpstreamFromEnv,
+	relayPublisherRequest,
+	type PublisherServiceBinding,
+} from "./publisher-relay";
+import { relayPublisher } from "./publisher";
+
+/**
+ * Local integration test for the same-origin publisher relay (Issue
+ * #1013): the exact code path the `/auth/v1/$`, `/publisher/v1/$`,
+ * `/catalog/v1/$` and `/assets/$` server routes take, with the REAL
+ * publisher handler (`createPublisherHandlerFromEnv`) as the upstream —
+ * `node:sqlite`/`bun:sqlite` standing in for D1 with both production
+ * migrations applied, and an in-memory R2 bucket.
+ *
+ * Covers the Issue acceptance surface through the relay: `/auth/v1/me`,
+ * `/publisher/v1/packages` (create + ZIP archive upload + GitHub release
+ * sync + revoke), and `/catalog/v1/contents` (+ download descriptor and
+ * `/assets/*` bytes), asserting Cookie/status/error-envelope/binary
+ * transparency.
+ */
+
+const MIGRATIONS = ["0001_auth.sql", "0002_dynamic_catalog.sql"].map((file) =>
+	readFileSync(
+		new URL(`../../../../services/publisher/migrations/${file}`, import.meta.url),
+		"utf8",
+	),
+);
+
+const WEB_ORIGIN = "https://web.test";
+const SESSION_TOKEN = "relay-session-token";
+const NOW_ISO = "2026-06-01T00:00:00.000Z";
+
+interface FakeGitHub {
+	releases: Map<string, Map<string, unknown>>;
+	assets: Map<string, Uint8Array>;
+}
+
+function makeGitHubFetch(github: FakeGitHub): typeof fetch {
+	return (async (input: RequestInfo | URL) => {
+		const url =
+			typeof input === "string"
+				? input
+				: input instanceof URL
+					? input.href
+					: input.url;
+		const parsed = new URL(url);
+		const tagMatch = /^\/repos\/([^/]+\/[^/]+)\/releases\/tags\/([^/]+)$/.exec(
+			parsed.pathname,
+		);
+		if (parsed.origin === "https://api.github.com" && tagMatch) {
+			const release = github.releases
+				.get(tagMatch[1] ?? "")
+				?.get(decodeURIComponent(tagMatch[2] ?? ""));
+			if (!release) return new Response("not found", { status: 404 });
+			return Response.json(release);
+		}
+		const asset = github.assets.get(url);
+		if (asset) {
+			return new Response(asset.buffer.slice(
+				asset.byteOffset,
+				asset.byteOffset + asset.byteLength,
+			) as ArrayBuffer, { status: 200 });
+		}
+		return new Response(`unmocked fetch: ${url}`, { status: 500 });
+	}) as typeof fetch;
+}
+
+async function makePublisherUpstream() {
+	const { database } = await createSqliteD1Database(MIGRATIONS);
+	const archives = createMemoryR2Bucket();
+	const authStore = createMemoryAuthStore();
+	const github: FakeGitHub = { releases: new Map(), assets: new Map() };
+	const fetchImpl = makeGitHubFetch(github);
+	const now = () => new Date(NOW_ISO);
+
+	await authStore.upsertCreator({
+		creatorId: "cr-relay",
+		githubUserId: 777,
+		handle: "relaytest",
+		role: "creator",
+		nowIso: NOW_ISO,
+	});
+	await authStore.createSession({
+		tokenHash: await sha256Hex(SESSION_TOKEN),
+		creatorId: "cr-relay",
+		expiresAt: "2027-01-01T00:00:00.000Z",
+		nowIso: NOW_ISO,
+	});
+
+	const handler = createPublisherHandlerFromEnv(
+		{
+			DB: database,
+			ARCHIVES: archives,
+			GITHUB_WEBHOOK_SECRET: "relay-webhook-secret",
+			GITHUB_OAUTH_CLIENT_ID: "cid",
+			GITHUB_OAUTH_CLIENT_SECRET: "csec",
+		},
+		{ auth: { store: authStore }, fetchImpl, now },
+	);
+
+	// The service-binding shape: `Fetcher.fetch` receiving the inbound
+	// Request unchanged.
+	const binding: PublisherServiceBinding = {
+		fetch: (input, init) => handler(new Request(input, init)),
+	};
+	return { binding, github, archives };
+}
+
+function webRequest(
+	path: string,
+	init: { method?: string; cookie?: boolean; body?: BodyInit; headers?: Record<string, string> } = {},
+): Request {
+	const headers = new Headers(init.headers);
+	if (init.cookie) headers.set("cookie", `ty_plus_session=${SESSION_TOKEN}`);
+	return new Request(`${WEB_ORIGIN}${path}`, {
+		method: init.method ?? "GET",
+		headers,
+		body: init.body,
+	});
+}
+
+afterEach(() => {
+	vi.unstubAllGlobals();
+});
+
+describe("publisherUpstreamFromEnv", () => {
+	it("prefers the PUBLISHER service binding", () => {
+		const binding = { fetch: async () => new Response("ok") };
+		expect(
+			publisherUpstreamFromEnv({
+				PUBLISHER: binding,
+				TY_PLUS_PUBLISHER_ORIGIN: "https://example.test",
+			}),
+		).toBe(binding);
+	});
+
+	it("falls back to TY_PLUS_PUBLISHER_ORIGIN", () => {
+		expect(
+			publisherUpstreamFromEnv({
+				TY_PLUS_PUBLISHER_ORIGIN: "https://publisher.example.test/",
+			}),
+		).toBe("https://publisher.example.test");
+	});
+
+	it("returns null when nothing is configured", () => {
+		expect(publisherUpstreamFromEnv({})).toBeNull();
+		expect(publisherUpstreamFromEnv(undefined)).toBeNull();
+	});
+});
+
+describe("relayPublisherRequest", () => {
+	it("passes the request through a service binding untouched", async () => {
+		let seen: Request | undefined;
+		const binding: PublisherServiceBinding = {
+			fetch: async (input) => {
+				seen = input as Request;
+				return new Response("upstream", {
+					status: 418,
+					headers: { "set-cookie": "ty_plus_session=abc; HttpOnly" },
+				});
+			},
+		};
+		const request = webRequest("/auth/v1/me", {
+			cookie: true,
+			headers: { "x-custom": "yes" },
+		});
+		const response = await relayPublisherRequest(request, binding);
+		expect(response.status).toBe(418);
+		expect(response.headers.get("set-cookie")).toContain("ty_plus_session=abc");
+		// The binding receives the original Request — same URL (web origin),
+		// same headers including Cookie.
+		expect(seen?.url).toBe(`${WEB_ORIGIN}/auth/v1/me`);
+		expect(seen?.headers.get("cookie")).toBe(
+			`ty_plus_session=${SESSION_TOKEN}`,
+		);
+		expect(seen?.headers.get("x-custom")).toBe("yes");
+	});
+
+	it("rewrites the URL for an https origin upstream and keeps redirect: manual", async () => {
+		const calls: { url: string; init?: RequestInit }[] = [];
+		vi.stubGlobal(
+			"fetch",
+			(async (input: RequestInfo | URL, init?: RequestInit) => {
+				calls.push({
+					url: typeof input === "string" ? input : input instanceof URL ? input.href : input.url,
+					init,
+				});
+				return new Response("origin-response", { status: 302 });
+			}) as typeof fetch,
+		);
+		const response = await relayPublisherRequest(
+			webRequest("/auth/v1/github/start?returnTo=%2Fdashboard", {
+				cookie: true,
+			}),
+			"https://publisher.example.test",
+		);
+		expect(response.status).toBe(302);
+		expect(calls).toHaveLength(1);
+		expect(calls[0]?.url).toBe(
+			"https://publisher.example.test/auth/v1/github/start?returnTo=%2Fdashboard",
+		);
+		expect(calls[0]?.init?.redirect).toBe("manual");
+		expect(
+			(calls[0]?.init?.headers as Headers).get("cookie"),
+		).toBe(`ty_plus_session=${SESSION_TOKEN}`);
+	});
+
+	it("returns a contract 503 envelope when no upstream is configured", async () => {
+		const response = await relayPublisher(
+			webRequest("/auth/v1/me", { cookie: true }),
+		);
+		expect(response.status).toBe(503);
+		const body = (await response.json()) as { error?: { code?: string } };
+		expect(body.error?.code).toBe("service_unavailable");
+	});
+});
+
+describe("publisher relay integration (real publisher handler upstream)", () => {
+	it("serves /auth/v1/me through the relay with the session cookie", async () => {
+		const { binding } = await makePublisherUpstream();
+		const response = await relayPublisherRequest(
+			webRequest("/auth/v1/me", { cookie: true }),
+			binding,
+		);
+		expect(response.status).toBe(200);
+		const body = (await response.json()) as {
+			principal?: { creatorId?: string; handle?: string };
+		};
+		expect(body.principal?.creatorId).toBe("cr-relay");
+		expect(body.principal?.handle).toBe("relaytest");
+	});
+
+	it("answers /auth/v1/me with 401 unauthenticated without a cookie", async () => {
+		const { binding } = await makePublisherUpstream();
+		const response = await relayPublisherRequest(
+			webRequest("/auth/v1/me"),
+			binding,
+		);
+		expect(response.status).toBe(401);
+		const body = (await response.json()) as { error?: { code?: string } };
+		expect(body.error?.code).toBe("unauthenticated");
+	});
+
+	it("runs the full package lifecycle: create, ZIP upload, GitHub sync, catalog read, revoke", async () => {
+		const { binding, github } = await makePublisherUpstream();
+		const relay = (request: Request) => relayPublisherRequest(request, binding);
+
+		// 1. Create a draft package.
+		const create = await relay(
+			webRequest("/publisher/v1/packages", {
+				method: "POST",
+				cookie: true,
+				body: JSON.stringify({
+					contentId: "relay-pack",
+					version: "1.0.0",
+					type: "plugin",
+					title: "Relay pack",
+					description: "Relay integration package.",
+					platforms: ["after-effects"],
+					license: { id: "MIT" },
+				}),
+				headers: { "content-type": "application/json" },
+			}),
+		);
+		expect(create.status).toBe(201);
+		const created = (await create.json()) as { packageId?: string };
+		const packageId = created.packageId ?? "";
+		expect(packageId).not.toBe("");
+
+		// 2. ZIP archive upload (binary passthrough).
+		const zip = await packageZip("relay-pack", "1.0.0");
+		const zipBody = zip.buffer.slice(
+			zip.byteOffset,
+			zip.byteOffset + zip.byteLength,
+		) as ArrayBuffer;
+		const upload = await relay(
+			webRequest(`/publisher/v1/packages/${packageId}/archive`, {
+				method: "PUT",
+				cookie: true,
+				body: zipBody,
+				headers: { "content-type": "application/zip" },
+			}),
+		);
+		expect(upload.status).toBe(200);
+
+		// 3. GitHub release sync (source registration -> ingest -> publish).
+		const repo = "relay/pkg";
+		const assetUrl = `https://github.com/${repo}/releases/download/v1.0.0/pkg.zip`;
+		github.assets.set(assetUrl, zip);
+		let tags = github.releases.get(repo);
+		if (!tags) {
+			tags = new Map();
+			github.releases.set(repo, tags);
+		}
+		tags.set("v1.0.0", {
+			tag_name: "v1.0.0",
+			assets: [
+				{ name: "pkg.zip", size: zip.byteLength, browser_download_url: assetUrl },
+			],
+		});
+		const sync = await relay(
+			webRequest(`/publisher/v1/packages/${packageId}/source/github`, {
+				method: "POST",
+				cookie: true,
+				body: JSON.stringify({ repo, tag: "v1.0.0" }),
+				headers: { "content-type": "application/json" },
+			}),
+		);
+		expect(sync.status).toBe(200);
+
+		// 4. Dynamic catalog projection sees the published package.
+		const contents = await relay(webRequest("/catalog/v1/contents"));
+		expect(contents.status).toBe(200);
+		const listing = (await contents.json()) as {
+			items: { contentId?: string }[];
+			total: number;
+		};
+		expect(listing.total).toBe(1);
+		expect(listing.items[0]?.contentId).toBe("relay-pack");
+
+		const download = await relay(
+			webRequest("/catalog/v1/contents/relay-pack/download"),
+		);
+		expect(download.status).toBe(200);
+		const descriptor = (await download.json()) as { url?: string };
+		// The descriptor URL is built from the request origin — the web
+		// origin — proving same-origin asset addressing survives the relay.
+		expect(descriptor.url?.startsWith(`${WEB_ORIGIN}/assets/`)).toBe(true);
+
+		const assetPath = new URL(descriptor.url ?? "").pathname;
+		const asset = await relay(webRequest(assetPath));
+		expect(asset.status).toBe(200);
+		const assetBytes = new Uint8Array(await asset.arrayBuffer());
+		expect(assetBytes.byteLength).toBe(zip.byteLength);
+
+		// 5. Revoke removes the package from the catalog projection.
+		const revoke = await relay(
+			webRequest(`/publisher/v1/packages/${packageId}/revoke`, {
+				method: "POST",
+				cookie: true,
+			}),
+		);
+		expect(revoke.status).toBe(200);
+
+		const after = await relay(webRequest("/catalog/v1/contents"));
+		const afterBody = (await after.json()) as { total: number };
+		expect(afterBody.total).toBe(0);
+		const detail = await relay(webRequest("/catalog/v1/contents/relay-pack"));
+		expect(detail.status).toBe(404);
+	});
+});

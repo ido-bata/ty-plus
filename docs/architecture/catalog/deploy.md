@@ -107,3 +107,57 @@ npm exec --no -- cf deploy --prebuilt --mode preview --dry-run
 
 - Build Output v1 生成（`build-output.ts`: publish → bundle → 組立て）とローカルsmoke（`smoke-worker.ts`、fail-closed反例込み）は実行済み。`cf deploy --prebuilt --mode preview/production --dry-run` が実Build Output treeを検証することを確認済み（#989）。
 - 正式候補の判定と専用 Free 環境での配信・撤回・rollback は [Free の検証記録](../../verification/catalog-free.md) を参照する。旧 Paid 環境の結果は [0.14.0 の検証記録](../../verification/catalog-preview-0-14-0.md) に保持する。
+
+## Publisher Worker（動的カタログ + 認証・投稿面、ADR-0009、#1013）
+
+`services/publisher` は `/auth/v1`・`/publisher/v1`・`/webhooks/github`・動的 `/catalog/v1` + `/assets/*` を1つのWorkerで担う動的面。静的カタログ（上記 `services/catalog`）とは別Worker・別データであり、**現時点で両者の内容は自動統合しない**。`/catalog` ページが読むのは従来どおり静的カタログ（server function → `services/catalog` origin）であり、`/catalog/v1/*` はコミュニティパッケージの動的投影を返す。ADR-0009のcomposite（静的manifest + D1の統合投影）は後続Issueの範囲で、本Issueでは既存の静的面・テストを変更しない。
+
+### 構成
+
+| 項目 | 契約 |
+| --- | --- |
+| Worker entry | `services/publisher/src/worker-entry.ts`。`createPublisherHandlerFromEnv` へbindingsを渡す薄いentry。D1/R2未bind時は契約envelopeの `503 service_unavailable` でfail-closed |
+| Build | `bun run services/publisher/scripts/build-worker.ts` → `services/publisher/dist/worker.js`（`target: "browser"` 単一ファイル） |
+| Build Output | `bun run services/publisher/scripts/build-output.ts --mode <mode>`。bundle + `worker.config.json`（D1/R2/secret/text bindings）を `.cloudflare/output/v1/` に生成。`cf deploy --prebuilt` はこのtreeだけを読み、`cloudflare.config.ts` はdeploy時に参照されない |
+| Worker config | `services/publisher/cloudflare.config.ts`。`cf dev`・型・意図の正本として Build Output と同じbindingsを宣言 |
+| Deployment registry | `services/publisher/deployment.json`。preview/production別のWorker名・D1 database名・R2 bucket名。`d1DatabaseId` はresource作成後に記入（空ならname解決に委ねる） |
+| Bindings | `DB` = D1（`auth_*` は `0001_auth.sql`、`packages`/`reports` は `0002_dynamic_catalog.sql`）、`ARCHIVES` = R2（staging + published archive bytes） |
+| Secrets | `GITHUB_OAUTH_CLIENT_SECRET`・`GITHUB_WEBHOOK_SECRET` は `secret` bindingとして宣言し、値はBuild Outputに含めずsecret manager（Infisical）/ `cf` のsecret経路で注入。`GITHUB_OAUTH_CLIENT_ID`・`GITHUB_OAUTH_REDIRECT_URI`・`TY_PLUS_AUTH_ADMIN_GITHUB_USER_IDS` は非secretの `text` bindingで、build時に `TY_PLUS_PUBLISHER_OAUTH_CLIENT_ID` / `TY_PLUS_PUBLISHER_OAUTH_REDIRECT_URI` / `TY_PLUS_PUBLISHER_ADMIN_GITHUB_USER_IDS` を環境変数へ置いた場合のみ出力へ焼き込む（未設定ならOAuth系routeのみfail-soft） |
+| D1 migration | `bun run services/publisher/scripts/migrate.ts --database <d1-database-id>`（`TY_PLUS_PUBLISHER_D1_DATABASE_ID` でも可）。`cf d1 migrations apply` の薄いwrapper。`--local` でworkerdローカルsim、`--dry-run` 対応 |
+
+| 対象 | モード | Worker name | D1 database | R2 bucket |
+| --- | --- | --- | --- | --- |
+| preview | `preview` | `ty-plus-publisher-preview` | `ty-plus-publisher-preview` | `ty-plus-publisher-preview-archives` |
+| production | `production` | `ty-plus-publisher` | `ty-plus-publisher` | `ty-plus-publisher-archives` |
+
+### apps/web 同一オリジン中継
+
+`apps/web` は `/auth/v1/*`・`/publisher/v1/*`・`/catalog/v1/*`・`/assets/*` を同一オリジンでpublisherへ中継する。実装は `apps/web/src/server/publisher-relay.ts`（純粋な中継ロジック）+ `apps/web/src/server/publisher.ts`（`cloudflare:workers` の `env` からupstreamを解決）+ `src/routes/` のsplat server route（`auth/v1/$`, `publisher/v1/$`, `catalog/v1/$`, `catalog/v1`, `assets/$`）。
+
+- upstreamは `PUBLISHER` service bindingを優先し、無ければ `TY_PLUS_PUBLISHER_ORIGIN`（text var）へHTTPS中継する。`apps/web/cloudflare.config.ts` はmodeに応じて `ty-plus-web-preview`→`ty-plus-publisher-preview`、`ty-plus-web`→`ty-plus-publisher` をbindする。binding先Workerが未deployの環境ではweb側の対象routeのみ `503 service_unavailable` でfail-softし、他ページへ影響しない。
+- 中継はmethod・header（`Cookie`・`x-hub-signature-256`等を含む）・status・error envelope・ZIPバイナリをそのまま透過する。service binding経路ではinbound `Request` をそのまま渡すため、publisherが `url.origin` から導出するOAuth callback・catalog asset URLはweb originを指し、同一オリジン契約が保たれる。HTTPS fallback経路は `redirect: "manual"` で3xxをbrowserへ返す。
+- `/catalog/v1`（末尾なし）も明示routeで中継し、`/catalog/$contentId` のHTML detail pageへの誤マッチを防ぐ。
+
+### ローカル再現・検証（認証不要）
+
+```bash
+bun install --frozen-lockfile --ignore-scripts
+bun run build:publisher-output
+bun run smoke:publisher-worker
+cd services/publisher
+npm exec --no -- cf deploy --prebuilt --mode preview --dry-run
+npm exec --no -- cf deploy --prebuilt --mode production --dry-run
+```
+
+`smoke:publisher-worker` はbundleをimportし、`node:sqlite`/`bun:sqlite`でD1相当（両migration適用済み）+ in-memory R2をstubして `/health`・`/catalog/v1/contents`・`/auth/v1/me` 401・`/publisher/v1/packages` 401・未知route 404・binding欠落503を検証する。apps/web側の結合テスト `apps/web/src/server/publisher-relay.test.ts` は実publisher handlerをupstreamに据え、`/auth/v1/me`・package作成→ZIP upload→GitHub release同期→`/catalog/v1/contents`→download descriptor→`/assets/*` bytes→revoke→404 までをrelay経路で検証する。
+
+### Deploy（認証・承認が必要、実リソース作成は本人操作）
+
+順序は **publisher → web**（webのservice binding先が存在している必要がある）。
+
+1. **Resource作成（本人）**: `cf d1 create ty-plus-publisher[-preview]`、`cf r2 bucket create ty-plus-publisher[-preview]-archives` を対象accountで実行し、発行されたD1 database idを `deployment.json` の `d1DatabaseId` へ記入する。OAuth App・webhook secret・admin allowlistは既存のsecret管理経路（Infisical）で用意する。
+2. **Migration**: `bun run services/publisher/scripts/migrate.ts --database <id>`（preview/productionそれぞれのdatabaseに対して実行）。
+3. **Build + dry-run**: `bun run build:publisher-output -- --mode <mode>` → `cf deploy --prebuilt --mode <mode> --dry-run`。
+4. **Deploy**: catalogと同じくInfisical経由で `CLOUDFLARE_API_TOKEN`/`CLOUDFLARE_ACCOUNT_ID` を注入し `cf deploy --prebuilt --mode <mode>`。secret値は `cf` のsecret設定経路でWorkerへ注入する（Build Outputには含めない）。
+5. **web deploy**: `apps/web` の既存deploy経路（`deploy:preview` / `deploy:preview:dry-run`）で `PUBLISHER` binding込みのWorkerをデプロイする。
+6. **Smoke**: web originの `/auth/v1/me`（未認証401）・`/catalog/v1/contents`・`/health` 相当の疎通を確認する。GitHub OAuthの実疎通はOAuth Appのredirect URI（`<web origin>/auth/v1/github/callback`）登録後に行う。

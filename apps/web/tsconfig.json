@@ -5,6 +5,9 @@
 		"types": ["node", "vite/client"],
 		"jsx": "react-jsx",
 		"paths": {
+			// Test-only: the publisher testkit is reached via package subpath
+			// exports whose targets are extensionless; map them explicitly.
+			"@ty-plus/publisher/*": ["../../services/publisher/src/*"],
 			"@/*": ["../../src/*"],
 			"@/styled-system/*": ["../../styled-system/*"],
 			"@styled-system/*": ["../../styled-system/*"],
