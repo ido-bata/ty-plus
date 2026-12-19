@@ -8,12 +8,12 @@ import { createSqliteD1Database } from "@ty-plus/publisher/testkit/d1-sqlite";
 import { createMemoryR2Bucket } from "@ty-plus/publisher/testkit/r2-memory";
 import { packageZip } from "@ty-plus/publisher/testkit/zip-builder";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { relayPublisher } from "./publisher";
 import {
+	type PublisherServiceBinding,
 	publisherUpstreamFromEnv,
 	relayPublisherRequest,
-	type PublisherServiceBinding,
 } from "./publisher-relay";
-import { relayPublisher } from "./publisher";
 
 /**
  * Local integration test for the same-origin publisher relay (Issue
@@ -32,7 +32,10 @@ import { relayPublisher } from "./publisher";
 
 const MIGRATIONS = ["0001_auth.sql", "0002_dynamic_catalog.sql"].map((file) =>
 	readFileSync(
-		new URL(`../../../../services/publisher/migrations/${file}`, import.meta.url),
+		new URL(
+			`../../../../services/publisher/migrations/${file}`,
+			import.meta.url,
+		),
 		"utf8",
 	),
 );
@@ -67,10 +70,13 @@ function makeGitHubFetch(github: FakeGitHub): typeof fetch {
 		}
 		const asset = github.assets.get(url);
 		if (asset) {
-			return new Response(asset.buffer.slice(
-				asset.byteOffset,
-				asset.byteOffset + asset.byteLength,
-			) as ArrayBuffer, { status: 200 });
+			return new Response(
+				asset.buffer.slice(
+					asset.byteOffset,
+					asset.byteOffset + asset.byteLength,
+				) as ArrayBuffer,
+				{ status: 200 },
+			);
 		}
 		return new Response(`unmocked fetch: ${url}`, { status: 500 });
 	}) as typeof fetch;
@@ -119,7 +125,12 @@ async function makePublisherUpstream() {
 
 function webRequest(
 	path: string,
-	init: { method?: string; cookie?: boolean; body?: BodyInit; headers?: Record<string, string> } = {},
+	init: {
+		method?: string;
+		cookie?: boolean;
+		body?: BodyInit;
+		headers?: Record<string, string>;
+	} = {},
 ): Request {
 	const headers = new Headers(init.headers);
 	if (init.cookie) headers.set("cookie", `ty_plus_session=${SESSION_TOKEN}`);
@@ -189,16 +200,21 @@ describe("relayPublisherRequest", () => {
 
 	it("rewrites the URL for an https origin upstream and keeps redirect: manual", async () => {
 		const calls: { url: string; init?: RequestInit }[] = [];
-		vi.stubGlobal(
-			"fetch",
-			(async (input: RequestInfo | URL, init?: RequestInit) => {
-				calls.push({
-					url: typeof input === "string" ? input : input instanceof URL ? input.href : input.url,
-					init,
-				});
-				return new Response("origin-response", { status: 302 });
-			}) as typeof fetch,
-		);
+		vi.stubGlobal("fetch", (async (
+			input: RequestInfo | URL,
+			init?: RequestInit,
+		) => {
+			calls.push({
+				url:
+					typeof input === "string"
+						? input
+						: input instanceof URL
+							? input.href
+							: input.url,
+				init,
+			});
+			return new Response("origin-response", { status: 302 });
+		}) as typeof fetch);
 		const response = await relayPublisherRequest(
 			webRequest("/auth/v1/github/start?returnTo=%2Fdashboard", {
 				cookie: true,
@@ -211,9 +227,8 @@ describe("relayPublisherRequest", () => {
 			"https://publisher.example.test/auth/v1/github/start?returnTo=%2Fdashboard",
 		);
 		expect(calls[0]?.init?.redirect).toBe("manual");
-		expect(
-			(calls[0]?.init?.headers as Headers).get("cookie"),
-		).toBe(`ty_plus_session=${SESSION_TOKEN}`);
+		const headers = calls[0]?.init?.headers as Headers | undefined;
+		expect(headers?.get("cookie")).toBe(`ty_plus_session=${SESSION_TOKEN}`);
 	});
 
 	it("returns a contract 503 envelope when no upstream is configured", async () => {
@@ -306,7 +321,11 @@ describe("publisher relay integration (real publisher handler upstream)", () => 
 		tags.set("v1.0.0", {
 			tag_name: "v1.0.0",
 			assets: [
-				{ name: "pkg.zip", size: zip.byteLength, browser_download_url: assetUrl },
+				{
+					name: "pkg.zip",
+					size: zip.byteLength,
+					browser_download_url: assetUrl,
+				},
 			],
 		});
 		const sync = await relay(

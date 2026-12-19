@@ -1,4 +1,7 @@
-import type { R2BucketLike, R2ObjectBodyLike } from "@ty-plus/catalog/adapters/asset-store";
+import type {
+	R2BucketLike,
+	R2ObjectBodyLike,
+} from "@ty-plus/catalog/adapters/asset-store";
 
 /**
  * Test-only in-memory {@link R2BucketLike}. Mirrors the subset of the R2
@@ -6,7 +9,10 @@ import type { R2BucketLike, R2ObjectBodyLike } from "@ty-plus/catalog/adapters/a
  * `customMetadata`); never imported by the Worker bundle.
  */
 export function createMemoryR2Bucket(): R2BucketLike & {
-	readonly objects: Map<string, { body: Uint8Array; customMetadata?: Record<string, string> }>;
+	readonly objects: Map<
+		string,
+		{ body: Uint8Array; customMetadata?: Record<string, string> }
+	>;
 } {
 	const objects = new Map<
 		string,

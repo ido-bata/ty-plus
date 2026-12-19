@@ -23,7 +23,8 @@ const baseWorker = {
 };
 
 export default defineConfig(({ mode }) => {
-	const target = mode === "preview" ? deployment.preview : deployment.production;
+	const target =
+		mode === "preview" ? deployment.preview : deployment.production;
 	return {
 		worker: {
 			...baseWorker,

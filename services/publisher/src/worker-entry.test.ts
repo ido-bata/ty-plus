@@ -1,12 +1,12 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { createD1AuthStore } from "./auth/d1-store";
 import { sha256Hex } from "./auth/crypto";
+import { createD1AuthStore } from "./auth/d1-store";
 import { SESSION_COOKIE_NAME } from "./auth/handler";
+import type { PublisherWorkerEnv } from "./index";
 import { createSqliteD1Database } from "./testkit/d1-sqlite";
 import { createMemoryR2Bucket } from "./testkit/r2-memory";
 import workerEntry from "./worker-entry";
-import type { PublisherWorkerEnv } from "./index";
 
 /**
  * Worker-entry wiring test: the bundled entry shape (`fetch(request, env)`)
@@ -32,10 +32,8 @@ async function makeEnv(
 	};
 }
 
-const fetch = (
-	request: Request,
-	env: PublisherWorkerEnv,
-): Promise<Response> => workerEntry.fetch(request, env);
+const fetch = (request: Request, env: PublisherWorkerEnv): Promise<Response> =>
+	workerEntry.fetch(request, env);
 
 describe("publisher worker entry", () => {
 	it("serves /health through the composed handler", async () => {

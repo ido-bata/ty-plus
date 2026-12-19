@@ -29,10 +29,7 @@ const SERVICE_UNAVAILABLE = {
 } as const;
 
 export default {
-	async fetch(
-		request: Request,
-		env: PublisherWorkerEnv,
-	): Promise<Response> {
+	async fetch(request: Request, env: PublisherWorkerEnv): Promise<Response> {
 		// Fail closed with the contract error envelope when the D1/R2
 		// bindings are absent (e.g. a preview deploy before provisioning)
 		// instead of throwing inside a store adapter.
