@@ -78,6 +78,30 @@
 			"missingExtensionRoot": "CEP-Erweiterungsstamm nicht verfügbar",
 			"workerRuntimeFailed": "Worker-Laufzeit nicht verfügbar",
 			"workerCompositionFailed": "Worker-Zusammenstellung fehlgeschlagen"
+		},
+		"package": {
+			"stateInstalled": "Installiert",
+			"stateUpdateAvailable": "Update verfügbar",
+			"stateIncompatible": "Nicht kompatibel",
+			"stateRevoked": "Widerrufen",
+			"stateOffline": "Offline",
+			"actionInstall": "Installieren",
+			"actionUpdate": "Aktualisieren",
+			"actionUninstall": "Deinstallieren",
+			"actionWorking": "Wird verarbeitet…",
+			"uninstallConfirm": "„{{title}}“ deinstallieren?",
+			"installedNotice": "Paket installiert.",
+			"uninstalledNotice": "Paket deinstalliert.",
+			"failedOffline": "Offline — Verbindung prüfen und erneut versuchen.",
+			"failedNotFound": "Dieses Paket ist nicht mehr verfügbar (widerrufen oder entfernt).",
+			"failedIncompatible": "Dieses Paket ist mit diesem System nicht kompatibel.",
+			"failedIntegrity": "Verifizierung fehlgeschlagen (SHA-256-Abweichung). Es wurde nichts installiert.",
+			"failedUnsafeArchive": "Das Paketarchiv wurde als unsicher abgelehnt.",
+			"failedRemote": "Der Katalogserver hat die Anfrage abgelehnt.",
+			"failedStorage": "Lokaler Speicherfehler. Berechtigungen prüfen und erneut versuchen.",
+			"failedCancelled": "Vorgang abgebrochen.",
+			"failedUnavailable": "Paketvorgänge sind nicht verfügbar.",
+			"failedGeneric": "Vorgang fehlgeschlagen: {{message}}"
 		}
 	},
 	"notificationCenter": {

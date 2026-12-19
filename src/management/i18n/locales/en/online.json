@@ -78,6 +78,30 @@
 			"missingExtensionRoot": "CEP extension root unavailable",
 			"workerRuntimeFailed": "Worker runtime unavailable",
 			"workerCompositionFailed": "Worker composition failed"
+		},
+		"package": {
+			"stateInstalled": "Installed",
+			"stateUpdateAvailable": "Update available",
+			"stateIncompatible": "Not compatible",
+			"stateRevoked": "Revoked",
+			"stateOffline": "Offline",
+			"actionInstall": "Install",
+			"actionUpdate": "Update",
+			"actionUninstall": "Uninstall",
+			"actionWorking": "Working…",
+			"uninstallConfirm": "Uninstall \"{{title}}\"?",
+			"installedNotice": "Package installed.",
+			"uninstalledNotice": "Package uninstalled.",
+			"failedOffline": "Offline — check your connection and try again.",
+			"failedNotFound": "This package is no longer available (revoked or removed).",
+			"failedIncompatible": "This package is not compatible with this system.",
+			"failedIntegrity": "Verification failed (SHA-256 mismatch). Nothing was installed.",
+			"failedUnsafeArchive": "The package archive was rejected as unsafe.",
+			"failedRemote": "The catalog server rejected the request.",
+			"failedStorage": "Local storage error. Check permissions and try again.",
+			"failedCancelled": "Operation cancelled.",
+			"failedUnavailable": "Package operations are unavailable.",
+			"failedGeneric": "Operation failed: {{message}}"
 		}
 	},
 	"notificationCenter": {

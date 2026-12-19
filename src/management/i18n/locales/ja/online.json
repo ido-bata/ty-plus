@@ -78,6 +78,30 @@
 			"missingExtensionRoot": "CEP 拡張ルートが利用できません",
 			"workerRuntimeFailed": "Worker ランタイムが利用できません",
 			"workerCompositionFailed": "Worker 構成に失敗しました"
+		},
+		"package": {
+			"stateInstalled": "導入済み",
+			"stateUpdateAvailable": "更新あり",
+			"stateIncompatible": "非対応",
+			"stateRevoked": "撤回済み",
+			"stateOffline": "オフライン",
+			"actionInstall": "導入",
+			"actionUpdate": "更新",
+			"actionUninstall": "アンインストール",
+			"actionWorking": "処理中…",
+			"uninstallConfirm": "「{{title}}」をアンインストールしますか？",
+			"installedNotice": "パッケージを導入しました。",
+			"uninstalledNotice": "パッケージをアンインストールしました。",
+			"failedOffline": "オフラインです。接続を確認して再試行してください。",
+			"failedNotFound": "このパッケージは利用できなくなりました（撤回または削除済み）。",
+			"failedIncompatible": "このパッケージはこの環境には対応していません。",
+			"failedIntegrity": "検証に失敗しました（SHA-256 不一致）。何も導入されていません。",
+			"failedUnsafeArchive": "パッケージアーカイブが安全でないため拒否されました。",
+			"failedRemote": "カタログサーバーがリクエストを拒否しました。",
+			"failedStorage": "ローカルストレージエラーです。権限を確認して再試行してください。",
+			"failedCancelled": "操作がキャンセルされました。",
+			"failedUnavailable": "パッケージ操作を利用できません。",
+			"failedGeneric": "操作に失敗しました: {{message}}"
 		}
 	},
 	"notificationCenter": {

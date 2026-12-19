@@ -25,15 +25,33 @@ export type PresetSearchParams = {
 	offset?: number;
 };
 
+/**
+ * Catalog content kinds shared by the v1 catalog contract
+ * (`catalog-entry.schema.json`) and the ADR-0009 package manifest.
+ */
+export type CatalogContentType = "preset" | "script" | "plugin" | "footage";
+
+/** Every catalog content type the v1 contract admits. */
+export const CATALOG_CONTENT_TYPES: readonly CatalogContentType[] = [
+	"preset",
+	"script",
+	"plugin",
+	"footage",
+];
+
 /** Published catalog entry (public API contract v1, `catalog-entry.schema.json`). */
 export type PresetSearchItem = {
 	presetId: string;
 	revision: number;
 	name: string;
+	/** Catalog content type. Absent only for legacy/fixture rows. */
+	type?: CatalogContentType;
 	description?: string;
 	category?: string;
 	tag?: string[];
 	platforms: string[];
+	/** App compatibility bounds declared by the catalog entry. */
+	compatibility?: PackageCompatibility;
 	author: { name: string; url?: string };
 	license: { id: string; name?: string; url?: string };
 	thumbnailUrl?: string;
@@ -81,7 +99,7 @@ export type PresetDownloadResult = {
 // --- Catalog packages (ADR-0009 public catalog install) ---
 
 /** App compatibility bounds recorded from the package manifest. */
-type PackageCompatibility = {
+export type PackageCompatibility = {
 	minAppVersion?: string;
 	maxAppVersion?: string;
 };

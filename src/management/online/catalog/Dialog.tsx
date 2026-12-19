@@ -43,7 +43,16 @@ import {
 	searchCatalog,
 	syncCatalog,
 } from "@/management/online/catalog/operations";
+import {
+	PackageActions,
+	PackageStatusNote,
+} from "@/management/online/catalog/PackageActions";
 import { sanitizeOnlineErrorMessage } from "@/management/online/catalog/sanitize-error";
+import {
+	type CatalogPackageController,
+	isCatalogPackageEntry,
+	useCatalogPackages,
+} from "@/management/online/catalog/use-catalog-packages";
 import type { PresetSearchItem } from "@/management/online/contract";
 import {
 	readGatewayHealth,
@@ -725,8 +734,67 @@ function CategoryBadge(props: { category: string }) {
 	return <span className={categoryBadgeClass}>{props.category}</span>;
 }
 
+/**
+ * Issue #1014: row actions for one catalog item. ADR-0009 package rows
+ * (`script` / `plugin` / `footage`) get install-state badge +
+ * install/update/uninstall controls backed by `online.package.*`; every
+ * other row keeps the legacy preset download button.
+ */
+function CatalogItemActions(props: {
+	item: PresetSearchItem;
+	packageController: CatalogPackageController;
+	downloadingId: string | null;
+	downloadState: {
+		stage: DownloadProgress["stage"];
+		bytesLoaded?: number;
+		bytesTotal?: number;
+	} | null;
+	completedId: string | null;
+	isDownloaded?: boolean;
+	iconSize: number;
+	buttonClassName?: string;
+	onDownload: () => void;
+}): JSX.Element {
+	const {
+		item,
+		packageController,
+		downloadingId,
+		downloadState,
+		completedId,
+		isDownloaded,
+		iconSize,
+		buttonClassName,
+		onDownload,
+	} = props;
+	if (isCatalogPackageEntry(item)) {
+		return (
+			<PackageActions
+				item={item}
+				controller={packageController}
+				iconSize={iconSize}
+				className={buttonClassName}
+			/>
+		);
+	}
+	const isDownloading =
+		downloadingId === item.presetId && downloadState !== null;
+	return (
+		<DownloadProgressIconButton
+			iconSize={iconSize}
+			onClick={onDownload}
+			isDownloaded={isDownloaded}
+			isComplete={completedId === item.presetId}
+			stage={isDownloading ? downloadState?.stage : undefined}
+			bytesLoaded={isDownloading ? downloadState?.bytesLoaded : undefined}
+			bytesTotal={isDownloading ? downloadState?.bytesTotal : undefined}
+			className={buttonClassName}
+		/>
+	);
+}
+
 function GalleryCard(props: {
 	item: PresetSearchItem;
+	packageController: CatalogPackageController;
 	downloadingId: string | null;
 	downloadState: {
 		stage: DownloadProgress["stage"];
@@ -741,6 +809,7 @@ function GalleryCard(props: {
 }) {
 	const {
 		item,
+		packageController,
 		downloadingId,
 		downloadState,
 		completedId,
@@ -748,9 +817,6 @@ function GalleryCard(props: {
 		isDownloaded,
 	} = props;
 	const hasDescription = Boolean(item.description);
-	const isDownloading =
-		downloadingId === item.presetId && downloadState !== null;
-	const isComplete = completedId === item.presetId;
 	return (
 		<article
 			className={galleryCardClass}
@@ -769,23 +835,23 @@ function GalleryCard(props: {
 					<div className={galleryActionsClass}>
 						{/* jobs6 (#792): the download action is pinned rightmost
 						    so its slot does not shift left on neighboring cards. */}
-						<DownloadProgressIconButton
-							iconSize={9}
-							onClick={onDownload}
+						<CatalogItemActions
+							item={item}
+							packageController={packageController}
+							downloadingId={downloadingId}
+							downloadState={downloadState}
+							completedId={completedId}
 							isDownloaded={isDownloaded}
-							isComplete={isComplete}
-							stage={isDownloading ? downloadState?.stage : undefined}
-							bytesLoaded={
-								isDownloading ? downloadState?.bytesLoaded : undefined
-							}
-							bytesTotal={isDownloading ? downloadState?.bytesTotal : undefined}
-							className={iconSquareSmallClass}
+							iconSize={9}
+							buttonClassName={iconSquareSmallClass}
+							onDownload={onDownload}
 						/>
 					</div>
 				</div>
 				{hasDescription ? (
 					<p className={galleryDescriptionClass}>{item.description}</p>
 				) : null}
+				<PackageStatusNote item={item} controller={packageController} />
 			</div>
 		</article>
 	);
@@ -793,6 +859,7 @@ function GalleryCard(props: {
 
 function CardItem(props: {
 	item: PresetSearchItem;
+	packageController: CatalogPackageController;
 	downloadingId: string | null;
 	downloadState: {
 		stage: DownloadProgress["stage"];
@@ -807,15 +874,13 @@ function CardItem(props: {
 }) {
 	const {
 		item,
+		packageController,
 		downloadingId,
 		downloadState,
 		completedId,
 		onDownload,
 		isDownloaded,
 	} = props;
-	const isDownloading =
-		downloadingId === item.presetId && downloadState !== null;
-	const isComplete = completedId === item.presetId;
 	return (
 		<article
 			className={itemCardClass}
@@ -837,20 +902,20 @@ function CardItem(props: {
 					<p className={itemDescriptionClass}>{item.description ?? ""}</p>
 					<div className={itemActionsClass}>
 						{/* jobs6 (#792): download pinned rightmost (see GalleryCard). */}
-						<DownloadProgressIconButton
-							iconSize={10}
-							onClick={onDownload}
+						<CatalogItemActions
+							item={item}
+							packageController={packageController}
+							downloadingId={downloadingId}
+							downloadState={downloadState}
+							completedId={completedId}
 							isDownloaded={isDownloaded}
-							isComplete={isComplete}
-							stage={isDownloading ? downloadState?.stage : undefined}
-							bytesLoaded={
-								isDownloading ? downloadState?.bytesLoaded : undefined
-							}
-							bytesTotal={isDownloading ? downloadState?.bytesTotal : undefined}
-							className={borderedButtonClass}
+							iconSize={10}
+							buttonClassName={borderedButtonClass}
+							onDownload={onDownload}
 						/>
 					</div>
 				</div>
+				<PackageStatusNote item={item} controller={packageController} />
 			</div>
 		</article>
 	);
@@ -1167,6 +1232,7 @@ function SidePanel(props: {
 
 function ListTableView(props: {
 	filtered: PresetSearchItem[];
+	packageController: CatalogPackageController;
 	downloadingId: string | null;
 	downloadState: {
 		stage: DownloadProgress["stage"];
@@ -1181,6 +1247,7 @@ function ListTableView(props: {
 }): JSX.Element {
 	const {
 		filtered,
+		packageController,
 		downloadingId,
 		downloadState,
 		completedId,
@@ -1225,6 +1292,10 @@ function ListTableView(props: {
 									<span className={listTableSecondaryTextClass}>
 										{item.presetId}
 									</span>
+									<PackageStatusNote
+										item={item}
+										controller={packageController}
+									/>
 								</div>
 							</td>
 							<td className={listTableCellClass}>
@@ -1237,27 +1308,16 @@ function ListTableView(props: {
 							<td className={listTableCellClass}>
 								<div className={listTableActionsClass}>
 									{/* jobs6 (#792): download pinned rightmost (see GalleryCard). */}
-									<DownloadProgressIconButton
-										iconSize={10}
-										onClick={() => void onDownload(item.presetId)}
+									<CatalogItemActions
+										item={item}
+										packageController={packageController}
+										downloadingId={downloadingId}
+										downloadState={downloadState}
+										completedId={completedId}
 										isDownloaded={downloadedPresetIds.has(item.presetId)}
-										isComplete={completedId === item.presetId}
-										stage={
-											downloadingId === item.presetId
-												? downloadState?.stage
-												: undefined
-										}
-										bytesLoaded={
-											downloadingId === item.presetId
-												? downloadState?.bytesLoaded
-												: undefined
-										}
-										bytesTotal={
-											downloadingId === item.presetId
-												? downloadState?.bytesTotal
-												: undefined
-										}
-										className={borderedButtonClass}
+										iconSize={10}
+										buttonClassName={borderedButtonClass}
+										onDownload={() => void onDownload(item.presetId)}
 									/>
 								</div>
 							</td>
@@ -1328,6 +1388,9 @@ export function PresetLibrary(): JSX.Element {
 		new Set(),
 	);
 	const [catalogLoadError, setCatalogLoadError] = useState<string | null>(null);
+	// Issue #1014: ADR-0009 package install state + operations for
+	// non-preset catalog rows (plugin / script / footage).
+	const packageController = useCatalogPackages();
 
 	// Subscribe to the gateway health store so the empty-state
 	// `data-gateway-boot-reason` attribute reflects the actual
@@ -1725,10 +1788,24 @@ export function PresetLibrary(): JSX.Element {
 				return;
 			}
 			if (menuId === CTX.itemDownload && contextItemIdRef.current) {
+				const item = catalog.find(
+					(i) => i.presetId === contextItemIdRef.current,
+				);
+				if (item && isCatalogPackageEntry(item)) {
+					void packageController.install(item);
+					return;
+				}
 				void handleDownload(contextItemIdRef.current);
 				return;
 			}
 			if (menuId === CTX.itemImport && contextItemIdRef.current) {
+				const item = catalog.find(
+					(i) => i.presetId === contextItemIdRef.current,
+				);
+				if (item && isCatalogPackageEntry(item)) {
+					void packageController.install(item);
+					return;
+				}
 				void handleDownload(contextItemIdRef.current);
 				return;
 			}
@@ -1749,6 +1826,7 @@ export function PresetLibrary(): JSX.Element {
 		hoveredItemId,
 		catalog,
 		mode,
+		packageController,
 	]);
 
 	const emptyState = (
@@ -1768,6 +1846,7 @@ export function PresetLibrary(): JSX.Element {
 		mode === "list" ? (
 			<ListTableView
 				filtered={filtered}
+				packageController={packageController}
 				downloadingId={downloadingId}
 				downloadState={downloadState}
 				completedId={completedId}
@@ -1794,6 +1873,7 @@ export function PresetLibrary(): JSX.Element {
 					<GalleryCard
 						key={item.presetId}
 						item={item}
+						packageController={packageController}
 						downloadingId={downloadingId}
 						downloadState={
 							downloadingId === item.presetId ? downloadState : null
@@ -1818,6 +1898,7 @@ export function PresetLibrary(): JSX.Element {
 					<CardItem
 						key={item.presetId}
 						item={item}
+						packageController={packageController}
 						downloadingId={downloadingId}
 						downloadState={
 							downloadingId === item.presetId ? downloadState : null

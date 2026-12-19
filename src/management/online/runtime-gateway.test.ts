@@ -108,6 +108,7 @@ describe("online runtime-gateway catalog mapper", () => {
 			presetId: "p-1",
 			revision: 2,
 			name: "Camera Shake",
+			type: "preset",
 			description: "Organic handheld wobble",
 			category: "effect",
 			tag: ["cam", "fx"],
@@ -145,11 +146,37 @@ describe("online runtime-gateway catalog mapper", () => {
 			presetId: "p-3",
 			revision: WIRE_ENTRY.revision,
 			name: "Bare",
+			type: "preset",
 			platforms: WIRE_ENTRY.platforms,
 			author: WIRE_ENTRY.author,
 			license: WIRE_ENTRY.license,
 			publishedAt: WIRE_ENTRY.publishedAt,
 		});
+	});
+
+	it("maps package content types and compatibility bounds", () => {
+		const item = mapCatalogSearchItem({
+			...WIRE_ENTRY,
+			contentId: "lower-third-pack",
+			type: "plugin",
+			compatibility: { minAppVersion: "23.0", maxAppVersion: "26.9" },
+		});
+		expect(item.type).toBe("plugin");
+		expect(item.compatibility).toEqual({
+			minAppVersion: "23.0",
+			maxAppVersion: "26.9",
+		});
+	});
+
+	it("drops unknown content types and empty compatibility", () => {
+		const item = mapCatalogSearchItem({
+			...WIRE_ENTRY,
+			contentId: "odd",
+			type: "hologram",
+			compatibility: {},
+		});
+		expect(item.type).toBeUndefined();
+		expect(item.compatibility).toBeUndefined();
 	});
 
 	it("maps a full result preserving item order", () => {
