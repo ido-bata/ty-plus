@@ -115,7 +115,11 @@ describe("publisher worker entry", () => {
 		const env = await makeEnv();
 		const response = await workerEntry.fetch(
 			new Request("https://publisher.test/health"),
-			{ ...env, DB: undefined, ARCHIVES: undefined } as PublisherWorkerEnv,
+			{
+				...env,
+				DB: undefined,
+				ARCHIVES: undefined,
+			} as unknown as PublisherWorkerEnv,
 		);
 		expect(response.status).toBe(503);
 		const body = (await response.json()) as { error?: { code?: string } };

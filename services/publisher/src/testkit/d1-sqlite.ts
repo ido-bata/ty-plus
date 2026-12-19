@@ -93,7 +93,10 @@ async function openSqlite(): Promise<SqliteDatabaseLike> {
 		};
 		return new mod.DatabaseSync(":memory:");
 	} catch {
-		const mod = (await import("bun:sqlite")) as {
+		// Non-literal specifier: `bun:sqlite` has no type declarations under the
+		// Node-typed tsconfig, and this branch only runs on the Bun host.
+		const specifier = "bun:sqlite";
+		const mod = (await import(specifier)) as {
 			Database: new (path: string) => SqliteDatabaseLike;
 		};
 		return new mod.Database(":memory:");
