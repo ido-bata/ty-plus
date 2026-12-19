@@ -30,6 +30,7 @@
 		"scripts/cep/strip-cep-dev-redirect.ts",
 		"scripts/cep/validate-built-syntax.ts",
 		"scripts/security/install-hooks.ts",
+		"scripts/git-hooks/install.ts",
 		"scripts/utils/cdp-dump-panels.ts",
 		"scripts/verify/device-smoke.ts",
 		"scripts/verify/e2e/run.ts",
