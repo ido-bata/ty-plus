@@ -1,0 +1,128 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { sha256Hex } from "./auth/crypto";
+import { createD1AuthStore } from "./auth/d1-store";
+import { SESSION_COOKIE_NAME } from "./auth/handler";
+import type { PublisherWorkerEnv } from "./index";
+import { createSqliteD1Database } from "./testkit/d1-sqlite";
+import { createMemoryR2Bucket } from "./testkit/r2-memory";
+import workerEntry from "./worker-entry";
+
+/**
+ * Worker-entry wiring test: the bundled entry shape (`fetch(request, env)`)
+ * against real binding implementations — `node:sqlite` standing in for D1
+ * with BOTH production migrations applied, and an in-memory R2 bucket.
+ * Deep route behavior is covered by `handler.test.ts`; here we prove the
+ * entry reaches the composed handler and fails closed without bindings.
+ */
+
+const MIGRATIONS = ["0001_auth.sql", "0002_dynamic_catalog.sql"].map((file) =>
+	readFileSync(new URL(`../migrations/${file}`, import.meta.url), "utf8"),
+);
+
+async function makeEnv(
+	overrides: Partial<PublisherWorkerEnv> = {},
+): Promise<PublisherWorkerEnv> {
+	const { database } = await createSqliteD1Database(MIGRATIONS);
+	return {
+		DB: database,
+		ARCHIVES: createMemoryR2Bucket(),
+		GITHUB_WEBHOOK_SECRET: "test-webhook-secret",
+		...overrides,
+	};
+}
+
+const fetch = (request: Request, env: PublisherWorkerEnv): Promise<Response> =>
+	workerEntry.fetch(request, env);
+
+describe("publisher worker entry", () => {
+	it("serves /health through the composed handler", async () => {
+		const response = await fetch(
+			new Request("https://publisher.test/health"),
+			await makeEnv(),
+		);
+		expect(response.status).toBe(200);
+		await expect(response.json()).resolves.toEqual({ ok: true });
+	});
+
+	it("serves the dynamic /catalog/v1 read face from the migrated D1 projection", async () => {
+		const response = await fetch(
+			new Request("https://publisher.test/catalog/v1/contents"),
+			await makeEnv(),
+		);
+		expect(response.status).toBe(200);
+		const body = (await response.json()) as {
+			items: unknown[];
+			total: number;
+		};
+		expect(body.items).toEqual([]);
+		expect(body.total).toBe(0);
+	});
+
+	it("answers /auth/v1/me with the contract 401 envelope without a session", async () => {
+		const response = await fetch(
+			new Request("https://publisher.test/auth/v1/me"),
+			await makeEnv(),
+		);
+		expect(response.status).toBe(401);
+		const body = (await response.json()) as { error?: { code?: string } };
+		expect(body.error?.code).toBe("unauthenticated");
+	});
+
+	it("resolves a seeded D1 session to a principal on /auth/v1/me", async () => {
+		const env = await makeEnv();
+		const store = createD1AuthStore(env.DB);
+		const nowIso = new Date().toISOString();
+		await store.upsertCreator({
+			creatorId: "cr-entry-test",
+			githubUserId: 4242,
+			handle: "entry-test",
+			role: "creator",
+			nowIso,
+		});
+		const token = "entry-test-session-token";
+		await store.createSession({
+			tokenHash: await sha256Hex(token),
+			creatorId: "cr-entry-test",
+			expiresAt: new Date(Date.now() + 60_000).toISOString(),
+			nowIso,
+		});
+		const response = await fetch(
+			new Request("https://publisher.test/auth/v1/me", {
+				headers: { cookie: `${SESSION_COOKIE_NAME}=${token}` },
+			}),
+			env,
+		);
+		expect(response.status).toBe(200);
+		const body = (await response.json()) as {
+			principal?: { creatorId?: string; handle?: string };
+		};
+		expect(body.principal?.creatorId).toBe("cr-entry-test");
+		expect(body.principal?.handle).toBe("entry-test");
+	});
+
+	it("returns the contract 404 envelope for unknown routes", async () => {
+		const response = await fetch(
+			new Request("https://publisher.test/nope"),
+			await makeEnv(),
+		);
+		expect(response.status).toBe(404);
+		const body = (await response.json()) as { error?: { code?: string } };
+		expect(body.error?.code).toBe("content_not_found");
+	});
+
+	it("fails closed with 503 when the D1/R2 bindings are absent", async () => {
+		const env = await makeEnv();
+		const response = await workerEntry.fetch(
+			new Request("https://publisher.test/health"),
+			{
+				...env,
+				DB: undefined,
+				ARCHIVES: undefined,
+			} as unknown as PublisherWorkerEnv,
+		);
+		expect(response.status).toBe(503);
+		const body = (await response.json()) as { error?: { code?: string } };
+		expect(body.error?.code).toBe("service_unavailable");
+	});
+});

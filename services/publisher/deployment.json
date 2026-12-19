@@ -1,0 +1,14 @@
+{
+	"preview": {
+		"worker": "ty-plus-publisher-preview",
+		"d1DatabaseName": "ty-plus-publisher-preview",
+		"d1DatabaseId": "",
+		"r2BucketName": "ty-plus-publisher-preview-archives"
+	},
+	"production": {
+		"worker": "ty-plus-publisher",
+		"d1DatabaseName": "ty-plus-publisher",
+		"d1DatabaseId": "",
+		"r2BucketName": "ty-plus-publisher-archives"
+	}
+}

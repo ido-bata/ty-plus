@@ -139,6 +139,12 @@ const ALLOWLIST: { file: string; marker: string; reason: string }[] = [
 		reason:
 			"Demo fixture data (preset titles/descriptions/file paths). Titles and descriptions are localized at render time via the demoPresets.* keys in PresetStage; filePath values are data, not UI copy.",
 	},
+	{
+		file: "apps/web/src/server/publisher.ts",
+		marker: "Publisher upstream is not configured.",
+		reason:
+			"Server-side API error envelope message (wire contract field). Same class as services/* handler messages, which are outside the UI scan scope; clients localize by error.code.",
+	},
 ];
 
 interface Finding {
