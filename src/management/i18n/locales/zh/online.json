@@ -78,6 +78,30 @@
 			"missingExtensionRoot": "CEP 扩展根目录不可用",
 			"workerRuntimeFailed": "Worker 运行时不可用",
 			"workerCompositionFailed": "Worker 组合失败"
+		},
+		"package": {
+			"stateInstalled": "已安装",
+			"stateUpdateAvailable": "有可用更新",
+			"stateIncompatible": "不兼容",
+			"stateRevoked": "已撤销",
+			"stateOffline": "离线",
+			"actionInstall": "安装",
+			"actionUpdate": "更新",
+			"actionUninstall": "卸载",
+			"actionWorking": "处理中…",
+			"uninstallConfirm": "确定卸载「{{title}}」吗？",
+			"installedNotice": "包已安装。",
+			"uninstalledNotice": "包已卸载。",
+			"failedOffline": "当前离线 — 请检查网络连接后重试。",
+			"failedNotFound": "此包已不可用（已撤销或删除）。",
+			"failedIncompatible": "此包与当前系统不兼容。",
+			"failedIntegrity": "校验失败（SHA-256 不匹配），未安装任何内容。",
+			"failedUnsafeArchive": "包归档因不安全被拒绝。",
+			"failedRemote": "目录服务器拒绝了该请求。",
+			"failedStorage": "本地存储错误。请检查权限后重试。",
+			"failedCancelled": "操作已取消。",
+			"failedUnavailable": "包操作不可用。",
+			"failedGeneric": "操作失败：{{message}}"
 		}
 	},
 	"notificationCenter": {

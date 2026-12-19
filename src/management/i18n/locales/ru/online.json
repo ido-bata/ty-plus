@@ -78,6 +78,30 @@
 			"missingExtensionRoot": "Корень расширения CEP недоступен",
 			"workerRuntimeFailed": "Среда выполнения Worker недоступна",
 			"workerCompositionFailed": "Сбой композиции Worker"
+		},
+		"package": {
+			"stateInstalled": "Установлено",
+			"stateUpdateAvailable": "Доступно обновление",
+			"stateIncompatible": "Не совместимо",
+			"stateRevoked": "Отозвано",
+			"stateOffline": "Офлайн",
+			"actionInstall": "Установить",
+			"actionUpdate": "Обновить",
+			"actionUninstall": "Удалить",
+			"actionWorking": "Выполняется…",
+			"uninstallConfirm": "Удалить «{{title}}»?",
+			"installedNotice": "Пакет установлен.",
+			"uninstalledNotice": "Пакет удалён.",
+			"failedOffline": "Офлайн — проверьте подключение и повторите попытку.",
+			"failedNotFound": "Этот пакет больше недоступен (отозван или удалён).",
+			"failedIncompatible": "Этот пакет не совместим с данной системой.",
+			"failedIntegrity": "Проверка не пройдена (несовпадение SHA-256). Ничего не установлено.",
+			"failedUnsafeArchive": "Архив пакета отклонён как небезопасный.",
+			"failedRemote": "Сервер каталога отклонил запрос.",
+			"failedStorage": "Ошибка локального хранилища. Проверьте разрешения и повторите попытку.",
+			"failedCancelled": "Операция отменена.",
+			"failedUnavailable": "Операции с пакетами недоступны.",
+			"failedGeneric": "Ошибка операции: {{message}}"
 		}
 	},
 	"notificationCenter": {

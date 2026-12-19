@@ -1,7 +1,10 @@
-import type {
-	InstalledPackage,
-	PackageUpdateStatus,
-	PresetSearchItem,
+import {
+	CATALOG_CONTENT_TYPES,
+	type CatalogContentType,
+	type InstalledPackage,
+	type PackageCompatibility,
+	type PackageUpdateStatus,
+	type PresetSearchItem,
 } from "@/management/online/contract";
 
 import {
@@ -139,6 +142,26 @@ export const CatalogSearchMethod: OnlineRuntimeMethod<
 	name: "online.catalog.search",
 };
 
+/** Narrow a wire content-type string onto the v1 contract enum. */
+const toCatalogContentType = (value: string): CatalogContentType | undefined =>
+	(CATALOG_CONTENT_TYPES as readonly string[]).includes(value)
+		? (value as CatalogContentType)
+		: undefined;
+
+/** Narrow optional wire app bounds onto the domain shape (null = absent). */
+const toPackageCompatibility = (
+	compatibility: CatalogSearchItemDTO["compatibility"],
+): PackageCompatibility | undefined => {
+	if (compatibility == null) return undefined;
+	const min = compatibility.minAppVersion;
+	const max = compatibility.maxAppVersion;
+	if (min == null && max == null) return undefined;
+	return {
+		...(min != null ? { minAppVersion: min } : {}),
+		...(max != null ? { maxAppVersion: max } : {}),
+	};
+};
+
 /**
  * Map a wire DTO row to the domain model (`PresetSearchItem`).
  *
@@ -154,10 +177,16 @@ export const mapCatalogSearchItem = (
 	presetId: item.contentId,
 	revision: item.revision,
 	name: item.title,
+	...(toCatalogContentType(item.type) !== undefined
+		? { type: toCatalogContentType(item.type) }
+		: {}),
 	...(item.description != null ? { description: item.description } : {}),
 	...(item.category != null ? { category: item.category } : {}),
 	...(item.tags != null && item.tags.length > 0 ? { tag: [...item.tags] } : {}),
 	platforms: [...(item.platforms ?? [])],
+	...(toPackageCompatibility(item.compatibility) !== undefined
+		? { compatibility: toPackageCompatibility(item.compatibility) }
+		: {}),
 	author: { ...item.author },
 	license: { ...item.license },
 	...(item.thumbnailUrl != null ? { thumbnailUrl: item.thumbnailUrl } : {}),

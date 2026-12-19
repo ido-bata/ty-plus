@@ -15,8 +15,10 @@ import { PresetLibrary } from "./Dialog";
 
 type CatalogSeed = Omit<
 	PresetSearchItem,
-	"revision" | "platforms" | "author" | "license" | "publishedAt"
->;
+	"revision" | "author" | "license" | "publishedAt" | "platforms"
+> & {
+	platforms?: string[];
+};
 
 const toCatalogItem = (seed: CatalogSeed): PresetSearchItem => ({
 	platforms: ["after-effects"],
@@ -116,6 +118,33 @@ const SAMPLE_CATALOG_SEEDS: CatalogSeed[] = [
 
 const SAMPLE_CATALOG: PresetSearchItem[] =
 	SAMPLE_CATALOG_SEEDS.map(toCatalogItem);
+
+/**
+ * Issue #1014: ADR-0009 package rows (`plugin` / `script` / `footage`)
+ * render install-state badges and package actions instead of the legacy
+ * preset download button. The storybook gateway has no `online.package.*`
+ * transport, so install attempts surface the fail-soft "unavailable"
+ * note — exactly the offline-fixture behaviour the panel shows without a
+ * runtime.
+ */
+const PACKAGE_CATALOG: PresetSearchItem[] = [
+	toCatalogItem({
+		presetId: "pkg-lower-third",
+		name: "Lower Third Pack",
+		type: "plugin",
+		description: "Title-safe lower third generators.",
+		category: "Titles",
+		tag: ["title"],
+	}),
+	toCatalogItem({
+		presetId: "pkg-shake-rig",
+		name: "Camera Shake Rig",
+		type: "script",
+		description: "Handheld shake expressions for Premiere.",
+		category: "Motion",
+		platforms: ["premiere"],
+	}),
+];
 
 const SEARCH_PLACEHOLDER = "Filter by name, ID, description, category, tag";
 
@@ -392,6 +421,35 @@ export const GalleryZoomedIn: Story = {
 		});
 		assertNoHorizontalClip(canvasElement);
 		assertGalleryThumbVisible(canvasElement);
+	},
+};
+
+export const PackageRows: Story = {
+	decorators: [catalogDecorator(PACKAGE_CATALOG)],
+	play: async ({ canvasElement }) => {
+		await waitForCards(canvasElement);
+		// The compatible plugin row offers install; the premiere-only
+		// script row is host-incompatible and shows the disabled
+		// affordance instead.
+		const install = canvasElement.querySelector<HTMLButtonElement>(
+			'button[title="Install"]',
+		);
+		expect(install).not.toBeNull();
+		const incompatible = canvasElement.querySelector<HTMLButtonElement>(
+			'button[title="Not compatible"]',
+		);
+		expect(incompatible).not.toBeNull();
+		expect(incompatible?.disabled).toBe(true);
+		// No legacy download buttons on package rows.
+		expect(canvasElement.querySelector('button[title="Download"]')).toBeNull();
+		// Fail-soft: with no package transport the install attempt must
+		// surface an inline note instead of throwing.
+		install?.click();
+		await waitFor(() => {
+			expect(
+				canvasElement.querySelector("[data-package-message]"),
+			).not.toBeNull();
+		});
 	},
 };
 

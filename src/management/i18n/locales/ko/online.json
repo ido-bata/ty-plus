@@ -78,6 +78,30 @@
 			"missingExtensionRoot": "CEP 확장 루트를 사용할 수 없음",
 			"workerRuntimeFailed": "Worker 런타임을 사용할 수 없음",
 			"workerCompositionFailed": "Worker 구성 실패"
+		},
+		"package": {
+			"stateInstalled": "설치됨",
+			"stateUpdateAvailable": "업데이트 있음",
+			"stateIncompatible": "호환되지 않음",
+			"stateRevoked": "철회됨",
+			"stateOffline": "오프라인",
+			"actionInstall": "설치",
+			"actionUpdate": "업데이트",
+			"actionUninstall": "제거",
+			"actionWorking": "처리 중…",
+			"uninstallConfirm": "\"{{title}}\"을(를) 제거하시겠습니까?",
+			"installedNotice": "패키지가 설치되었습니다.",
+			"uninstalledNotice": "패키지가 제거되었습니다.",
+			"failedOffline": "오프라인 상태입니다. 연결을 확인하고 다시 시도하세요.",
+			"failedNotFound": "이 패키지는 더 이상 사용할 수 없습니다(철회 또는 삭제됨).",
+			"failedIncompatible": "이 패키지는 현재 시스템과 호환되지 않습니다.",
+			"failedIntegrity": "검증에 실패했습니다(SHA-256 불일치). 아무것도 설치되지 않았습니다.",
+			"failedUnsafeArchive": "패키지 아카이브가 안전하지 않아 거부되었습니다.",
+			"failedRemote": "카탈로그 서버가 요청을 거부했습니다.",
+			"failedStorage": "로컬 저장소 오류입니다. 권한을 확인하고 다시 시도하세요.",
+			"failedCancelled": "작업이 취소되었습니다.",
+			"failedUnavailable": "패키지 작업을 사용할 수 없습니다.",
+			"failedGeneric": "작업 실패: {{message}}"
 		}
 	},
 	"notificationCenter": {

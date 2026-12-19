@@ -78,6 +78,30 @@
 			"missingExtensionRoot": "Racine d'extension CEP indisponible",
 			"workerRuntimeFailed": "Runtime Worker indisponible",
 			"workerCompositionFailed": "Échec de la composition Worker"
+		},
+		"package": {
+			"stateInstalled": "Installé",
+			"stateUpdateAvailable": "Mise à jour disponible",
+			"stateIncompatible": "Non compatible",
+			"stateRevoked": "Révoqué",
+			"stateOffline": "Hors ligne",
+			"actionInstall": "Installer",
+			"actionUpdate": "Mettre à jour",
+			"actionUninstall": "Désinstaller",
+			"actionWorking": "Traitement…",
+			"uninstallConfirm": "Désinstaller « {{title}} » ?",
+			"installedNotice": "Paquet installé.",
+			"uninstalledNotice": "Paquet désinstallé.",
+			"failedOffline": "Hors ligne — vérifiez votre connexion et réessayez.",
+			"failedNotFound": "Ce paquet n'est plus disponible (révoqué ou supprimé).",
+			"failedIncompatible": "Ce paquet n'est pas compatible avec ce système.",
+			"failedIntegrity": "Échec de la vérification (incohérence SHA-256). Rien n'a été installé.",
+			"failedUnsafeArchive": "L'archive du paquet a été rejetée car elle n'est pas sûre.",
+			"failedRemote": "Le serveur du catalogue a rejeté la requête.",
+			"failedStorage": "Erreur de stockage local. Vérifiez les autorisations et réessayez.",
+			"failedCancelled": "Opération annulée.",
+			"failedUnavailable": "Les opérations de paquets sont indisponibles.",
+			"failedGeneric": "Échec de l'opération : {{message}}"
 		}
 	},
 	"notificationCenter": {

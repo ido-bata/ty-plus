@@ -78,6 +78,30 @@
 			"missingExtensionRoot": "Raiz da extensão CEP indisponível",
 			"workerRuntimeFailed": "Runtime do Worker indisponível",
 			"workerCompositionFailed": "Falha na composição do Worker"
+		},
+		"package": {
+			"stateInstalled": "Instalado",
+			"stateUpdateAvailable": "Atualização disponível",
+			"stateIncompatible": "Incompatível",
+			"stateRevoked": "Revogado",
+			"stateOffline": "Offline",
+			"actionInstall": "Instalar",
+			"actionUpdate": "Atualizar",
+			"actionUninstall": "Desinstalar",
+			"actionWorking": "Processando…",
+			"uninstallConfirm": "Desinstalar \"{{title}}\"?",
+			"installedNotice": "Pacote instalado.",
+			"uninstalledNotice": "Pacote desinstalado.",
+			"failedOffline": "Offline — verifique a ligação e tente novamente.",
+			"failedNotFound": "Este pacote já não está disponível (revogado ou removido).",
+			"failedIncompatible": "Este pacote não é compatível com este sistema.",
+			"failedIntegrity": "Falha na verificação (SHA-256 divergente). Nada foi instalado.",
+			"failedUnsafeArchive": "O arquivo do pacote foi rejeitado por não ser seguro.",
+			"failedRemote": "O servidor do catálogo rejeitou o pedido.",
+			"failedStorage": "Erro de armazenamento local. Verifique as permissões e tente novamente.",
+			"failedCancelled": "Operação cancelada.",
+			"failedUnavailable": "As operações de pacotes não estão disponíveis.",
+			"failedGeneric": "Falha na operação: {{message}}"
 		}
 	},
 	"notificationCenter": {
