@@ -27,6 +27,7 @@
 			"!**/src/function/widget/state-slice-contract.ts",
 			"!**/routeTree.gen.ts",
 			"!**/.agents",
+			"!**/.guard",
 			"!**/docs/verification",
 			"!rust",
 			"!skills-lock.json"
