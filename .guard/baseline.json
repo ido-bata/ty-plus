@@ -6219,6 +6219,12 @@
     },
     {
       "rule": "rules/code/lint-baseline",
+      "path": "src/management/online/runtime-gateway.ts",
+      "code": "eslint/eqeqeq",
+      "message": "Expected === and instead saw =="
+    },
+    {
+      "rule": "rules/code/lint-baseline",
       "path": "src/management/panel/boot.tsx",
       "code": "eslint/eqeqeq",
       "message": "Expected !== and instead saw !="

@@ -51,7 +51,25 @@ if [ "$hook_name" = "pre-commit" ]; then
         echo "guard: fix PATH, run 'guard doctor', or remove it with 'guard setup --uninstall'." >&2
         exit 1
     }
-    GUARD_INVOCATION_SOURCE=pre-commit-hook "$GUARD_BIN" check || guard_status=$?
+    guard_out="$(mktemp "${TMPDIR:-/tmp}/ty-plus-guard.XXXXXX")" || exit 1
+    GUARD_INVOCATION_SOURCE=pre-commit-hook "$GUARD_BIN" check >"$guard_out" 2>&1 || guard_status=$?
+    cat "$guard_out"
+    if [ "$guard_status" -ne 0 ]; then
+        # guard's own baseline only covers external adapter findings; built-in
+        # violations are filtered against .guard/builtin-baseline.txt so that
+        # only NEW violations fail the commit (#1015, debt tracked under #980).
+        if command -v bun >/dev/null 2>&1; then
+            if bun scripts/git-hooks/builtin-baseline.ts filter <"$guard_out"; then
+                guard_status=0
+            else
+                guard_status=1
+            fi
+        else
+            echo "guard: bun not on PATH; cannot evaluate builtin baseline, failing closed." >&2
+            guard_status=1
+        fi
+    fi
+    rm -f "$guard_out"
 fi
 
 if [ "$local_status" -ne 0 ]; then

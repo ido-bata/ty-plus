@@ -31,6 +31,7 @@
 		"scripts/cep/validate-built-syntax.ts",
 		"scripts/security/install-hooks.ts",
 		"scripts/git-hooks/install.ts",
+		"scripts/git-hooks/builtin-baseline.ts",
 		"scripts/utils/cdp-dump-panels.ts",
 		"scripts/verify/device-smoke.ts",
 		"scripts/verify/e2e/run.ts",
