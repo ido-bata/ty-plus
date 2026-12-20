@@ -116,19 +116,19 @@ npm exec --no -- cf deploy --prebuilt --mode preview --dry-run
 
 | 項目 | 契約 |
 | --- | --- |
-| Worker entry | `services/publisher/src/worker-entry.ts`。`createPublisherHandlerFromEnv` へbindingsを渡す薄いentry。D1/R2未bind時は契約envelopeの `503 service_unavailable` でfail-closed |
+| Worker entry | `services/publisher/src/worker-entry.ts`。`createPublisherHandlerFromEnv` へbindingsを渡す薄いentry。D1と全archive backend（R2 binding または完全な `ASSET_S3_*` 一式）が無い場合は契約envelopeの `503 service_unavailable` でfail-closed |
 | Build | `bun run services/publisher/scripts/build-worker.ts` → `services/publisher/dist/worker.js`（`target: "browser"` 単一ファイル） |
-| Build Output | `bun run services/publisher/scripts/build-output.ts --mode <mode>`。bundle + `worker.config.json`（D1/R2/secret/text bindings）を `.cloudflare/output/v1/` に生成。`cf deploy --prebuilt` はこのtreeだけを読み、`cloudflare.config.ts` はdeploy時に参照されない |
+| Build Output | `bun run services/publisher/scripts/build-output.ts --mode <mode>`。bundle + `worker.config.json`（D1/archive backend/secret/text bindings）を `.cloudflare/output/v1/` に生成。`cf deploy --prebuilt` はこのtreeだけを読み、`cloudflare.config.ts` はdeploy時に参照されない |
 | Worker config | `services/publisher/cloudflare.config.ts`。`cf dev`・型・意図の正本として Build Output と同じbindingsを宣言 |
-| Deployment registry | `services/publisher/deployment.json`。preview/production別のWorker名・D1 database名・R2 bucket名。`d1DatabaseId` はresource作成後に記入（空ならname解決に委ねる） |
-| Bindings | `DB` = D1（`auth_*` は `0001_auth.sql`、`packages`/`reports` は `0002_dynamic_catalog.sql`）、`ARCHIVES` = R2（staging + published archive bytes） |
-| Secrets | `GITHUB_OAUTH_CLIENT_SECRET`・`GITHUB_WEBHOOK_SECRET` は `secret` bindingとして宣言し、値はBuild Outputに含めずsecret manager（Infisical）/ `cf` のsecret経路で注入。`GITHUB_OAUTH_CLIENT_ID`・`GITHUB_OAUTH_REDIRECT_URI`・`TY_PLUS_AUTH_ADMIN_GITHUB_USER_IDS` は非secretの `text` bindingで、build時に `TY_PLUS_PUBLISHER_OAUTH_CLIENT_ID` / `TY_PLUS_PUBLISHER_OAUTH_REDIRECT_URI` / `TY_PLUS_PUBLISHER_ADMIN_GITHUB_USER_IDS` を環境変数へ置いた場合のみ出力へ焼き込む（未設定ならOAuth系routeのみfail-soft） |
+| Deployment registry | `services/publisher/deployment.json`。preview/production別のWorker名・D1 database名・D1 database id・archive backend（`assetBackend`: `"s3"` / `"r2"`）・R2 bucket名（`assetBackend: "r2"` の時のみ使用） |
+| Bindings | `DB` = D1（`auth_*` は `0001_auth.sql`、`packages`/`reports` は `0002_dynamic_catalog.sql`）。archive bytesは `assetBackend` で選択: `"s3"` は `ASSET_S3_*`（Backblaze B2、#1019で採用）、`"r2"` は `ARCHIVES` = R2 binding（staging + published archive bytes）。Workerは `ARCHIVES` があればR2、無ければ `ASSET_S3_*` へフォールバックする |
+| Secrets | `GITHUB_OAUTH_CLIENT_SECRET`・`GITHUB_WEBHOOK_SECRET`・`ASSET_S3_ACCESS_KEY_ID`・`ASSET_S3_SECRET_ACCESS_KEY`（`assetBackend: "s3"` 時）は `secret` bindingとして宣言し、値はBuild Outputに含めずsecret manager（Infisical）/ `cf` のsecret経路で注入。`GITHUB_OAUTH_CLIENT_ID`・`GITHUB_OAUTH_REDIRECT_URI`・`TY_PLUS_AUTH_ADMIN_GITHUB_USER_IDS` は `TY_PLUS_PUBLISHER_*` のbuild時環境変数経由、`ASSET_S3_ENDPOINT`・`ASSET_S3_REGION`・`ASSET_S3_BUCKET`（非secret）は同名の環境変数経由で `text` bindingへ焼き込む（未設定なら対応route・asset backendがfail-soft / fail-closed） |
 | D1 migration | `bun run services/publisher/scripts/migrate.ts --database <d1-database-id>`（`TY_PLUS_PUBLISHER_D1_DATABASE_ID` でも可）。`cf d1 migrations apply` の薄いwrapper。`--local` でworkerdローカルsim、`--dry-run` 対応 |
 
-| 対象 | モード | Worker name | D1 database | R2 bucket |
+| 対象 | モード | Worker name | D1 database | Archive backend |
 | --- | --- | --- | --- | --- |
-| preview | `preview` | `ty-plus-publisher-preview` | `ty-plus-publisher-preview` | `ty-plus-publisher-preview-archives` |
-| production | `production` | `ty-plus-publisher` | `ty-plus-publisher` | `ty-plus-publisher-archives` |
+| preview | `preview` | `ty-plus-publisher-preview` | `ty-plus-publisher-preview`（idは `deployment.json` 参照） | Backblaze B2（S3互換、`ASSET_S3_*`） |
+| production | `production` | `ty-plus-publisher` | `ty-plus-publisher`（idは `deployment.json` 参照） | Backblaze B2（S3互換、`ASSET_S3_*`） |
 
 ### apps/web 同一オリジン中継
 
@@ -149,15 +149,15 @@ npm exec --no -- cf deploy --prebuilt --mode preview --dry-run
 npm exec --no -- cf deploy --prebuilt --mode production --dry-run
 ```
 
-`smoke:publisher-worker` はbundleをimportし、`node:sqlite`/`bun:sqlite`でD1相当（両migration適用済み）+ in-memory R2をstubして `/health`・`/catalog/v1/contents`・`/auth/v1/me` 401・`/publisher/v1/packages` 401・未知route 404・binding欠落503を検証する。apps/web側の結合テスト `apps/web/src/server/publisher-relay.test.ts` は実publisher handlerをupstreamに据え、`/auth/v1/me`・package作成→ZIP upload→GitHub release同期→`/catalog/v1/contents`→download descriptor→`/assets/*` bytes→revoke→404 までをrelay経路で検証する。
+`smoke:publisher-worker` はbundleをimportし、`node:sqlite`/`bun:sqlite`でD1相当（両migration適用済み）+ in-memory R2をstubして `/health`・`/catalog/v1/contents`・`/auth/v1/me` 401・`/publisher/v1/packages` 401・未知route 404・binding欠落503を検証し、`ARCHIVES` 無し + 完全な `ASSET_S3_*` 一式でのS3 backend選択と部分設定のfail-closedも確認する（SigV4のwire検証は `services/catalog/src/adapters/s3.test.ts`）。apps/web側の結合テスト `apps/web/src/server/publisher-relay.test.ts` は実publisher handlerをupstreamに据え、`/auth/v1/me`・package作成→ZIP upload→GitHub release同期→`/catalog/v1/contents`→download descriptor→`/assets/*` bytes→revoke→404 までをrelay経路で検証する。
 
 ### Deploy（認証・承認が必要、実リソース作成は本人操作）
 
-順序は **publisher → web**（webのservice binding先が存在している必要がある）。
+順序は **publisher → web**（webのservice binding先が存在している必要がある）。Wranglerは使わず `cf` CLIのみで実行する。
 
-1. **Resource作成（本人）**: `cf d1 create ty-plus-publisher[-preview]`、`cf r2 bucket create ty-plus-publisher[-preview]-archives` を対象accountで実行し、発行されたD1 database idを `deployment.json` の `d1DatabaseId` へ記入する。OAuth App・webhook secret・admin allowlistは既存のsecret管理経路（Infisical）で用意する。
-2. **Migration**: `bun run services/publisher/scripts/migrate.ts --database <id>`（preview/productionそれぞれのdatabaseに対して実行）。
-3. **Build + dry-run**: `bun run build:publisher-output -- --mode <mode>` → `cf deploy --prebuilt --mode <mode> --dry-run`。
-4. **Deploy**: catalogと同じくInfisical経由で `CLOUDFLARE_API_TOKEN`/`CLOUDFLARE_ACCOUNT_ID` を注入し `cf deploy --prebuilt --mode <mode>`。secret値は `cf` のsecret設定経路でWorkerへ注入する（Build Outputには含めない）。
+1. **Resource / secret（本人）**: preview/production の D1 `database_id` は作成済みで `deployment.json` へ反映済み（#1019）。archive backend は Backblaze B2（S3互換）: bucket と key pair を用意し、`ASSET_S3_ENDPOINT`・`ASSET_S3_REGION`・`ASSET_S3_BUCKET`・`ASSET_S3_ACCESS_KEY_ID`・`ASSET_S3_SECRET_ACCESS_KEY` を Infisical（`dev:/catalog-free-preview` 等の対象path）へ登録する。B2 は日次 $0 Data Cap で自動停止する前提（[cost-gate.md](../cost-gate.md)）。`assetBackend: "r2"` へ戻す場合のみ `cf r2 bucket create ty-plus-publisher[-preview]-archives` を実行する。OAuth App・webhook secret・admin allowlistは既存のsecret管理経路（Infisical）で用意する。
+2. **Migration**: `bun run services/publisher/scripts/migrate.ts --database <id>`（preview/productionそれぞれのdatabaseに対して実行。preview idは `deployment.json` の `preview.d1DatabaseId`）。
+3. **Build + dry-run**: Infisicalから `ASSET_S3_*` を環境へ注入した状態で `bun run build:publisher-output -- --mode <mode>` を実行する（endpoint/region/bucketが `text` bindingとしてBuild Outputへ焼き込まれる）。続けて `cd services/publisher && npm exec --no -- cf deploy --prebuilt --mode <mode> --dry-run` でBuild Outputを検証する。
+4. **Deploy**: catalogと同じくInfisical経由で `CLOUDFLARE_API_TOKEN`/`CLOUDFLARE_ACCOUNT_ID` を注入し `cf deploy --prebuilt --mode <mode>` を実行する。`secret` bindingの値（`GITHUB_OAUTH_CLIENT_SECRET`・`GITHUB_WEBHOOK_SECRET`・`ASSET_S3_ACCESS_KEY_ID`・`ASSET_S3_SECRET_ACCESS_KEY`）は `cf deploy --secrets-file <file>` または `cf workers secrets update` のsecret経路でWorkerへ注入する（Build Outputには含めない。secrets-fileは信頼できる一時fileへ生成し、値をlogへ出さない）。
 5. **web deploy**: `apps/web` の既存deploy経路（`deploy:preview` / `deploy:preview:dry-run`）で `PUBLISHER` binding込みのWorkerをデプロイする。
-6. **Smoke**: web originの `/auth/v1/me`（未認証401）・`/catalog/v1/contents`・`/health` 相当の疎通を確認する。GitHub OAuthの実疎通はOAuth Appのredirect URI（`<web origin>/auth/v1/github/callback`）登録後に行う。
+6. **Smoke**: web originの `/auth/v1/me`（未認証401）・`/catalog/v1/contents`・`/health` 相当の疎通を確認する。publisher originへ直接 `/health`・`/catalog/v1/contents`・`/auth/v1/me`（401）を確認してもよい。GitHub OAuthの実疎通はOAuth Appのredirect URI（`<web origin>/auth/v1/github/callback`）登録後に行う。
