@@ -629,6 +629,10 @@
 					"body": "You can revoke your own packages from the dashboard at any time; revocation is terminal. The operator may also revoke content for policy violations — copies already downloaded by users cannot be recovered."
 				}
 			}
+		},
+		"links": {
+			"issues": "GitHub Issues",
+			"repository": "the ty-plus repository"
 		}
 	}
 }

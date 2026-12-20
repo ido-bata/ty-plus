@@ -12,27 +12,17 @@ export interface PolicySection {
 /**
  * Shared numbered-link set offered to every policy body through Trans:
  * indices 1-3 are the internal policy routes, 4 is GitHub Issues, 5 the
- * repository. Plain anchors are used on purpose: prose links must render
- * inside components that unit tests mount without a router context.
- * Translators must preserve the numbered placeholders
- * (i18n-placeholders enforces it).
+ * repository. Each anchor carries translated fallback text so the element
+ * is never empty for static analysis; <Trans> replaces the children with
+ * the message's own link wording at render time. Plain anchors are used on
+ * purpose: prose links must render inside components that unit tests mount
+ * without a router context. Translators must preserve the numbered
+ * placeholders (i18n-placeholders enforces it).
  */
-const BODY_LINKS = {
-	// biome-ignore lint/a11y/useAnchorContent: link text is injected by <Trans>
-	1: <a className={s.link} href="/terms" />,
-	// biome-ignore lint/a11y/useAnchorContent: link text is injected by <Trans>
-	2: <a className={s.link} href="/privacy" />,
-	// biome-ignore lint/a11y/useAnchorContent: link text is injected by <Trans>
-	3: <a className={s.link} href="/submission" />,
-	// biome-ignore lint/a11y/useAnchorContent: link text is injected by <Trans>
-	4: <a className={s.link} href={SITE.issues} />,
-	// biome-ignore lint/a11y/useAnchorContent: link text is injected by <Trans>
-	5: <a className={s.link} href={SITE.repo} />,
-} as const;
 
 /**
  * Minimal public policy page: title + lead + numbered sections whose bodies
- * may embed the shared BODY_LINKS via <Trans>. Used by /terms, /privacy and
+ * may embed the shared numbered links via <Trans>. Used by /terms, /privacy and
  * /submission so layout and link wiring stay in one place.
  */
 export function PolicyPage({
@@ -45,6 +35,33 @@ export function PolicyPage({
 	sections: readonly PolicySection[];
 }) {
 	const { t } = useTranslation("web");
+	const bodyLinks = {
+		1: (
+			<a className={s.link} href="/terms">
+				{t("policies.nav.terms")}
+			</a>
+		),
+		2: (
+			<a className={s.link} href="/privacy">
+				{t("policies.nav.privacy")}
+			</a>
+		),
+		3: (
+			<a className={s.link} href="/submission">
+				{t("policies.nav.submission")}
+			</a>
+		),
+		4: (
+			<a className={s.link} href={SITE.issues}>
+				{t("policies.links.issues")}
+			</a>
+		),
+		5: (
+			<a className={s.link} href={SITE.repo}>
+				{t("policies.links.repository")}
+			</a>
+		),
+	} as const;
 	return (
 		<main>
 			<header
@@ -70,7 +87,7 @@ export function PolicyPage({
 							{t(sec.titleKey)}
 						</h2>
 						<p className={s.body}>
-							<Trans i18nKey={sec.bodyKey} ns="web" components={BODY_LINKS} />
+							<Trans i18nKey={sec.bodyKey} ns="web" components={bodyLinks} />
 						</p>
 					</div>
 				</section>
