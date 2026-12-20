@@ -18,6 +18,7 @@ import type {
 	PackageRow,
 	SqlPackageRepository,
 } from "@ty-plus/catalog/adapters/package-repository";
+import { S3AssetStoreError } from "@ty-plus/catalog/adapters/s3";
 import { resolveSessionPrincipal } from "./auth/handler";
 import type { AuthStore } from "./auth/store";
 import { createDynamicCatalogHandler } from "./catalog-read";
@@ -586,6 +587,15 @@ export function createPublisherHandler(
 		} catch (error) {
 			if (error instanceof RouteError) {
 				return errorResponse(error.status, error.code, error.message);
+			}
+			// S3-compatible storage failures (including the B2 daily-cap
+			// 429/503) fail soft per cost-gate.md instead of surfacing as 500.
+			if (error instanceof S3AssetStoreError) {
+				return errorResponse(
+					503,
+					"service_unavailable",
+					"Asset storage is unavailable.",
+				);
 			}
 			return errorResponse(500, "internal_error", "Internal error.");
 		}

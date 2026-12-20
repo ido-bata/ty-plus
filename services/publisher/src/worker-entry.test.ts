@@ -125,4 +125,38 @@ describe("publisher worker entry", () => {
 		const body = (await response.json()) as { error?: { code?: string } };
 		expect(body.error?.code).toBe("service_unavailable");
 	});
+
+	it("serves /health on the S3-compatible backend without an R2 binding", async () => {
+		const env = await makeEnv();
+		const response = await workerEntry.fetch(
+			new Request("https://publisher.test/health"),
+			{
+				...env,
+				ARCHIVES: undefined,
+				ASSET_S3_ENDPOINT: "https://s3.invalid.example",
+				ASSET_S3_REGION: "us-west-004",
+				ASSET_S3_BUCKET: "test-archives",
+				ASSET_S3_ACCESS_KEY_ID: "test-key",
+				ASSET_S3_SECRET_ACCESS_KEY: "test-secret",
+			},
+		);
+		expect(response.status).toBe(200);
+		await expect(response.json()).resolves.toEqual({ ok: true });
+	});
+
+	it("fails closed with 503 on a partial ASSET_S3_* configuration", async () => {
+		const env = await makeEnv();
+		const response = await workerEntry.fetch(
+			new Request("https://publisher.test/health"),
+			{
+				...env,
+				ARCHIVES: undefined,
+				ASSET_S3_ENDPOINT: "https://s3.invalid.example",
+				ASSET_S3_REGION: "us-west-004",
+				ASSET_S3_BUCKET: "test-archives",
+				ASSET_S3_ACCESS_KEY_ID: "test-key",
+			} as unknown as PublisherWorkerEnv,
+		);
+		expect(response.status).toBe(503);
+	});
 });

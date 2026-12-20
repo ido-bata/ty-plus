@@ -11,7 +11,10 @@
  * database shaped like the D1 binding with BOTH production migrations
  * applied, an in-memory R2 bucket, and a webhook secret — and exercises
  * the entry wiring end to end (health / dynamic catalog read / auth 401 /
- * publisher 401 / unknown route / missing binding).
+ * publisher 401 / unknown route / missing binding). A second pass swaps
+ * the R2 binding for a complete `ASSET_S3_*` set (#1019) to prove the
+ * S3-compatible fallback selects correctly; the SigV4 wire itself is
+ * covered by `services/catalog/src/adapters/s3.test.ts`.
  *
  * Deep behavior (ZIP ingest, GitHub release sync, publish/revoke, session
  * auth) is covered by `src/handler.test.ts` and the apps/web relay
@@ -47,10 +50,11 @@ async function expectRoute(
 	path: string,
 	expectedStatus: number,
 	check?: (body: string) => void,
+	targetEnv: Record<string, unknown> = env,
 ): Promise<void> {
 	const response = await handleFetch(
 		new Request(`https://publisher.example.test${path}`),
-		env,
+		targetEnv,
 		undefined,
 	);
 	const body = await response.text();
@@ -124,6 +128,46 @@ if (!noBindingOk) {
 	);
 } else {
 	console.log("  missing bindings -> 503 service_unavailable");
+}
+
+// ---- S3-compatible asset backend (#1019) ------------------------------------
+// No ARCHIVES binding, but a complete ASSET_S3_* set: the worker must
+// select the S3 store and serve normally. The endpoint is never dialed
+// for these read-only routes.
+const s3Env = {
+	DB: database,
+	ASSET_S3_ENDPOINT: "https://s3.invalid.example",
+	ASSET_S3_REGION: "us-west-004",
+	ASSET_S3_BUCKET: "smoke-archives",
+	ASSET_S3_ACCESS_KEY_ID: "smoke-access-key",
+	ASSET_S3_SECRET_ACCESS_KEY: "smoke-secret-key",
+	GITHUB_WEBHOOK_SECRET: "smoke-webhook-secret",
+};
+await expectRoute("/health", 200, undefined, s3Env);
+await expectRoute("/catalog/v1/contents", 200, undefined, s3Env);
+
+// A partial ASSET_S3_* set (missing the secret key) is not a configured
+// backend: fail closed with the same 503 envelope.
+const partialS3Env = { ...s3Env } as Record<string, unknown>;
+delete partialS3Env.ASSET_S3_SECRET_ACCESS_KEY;
+let partialOk = false;
+try {
+	const response = await handleFetch(
+		new Request("https://publisher.example.test/health"),
+		partialS3Env,
+		undefined,
+	);
+	await response.text();
+	partialOk = response.status === 503;
+} catch {
+	partialOk = false;
+}
+if (!partialOk) {
+	failures.push(
+		"partial ASSET_S3_* config: expected a handled 503 service_unavailable response",
+	);
+} else {
+	console.log("  partial ASSET_S3_* -> 503 service_unavailable");
 }
 
 if (failures.length > 0) {
