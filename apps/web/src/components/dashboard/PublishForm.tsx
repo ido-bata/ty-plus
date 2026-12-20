@@ -15,7 +15,7 @@ import {
 	Textarea,
 } from "@ty-plus/ui";
 import { useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
 import { describeApiError } from "../../lib/api/error-message";
 import {
@@ -88,7 +88,9 @@ const INITIAL_FORM: FormState = {
 };
 
 type FieldKey = keyof FormState;
-type FieldErrors = Partial<Record<FieldKey | "archive" | "form", string>>;
+type FieldErrors = Partial<
+	Record<FieldKey | "archive" | "agree" | "form", string>
+>;
 
 function splitList(value: string): string[] {
 	return value
@@ -144,6 +146,7 @@ export function PublishForm({
 	const [form, setForm] = useState<FormState>(INITIAL_FORM);
 	const archiveRef = useRef<File | null>(null);
 	const [publishNow, setPublishNow] = useState(false);
+	const [agree, setAgree] = useState(false);
 	const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 	const [submitError, setSubmitError] = useState<string | null>(null);
 	const [pending, setPending] = useState(false);
@@ -182,6 +185,7 @@ export function PublishForm({
 			errors.archive = t("dashboard.form.errors.archiveTooLarge", {
 				max: formatByteSize(50 * 1024 * 1024),
 			});
+		if (!agree) errors.agree = t("dashboard.form.errors.agree");
 		return errors;
 	};
 
@@ -204,6 +208,7 @@ export function PublishForm({
 			setForm(INITIAL_FORM);
 			archiveRef.current = null;
 			setPublishNow(false);
+			setAgree(false);
 		} catch (cause) {
 			setSubmitError(describeApiError(t, cause));
 		} finally {
@@ -370,6 +375,28 @@ export function PublishForm({
 					checked={publishNow}
 					onChange={(event) => setPublishNow(event.target.checked)}
 				/>
+				<div className={stack({ gap: 1 })}>
+					<Checkbox
+						label={t("dashboard.form.agreeLabel")}
+						checked={agree}
+						onChange={(event) => setAgree(event.target.checked)}
+					/>
+					<p className={s.muted}>
+						<Trans
+							i18nKey="dashboard.form.agreeHint"
+							ns="web"
+							components={{
+								// biome-ignore lint/a11y/useAnchorContent: link text is injected by <Trans>
+								1: <a className={s.link} href="/submission" />,
+								// biome-ignore lint/a11y/useAnchorContent: link text is injected by <Trans>
+								2: <a className={s.link} href="/terms" />,
+							}}
+						/>
+					</p>
+					{fieldErrors.agree ? (
+						<span className={fieldError}>{fieldErrors.agree}</span>
+					) : null}
+				</div>
 				<div className={cluster({ gap: 2 })}>
 					<Button type="submit" variant="primary" disabled={pending}>
 						{pending

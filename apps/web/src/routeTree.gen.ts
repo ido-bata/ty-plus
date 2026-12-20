@@ -16,6 +16,9 @@ import { Route as DocsRouteImport } from './routes/docs'
 import { Route as DownloadRouteImport } from './routes/download'
 import { Route as FeaturesRouteImport } from './routes/features'
 import { Route as SupportRouteImport } from './routes/support'
+import { Route as legalPrivacyRouteImport } from './routes/(legal)/privacy'
+import { Route as legalSubmissionRouteImport } from './routes/(legal)/submission'
+import { Route as legalTermsRouteImport } from './routes/(legal)/terms'
 import { Route as AssetsSplatRouteImport } from './routes/assets/$'
 import { Route as CatalogIndexRouteImport } from './routes/catalog/index'
 import { Route as CatalogContentIdRouteImport } from './routes/catalog/$contentId'
@@ -57,6 +60,21 @@ const FeaturesRoute = FeaturesRouteImport.update({
 const SupportRoute = SupportRouteImport.update({
   id: '/support',
   path: '/support',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const legalPrivacyRoute = legalPrivacyRouteImport.update({
+  id: '/(legal)/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const legalSubmissionRoute = legalSubmissionRouteImport.update({
+  id: '/(legal)/submission',
+  path: '/submission',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const legalTermsRoute = legalTermsRouteImport.update({
+  id: '/(legal)/terms',
+  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AssetsSplatRoute = AssetsSplatRouteImport.update({
@@ -103,6 +121,9 @@ export interface FileRoutesByFullPath {
   '/download': typeof DownloadRoute
   '/features': typeof FeaturesRoute
   '/support': typeof SupportRoute
+  '/privacy': typeof legalPrivacyRoute
+  '/submission': typeof legalSubmissionRoute
+  '/terms': typeof legalTermsRoute
   '/assets/$': typeof AssetsSplatRoute
   '/catalog/$contentId': typeof CatalogContentIdRoute
   '/catalog/v1': typeof CatalogV1RouteWithChildren
@@ -119,6 +140,9 @@ export interface FileRoutesByTo {
   '/download': typeof DownloadRoute
   '/features': typeof FeaturesRoute
   '/support': typeof SupportRoute
+  '/privacy': typeof legalPrivacyRoute
+  '/submission': typeof legalSubmissionRoute
+  '/terms': typeof legalTermsRoute
   '/assets/$': typeof AssetsSplatRoute
   '/catalog/$contentId': typeof CatalogContentIdRoute
   '/catalog/v1': typeof CatalogV1RouteWithChildren
@@ -136,6 +160,9 @@ export interface FileRoutesById {
   '/download': typeof DownloadRoute
   '/features': typeof FeaturesRoute
   '/support': typeof SupportRoute
+  '/(legal)/privacy': typeof legalPrivacyRoute
+  '/(legal)/submission': typeof legalSubmissionRoute
+  '/(legal)/terms': typeof legalTermsRoute
   '/assets/$': typeof AssetsSplatRoute
   '/catalog/$contentId': typeof CatalogContentIdRoute
   '/catalog/v1': typeof CatalogV1RouteWithChildren
@@ -154,6 +181,9 @@ export interface FileRouteTypes {
     | '/download'
     | '/features'
     | '/support'
+    | '/privacy'
+    | '/submission'
+    | '/terms'
     | '/assets/$'
     | '/catalog/$contentId'
     | '/catalog/v1'
@@ -170,6 +200,9 @@ export interface FileRouteTypes {
     | '/download'
     | '/features'
     | '/support'
+    | '/privacy'
+    | '/submission'
+    | '/terms'
     | '/assets/$'
     | '/catalog/$contentId'
     | '/catalog/v1'
@@ -186,6 +219,9 @@ export interface FileRouteTypes {
     | '/download'
     | '/features'
     | '/support'
+    | '/(legal)/privacy'
+    | '/(legal)/submission'
+    | '/(legal)/terms'
     | '/assets/$'
     | '/catalog/$contentId'
     | '/catalog/v1'
@@ -203,6 +239,9 @@ export interface RootRouteChildren {
   DownloadRoute: typeof DownloadRoute
   FeaturesRoute: typeof FeaturesRoute
   SupportRoute: typeof SupportRoute
+  legalPrivacyRoute: typeof legalPrivacyRoute
+  legalSubmissionRoute: typeof legalSubmissionRoute
+  legalTermsRoute: typeof legalTermsRoute
   AssetsSplatRoute: typeof AssetsSplatRoute
   CatalogContentIdRoute: typeof CatalogContentIdRoute
   CatalogV1Route: typeof CatalogV1RouteWithChildren
@@ -260,6 +299,27 @@ declare module '@tanstack/react-router' {
       path: '/support'
       fullPath: '/support'
       preLoaderRoute: typeof SupportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(legal)/privacy': {
+      id: '/(legal)/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof legalPrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(legal)/submission': {
+      id: '/(legal)/submission'
+      path: '/submission'
+      fullPath: '/submission'
+      preLoaderRoute: typeof legalSubmissionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(legal)/terms': {
+      id: '/(legal)/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof legalTermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/assets/$': {
@@ -334,6 +394,9 @@ const rootRouteChildren: RootRouteChildren = {
   DownloadRoute: DownloadRoute,
   FeaturesRoute: FeaturesRoute,
   SupportRoute: SupportRoute,
+  legalPrivacyRoute: legalPrivacyRoute,
+  legalSubmissionRoute: legalSubmissionRoute,
+  legalTermsRoute: legalTermsRoute,
   AssetsSplatRoute: AssetsSplatRoute,
   CatalogContentIdRoute: CatalogContentIdRoute,
   CatalogV1Route: CatalogV1RouteWithChildren,

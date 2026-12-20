@@ -226,7 +226,7 @@ describe("Dashboard package management", () => {
 });
 
 describe("Dashboard ZIP publish form", () => {
-	function fillRequiredFields() {
+	function fillRequiredFields({ agree = true }: { agree?: boolean } = {}) {
 		fireEvent.change(screen.getByLabelText("Content ID"), {
 			target: { value: "grain-overlay" },
 		});
@@ -245,6 +245,13 @@ describe("Dashboard ZIP publish form", () => {
 		fireEvent.change(screen.getByLabelText("License ID"), {
 			target: { value: "MIT" },
 		});
+		if (agree) {
+			fireEvent.click(
+				screen.getByRole("checkbox", {
+					name: "I have the right to distribute this content",
+				}),
+			);
+		}
 	}
 
 	itTimed("blocks submission without an archive", async () => {
@@ -262,6 +269,42 @@ describe("Dashboard ZIP publish form", () => {
 			publisher.calls.filter((call) => call.method !== "listPackages"),
 		).toHaveLength(0);
 	});
+
+	itTimed(
+		"blocks submission until the rights confirmation is ticked",
+		async () => {
+			const publisher = makePublisher();
+			render(<Dashboard auth={makeAuth()} publisher={publisher} />);
+			await screen.findByText("Grain Overlay");
+			fillRequiredFields({ agree: false });
+
+			const zip = new File(
+				[new Uint8Array([0x50, 0x4b, 0x03, 0x04])],
+				"grain.zip",
+				{ type: "application/zip" },
+			);
+			const fileInput = screen.getByLabelText(
+				"Package archive (.zip)",
+			) as HTMLInputElement;
+			Object.defineProperty(fileInput, "files", {
+				value: [zip],
+				configurable: true,
+			});
+			fireEvent.change(fileInput);
+			fireEvent.click(screen.getByRole("button", { name: "Create & upload" }));
+
+			expect(
+				await screen.findByText(
+					"Confirm the distribution rights statement to continue.",
+					undefined,
+					{ timeout: 10_000 },
+				),
+			).toBeTruthy();
+			expect(
+				publisher.calls.filter((call) => call.method !== "listPackages"),
+			).toHaveLength(0);
+		},
+	);
 
 	itTimed("creates, uploads, and publishes a package from a ZIP", async () => {
 		const publisher = makePublisher({
