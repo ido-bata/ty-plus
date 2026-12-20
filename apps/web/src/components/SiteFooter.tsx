@@ -15,7 +15,7 @@ const footer = css({
 
 const inner = css({
 	display: "grid",
-	gridTemplateColumns: { base: "1fr", md: "2fr 1fr 1fr" },
+	gridTemplateColumns: { base: "1fr", md: "2fr 1fr 1fr 1fr" },
 	gap: "2rem",
 	paddingBlock: "3rem 2rem",
 });
@@ -105,6 +105,12 @@ const RESOURCE_LINKS = [
 	{ to: "/support", labelKey: "navLinks.support" },
 ] as const;
 
+const LEGAL_LINKS = [
+	{ to: "/terms", labelKey: "policies.nav.terms" },
+	{ to: "/privacy", labelKey: "policies.nav.privacy" },
+	{ to: "/submission", labelKey: "policies.nav.submission" },
+] as const;
+
 export function SiteFooter() {
 	const { t } = useTranslation("web");
 	return (
@@ -145,6 +151,18 @@ export function SiteFooter() {
 										{t(link.labelKey)}
 									</Link>
 								)}
+							</li>
+						))}
+					</ul>
+				</nav>
+				<nav className={col} aria-label={t("footer.legal")}>
+					<h2 className={colTitle}>{t("footer.legal")}</h2>
+					<ul className={colList}>
+						{LEGAL_LINKS.map((link) => (
+							<li key={link.to}>
+								<Link to={link.to} className={colLink}>
+									{t(link.labelKey)}
+								</Link>
 							</li>
 						))}
 					</ul>

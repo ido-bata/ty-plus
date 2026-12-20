@@ -1,7 +1,7 @@
 import type { CreatorPrincipal, PackageRecord } from "@ty-plus/catalog";
 import { Button, Notice, Surface } from "@ty-plus/ui";
 import { useCallback, useEffect, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
 import {
 	type AuthClient,
@@ -148,6 +148,18 @@ export function Dashboard({
 				<div className={stack({ gap: 3 })}>
 					<h2 className={s.h2}>{t("dashboard.signIn.title")}</h2>
 					<p className={s.body}>{t("dashboard.signIn.body")}</p>
+					<p className={s.muted}>
+						<Trans
+							i18nKey="dashboard.signIn.policyNote"
+							ns="web"
+							components={{
+								// biome-ignore lint/a11y/useAnchorContent: link text is injected by <Trans>
+								1: <a className={s.link} href="/terms" />,
+								// biome-ignore lint/a11y/useAnchorContent: link text is injected by <Trans>
+								2: <a className={s.link} href="/privacy" />,
+							}}
+						/>
+					</p>
 					<div>
 						<Button
 							as="a"

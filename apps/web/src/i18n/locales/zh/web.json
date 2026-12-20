@@ -23,7 +23,8 @@
 		"source": "源代码",
 		"userGuide": "用户指南",
 		"copyright": "© ty-plus 贡献者",
-		"bottom": "MIT 许可证 · 可完全离线使用 · CEP 面板"
+		"bottom": "MIT 许可证 · 可完全离线使用 · CEP 面板",
+		"legal": "Legal"
 	},
 	"notices": {
 		"stale": "版本数据暂时不可用；正在显示上次发布的快照。请查看 <1>GitHub Releases</1> 获取最新构建。"
@@ -420,7 +421,8 @@
 		"signIn": {
 			"title": "登录以发布",
 			"body": "发布使用您的 GitHub 账号。登录后即可创建包、上传压缩包、关联 GitHub Releases 并管理已发布内容。",
-			"button": "使用 GitHub 登录"
+			"button": "使用 GitHub 登录",
+			"policyNote": "By signing in you agree to the <1>Terms of service</1> and <2>Privacy policy</2>."
 		},
 		"account": {
 			"signedInAs": "已登录：{{handle}}",
@@ -514,7 +516,117 @@
 				"archiveRequired": "请选择 .zip 归档。",
 				"archiveType": "归档必须是 .zip 文件。",
 				"archiveEmpty": "归档为空。",
-				"archiveTooLarge": "归档超过 {{max}} 的限制。"
+				"archiveTooLarge": "归档超过 {{max}} 的限制。",
+				"agree": "Confirm the distribution rights statement to continue."
+			},
+			"agreeLabel": "I have the right to distribute this content",
+			"agreeHint": "By submitting you agree to the <1>Submission policy</1> and <2>Terms of service</2>."
+		}
+	},
+	"policies": {
+		"nav": {
+			"terms": "Terms of service",
+			"privacy": "Privacy policy",
+			"submission": "Submission policy"
+		},
+		"terms": {
+			"metaTitle": "Terms of service — ty-plus",
+			"metaDescription": "Terms for using the ty-plus catalog service: accounts, content licenses, prohibited use, takedown, and availability.",
+			"title": "Terms of service",
+			"lead": "These terms govern your use of the ty-plus catalog service and the content published through it.",
+			"sections": {
+				"service": {
+					"title": "The service",
+					"body": "ty-plus is a free catalog service that distributes After Effects extensions — presets, scripts, plugins, and footage — contributed by the community and the project. The service is provided as-is, without warranties of any kind."
+				},
+				"accounts": {
+					"title": "Accounts",
+					"body": "Publishing and reporting require signing in with a GitHub account. We request only the read:user OAuth scope and store your GitHub user ID and handle — never your email address. You are responsible for activity under your account."
+				},
+				"content": {
+					"title": "Content and licenses",
+					"body": "Submitters keep all rights to their work and declare a license (ID required; name and URL optional) in the package manifest at submission. By submitting, you grant users the rights described by that declaration. The ty-plus project claims no ownership of submitted content."
+				},
+				"prohibited": {
+					"title": "Prohibited use",
+					"body": "Do not publish spam, illegal content, malware, or content that impersonates others. The full rules are described in the <3>Submission policy</3>."
+				},
+				"takedown": {
+					"title": "Reports and takedown",
+					"body": "The operator may revoke published content after a report or policy violation. Revocation removes the content from the catalog and deletes the stored archive, but copies already downloaded by users cannot be recovered."
+				},
+				"availability": {
+					"title": "Availability",
+					"body": "The service runs on a free tier and may be suspended or discontinued. There are no uptime guarantees; keep local copies of anything you depend on."
+				},
+				"contact": {
+					"title": "Contact",
+					"body": "Questions about these terms can be raised in <4>GitHub Issues</4>."
+				}
+			}
+		},
+		"privacy": {
+			"metaTitle": "Privacy policy — ty-plus",
+			"metaDescription": "What the ty-plus catalog service collects, why, where it is stored, and how to ask for deletion.",
+			"title": "Privacy policy",
+			"lead": "This policy explains what data the ty-plus catalog service handles and why.",
+			"sections": {
+				"collect": {
+					"title": "What we collect",
+					"body": "When you sign in we store your GitHub user ID and handle (OAuth scope read:user — no email), plus the profile fields you choose to publish: display name, bio, and website. Publishing stores package metadata, your license declaration, and the uploaded archive."
+				},
+				"notCollected": {
+					"title": "What we do not collect",
+					"body": "We do not collect your email address, After Effects usage data, or analytics profiles. The only local state is your locale preference and the session cookie."
+				},
+				"use": {
+					"title": "How we use it",
+					"body": "We use this data to operate the catalog: authenticate you, publish and serve packages, process reports, and prevent abuse."
+				},
+				"storage": {
+					"title": "Where it is stored",
+					"body": "Account and package records are stored in Cloudflare D1; archives are stored in Backblaze B2 and served through the catalog. Sessions use hashed tokens, and passwords are never stored."
+				},
+				"retention": {
+					"title": "Retention and deletion",
+					"body": "Account data is kept while your account exists; you can withdraw your public profile at any time. Published packages stay until you revoke them or the operator removes them for policy violations. Reports are kept to operate moderation — contact us via <4>GitHub Issues</4> for deletion requests."
+				},
+				"contact": {
+					"title": "Contact",
+					"body": "Privacy questions go to <4>GitHub Issues</4>."
+				}
+			}
+		},
+		"submission": {
+			"metaTitle": "Submission policy — ty-plus",
+			"metaDescription": "Rules for publishing content to the ty-plus catalog: rights declaration, prohibited content, moderation, and removal.",
+			"title": "Submission policy",
+			"lead": "These rules apply to everything published to the ty-plus catalog, whether uploaded as a ZIP or linked from a GitHub Release.",
+			"sections": {
+				"who": {
+					"title": "Who can submit",
+					"body": "Anyone with a GitHub account can submit after signing in on the developer dashboard."
+				},
+				"rights": {
+					"title": "Rights declaration",
+					"body": "You must hold the rights to distribute everything in your package. Declare the license in the manifest — the license ID is required, and a name and URL are optional. The same declaration applies to both upload paths: ZIP archive and GitHub Release."
+				},
+				"format": {
+					"title": "Format and review",
+					"body": "ZIP submissions must contain a ty-plus.manifest.json that is consistent with the declared metadata. The server validates the manifest and archive; publication happens immediately after validation — there is no pre-publication review."
+				},
+				"prohibited": {
+					"title": "Prohibited content",
+					"body": "Spam, illegal content, malware, and impersonation are prohibited. Content that violates these rules may be revoked after a report."
+				},
+				"moderation": {
+					"title": "Moderation",
+					"body": "Signed-in users can file a report against published content for spam, illegal content, malware, impersonation, or other reasons. Reports enter an admin moderation queue and are handled by the operator."
+				},
+				"removal": {
+					"title": "Removal",
+					"body": "You can revoke your own packages from the dashboard at any time; revocation is terminal. The operator may also revoke content for policy violations — copies already downloaded by users cannot be recovered."
+				}
 			}
 		}
 	}
