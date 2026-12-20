@@ -65,9 +65,7 @@ export default defineConfig(({ mode }) => {
 				// Unified catalog read face (Issue #1023): the official
 				// Git-managed plane of the SAME environment, mirrored from
 				// services/catalog/deployment.json (canonical registry).
-				OFFICIAL_CATALOG_ORIGIN: bindings.text(
-					catalogDeployment[mode].origin,
-				),
+				OFFICIAL_CATALOG_ORIGIN: bindings.text(catalogDeployment[mode].origin),
 				GITHUB_WEBHOOK_SECRET: bindings.secret(),
 				GITHUB_OAUTH_CLIENT_SECRET: bindings.secret(),
 			},
