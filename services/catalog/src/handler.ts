@@ -1,3 +1,4 @@
+import { S3AssetStoreError } from "./adapters/s3";
 import {
 	CATALOG_CONTENT_ID_PATTERN,
 	CATALOG_FILE_NAME_PATTERN,
@@ -402,6 +403,15 @@ export function createCatalogHandler(
 		} catch (error) {
 			if (error instanceof RouteError) {
 				return errorResponse(error.status, error.code, error.message);
+			}
+			// S3-compatible storage failures (e.g. the B2 daily cap answering
+			// 429/503) fail soft per cost-gate.md instead of surfacing as 500.
+			if (error instanceof S3AssetStoreError) {
+				return errorResponse(
+					503,
+					"service_unavailable",
+					"Asset storage is unavailable.",
+				);
 			}
 			return errorResponse(500, "internal_error", "Internal error.");
 		}
