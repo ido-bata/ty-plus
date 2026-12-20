@@ -114,9 +114,9 @@ interface SignedRequest {
 async function signRequest(
 	config: S3AssetStoreConfig,
 	request: SignedRequest,
+	host: string,
 ): Promise<Record<string, string>> {
 	const { amzDate, dateStamp } = amzDateParts(config.now?.() ?? new Date());
-	const url = new URL(`${config.endpoint}${request.path}`);
 	const headers: Record<string, string> = {
 		...request.headers,
 		"x-amz-content-sha256": request.payloadHash,
@@ -124,7 +124,7 @@ async function signRequest(
 	};
 
 	const allHeaders: Record<string, string> = {
-		host: url.host,
+		host,
 		...Object.fromEntries(
 			Object.entries(headers).map(([k, v]) => [k.toLowerCase(), v.trim()]),
 		),
@@ -180,6 +180,14 @@ export function createS3AssetStore(
 ): CatalogAssetStore {
 	const fetchImpl = config.fetchImpl ?? fetch;
 	const endpoint = config.endpoint.replace(/\/+$/, "");
+	// Validate the endpoint once at construction; `host` is signed into
+	// every SigV4 request (fetch derives the wire Host from the URL).
+	let host: string;
+	try {
+		host = new URL(endpoint).host;
+	} catch {
+		throw new Error(`createS3AssetStore: ASSET_S3_ENDPOINT is not a valid URL`);
+	}
 	const objectPath = (key: string): string =>
 		`/${config.bucket}/${key
 			.split("/")
@@ -193,11 +201,15 @@ export function createS3AssetStore(
 	): Promise<Response> {
 		const path = objectPath(key);
 		const method = operation.toUpperCase() as SignedRequest["method"];
-		const headers = await signRequest(config, {
-			method,
-			path,
-			...request,
-		});
+		const headers = await signRequest(
+			config,
+			{
+				method,
+				path,
+				...request,
+			},
+			host,
+		);
 		try {
 			return await fetchImpl(`${endpoint}${path}`, {
 				method,
