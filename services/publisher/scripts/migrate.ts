@@ -24,6 +24,7 @@ import { parseArgs } from "node:util";
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const serviceRoot = join(scriptDir, "..");
+const repoRoot = join(serviceRoot, "..", "..");
 const migrationsDir = join(serviceRoot, "migrations");
 
 const { values } = parseArgs({
@@ -68,8 +69,13 @@ if (values.local) args.push("--local");
 if (values["dry-run"]) args.push("--dry-run");
 
 console.log(`migrate: cf d1 migrations apply ${database} (${migrationsDir})`);
+// Run cf from the repository root: `cf d1` auto-loads
+// `cloudflare.config.ts` found in its cwd, and the publisher config's
+// plain `deployment.json` import is rejected by Node without an import
+// attribute (Issue #1021). The root has no cf config, and `npm exec`
+// still resolves the repo-pinned `cf` bin via the root node_modules.
 const result = Bun.spawnSync(["npm", ...args], {
-	cwd: serviceRoot,
+	cwd: repoRoot,
 	stdout: "inherit",
 	stderr: "inherit",
 });
