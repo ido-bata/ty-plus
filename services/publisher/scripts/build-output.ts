@@ -48,6 +48,7 @@
  */
 import { rm } from "node:fs/promises";
 import { parseArgs } from "node:util";
+import catalogDeployment from "../../catalog/deployment.json";
 import deployment from "../deployment.json";
 
 const { values } = parseArgs({
@@ -128,6 +129,15 @@ if (assetBackend === "r2") {
 		);
 	}
 }
+
+// The unified catalog read face (Issue #1023) merges the official
+// Git-managed plane into `/catalog/v1`, so the publisher Worker always
+// needs the official catalog origin of the SAME environment — taken
+// from services/catalog/deployment.json, the canonical registry.
+env.OFFICIAL_CATALOG_ORIGIN = {
+	type: "text",
+	value: catalogDeployment[mode].origin,
+};
 
 // Optional non-secret vars: baked only when the operator supplies them at
 // build time. Absent vars leave the corresponding auth routes fail-soft

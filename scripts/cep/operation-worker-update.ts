@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { promises as fileSystem } from "node:fs";
 import path from "node:path";
-import deployment from "../../services/catalog/deployment.json";
+import deployment from "../../services/publisher/deployment.json";
 import {
 	canonicalMethods,
 	protocolVersion,
@@ -449,6 +449,10 @@ export async function buildReleaseWorker(
 			return { mode: "release", signature };
 		},
 		sign,
+		// Issue #1023: product builds talk to the unified catalog API —
+		// the publisher Worker that merges official + community entries —
+		// not the legacy static-only catalog origin. Already-shipped
+		// clients keep working because the static face is preserved.
 		deployment.production.origin,
 	);
 }

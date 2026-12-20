@@ -122,7 +122,10 @@ function packageToEntry(pkg: PackageRow): CatalogEntry | null {
 	return entry;
 }
 
-function entryMatches(entry: CatalogEntry, query: CatalogSearchQuery): boolean {
+export function entryMatches(
+	entry: CatalogEntry,
+	query: CatalogSearchQuery,
+): boolean {
 	if (query.category !== undefined && entry.category !== query.category) {
 		return false;
 	}

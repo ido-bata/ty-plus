@@ -285,29 +285,27 @@ export async function bootTyPlusModelessDialog(): Promise<void> {
 		);
 	} else {
 		createRoot(mount, MODELLESS_ROOT_OPTIONS).render(
-			<>
-				<PanelRoot
-					value={{
-						isCep,
-						hostCode,
-						panelSurfaceId,
-						extensionId,
-						openerWorkspacePanelId,
-					}}
-				>
-					{/* Issue #140: keep a render failure inside this dialog surface
-					    instead of blanking the whole modeless window. */}
-					<ErrorBoundary name={surfaceId || "modeless"}>
-						{isPresetToolPool ? (
-							<ToolHost />
-						) : (
-							<ModelessDialogRoot surfaceId={surfaceId} />
-						)}
-						<NotificationContainer />
-						<BootCommitProbe />
-					</ErrorBoundary>
-				</PanelRoot>
-			</>,
+			<PanelRoot
+				value={{
+					isCep,
+					hostCode,
+					panelSurfaceId,
+					extensionId,
+					openerWorkspacePanelId,
+				}}
+			>
+				{/* Issue #140: keep a render failure inside this dialog surface
+				    instead of blanking the whole modeless window. */}
+				<ErrorBoundary name={surfaceId || "modeless"}>
+					{isPresetToolPool ? (
+						<ToolHost />
+					) : (
+						<ModelessDialogRoot surfaceId={surfaceId} />
+					)}
+					<NotificationContainer />
+					<BootCommitProbe />
+				</ErrorBoundary>
+			</PanelRoot>,
 		);
 	}
 	if (!isPresetToolPool) {

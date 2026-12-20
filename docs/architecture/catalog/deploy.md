@@ -88,7 +88,7 @@ npm exec --no -- cf deploy --prebuilt --mode preview --dry-run
 
 ## クライアントの配信先
 
-署名付き候補と Windows の release-trust パッケージは、`deployment.json` の production origin を Rust worker のビルド時に渡す。CEP は検索・取得を IPC に委譲し、配信用トークンを持たない。開発ビルドで配信先を明示しない場合はローカル機能を利用できる。公式 Web の製品デモは同梱データを使い、Catalog の配信先や認証情報を持たない。
+署名付き候補と Windows の release-trust パッケージは、`services/publisher/deployment.json` の production origin（統合カタログAPI、Issue #1023）を Rust worker のビルド時に渡す。CEP は検索・取得を IPC に委譲し、配信用トークンを持たない。開発ビルドで配信先を明示しない場合はローカル機能を利用できる。公式 Web の製品デモは同梱データを使い、Catalog の配信先や認証情報を持たない。
 
 ## 費用・停止条件
 
@@ -110,7 +110,14 @@ npm exec --no -- cf deploy --prebuilt --mode preview --dry-run
 
 ## Publisher Worker（動的カタログ + 認証・投稿面、ADR-0009、#1013）
 
-`services/publisher` は `/auth/v1`・`/publisher/v1`・`/webhooks/github`・動的 `/catalog/v1` + `/assets/*` を1つのWorkerで担う動的面。静的カタログ（上記 `services/catalog`）とは別Worker・別データであり、**現時点で両者の内容は自動統合しない**。`/catalog` ページが読むのは従来どおり静的カタログ（server function → `services/catalog` origin）であり、`/catalog/v1/*` はコミュニティパッケージの動的投影を返す。ADR-0009のcomposite（静的manifest + D1の統合投影）は後続Issueの範囲で、本Issueでは既存の静的面・テストを変更しない。
+`services/publisher` は `/auth/v1`・`/publisher/v1`・`/webhooks/github`・`/catalog/v1` + `/assets/*` を1つのWorkerで担る。#1023（ADR-0009）で `/catalog/v1` は **公式（Git管理・ADR-0008）とコミュニティ（D1 published投影）を統合した唯一の公開カタログ面** となった。Web の catalog server function、同一オリジン中継、CEP product build はすべてこの統合面を読む。
+
+統合の実装: publisher Worker は `OFFICIAL_CATALOG_ORIGIN`（同一環境の `services/catalog` Worker origin。正本は `services/catalog/deployment.json` で、`build-output.ts` / `cloudflare.config.ts` がmodeに応じて `text` bindingとして焼き込む）経由で公式面の `/catalog/v1` + `/assets/*` をHTTPで読み、`services/publisher/src/official-catalog.ts` のadapterが `CatalogRepository` / `CatalogAssetReader` portを実装する。D1投影とマージした manifest を共有 `createCatalogHandler`（`services/catalog`）へ渡すため、filter・sort・pagination・total・revision-scoped asset URL・sha256 fail-closed 検証は両planeで literally 同一契約になる。
+
+- 公式 `contentId` は予約語: publish は `409 conflict` で拒否し、万一の衝突では公式エントリを優先して配信する（公式コンテンツをコミュニティが上書きしない）。
+- 公式面へ到達不能・応答異常の場合は `CatalogUnavailableError` → 契約envelopeの `503 service_unavailable`。空の結果セットを返すsilent fallbackはしない。
+- asset bytesはentryの所属planeで解決する: 公式 `contentId` は upstream `/assets/*` から、コミュニティは `ARCHIVES`/`ASSET_S3_*` から取得し、配信前にmanifest宣言のsha256と照合する。
+- 静的 `services/catalog` Worker は公式planeの正本として存続し、既に配布済みのstatic-originクライアント（旧CEP build等）の後方互換を維持する。新規クライアントは統合面のみを参照する。
 
 ### 構成
 
@@ -120,8 +127,8 @@ npm exec --no -- cf deploy --prebuilt --mode preview --dry-run
 | Build | `bun run services/publisher/scripts/build-worker.ts` → `services/publisher/dist/worker.js`（`target: "browser"` 単一ファイル） |
 | Build Output | `bun run services/publisher/scripts/build-output.ts --mode <mode>`。bundle + `worker.config.json`（D1/archive backend/secret/text bindings）を `.cloudflare/output/v1/` に生成。`cf deploy --prebuilt` はこのtreeだけを読み、`cloudflare.config.ts` はdeploy時に参照されない |
 | Worker config | `services/publisher/cloudflare.config.ts`。`cf dev`・型・意図の正本として Build Output と同じbindingsを宣言 |
-| Deployment registry | `services/publisher/deployment.json`。preview/production別のWorker名・D1 database名・D1 database id・archive backend（`assetBackend`: `"s3"` / `"r2"`）・R2 bucket名（`assetBackend: "r2"` の時のみ使用） |
-| Bindings | `DB` = D1（`auth_*` は `0001_auth.sql`、`packages`/`reports` は `0002_dynamic_catalog.sql`）。archive bytesは `assetBackend` で選択: `"s3"` は `ASSET_S3_*`（Backblaze B2、#1019で採用）、`"r2"` は `ARCHIVES` = R2 binding（staging + published archive bytes）。Workerは `ARCHIVES` があればR2、無ければ `ASSET_S3_*` へフォールバックする |
+| Deployment registry | `services/publisher/deployment.json`。preview/production別のWorker名・workers.dev origin・D1 database名・D1 database id・archive backend（`assetBackend`: `"s3"` / `"r2"`）・R2 bucket名（`assetBackend: "r2"` の時のみ使用） |
+| Bindings | `DB` = D1（`auth_*` は `0001_auth.sql`、`packages`/`reports` は `0002_dynamic_catalog.sql`）。archive bytesは `assetBackend` で選択: `"s3"` は `ASSET_S3_*`（Backblaze B2、#1019で採用）、`"r2"` は `ARCHIVES` = R2 binding（staging + published archive bytes）。Workerは `ARCHIVES` があればR2、無ければ `ASSET_S3_*` へフォールバックする。`OFFICIAL_CATALOG_ORIGIN` = 同一環境の公式catalog Worker origin（`services/catalog/deployment.json` 由来の `text` binding、#1023） |
 | Secrets | `GITHUB_OAUTH_CLIENT_SECRET`・`GITHUB_WEBHOOK_SECRET`・`ASSET_S3_ACCESS_KEY_ID`・`ASSET_S3_SECRET_ACCESS_KEY`（`assetBackend: "s3"` 時）は `secret` bindingとして宣言し、値はBuild Outputに含めずsecret manager（Infisical）/ `cf` のsecret経路で注入。`GITHUB_OAUTH_CLIENT_ID`・`GITHUB_OAUTH_REDIRECT_URI`・`TY_PLUS_AUTH_ADMIN_GITHUB_USER_IDS` は `TY_PLUS_PUBLISHER_*` のbuild時環境変数経由、`ASSET_S3_ENDPOINT`・`ASSET_S3_REGION`・`ASSET_S3_BUCKET`（非secret）は同名の環境変数経由で `text` bindingへ焼き込む（未設定なら対応route・asset backendがfail-soft / fail-closed） |
 | D1 migration | `bun run services/publisher/scripts/migrate.ts --database <d1-database-id>`（`TY_PLUS_PUBLISHER_D1_DATABASE_ID` でも可）。`cf d1 migrations apply` の薄いwrapper。`--local` でworkerdローカルsim、`--dry-run` 対応 |
 

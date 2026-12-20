@@ -5,7 +5,7 @@
  */
 
 export type { CatalogAssetSource } from "./handler";
-export { createCatalogHandler } from "./handler";
+export { CatalogUnavailableError, createCatalogHandler } from "./handler";
 export type {
 	AssetObject,
 	AssetObjectMeta,

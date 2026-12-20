@@ -1,13 +1,14 @@
-import type {
-	AuthErrorCode,
-	CatalogAssetStore,
-	CreatorPrincipal,
-	PackageRecord,
-	PackageStatus,
-	PublisherErrorCode,
-	ReportRecord,
-	ReportStatus,
-	TyPlusManifest,
+import {
+	type AuthErrorCode,
+	type CatalogAssetStore,
+	CatalogUnavailableError,
+	type CreatorPrincipal,
+	type PackageRecord,
+	type PackageStatus,
+	type PublisherErrorCode,
+	type ReportRecord,
+	type ReportStatus,
+	type TyPlusManifest,
 } from "@ty-plus/catalog";
 import {
 	publishedAssetFileName,
@@ -21,7 +22,7 @@ import type {
 import { S3AssetStoreError } from "@ty-plus/catalog/adapters/s3";
 import { resolveSessionPrincipal } from "./auth/handler";
 import type { AuthStore } from "./auth/store";
-import { createDynamicCatalogHandler } from "./catalog-read";
+import { createUnifiedCatalogHandler } from "./catalog-read";
 import {
 	hmacSha256Hex,
 	randomHex,
@@ -46,6 +47,7 @@ import {
 	type ZipInspection,
 	ZipValidationError,
 } from "./ingest/zip";
+import type { OfficialCatalogUpstream } from "./official/catalog";
 import { compareSemver } from "./semver";
 import {
 	validateGitHubSourceRequest,
@@ -74,6 +76,12 @@ export interface PublisherConfig {
 export interface PublisherDeps {
 	packages: SqlPackageRepository;
 	catalog: SqlCatalogRepository;
+	/**
+	 * Official (Git-managed) catalog read plane — the remote upstream the
+	 * unified `/catalog/v1` face merges with the D1 projection, and the
+	 * reserved-`contentId` authority for publish (Issue #1023).
+	 */
+	officialCatalog: OfficialCatalogUpstream;
 	assets: CatalogAssetStore;
 	/** Session/creator persistence shared with the `/auth/v1` plane. */
 	authStore: AuthStore;
@@ -347,6 +355,14 @@ async function publishPackage(
 	if (other) {
 		fail(409, "conflict", "contentId already has a published package.");
 	}
+	// Official contentIds are reserved (Issue #1023): a community package
+	// must never claim an id the official catalog already serves. The
+	// upstream check fails closed — an unverifiable reservation is a 503,
+	// not a publish.
+	const officialEntry = await deps.officialCatalog.getEntry(pkg.contentId);
+	if (officialEntry) {
+		fail(409, "conflict", "contentId is reserved by the official catalog.");
+	}
 	// SemVer monotonicity is judged against the version that was live at
 	// this package's last successful publish (`publishedVersion`), which
 	// survives archive re-ingest. First publishes have no baseline.
@@ -529,8 +545,9 @@ async function handleGitHubWebhook(
 export function createPublisherHandler(
 	deps: PublisherDeps,
 ): (request: Request) => Promise<Response> {
-	const dynamicCatalog = createDynamicCatalogHandler({
+	const unifiedCatalog = createUnifiedCatalogHandler({
 		catalog: deps.catalog,
+		official: deps.officialCatalog,
 		assets: deps.assets,
 		now: deps.now,
 	});
@@ -580,7 +597,7 @@ export function createPublisherHandler(
 				(segments[0] === "catalog" && segments[1] === "v1") ||
 				segments[0] === "assets"
 			) {
-				return await dynamicCatalog(request);
+				return await unifiedCatalog(request);
 			}
 
 			return errorResponse(404, "content_not_found", "Not found.");
@@ -595,6 +612,15 @@ export function createPublisherHandler(
 					503,
 					"service_unavailable",
 					"Asset storage is unavailable.",
+				);
+			}
+			// An unreachable catalog backend (e.g. the official upstream)
+			// is an explicit outage, not an empty catalog (Issue #1023).
+			if (error instanceof CatalogUnavailableError) {
+				return errorResponse(
+					503,
+					"service_unavailable",
+					"Catalog backend is unavailable.",
 				);
 			}
 			return errorResponse(500, "internal_error", "Internal error.");
@@ -674,8 +700,11 @@ async function handlePublisherApi(
 			fail(400, "invalid_parameter", body.message);
 		}
 		// Reports target publicly visible content only; unknown / draft /
-		// revoked contentIds are indistinguishable (404 contract).
-		const entry = await deps.catalog.getEntry(body.value.contentId);
+		// revoked contentIds are indistinguishable (404 contract). The
+		// visible set is the unified catalog — official entries included.
+		const entry =
+			(await deps.officialCatalog.getEntry(body.value.contentId)) ??
+			(await deps.catalog.getEntry(body.value.contentId));
 		if (!entry) {
 			fail(404, "content_not_found", "Content not found.");
 		}
