@@ -12,6 +12,10 @@ import {
 } from "@ty-plus/catalog/adapters/asset-store";
 import { SqlCatalogRepository } from "@ty-plus/catalog/adapters/catalog-repository";
 import { SqlPackageRepository } from "@ty-plus/catalog/adapters/package-repository";
+import {
+	createS3AssetStore,
+	type S3AssetStoreConfig,
+} from "@ty-plus/catalog/adapters/s3";
 import { d1Executor, type SqlExecutor } from "@ty-plus/catalog/adapters/sql";
 import { createD1AuthStore, type D1DatabaseLike } from "./auth/d1-store";
 import {
@@ -102,13 +106,44 @@ export {
 /**
  * Cloudflare bindings the publisher Worker expects. `DB` is the shared
  * D1 database for the auth plane (`auth_*` tables, migration 0001) and
- * the dynamic catalog plane (`packages` / `reports`, migration 0002);
- * `ARCHIVES` is the R2 bucket holding staging + published archive bytes.
+ * the dynamic catalog plane (`packages` / `reports`, migration 0002).
+ * Archive bytes live in `ARCHIVES` (R2 binding) when present, otherwise
+ * in any S3-compatible store configured through the `ASSET_S3_*`
+ * variables (Backblaze B2 is the deployed backend — Issue #1019).
  */
 export interface PublisherWorkerEnv extends AuthServiceEnv {
 	DB: D1DatabaseLike;
-	ARCHIVES: R2BucketLike;
+	ARCHIVES?: R2BucketLike;
+	ASSET_S3_ENDPOINT?: string;
+	ASSET_S3_REGION?: string;
+	ASSET_S3_BUCKET?: string;
+	ASSET_S3_ACCESS_KEY_ID?: string;
+	ASSET_S3_SECRET_ACCESS_KEY?: string;
 	GITHUB_WEBHOOK_SECRET: string;
+}
+
+const S3_ENV_KEYS = [
+	"ASSET_S3_ENDPOINT",
+	"ASSET_S3_REGION",
+	"ASSET_S3_BUCKET",
+	"ASSET_S3_ACCESS_KEY_ID",
+	"ASSET_S3_SECRET_ACCESS_KEY",
+] as const;
+
+/**
+ * Resolve the S3-compatible asset backend from Worker env, or `null`
+ * when any `ASSET_S3_*` value is missing. The worker entry uses this to
+ * fail closed (503) instead of constructing a half-configured store.
+ */
+export function s3AssetStoreConfigFromEnv(
+	env: PublisherWorkerEnv,
+): S3AssetStoreConfig | null {
+	const values = S3_ENV_KEYS.map((key) => env[key]?.trim() ?? "");
+	if (values.some((value) => value.length === 0)) {
+		return null;
+	}
+	const [endpoint, region, bucket, accessKeyId, secretAccessKey] = values;
+	return { endpoint, region, bucket, accessKeyId, secretAccessKey };
 }
 
 export interface PublisherHandlerFromEnvOptions {
@@ -132,7 +167,18 @@ export function createPublisherHandlerFromEnv(
 	const sql: SqlExecutor = d1Executor(env.DB);
 	const packages = new SqlPackageRepository(sql);
 	const catalog = new SqlCatalogRepository(sql);
-	const assets: CatalogAssetStore = createR2AssetStore(env.ARCHIVES);
+	// R2 binding wins when present; otherwise fall back to the S3-compatible
+	// backend (B2). worker-entry fails closed before reaching this point when
+	// neither is configured, so the fallback config is always complete here.
+	const s3Config = s3AssetStoreConfigFromEnv(env);
+	if (!env.ARCHIVES && !s3Config) {
+		throw new Error(
+			"PublisherWorkerEnv has neither ARCHIVES nor a complete ASSET_S3_* configuration",
+		);
+	}
+	const assets: CatalogAssetStore = env.ARCHIVES
+		? createR2AssetStore(env.ARCHIVES)
+		: createS3AssetStore(s3Config as S3AssetStoreConfig);
 	const fetchImpl = options.fetchImpl ?? fetch;
 	const now = options.now ?? (() => new Date());
 	const authStore = options.auth?.store ?? createD1AuthStore(env.DB);

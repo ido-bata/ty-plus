@@ -56,7 +56,7 @@ R3のクリエイター投稿（[ADR-0009](../adr/ADR-0009-creator-publishing-an
 | 機能 | 構成 | 無料枠 | 費用 |
 | --- | --- | --- | --- |
 | パッケージmetadata・セッション・通報 | Cloudflare D1 | D1無料枠（storage・read/write日に上限あり） | 0円（枠内） |
-| アップロードZIP・同期asset | Cloudflare R2 | R2無料枠（storage・Class A/B操作に月次上限） | 0円（枠内） |
+| アップロードZIP・同期asset | Backblaze B2（S3互換、`services/catalog` のS3アダプタ経由。#1019） | B2無料枠 + **日次 $0 Data Cap** でアップロード超過時に自動停止（ハードキャップ）。R2も `assetBackend: "r2"` で選択可能 | 0円（Cap内） |
 | 認証 | GitHub OAuth + opaque session | GitHub OAuth自体に費用なし | 0円 |
 | GitHub Release同期 | GitHub webhook + 公開Release assetの取得 | GitHubのrate limitに従う。同期はイベント駆動で低頻度 | 0円 |
 

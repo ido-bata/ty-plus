@@ -21,10 +21,21 @@
  *
  * `cf deploy --prebuilt` reads ONLY this tree — `cloudflare.config.ts` is
  * not consulted at deploy time — so every binding the Worker needs (D1
- * `DB`, R2 `ARCHIVES`, secret declarations, optional text vars) is recorded
- * in `worker.config.json` here. Resource names come from
- * `deployment.json`; the operator fills `d1DatabaseId` after `cf d1 create`
- * (see docs/architecture/catalog/deploy.md).
+ * `DB`, the archive backend, secret declarations, optional text vars) is
+ * recorded in `worker.config.json` here. Resource names and the archive
+ * backend (`assetBackend`) come from `deployment.json`; the operator
+ * fills `d1DatabaseId` after `cf d1 create` (see
+ * docs/architecture/catalog/deploy.md).
+ *
+ * Archive backend (`deployment.json` → `assetBackend`):
+ *   - `"r2"` (default when absent): emits the `ARCHIVES` R2 binding.
+ *   - `"s3"`: emits no R2 binding; instead declares the S3-compatible
+ *     credentials as `secret` bindings (`ASSET_S3_ACCESS_KEY_ID`,
+ *     `ASSET_S3_SECRET_ACCESS_KEY`) and bakes the non-secret endpoint /
+ *     region / bucket as `text` bindings when supplied at build time via
+ *     the same-named environment variables (e.g. injected from Infisical).
+ *     Missing text vars are warned about, not fatal — the Worker fails
+ *     closed with 503 until the deployment supplies them.
  *
  * Non-secret runtime configuration is optional and supplied at build time
  * through the operator environment (never committed):
@@ -82,10 +93,41 @@ const env: Record<string, unknown> = {
 		name: target.d1DatabaseName,
 		...(target.d1DatabaseId ? { id: target.d1DatabaseId } : {}),
 	},
-	ARCHIVES: { type: "r2", name: target.r2BucketName },
 	GITHUB_WEBHOOK_SECRET: { type: "secret" },
 	GITHUB_OAUTH_CLIENT_SECRET: { type: "secret" },
 };
+
+// Archive backend: `r2` keeps the R2 binding; `s3` (Backblaze B2) drops it
+// and declares the ASSET_S3_* contract instead. The Worker picks R2 when
+// the binding exists and falls back to S3 otherwise (worker-entry.ts).
+const assetBackend =
+	"assetBackend" in target && target.assetBackend === "s3" ? "s3" : "r2";
+if (assetBackend === "r2") {
+	env.ARCHIVES = { type: "r2", name: target.r2BucketName };
+} else {
+	env.ASSET_S3_ACCESS_KEY_ID = { type: "secret" };
+	env.ASSET_S3_SECRET_ACCESS_KEY = { type: "secret" };
+	const s3TextVars = [
+		"ASSET_S3_ENDPOINT",
+		"ASSET_S3_REGION",
+		"ASSET_S3_BUCKET",
+	] as const;
+	const missing: string[] = [];
+	for (const name of s3TextVars) {
+		const value = process.env[name];
+		if (typeof value === "string" && value.trim().length > 0) {
+			env[name] = { type: "text", value };
+		} else {
+			missing.push(name);
+		}
+	}
+	if (missing.length > 0) {
+		console.warn(
+			`build-output: assetBackend=s3 but ${missing.join(", ")} not set — ` +
+				"the deployed Worker will answer 503 until they are supplied",
+		);
+	}
+}
 
 // Optional non-secret vars: baked only when the operator supplies them at
 // build time. Absent vars leave the corresponding auth routes fail-soft

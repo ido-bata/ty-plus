@@ -1,6 +1,7 @@
 import {
 	createPublisherHandlerFromEnv,
 	type PublisherWorkerEnv,
+	s3AssetStoreConfigFromEnv,
 } from "./index";
 
 /**
@@ -8,8 +9,10 @@ import {
  * (ADR-0009): `/auth/v1`, `/publisher/v1`, `/webhooks/github`, and the
  * dynamic `/catalog/v1` + `/assets/*` read face on one origin.
  *
- * All state arrives through bindings — `DB` (D1, migrations 0001+0002),
- * `ARCHIVES` (R2) — and secrets through `env` (`GITHUB_OAUTH_CLIENT_SECRET`,
+ * All state arrives through bindings — `DB` (D1, migrations 0001+0002)
+ * and archive storage: `ARCHIVES` (R2 binding) when present, otherwise
+ * the S3-compatible `ASSET_S3_*` configuration (Backblaze B2 — #1019) —
+ * and secrets through `env` (`GITHUB_OAUTH_CLIENT_SECRET`,
  * `GITHUB_WEBHOOK_SECRET`, injected from the deployment secret manager).
  * Non-secret configuration (`GITHUB_OAUTH_CLIENT_ID`,
  * `GITHUB_OAUTH_REDIRECT_URI`, `TY_PLUS_AUTH_ADMIN_GITHUB_USER_IDS`) arrives
@@ -30,10 +33,11 @@ const SERVICE_UNAVAILABLE = {
 
 export default {
 	async fetch(request: Request, env: PublisherWorkerEnv): Promise<Response> {
-		// Fail closed with the contract error envelope when the D1/R2
-		// bindings are absent (e.g. a preview deploy before provisioning)
-		// instead of throwing inside a store adapter.
-		if (!env.DB || !env.ARCHIVES) {
+		// Fail closed with the contract error envelope when the D1 binding or
+		// every archive backend (R2 binding / complete ASSET_S3_* set) is
+		// absent (e.g. a preview deploy before provisioning) instead of
+		// throwing inside a store adapter.
+		if (!env.DB || (!env.ARCHIVES && !s3AssetStoreConfigFromEnv(env))) {
 			return Response.json(SERVICE_UNAVAILABLE, {
 				status: 503,
 				headers: { "cache-control": "no-store" },
