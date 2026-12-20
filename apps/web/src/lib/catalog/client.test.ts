@@ -73,18 +73,18 @@ describe("catalogOrigin", () => {
 		).toBe("https://cat.example");
 	});
 
-	it("uses the production origin only for production builds", () => {
+	it("uses the production publisher origin only for production builds", () => {
 		expect(catalogOrigin({ MODE: "production" })).toBe(
-			"https://ty-plus-catalog.ty-plus-catalog.workers.dev",
+			"https://ty-plus-publisher.ty-plus-catalog.workers.dev",
 		);
 		expect(catalogOrigin({ MODE: "preview" })).toBe(
-			"https://ty-plus-catalog-preview.ty-plus-catalog.workers.dev",
+			"https://ty-plus-publisher-preview.ty-plus-catalog.workers.dev",
 		);
 		expect(catalogOrigin({ MODE: "development" })).toBe(
-			"https://ty-plus-catalog-preview.ty-plus-catalog.workers.dev",
+			"https://ty-plus-publisher-preview.ty-plus-catalog.workers.dev",
 		);
 		expect(catalogOrigin({})).toBe(
-			"https://ty-plus-catalog-preview.ty-plus-catalog.workers.dev",
+			"https://ty-plus-publisher-preview.ty-plus-catalog.workers.dev",
 		);
 	});
 });

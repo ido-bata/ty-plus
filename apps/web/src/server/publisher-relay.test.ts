@@ -1,4 +1,6 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import type { CatalogEntry } from "@ty-plus/catalog";
 import {
 	createMemoryAuthStore,
 	createPublisherHandlerFromEnv,
@@ -49,8 +51,48 @@ interface FakeGitHub {
 	assets: Map<string, Uint8Array>;
 }
 
-function makeGitHubFetch(github: FakeGitHub): typeof fetch {
-	return (async (input: RequestInfo | URL) => {
+/**
+ * Fake official (Git-managed) catalog plane, served over HTTP exactly
+ * like the deployed static catalog Worker (Issue #1023): the publisher's
+ * unified read face merges it with the D1 community projection.
+ */
+const OFFICIAL_ORIGIN = "https://official-catalog.test";
+
+interface FakeOfficialCatalog {
+	entries: CatalogEntry[];
+	assets: Map<string, Uint8Array>;
+}
+
+const sha256Bytes = (bytes: Uint8Array): string =>
+	createHash("sha256").update(bytes).digest("hex");
+
+function makeOfficialEntry(
+	contentId: string,
+	body: Uint8Array,
+): { entry: CatalogEntry; assetKey: string } {
+	const sha256 = sha256Bytes(body);
+	const fileName = `${contentId}-official.zip`;
+	return {
+		entry: {
+			contentId,
+			revision: 1,
+			type: "preset",
+			title: `Official ${contentId}`,
+			platforms: ["after-effects"],
+			author: { name: "ty-plus" },
+			license: { id: "MIT" },
+			files: [{ name: fileName, size: body.byteLength, sha256 }],
+			publishedAt: "2026-01-01T00:00:00.000Z",
+		},
+		assetKey: `assets/${contentId}/r1/${fileName}`,
+	};
+}
+
+function makeUpstreamFetch(
+	github: FakeGitHub,
+	official: FakeOfficialCatalog,
+): typeof fetch {
+	return (async (input: RequestInfo | URL, init?: RequestInit) => {
 		const url =
 			typeof input === "string"
 				? input
@@ -58,6 +100,43 @@ function makeGitHubFetch(github: FakeGitHub): typeof fetch {
 					? input.href
 					: input.url;
 		const parsed = new URL(url);
+
+		// Official catalog plane: /catalog/v1 read contract + /assets/*.
+		if (parsed.origin === OFFICIAL_ORIGIN) {
+			if (parsed.pathname === "/catalog/v1/contents") {
+				const limit = Number(parsed.searchParams.get("limit") ?? "50");
+				const offset = Number(parsed.searchParams.get("offset") ?? "0");
+				return Response.json({
+					items: official.entries.slice(offset, offset + limit),
+					total: official.entries.length,
+					limit,
+					offset,
+				});
+			}
+			const detailMatch = /^\/catalog\/v1\/contents\/([^/]+)$/.exec(
+				parsed.pathname,
+			);
+			if (detailMatch) {
+				const entry = official.entries.find(
+					(candidate) =>
+						candidate.contentId === decodeURIComponent(detailMatch[1] ?? ""),
+				);
+				if (!entry) return new Response("not found", { status: 404 });
+				return Response.json(entry);
+			}
+			const asset = official.assets.get(parsed.pathname.slice(1));
+			if (asset && (init?.method ?? "GET") === "GET") {
+				return new Response(
+					asset.buffer.slice(
+						asset.byteOffset,
+						asset.byteOffset + asset.byteLength,
+					) as ArrayBuffer,
+					{ status: 200 },
+				);
+			}
+			return new Response("not found", { status: 404 });
+		}
+
 		const tagMatch = /^\/repos\/([^/]+\/[^/]+)\/releases\/tags\/([^/]+)$/.exec(
 			parsed.pathname,
 		);
@@ -87,7 +166,18 @@ async function makePublisherUpstream() {
 	const archives = createMemoryR2Bucket();
 	const authStore = createMemoryAuthStore();
 	const github: FakeGitHub = { releases: new Map(), assets: new Map() };
-	const fetchImpl = makeGitHubFetch(github);
+	// One published official entry proves the unified read face merges
+	// both planes (Issue #1023 acceptance).
+	const officialBytes = new TextEncoder().encode("official-relay-payload");
+	const { entry: officialEntry, assetKey } = makeOfficialEntry(
+		"official-pack",
+		officialBytes,
+	);
+	const official: FakeOfficialCatalog = {
+		entries: [officialEntry],
+		assets: new Map([[assetKey, officialBytes]]),
+	};
+	const fetchImpl = makeUpstreamFetch(github, official);
 	const now = () => new Date(NOW_ISO);
 
 	await authStore.upsertCreator({
@@ -108,6 +198,7 @@ async function makePublisherUpstream() {
 		{
 			DB: database,
 			ARCHIVES: archives,
+			OFFICIAL_CATALOG_ORIGIN: OFFICIAL_ORIGIN,
 			GITHUB_WEBHOOK_SECRET: "relay-webhook-secret",
 			GITHUB_OAUTH_CLIENT_ID: "cid",
 			GITHUB_OAUTH_CLIENT_SECRET: "csec",
@@ -120,7 +211,7 @@ async function makePublisherUpstream() {
 	const binding: PublisherServiceBinding = {
 		fetch: (input, init) => handler(new Request(input, init)),
 	};
-	return { binding, github, archives };
+	return { binding, github, archives, official };
 }
 
 function webRequest(
@@ -338,15 +429,42 @@ describe("publisher relay integration (real publisher handler upstream)", () => 
 		);
 		expect(sync.status).toBe(200);
 
-		// 4. Dynamic catalog projection sees the published package.
+		// 4. Unified catalog projection serves official + community entries.
 		const contents = await relay(webRequest("/catalog/v1/contents"));
 		expect(contents.status).toBe(200);
 		const listing = (await contents.json()) as {
 			items: { contentId?: string }[];
 			total: number;
 		};
-		expect(listing.total).toBe(1);
-		expect(listing.items[0]?.contentId).toBe("relay-pack");
+		expect(listing.total).toBe(2);
+		expect(listing.items.map((item) => item.contentId).sort()).toEqual([
+			"official-pack",
+			"relay-pack",
+		]);
+
+		// The official entry resolves detail, descriptor, and bytes through
+		// the same web-origin relay — bytes proxied from the official plane.
+		const officialDetail = await relay(
+			webRequest("/catalog/v1/contents/official-pack"),
+		);
+		expect(officialDetail.status).toBe(200);
+		const officialDownload = await relay(
+			webRequest("/catalog/v1/contents/official-pack/download"),
+		);
+		expect(officialDownload.status).toBe(200);
+		const officialDescriptor = (await officialDownload.json()) as {
+			url?: string;
+		};
+		expect(officialDescriptor.url?.startsWith(`${WEB_ORIGIN}/assets/`)).toBe(
+			true,
+		);
+		const officialAsset = await relay(
+			webRequest(new URL(officialDescriptor.url ?? "").pathname),
+		);
+		expect(officialAsset.status).toBe(200);
+		expect(sha256Bytes(new Uint8Array(await officialAsset.arrayBuffer()))).toBe(
+			sha256Bytes(new TextEncoder().encode("official-relay-payload")),
+		);
 
 		const download = await relay(
 			webRequest("/catalog/v1/contents/relay-pack/download"),
@@ -374,7 +492,8 @@ describe("publisher relay integration (real publisher handler upstream)", () => 
 
 		const after = await relay(webRequest("/catalog/v1/contents"));
 		const afterBody = (await after.json()) as { total: number };
-		expect(afterBody.total).toBe(0);
+		// Revoking the community package leaves the official entry.
+		expect(afterBody.total).toBe(1);
 		const detail = await relay(webRequest("/catalog/v1/contents/relay-pack"));
 		expect(detail.status).toBe(404);
 	});

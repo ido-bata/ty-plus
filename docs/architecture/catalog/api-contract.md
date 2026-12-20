@@ -21,6 +21,10 @@
 - `download` が返す `url` はasset本体のURLである。クライアントはdescriptorの `sha256` / `sizeBytes` で検証する。URLの構造に依存しない。
 - asset本体はimmutable revision単位のURLを持ち、`Cache-Control: public, max-age=31536000, immutable` で長期キャッシュしてよい。ただし応答可能なのはmanifestの **現在revision** のみであり、旧revision・未来revisionのURLは同じ `404 content_not_found` となる。応答bytesはmanifestが宣言する `sha256` と照合し、一致しなければfail-closedで `500 internal_error` とする。撤回済みrevisionは配信面から削除されるため404となる。エラー応答（400/404/405/429/5xx）は `Cache-Control: no-store` を返す。
 
+## 提供面
+
+同一のwire契約は2つのoriginで提供される。**正本の公開集合はpublisher Workerの統合 `/catalog/v1`**（公式 + コミュニティ、Issue #1023）であり、Web・公開API・CEPはこれを参照する。静的catalog Workerの `/catalog/v1` は公式planeのみを返す後方互換面として存続する。いずれの面でも filter・sort・pagination・total・asset URL・sha256検証の契約は同一であり、draft/revoked/未知の `contentId` は区別せず `404`、backend障害は `503 service_unavailable` で明示する。
+
 ## 公開判定
 
 検索・詳細・配布は同一の判定に従う。manifestに存在するエントリのみが全endpointで応答し、manifestに存在しない `contentId` は未知・draft・撤回を区別せず `404` を返す。存在の推測を防ぐため、公開APIは状態の差を漏らさない。

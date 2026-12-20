@@ -28,6 +28,10 @@ import {
 	type PublisherConfig,
 	type PublisherDeps,
 } from "./handler";
+import {
+	createOfficialCatalogUpstream,
+	type OfficialCatalogUpstream,
+} from "./official/catalog";
 
 export {
 	canAccessCreatorResource,
@@ -77,7 +81,7 @@ export type {
 	OAuthStateRecord,
 } from "./auth/store";
 
-export { createDynamicCatalogHandler } from "./catalog-read";
+export { createUnifiedCatalogHandler } from "./catalog-read";
 export {
 	createPublisherHandler,
 	type PublisherConfig,
@@ -96,6 +100,11 @@ export {
 	validateTyPlusManifest,
 } from "./ingest/manifest";
 export { inspectZip, ZIP_LIMITS, ZipValidationError } from "./ingest/zip";
+export {
+	createOfficialCatalogUpstream,
+	type OfficialCatalogUpstream,
+	type OfficialCatalogUpstreamOptions,
+} from "./official/catalog";
 export { compareSemver, parseSemver } from "./semver";
 export {
 	validateGitHubSourceRequest,
@@ -110,9 +119,14 @@ export {
  * Archive bytes live in `ARCHIVES` (R2 binding) when present, otherwise
  * in any S3-compatible store configured through the `ASSET_S3_*`
  * variables (Backblaze B2 is the deployed backend — Issue #1019).
+ * `OFFICIAL_CATALOG_ORIGIN` points at the official Git-managed catalog
+ * Worker's origin; the unified `/catalog/v1` face merges it with the D1
+ * projection (Issue #1023). When absent every catalog read fails closed
+ * with `503 service_unavailable` rather than serving a partial set.
  */
 export interface PublisherWorkerEnv extends AuthServiceEnv {
 	DB: D1DatabaseLike;
+	OFFICIAL_CATALOG_ORIGIN?: string;
 	ARCHIVES?: R2BucketLike;
 	ASSET_S3_ENDPOINT?: string;
 	ASSET_S3_REGION?: string;
@@ -191,9 +205,15 @@ export function createPublisherHandlerFromEnv(
 	const config: PublisherConfig = {
 		githubWebhookSecret: env.GITHUB_WEBHOOK_SECRET,
 	};
+	const officialCatalog: OfficialCatalogUpstream =
+		createOfficialCatalogUpstream({
+			origin: env.OFFICIAL_CATALOG_ORIGIN,
+			fetchImpl,
+		});
 	const deps: PublisherDeps = {
 		packages,
 		catalog,
+		officialCatalog,
 		assets,
 		authStore,
 		authHandler,

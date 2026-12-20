@@ -1,4 +1,5 @@
 import { bindings, defineConfig } from "cf/config";
+import catalogDeployment from "../catalog/deployment.json";
 import deployment from "./deployment.json";
 
 // Keep the production Worker identity stable. cf modes are full Worker
@@ -61,6 +62,12 @@ export default defineConfig(({ mode }) => {
 					...(target.d1DatabaseId ? { id: target.d1DatabaseId } : {}),
 				}),
 				...assetEnv,
+				// Unified catalog read face (Issue #1023): the official
+				// Git-managed plane of the SAME environment, mirrored from
+				// services/catalog/deployment.json (canonical registry).
+				OFFICIAL_CATALOG_ORIGIN: bindings.text(
+					catalogDeployment[mode].origin,
+				),
 				GITHUB_WEBHOOK_SECRET: bindings.secret(),
 				GITHUB_OAUTH_CLIENT_SECRET: bindings.secret(),
 			},

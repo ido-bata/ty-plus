@@ -1,6 +1,7 @@
 {
 	"preview": {
 		"worker": "ty-plus-publisher-preview",
+		"origin": "https://ty-plus-publisher-preview.ty-plus-catalog.workers.dev",
 		"d1DatabaseName": "ty-plus-publisher-preview",
 		"d1DatabaseId": "9a1ca7d9-a4d5-4338-94ed-cad2c915fa3d",
 		"assetBackend": "s3",
@@ -8,6 +9,7 @@
 	},
 	"production": {
 		"worker": "ty-plus-publisher",
+		"origin": "https://ty-plus-publisher.ty-plus-catalog.workers.dev",
 		"d1DatabaseName": "ty-plus-publisher",
 		"d1DatabaseId": "c5cfc3b4-ed7e-4a3d-ab0e-a912c84fa74e",
 		"assetBackend": "s3",

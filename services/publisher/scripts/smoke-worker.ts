@@ -38,9 +38,34 @@ const migrationSql = ["0001_auth.sql", "0002_dynamic_catalog.sql"].map((file) =>
 );
 const { database } = await createSqliteD1Database(migrationSql);
 
+const OFFICIAL_ORIGIN = "https://official-catalog.invalid";
+
+// The unified catalog face reads the official plane over HTTP
+// (Issue #1023). Keep the smoke offline: stub the global fetch so the
+// official upstream answers an empty published set and 404 elsewhere.
+// The worker resolves `fetch` per request, so installing the stub before
+// the first request is enough.
+globalThis.fetch = (async (input: RequestInfo | URL) => {
+	const url =
+		typeof input === "string"
+			? input
+			: input instanceof URL
+				? input.href
+				: input.url;
+	const parsed = new URL(url);
+	if (
+		parsed.origin === OFFICIAL_ORIGIN &&
+		parsed.pathname === "/catalog/v1/contents"
+	) {
+		return Response.json({ items: [], total: 0, limit: 100, offset: 0 });
+	}
+	return new Response("not found", { status: 404 });
+}) as typeof fetch;
+
 const env = {
 	DB: database,
 	ARCHIVES: createMemoryR2Bucket(),
+	OFFICIAL_CATALOG_ORIGIN: OFFICIAL_ORIGIN,
 	GITHUB_WEBHOOK_SECRET: "smoke-webhook-secret",
 };
 
@@ -136,6 +161,7 @@ if (!noBindingOk) {
 // for these read-only routes.
 const s3Env = {
 	DB: database,
+	OFFICIAL_CATALOG_ORIGIN: OFFICIAL_ORIGIN,
 	ASSET_S3_ENDPOINT: "https://s3.invalid.example",
 	ASSET_S3_REGION: "us-west-004",
 	ASSET_S3_BUCKET: "smoke-archives",

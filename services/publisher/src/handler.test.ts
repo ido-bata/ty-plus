@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { type CatalogEntry, CatalogUnavailableError } from "@ty-plus/catalog";
 import { createMemoryAssetStore } from "@ty-plus/catalog/adapters/asset-store";
 import { SqlCatalogRepository } from "@ty-plus/catalog/adapters/catalog-repository";
 import { SqlPackageRepository } from "@ty-plus/catalog/adapters/package-repository";
@@ -12,6 +13,7 @@ import {
 	type PublisherConfig,
 	type PublisherDeps,
 } from "./handler";
+import { createMemoryOfficialCatalog } from "./testkit/official-catalog";
 import { buildZip, packageZip } from "./testkit/zip-builder";
 
 /**
@@ -142,9 +144,11 @@ function makeEnv(
 		fetchImpl,
 		now,
 	});
+	const officialCatalog = createMemoryOfficialCatalog();
 	const deps: PublisherDeps = {
 		packages,
 		catalog,
+		officialCatalog,
 		assets,
 		authStore,
 		authHandler,
@@ -158,6 +162,7 @@ function makeEnv(
 		assets,
 		packages,
 		catalog,
+		officialCatalog,
 		authStore,
 	};
 }
@@ -880,5 +885,162 @@ describe("manifest edge cases", () => {
 			}),
 		);
 		expect(response.status).toBe(422);
+	});
+});
+
+describe("unified catalog (official + community, Issue #1023)", () => {
+	const OFFICIAL_BYTES = new TextEncoder().encode("official-payload");
+
+	function officialEntry(contentId: string, sha256: string): CatalogEntry {
+		return {
+			contentId,
+			revision: 1,
+			type: "preset",
+			title: `Official ${contentId}`,
+			platforms: ["after-effects"],
+			author: { name: "ty-plus" },
+			license: { id: "MIT" },
+			files: [
+				{
+					name: `${contentId}-official.zip`,
+					size: OFFICIAL_BYTES.byteLength,
+					sha256,
+				},
+			],
+			publishedAt: "2026-01-01T00:00:00.000Z",
+		};
+	}
+
+	async function seedOfficial(
+		officialCatalog: ReturnType<typeof createMemoryOfficialCatalog>,
+		contentId: string,
+	) {
+		const sha256 = await sha256Hex(OFFICIAL_BYTES);
+		officialCatalog.setEntries([officialEntry(contentId, sha256)]);
+		officialCatalog.putAsset(
+			`assets/${contentId}/r1/${contentId}-official.zip`,
+			OFFICIAL_BYTES,
+			{ sha256 },
+		);
+		return sha256;
+	}
+
+	it("serves official and community entries from one catalog set", async () => {
+		const { handler, github, officialCatalog } = makeEnv();
+		const officialSha = await seedOfficial(officialCatalog, "official-look");
+		const cookie = await login(handler, github, 111, "carol");
+		const { sha256: communitySha } = await publishZipFlow(
+			handler,
+			cookie,
+			"community-pack",
+			"1.0.0",
+		);
+
+		const search = await handler(req("/catalog/v1/contents"));
+		expect(search.status).toBe(200);
+		const listing = (await search.json()) as {
+			total: number;
+			items: { contentId: string }[];
+		};
+		expect(listing.total).toBe(2);
+		expect(listing.items.map((item) => item.contentId).sort()).toEqual([
+			"community-pack",
+			"official-look",
+		]);
+
+		// The shared filter contract applies across both planes.
+		const filtered = await handler(req("/catalog/v1/contents?q=official"));
+		const filteredBody = (await filtered.json()) as {
+			total: number;
+			items: { contentId: string }[];
+		};
+		expect(filteredBody.total).toBe(1);
+		expect(filteredBody.items[0]?.contentId).toBe("official-look");
+
+		// Official detail + download descriptor + verified asset bytes.
+		const detail = await handler(req("/catalog/v1/contents/official-look"));
+		expect(detail.status).toBe(200);
+		const descriptor = await handler(
+			req("/catalog/v1/contents/official-look/download"),
+		);
+		expect(descriptor.status).toBe(200);
+		const desc = (await descriptor.json()) as {
+			url: string;
+			sha256: string;
+		};
+		expect(desc.sha256).toBe(officialSha);
+		expect(desc.url.startsWith(`${ORIGIN}/assets/official-look/r1/`)).toBe(
+			true,
+		);
+		const asset = await handler(req(new URL(desc.url).pathname));
+		expect(asset.status).toBe(200);
+		expect(await sha256Hex(new Uint8Array(await asset.arrayBuffer()))).toBe(
+			officialSha,
+		);
+
+		// Community bytes still resolve through the community asset store.
+		const communityAsset = await handler(
+			req("/assets/community-pack/r1/community-pack-r1.zip"),
+		);
+		expect(communityAsset.status).toBe(200);
+		expect(
+			await sha256Hex(new Uint8Array(await communityAsset.arrayBuffer())),
+		).toBe(communitySha);
+	});
+
+	it("fails closed with 503 when the official plane is unreachable", async () => {
+		const { handler, officialCatalog } = makeEnv();
+		officialCatalog.setFailure(
+			new CatalogUnavailableError("official catalog upstream is down"),
+		);
+		const response = await handler(req("/catalog/v1/contents"));
+		expect(response.status).toBe(503);
+		const body = (await response.json()) as { error?: { code?: string } };
+		expect(body.error?.code).toBe("service_unavailable");
+	});
+
+	it("rejects publishing a community package over an official contentId", async () => {
+		const { handler, github, officialCatalog } = makeEnv();
+		await seedOfficial(officialCatalog, "reserved-look");
+		const cookie = await login(handler, github, 555, "publisher");
+		const { packageId } = await createPackage(handler, cookie, "reserved-look");
+		const zip = await packageZip("reserved-look", "1.0.0");
+		const upload = await handler(
+			req(`/publisher/v1/packages/${packageId}/archive`, {
+				method: "PUT",
+				cookie,
+				body: zip,
+			}),
+		);
+		expect(upload.status).toBe(200);
+		const publish = await handler(
+			req(`/publisher/v1/packages/${packageId}/publish`, {
+				method: "POST",
+				cookie,
+			}),
+		);
+		expect(publish.status).toBe(409);
+		expect(
+			((await publish.json()) as { error: { code: string } }).error.code,
+		).toBe("conflict");
+	});
+
+	it("accepts reports against official catalog entries", async () => {
+		const { handler, github, officialCatalog } = makeEnv();
+		await seedOfficial(officialCatalog, "reportable-official");
+		const reporter = await login(handler, github, 777, "watcher");
+		const report = await handler(
+			req("/publisher/v1/reports", {
+				method: "POST",
+				cookie: reporter,
+				body: JSON.stringify({
+					contentId: "reportable-official",
+					reason: "spam",
+					detail: "repost",
+				}),
+				headers: { "content-type": "application/json" },
+			}),
+		);
+		expect(report.status).toBe(201);
 	});
 });

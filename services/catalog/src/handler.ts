@@ -35,6 +35,19 @@ class RouteError extends Error {
 	}
 }
 
+/**
+ * A catalog backend read failed (unreachable upstream, malformed
+ * projection). Mapped to `503 service_unavailable` so a missing source is
+ * an explicit contract failure — never a silent empty result set
+ * (api-contract.md / Issue #1023).
+ */
+export class CatalogUnavailableError extends Error {
+	constructor(message: string, options?: { cause?: unknown }) {
+		super(message, options);
+		this.name = "CatalogUnavailableError";
+	}
+}
+
 const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 100;
 
@@ -403,6 +416,13 @@ export function createCatalogHandler(
 		} catch (error) {
 			if (error instanceof RouteError) {
 				return errorResponse(error.status, error.code, error.message);
+			}
+			if (error instanceof CatalogUnavailableError) {
+				return errorResponse(
+					503,
+					"service_unavailable",
+					"Catalog backend is unavailable.",
+				);
 			}
 			// S3-compatible storage failures (e.g. the B2 daily cap answering
 			// 429/503) fail soft per cost-gate.md instead of surfacing as 500.

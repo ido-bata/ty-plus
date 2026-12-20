@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { sha256Hex } from "./auth/crypto";
 import { createD1AuthStore } from "./auth/d1-store";
 import { SESSION_COOKIE_NAME } from "./auth/handler";
@@ -19,6 +19,40 @@ import workerEntry from "./worker-entry";
 const MIGRATIONS = ["0001_auth.sql", "0002_dynamic_catalog.sql"].map((file) =>
 	readFileSync(new URL(`../migrations/${file}`, import.meta.url), "utf8"),
 );
+
+const OFFICIAL_ORIGIN = "https://official-catalog.test";
+
+/**
+ * Stub the global fetch for the official-catalog upstream: an empty
+ * published set. Every other upstream path answers the contract 404.
+ */
+function stubOfficialCatalogFetch(): void {
+	vi.stubGlobal("fetch", (async (input: RequestInfo | URL) => {
+		const url =
+			typeof input === "string"
+				? input
+				: input instanceof URL
+					? input.href
+					: input.url;
+		const parsed = new URL(url);
+		if (
+			parsed.origin === OFFICIAL_ORIGIN &&
+			parsed.pathname === "/catalog/v1/contents"
+		) {
+			return Response.json({
+				items: [],
+				total: 0,
+				limit: 100,
+				offset: 0,
+			});
+		}
+		return new Response("not found", { status: 404 });
+	}) as typeof fetch);
+}
+
+afterEach(() => {
+	vi.unstubAllGlobals();
+});
 
 async function makeEnv(
 	overrides: Partial<PublisherWorkerEnv> = {},
@@ -45,10 +79,11 @@ describe("publisher worker entry", () => {
 		await expect(response.json()).resolves.toEqual({ ok: true });
 	});
 
-	it("serves the dynamic /catalog/v1 read face from the migrated D1 projection", async () => {
+	it("serves the unified /catalog/v1 read face from D1 plus the official upstream", async () => {
+		stubOfficialCatalogFetch();
 		const response = await fetch(
 			new Request("https://publisher.test/catalog/v1/contents"),
-			await makeEnv(),
+			await makeEnv({ OFFICIAL_CATALOG_ORIGIN: OFFICIAL_ORIGIN }),
 		);
 		expect(response.status).toBe(200);
 		const body = (await response.json()) as {
@@ -57,6 +92,23 @@ describe("publisher worker entry", () => {
 		};
 		expect(body.items).toEqual([]);
 		expect(body.total).toBe(0);
+	});
+
+	it("fails closed with 503 on /catalog/v1 when no official origin is configured", async () => {
+		const env = await makeEnv();
+		const catalog = await fetch(
+			new Request("https://publisher.test/catalog/v1/contents"),
+			env,
+		);
+		expect(catalog.status).toBe(503);
+		const body = (await catalog.json()) as { error?: { code?: string } };
+		expect(body.error?.code).toBe("service_unavailable");
+		// Liveness is unaffected: /health does not depend on the catalog plane.
+		const health = await fetch(
+			new Request("https://publisher.test/health"),
+			env,
+		);
+		expect(health.status).toBe(200);
 	});
 
 	it("answers /auth/v1/me with the contract 401 envelope without a session", async () => {
