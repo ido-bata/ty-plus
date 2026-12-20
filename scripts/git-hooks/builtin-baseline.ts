@@ -83,7 +83,10 @@ function snapshot() {
 	const guardBin = process.env.GUARD_BIN ?? "guard";
 	const result = spawnSync(guardBin, ["check"], {
 		encoding: "utf8",
-		env: { ...process.env, GUARD_INVOCATION_SOURCE: "builtin-baseline-snapshot" },
+		env: {
+			...process.env,
+			GUARD_INVOCATION_SOURCE: "builtin-baseline-snapshot",
+		},
 		maxBuffer: 64 * 1024 * 1024,
 	});
 	const output = `${result.stdout ?? ""}${result.stderr ?? ""}`;
