@@ -137,6 +137,15 @@ npm exec --no -- cf deploy --prebuilt --mode preview --dry-run
 | preview | `preview` | `ty-plus-publisher-preview` | `ty-plus-publisher-preview`（idは `deployment.json` 参照） | Backblaze B2（S3互換、`ASSET_S3_*`） |
 | production | `production` | `ty-plus-publisher` | `ty-plus-publisher`（idは `deployment.json` 参照） | Backblaze B2（S3互換、`ASSET_S3_*`） |
 
+### archive object の回収（Issue #1030）
+
+archive bytes（staging + published revision）は B2 の無料枠を消費するため、publisher Worker は公開判定の遷移とは分離して物理削除を best-effort で行う。所有と回収条件の正本は [api-contract.md の archive ライフサイクル](api-contract.md#archive-ライフサイクルpublisher面issue-1030)。
+
+- publish は全前提条件の検証 → 新object put → D1 commit の順で、commitまでは旧revisionが配信され続ける。commit後に旧revision（superseded）と staging object を削除する。
+- revoke は status 遷移で公開アクセスを即時遮断した後、`staging/packages/{packageId}/` と `assets/{contentId}/r{1..revision+1}/` を決定的に計算して削除する（bucket listing は使わない）。`revision+1` は commit 未確定の orphan を拾うため。
+- 削除失敗は `archiveCleanup: "incomplete"` と Worker ログ（`publisher: archive cleanup failed for <key>`）で観測する。publish/revoke の再実行が同じ key を冪等に retry するため、追加の sweep Worker や retry 基盤は不要。B2 無料枠の日次上限に達した場合の delete 失敗も同じ経路で翌日 retry される。
+- publish の asset put 成功後に D1 commit が失敗した場合、未 commit の object は次回 publish が同じ revision key で上書きする（revision は contentId ごとに密）。commit が成功するまで残る限り高々1 object/contentId で、revoke 時の sweep 範囲（`r{1..revision+1}`）にも含まれる。
+
 ### apps/web 同一オリジン中継
 
 `apps/web` は `/auth/v1/*`・`/publisher/v1/*`・`/catalog/v1/*`・`/assets/*` を同一オリジンでpublisherへ中継する。実装は `apps/web/src/server/publisher-relay.ts`（純粋な中継ロジック）+ `apps/web/src/server/publisher.ts`（`cloudflare:workers` の `env` からupstreamを解決）+ `src/routes/` のsplat server route（`auth/v1/$`, `publisher/v1/$`, `catalog/v1/$`, `catalog/v1`, `assets/$`）。
