@@ -25,7 +25,10 @@ import deployment from "./deployment.json";
 const baseWorker = {
 	entrypoint: "./dist/worker.js",
 	compatibilityDate: "2026-11-17",
-	compatibilityFlags: ["nodejs_compat"],
+	// `global_fetch_strictly_public` routes global fetch() via the public
+	// internet so same-account worker→worker reads (the official catalog
+	// upstream, Issue #1038) are not rejected with error 1042.
+	compatibilityFlags: ["nodejs_compat", "global_fetch_strictly_public"],
 	workersDev: true,
 	previewUrls: false,
 };
