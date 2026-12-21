@@ -18,7 +18,7 @@ const PUBLISHER_BASE = "/publisher/v1";
  * the state change succeeded but some stored archive objects could not be
  * deleted; re-running the same operation retries the collection.
  */
-export type ArchiveCleanupStatus = "complete" | "incomplete";
+type ArchiveCleanupStatus = "complete" | "incomplete";
 
 /**
  * Response body of the mutation endpoints that report archive cleanup:
