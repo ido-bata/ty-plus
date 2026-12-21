@@ -1,5 +1,7 @@
 import { bindings, defineConfig } from "cf/config";
-import publisherDeployment from "../../services/publisher/deployment.json" with { type: "json" };
+import publisherDeployment from "../../services/publisher/deployment.json" with {
+	type: "json",
+};
 
 // Keep the production Worker identity stable. cf modes are full Worker
 // configurations: "preview" must never accidentally replace production.
@@ -26,9 +28,7 @@ export default defineConfig(({ mode }) => ({
 		...baseWorker,
 		name: mode === "preview" ? "ty-plus-web-preview" : "ty-plus-web",
 		env: {
-			TY_PLUS_PUBLISHER_ORIGIN: bindings.text(
-				publisherDeployment[mode].origin,
-			),
+			TY_PLUS_PUBLISHER_ORIGIN: bindings.text(publisherDeployment[mode].origin),
 		},
 	},
 }));
