@@ -463,15 +463,16 @@
 			"publishing": "Публикация…"
 		},
 		"github": {
-			"toggle": "Синхронизация из GitHub Releases",
+			"toggle": "Sync & publish from GitHub Releases",
 			"formLabel": "Источник релизов GitHub",
-			"hint": "Релизы, опубликованные в этом репозитории, синхронизируются автоматически. ZIP-архив релиза должен содержать действительный ty-plus.manifest.json.",
+			"hint": "Submitting downloads the selected release now, verifies its ZIP asset and ty-plus.manifest.json, and publishes immediately. Later releases on this repository sync automatically.",
 			"repoLabel": "Репозиторий (owner/name)",
 			"repoInvalid": "Используйте формат owner/name.",
 			"tagLabel": "Тег релиза (необязательно)",
-			"save": "Сохранить источник",
-			"saving": "Сохранение…",
-			"saved": "Источник GitHub сохранён. Новые релизы будут синхронизироваться автоматически."
+			"save": "Sync & publish",
+			"saving": "Syncing…",
+			"saved": "GitHub release synced and published.",
+			"tagLatestHint": "Leave empty to sync the latest release."
 		},
 		"revoke": {
 			"open": "Отозвать",
@@ -487,7 +488,14 @@
 		"form": {
 			"formLabel": "Форма публикации пакета",
 			"title": "Новый пакет",
-			"lead": "Создайте пакет-черновик и загрузите его ZIP-архив. Архив должен содержать ty-plus.manifest.json, соответствующий этим полям.",
+			"lead": "Publish a package from a ZIP archive or a GitHub Release. The archive must contain a ty-plus.manifest.json matching these fields.",
+			"sourceLabel": "Source",
+			"sourceZip": "ZIP upload",
+			"sourceGitHub": "GitHub Release",
+			"githubLead": "Publish straight from a GitHub Release — no local ZIP needed. The release's ZIP asset is downloaded, verified against its ty-plus.manifest.json, and published immediately. Leave the tag empty to use the latest release; later releases sync automatically.",
+			"githubSubmit": "Publish from GitHub Release",
+			"githubSubmitting": "Publishing…",
+			"draftRetryHint": "A draft package already exists for this submission. Submitting again retries only the remaining step — no duplicate draft is created.",
 			"contentIdLabel": "ID контента",
 			"versionLabel": "Версия",
 			"typeLabel": "Тип",
@@ -519,7 +527,8 @@
 				"archiveType": "Архив должен быть файлом .zip.",
 				"archiveEmpty": "Архив пуст.",
 				"archiveTooLarge": "Архив превышает лимит {{max}}.",
-				"agree": "Confirm the distribution rights statement to continue."
+				"agree": "Confirm the distribution rights statement to continue.",
+				"githubReleaseNotFound": "No GitHub release found for that repository and tag."
 			},
 			"agreeLabel": "I have the right to distribute this content",
 			"agreeHint": "By submitting you agree to the <1>Submission policy</1> and <2>Terms of service</2>."

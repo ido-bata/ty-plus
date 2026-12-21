@@ -54,6 +54,21 @@ describe("publisherClient.listPackages", () => {
 	});
 });
 
+describe("publisherClient.getPackage", () => {
+	it("GETs a single package record by id", async () => {
+		const fetchImpl = vi.fn(async () => jsonResponse(200, packageDraftFixture));
+		const client = createPublisherClient(fetchImpl);
+		const record = await client.getPackage("grain-overlay/pack 1");
+		expect(record).toEqual(packageDraftFixture as PackageRecord);
+		const [url, init] = fetchImpl.mock.calls[0] as unknown as [
+			string,
+			RequestInit,
+		];
+		expect(url).toBe("/publisher/v1/packages/grain-overlay%2Fpack%201");
+		expect(init.method).toBe("GET");
+	});
+});
+
 describe("publisherClient.createPackage", () => {
 	it("POSTs the create request and returns the draft record", async () => {
 		const fetchImpl = vi.fn(async () => jsonResponse(201, packageDraftFixture));

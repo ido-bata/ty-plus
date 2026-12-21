@@ -461,15 +461,16 @@
 			"publishing": "Publishing…"
 		},
 		"github": {
-			"toggle": "Sync from GitHub Releases",
+			"toggle": "Sync & publish from GitHub Releases",
 			"formLabel": "GitHub release source",
-			"hint": "Releases published on this repository are synced automatically. The release asset ZIP must contain a valid ty-plus.manifest.json.",
+			"hint": "Submitting downloads the selected release now, verifies its ZIP asset and ty-plus.manifest.json, and publishes immediately. Later releases on this repository sync automatically.",
 			"repoLabel": "Repository (owner/name)",
 			"repoInvalid": "Use the owner/name format.",
 			"tagLabel": "Release tag (optional)",
-			"save": "Save source",
-			"saving": "Saving…",
-			"saved": "GitHub source saved. New releases will sync automatically."
+			"tagLatestHint": "Leave empty to sync the latest release.",
+			"save": "Sync & publish",
+			"saving": "Syncing…",
+			"saved": "GitHub release synced and published."
 		},
 		"revoke": {
 			"open": "Revoke",
@@ -485,7 +486,14 @@
 		"form": {
 			"formLabel": "Publish package form",
 			"title": "New package",
-			"lead": "Create a draft package and upload its ZIP archive. The archive must contain a ty-plus.manifest.json matching these fields.",
+			"lead": "Publish a package from a ZIP archive or a GitHub Release. The archive must contain a ty-plus.manifest.json matching these fields.",
+			"sourceLabel": "Source",
+			"sourceZip": "ZIP upload",
+			"sourceGitHub": "GitHub Release",
+			"githubLead": "Publish straight from a GitHub Release — no local ZIP needed. The release's ZIP asset is downloaded, verified against its ty-plus.manifest.json, and published immediately. Leave the tag empty to use the latest release; later releases sync automatically.",
+			"githubSubmit": "Publish from GitHub Release",
+			"githubSubmitting": "Publishing…",
+			"draftRetryHint": "A draft package already exists for this submission. Submitting again retries only the remaining step — no duplicate draft is created.",
 			"contentIdLabel": "Content ID",
 			"versionLabel": "Version",
 			"typeLabel": "Type",
@@ -517,7 +525,8 @@
 				"archiveType": "The archive must be a .zip file.",
 				"archiveEmpty": "The archive is empty.",
 				"archiveTooLarge": "The archive exceeds the {{max}} limit.",
-				"agree": "Confirm the distribution rights statement to continue."
+				"agree": "Confirm the distribution rights statement to continue.",
+				"githubReleaseNotFound": "No GitHub release found for that repository and tag."
 			},
 			"agreeLabel": "I have the right to distribute this content",
 			"agreeHint": "By submitting you agree to the <1>Submission policy</1> and <2>Terms of service</2>."

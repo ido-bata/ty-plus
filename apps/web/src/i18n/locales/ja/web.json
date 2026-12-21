@@ -461,15 +461,16 @@
 			"publishing": "公開しています…"
 		},
 		"github": {
-			"toggle": "GitHub Releasesから同期",
+			"toggle": "GitHub Releasesから同期して公開",
 			"formLabel": "GitHubリリース同期",
-			"hint": "このリポジトリで公開されたReleaseは自動的に同期されます。ReleaseアセットのZIPには有効なty-plus.manifest.jsonが必要です。",
+			"hint": "送信すると選択したリリースを今すぐダウンロードし、ZIPアセットとty-plus.manifest.jsonを検証して即時公開します。このリポジトリの今後のリリースは自動的に同期されます。",
 			"repoLabel": "リポジトリ（owner/name）",
 			"repoInvalid": "owner/name 形式で入力してください。",
 			"tagLabel": "リリースタグ（任意）",
-			"save": "ソースを保存",
-			"saving": "保存しています…",
-			"saved": "GitHubソースを保存しました。新しいリリースは自動的に同期されます。"
+			"save": "同期して公開",
+			"saving": "同期しています…",
+			"saved": "GitHubリリースを同期して公開しました。",
+			"tagLatestHint": "空欄の場合は最新リリースを同期します。"
 		},
 		"revoke": {
 			"open": "撤回",
@@ -485,7 +486,14 @@
 		"form": {
 			"formLabel": "パッケージ公開フォーム",
 			"title": "新規パッケージ",
-			"lead": "下書きパッケージを作成し、ZIPアーカイブをアップロードします。アーカイブにはこれらの項目と一致するty-plus.manifest.jsonが必要です。",
+			"lead": "ZIPアーカイブまたはGitHub Releaseからパッケージを公開します。アーカイブにはこれらのフィールドと一致するty-plus.manifest.jsonが必要です。",
+			"sourceLabel": "ソース",
+			"sourceZip": "ZIPアップロード",
+			"sourceGitHub": "GitHub Release",
+			"githubLead": "GitHub Releaseから直接公開します。ローカルのZIPは不要です。リリースのZIPアセットをダウンロードし、ty-plus.manifest.jsonと照合して検証したうえで即時公開します。タグを空にすると最新リリースを使用し、以降のリリースは自動的に同期されます。",
+			"githubSubmit": "GitHub Releaseから公開",
+			"githubSubmitting": "公開しています…",
+			"draftRetryHint": "この投稿の下書きはすでに作成されています。再送信すると残りの処理のみを再試行し、重複した下書きは作成されません。",
 			"contentIdLabel": "コンテンツID",
 			"versionLabel": "バージョン",
 			"typeLabel": "タイプ",
@@ -517,7 +525,8 @@
 				"archiveType": ".zipファイルを選択してください。",
 				"archiveEmpty": "アーカイブが空です。",
 				"archiveTooLarge": "アーカイブが上限（{{max}}）を超えています。",
-				"agree": "配布権限に関する確認にチェックを入れてください。"
+				"agree": "配布権限に関する確認にチェックを入れてください。",
+				"githubReleaseNotFound": "指定したリポジトリとタグのGitHubリリースが見つかりません。"
 			},
 			"agreeLabel": "このコンテンツを配布する権利を持っていることを確認しました",
 			"agreeHint": "投稿することで、<1>投稿ポリシー</1>と<2>利用規約</2>に同意したものとみなされます。"

@@ -461,15 +461,16 @@
 			"publishing": "Veröffentlichung läuft…"
 		},
 		"github": {
-			"toggle": "Aus GitHub Releases synchronisieren",
+			"toggle": "Sync & publish from GitHub Releases",
 			"formLabel": "GitHub-Release-Quelle",
-			"hint": "In diesem Repository veröffentlichte Releases werden automatisch synchronisiert. Das ZIP-Asset des Releases muss eine gültige ty-plus.manifest.json enthalten.",
+			"hint": "Submitting downloads the selected release now, verifies its ZIP asset and ty-plus.manifest.json, and publishes immediately. Later releases on this repository sync automatically.",
 			"repoLabel": "Repository (owner/name)",
 			"repoInvalid": "Verwenden Sie das Format owner/name.",
 			"tagLabel": "Release-Tag (optional)",
-			"save": "Quelle speichern",
-			"saving": "Speichern läuft…",
-			"saved": "GitHub-Quelle gespeichert. Neue Releases werden automatisch synchronisiert."
+			"save": "Sync & publish",
+			"saving": "Syncing…",
+			"saved": "GitHub release synced and published.",
+			"tagLatestHint": "Leave empty to sync the latest release."
 		},
 		"revoke": {
 			"open": "Widerrufen",
@@ -485,7 +486,14 @@
 		"form": {
 			"formLabel": "Formular zum Veröffentlichen eines Pakets",
 			"title": "Neues Paket",
-			"lead": "Erstellen Sie ein Entwurfspaket und laden Sie sein ZIP-Archiv hoch. Das Archiv muss eine ty-plus.manifest.json enthalten, die zu diesen Feldern passt.",
+			"lead": "Publish a package from a ZIP archive or a GitHub Release. The archive must contain a ty-plus.manifest.json matching these fields.",
+			"sourceLabel": "Source",
+			"sourceZip": "ZIP upload",
+			"sourceGitHub": "GitHub Release",
+			"githubLead": "Publish straight from a GitHub Release — no local ZIP needed. The release's ZIP asset is downloaded, verified against its ty-plus.manifest.json, and published immediately. Leave the tag empty to use the latest release; later releases sync automatically.",
+			"githubSubmit": "Publish from GitHub Release",
+			"githubSubmitting": "Publishing…",
+			"draftRetryHint": "A draft package already exists for this submission. Submitting again retries only the remaining step — no duplicate draft is created.",
 			"contentIdLabel": "Content-ID",
 			"versionLabel": "Version",
 			"typeLabel": "Typ",
@@ -517,7 +525,8 @@
 				"archiveType": "Das Archiv muss eine .zip-Datei sein.",
 				"archiveEmpty": "Das Archiv ist leer.",
 				"archiveTooLarge": "Das Archiv überschreitet das Limit von {{max}}.",
-				"agree": "Confirm the distribution rights statement to continue."
+				"agree": "Confirm the distribution rights statement to continue.",
+				"githubReleaseNotFound": "No GitHub release found for that repository and tag."
 			},
 			"agreeLabel": "I have the right to distribute this content",
 			"agreeHint": "By submitting you agree to the <1>Submission policy</1> and <2>Terms of service</2>."

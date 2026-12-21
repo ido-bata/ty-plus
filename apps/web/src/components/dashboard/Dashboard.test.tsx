@@ -6,6 +6,7 @@ import {
 	render,
 	screen,
 	waitFor,
+	within,
 } from "@testing-library/react";
 import type {
 	CreatorPrincipal,
@@ -69,6 +70,11 @@ function makePublisher(
 			(impls.listPackages ??
 				(async () => LIST)) as PublisherClient["listPackages"],
 		) as PublisherClient["listPackages"],
+		getPackage: wrap(
+			"getPackage",
+			(impls.getPackage ??
+				(async () => DRAFT)) as PublisherClient["getPackage"],
+		) as PublisherClient["getPackage"],
 		createPackage: wrap(
 			"createPackage",
 			(impls.createPackage ??
@@ -178,15 +184,30 @@ describe("Dashboard package management", () => {
 		expect(await screen.findByText("Revoked")).toBeTruthy();
 	});
 
-	itTimed("registers a GitHub release source for a package", async () => {
+	itTimed("syncs and publishes a GitHub release source", async () => {
 		const publisher = makePublisher();
 		render(<Dashboard auth={makeAuth()} publisher={publisher} />);
 		await screen.findByText("Grain Overlay");
 
-		fireEvent.change(screen.getByLabelText("Repository (owner/name)"), {
+		// The source form lives inside a <details> on the published package;
+		// scope queries to it so the publish form's identical labels do not
+		// collide.
+		const repoInput = screen.getByLabelText("Repository (owner/name)");
+		const sourceForm = repoInput.closest("form");
+		expect(sourceForm).not.toBeNull();
+		const form = within(sourceForm as HTMLFormElement);
+
+		fireEvent.change(repoInput, {
 			target: { value: "grain-studio/grain-overlay" },
 		});
-		fireEvent.click(screen.getByRole("button", { name: "Save source" }));
+		// The sync endpoint publishes immediately, so the rights attestation
+		// is required before submit — same as the publish form.
+		fireEvent.click(
+			form.getByRole("checkbox", {
+				name: "I have the right to distribute this content",
+			}),
+		);
+		fireEvent.click(form.getByRole("button", { name: "Sync & publish" }));
 		await waitFor(() => {
 			expect(
 				publisher.calls.some(
@@ -198,6 +219,29 @@ describe("Dashboard package management", () => {
 				),
 			).toBe(true);
 		});
+	});
+
+	itTimed("requires the rights attestation before GitHub sync", async () => {
+		const publisher = makePublisher();
+		render(<Dashboard auth={makeAuth()} publisher={publisher} />);
+		await screen.findByText("Grain Overlay");
+
+		const repoInput = screen.getByLabelText("Repository (owner/name)");
+		const sourceForm = repoInput.closest("form") as HTMLFormElement;
+		const form = within(sourceForm);
+		fireEvent.change(repoInput, {
+			target: { value: "grain-studio/grain-overlay" },
+		});
+		fireEvent.click(form.getByRole("button", { name: "Sync & publish" }));
+
+		expect(
+			await form.findByText(
+				"Confirm the distribution rights statement to continue.",
+			),
+		).toBeTruthy();
+		expect(
+			publisher.calls.filter((call) => call.method !== "listPackages"),
+		).toHaveLength(0);
 	});
 
 	itTimed("publishes a draft package through the action button", async () => {
@@ -226,28 +270,34 @@ describe("Dashboard package management", () => {
 });
 
 describe("Dashboard ZIP publish form", () => {
+	// The package list also renders a GitHub source form with an identical
+	// rights checkbox; scope every query to the publish form.
+	const publishForm = () =>
+		within(screen.getByRole("form", { name: "Publish package form" }));
+
 	function fillRequiredFields({ agree = true }: { agree?: boolean } = {}) {
-		fireEvent.change(screen.getByLabelText("Content ID"), {
+		const form = publishForm();
+		fireEvent.change(form.getByLabelText("Content ID"), {
 			target: { value: "grain-overlay" },
 		});
-		fireEvent.change(screen.getByLabelText("Version"), {
+		fireEvent.change(form.getByLabelText("Version"), {
 			target: { value: "1.2.0" },
 		});
-		fireEvent.change(screen.getByLabelText("Title"), {
+		fireEvent.change(form.getByLabelText("Title"), {
 			target: { value: "Grain Overlay" },
 		});
-		fireEvent.change(screen.getByLabelText("Description"), {
+		fireEvent.change(form.getByLabelText("Description"), {
 			target: { value: "Subtle film-grain overlay generator." },
 		});
-		fireEvent.change(screen.getByLabelText("Platforms"), {
+		fireEvent.change(form.getByLabelText("Platforms"), {
 			target: { value: "after-effects" },
 		});
-		fireEvent.change(screen.getByLabelText("License ID"), {
+		fireEvent.change(form.getByLabelText("License ID"), {
 			target: { value: "MIT" },
 		});
 		if (agree) {
 			fireEvent.click(
-				screen.getByRole("checkbox", {
+				form.getByRole("checkbox", {
 					name: "I have the right to distribute this content",
 				}),
 			);
@@ -368,4 +418,241 @@ describe("Dashboard ZIP publish form", () => {
 		);
 		expect(uploadCall?.args[1]).toBe(zip);
 	});
+});
+
+describe("Dashboard GitHub Release publish", () => {
+	const EMPTY_LIST: PackageListResponse = {
+		items: [],
+		total: 0,
+		limit: 50,
+		offset: 0,
+	};
+
+	const GITHUB_PUBLISHED: PackageRecord = {
+		...PUBLISHED,
+		source: {
+			kind: "github-release",
+			repo: "grain-studio/grain-overlay",
+			tag: "v1.3.0",
+		},
+	};
+
+	async function waitForDashboard() {
+		// The empty-state copy proves the session + list round-trip settled.
+		expect(
+			await screen.findByText(
+				"No packages yet. Publish your first package below.",
+			),
+		).toBeTruthy();
+	}
+
+	function switchToGitHubSource() {
+		fireEvent.click(screen.getByRole("button", { name: "GitHub Release" }));
+	}
+
+	function fillPublishMetadata() {
+		fireEvent.change(screen.getByLabelText("Content ID"), {
+			target: { value: "grain-overlay" },
+		});
+		fireEvent.change(screen.getByLabelText("Version"), {
+			target: { value: "1.3.0" },
+		});
+		fireEvent.change(screen.getByLabelText("Title"), {
+			target: { value: "Grain Overlay" },
+		});
+		fireEvent.change(screen.getByLabelText("Description"), {
+			target: { value: "Subtle film-grain overlay generator." },
+		});
+		fireEvent.change(screen.getByLabelText("Platforms"), {
+			target: { value: "after-effects" },
+		});
+		fireEvent.change(screen.getByLabelText("License ID"), {
+			target: { value: "MIT" },
+		});
+	}
+
+	function fillGitHubSource({
+		repo = "grain-studio/grain-overlay",
+		tag,
+		agree = true,
+	}: {
+		repo?: string;
+		tag?: string;
+		agree?: boolean;
+	} = {}) {
+		fireEvent.change(screen.getByLabelText("Repository (owner/name)"), {
+			target: { value: repo },
+		});
+		if (tag !== undefined) {
+			fireEvent.change(screen.getByLabelText("Release tag (optional)"), {
+				target: { value: tag },
+			});
+		}
+		if (agree) {
+			fireEvent.click(
+				screen.getByRole("checkbox", {
+					name: "I have the right to distribute this content",
+				}),
+			);
+		}
+	}
+
+	itTimed(
+		"publishes a first package from a GitHub Release tag without a file",
+		async () => {
+			const publisher = makePublisher({
+				listPackages: vi.fn(async () => EMPTY_LIST),
+				createPackage: vi.fn(async (request: PackageCreateRequest) => ({
+					...DRAFT,
+					contentId: request.contentId,
+				})),
+				registerGitHubSource: vi.fn(async () => GITHUB_PUBLISHED),
+			});
+			render(<Dashboard auth={makeAuth()} publisher={publisher} />);
+			await waitForDashboard();
+
+			switchToGitHubSource();
+			fillPublishMetadata();
+			fillGitHubSource({ tag: "v1.3.0" });
+			fireEvent.click(
+				screen.getByRole("button", { name: "Publish from GitHub Release" }),
+			);
+
+			await waitFor(
+				() => {
+					const methods = publisher.calls.map((call) => call.method);
+					expect(methods).toEqual([
+						"listPackages",
+						"createPackage",
+						"registerGitHubSource",
+						"listPackages",
+					]);
+				},
+				{ timeout: 10_000 },
+			);
+			const sourceCall = publisher.calls.find(
+				(call) => call.method === "registerGitHubSource",
+			);
+			expect(sourceCall?.args[0]).toBe("grain-overlay-pack");
+			expect(sourceCall?.args[1]).toEqual({
+				repo: "grain-studio/grain-overlay",
+				tag: "v1.3.0",
+			});
+			// No local archive is ever involved on the GitHub path.
+			expect(
+				publisher.calls.some((call) => call.method === "uploadArchive"),
+			).toBe(false);
+		},
+	);
+
+	itTimed("syncs the latest release when the tag is left empty", async () => {
+		const publisher = makePublisher({
+			listPackages: vi.fn(async () => EMPTY_LIST),
+			registerGitHubSource: vi.fn(async () => GITHUB_PUBLISHED),
+		});
+		render(<Dashboard auth={makeAuth()} publisher={publisher} />);
+		await waitForDashboard();
+
+		switchToGitHubSource();
+		fillPublishMetadata();
+		fillGitHubSource();
+		fireEvent.click(
+			screen.getByRole("button", { name: "Publish from GitHub Release" }),
+		);
+
+		await waitFor(() => {
+			expect(
+				publisher.calls.some((call) => call.method === "registerGitHubSource"),
+			).toBe(true);
+		});
+		const sourceCall = publisher.calls.find(
+			(call) => call.method === "registerGitHubSource",
+		);
+		expect(sourceCall?.args[1]).toEqual({
+			repo: "grain-studio/grain-overlay",
+		});
+		expect(sourceCall?.args[1]).not.toHaveProperty("tag");
+	});
+
+	itTimed(
+		"blocks GitHub publish until the rights confirmation is ticked",
+		async () => {
+			const publisher = makePublisher({
+				listPackages: vi.fn(async () => EMPTY_LIST),
+			});
+			render(<Dashboard auth={makeAuth()} publisher={publisher} />);
+			await waitForDashboard();
+
+			switchToGitHubSource();
+			fillPublishMetadata();
+			fillGitHubSource({ tag: "v1.3.0", agree: false });
+			fireEvent.click(
+				screen.getByRole("button", { name: "Publish from GitHub Release" }),
+			);
+
+			expect(
+				await screen.findByText(
+					"Confirm the distribution rights statement to continue.",
+					undefined,
+					{ timeout: 10_000 },
+				),
+			).toBeTruthy();
+			expect(
+				publisher.calls.filter((call) => call.method !== "listPackages"),
+			).toHaveLength(0);
+		},
+	);
+
+	itTimed(
+		"reuses the created draft on retry instead of duplicating it",
+		async () => {
+			let attempts = 0;
+			const publisher = makePublisher({
+				listPackages: vi.fn(async () => EMPTY_LIST),
+				registerGitHubSource: vi.fn(async () => {
+					attempts += 1;
+					if (attempts === 1) {
+						throw new ApiError(
+							404,
+							"content_not_found",
+							"GitHub release not found.",
+						);
+					}
+					return GITHUB_PUBLISHED;
+				}),
+			});
+			render(<Dashboard auth={makeAuth()} publisher={publisher} />);
+			await waitForDashboard();
+
+			switchToGitHubSource();
+			fillPublishMetadata();
+			fillGitHubSource({ tag: "v1.3.0" });
+			const submit = screen.getByRole("button", {
+				name: "Publish from GitHub Release",
+			});
+			fireEvent.click(submit);
+
+			expect(
+				await screen.findByText(
+					"No GitHub release found for that repository and tag.",
+					undefined,
+					{ timeout: 10_000 },
+				),
+			).toBeTruthy();
+			// The draft exists server-side; the form says a retry reuses it.
+			expect(screen.getByText(/no duplicate draft is created/i)).toBeTruthy();
+
+			fireEvent.click(submit);
+			await waitFor(() => {
+				expect(
+					publisher.calls.filter(
+						(call) => call.method === "registerGitHubSource",
+					),
+				).toHaveLength(2);
+			});
+			expect(
+				publisher.calls.filter((call) => call.method === "createPackage"),
+			).toHaveLength(1);
+		},
+	);
 });

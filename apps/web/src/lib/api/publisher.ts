@@ -24,6 +24,7 @@ export interface PublisherClient {
 		limit?: number;
 		offset?: number;
 	}) => Promise<PackageListResponse>;
+	getPackage: (packageId: string) => Promise<PackageRecord>;
 	createPackage: (request: PackageCreateRequest) => Promise<PackageRecord>;
 	uploadArchive: (packageId: string, archive: Blob) => Promise<PackageRecord>;
 	publishPackage: (packageId: string) => Promise<PackageRecord>;
@@ -48,6 +49,11 @@ export function createPublisherClient(fetchImpl?: ApiFetch): PublisherClient {
 				params.set("offset", String(query.offset));
 			const suffix = params.size > 0 ? `?${params.toString()}` : "";
 			return call<PackageListResponse>(`${PUBLISHER_BASE}/packages${suffix}`);
+		},
+		getPackage(packageId) {
+			return call<PackageRecord>(
+				`${PUBLISHER_BASE}/packages/${encodeURIComponent(packageId)}`,
+			);
 		},
 		createPackage(request) {
 			return call<PackageRecord>(`${PUBLISHER_BASE}/packages`, {
