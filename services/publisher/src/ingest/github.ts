@@ -69,7 +69,10 @@ async function githubApiGet(
 	token?: string,
 ): Promise<unknown> {
 	const base = deps.apiBase ?? GITHUB_API_BASE;
-	const response = await deps.fetchImpl(`${base}${path}`, {
+	// Bare call, never `deps.fetchImpl(...)`: workerd's fetch rejects a
+	// foreign `this` with "Illegal invocation" (Issue #1045).
+	const fetchImpl = deps.fetchImpl;
+	const response = await fetchImpl(`${base}${path}`, {
 		headers: githubHeaders(token),
 	});
 	if (response.status === 404) {
@@ -146,7 +149,10 @@ export async function downloadReleaseAsset(
 	if (asset.size > maxBytes) {
 		throw new GitHubIngestError("Release asset exceeds the size limit.", 413);
 	}
-	const response = await deps.fetchImpl(url.href, {
+	// Bare call, never `deps.fetchImpl(...)`: workerd's fetch rejects a
+	// foreign `this` with "Illegal invocation" (Issue #1045).
+	const fetchImpl = deps.fetchImpl;
+	const response = await fetchImpl(url.href, {
 		redirect: "follow",
 		headers: { "user-agent": "ty-plus-publisher" },
 	});
