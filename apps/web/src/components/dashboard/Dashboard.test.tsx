@@ -420,6 +420,259 @@ describe("Dashboard ZIP publish form", () => {
 	});
 });
 
+describe("Dashboard package update & cleanup lifecycle", () => {
+	const REVOCED_LIST: PackageListResponse = {
+		items: [REVOKED],
+		total: 1,
+		limit: 50,
+		offset: 0,
+	};
+
+	const updateForm = () =>
+		within(screen.getByRole("form", { name: "Package archive update" }));
+
+	function pickZip(
+		form: ReturnType<typeof within>,
+		name = "grain-v2.zip",
+	): File {
+		const zip = new File([new Uint8Array([0x50, 0x4b, 0x03, 0x04])], name, {
+			type: "application/zip",
+		});
+		const input = form.getByLabelText(
+			"Replacement archive (.zip)",
+		) as HTMLInputElement;
+		Object.defineProperty(input, "files", {
+			value: [zip],
+			configurable: true,
+		});
+		fireEvent.change(input);
+		return zip;
+	}
+
+	function tickUpdateConsent(form: ReturnType<typeof within>) {
+		fireEvent.click(
+			form.getByRole("checkbox", {
+				name: "I have the right to distribute this content",
+			}),
+		);
+	}
+
+	itTimed(
+		"stages and publishes a replacement ZIP on the same package",
+		async () => {
+			const updated: PackageRecord = {
+				...PUBLISHED,
+				version: "1.3.0",
+				archiveCleanup: "complete",
+			} as PackageRecord;
+			const publisher = makePublisher({
+				uploadArchive: vi.fn(async () => PUBLISHED),
+				publishPackage: vi.fn(async () => updated),
+			});
+			render(<Dashboard auth={makeAuth()} publisher={publisher} />);
+			await screen.findByText("Grain Overlay");
+
+			const form = updateForm();
+			const zip = pickZip(form);
+			tickUpdateConsent(form);
+			fireEvent.click(
+				form.getByRole("button", { name: "Upload & publish update" }),
+			);
+
+			await waitFor(
+				() => {
+					const methods = publisher.calls.map((call) => call.method);
+					expect(methods).toEqual([
+						"listPackages",
+						"uploadArchive",
+						"publishPackage",
+					]);
+				},
+				{ timeout: 10_000 },
+			);
+			const uploadCall = publisher.calls.find(
+				(call) => call.method === "uploadArchive",
+			);
+			expect(uploadCall?.args[0]).toBe("grain-overlay-pack");
+			expect(uploadCall?.args[1]).toBe(zip);
+			const publishCall = publisher.calls.find(
+				(call) => call.method === "publishPackage",
+			);
+			expect(publishCall?.args[0]).toBe("grain-overlay-pack");
+			// No duplicate package is created for an update.
+			expect(
+				publisher.calls.some((call) => call.method === "createPackage"),
+			).toBe(false);
+			expect(await screen.findByText("Archive update published.")).toBeTruthy();
+		},
+	);
+
+	itTimed(
+		"keeps the live revision and reports the error when update publish fails",
+		async () => {
+			const publisher = makePublisher({
+				uploadArchive: vi.fn(async () => PUBLISHED),
+				publishPackage: vi.fn(async () => {
+					throw new ApiError(
+						409,
+						"conflict",
+						"Published version must be greater than the current version.",
+					);
+				}),
+				getPackage: vi.fn(async () => PUBLISHED),
+			});
+			render(<Dashboard auth={makeAuth()} publisher={publisher} />);
+			await screen.findByText("Grain Overlay");
+
+			const form = updateForm();
+			pickZip(form);
+			tickUpdateConsent(form);
+			fireEvent.click(
+				form.getByRole("button", { name: "Upload & publish update" }),
+			);
+
+			expect(
+				await screen.findByText(
+					/conflicts with an existing package/,
+					undefined,
+					{
+						timeout: 10_000,
+					},
+				),
+			).toBeTruthy();
+			// The staged upload may have succeeded; the row refetches the
+			// authoritative state instead of implying a publish happened.
+			await waitFor(() => {
+				expect(
+					publisher.calls.some((call) => call.method === "getPackage"),
+				).toBe(true);
+			});
+			// Still published, still the same package — no duplicate created.
+			expect(screen.getByText("Published")).toBeTruthy();
+			expect(
+				publisher.calls.filter((call) => call.method === "createPackage"),
+			).toHaveLength(0);
+		},
+	);
+
+	itTimed(
+		"warns on incomplete cleanup after revoke and retries via re-revoke",
+		async () => {
+			let revokeCalls = 0;
+			const publisher = makePublisher({
+				revokePackage: vi.fn(async () => {
+					revokeCalls += 1;
+					return {
+						...REVOKED,
+						archiveCleanup: revokeCalls === 1 ? "incomplete" : "complete",
+					} as PackageRecord;
+				}),
+			});
+			render(<Dashboard auth={makeAuth()} publisher={publisher} />);
+			await screen.findByText("Grain Overlay");
+
+			fireEvent.click(screen.getByRole("button", { name: "Revoke" }));
+			fireEvent.click(
+				screen.getByRole("checkbox", {
+					name: /rights to this content/,
+				}),
+			);
+			fireEvent.click(screen.getByRole("button", { name: "Confirm revoke" }));
+
+			// The revoke committed but deletion was partial: the UI must say
+			// so instead of reporting a clean revoke.
+			expect(
+				await screen.findByText(/could not be deleted yet/, undefined, {
+					timeout: 10_000,
+				}),
+			).toBeTruthy();
+			expect(await screen.findByText("Revoked")).toBeTruthy();
+
+			fireEvent.click(
+				screen.getByRole("button", { name: "Retry archive cleanup" }),
+			);
+			expect(
+				await screen.findByText("Archive cleanup finished.", undefined, {
+					timeout: 10_000,
+				}),
+			).toBeTruthy();
+			await waitFor(() => {
+				expect(
+					publisher.calls.filter((call) => call.method === "revokePackage"),
+				).toHaveLength(2);
+			});
+		},
+	);
+
+	itTimed(
+		"keeps cleanup retry available for a revoked package after reload",
+		async () => {
+			const publisher = makePublisher({
+				listPackages: vi.fn(async () => REVOCED_LIST),
+				revokePackage: vi.fn(
+					async () =>
+						({
+							...REVOKED,
+							archiveCleanup: "incomplete",
+						}) as PackageRecord,
+				),
+			});
+			render(<Dashboard auth={makeAuth()} publisher={publisher} />);
+			await screen.findByText("Grain Overlay");
+
+			// No prior in-session action: the revoked row itself exposes the
+			// retry, driven entirely by authoritative list state.
+			fireEvent.click(
+				screen.getByRole("button", { name: "Retry archive cleanup" }),
+			);
+			await waitFor(() => {
+				expect(
+					publisher.calls.some(
+						(call) =>
+							call.method === "revokePackage" &&
+							call.args[0] === "grain-overlay-pack",
+					),
+				).toBe(true);
+			});
+			expect(
+				await screen.findByText(/could not be deleted yet/, undefined, {
+					timeout: 10_000,
+				}),
+			).toBeTruthy();
+		},
+	);
+
+	itTimed(
+		"warns when a draft publish reports incomplete archive cleanup",
+		async () => {
+			const draftOnly: PackageListResponse = {
+				items: [DRAFT],
+				total: 1,
+				limit: 50,
+				offset: 0,
+			};
+			const publisher = makePublisher({
+				listPackages: vi.fn(async () => draftOnly),
+				publishPackage: vi.fn(
+					async () =>
+						({
+							...PUBLISHED,
+							archiveCleanup: "incomplete",
+						}) as PackageRecord,
+				),
+			});
+			render(<Dashboard auth={makeAuth()} publisher={publisher} />);
+			await screen.findByText("Grain Overlay");
+			fireEvent.click(screen.getByRole("button", { name: "Publish" }));
+			expect(
+				await screen.findByText(/could not be deleted yet/, undefined, {
+					timeout: 10_000,
+				}),
+			).toBeTruthy();
+		},
+	);
+});
+
 describe("Dashboard GitHub Release publish", () => {
 	const EMPTY_LIST: PackageListResponse = {
 		items: [],

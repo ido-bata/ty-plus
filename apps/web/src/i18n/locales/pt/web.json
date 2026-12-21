@@ -481,6 +481,22 @@
 			"confirm": "Confirmar revogação",
 			"confirming": "Revogando…"
 		},
+		"update": {
+			"toggle": "Substituir o arquivo publicado (ZIP)",
+			"formLabel": "Atualização do arquivo do pacote",
+			"archiveLabel": "Arquivo de substituição (.zip)",
+			"hint": "O novo ZIP é preparado primeiro e só substitui a revisão ativa depois de verificado e publicado — a versão atual continua disponível até lá. A versão no ty-plus.manifest.json deve ser superior à publicada.",
+			"submit": "Enviar e publicar atualização",
+			"submitting": "Publicando atualização…",
+			"published": "Atualização do arquivo publicada."
+		},
+		"cleanup": {
+			"revokedNote": "Este pacote está revogado e não aparece mais publicamente. Seus arquivos armazenados são excluídos de forma assíncrona; tente a limpeza novamente se uma tentativa anterior falhou.",
+			"retry": "Tentar limpeza do arquivo novamente",
+			"retrying": "Tentando novamente…",
+			"complete": "Limpeza do arquivo concluída.",
+			"incompleteWarning": "A alteração foi aplicada, mas alguns arquivos armazenados ainda não puderam ser excluídos. A limpeza pode ser tentada novamente; se o problema persistir, contacte o suporte."
+		},
 		"publishSection": {
 			"title": "Publicar um pacote"
 		},

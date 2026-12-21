@@ -480,6 +480,22 @@
 			"confirm": "Widerruf bestätigen",
 			"confirming": "Widerruf läuft…"
 		},
+		"update": {
+			"toggle": "Veröffentlichtes Archiv ersetzen (ZIP)",
+			"formLabel": "Paketarchiv-Update",
+			"archiveLabel": "Ersatzarchiv (.zip)",
+			"hint": "Das neue ZIP wird zuerst bereitgestellt und ersetzt die Live-Version erst, nachdem es geprüft und veröffentlicht wurde — bis dahin bleibt die aktuelle Version verfügbar. Die Version in seiner ty-plus.manifest.json muss höher sein als die veröffentlichte.",
+			"submit": "Update hochladen & veröffentlichen",
+			"submitting": "Update wird veröffentlicht…",
+			"published": "Archiv-Update veröffentlicht."
+		},
+		"cleanup": {
+			"revokedNote": "Dieses Paket ist widerrufen und wird nicht mehr öffentlich gelistet. Seine gespeicherten Archive werden asynchron gelöscht; wiederholen Sie die Bereinigung, falls ein früherer Versuch fehlgeschlagen ist.",
+			"retry": "Archivbereinigung wiederholen",
+			"retrying": "Wird wiederholt…",
+			"complete": "Archivbereinigung abgeschlossen.",
+			"incompleteWarning": "Die Änderung wurde übernommen, aber einige gespeicherte Archivdateien konnten noch nicht gelöscht werden. Die Bereinigung kann wiederholt werden; wenn das Problem bestehen bleibt, wenden Sie sich an den Support."
+		},
 		"publishSection": {
 			"title": "Paket veröffentlichen"
 		},

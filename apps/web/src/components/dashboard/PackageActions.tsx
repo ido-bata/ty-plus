@@ -1,10 +1,17 @@
 import type { PackageRecord } from "@ty-plus/catalog";
 import { Button, Checkbox, Input, Notice } from "@ty-plus/ui";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
 import { describeApiError } from "../../lib/api/error-message";
-import type { PublisherClient } from "../../lib/api/publisher";
+import {
+	formatByteSize,
+	validatePackageZip,
+} from "../../lib/api/package-archive";
+import type {
+	PackageActionResult,
+	PublisherClient,
+} from "../../lib/api/publisher";
 import { cluster, stack } from "../../styles/layout";
 import * as s from "../../styles/site";
 
@@ -46,6 +53,24 @@ function ActionNotice({ message }: { message: string | null }) {
 			{message}
 		</Notice>
 	);
+}
+
+function ActionWarning({ message }: { message: string | null }) {
+	if (!message) return null;
+	return (
+		<Notice tone="warning" role="status">
+			{message}
+		</Notice>
+	);
+}
+
+/**
+ * `archiveCleanup: "incomplete"` means the state change committed but some
+ * stored archive objects survived deletion. It must surface as a warning —
+ * never silently as a clean success (Issue #1030 contract).
+ */
+function cleanupWarning(result: PackageActionResult): boolean {
+	return result.archiveCleanup === "incomplete";
 }
 
 function PublishButton({
@@ -139,7 +164,10 @@ function GitHubSourceForm({
 				...(trimmedTag.length > 0 ? { tag: trimmedTag } : {}),
 			});
 			onChanged(record);
-			setNotice(t("dashboard.github.saved"));
+			// `archiveCleanup: "incomplete"` is surfaced by the parent-level
+			// warning; the sync itself still succeeded, so keep the saved
+			// notice unless cleanup failed — then the warning replaces it.
+			setNotice(cleanupWarning(record) ? null : t("dashboard.github.saved"));
 			setAgree(false);
 		} catch (cause) {
 			setError(describeApiError(t, cause));
@@ -318,11 +346,224 @@ function RevokeButton({
 }
 
 /**
- * Status-gated action set for one package. `revoked` is terminal and gets
- * no actions; `draft` may publish or attach a GitHub source; `published`
- * may attach a GitHub source or be revoked. A `github-release` draft has
- * no ZIP archive path (`PUT …/archive` rejects it server-side), so its
- * publish action is the GitHub sync form, not the archive publish button.
+ * Replacement-archive flow for a published ZIP package (Issue #1037).
+ * `PUT …/archive` stages the new bytes as a candidate — the live revision
+ * keeps serving until `POST …/publish` commits the swap, so a failed
+ * publish leaves the previous version untouched and the same packageId
+ * retries without creating a duplicate. The manifest inside the ZIP must
+ * carry a SemVer higher than the published one; the server enforces it.
+ * Reuses the publish form's rights/policy attestation.
+ */
+function UpdateArchiveForm({
+	pkg,
+	publisher,
+	onChanged,
+}: {
+	pkg: PackageRecord;
+	publisher: PublisherClient;
+	onChanged: (record: PackageRecord) => void;
+}) {
+	const { t } = useTranslation("web");
+	const formId = useId();
+	const archiveRef = useRef<File | null>(null);
+	// One state object keeps submit-time updates on a single setter.
+	const [state, setState] = useState({
+		agree: false,
+		agreeError: null as string | null,
+		archiveError: null as string | null,
+		pending: false,
+		error: null as string | null,
+		notice: null as string | null,
+	});
+	const patch = (next: Partial<typeof state>) =>
+		setState((prev) => ({ ...prev, ...next }));
+
+	const archiveIssue = (file: File | null) => {
+		const issue = validatePackageZip(file);
+		if (issue === "missing") return t("dashboard.form.errors.archiveRequired");
+		if (issue === "wrong_type") return t("dashboard.form.errors.archiveType");
+		if (issue === "empty") return t("dashboard.form.errors.archiveEmpty");
+		if (issue === "too_large")
+			return t("dashboard.form.errors.archiveTooLarge", {
+				max: formatByteSize(50 * 1024 * 1024),
+			});
+		return null;
+	};
+
+	const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+		event.preventDefault();
+		const archiveMessage = archiveIssue(archiveRef.current);
+		if (archiveMessage || !state.agree) {
+			patch({
+				archiveError: archiveMessage,
+				agreeError: state.agree ? null : t("dashboard.form.errors.agree"),
+			});
+			return;
+		}
+		const archiveFile = archiveRef.current;
+		if (!archiveFile) return;
+		patch({ pending: true, error: null, notice: null, agreeError: null });
+		try {
+			await publisher.uploadArchive(pkg.packageId, archiveFile);
+			const record = await publisher.publishPackage(pkg.packageId);
+			onChanged(record);
+			// Incomplete archive cleanup is reported by the parent-level
+			// warning; the publish itself succeeded either way.
+			patch({
+				notice: cleanupWarning(record) ? null : t("dashboard.update.published"),
+				agree: false,
+			});
+			archiveRef.current = null;
+		} catch (cause) {
+			patch({ error: describeApiError(t, cause) });
+			// The upload may have staged a candidate before the publish
+			// failed; refetch so the row reflects the real server state.
+			const fresh = await publisher.getPackage(pkg.packageId).catch(() => null);
+			if (fresh) onChanged(fresh);
+		} finally {
+			patch({ pending: false });
+		}
+	};
+
+	return (
+		<details className={stack({ gap: 2 })}>
+			<summary className={s.body}>{t("dashboard.update.toggle")}</summary>
+			<form
+				id={`${formId}-form`}
+				className={stack({ gap: 2 })}
+				onSubmit={handleSubmit}
+				aria-label={t("dashboard.update.formLabel")}
+			>
+				<p className={s.body}>{t("dashboard.update.hint")}</p>
+				<div className={stack({ gap: 1 })}>
+					<Input
+						label={t("dashboard.update.archiveLabel")}
+						id={`${formId}-archive`}
+						type="file"
+						name="archive"
+						accept=".zip,application/zip"
+						error={state.archiveError ?? undefined}
+						onChange={(event) => {
+							archiveRef.current = event.target.files?.[0] ?? null;
+							if (state.archiveError) patch({ archiveError: null });
+						}}
+					/>
+					<span className={s.muted}>
+						{t("dashboard.form.archiveHint", {
+							max: formatByteSize(50 * 1024 * 1024),
+						})}
+					</span>
+				</div>
+				<div className={stack({ gap: 1 })}>
+					<Checkbox
+						label={t("dashboard.form.agreeLabel")}
+						checked={state.agree}
+						onChange={(event) => {
+							patch({ agree: event.target.checked });
+							if (event.target.checked) patch({ agreeError: null });
+						}}
+					/>
+					<p className={s.muted}>
+						<Trans
+							i18nKey="dashboard.form.agreeHint"
+							ns="web"
+							components={{
+								// biome-ignore lint/a11y/useAnchorContent: link text is injected by <Trans>
+								1: <a className={s.link} href="/submission" />,
+								// biome-ignore lint/a11y/useAnchorContent: link text is injected by <Trans>
+								2: <a className={s.link} href="/terms" />,
+							}}
+						/>
+					</p>
+					{state.agreeError ? (
+						<span className={fieldErrorStyle}>{state.agreeError}</span>
+					) : null}
+				</div>
+				<div className={cluster({ gap: 2 })}>
+					<Button type="submit" variant="default" disabled={state.pending}>
+						{state.pending
+							? t("dashboard.update.submitting")
+							: t("dashboard.update.submit")}
+					</Button>
+				</div>
+				<ActionError message={state.error} />
+				<ActionNotice message={state.notice} />
+			</form>
+		</details>
+	);
+}
+
+/**
+ * Cleanup retry for a revoked package (Issue #1037). Re-revoking an
+ * already-revoked package is the contract's idempotent retry path: the
+ * status flip is skipped and only the physical archive collection
+ * re-runs, reporting `archiveCleanup` again. The button stays available
+ * after a reload because the list always renders revoked rows — no
+ * client-side state is required to keep recovery reachable.
+ */
+function CleanupRetry({
+	pkg,
+	publisher,
+	onChanged,
+}: {
+	pkg: PackageRecord;
+	publisher: PublisherClient;
+	onChanged: (record: PackageRecord) => void;
+}) {
+	const { t } = useTranslation("web");
+	const [pending, setPending] = useState(false);
+	const [error, setError] = useState<string | null>(null);
+	const [notice, setNotice] = useState<string | null>(null);
+
+	const handleRetry = async () => {
+		setPending(true);
+		setError(null);
+		setNotice(null);
+		try {
+			const result = await publisher.revokePackage(pkg.packageId);
+			onChanged(result);
+			// Only an explicit "complete" earns the success copy; "incomplete"
+			// surfaces through the parent warning and a missing field (older
+			// backend) is never reported as a finished cleanup.
+			if (result.archiveCleanup === "complete") {
+				setNotice(t("dashboard.cleanup.complete"));
+			}
+		} catch (cause) {
+			setError(describeApiError(t, cause));
+		} finally {
+			setPending(false);
+		}
+	};
+
+	return (
+		<div className={stack({ gap: 2 })}>
+			<p className={s.muted}>{t("dashboard.cleanup.revokedNote")}</p>
+			<div>
+				<Button
+					type="button"
+					variant="outline"
+					onClick={handleRetry}
+					disabled={pending}
+				>
+					{pending
+						? t("dashboard.cleanup.retrying")
+						: t("dashboard.cleanup.retry")}
+				</Button>
+			</div>
+			<ActionError message={error} />
+			<ActionNotice message={notice} />
+		</div>
+	);
+}
+
+/**
+ * Status-gated action set for one package. `revoked` is terminal for
+ * publishing but stays actionable for archive-cleanup retry; `draft` may
+ * publish or attach a GitHub source; `published` may replace its ZIP
+ * archive, attach a GitHub source, or be revoked. A `github-release`
+ * package has no ZIP archive path (`PUT …/archive` rejects it
+ * server-side), so its update action is the GitHub sync form, not the
+ * archive update form.
  */
 export function PackageActions({
 	pkg,
@@ -333,16 +574,69 @@ export function PackageActions({
 	publisher: PublisherClient;
 	onChanged: (record: PackageRecord) => void;
 }) {
-	if (pkg.status === "revoked") return null;
+	const { t } = useTranslation("web");
+	// `archiveCleanup: "incomplete"` reported by any action on this row.
+	// Kept here (not in the leaf buttons) so the warning survives the
+	// status flip that unmounts e.g. RevokeButton.
+	const [cleanupIncomplete, setCleanupIncomplete] = useState(false);
+
+	const handleChanged = (record: PackageRecord) => {
+		const cleanup = (record as PackageActionResult).archiveCleanup;
+		if (cleanup !== undefined) {
+			setCleanupIncomplete(cleanup === "incomplete");
+		}
+		onChanged(record);
+	};
+
+	if (pkg.status === "revoked") {
+		return (
+			<div className={stack({ gap: 2 })}>
+				<ActionWarning
+					message={
+						cleanupIncomplete ? t("dashboard.cleanup.incompleteWarning") : null
+					}
+				/>
+				<CleanupRetry
+					pkg={pkg}
+					publisher={publisher}
+					onChanged={handleChanged}
+				/>
+			</div>
+		);
+	}
 	const githubSourced = pkg.source?.kind === "github-release";
 	return (
 		<div className={stack({ gap: 3 })}>
+			<ActionWarning
+				message={
+					cleanupIncomplete ? t("dashboard.cleanup.incompleteWarning") : null
+				}
+			/>
 			{pkg.status === "draft" && !githubSourced ? (
-				<PublishButton pkg={pkg} publisher={publisher} onChanged={onChanged} />
+				<PublishButton
+					pkg={pkg}
+					publisher={publisher}
+					onChanged={handleChanged}
+				/>
 			) : null}
-			<GitHubSourceForm pkg={pkg} publisher={publisher} onChanged={onChanged} />
+			{pkg.status === "published" && !githubSourced ? (
+				<UpdateArchiveForm
+					pkg={pkg}
+					publisher={publisher}
+					onChanged={handleChanged}
+				/>
+			) : null}
+			<GitHubSourceForm
+				pkg={pkg}
+				publisher={publisher}
+				onChanged={handleChanged}
+			/>
 			{pkg.status === "published" ? (
-				<RevokeButton pkg={pkg} publisher={publisher} onChanged={onChanged} />
+				<RevokeButton
+					pkg={pkg}
+					publisher={publisher}
+					onChanged={handleChanged}
+				/>
 			) : null}
 		</div>
 	);
