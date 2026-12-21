@@ -49,6 +49,23 @@ describe("PolicyPage contract", () => {
 		expect(html).toContain("GitHub Issues");
 	});
 
+	it("policy bodies match the implemented delete and report contract", async () => {
+		const { i18n } = await import("../../i18n");
+		// #1030: revoke blocks access immediately; physical archive deletion is
+		// best-effort cleanup, so the terms must not promise a guaranteed erase.
+		const takedown = i18n.t("policies.terms.sections.takedown.body", {
+			ns: "web",
+		});
+		expect(takedown).not.toContain("deletes the stored archive");
+		expect(takedown).toContain("not guaranteed");
+		// The catalog UI has no report button yet; the policy must say reports
+		// go through the authenticated publisher API instead of implying a UI.
+		const moderation = i18n.t("policies.submission.sections.moderation.body", {
+			ns: "web",
+		});
+		expect(moderation).toContain("does not yet provide a report button");
+	});
+
 	it("every policy page section key resolves to a translation", async () => {
 		const { i18n } = await import("../../i18n");
 		const prefixes = [
