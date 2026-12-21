@@ -56,10 +56,13 @@ if [ "$hook_name" = "pre-commit" ]; then
     cat "$guard_out"
     if [ "$guard_status" -ne 0 ]; then
         # guard's own baseline only covers external adapter findings; built-in
-        # violations are filtered against .guard/builtin-baseline.txt so that
-        # only NEW violations fail the commit (#1015, debt tracked under #980).
+        # violations are filtered against the committed .guard/builtin-baseline.txt
+        # ledger under a shrink-only ratchet (#1015, debt tracked under #980).
+        # The filter re-verifies exit status, the terminal summary line, and
+        # summary/block count agreement, and rejects ledger expansion, so
+        # interrupted or partial guard output fails closed.
         if command -v bun >/dev/null 2>&1; then
-            if bun scripts/git-hooks/builtin-baseline.ts filter <"$guard_out"; then
+            if bun scripts/git-hooks/builtin-baseline.ts filter "$guard_status" <"$guard_out"; then
                 guard_status=0
             else
                 guard_status=1
