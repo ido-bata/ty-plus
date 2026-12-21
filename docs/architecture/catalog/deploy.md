@@ -112,7 +112,7 @@ npm exec --no -- cf deploy --prebuilt --mode preview --dry-run
 
 `services/publisher` は `/auth/v1`・`/publisher/v1`・`/webhooks/github`・`/catalog/v1` + `/assets/*` を1つのWorkerで担る。#1023（ADR-0009）で `/catalog/v1` は **公式（Git管理・ADR-0008）とコミュニティ（D1 published投影）を統合した唯一の公開カタログ面** となった。Web の catalog server function、同一オリジン中継、CEP product build はすべてこの統合面を読む。
 
-統合の実装: publisher Worker は `OFFICIAL_CATALOG_ORIGIN`（同一環境の `services/catalog` Worker origin。正本は `services/catalog/deployment.json` で、`build-output.ts` / `cloudflare.config.ts` がmodeに応じて `text` bindingとして焼き込む）経由で公式面の `/catalog/v1` + `/assets/*` をHTTPで読み、`services/publisher/src/official-catalog.ts` のadapterが `CatalogRepository` / `CatalogAssetReader` portを実装する。D1投影とマージした manifest を共有 `createCatalogHandler`（`services/catalog`）へ渡すため、filter・sort・pagination・total・revision-scoped asset URL・sha256 fail-closed 検証は両planeで literally 同一契約になる。
+統合の実装: publisher Worker は `OFFICIAL_CATALOG_ORIGIN`（同一環境の `services/catalog` Worker origin。正本は `services/catalog/deployment.json` で、`build-output.ts` / `cloudflare.config.ts` がmodeに応じて `text` bindingとして焼き込む）経由で公式面の `/catalog/v1` + `/assets/*` をHTTPで読み、`services/publisher/src/official/catalog.ts` のadapterが `CatalogRepository` / `CatalogAssetReader` portを実装する。D1投影とマージした manifest を共有 `createCatalogHandler`（`services/catalog`）へ渡すため、filter・sort・pagination・total・revision-scoped asset URL・sha256 fail-closed 検証は両planeで literally 同一契約になる。
 
 - 公式 `contentId` は予約語: publish は `409 conflict` で拒否し、万一の衝突では公式エントリを優先して配信する（公式コンテンツをコミュニティが上書きしない）。
 - 公式面へ到達不能・応答異常の場合は `CatalogUnavailableError` → 契約envelopeの `503 service_unavailable`。空の結果セットを返すsilent fallbackはしない。
@@ -158,13 +158,32 @@ npm exec --no -- cf deploy --prebuilt --mode production --dry-run
 
 `smoke:publisher-worker` はbundleをimportし、`node:sqlite`/`bun:sqlite`でD1相当（両migration適用済み）+ in-memory R2をstubして `/health`・`/catalog/v1/contents`・`/auth/v1/me` 401・`/publisher/v1/packages` 401・未知route 404・binding欠落503を検証し、`ARCHIVES` 無し + 完全な `ASSET_S3_*` 一式でのS3 backend選択と部分設定のfail-closedも確認する（SigV4のwire検証は `services/catalog/src/adapters/s3.test.ts`）。apps/web側の結合テスト `apps/web/src/server/publisher-relay.test.ts` は実publisher handlerをupstreamに据え、`/auth/v1/me`・package作成→ZIP upload→GitHub release同期→`/catalog/v1/contents`→download descriptor→`/assets/*` bytes→revoke→404 までをrelay経路で検証する。
 
+### 統合 read 面のリクエストあたりコスト（#1023 re-audit）
+
+統合 `/catalog/v1`（およびそれを経由する `/assets/*`）は **1 read ごとに公式planeの公開投影を全件走査** する。`services/publisher/src/official/catalog.ts` は upstream の page cap（100件/ページ）で最大 100 ページ = 10,000 件まで逐次 fetch し、取得しきれない・pagination形状や `total` が不正・途中で変化・entry不正・contentId重複の場合は `CatalogUnavailableError` → 契約 `503 service_unavailable` でfail-closedする（部分結果は返さない）。
+
+- **Subrequest 予算（Workers Free）**: 1 invocation あたり external subrequest は 50。read 1回 = 公式 page fetch（`ceil(公式公開数/100)`、最大100）+ D1 published scan（internal service 呼出で別枠）+ asset read 時はさらに upstream asset fetch 1回。**実効上限は約49ページ ≒ 4,900件** で、超過すると platform 側で fetch が失敗し 503 になる（fail-closedは維持される）。adapter の 10,000件上限は platform 上限より緩いため、実質的な天井は Free の subrequest 枠である。
+- **CPU**: 最大10,000 entry の JSON parse + merge + sort が read ごとに走る。Workers Free の CPU 10ms/req を超え得るため、公式集合の増加に備え Workers Metrics（requests / errors / CPU time / subrequest 数）で実測する。確認経路は本書前半「費用・停止条件」と同じ手動確認に従う。
+- **計測・判断**: 公式公開数が ~4,000 件に近づいた時点で read あたりの subrequest / CPU を実測し、cache・分割・paid plan などの対策を **本人承認のうえ** 検討する。新規の有料 infra は導入しない。503-on-anomaly の契約は維持する。
+
 ### Deploy（認証・承認が必要、実リソース作成は本人操作）
 
-順序は **publisher → web**（webのservice binding先が存在している必要がある）。Wranglerは使わず `cf` CLIのみで実行する。
+統合 `/catalog/v1`（#1023）は publisher が `OFFICIAL_CATALOG_ORIGIN` 経由で公式 read face（`services/catalog` Worker、`ty-plus-catalog[-preview]`）を読むため、**deploy 順序は official read face → D1/migration → publisher → web** に固定する。web の service binding 先（publisher）が存在する必要があるのに加え、publisher の `/catalog/v1` 全 read と publish の contentId 予約確認は公式 plane の到達性に依存する。
 
-1. **Resource / secret（本人）**: preview/production の D1 `database_id` は作成済みで `deployment.json` へ反映済み（#1019）。archive backend は Backblaze B2（S3互換）: bucket と key pair を用意し、`ASSET_S3_ENDPOINT`・`ASSET_S3_REGION`・`ASSET_S3_BUCKET`・`ASSET_S3_ACCESS_KEY_ID`・`ASSET_S3_SECRET_ACCESS_KEY` を Infisical（`dev:/catalog-free-preview` 等の対象path）へ登録する。B2 は日次 $0 Data Cap で自動停止する前提（[cost-gate.md](../cost-gate.md)）。`assetBackend: "r2"` へ戻す場合のみ `cf r2 bucket create ty-plus-publisher[-preview]-archives` を実行する。OAuth App・webhook secret・admin allowlistは既存のsecret管理経路（Infisical）で用意する。
-2. **Migration**: `bun run services/publisher/scripts/migrate.ts --database <id>`（preview/productionそれぞれのdatabaseに対して実行。preview idは `deployment.json` の `preview.d1DatabaseId`）。
-3. **Build + dry-run**: Infisicalから `ASSET_S3_*` を環境へ注入した状態で `bun run build:publisher-output -- --mode <mode>` を実行する（endpoint/region/bucketが `text` bindingとしてBuild Outputへ焼き込まれる）。続けて `cd services/publisher && npm exec --no -- cf deploy --prebuilt --mode <mode> --dry-run` でBuild Outputを検証する。
-4. **Deploy**: catalogと同じくInfisical経由で `CLOUDFLARE_API_TOKEN`/`CLOUDFLARE_ACCOUNT_ID` を注入し `cf deploy --prebuilt --mode <mode>` を実行する。`secret` bindingの値（`GITHUB_OAUTH_CLIENT_SECRET`・`GITHUB_WEBHOOK_SECRET`・`ASSET_S3_ACCESS_KEY_ID`・`ASSET_S3_SECRET_ACCESS_KEY`）は `cf deploy --secrets-file <file>` または `cf workers secrets update` のsecret経路でWorkerへ注入する（Build Outputには含めない。secrets-fileは信頼できる一時fileへ生成し、値をlogへ出さない）。
-5. **web deploy**: `apps/web` の既存deploy経路（`deploy:preview` / `deploy:preview:dry-run`）で `PUBLISHER` binding込みのWorkerをデプロイする。
-6. **Smoke**: web originの `/auth/v1/me`（未認証401）・`/catalog/v1/contents`・`/health` 相当の疎通を確認する。publisher originへ直接 `/health`・`/catalog/v1/contents`・`/auth/v1/me`（401）を確認してもよい。GitHub OAuthの実疎通はOAuth Appのredirect URI（`<web origin>/auth/v1/github/callback`）登録後に行う。
+**前提（2026-12-20 時点の実測）**: `ty-plus-catalog-preview` と `ty-plus-catalog` の両 workers.dev origin は Cloudflare error 1042 を返し、公式 plane は現時点で未 deploy / 停止中である。公式 read face の実 deploy・remote smoke・撤回確認は **Issue #1025 の scope** であり、本書は deploy を実行しない。公式 Worker が不在・停止・誤設定のまま publisher を deploy すると `/catalog/v1` は契約 envelope の `503 service_unavailable` を返し、publish の予約確認も 503 で fail-closed する（空の結果セットや「予約なし」確定として黙って進むことはない）。
+
+Wranglerは使わず `cf` CLIのみで実行する。
+
+1. **Official read face（前提）**: 本書前半の `services/catalog` deploy 手順で preview → production の順に公式 Worker を deploy し、remote smoke を通す。publisher の `OFFICIAL_CATALOG_ORIGIN`（`services/catalog/deployment.json` 由来の `text` binding）が解決できる状態にしてから次へ進む。
+2. **Resource / secret（本人）**: preview/production の D1 `database_id` は作成済みで `deployment.json` へ反映済み（#1019）。archive backend は Backblaze B2（S3互換）: bucket と key pair を用意し、`ASSET_S3_ENDPOINT`・`ASSET_S3_REGION`・`ASSET_S3_BUCKET`・`ASSET_S3_ACCESS_KEY_ID`・`ASSET_S3_SECRET_ACCESS_KEY` を Infisical（`dev:/catalog-free-preview` 等の対象path）へ登録する。B2 は日次 $0 Data Cap で自動停止する前提（[cost-gate.md](../cost-gate.md)）。`assetBackend: "r2"` へ戻す場合のみ `cf r2 bucket create ty-plus-publisher[-preview]-archives` を実行する。OAuth App・webhook secret・admin allowlistは既存のsecret管理経路（Infisical）で用意する。
+3. **Migration**: `bun run services/publisher/scripts/migrate.ts --database <id>`（preview/productionそれぞれのdatabaseに対して実行。preview idは `deployment.json` の `preview.d1DatabaseId`）。
+4. **Build + dry-run**: Infisicalから `ASSET_S3_*` を環境へ注入した状態で `bun run build:publisher-output -- --mode <mode>` を実行する（endpoint/region/bucketが `text` bindingとしてBuild Outputへ焼き込まれる）。続けて `cd services/publisher && npm exec --no -- cf deploy --prebuilt --mode <mode> --dry-run` でBuild Outputを検証する。
+5. **Deploy**: catalogと同じくInfisical経由で `CLOUDFLARE_API_TOKEN`/`CLOUDFLARE_ACCOUNT_ID` を注入し `cf deploy --prebuilt --mode <mode>` を実行する。`secret` bindingの値（`GITHUB_OAUTH_CLIENT_SECRET`・`GITHUB_WEBHOOK_SECRET`・`ASSET_S3_ACCESS_KEY_ID`・`ASSET_S3_SECRET_ACCESS_KEY`）は `cf deploy --secrets-file <file>` または `cf workers secrets update` のsecret経路でWorkerへ注入する（Build Outputには含めない。secrets-fileは信頼できる一時fileへ生成し、値をlogへ出さない）。
+6. **web deploy**: `apps/web` の既存deploy経路（`deploy:preview` / `deploy:preview:dry-run`）で `PUBLISHER` binding込みのWorkerをデプロイする。
+7. **Smoke**: web originの `/auth/v1/me`（未認証401）・`/catalog/v1/contents`・`/health` 相当の疎通を確認する。publisher originへ直接 `/health`・`/catalog/v1/contents`・`/auth/v1/me`（401）を確認してもよい。統合 `/catalog/v1/contents` が 200 で official + community の和集合を返すこと、公式 plane を止めた場合に `503 service_unavailable` へ退避し空集合を返さないことを確認する。GitHub OAuthの実疎通はOAuth Appのredirect URI（`<web origin>/auth/v1/github/callback`）登録後に行う。
+
+### Rollback / 前提喪失時の振る舞い（publisher 統合面）
+
+- **公式 read face の喪失**: `ty-plus-catalog[-preview]` Worker の停止・rollback・誤設定は、publisher の統合 `/catalog/v1` 全 read と publish の contentId 予約確認を `503 service_unavailable` にする。空の結果セットや「予約なし」確定として黙って進む経路は存在しない。復旧は公式 Worker の正常 version への rollback（前半「Rollback / 撤回」）で行い、publisher 側の再 deploy は不要。
+- **publisher の rollback**: #1023 以前の version へ戻すと統合 `/catalog/v1` は消え、Web / 公開API / CEP の catalog read は契約不一致になる。catalog read を維持する必要がある場合は publisher を前進修正で戻し、安定 version が無い間は web の catalog route のみ fail-soft（503）に留める。
+- **D1 / archive backend の喪失**: `worker-entry.ts` が binding 欠落を契約 `503` で fail-closed する（`smoke:publisher-worker` で検証済み）。

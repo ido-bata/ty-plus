@@ -891,7 +891,11 @@ describe("manifest edge cases", () => {
 describe("unified catalog (official + community, Issue #1023)", () => {
 	const OFFICIAL_BYTES = new TextEncoder().encode("official-payload");
 
-	function officialEntry(contentId: string, sha256: string): CatalogEntry {
+	function officialEntry(
+		contentId: string,
+		sha256: string,
+		overrides: Partial<CatalogEntry> = {},
+	): CatalogEntry {
 		return {
 			contentId,
 			revision: 1,
@@ -908,6 +912,7 @@ describe("unified catalog (official + community, Issue #1023)", () => {
 				},
 			],
 			publishedAt: "2026-01-01T00:00:00.000Z",
+			...overrides,
 		};
 	}
 
@@ -986,6 +991,167 @@ describe("unified catalog (official + community, Issue #1023)", () => {
 		expect(
 			await sha256Hex(new Uint8Array(await communityAsset.arrayBuffer())),
 		).toBe(communitySha);
+	});
+
+	it("merges both planes with contract order, paging, total, and filters", async () => {
+		const { handler, github, officialCatalog } = makeEnv();
+		const sha = await sha256Hex(OFFICIAL_BYTES);
+		// Two official entries bracket the community pair on publishedAt:
+		// off-new (2026-07) > com-* (2026-06, contentId asc) > off-old (2026-05).
+		officialCatalog.setEntries([
+			officialEntry("off-new", sha, {
+				publishedAt: "2026-07-01T00:00:00.000Z",
+				category: "looks",
+				tags: ["film"],
+			}),
+			officialEntry("off-old", sha, {
+				publishedAt: "2026-05-01T00:00:00.000Z",
+				platforms: ["illustrator"],
+			}),
+		]);
+		const cookie = await login(handler, github, 112, "frank");
+		await publishZipFlow(handler, cookie, "com-a", "1.0.0");
+		await publishZipFlow(handler, cookie, "com-b", "1.0.0");
+
+		const search = await handler(req("/catalog/v1/contents"));
+		expect(search.status).toBe(200);
+		const listing = (await search.json()) as {
+			total: number;
+			items: { contentId: string }[];
+		};
+		expect(listing.total).toBe(4);
+		expect(listing.items.map((item) => item.contentId)).toEqual([
+			"off-new",
+			"com-a",
+			"com-b",
+			"off-old",
+		]);
+
+		// Paging applies to the merged set, not per plane.
+		const page = await handler(req("/catalog/v1/contents?limit=2&offset=1"));
+		const pageBody = (await page.json()) as {
+			total: number;
+			items: { contentId: string }[];
+		};
+		expect(pageBody.total).toBe(4);
+		expect(pageBody.items.map((item) => item.contentId)).toEqual([
+			"com-a",
+			"com-b",
+		]);
+
+		// Filters see both planes through the same contract.
+		for (const [query, expected] of [
+			["category=looks", ["off-new"]],
+			["q=official", ["off-new", "off-old"]],
+			["platform=illustrator", ["off-old"]],
+			["tag=film", ["off-new"]],
+		] as const) {
+			const filtered = await handler(req(`/catalog/v1/contents?${query}`));
+			const body = (await filtered.json()) as {
+				total: number;
+				items: { contentId: string }[];
+			};
+			expect(body.total, query).toBe(expected.length);
+			expect(
+				body.items.map((item) => item.contentId),
+				query,
+			).toEqual(expected);
+		}
+	});
+
+	it("serves the official entry when a legacy community contentId collides", async () => {
+		const { handler, github, officialCatalog } = makeEnv();
+		const cookie = await login(handler, github, 113, "gina");
+		// The community package publishes FIRST; the official plane then
+		// gains the same contentId (Git-managed content can appear later).
+		await publishZipFlow(handler, cookie, "dupe-id", "1.0.0");
+		const sha = await sha256Hex(OFFICIAL_BYTES);
+		officialCatalog.setEntries([
+			officialEntry("dupe-id", sha, {
+				publishedAt: "2026-07-01T00:00:00.000Z",
+			}),
+		]);
+		officialCatalog.putAsset(
+			"assets/dupe-id/r1/dupe-id-official.zip",
+			OFFICIAL_BYTES,
+			{ sha256: sha },
+		);
+
+		const detail = await handler(req("/catalog/v1/contents/dupe-id"));
+		expect(detail.status).toBe(200);
+		const entry = (await detail.json()) as {
+			author: { name: string };
+			creatorId?: string;
+		};
+		// Official wins: community bytes are never served under an
+		// official contentId.
+		expect(entry.author.name).toBe("ty-plus");
+		expect(entry.creatorId).toBeUndefined();
+
+		const search = await handler(req("/catalog/v1/contents"));
+		const listing = (await search.json()) as {
+			total: number;
+			items: { contentId: string }[];
+		};
+		expect(listing.total).toBe(1);
+		expect(listing.items[0]?.contentId).toBe("dupe-id");
+	});
+
+	it("fails closed when official asset bytes do not match the declared sha256", async () => {
+		const { handler, officialCatalog } = makeEnv();
+		const declaredSha = await sha256Hex(OFFICIAL_BYTES);
+		const tampered = new TextEncoder().encode("tampered-payload");
+		officialCatalog.setEntries([officialEntry("tampered-look", declaredSha)]);
+		// Manifest declares the honest digest; the bytes served upstream
+		// do not hash to it — the shared fail-closed check must 500.
+		officialCatalog.putAsset(
+			"assets/tampered-look/r1/tampered-look-official.zip",
+			tampered,
+			{ sha256: declaredSha },
+		);
+
+		const descriptor = await handler(
+			req("/catalog/v1/contents/tampered-look/download"),
+		);
+		expect(descriptor.status).toBe(200);
+		const desc = (await descriptor.json()) as { url: string };
+		const asset = await handler(req(new URL(desc.url).pathname));
+		expect(asset.status).toBe(500);
+		const body = (await asset.json()) as { error?: { code?: string } };
+		expect(body.error?.code).toBe("internal_error");
+	});
+
+	it("fails publish closed with 503 when the official reservation cannot be verified", async () => {
+		const { handler, github, officialCatalog } = makeEnv();
+		officialCatalog.setFailure(
+			new CatalogUnavailableError("official catalog upstream is down"),
+		);
+		const cookie = await login(handler, github, 556, "publisher");
+		const { packageId } = await createPackage(
+			handler,
+			cookie,
+			"unverifiable-id",
+		);
+		const zip = await packageZip("unverifiable-id", "1.0.0");
+		const upload = await handler(
+			req(`/publisher/v1/packages/${packageId}/archive`, {
+				method: "PUT",
+				cookie,
+				body: zip,
+			}),
+		);
+		expect(upload.status).toBe(200);
+		const publish = await handler(
+			req(`/publisher/v1/packages/${packageId}/publish`, {
+				method: "POST",
+				cookie,
+			}),
+		);
+		// An unverifiable reservation is an outage, not a publish.
+		expect(publish.status).toBe(503);
+		expect(
+			((await publish.json()) as { error: { code: string } }).error.code,
+		).toBe("service_unavailable");
 	});
 
 	it("fails closed with 503 when the official plane is unreachable", async () => {
