@@ -48,7 +48,7 @@
 - 順序は `publishedAt` の降順。同値は `contentId` の昇順で固定する。
 - 応答は `{ "items": CatalogEntry[], "total": number, "limit": number, "offset": number }`。
 
-## archive ライフサイクル（publisher面、Issue #1030）
+## archive ライフサイクル（publisher面、Issue #1030 / #1036）
 
 publisher Worker が管理する archive object の所有と回収条件。wire契約としては `POST /publisher/v1/packages/{id}/publish` と `POST /publisher/v1/packages/{id}/revoke`（およびadmin強制revoke、`/source/github` 同期）の応答に `archiveCleanup: "complete" | "incomplete"` が追加される。`"incomplete"` は物理削除が一部失敗したことを示し、再実行（同じ操作のretry）で回収を再試行できる。PackageRecord 自体のフィールドは変わらない。
 
@@ -56,12 +56,21 @@ publisher Worker が管理する archive object の所有と回収条件。wire�
 | --- | --- | --- | --- |
 | staging | `staging/packages/{packageId}/archive.zip` | ingest（`PUT .../archive`、GitHub release同期） | publish commit 成功時、revoke 時、公開中bytesと同一の再ingest時に削除。packageId ごとに1つで上書き |
 | active | `assets/{contentId}/r{revision}/{fileName}` | commit 済み published row の `assetKey` | 次revisionのcommit後に best-effort 削除（superseded）。revoke時は全revision分を sweep |
-| superseded / orphan | 同上の旧revision key、または commit 未確定の `r{max+1}` key | どのrowからも参照されない残骸 | publish commit後の best-effort削除失敗・D1 commit失敗・revoke sweep で回収。revision keyはcontentIdごとに密で決定的なため、bucket listingなしに計算できる |
+| superseded / orphan | 同上の旧revision key、または commit 未確定の新revision key | どのrowからも参照されない残骸 | publish commit後の best-effort削除失敗・D1 commit失敗・revoke sweep で回収。revisionはcontentIdごとの単調sequenceで採番され、失敗したpublishも番号を消費するため一意だが連続とは限らない |
 
 - 公開判定の撤回と物理削除は分離される。`revoked` へのstatus遷移（D1 commit）が公開アクセスを即時遮断し、object削除はその後の best-effort である。削除失敗は `archiveCleanup: "incomplete"` と `console.warn`（object key入り）で報告し、正常完了とは報告しない。
 - 再revokeはstatus遷移をskipして物理削除だけを再試行する（冪等）。これが削除失敗時のretry経路であり、無制限retryや専用sweep基盤は持たない。
 - 公開済みコンテンツの複製（利用者が取得済みのbytes、browser cache）は回収対象外。
-- publish の順序不変条件: 全前提条件（staged bytesの再検査・contentId一意性・公式予約・SemVer単調性）を検証してから新objectをputし、D1 rowを単一upsertでcommitする。commitまでは旧revisionが公開投影であり続け、失敗時は旧版を保持して未確定revisionを公開しない。
+- publish の順序不変条件: 全前提条件（staged bytesの再検査・contentId一意性・公式予約・SemVer単調性）を検証してから新objectをputし、D1 rowを `state_version` を条件とするUPDATEでcommitする。commitまでは旧revisionが公開投影であり続け、失敗時は旧版を保持して未確定revisionを公開しない。
+
+### 並行性の不変条件（Issue #1036）
+
+publish / revoke / ingest が重なっても archive object の所有境界と公開判定が壊れないことを、アプリ側の事前確認ではなくD1の制約と条件付きUPDATEで保証する。wire応答は変わらず、競合の敗者は `409 conflict` を受け取る。
+
+- `packages.state_version` は全ての状態書き込みで増分する楽観ロックカウンタ。publish・revoke・ingestのcommitは読み取り時のversionを条件とするUPDATEであり、間に別の書き込みが入った場合は0件更新となり `409 conflict` で失敗する。stale snapshotによる上書き（in-flight publishがrevokeを上書きする等）は起きない。
+- `idx_packages_published_content` は `status='published'` のcontentIdに対する部分UNIQUE index。同一contentIdへの並行publishは高々1つだけcommitでき、敗者は制約違反で `409 conflict` となり、自分のoperationが確保したobjectだけを回収する。
+- `content_sequences` はcontentIdごとの単調revision counter。`allocateRevision` は `INSERT ... ON CONFLICT DO UPDATE` でatomicに採番するため、並行publishは必ず異なるrevision keyを受け取り、互いの `assets/<contentId>/r{n}/` objectをput/deleteし合うことがない。
+- `package_assets` はpackageが確保したpublished-asset object key（commit済みrevisionとin-flightのpending key）の所有registry。revoke sweepはこのregistryに登録されたkeyと、当該packageIdの決定的なstaging keyのみを削除対象とし、他packageのin-flight publish objectを決して回収しない。publish側はcommit失敗時に自分のclaimを解放する。
 
 ## エラー契約
 

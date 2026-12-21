@@ -13,7 +13,9 @@ import type { SqlExecutor, SqlValue } from "./sql";
  * port does not cover (moderation listing, GitHub source lookup, revision
  * allocation). Runs identically on Cloudflare D1 (via `d1Executor`) and on
  * `node:sqlite` in tests — the schema lives in
- * `services/catalog/migrations/0001_dynamic_catalog.sql`.
+ * `services/publisher/migrations/0002_dynamic_catalog.sql` plus the
+ * concurrency hardening of `0003_publish_concurrency.sql` (`state_version`,
+ * `content_sequences`, `package_assets`).
  */
 
 /** Package record plus the server-side columns the wire type omits. */
@@ -29,6 +31,12 @@ export interface PackageRow extends PackageRecord {
 	publishedVersion?: string;
 	/** Display name derived from the publishing principal's GitHub handle. */
 	authorName?: string;
+	/**
+	 * Optimistic-concurrency counter (migration 0003). Bumped by every
+	 * state write; commit paths guard their conditional UPDATE on the
+	 * value read at request start.
+	 */
+	stateVersion?: number;
 }
 
 interface PackageDbRow {
@@ -53,6 +61,7 @@ interface PackageDbRow {
 	published_at: string | null;
 	created_at: string;
 	updated_at: string;
+	state_version: number;
 }
 
 function rowToPackage(row: PackageDbRow): PackageRow {
@@ -107,6 +116,7 @@ function rowToPackage(row: PackageDbRow): PackageRow {
 	if (row.author_name !== null) {
 		pkg.authorName = row.author_name;
 	}
+	pkg.stateVersion = row.state_version;
 	return pkg;
 }
 
@@ -158,20 +168,23 @@ function packageToValues(pkg: PackageRow): SqlValue[] {
 		pkg.publishedAt ?? null,
 		pkg.createdAt,
 		pkg.updatedAt,
+		pkg.stateVersion ?? 0,
 	];
 }
 
 const PACKAGE_COLUMNS = `package_id, content_id, creator_id, version, status,
 	title, type, manifest_json, archive_sha256, archive_size_bytes,
 	asset_key, asset_file_name, source_kind, source_repo, source_tag,
-	revision, published_version, author_name, published_at, created_at, updated_at`;
+	revision, published_version, author_name, published_at, created_at, updated_at,
+	state_version`;
 
 const UPSERT_PACKAGE_SQL = `INSERT INTO packages (
 	package_id, content_id, creator_id, version, status, title, type,
 	manifest_json, archive_sha256, archive_size_bytes, asset_key,
 	asset_file_name, source_kind, source_repo, source_tag, revision,
-	published_version, author_name, published_at, created_at, updated_at
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+	published_version, author_name, published_at, created_at, updated_at,
+	state_version
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT (package_id) DO UPDATE SET
 	content_id = excluded.content_id,
 	creator_id = excluded.creator_id,
@@ -191,7 +204,65 @@ ON CONFLICT (package_id) DO UPDATE SET
 	published_version = excluded.published_version,
 	author_name = excluded.author_name,
 	published_at = excluded.published_at,
-	updated_at = excluded.updated_at`;
+	updated_at = excluded.updated_at,
+	state_version = packages.state_version + 1`;
+
+/**
+ * Conditional full-row update guarded on the `state_version` read at
+ * request start (migration 0003). Immutable columns (`package_id`,
+ * `created_at`) are not rewritten. Returns `false` when the stored row
+ * moved since the snapshot — the caller must re-read and retry instead
+ * of overwriting a concurrent transition (publish / revoke / ingest).
+ */
+const GUARDED_SAVE_SQL = `UPDATE packages SET
+	content_id = ?, creator_id = ?, version = ?, status = ?, title = ?, type = ?,
+	manifest_json = ?, archive_sha256 = ?, archive_size_bytes = ?,
+	asset_key = ?, asset_file_name = ?, source_kind = ?, source_repo = ?,
+	source_tag = ?, revision = ?, published_version = ?, author_name = ?,
+	published_at = ?, updated_at = ?, state_version = state_version + 1
+WHERE package_id = ? AND state_version = ?`;
+
+/**
+ * Atomically claim the next publish revision for a contentId. The seed
+ * INSERT lazily initializes the per-contentId counter from committed
+ * history (covers rows written before migration 0003 or outside the
+ * publish path); the UPDATE then allocates `max(sequence, history) + 1`
+ * in a single statement, so concurrent allocators always receive
+ * distinct revisions — published asset keys can never collide.
+ */
+const SEED_REVISION_SEQUENCE_SQL = `INSERT OR IGNORE INTO content_sequences
+	(content_id, last_revision)
+	SELECT ?, COALESCE(MAX(revision), 0) FROM packages WHERE content_id = ?`;
+
+const ALLOCATE_REVISION_SQL = `UPDATE content_sequences SET last_revision = (
+		SELECT MAX(v) FROM (
+			SELECT last_revision AS v FROM content_sequences WHERE content_id = ?
+			UNION ALL
+			SELECT COALESCE(MAX(revision), 0) FROM packages WHERE content_id = ?
+		)
+	) + 1
+	WHERE content_id = ?
+	RETURNING last_revision`;
+
+/**
+ * Terminal transition draft|published -> revoked. Deliberately NOT
+ * guarded on `state_version`: revoke is the terminal state and must win
+ * over any in-flight publish, whose own guarded commit then fails on
+ * the bumped version. Already-revoked rows report `false` so callers
+ * can still run the idempotent collection sweep.
+ */
+const MARK_REVOKED_SQL = `UPDATE packages
+	SET status = 'revoked', updated_at = ?, state_version = state_version + 1
+	WHERE package_id = ? AND status != 'revoked'`;
+
+/** Ownership claim for one published-asset object key (migration 0003). */
+export interface PackageAssetRegistration {
+	packageId: string;
+	contentId: string;
+	revision: number;
+	assetKey: string;
+	createdAt: string;
+}
 
 export interface PackageListFilter {
 	status?: PackageStatus;
@@ -340,6 +411,118 @@ export class SqlPackageRepository implements PackageRepository {
 			.bind(...packageToValues(record as PackageRow))
 			.run();
 		return record;
+	}
+
+	/**
+	 * Conditional commit used by every publisher state transition
+	 * (candidate ingest, source registration, publish). `false` means
+	 * the row moved since `expectedStateVersion` was read — nothing was
+	 * written.
+	 */
+	async savePackageIfCurrent(
+		record: PackageRow,
+		expectedStateVersion: number,
+	): Promise<boolean> {
+		const result = await this.sql
+			.prepare(GUARDED_SAVE_SQL)
+			.bind(
+				record.contentId,
+				record.creatorId,
+				record.version,
+				record.status,
+				record.title,
+				record.type,
+				record.manifest ? JSON.stringify(record.manifest) : null,
+				record.archive?.sha256 ?? null,
+				record.archive?.sizeBytes ?? null,
+				record.assetKey ?? null,
+				record.assetFileName ?? null,
+				record.source?.kind ?? null,
+				record.source?.repo ?? null,
+				record.source?.tag ?? null,
+				record.revision ?? null,
+				record.publishedVersion ?? null,
+				record.authorName ?? null,
+				record.publishedAt ?? null,
+				record.updatedAt,
+				record.packageId,
+				expectedStateVersion,
+			)
+			.run();
+		return result.changes > 0;
+	}
+
+	/** See {@link MARK_REVOKED_SQL}: `true` when this call flipped the row. */
+	async markPackageRevoked(
+		packageId: string,
+		updatedAt: string,
+	): Promise<boolean> {
+		const result = await this.sql
+			.prepare(MARK_REVOKED_SQL)
+			.bind(updatedAt, packageId)
+			.run();
+		return result.changes > 0;
+	}
+
+	/** See {@link ALLOCATE_REVISION_SQL}: atomic per-contentId revision. */
+	async allocateRevision(contentId: string): Promise<number> {
+		await this.sql
+			.prepare(SEED_REVISION_SEQUENCE_SQL)
+			.bind(contentId, contentId)
+			.run();
+		const row = await this.sql
+			.prepare(ALLOCATE_REVISION_SQL)
+			.bind(contentId, contentId, contentId)
+			.first<{ last_revision: number }>();
+		return row?.last_revision ?? 1;
+	}
+
+	/**
+	 * Claim ownership of a published-asset object key for `packageId`
+	 * before the object is written. The `asset_key` PRIMARY KEY makes a
+	 * revision/key collision between concurrent operations fail here —
+	 * before any bytes move — instead of silently overwriting.
+	 */
+	async registerPackageAsset(
+		registration: PackageAssetRegistration,
+	): Promise<void> {
+		await this.sql
+			.prepare(
+				`INSERT INTO package_assets
+				 (asset_key, package_id, content_id, revision, created_at)
+				 VALUES (?, ?, ?, ?, ?)`,
+			)
+			.bind(
+				registration.assetKey,
+				registration.packageId,
+				registration.contentId,
+				registration.revision,
+				registration.createdAt,
+			)
+			.run();
+	}
+
+	/** Asset keys this package provably owns (committed + in-flight). */
+	async listPackageAssetKeys(packageId: string): Promise<string[]> {
+		const rows = await this.sql
+			.prepare(`SELECT asset_key FROM package_assets WHERE package_id = ?`)
+			.bind(packageId)
+			.all<{ asset_key: string }>();
+		return rows.map((row) => row.asset_key);
+	}
+
+	/**
+	 * Release an asset-key claim after its object is gone. Called only
+	 * once the object delete succeeded; a surviving row is the durable
+	 * retry record for the revoke sweep.
+	 */
+	async deletePackageAsset(packageId: string, assetKey: string): Promise<void> {
+		await this.sql
+			.prepare(
+				`DELETE FROM package_assets WHERE package_id = ? AND asset_key = ?`,
+			)
+			.bind(packageId, assetKey)
+			.run();
 	}
 
 	async createReport(record: ReportRecord): Promise<ReportRecord> {

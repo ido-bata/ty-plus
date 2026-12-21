@@ -9,7 +9,10 @@ import {
 	createR2AssetStore,
 } from "@ty-plus/catalog/adapters/asset-store";
 import { SqlCatalogRepository } from "@ty-plus/catalog/adapters/catalog-repository";
-import { SqlPackageRepository } from "@ty-plus/catalog/adapters/package-repository";
+import {
+	type PackageRow,
+	SqlPackageRepository,
+} from "@ty-plus/catalog/adapters/package-repository";
 import type { SqlExecutor, SqlStatement } from "@ty-plus/catalog/adapters/sql";
 import { createInMemoryCatalogDb } from "@ty-plus/catalog/adapters/sqlite";
 import { describe, expect, it } from "vitest";
@@ -33,10 +36,14 @@ import { buildZip, packageZip } from "./testkit/zip-builder";
  * Issue #1004 acceptance flows end to end.
  */
 
-const MIGRATION_SQL = readFileSync(
-	new URL("../migrations/0002_dynamic_catalog.sql", import.meta.url),
-	"utf8",
-);
+const MIGRATION_SQL = [
+	"0002_dynamic_catalog.sql",
+	"0003_publish_concurrency.sql",
+]
+	.map((file) =>
+		readFileSync(new URL(`../migrations/${file}`, import.meta.url), "utf8"),
+	)
+	.join("\n");
 
 const ORIGIN = "https://publisher.test";
 const WEBHOOK_SECRET = "test-webhook-secret";
@@ -1375,9 +1382,13 @@ describe("archive lifecycle fault injection (Issue #1030)", () => {
 		// Staging a candidate must not demote the live projection.
 		expect(await catalogRevision(handler, "steady-pack")).toBe(1);
 
-		// Fail the D1 commit only.
+		// Fail the D1 commit only. Since #1036 the publish commit is a
+		// conditional UPDATE (state_version guard) rather than the 0002
+		// UPSERT, so match both statement shapes.
 		sqlFault.armed = true;
-		sqlFault.match = (sql) => sql.includes("INSERT INTO packages");
+		sqlFault.match = (sql) =>
+			sql.includes("INSERT INTO packages") ||
+			sql.includes("UPDATE packages SET");
 		const failed = await handler(
 			req(`/publisher/v1/packages/${packageId}/publish`, {
 				method: "POST",
@@ -1396,7 +1407,9 @@ describe("archive lifecycle fault injection (Issue #1030)", () => {
 		expect(bucket.objects.has(stagingKeyFor(packageId))).toBe(true);
 		expect(bucket.objects.has(assetKeyFor("steady-pack", 2))).toBe(false);
 
-		// Retry commits revision 2 and reclaims staging + the old object.
+		// Retry commits the next allocated revision (revisions are unique,
+		// not dense — the failed attempt consumed r2) and reclaims staging
+		// + the old object.
 		const retry = await handler(
 			req(`/publisher/v1/packages/${packageId}/publish`, {
 				method: "POST",
@@ -1407,12 +1420,12 @@ describe("archive lifecycle fault injection (Issue #1030)", () => {
 		expect(
 			((await retry.json()) as { archiveCleanup?: string }).archiveCleanup,
 		).toBe("complete");
-		expect(await catalogRevision(handler, "steady-pack")).toBe(2);
+		expect(await catalogRevision(handler, "steady-pack")).toBe(3);
 		expect(await descriptorSha256(handler, "steady-pack")).toBe(v2Sha);
-		expect(await servedAssetSha256(handler, "steady-pack", 2)).toBe(v2Sha);
+		expect(await servedAssetSha256(handler, "steady-pack", 3)).toBe(v2Sha);
 		expect(bucket.objects.has(assetKeyFor("steady-pack", 1))).toBe(false);
 		expect(bucket.objects.has(stagingKeyFor(packageId))).toBe(false);
-		expect(bucket.objects.has(assetKeyFor("steady-pack", 2))).toBe(true);
+		expect(bucket.objects.has(assetKeyFor("steady-pack", 3))).toBe(true);
 	});
 
 	it("keeps the live revision when the published-asset put fails", async () => {
@@ -1721,5 +1734,503 @@ describe("archive lifecycle fault injection (Issue #1030)", () => {
 		expect(await catalogRevision(handler, "gh-fail-pack")).toBe(1);
 		expect(await descriptorSha256(handler, "gh-fail-pack")).toBe(v1Sha);
 		expect(await servedAssetSha256(handler, "gh-fail-pack", 1)).toBe(v1Sha);
+	});
+});
+
+/* ------------------------------------------------------------------ */
+/* Concurrent publish / revoke (Issue #1036)                           */
+/* ------------------------------------------------------------------ */
+
+interface SqlGate {
+	executor: SqlExecutor;
+	/** Arm the gate: matching statements block until `open()`. */
+	hold(): void;
+	/** Release blocked statements and disarm the gate. */
+	open(): void;
+	/** Resolves once at least `n` gated statements are parked. */
+	waitFor(n: number): Promise<void>;
+}
+
+type SqlGateMatch = (sql: string, values: unknown[]) => boolean;
+
+/**
+ * Deterministic interleaving seam: statements whose SQL text AND bound
+ * values match are held at the executor until `open()`. Lets a test
+ * park requests exactly at their D1 commits while other requests run —
+ * the same serialization D1 gives concurrent Workers.
+ */
+function sqlGate(inner: SqlExecutor, match: SqlGateMatch): SqlGate {
+	let gatePromise: Promise<void> | null = null;
+	let release: (() => void) | null = null;
+	let waiters = 0;
+	const waitTargets: { n: number; resolve: () => void }[] = [];
+	const notify = () => {
+		for (let i = waitTargets.length - 1; i >= 0; i -= 1) {
+			if (waiters >= waitTargets[i].n) {
+				waitTargets[i].resolve();
+				waitTargets.splice(i, 1);
+			}
+		}
+	};
+	const wrap = (
+		stmt: SqlStatement,
+		sql: string,
+		bound: unknown[] = [],
+	): SqlStatement => {
+		const gated = async () => {
+			if (gatePromise && match(sql, bound)) {
+				waiters += 1;
+				notify();
+				await gatePromise;
+			}
+		};
+		return {
+			bind(...values) {
+				return wrap(stmt.bind(...values), sql, values);
+			},
+			first: async <T>() => {
+				await gated();
+				return stmt.first<T>();
+			},
+			all: async <T>() => {
+				await gated();
+				return stmt.all<T>();
+			},
+			run: async () => {
+				await gated();
+				return stmt.run();
+			},
+		};
+	};
+	return {
+		executor: { prepare: (sql) => wrap(inner.prepare(sql), sql) },
+		hold() {
+			gatePromise ??= new Promise<void>((resolve) => {
+				release = resolve;
+			});
+		},
+		open() {
+			release?.();
+			gatePromise = null;
+			release = null;
+		},
+		waitFor(n: number) {
+			if (waiters >= n) {
+				return Promise.resolve();
+			}
+			return new Promise<void>((resolve) => {
+				waitTargets.push({ n, resolve });
+			});
+		},
+	};
+}
+
+/** Matches the publish commit: guarded UPDATE writing status='published'. */
+const isPublishCommit = (sql: string, values: unknown[]) =>
+	sql.startsWith("UPDATE packages SET") && values[3] === "published";
+
+/** Matches the terminal revoke flip. */
+const isRevokeFlip = (sql: string) => sql.includes("status = 'revoked'");
+
+/** Invoke `onStatement` after each matching statement completes. */
+function tapSql(
+	inner: SqlExecutor,
+	match: SqlGateMatch,
+	onStatement: () => void,
+): SqlExecutor {
+	const wrap = (
+		stmt: SqlStatement,
+		sql: string,
+		bound: unknown[] = [],
+	): SqlStatement => ({
+		bind(...values) {
+			return wrap(stmt.bind(...values), sql, values);
+		},
+		first: async <T>() => {
+			const row = await stmt.first<T>();
+			if (match(sql, bound)) onStatement();
+			return row;
+		},
+		all: async <T>() => {
+			const rows = await stmt.all<T>();
+			if (match(sql, bound)) onStatement();
+			return rows;
+		},
+		run: async () => {
+			const result = await stmt.run();
+			if (match(sql, bound)) onStatement();
+			return result;
+		},
+	});
+	return { prepare: (sql) => wrap(inner.prepare(sql), sql) };
+}
+
+function publishRequest(
+	handler: (r: Request) => Promise<Response>,
+	cookie: string,
+	packageId: string,
+): Promise<Response> {
+	return handler(
+		req(`/publisher/v1/packages/${packageId}/publish`, {
+			method: "POST",
+			cookie,
+		}),
+	);
+}
+
+function revokeRequest(
+	handler: (r: Request) => Promise<Response>,
+	cookie: string,
+	packageId: string,
+): Promise<Response> {
+	return handler(
+		req(`/publisher/v1/packages/${packageId}/revoke`, {
+			method: "POST",
+			cookie,
+		}),
+	);
+}
+
+describe("concurrent publish / revoke (Issue #1036)", () => {
+	it("serializes two publishes of the same package with different candidates", async () => {
+		const bucket = createMemoryR2Bucket();
+		const assets = createR2AssetStore(bucket);
+		let gate: SqlGate | undefined;
+		const { handler, github, packages } = makeEnv({
+			assets,
+			wrapSql: (executor) => {
+				gate = sqlGate(executor, isPublishCommit);
+				return gate.executor;
+			},
+		});
+		const cookie = await login(handler, github, 1201, "hal");
+		const { packageId } = await createPackage(
+			handler,
+			cookie,
+			"race-same-pack",
+			"1.0.0",
+		);
+		const zipV1 = await stageZip(
+			handler,
+			cookie,
+			packageId,
+			"race-same-pack",
+			"1.0.0",
+		);
+		const zipV2 = await packageZip("race-same-pack", "1.1.0");
+
+		gate?.hold();
+		// p1 reads the v1 staging object, allocates r1, writes its object,
+		// then parks at the conditional commit.
+		const p1 = publishRequest(handler, cookie, packageId);
+		await gate?.waitFor(1);
+		// A newer candidate lands while p1 is in flight: staging is
+		// overwritten and the draft row's state_version moves.
+		const uploadV2 = await handler(
+			req(`/publisher/v1/packages/${packageId}/archive`, {
+				method: "PUT",
+				cookie,
+				body: zipV2,
+			}),
+		);
+		expect(uploadV2.status).toBe(200);
+		// p2 reads the v2 candidate and also parks at the commit.
+		const p2 = publishRequest(handler, cookie, packageId);
+		await gate?.waitFor(2);
+		gate?.open();
+		const [r1, r2] = await Promise.all([p1, p2]);
+		// p1's snapshot is stale (the v2 ingest bumped state_version), so
+		// only p2 commits — the newer candidate wins.
+		expect(r1.status).toBe(409);
+		expect(r2.status).toBe(200);
+
+		// Exactly one publish committed: the newer candidate at the next
+		// revision; the loser's object and ownership claim are gone.
+		const row = (await packages.getPackageRow(packageId)) as PackageRow | null;
+		expect(row?.status).toBe("published");
+		expect(row?.revision).toBe(2);
+		expect(await catalogRevision(handler, "race-same-pack")).toBe(2);
+		expect(await descriptorSha256(handler, "race-same-pack")).toBe(
+			await sha256Hex(zipV2),
+		);
+		expect(await servedAssetSha256(handler, "race-same-pack", 2)).toBe(
+			await sha256Hex(zipV2),
+		);
+		expect(bucket.objects.has(assetKeyFor("race-same-pack", 1))).toBe(false);
+		expect(bucket.objects.has(assetKeyFor("race-same-pack", 2))).toBe(true);
+		expect(bucket.objects.has(stagingKeyFor(packageId))).toBe(false);
+		expect(await packages.listPackageAssetKeys(packageId)).toEqual([
+			assetKeyFor("race-same-pack", 2),
+		]);
+		expect(zipV1.byteLength).toBeGreaterThan(0);
+	});
+
+	it("lets exactly one of two packages publishing the same contentId win", async () => {
+		const bucket = createMemoryR2Bucket();
+		const assets = createR2AssetStore(bucket);
+		let gate: SqlGate | undefined;
+		const { handler, github, packages } = makeEnv({
+			assets,
+			wrapSql: (executor) => {
+				gate = sqlGate(executor, isPublishCommit);
+				return gate.executor;
+			},
+		});
+		const cookieA = await login(handler, github, 1202, "ivy");
+		const cookieB = await login(handler, github, 1203, "jack");
+		const { packageId: pkgA } = await createPackage(
+			handler,
+			cookieA,
+			"duel-id",
+			"1.0.0",
+		);
+		const { packageId: pkgB } = await createPackage(
+			handler,
+			cookieB,
+			"duel-id",
+			"1.0.0",
+		);
+		const zipA = await stageZip(handler, cookieA, pkgA, "duel-id", "1.0.0");
+		const zipB = await stageZip(handler, cookieB, pkgB, "duel-id", "2.0.0");
+		const shaA = await sha256Hex(zipA);
+		const shaB = await sha256Hex(zipB);
+
+		gate?.hold();
+		const pubA = publishRequest(handler, cookieA, pkgA);
+		await gate?.waitFor(1);
+		// B runs its whole publish while A is parked at the commit: it
+		// allocates a distinct revision and hits the same gate.
+		const pubB = publishRequest(handler, cookieB, pkgB);
+		await gate?.waitFor(2);
+		gate?.open();
+		const [resA, resB] = await Promise.all([pubA, pubB]);
+		// A awaited the gate first, so its commit lands first; B's
+		// conditional UPDATE then violates the published-contentId
+		// UNIQUE index and is reported as a conflict.
+		expect(resA.status).toBe(200);
+		expect(resB.status).toBe(409);
+
+		const rowA = (await packages.getPackageRow(pkgA)) as PackageRow | null;
+		const rowB = (await packages.getPackageRow(pkgB)) as PackageRow | null;
+		expect(rowA?.status).toBe("published");
+		expect(rowB?.status).toBe("draft");
+		expect(await catalogRevision(handler, "duel-id")).toBe(1);
+		expect(await descriptorSha256(handler, "duel-id")).toBe(shaA);
+		expect(await servedAssetSha256(handler, "duel-id", 1)).toBe(shaA);
+		// The loser's operation-scoped object and claim are reclaimed;
+		// the winner's are intact.
+		expect(bucket.objects.has(assetKeyFor("duel-id", 2))).toBe(false);
+		expect(bucket.objects.has(assetKeyFor("duel-id", 1))).toBe(true);
+		expect(await packages.listPackageAssetKeys(pkgA)).toEqual([
+			assetKeyFor("duel-id", 1),
+		]);
+		expect(await packages.listPackageAssetKeys(pkgB)).toEqual([]);
+		expect(shaB).not.toBe(shaA);
+	});
+
+	it("never lets an in-flight publish overwrite a concurrent revoke", async () => {
+		const bucket = createMemoryR2Bucket();
+		const assets = createR2AssetStore(bucket);
+		let gate: SqlGate | undefined;
+		const { handler, github, packages } = makeEnv({
+			assets,
+			wrapSql: (executor) => {
+				gate = sqlGate(executor, isPublishCommit);
+				return gate.executor;
+			},
+		});
+		const cookie = await login(handler, github, 1204, "kate");
+		const { packageId, sha256: v1Sha } = await publishZipFlow(
+			handler,
+			cookie,
+			"revoke-race-pack",
+			"1.0.0",
+		);
+		await stageZip(handler, cookie, packageId, "revoke-race-pack", "1.1.0");
+
+		gate?.hold();
+		// Publish parks at its commit with r2 registered + object written.
+		const pub = publishRequest(handler, cookie, packageId);
+		await gate?.waitFor(1);
+		// Revoke lands first: terminal flip + ownership-scoped sweep.
+		const rev = await revokeRequest(handler, cookie, packageId);
+		expect(rev.status).toBe(200);
+		gate?.open();
+		const pubResult = await pub;
+		expect(pubResult.status).toBe(409);
+
+		const row = (await packages.getPackageRow(packageId)) as PackageRow | null;
+		expect(row?.status).toBe("revoked");
+		expect(
+			(await handler(req("/catalog/v1/contents/revoke-race-pack"))).status,
+		).toBe(404);
+		expect(
+			[...bucket.objects.keys()].filter((key) =>
+				key.includes("revoke-race-pack"),
+			),
+		).toEqual([]);
+		expect(bucket.objects.has(stagingKeyFor(packageId))).toBe(false);
+		expect(await packages.listPackageAssetKeys(packageId)).toEqual([]);
+		expect(v1Sha).not.toBe("");
+	});
+
+	it("lets a committed publish be revoked immediately afterwards", async () => {
+		const bucket = createMemoryR2Bucket();
+		const assets = createR2AssetStore(bucket);
+		let gate: SqlGate | undefined;
+		const { handler, github } = makeEnv({
+			assets,
+			wrapSql: (executor) => {
+				gate = sqlGate(executor, isRevokeFlip);
+				return gate.executor;
+			},
+		});
+		const cookie = await login(handler, github, 1205, "liam");
+		const { packageId } = await publishZipFlow(
+			handler,
+			cookie,
+			"publish-then-revoke",
+			"1.0.0",
+		);
+		await stageZip(handler, cookie, packageId, "publish-then-revoke", "1.1.0");
+
+		// Publish commits r2 first (ungated), then revoke parks at the
+		// status flip until released.
+		const pub = await publishRequest(handler, cookie, packageId);
+		expect(pub.status).toBe(200);
+		expect(await catalogRevision(handler, "publish-then-revoke")).toBe(2);
+
+		gate?.hold();
+		const revPromise = revokeRequest(handler, cookie, packageId);
+		await gate?.waitFor(1);
+		gate?.open();
+		const rev = await revPromise;
+		expect(rev.status).toBe(200);
+
+		// Revoke wins the terminal state and collects every revision the
+		// package owned, including the just-committed r2.
+		expect(
+			(await handler(req("/catalog/v1/contents/publish-then-revoke"))).status,
+		).toBe(404);
+		expect(
+			[...bucket.objects.keys()].filter((key) =>
+				key.includes("publish-then-revoke"),
+			),
+		).toEqual([]);
+	});
+
+	it("keeps another package's in-flight publish objects out of a revoked row's retry sweep", async () => {
+		const bucket = createMemoryR2Bucket();
+		const assets = createR2AssetStore(bucket);
+		let gate: SqlGate | undefined;
+		const { handler, github, packages } = makeEnv({
+			assets,
+			wrapSql: (executor) => {
+				gate = sqlGate(executor, isPublishCommit);
+				return gate.executor;
+			},
+		});
+		const cookieA = await login(handler, github, 1206, "mia");
+		const cookieB = await login(handler, github, 1207, "noah");
+		// Package A publishes r1 for the contentId, then is revoked.
+		const { packageId: pkgA } = await createPackage(
+			handler,
+			cookieA,
+			"handover-id",
+			"1.0.0",
+		);
+		await stageZip(handler, cookieA, pkgA, "handover-id", "1.0.0");
+		expect((await publishRequest(handler, cookieA, pkgA)).status).toBe(200);
+		expect((await revokeRequest(handler, cookieA, pkgA)).status).toBe(200);
+		expect(bucket.objects.has(assetKeyFor("handover-id", 1))).toBe(false);
+
+		// Package B publishes the same contentId: r2, parked at commit.
+		const { packageId: pkgB } = await createPackage(
+			handler,
+			cookieB,
+			"handover-id",
+			"1.0.0",
+		);
+		const zipB = await stageZip(handler, cookieB, pkgB, "handover-id", "2.0.0");
+		gate?.hold();
+		const pubB = publishRequest(handler, cookieB, pkgB);
+		await gate?.waitFor(1);
+		// A's revoke retry runs its sweep while B's r2 object exists but
+		// is not yet committed. The old revision+1 guess would have
+		// deleted it; the ownership registry must not.
+		const retryA = await revokeRequest(handler, cookieA, pkgA);
+		expect(retryA.status).toBe(200);
+		expect(bucket.objects.has(assetKeyFor("handover-id", 2))).toBe(true);
+		expect(await packages.listPackageAssetKeys(pkgB)).toEqual([
+			assetKeyFor("handover-id", 2),
+		]);
+
+		gate?.open();
+		const resB = await pubB;
+		expect(resB.status).toBe(200);
+		expect(await catalogRevision(handler, "handover-id")).toBe(2);
+		expect(await descriptorSha256(handler, "handover-id")).toBe(
+			await sha256Hex(zipB),
+		);
+		expect(await servedAssetSha256(handler, "handover-id", 2)).toBe(
+			await sha256Hex(zipB),
+		);
+	});
+
+	it("reports a committed publish as incomplete, not 500, when the post-commit staging read fails", async () => {
+		const bucket = createMemoryR2Bucket();
+		const inner = createR2AssetStore(bucket);
+		// Set once the publish commit lands; the post-commit staging read
+		// is the only `get` that runs afterwards.
+		const flag = { committed: false };
+		const assets: CatalogAssetStore = {
+			head: (key) => inner.head(key),
+			get: (key) => {
+				if (key.startsWith("staging/") && flag.committed) {
+					return Promise.reject(new Error("injected staging get failure"));
+				}
+				return inner.get(key);
+			},
+			put: (key, body, meta) => inner.put(key, body, meta),
+			delete: (key) => inner.delete(key),
+		};
+		const { handler, github } = makeEnv({
+			assets,
+			wrapSql: (executor) =>
+				tapSql(executor, isPublishCommit, () => {
+					flag.committed = true;
+				}),
+		});
+		const cookie = await login(handler, github, 1208, "olivia");
+		const { packageId, sha256: v1Sha } = await publishZipFlow(
+			handler,
+			cookie,
+			"staging-read-fail",
+			"1.0.0",
+		);
+		// Re-arm for the update publish: the first publish already proved
+		// the post-commit read degrades to "incomplete".
+		flag.committed = false;
+		await stageZip(handler, cookie, packageId, "staging-read-fail", "1.1.0");
+
+		const publish = await publishRequest(handler, cookie, packageId);
+		// The publish DID commit: the response must say so honestly with
+		// an incomplete cleanup instead of surfacing a 500.
+		expect(publish.status).toBe(200);
+		expect(
+			((await publish.json()) as { archiveCleanup?: string }).archiveCleanup,
+		).toBe("incomplete");
+		expect(await catalogRevision(handler, "staging-read-fail")).toBe(2);
+		expect(await descriptorSha256(handler, "staging-read-fail")).not.toBe(
+			v1Sha,
+		);
+		// The staging object was kept (a possibly-newer candidate is never
+		// deleted on a failed read); the superseded r1 object was
+		// reclaimed. A later revoke retries the staging delete.
+		expect(bucket.objects.has(stagingKeyFor(packageId))).toBe(true);
+		expect(bucket.objects.has(assetKeyFor("staging-read-fail", 1))).toBe(false);
+		const revoke = await revokeRequest(handler, cookie, packageId);
+		expect(revoke.status).toBe(200);
+		expect(bucket.objects.has(stagingKeyFor(packageId))).toBe(false);
 	});
 });

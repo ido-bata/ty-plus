@@ -374,11 +374,36 @@ async function stageArchive(
 		archive: { sha256, sizeBytes },
 		status: "draft",
 		updatedAt: nowIso,
+		stateVersion: (pkg.stateVersion ?? 0) + 1,
 	};
 	if (source) {
 		updated.source = source;
 	}
-	await deps.packages.savePackage(updated);
+	// Conditional commit (Issue #1036): the candidate columns may only be
+	// written while the row is still the draft snapshot this ingest read.
+	// A concurrent publish or revoke bumps `state_version`, so the guard
+	// fails instead of resurrecting a terminal row or clobbering a live
+	// revision's columns.
+	const committed = await deps.packages.savePackageIfCurrent(
+		updated,
+		pkg.stateVersion ?? 0,
+	);
+	if (!committed) {
+		const fresh = await deps.packages.getPackageRow(pkg.packageId);
+		if (fresh?.status === "revoked") {
+			// The package went terminal while this ingest was in flight;
+			// drop the just-written staging object — no operation will
+			// ever consume it.
+			await deps.assets.delete(stagingKey(pkg.packageId)).catch(() => {});
+			fail(409, "conflict", "Package was revoked concurrently.");
+		}
+		if (fresh?.status === "published") {
+			// A publish committed meanwhile: the staged bytes simply
+			// become the pending candidate for the next publish.
+			return fresh;
+		}
+		fail(409, "conflict", "Package changed concurrently; retry the upload.");
+	}
 	return updated;
 }
 
@@ -483,14 +508,50 @@ async function publishPackage(
 	if (officialEntry) {
 		fail(409, "conflict", "contentId is reserved by the official catalog.");
 	}
-	const revision = await deps.packages.nextRevision(pkg.contentId);
+	// Concurrency-safe commit (Issue #1036):
+	// 1. `allocateRevision` claims a unique per-contentId revision in D1 —
+	//    concurrent publishes can never collide on an asset key.
+	// 2. `registerPackageAsset` records THIS operation's ownership of the
+	//    key before any bytes move, so a concurrent revoke sweep can never
+	//    mistake it for an unowned orphan.
+	// 3. `savePackageIfCurrent` is the single conditional commit: it only
+	//    lands while the row is still the snapshot this request validated
+	//    (`state_version` guard) and while no other package holds the
+	//    published contentId (partial UNIQUE index backstop).
+	const revision = await deps.packages.allocateRevision(pkg.contentId);
 	const fileName = publishedAssetFileName(pkg.contentId, revision);
 	const key = publishedAssetKey(pkg.contentId, revision, fileName);
-	await deps.assets.put(key, stagedBytes, {
-		sizeBytes: candidate.sizeBytes,
-		sha256: candidate.sha256,
-	});
 	const nowIso = deps.now().toISOString();
+	try {
+		await deps.packages.registerPackageAsset({
+			packageId: pkg.packageId,
+			contentId: pkg.contentId,
+			revision,
+			assetKey: key,
+			createdAt: nowIso,
+		});
+	} catch (error) {
+		// asset_key PRIMARY KEY collision: another operation already owns
+		// this exact key — treat as a lost publish race. Any other
+		// failure (e.g. D1 unavailable) stays a 500.
+		if (error instanceof Error && /ununique|constraint/i.test(error.message)) {
+			fail(
+				409,
+				"conflict",
+				"A concurrent publish is in progress; retry the operation.",
+			);
+		}
+		throw error;
+	}
+	try {
+		await deps.assets.put(key, stagedBytes, {
+			sizeBytes: candidate.sizeBytes,
+			sha256: candidate.sha256,
+		});
+	} catch (error) {
+		await releaseUncommittedAsset(deps, pkg.packageId, key);
+		throw error;
+	}
 	const published: PackageRow = {
 		...pkg,
 		version: candidateVersion,
@@ -506,49 +567,125 @@ async function publishPackage(
 		publishedVersion: candidateVersion,
 		publishedAt: nowIso,
 		updatedAt: nowIso,
+		stateVersion: (pkg.stateVersion ?? 0) + 1,
 	};
+	let committed: boolean;
 	try {
-		await deps.packages.savePackage(published);
+		committed = await deps.packages.savePackageIfCurrent(
+			published,
+			pkg.stateVersion ?? 0,
+		);
 	} catch (error) {
-		// The D1 commit is the publish decision point: it failed, so the
-		// new revision was never confirmed. Remove the just-written object
-		// best-effort — the old revision is still the live projection.
-		await deps.assets.delete(key).catch(() => {});
+		// The D1 commit is the publish decision point. A thrown error is
+		// either the published-contentId UNIQUE backstop firing (a
+		// concurrent publish of the same contentId won) or a real
+		// failure; disambiguate by re-reading the projection.
+		const other = await deps.packages
+			.findOtherPublishedByContentId(pkg.contentId, pkg.packageId)
+			.catch(() => null);
+		await releaseUncommittedAsset(deps, pkg.packageId, key);
+		if (other) {
+			fail(409, "conflict", "contentId already has a published package.");
+		}
 		throw error;
+	}
+	if (!committed) {
+		// The row moved under us (revoke / ingest / another publish):
+		// this operation never became the published projection, so its
+		// object and ownership claim are reclaimed here.
+		await releaseUncommittedAsset(deps, pkg.packageId, key);
+		fail(409, "conflict", "Package changed concurrently; retry the publish.");
 	}
 	// Commit succeeded: the new revision is authoritative. Reclaim the
 	// superseded active object and the staging object best-effort. The
 	// staging delete is skipped when a newer candidate was staged between
-	// the commit and now (its sha256 differs from the published one).
+	// the commit and now (its sha256 differs from the published one). A
+	// failed staging *read* must not turn a committed publish into a 500:
+	// the staging object is kept (a possibly-newer candidate is never
+	// deleted on a guess) and the cleanup is reported honestly.
 	const cleanupKeys = new Set<string>();
 	if (pkg.assetKey && pkg.assetKey !== key) {
 		cleanupKeys.add(pkg.assetKey);
 	}
-	const pending = await deps.assets.get(stagingKey(pkg.packageId));
-	const pendingSha = pending?.sha256;
-	if (!pendingSha || pendingSha === candidate.sha256) {
-		cleanupKeys.add(stagingKey(pkg.packageId));
+	let stagingCleanup: ArchiveCleanupStatus = "complete";
+	try {
+		const pending = await deps.assets.get(stagingKey(pkg.packageId));
+		const pendingSha = pending?.sha256;
+		if (!pendingSha || pendingSha === candidate.sha256) {
+			cleanupKeys.add(stagingKey(pkg.packageId));
+		}
+	} catch (error) {
+		stagingCleanup = "incomplete";
+		console.warn(
+			`publisher: post-commit staging read failed for ${stagingKey(pkg.packageId)}: ${
+				error instanceof Error ? error.message : String(error)
+			}`,
+		);
 	}
 	const archiveCleanup = await deleteAssetsBestEffort(deps, cleanupKeys);
-	return { pkg: published, noop: false, archiveCleanup };
+	return {
+		pkg: published,
+		noop: false,
+		archiveCleanup:
+			archiveCleanup === "incomplete" || stagingCleanup === "incomplete"
+				? "incomplete"
+				: "complete",
+	};
 }
 
 /**
- * Physical collection for a revoked package (Issue #1030). Revocation is
- * a two-step contract: the D1 status flip blocks public access
- * immediately, then archive objects are deleted best-effort. Object keys
- * are deterministic, so the sweep needs no bucket listing:
+ * Reclaim an uncommitted publish's own resources after the D1 commit
+ * point failed or lost a race: delete the just-written object, then
+ * release its `package_assets` claim — but only when the object is
+ * actually gone. A surviving claim row is the durable record the revoke
+ * sweep retries from.
+ */
+async function releaseUncommittedAsset(
+	deps: PublisherDeps,
+	packageId: string,
+	key: string,
+): Promise<void> {
+	try {
+		await deps.assets.delete(key);
+	} catch (error) {
+		console.warn(
+			`publisher: uncommitted asset delete failed for ${key}: ${
+				error instanceof Error ? error.message : String(error)
+			}`,
+		);
+		return;
+	}
+	await deps.packages.deletePackageAsset(packageId, key).catch(() => {});
+}
+
+/**
+ * Physical collection for a revoked package (Issue #1030, ownership
+ * boundary hardened in #1036). Revocation is a two-step contract: the
+ * D1 status flip blocks public access immediately, then archive objects
+ * are deleted best-effort. The delete set contains ONLY keys the revoked
+ * package provably owns:
  *
- * - `staging/packages/{packageId}/archive.zip` — pending candidate.
- * - `pkg.assetKey` — the last active revision.
- * - `assets/{contentId}/r{i}/{contentId}-r{i}.zip` for every committed
- *   revision `i <= pkg.revision`, plus `pkg.revision + 1`: a publish that
- *   failed after the asset `put` but before the D1 commit leaves an
- *   uncommitted object at exactly that next-revision key. Revisions are
- *   dense per contentId and only the (now revoked) owner ever committed
- *   them, so the range cannot reach another package's live object; the
- *   currently-published row's `assetKey` is excluded anyway as a guard
- *   against a concurrent republish of the same contentId.
+ * - `staging/packages/{packageId}/archive.zip` — pending candidate;
+ *   staging keys are packageId-scoped, so no other package's operation
+ *   can share them.
+ * - `pkg.assetKey` — the last committed active revision. Revision
+ *   allocation is atomic per contentId, so this key can only ever have
+ *   been written by this package's own publish commits.
+ * - `package_assets` rows registered to `packageId` — every published
+ *   asset key this package's operations claimed, including superseded
+ *   revisions and in-flight uncommitted keys. Claims are released only
+ *   after their object delete succeeds, so a failed delete is retried
+ *   by the next revoke instead of being forgotten.
+ * - `assets/{contentId}/r{i}/{contentId}-r{i}.zip` for `i <=
+ *   pkg.revision`: the deterministic legacy range covering pre-0003
+ *   superseded/orphaned objects. Revisions are monotonic per contentId
+ *   and revoke is terminal, so every revision at or below this
+ *   package's last committed one belongs to it or to an earlier
+ *   (already terminal) package — never to a package published later,
+ *   whose revisions are all strictly greater. The old `revision+1`
+ *   guess is gone: an uncommitted next-revision key now belongs to a
+ *   *registered* in-flight operation and is only ever deleted by its
+ *   owner or by this package's own claims.
  *
  * Already-revoked packages re-run the same sweep, which makes revoke
  * idempotent and turns a repeated revoke into the physical-deletion
@@ -559,12 +696,29 @@ async function collectRevokedAssets(
 	deps: PublisherDeps,
 	pkg: PackageRow,
 ): Promise<ArchiveCleanupStatus> {
+	// The ownership registry read is best-effort: if D1 is unreachable
+	// the sweep still collects the deterministic keys, and the surviving
+	// claim rows keep the registered keys retryable on the next revoke.
+	let registeredKeys: string[] = [];
+	try {
+		registeredKeys = await deps.packages.listPackageAssetKeys(pkg.packageId);
+	} catch (error) {
+		console.warn(
+			`publisher: asset registry read failed for ${pkg.packageId}: ${
+				error instanceof Error ? error.message : String(error)
+			}`,
+		);
+	}
+	const registered = new Set(registeredKeys);
 	const keys = new Set<string>([stagingKey(pkg.packageId)]);
 	if (pkg.assetKey) {
 		keys.add(pkg.assetKey);
 	}
+	for (const key of registeredKeys) {
+		keys.add(key);
+	}
 	if (pkg.revision !== undefined) {
-		for (let revision = 1; revision <= pkg.revision + 1; revision += 1) {
+		for (let revision = 1; revision <= pkg.revision; revision += 1) {
 			keys.add(
 				publishedAssetKey(
 					pkg.contentId,
@@ -573,14 +727,30 @@ async function collectRevokedAssets(
 				),
 			);
 		}
-		// Guard: never delete the object a concurrently published package
-		// for the same contentId now serves.
-		const live = await deps.packages.getPublishedRowByContentId(pkg.contentId);
-		if (live?.assetKey) {
-			keys.delete(live.assetKey);
+	}
+	let incomplete = false;
+	for (const key of keys) {
+		try {
+			await deps.assets.delete(key);
+		} catch (error) {
+			incomplete = true;
+			console.warn(
+				`publisher: archive cleanup failed for ${key}: ${
+					error instanceof Error ? error.message : String(error)
+				}`,
+			);
+			continue;
+		}
+		// Object is gone: release the ownership claim so the registry does
+		// not grow forever. A failed release is harmless — the next sweep
+		// retries an idempotent delete.
+		if (registered.has(key)) {
+			await deps.packages
+				.deletePackageAsset(pkg.packageId, key)
+				.catch(() => {});
 		}
 	}
-	return deleteAssetsBestEffort(deps, keys);
+	return incomplete ? "incomplete" : "complete";
 }
 
 /**
@@ -596,12 +766,19 @@ async function revokePackage(
 ): Promise<{ pkg: PackageRow; archiveCleanup: ArchiveCleanupStatus }> {
 	let revoked = pkg;
 	if (pkg.status !== "revoked") {
+		// Terminal transition via conditional UPDATE (Issue #1036): it
+		// lands even when an in-flight publish commits concurrently —
+		// revoke always wins, and that publish's own guarded commit then
+		// fails on the bumped `state_version`. `false` just means another
+		// revoke flipped the row first; the sweep below is idempotent.
+		const nowIso = deps.now().toISOString();
+		await deps.packages.markPackageRevoked(pkg.packageId, nowIso);
 		revoked = {
 			...pkg,
 			status: "revoked",
-			updatedAt: deps.now().toISOString(),
+			updatedAt: nowIso,
+			stateVersion: (pkg.stateVersion ?? 0) + 1,
 		};
-		await deps.packages.savePackage(revoked);
 	}
 	const archiveCleanup = await collectRevokedAssets(deps, revoked);
 	return { pkg: revoked, archiveCleanup };
@@ -1091,8 +1268,21 @@ async function handlePublisherApi(
 				source,
 				authorName: principal.handle,
 				updatedAt: deps.now().toISOString(),
+				stateVersion: (pkg.stateVersion ?? 0) + 1,
 			};
-			await deps.packages.savePackage(registered);
+			// Conditional commit: a concurrent revoke or publish must not
+			// be overwritten by this stale snapshot (Issue #1036).
+			const committed = await deps.packages.savePackageIfCurrent(
+				registered,
+				pkg.stateVersion ?? 0,
+			);
+			if (!committed) {
+				fail(
+					409,
+					"conflict",
+					"Package changed concurrently; retry the operation.",
+				);
+			}
 			const synced = await syncGitHubRelease(deps, registered, release, source);
 			return jsonResponse(200, {
 				...toPackageRecord(synced.pkg),
