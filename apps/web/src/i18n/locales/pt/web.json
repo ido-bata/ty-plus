@@ -563,7 +563,7 @@
 				},
 				"takedown": {
 					"title": "Reports and takedown",
-					"body": "The operator may revoke published content after a report or policy violation. Revocation removes the content from the catalog and deletes the stored archive, but copies already downloaded by users cannot be recovered."
+					"body": "The operator may revoke published content after a report or policy violation. Revocation removes the content from the catalog and blocks access to the stored archive immediately; physical deletion of stored archives runs as cleanup and may be retried, but instant or complete deletion is not guaranteed. Copies already downloaded by users cannot be recovered. Content distributed through the official Git-managed catalog is handled through the <5>project repository</5> rather than this moderation path."
 				},
 				"availability": {
 					"title": "Availability",
@@ -599,11 +599,11 @@
 				},
 				"retention": {
 					"title": "Retention and deletion",
-					"body": "Account data is kept while your account exists; you can withdraw your public profile at any time. Published packages stay until you revoke them or the operator removes them for policy violations. Reports are kept to operate moderation — contact us via <4>GitHub Issues</4> for deletion requests."
+					"body": "Account data is kept while your account exists; you can withdraw your public profile at any time. Published packages stay until you revoke them or the operator removes them for policy violations. Reports are kept to operate moderation. To request deletion of your data, open a <4>GitHub Issue</4> — please keep sensitive personal information out of the public issue; your GitHub user ID and handle are enough to identify your records."
 				},
 				"contact": {
 					"title": "Contact",
-					"body": "Privacy questions go to <4>GitHub Issues</4>."
+					"body": "Privacy questions and deletion requests go to <4>GitHub Issues</4>; please keep sensitive personal information out of public issues."
 				}
 			}
 		},
@@ -619,7 +619,7 @@
 				},
 				"rights": {
 					"title": "Rights declaration",
-					"body": "You must hold the rights to distribute everything in your package. Declare the license in the manifest — the license ID is required, and a name and URL are optional. The same declaration applies to both upload paths: ZIP archive and GitHub Release."
+					"body": "You must hold the rights to distribute everything in your package. Declare the license in the manifest — the license ID is required, and a name and URL are optional. The same declaration applies to both upload paths: ZIP archive and GitHub Release. Publishing through either path requires confirming the <1>Terms of service</1> and this policy in the dashboard."
 				},
 				"format": {
 					"title": "Format and review",
@@ -631,11 +631,11 @@
 				},
 				"moderation": {
 					"title": "Moderation",
-					"body": "Signed-in users can file a report against published content for spam, illegal content, malware, impersonation, or other reasons. Reports enter an admin moderation queue and are handled by the operator."
+					"body": "Signed-in users can file a report against published content for spam, illegal content, malware, impersonation, or other reasons through the authenticated publisher API (`POST /publisher/v1/reports`); the catalog UI does not yet provide a report button. Reports enter an admin moderation queue and are handled by the operator. Reports on official Git-managed content are recorded the same way, but removing official content is handled through the project repository, not the community revocation path."
 				},
 				"removal": {
 					"title": "Removal",
-					"body": "You can revoke your own packages from the dashboard at any time; revocation is terminal. The operator may also revoke content for policy violations — copies already downloaded by users cannot be recovered."
+					"body": "You can revoke your own packages from the dashboard at any time; revocation is terminal and blocks public access immediately, while stored archive cleanup follows the service's deletion contract and may complete asynchronously. The operator may also revoke content for policy violations — copies already downloaded by users cannot be recovered. Official Git-managed content is managed through the project repository."
 				}
 			}
 		},
