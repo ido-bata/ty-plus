@@ -101,6 +101,37 @@ type FieldErrors = Partial<
 	Record<FieldKey | "archive" | "repo" | "agree" | "form", string>
 >;
 
+/**
+ * Everything except the package metadata fields. Kept as one state object
+ * so a submit updates a single `useState` value rather than a dozen
+ * separate setters (react-doctor `prefer-useReducer`).
+ */
+interface PublishUiState {
+	sourceMode: SourceMode;
+	githubRepo: string;
+	githubTag: string;
+	publishNow: boolean;
+	agree: boolean;
+	fieldErrors: FieldErrors;
+	submitError: string | null;
+	cleanupIncomplete: boolean;
+	pending: boolean;
+	pendingDraft: PackageRecord | null;
+}
+
+const INITIAL_UI: PublishUiState = {
+	sourceMode: "zip",
+	githubRepo: "",
+	githubTag: "",
+	publishNow: false,
+	agree: false,
+	fieldErrors: {},
+	submitError: null,
+	cleanupIncomplete: false,
+	pending: false,
+	pendingDraft: null,
+};
+
 function splitList(value: string): string[] {
 	return value
 		.split(",")
@@ -396,18 +427,13 @@ export function PublishForm({
 	const { t } = useTranslation("web");
 	const [form, setForm] = useState<FormState>(INITIAL_FORM);
 	const archiveRef = useRef<File | null>(null);
-	const [sourceMode, setSourceMode] = useState<SourceMode>("zip");
-	const [githubRepo, setGitHubRepo] = useState("");
-	const [githubTag, setGitHubTag] = useState("");
-	const [publishNow, setPublishNow] = useState(false);
-	const [agree, setAgree] = useState(false);
-	const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
-	const [submitError, setSubmitError] = useState<string | null>(null);
-	const [cleanupIncomplete, setCleanupIncomplete] = useState(false);
-	const [pending, setPending] = useState(false);
-	// Draft created by an earlier failed attempt; reused on retry so a
-	// resubmit never creates a meaningless duplicate package.
-	const [pendingDraft, setPendingDraft] = useState<PackageRecord | null>(null);
+	const [ui, setUi] = useState<PublishUiState>(INITIAL_UI);
+	const patchUi = (next: Partial<PublishUiState>) =>
+		setUi((prev) => ({ ...prev, ...next }));
+	// Draft created by an earlier failed attempt; the ref mirrors
+	// `ui.pendingDraft` so the async submit path never reads a stale
+	// render snapshot, and a resubmit reuses the draft instead of
+	// creating a meaningless duplicate package.
 	const pendingDraftRef = useRef<PackageRecord | null>(null);
 
 	const setField =
@@ -433,10 +459,10 @@ export function PublishForm({
 			errors.platforms = t("dashboard.form.errors.required");
 		if (form.licenseId.trim().length === 0)
 			errors.licenseId = t("dashboard.form.errors.required");
-		if (sourceMode === "github") {
-			if (githubRepo.trim().length === 0)
+		if (ui.sourceMode === "github") {
+			if (ui.githubRepo.trim().length === 0)
 				errors.repo = t("dashboard.form.errors.required");
-			else if (!GITHUB_REPO_PATTERN.test(githubRepo.trim()))
+			else if (!GITHUB_REPO_PATTERN.test(ui.githubRepo.trim()))
 				errors.repo = t("dashboard.github.repoInvalid");
 		} else {
 			const zipIssue = validatePackageZip(archiveRef.current);
@@ -451,13 +477,13 @@ export function PublishForm({
 					max: formatByteSize(50 * 1024 * 1024),
 				});
 		}
-		if (!agree) errors.agree = t("dashboard.form.errors.agree");
+		if (!ui.agree) errors.agree = t("dashboard.form.errors.agree");
 		return errors;
 	};
 
 	const rememberDraft = (record: PackageRecord) => {
 		pendingDraftRef.current = record;
-		setPendingDraft(record);
+		patchUi({ pendingDraft: record });
 	};
 
 	/**
@@ -484,7 +510,7 @@ export function PublishForm({
 		}
 		const draft = await ensureDraft();
 		let record = await publisher.uploadArchive(draft.packageId, archiveFile);
-		if (publishNow) {
+		if (ui.publishNow) {
 			record = await publisher.publishPackage(draft.packageId);
 		}
 		return record;
@@ -492,9 +518,9 @@ export function PublishForm({
 
 	const submitGitHubRelease = async (): Promise<PackageActionResult> => {
 		const draft = await ensureDraft();
-		const trimmedTag = githubTag.trim();
+		const trimmedTag = ui.githubTag.trim();
 		return publisher.registerGitHubSource(draft.packageId, {
-			repo: githubRepo.trim(),
+			repo: ui.githubRepo.trim(),
 			...(trimmedTag.length > 0 ? { tag: trimmedTag } : {}),
 		});
 	};
@@ -502,7 +528,11 @@ export function PublishForm({
 	const describeSubmitError = (cause: unknown): string => {
 		// A 404 on the GitHub path means the release lookup failed; the
 		// generic package-not-found copy would be misleading here.
-		if (sourceMode === "github" && isApiError(cause) && cause.status === 404) {
+		if (
+			ui.sourceMode === "github" &&
+			isApiError(cause) &&
+			cause.status === 404
+		) {
 			return t("dashboard.form.errors.githubReleaseNotFound");
 		}
 		return describeApiError(t, cause);
@@ -511,39 +541,44 @@ export function PublishForm({
 	const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		const errors = validate();
-		setFieldErrors(errors);
-		setSubmitError(null);
-		setCleanupIncomplete(false);
+		patchUi({
+			fieldErrors: errors,
+			submitError: null,
+			cleanupIncomplete: false,
+		});
 		if (Object.keys(errors).length > 0) return;
 
-		setPending(true);
+		patchUi({ pending: true });
 		try {
 			const record =
-				sourceMode === "github"
+				ui.sourceMode === "github"
 					? await submitGitHubRelease()
 					: await submitZipUpload();
 			onPublished(record);
-			// `archiveCleanup: "incomplete"` means the publish committed but
-			// old archive objects survived deletion — warn, never imply a
-			// fully clean result (Issue #1030 contract).
-			setCleanupIncomplete(record.archiveCleanup === "incomplete");
 			setForm(INITIAL_FORM);
 			archiveRef.current = null;
-			setGitHubRepo("");
-			setGitHubTag("");
-			setPublishNow(false);
-			setAgree(false);
 			pendingDraftRef.current = null;
-			setPendingDraft(null);
+			// `archiveCleanup: "incomplete"` means the publish committed but
+			// old archive objects survived deletion — warn, never imply a
+			// fully clean result (Issue #1030 contract). sourceMode is kept:
+			// the owner may keep publishing from the same source kind.
+			patchUi({
+				githubRepo: "",
+				githubTag: "",
+				publishNow: false,
+				agree: false,
+				pendingDraft: null,
+				cleanupIncomplete: record.archiveCleanup === "incomplete",
+			});
 		} catch (cause) {
 			// A draft may already exist server-side from this or an earlier
 			// attempt; surface it so the list shows the real unpublished
 			// state instead of implying nothing was created.
 			const draft = pendingDraftRef.current;
 			if (draft) onPublished(draft);
-			setSubmitError(describeSubmitError(cause));
+			patchUi({ submitError: describeSubmitError(cause) });
 		} finally {
-			setPending(false);
+			patchUi({ pending: false });
 		}
 	};
 
@@ -560,8 +595,8 @@ export function PublishForm({
 					<span>{t("dashboard.form.sourceLabel")}</span>
 					<SegmentedControl
 						aria-label={t("dashboard.form.sourceLabel")}
-						value={sourceMode}
-						onChange={(value) => setSourceMode(value as SourceMode)}
+						value={ui.sourceMode}
+						onChange={(value) => patchUi({ sourceMode: value as SourceMode })}
 						options={[
 							{ value: "zip", label: t("dashboard.form.sourceZip") },
 							{
@@ -571,31 +606,31 @@ export function PublishForm({
 						]}
 					/>
 				</div>
-				{sourceMode === "github" ? (
+				{ui.sourceMode === "github" ? (
 					<p className={s.body}>{t("dashboard.form.githubLead")}</p>
 				) : null}
 				<MetadataFields
 					form={form}
-					fieldErrors={fieldErrors}
+					fieldErrors={ui.fieldErrors}
 					setField={setField}
 					onTypeChange={(type) => setForm((prev) => ({ ...prev, type }))}
 				/>
 				<SourceFields
-					sourceMode={sourceMode}
-					githubRepo={githubRepo}
-					githubTag={githubTag}
-					onGitHubRepo={setGitHubRepo}
-					onGitHubTag={setGitHubTag}
+					sourceMode={ui.sourceMode}
+					githubRepo={ui.githubRepo}
+					githubTag={ui.githubTag}
+					onGitHubRepo={(value) => patchUi({ githubRepo: value })}
+					onGitHubTag={(value) => patchUi({ githubTag: value })}
 					archiveRef={archiveRef}
-					publishNow={publishNow}
-					onPublishNow={setPublishNow}
-					fieldErrors={fieldErrors}
+					publishNow={ui.publishNow}
+					onPublishNow={(value) => patchUi({ publishNow: value })}
+					fieldErrors={ui.fieldErrors}
 				/>
 				<div className={stack({ gap: 1 })}>
 					<Checkbox
 						label={t("dashboard.form.agreeLabel")}
-						checked={agree}
-						onChange={(event) => setAgree(event.target.checked)}
+						checked={ui.agree}
+						onChange={(event) => patchUi({ agree: event.target.checked })}
 					/>
 					<p className={s.muted}>
 						<Trans
@@ -609,34 +644,34 @@ export function PublishForm({
 							}}
 						/>
 					</p>
-					{fieldErrors.agree ? (
-						<span className={fieldError}>{fieldErrors.agree}</span>
+					{ui.fieldErrors.agree ? (
+						<span className={fieldError}>{ui.fieldErrors.agree}</span>
 					) : null}
 				</div>
-				{pendingDraft ? (
+				{ui.pendingDraft ? (
 					<p className={s.muted}>{t("dashboard.form.draftRetryHint")}</p>
 				) : null}
 				<div className={cluster({ gap: 2 })}>
-					<Button type="submit" variant="primary" disabled={pending}>
-						{pending
+					<Button type="submit" variant="primary" disabled={ui.pending}>
+						{ui.pending
 							? t(
-									sourceMode === "github"
+									ui.sourceMode === "github"
 										? "dashboard.form.githubSubmitting"
 										: "dashboard.form.submitting",
 								)
 							: t(
-									sourceMode === "github"
+									ui.sourceMode === "github"
 										? "dashboard.form.githubSubmit"
 										: "dashboard.form.submit",
 								)}
 					</Button>
 				</div>
-				{submitError ? (
+				{ui.submitError ? (
 					<Notice tone="error" role="alert">
-						{submitError}
+						{ui.submitError}
 					</Notice>
 				) : null}
-				{cleanupIncomplete ? (
+				{ui.cleanupIncomplete ? (
 					<Notice tone="warning" role="status">
 						{t("dashboard.cleanup.incompleteWarning")}
 					</Notice>

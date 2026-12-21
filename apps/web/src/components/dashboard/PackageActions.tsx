@@ -366,12 +366,17 @@ function UpdateArchiveForm({
 	const { t } = useTranslation("web");
 	const formId = useId();
 	const archiveRef = useRef<File | null>(null);
-	const [agree, setAgree] = useState(false);
-	const [agreeError, setAgreeError] = useState<string | null>(null);
-	const [archiveError, setArchiveError] = useState<string | null>(null);
-	const [pending, setPending] = useState(false);
-	const [error, setError] = useState<string | null>(null);
-	const [notice, setNotice] = useState<string | null>(null);
+	// One state object keeps submit-time updates on a single setter.
+	const [state, setState] = useState({
+		agree: false,
+		agreeError: null as string | null,
+		archiveError: null as string | null,
+		pending: false,
+		error: null as string | null,
+		notice: null as string | null,
+	});
+	const patch = (next: Partial<typeof state>) =>
+		setState((prev) => ({ ...prev, ...next }));
 
 	const archiveIssue = (file: File | null) => {
 		const issue = validatePackageZip(file);
@@ -388,36 +393,35 @@ function UpdateArchiveForm({
 	const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		const archiveMessage = archiveIssue(archiveRef.current);
-		setArchiveError(archiveMessage);
-		if (archiveMessage || !agree) {
-			setAgreeError(agree ? null : t("dashboard.form.errors.agree"));
+		if (archiveMessage || !state.agree) {
+			patch({
+				archiveError: archiveMessage,
+				agreeError: state.agree ? null : t("dashboard.form.errors.agree"),
+			});
 			return;
 		}
 		const archiveFile = archiveRef.current;
 		if (!archiveFile) return;
-		setPending(true);
-		setError(null);
-		setNotice(null);
-		setAgreeError(null);
+		patch({ pending: true, error: null, notice: null, agreeError: null });
 		try {
 			await publisher.uploadArchive(pkg.packageId, archiveFile);
 			const record = await publisher.publishPackage(pkg.packageId);
 			onChanged(record);
 			// Incomplete archive cleanup is reported by the parent-level
 			// warning; the publish itself succeeded either way.
-			setNotice(
-				cleanupWarning(record) ? null : t("dashboard.update.published"),
-			);
+			patch({
+				notice: cleanupWarning(record) ? null : t("dashboard.update.published"),
+				agree: false,
+			});
 			archiveRef.current = null;
-			setAgree(false);
 		} catch (cause) {
-			setError(describeApiError(t, cause));
+			patch({ error: describeApiError(t, cause) });
 			// The upload may have staged a candidate before the publish
 			// failed; refetch so the row reflects the real server state.
 			const fresh = await publisher.getPackage(pkg.packageId).catch(() => null);
 			if (fresh) onChanged(fresh);
 		} finally {
-			setPending(false);
+			patch({ pending: false });
 		}
 	};
 
@@ -438,10 +442,10 @@ function UpdateArchiveForm({
 						type="file"
 						name="archive"
 						accept=".zip,application/zip"
-						error={archiveError ?? undefined}
+						error={state.archiveError ?? undefined}
 						onChange={(event) => {
 							archiveRef.current = event.target.files?.[0] ?? null;
-							if (archiveError) setArchiveError(null);
+							if (state.archiveError) patch({ archiveError: null });
 						}}
 					/>
 					<span className={s.muted}>
@@ -453,10 +457,10 @@ function UpdateArchiveForm({
 				<div className={stack({ gap: 1 })}>
 					<Checkbox
 						label={t("dashboard.form.agreeLabel")}
-						checked={agree}
+						checked={state.agree}
 						onChange={(event) => {
-							setAgree(event.target.checked);
-							if (event.target.checked) setAgreeError(null);
+							patch({ agree: event.target.checked });
+							if (event.target.checked) patch({ agreeError: null });
 						}}
 					/>
 					<p className={s.muted}>
@@ -471,19 +475,19 @@ function UpdateArchiveForm({
 							}}
 						/>
 					</p>
-					{agreeError ? (
-						<span className={fieldErrorStyle}>{agreeError}</span>
+					{state.agreeError ? (
+						<span className={fieldErrorStyle}>{state.agreeError}</span>
 					) : null}
 				</div>
 				<div className={cluster({ gap: 2 })}>
-					<Button type="submit" variant="default" disabled={pending}>
-						{pending
+					<Button type="submit" variant="default" disabled={state.pending}>
+						{state.pending
 							? t("dashboard.update.submitting")
 							: t("dashboard.update.submit")}
 					</Button>
 				</div>
-				<ActionError message={error} />
-				<ActionNotice message={notice} />
+				<ActionError message={state.error} />
+				<ActionNotice message={state.notice} />
 			</form>
 		</details>
 	);
