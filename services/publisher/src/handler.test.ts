@@ -1,8 +1,16 @@
 import { readFileSync } from "node:fs";
-import { type CatalogEntry, CatalogUnavailableError } from "@ty-plus/catalog";
-import { createMemoryAssetStore } from "@ty-plus/catalog/adapters/asset-store";
+import {
+	type CatalogAssetStore,
+	type CatalogEntry,
+	CatalogUnavailableError,
+} from "@ty-plus/catalog";
+import {
+	createMemoryAssetStore,
+	createR2AssetStore,
+} from "@ty-plus/catalog/adapters/asset-store";
 import { SqlCatalogRepository } from "@ty-plus/catalog/adapters/catalog-repository";
 import { SqlPackageRepository } from "@ty-plus/catalog/adapters/package-repository";
+import type { SqlExecutor, SqlStatement } from "@ty-plus/catalog/adapters/sql";
 import { createInMemoryCatalogDb } from "@ty-plus/catalog/adapters/sqlite";
 import { describe, expect, it } from "vitest";
 import { createAuthHandler } from "./auth/handler";
@@ -14,6 +22,7 @@ import {
 	type PublisherDeps,
 } from "./handler";
 import { createMemoryOfficialCatalog } from "./testkit/official-catalog";
+import { createMemoryR2Bucket } from "./testkit/r2-memory";
 import { buildZip, packageZip } from "./testkit/zip-builder";
 
 /**
@@ -107,13 +116,21 @@ function makeFetch(github: FakeGitHub): typeof fetch {
 	}) as typeof fetch;
 }
 
-function makeEnv(
-	options: { maxArchiveBytes?: number; maxPackagesPerCreator?: number } = {},
-) {
-	const { executor } = createInMemoryCatalogDb(MIGRATION_SQL);
+interface EnvOptions {
+	maxArchiveBytes?: number;
+	maxPackagesPerCreator?: number;
+	/** Fault-injection seam: substitute the asset store (Issue #1030). */
+	assets?: CatalogAssetStore;
+	/** Fault-injection seam: wrap the SQL executor (Issue #1030). */
+	wrapSql?: (executor: SqlExecutor) => SqlExecutor;
+}
+
+function makeEnv(options: EnvOptions = {}) {
+	const { executor: baseExecutor } = createInMemoryCatalogDb(MIGRATION_SQL);
+	const executor = options.wrapSql?.(baseExecutor) ?? baseExecutor;
 	const packages = new SqlPackageRepository(executor);
 	const catalog = new SqlCatalogRepository(executor);
-	const assets = createMemoryAssetStore();
+	const assets = options.assets ?? createMemoryAssetStore();
 	const github: FakeGitHub = {
 		userId: 12345,
 		login: "testuser",
@@ -1208,5 +1225,501 @@ describe("unified catalog (official + community, Issue #1023)", () => {
 			}),
 		);
 		expect(report.status).toBe(201);
+	});
+});
+
+/* ------------------------------------------------------------------ */
+/* Archive lifecycle fault injection (Issue #1030)                     */
+/* ------------------------------------------------------------------ */
+
+type AssetOp = "head" | "get" | "put" | "delete";
+
+interface AssetFault {
+	armed: boolean;
+	match: (op: AssetOp, key: string) => boolean;
+}
+
+/** Wrap a CatalogAssetStore so matching operations reject while armed. */
+function faultyAssetStore(
+	inner: CatalogAssetStore,
+	fault: AssetFault,
+): CatalogAssetStore {
+	const guard = <T>(
+		op: AssetOp,
+		key: string,
+		fn: () => Promise<T>,
+	): Promise<T> =>
+		fault.armed && fault.match(op, key)
+			? Promise.reject(new Error(`injected asset ${op} failure: ${key}`))
+			: fn();
+	return {
+		head: (key) => guard("head", key, () => inner.head(key)),
+		get: (key) => guard("get", key, () => inner.get(key)),
+		put: (key, body, meta) =>
+			guard("put", key, () => inner.put(key, body, meta)),
+		delete: (key) => guard("delete", key, () => inner.delete(key)),
+	};
+}
+
+interface SqlFault {
+	armed: boolean;
+	match: (sql: string) => boolean;
+}
+
+/** Wrap a SqlExecutor so statements whose SQL matches reject while armed. */
+function faultySqlExecutor(inner: SqlExecutor, fault: SqlFault): SqlExecutor {
+	const wrap = (stmt: SqlStatement, sql: string): SqlStatement => ({
+		bind(...values) {
+			return wrap(stmt.bind(...values), sql);
+		},
+		first: <T>() =>
+			fault.armed && fault.match(sql)
+				? Promise.reject(new Error(`injected D1 failure: ${sql}`))
+				: stmt.first<T>(),
+		all: <T>() =>
+			fault.armed && fault.match(sql)
+				? Promise.reject(new Error(`injected D1 failure: ${sql}`))
+				: stmt.all<T>(),
+		run: () =>
+			fault.armed && fault.match(sql)
+				? Promise.reject(new Error(`injected D1 failure: ${sql}`))
+				: stmt.run(),
+	});
+	return {
+		prepare: (sql) => wrap(inner.prepare(sql), sql),
+	};
+}
+
+const stagingKeyFor = (packageId: string) =>
+	`staging/packages/${packageId}/archive.zip`;
+const assetKeyFor = (contentId: string, revision: number) =>
+	`assets/${contentId}/r${revision}/${contentId}-r${revision}.zip`;
+
+async function stageZip(
+	handler: (r: Request) => Promise<Response>,
+	cookie: string,
+	packageId: string,
+	contentId: string,
+	version: string,
+): Promise<Uint8Array> {
+	const zip = await packageZip(contentId, version);
+	const upload = await handler(
+		req(`/publisher/v1/packages/${packageId}/archive`, {
+			method: "PUT",
+			cookie,
+			body: zip,
+		}),
+	);
+	expect(upload.status).toBe(200);
+	return zip;
+}
+
+async function catalogRevision(
+	handler: (r: Request) => Promise<Response>,
+	contentId: string,
+): Promise<number> {
+	const detail = await handler(req(`/catalog/v1/contents/${contentId}`));
+	expect(detail.status).toBe(200);
+	return ((await detail.json()) as { revision: number }).revision;
+}
+
+async function descriptorSha256(
+	handler: (r: Request) => Promise<Response>,
+	contentId: string,
+): Promise<string> {
+	const descriptor = await handler(
+		req(`/catalog/v1/contents/${contentId}/download`),
+	);
+	expect(descriptor.status).toBe(200);
+	return ((await descriptor.json()) as { sha256: string }).sha256;
+}
+
+async function servedAssetSha256(
+	handler: (r: Request) => Promise<Response>,
+	contentId: string,
+	revision: number,
+): Promise<string> {
+	const asset = await handler(
+		req(`/assets/${contentId}/r${revision}/${contentId}-r${revision}.zip`),
+	);
+	expect(asset.status).toBe(200);
+	return sha256Hex(new Uint8Array(await asset.arrayBuffer()));
+}
+
+describe("archive lifecycle fault injection (Issue #1030)", () => {
+	it("keeps the previous revision servable when the D1 publish commit fails, then retries", async () => {
+		const bucket = createMemoryR2Bucket();
+		const assets = createR2AssetStore(bucket);
+		const sqlFault: SqlFault = { armed: false, match: () => false };
+		const { handler, github } = makeEnv({
+			assets,
+			wrapSql: (executor) => faultySqlExecutor(executor, sqlFault),
+		});
+		const cookie = await login(handler, github, 1101, "ava");
+		const { packageId, sha256: v1Sha } = await publishZipFlow(
+			handler,
+			cookie,
+			"steady-pack",
+			"1.0.0",
+		);
+
+		const zipV2 = await stageZip(
+			handler,
+			cookie,
+			packageId,
+			"steady-pack",
+			"1.1.0",
+		);
+		const v2Sha = await sha256Hex(zipV2);
+
+		// Staging a candidate must not demote the live projection.
+		expect(await catalogRevision(handler, "steady-pack")).toBe(1);
+
+		// Fail the D1 commit only.
+		sqlFault.armed = true;
+		sqlFault.match = (sql) => sql.includes("INSERT INTO packages");
+		const failed = await handler(
+			req(`/publisher/v1/packages/${packageId}/publish`, {
+				method: "POST",
+				cookie,
+			}),
+		);
+		expect(failed.status).toBe(500);
+		sqlFault.armed = false;
+
+		// Search / descriptor / asset fetches all still serve revision 1.
+		expect(await catalogRevision(handler, "steady-pack")).toBe(1);
+		expect(await descriptorSha256(handler, "steady-pack")).toBe(v1Sha);
+		expect(await servedAssetSha256(handler, "steady-pack", 1)).toBe(v1Sha);
+		// The staging candidate is retained for retry; the uncommitted
+		// published object was removed best-effort.
+		expect(bucket.objects.has(stagingKeyFor(packageId))).toBe(true);
+		expect(bucket.objects.has(assetKeyFor("steady-pack", 2))).toBe(false);
+
+		// Retry commits revision 2 and reclaims staging + the old object.
+		const retry = await handler(
+			req(`/publisher/v1/packages/${packageId}/publish`, {
+				method: "POST",
+				cookie,
+			}),
+		);
+		expect(retry.status).toBe(200);
+		expect(
+			((await retry.json()) as { archiveCleanup?: string }).archiveCleanup,
+		).toBe("complete");
+		expect(await catalogRevision(handler, "steady-pack")).toBe(2);
+		expect(await descriptorSha256(handler, "steady-pack")).toBe(v2Sha);
+		expect(await servedAssetSha256(handler, "steady-pack", 2)).toBe(v2Sha);
+		expect(bucket.objects.has(assetKeyFor("steady-pack", 1))).toBe(false);
+		expect(bucket.objects.has(stagingKeyFor(packageId))).toBe(false);
+		expect(bucket.objects.has(assetKeyFor("steady-pack", 2))).toBe(true);
+	});
+
+	it("keeps the live revision when the published-asset put fails", async () => {
+		const bucket = createMemoryR2Bucket();
+		const assetFault: AssetFault = { armed: false, match: () => false };
+		const assets = faultyAssetStore(createR2AssetStore(bucket), assetFault);
+		const { handler, github } = makeEnv({ assets });
+		const cookie = await login(handler, github, 1102, "ben");
+		const { packageId, sha256: v1Sha } = await publishZipFlow(
+			handler,
+			cookie,
+			"put-fail-pack",
+			"1.0.0",
+		);
+		const zipV2 = await stageZip(
+			handler,
+			cookie,
+			packageId,
+			"put-fail-pack",
+			"1.1.0",
+		);
+		const v2Sha = await sha256Hex(zipV2);
+
+		assetFault.armed = true;
+		assetFault.match = (op, key) => op === "put" && key.startsWith("assets/");
+		const failed = await handler(
+			req(`/publisher/v1/packages/${packageId}/publish`, {
+				method: "POST",
+				cookie,
+			}),
+		);
+		expect(failed.status).toBe(500);
+		assetFault.armed = false;
+
+		expect(await catalogRevision(handler, "put-fail-pack")).toBe(1);
+		expect(await descriptorSha256(handler, "put-fail-pack")).toBe(v1Sha);
+		expect(await servedAssetSha256(handler, "put-fail-pack", 1)).toBe(v1Sha);
+		expect(bucket.objects.has(stagingKeyFor(packageId))).toBe(true);
+		expect(bucket.objects.has(assetKeyFor("put-fail-pack", 2))).toBe(false);
+
+		const retry = await handler(
+			req(`/publisher/v1/packages/${packageId}/publish`, {
+				method: "POST",
+				cookie,
+			}),
+		);
+		expect(retry.status).toBe(200);
+		expect(await descriptorSha256(handler, "put-fail-pack")).toBe(v2Sha);
+	});
+
+	it("rejects a non-increasing candidate without disturbing the live revision", async () => {
+		const { handler, github } = makeEnv();
+		const cookie = await login(handler, github, 1103, "cid");
+		const { packageId, sha256: liveSha } = await publishZipFlow(
+			handler,
+			cookie,
+			"semver-guard-pack",
+			"2.0.0",
+		);
+		await stageZip(handler, cookie, packageId, "semver-guard-pack", "1.0.0");
+		const publish = await handler(
+			req(`/publisher/v1/packages/${packageId}/publish`, {
+				method: "POST",
+				cookie,
+			}),
+		);
+		expect(publish.status).toBe(409);
+		expect(await catalogRevision(handler, "semver-guard-pack")).toBe(1);
+		expect(await descriptorSha256(handler, "semver-guard-pack")).toBe(liveSha);
+	});
+
+	it("reports incomplete cleanup on delete failure and reclaims orphans on revoke", async () => {
+		const bucket = createMemoryR2Bucket();
+		const assetFault: AssetFault = { armed: false, match: () => false };
+		const assets = faultyAssetStore(createR2AssetStore(bucket), assetFault);
+		const { handler, github } = makeEnv({ assets });
+		const cookie = await login(handler, github, 1104, "dee");
+		const { packageId } = await publishZipFlow(
+			handler,
+			cookie,
+			"gc-pack",
+			"1.0.0",
+		);
+		await stageZip(handler, cookie, packageId, "gc-pack", "1.1.0");
+
+		// Post-commit deletes all fail: the publish still commits and the
+		// response must not claim a clean cleanup.
+		assetFault.armed = true;
+		assetFault.match = (op) => op === "delete";
+		const publish = await handler(
+			req(`/publisher/v1/packages/${packageId}/publish`, {
+				method: "POST",
+				cookie,
+			}),
+		);
+		expect(publish.status).toBe(200);
+		expect(
+			((await publish.json()) as { archiveCleanup?: string }).archiveCleanup,
+		).toBe("incomplete");
+		assetFault.armed = false;
+		expect(await catalogRevision(handler, "gc-pack")).toBe(2);
+		expect(bucket.objects.has(assetKeyFor("gc-pack", 1))).toBe(true);
+		expect(bucket.objects.has(assetKeyFor("gc-pack", 2))).toBe(true);
+		expect(bucket.objects.has(stagingKeyFor(packageId))).toBe(true);
+
+		// Revoke runs the deterministic sweep over staging + every revision.
+		const revoke = await handler(
+			req(`/publisher/v1/packages/${packageId}/revoke`, {
+				method: "POST",
+				cookie,
+			}),
+		);
+		expect(revoke.status).toBe(200);
+		expect(
+			((await revoke.json()) as { archiveCleanup?: string }).archiveCleanup,
+		).toBe("complete");
+		expect((await handler(req("/catalog/v1/contents/gc-pack"))).status).toBe(
+			404,
+		);
+		expect(
+			[...bucket.objects.keys()].filter((key) => key.includes("gc-pack")),
+		).toEqual([]);
+	});
+
+	it("blocks access immediately on revoke and retries physical deletion on re-revoke", async () => {
+		const bucket = createMemoryR2Bucket();
+		const assetFault: AssetFault = { armed: false, match: () => false };
+		const assets = faultyAssetStore(createR2AssetStore(bucket), assetFault);
+		const { handler, github } = makeEnv({ assets });
+		const cookie = await login(handler, github, 1105, "eve");
+		const { packageId, sha256: liveSha } = await publishZipFlow(
+			handler,
+			cookie,
+			"revoke-retry-pack",
+			"1.0.0",
+		);
+
+		assetFault.armed = true;
+		assetFault.match = (op) => op === "delete";
+		const first = await handler(
+			req(`/publisher/v1/packages/${packageId}/revoke`, {
+				method: "POST",
+				cookie,
+			}),
+		);
+		expect(first.status).toBe(200);
+		expect(
+			((await first.json()) as { archiveCleanup?: string }).archiveCleanup,
+		).toBe("incomplete");
+		assetFault.armed = false;
+
+		// Access is blocked by the status flip even though objects remain.
+		expect(
+			(await handler(req("/catalog/v1/contents/revoke-retry-pack"))).status,
+		).toBe(404);
+		expect(
+			(await handler(req("/catalog/v1/contents/revoke-retry-pack/download")))
+				.status,
+		).toBe(404);
+		expect(
+			(
+				await handler(
+					req("/assets/revoke-retry-pack/r1/revoke-retry-pack-r1.zip"),
+				)
+			).status,
+		).toBe(404);
+		expect(liveSha).not.toBe("");
+		expect(bucket.objects.has(assetKeyFor("revoke-retry-pack", 1))).toBe(true);
+
+		// Re-revoke is the retry path: same deterministic keys, now deleted.
+		const second = await handler(
+			req(`/publisher/v1/packages/${packageId}/revoke`, {
+				method: "POST",
+				cookie,
+			}),
+		);
+		expect(second.status).toBe(200);
+		expect(
+			((await second.json()) as { archiveCleanup?: string }).archiveCleanup,
+		).toBe("complete");
+		expect(
+			[...bucket.objects.keys()].filter((key) =>
+				key.includes("revoke-retry-pack"),
+			),
+		).toEqual([]);
+	});
+
+	it("collects a staged-but-unpublished candidate on revoke", async () => {
+		const bucket = createMemoryR2Bucket();
+		const assets = createR2AssetStore(bucket);
+		const { handler, github } = makeEnv({ assets });
+		const cookie = await login(handler, github, 1106, "fay");
+		const { packageId } = await publishZipFlow(
+			handler,
+			cookie,
+			"staged-revoke-pack",
+			"1.0.0",
+		);
+		await stageZip(handler, cookie, packageId, "staged-revoke-pack", "1.1.0");
+		expect(bucket.objects.has(stagingKeyFor(packageId))).toBe(true);
+
+		const revoke = await handler(
+			req(`/publisher/v1/packages/${packageId}/revoke`, {
+				method: "POST",
+				cookie,
+			}),
+		);
+		expect(revoke.status).toBe(200);
+		expect(
+			((await revoke.json()) as { archiveCleanup?: string }).archiveCleanup,
+		).toBe("complete");
+		expect(bucket.objects.has(stagingKeyFor(packageId))).toBe(false);
+		expect(bucket.objects.has(assetKeyFor("staged-revoke-pack", 1))).toBe(
+			false,
+		);
+		expect(
+			(await handler(req("/catalog/v1/contents/staged-revoke-pack"))).status,
+		).toBe(404);
+	});
+
+	it("keeps the live GitHub-release revision when the sync download fails", async () => {
+		const { handler, github } = makeEnv();
+		const cookie = await login(handler, github, 1107, "gus");
+		const repo = "gus/rel";
+		const zipV1 = await packageZip("gh-fail-pack", "1.0.0");
+		const v1Sha = await sha256Hex(zipV1);
+		const urlV1 = `https://github.com/${repo}/releases/download/v1.0.0/pkg.zip`;
+		github.assets.set(urlV1, zipV1);
+		github.releases.set(
+			repo,
+			new Map([
+				[
+					"v1.0.0",
+					{
+						tag_name: "v1.0.0",
+						assets: [
+							{
+								name: "pkg.zip",
+								size: zipV1.byteLength,
+								browser_download_url: urlV1,
+							},
+						],
+					},
+				],
+			]),
+		);
+		const { packageId } = await createPackage(
+			handler,
+			cookie,
+			"gh-fail-pack",
+			"1.0.0",
+		);
+		const sync = await handler(
+			req(`/publisher/v1/packages/${packageId}/source/github`, {
+				method: "POST",
+				cookie,
+				body: JSON.stringify({ repo, tag: "v1.0.0" }),
+				headers: { "content-type": "application/json" },
+			}),
+		);
+		expect(sync.status).toBe(200);
+		expect(await catalogRevision(handler, "gh-fail-pack")).toBe(1);
+
+		// v1.1.0 release exists but its asset bytes cannot be downloaded.
+		const zipV2 = await packageZip("gh-fail-pack", "1.1.0");
+		const urlV2 = `https://github.com/${repo}/releases/download/v1.1.0/pkg.zip`;
+		github.releases.get(repo)?.set("v1.1.0", {
+			tag_name: "v1.1.0",
+			assets: [
+				{
+					name: "pkg.zip",
+					size: zipV2.byteLength,
+					browser_download_url: urlV2,
+				},
+			],
+		});
+		const payload = JSON.stringify({
+			action: "published",
+			release: {
+				tag_name: "v1.1.0",
+				assets: [
+					{
+						name: "pkg.zip",
+						size: zipV2.byteLength,
+						browser_download_url: urlV2,
+					},
+				],
+			},
+			repository: { full_name: repo },
+		});
+		const signature = `sha256=${await hmacSha256Hex(WEBHOOK_SECRET, payload)}`;
+		const hook = await handler(
+			req("/webhooks/github", {
+				method: "POST",
+				body: payload,
+				headers: {
+					"content-type": "application/json",
+					"x-github-event": "release",
+					"x-hub-signature-256": signature,
+				},
+			}),
+		);
+		expect(hook.status).toBe(502);
+
+		// The failed update left revision 1 fully servable.
+		expect(await catalogRevision(handler, "gh-fail-pack")).toBe(1);
+		expect(await descriptorSha256(handler, "gh-fail-pack")).toBe(v1Sha);
+		expect(await servedAssetSha256(handler, "gh-fail-pack", 1)).toBe(v1Sha);
 	});
 });
