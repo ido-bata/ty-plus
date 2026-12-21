@@ -7,7 +7,7 @@ import {
 	formatStageLabel,
 	ringDashOffset,
 	stageToProgress,
-} from '../download/progress';
+} from "../download/progress";
 import type { DownloadProgress } from "../operations";
 
 type DownloadStage = DownloadProgress["stage"];

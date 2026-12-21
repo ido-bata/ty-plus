@@ -1,7 +1,7 @@
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
-import type { FontLoadVia } from '../faces/useCatalog';
+import type { FontLoadVia } from "../faces/useCatalog";
 
 export type FontViewerStatusLineProps = {
 	loading: boolean;

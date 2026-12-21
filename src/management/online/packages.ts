@@ -1,4 +1,4 @@
-import { OperationWorkerError } from '@/management/ipc/operation-worker/runner/executor';
+import { OperationWorkerError } from "@/management/ipc/operation-worker/runner/executor";
 import { sanitizeOnlineErrorMessage } from "@/management/online/catalog/sanitize-error";
 import {
 	CatalogPackageError,

@@ -4,8 +4,8 @@ import {
 	createCepNodeFileBrowserService,
 } from "@/management/storage/services/fileBrowserService";
 import { readSettings } from "@/management/workspace/persistence/store";
-import { readCandidates, writeCandidates } from "./store";
 import { preloadCandidatesSnapshot, triggerCandidatesRebuild } from "./runtime";
+import { readCandidates, writeCandidates } from "./store";
 
 vi.mock("./store", () => ({
 	readCandidates: vi.fn(),

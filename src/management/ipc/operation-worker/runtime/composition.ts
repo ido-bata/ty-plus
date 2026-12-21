@@ -32,11 +32,10 @@ import type {
 	ResolveWorkerBinaryInput,
 } from "../process/binary";
 import { resolveOperationWorkerBinary } from "../process/binary";
-import type { HostContextProvider } from "./context";
 import type {
 	ResolveAttemptInput,
 	OperationInvocation as WorkerInvocation,
-} from '../runner/executor';
+} from "../runner/executor";
 import {
 	createOperationWorkerRunner,
 	type ImmutableHostContext,
@@ -46,14 +45,15 @@ import {
 	type WorkerCorrelation,
 	type WorkerLifecycleEvent,
 	type WorkerRunOptions,
-} from '../runner/executor';
-import type { OperationWorkerRuntime } from './core';
+} from "../runner/executor";
 import type {
 	OperationAttemptIdentity,
 	OperationInvocationFactory,
 	RunnerFactory,
 } from "../runner/scheduler";
 import { OperationWorkerScheduler } from "../runner/scheduler";
+import type { HostContextProvider } from "./context";
+import type { OperationWorkerRuntime } from "./core";
 
 /** Diagnostic observer applied to every spawned child + lifecycle event. */
 export type OperationWorkerLifecycleObserver = (

@@ -30,7 +30,7 @@ import type { SurfaceState } from "@/management/workspace/core/state";
 import type {
 	GridSettings,
 	Layout,
-} from '@/management/workspace/layout/document/gridModel';
+} from "@/management/workspace/layout/document/gridModel";
 
 import { PresetInfoWidget } from "./preset";
 

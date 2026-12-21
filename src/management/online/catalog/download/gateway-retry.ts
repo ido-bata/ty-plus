@@ -2,7 +2,7 @@ import { i18n } from "@/management/i18n/index";
 import {
 	type GatewayBootFailureReason,
 	labelOfGatewayBootFailureReason,
-} from '@/management/panel/startup/cloudGatewayBoot';
+} from "@/management/panel/startup/cloudGatewayBoot";
 
 /**
  * How the catalog empty state's retry affordance should behave.

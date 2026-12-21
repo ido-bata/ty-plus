@@ -40,18 +40,18 @@ import {
 import {
 	LayoutDocumentParseError,
 	parseLayoutDocumentJsonText,
-} from '@/management/workspace/layout/document/gridModel';
+} from "@/management/workspace/layout/document/gridModel";
+import { mergePresetPlacementIntoState } from "@/management/workspace/placement/bus/preset";
+import { mergeWidgetPlacementIntoState } from "@/management/workspace/placement/bus/widget";
 import {
 	DEFAULT_TILE_HEIGHT,
 	DEFAULT_TILE_WIDTH,
 } from "@/management/workspace/placement/gateway";
-import { mergePresetPlacementIntoState } from '@/management/workspace/placement/bus/preset';
-import { mergeWidgetPlacementIntoState } from '@/management/workspace/placement/bus/widget';
 import {
 	serialize,
 	type Tile,
 	tilesFromDocument,
-} from '@/management/workspace/surface/tiles/records';
+} from "@/management/workspace/surface/tiles/records";
 
 const workspaceLog = createLogger("workspace");
 

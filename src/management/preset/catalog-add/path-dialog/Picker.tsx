@@ -16,36 +16,36 @@ import { DialogShell } from "@/management/dialog";
 import { useDialogClose } from "@/management/dialog/useClose";
 import { i18n } from "@/management/i18n/index";
 import { createPresetFromFile } from "@/management/preset/authoring/request";
-import { ArchiveDetailsSection } from '@/management/preset/catalog-add/archive/DetailsSection';
+import { ArchiveDetailsSection } from "@/management/preset/catalog-add/archive/DetailsSection";
+import { FolderTabs } from "@/management/preset/catalog-add/archive/FolderTabs";
 import {
 	createArchiveIconDraft,
 	iconDraftToPresetIcon,
-} from '@/management/preset/catalog-add/archive/icon';
-import type { ArchiveListRow } from '@/management/preset/catalog-add/archive/loadEntries';
-import { loadArchiveRows } from '@/management/preset/catalog-add/archive/loadEntries';
+} from "@/management/preset/catalog-add/archive/icon";
+import type { ArchiveListRow } from "@/management/preset/catalog-add/archive/loadEntries";
+import { loadArchiveRows } from "@/management/preset/catalog-add/archive/loadEntries";
 import {
 	normalizeFsPath,
 	PRESET_ADD_DRIVES_PATH,
 	type PresetAddFolderType,
-} from '@/management/preset/catalog-add/archive/types';
-import { readUserHomeOrFallback } from "@/management/preset/catalog-add/paths/browseStartDir";
-import { FolderTabs } from "@/management/preset/catalog-add/archive/FolderTabs";
-import { parseRootPathsFromSettingsJson } from '@/management/preset/catalog-add/paths/parseRoot';
+} from "@/management/preset/catalog-add/archive/types";
+import { PathDialogPathFieldRow } from "@/management/preset/catalog-add/path-dialog/FieldRow";
 import { PathDialogFooterActions } from "@/management/preset/catalog-add/path-dialog/FooterActions";
 import { PathDialogIconSection } from "@/management/preset/catalog-add/path-dialog/IconSection";
 import { PathDialogNameField } from "@/management/preset/catalog-add/path-dialog/NameField";
-import { PathDialogPathFieldRow } from "@/management/preset/catalog-add/path-dialog/FieldRow";
+import { readUserHomeOrFallback } from "@/management/preset/catalog-add/paths/browseStartDir";
+import { parseRootPathsFromSettingsJson } from "@/management/preset/catalog-add/paths/parseRoot";
 import { verifyAndUpsertPreset } from "@/management/preset/catalog-add/paths/verifyAndUpsert";
 import type { Preset } from "@/management/preset/contract";
 import { tracePresetLifecycle } from "@/management/preset/execution/lifecycle-trace";
+import type { FileEntry } from "@/management/storage/entries/FileEntryList";
+import { FileEntryList } from "@/management/storage/entries/FileEntryList";
+import { createLocalPresetCatalogId } from "@/management/storage/ids";
+import { assertOpaqueId } from "@/management/storage/ids.assert";
 import {
 	canUseCepNodeFileBrowser,
 	createCepNodeFileBrowserService,
 } from "@/management/storage/services/fileBrowserService";
-import { createLocalPresetCatalogId } from "@/management/storage/ids";
-import { assertOpaqueId } from "@/management/storage/ids.assert";
-import type { FileEntry } from "@/management/storage/entries/FileEntryList";
-import { FileEntryList } from "@/management/storage/entries/FileEntryList";
 import { readSettings } from "@/management/workspace/persistence/store";
 import { notifyPanelsAfterPresetSave } from "@/management/workspace/placement/disk/notifyPanelsAfterPresetSave";
 import { css } from "@/styled-system/css";

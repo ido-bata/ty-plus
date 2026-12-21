@@ -23,7 +23,7 @@ import {
 	type LayoutItem,
 	type PersistedLayoutDocument,
 	serializePersistedLayoutDocument,
-} from '@/management/workspace/layout/document/gridModel';
+} from "@/management/workspace/layout/document/gridModel";
 
 export type Role = "widget" | "preset" | "group" | "unknown";
 

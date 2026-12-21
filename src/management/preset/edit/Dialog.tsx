@@ -23,7 +23,7 @@ import { useTranslation } from "react-i18next";
 import { selectFile } from "@/management/ae/cep/bridge/bolt";
 import { readGroupJson } from "@/management/catalog/json-files";
 import { DialogShell } from "@/management/dialog";
-import { DialogFooterActions } from '@/management/dialog/shell/statusbar/Footer';
+import { DialogFooterActions } from "@/management/dialog/shell/statusbar/Footer";
 import { useDialogClose } from "@/management/dialog/useClose";
 import {
 	coercePersistedPresetIcon,
@@ -34,10 +34,9 @@ import {
 import {
 	ArchiveDetailsSection,
 	type ArchiveDetailsSectionHandle,
-} from '@/management/preset/catalog-add/archive/DetailsSection';
+} from "@/management/preset/catalog-add/archive/DetailsSection";
 import type { Preset, PresetIcon } from "@/management/preset/contract";
-import { askHostDeleteConfirm } from "@/management/preset/requests/delete-confirm";
-import type { CodeEditorValue } from '@/management/preset/editor/source/Code';
+import type { CodeEditorValue } from "@/management/preset/editor/source/Code";
 import { Editor } from "@/management/preset/editor/View";
 import { traceExecute } from "@/management/preset/execution/lifecycle-trace";
 import {
@@ -60,14 +59,15 @@ import {
 	PRESET_ICON_DEFAULT_BG_COLOR,
 	PRESET_ICON_DEFAULT_FG_COLOR,
 } from "@/management/preset/literals/icon-colors";
+import { askHostDeleteConfirm } from "@/management/preset/requests/delete-confirm";
 import {
 	glyphBoxCompactPadClass,
 	glyphBoxFillClass,
 } from "@/management/preset/workspace/glyph/canvas/classes";
-import { FramedPresetGlyph } from '@/management/preset/workspace/glyph/preset/Tile';
+import { FramedPresetGlyph } from "@/management/preset/workspace/glyph/preset/Tile";
 import { readTextFile } from "@/management/storage";
 import { executeWorkspacePresetForWindow } from "@/management/workspace/core/runtime";
-import { openPresetEditSurface } from '@/management/workspace/hooks/preset/surfaces';
+import { openPresetEditSurface } from "@/management/workspace/hooks/preset/surfaces";
 import { notifyPanelsAfterPresetSave } from "@/management/workspace/placement/disk/notifyPanelsAfterPresetSave";
 import { css } from "@/styled-system/css";
 

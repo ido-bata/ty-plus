@@ -1,4 +1,4 @@
-import type { GridSettings } from '@/management/workspace/layout/document/gridModel';
+import type { GridSettings } from "@/management/workspace/layout/document/gridModel";
 /**
  * Pure helpers to map viewport client coordinates to workspace grid cell
  * coordinates. The group-panel D&D flow uses this to honor the drop position

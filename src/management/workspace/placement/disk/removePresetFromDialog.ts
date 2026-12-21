@@ -20,9 +20,9 @@ import {
 import type {
 	LayoutItem,
 	PersistedLayoutDocument,
-} from '@/management/workspace/layout/document/gridModel';
-import { parseLayoutDocument } from '@/management/workspace/layout/document/gridModel';
-import { resolveWorkspacePersistenceManagedRoot } from '@/management/workspace/layout/persistence/root';
+} from "@/management/workspace/layout/document/gridModel";
+import { parseLayoutDocument } from "@/management/workspace/layout/document/gridModel";
+import { resolveWorkspacePersistenceManagedRoot } from "@/management/workspace/layout/persistence/root";
 
 const removePresetLog = createLogger("workspace");
 

@@ -4,16 +4,16 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { canonicalMethods } from "../../generated";
 import type { OperationWorkerManifest } from "../process/binary";
+import { createNodeOperationWorkerRuntime } from "../process/node-runtime";
+import {
+	createMacosWorkerFixture,
+	createWindowsWorkerFixture,
+} from "../runner/testFixtures";
 import {
 	createInjectedHostContextProvider,
 	createOperationWorkerComposition,
 	notifyOperationWorkerChildCreated,
 } from "./composition";
-import { createNodeOperationWorkerRuntime } from "../process/node-runtime";
-import {
-	createMacosWorkerFixture,
-	createWindowsWorkerFixture,
-} from '../runner/testFixtures';
 
 const runtime = createNodeOperationWorkerRuntime();
 

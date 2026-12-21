@@ -2,8 +2,8 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { expect } from "storybook/test";
 import { borderTopColor, resolveBorderToken } from "@/storybook/quality/border";
 import { measureBox } from "@/storybook/quality/layout";
+import { FONT_SAMPLE_PRESETS } from "../faces/sample-presets";
 import { FontViewerSampleRow } from "./SampleRow";
-import { FONT_SAMPLE_PRESETS } from '../faces/sample-presets';
 
 type Args = {
 	presetChoice: string;

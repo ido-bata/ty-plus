@@ -6,7 +6,7 @@ import { useFrameMetrics } from "@/management/preset/frame-fit";
 import {
 	PresetCatalogGlyphHost,
 	WorkspacePresetGlyph,
-} from '@/management/preset/workspace/glyph/preset/Tile';
+} from "@/management/preset/workspace/glyph/preset/Tile";
 import { css } from "@/styled-system/css";
 
 const missingIconClass = css({

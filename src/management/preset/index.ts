@@ -8,8 +8,8 @@ export {
 	AuthoringSection,
 	AuthoringSegment,
 } from "@/management/preset/authoring-layout";
-export { readUserHomeOrFallback } from "@/management/preset/catalog-add/paths/browseStartDir";
 export { PathDialog } from "@/management/preset/catalog-add/path-dialog/Picker";
+export { readUserHomeOrFallback } from "@/management/preset/catalog-add/paths/browseStartDir";
 export {
 	ICON_CELL_BASE_REM,
 	ICON_GRID_CLASS,

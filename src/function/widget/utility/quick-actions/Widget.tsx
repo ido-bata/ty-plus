@@ -19,12 +19,11 @@ import type { SurfaceState } from "@/management/workspace/core/state";
 import type {
 	GridSettings,
 	Layout,
-} from '@/management/workspace/layout/document/gridModel';
+} from "@/management/workspace/layout/document/gridModel";
 import { ATTR_WIDGET_INSTANCE_ID } from "@/management/workspace/placement/types";
 import { css } from "@/styled-system/css";
 import { executeQuickActionPreset } from "./execute";
-import { PaletteDropdown } from './palette/dropdown';
-import { PaletteSearch } from './palette/search';
+import { PaletteDropdown } from "./palette/dropdown";
 import {
 	EFFECT_SORT_ORDER,
 	effectHaystack,
@@ -35,6 +34,7 @@ import {
 	rootFilePresetType,
 	scoreHaystack,
 } from "./palette/scoring";
+import { PaletteSearch } from "./palette/search";
 import type {
 	PluginEffectIndexRow,
 	QuickActionRootFileRow,

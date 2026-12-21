@@ -65,10 +65,7 @@ const MIGRATIONS = [
 	"0003_publish_concurrency.sql",
 ].map((file) =>
 	readFileSync(
-		new URL(
-			`../../../services/publisher/migrations/${file}`,
-			import.meta.url,
-		),
+		new URL(`../../../services/publisher/migrations/${file}`, import.meta.url),
 		"utf8",
 	),
 );

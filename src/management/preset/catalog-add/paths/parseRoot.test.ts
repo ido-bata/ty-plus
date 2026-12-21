@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parseRootPathsFromSettingsJson } from './parseRoot';
+import { parseRootPathsFromSettingsJson } from "./parseRoot";
 
 describe("parseRootPathsFromSettingsJson", () => {
 	it("reads explicit core.paths roots", () => {

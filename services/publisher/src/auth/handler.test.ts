@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { createAuthHandler, sanitizeReturnTo } from "./handler";
+import type { GitHubOAuthConfig } from "./oauth/github";
 import { createMemoryAuthStore } from "./oauth/memory-store";
-import type { GitHubOAuthConfig } from './oauth/github';
 
 /**
  * End-to-end tests for the `/auth/v1/*` surface (Issue #1003 acceptance):

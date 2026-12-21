@@ -12,7 +12,7 @@ import {
 	type RuntimeRequestDispatcher,
 	type RuntimeRequestPort,
 	scopeRuntimeRequests,
-} from '../ipc/request/method';
+} from "../ipc/request/method";
 
 declare const onlineRuntimeScopeToken: unique symbol;
 

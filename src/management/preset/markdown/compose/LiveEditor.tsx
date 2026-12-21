@@ -1,9 +1,9 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { css, cx } from "@/styled-system/css";
 import type { EditorState } from "../commands";
+import { useContextMenu } from "../view/useContextMenu";
 import { EditorLines } from "./EditorLines";
 import { PlaceholderOverlay } from "./PlaceholderOverlay";
-import { useContextMenu } from '../view/useContextMenu';
 
 export type MarkdownLiveEditorProps = {
 	id?: string;

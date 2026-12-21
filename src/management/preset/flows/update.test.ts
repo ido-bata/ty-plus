@@ -53,12 +53,9 @@ vi.mock("../../../management/preset", () => ({
 	removeLocalPreset: mockRemoveLocalPreset,
 }));
 
-vi.mock(
-	"../../workspace/placement/disk/notifyPanelsAfterPresetSave",
-	() => ({
-		notifyPanelsAfterPresetSave: vi.fn().mockResolvedValue(undefined),
-	}),
-);
+vi.mock("../../workspace/placement/disk/notifyPanelsAfterPresetSave", () => ({
+	notifyPanelsAfterPresetSave: vi.fn().mockResolvedValue(undefined),
+}));
 
 // ===== Test data =====
 

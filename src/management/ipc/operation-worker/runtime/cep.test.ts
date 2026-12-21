@@ -2,17 +2,17 @@ import { createHash } from "node:crypto";
 import { promises as fileSystem } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import {
-	CepNodeRuntimeError,
-	createCepOperationWorkerRuntime,
-	readCepNodePlatform,
-} from './cep';
-import type { WorkerSpawnOptions } from '../runner/executor';
+import type { WorkerSpawnOptions } from "../runner/executor";
 import { OperationWorkerScheduler } from "../runner/scheduler";
 import {
 	deferredRunnerFactory,
 	invocationFactory,
 } from "../runner/scheduler.test-fixtures";
+import {
+	CepNodeRuntimeError,
+	createCepOperationWorkerRuntime,
+	readCepNodePlatform,
+} from "./cep";
 
 describe("CEP operation worker runtime", () => {
 	it("uses only cep_node.require and preserves the worker adapter contract", async () => {

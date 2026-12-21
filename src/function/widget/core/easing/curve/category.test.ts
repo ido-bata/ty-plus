@@ -4,7 +4,7 @@ import {
 	detectCurveCategory,
 	getColorForCurveCategory,
 	mapCategoryToType,
-} from './category';
+} from "./category";
 
 describe("detectCurveCategory (from bezier control points)", () => {
 	it("returns 'linear' for a curve whose handles sit on the diagonal", () => {

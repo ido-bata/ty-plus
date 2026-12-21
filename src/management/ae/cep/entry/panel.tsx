@@ -1,12 +1,12 @@
 import "@/management/ae/cep/guards/installUnloadGuard";
 import "@/management/ae/cep/guards/installDropGuard";
-import '@/management/panel/startup/appearance-boot';
+import "@/management/panel/startup/appearance-boot";
 
 import type { JSX } from "react";
 import { createRoot } from "react-dom/client";
 import { createLogger } from "@/management/debug/logger";
 import { compiledOperationWorkerTrustMode } from "@/management/ipc/operation-worker/process/binary";
-import { bootPanel } from '@/management/panel/startup/boot';
+import { bootPanel } from "@/management/panel/startup/boot";
 import { css } from "@/styled-system/css";
 
 const entryLog = createLogger("panel");

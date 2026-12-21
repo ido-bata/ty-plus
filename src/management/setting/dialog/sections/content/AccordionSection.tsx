@@ -1,7 +1,7 @@
 import { Button, cardTitleClass, cx, Icon } from "@ty-plus/ui";
 import { ChevronDown } from "lucide-react";
 import { type JSX, type ReactNode, useEffect, useState } from "react";
-import { settingsSectionIdFromTitle } from '@/management/setting/dialog/popup/settingsContextMenuBuild';
+import { settingsSectionIdFromTitle } from "@/management/setting/dialog/popup/settingsContextMenuBuild";
 import { css } from "@/styled-system/css";
 
 export type AccordionSectionProps = {

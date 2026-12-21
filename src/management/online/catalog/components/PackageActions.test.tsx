@@ -4,15 +4,15 @@ import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { i18n } from "@/management/i18n/index";
 import type { PresetSearchItem } from "@/management/online/contract";
+import type {
+	CatalogPackageController,
+	CatalogPackageStatus,
+} from "../usePackages";
 import {
 	PackageActions,
 	PackageStateBadge,
 	PackageStatusNote,
 } from "./PackageActions";
-import type {
-	CatalogPackageController,
-	CatalogPackageStatus,
-} from "../usePackages";
 
 afterEach(cleanup);
 

@@ -3,7 +3,7 @@
  * Same data path as `loadFontOptions` in `src/management/workspace/hook.ts`.
  */
 
-import { createCepHostExecutor } from '@/management/ae/cep/gateway/host-executor';
+import { createCepHostExecutor } from "@/management/ae/cep/gateway/host-executor";
 import { createAdapter } from "@/management/ae/host-bridge";
 import { type LocalFontFaceRow, normalizeLocalFontRows } from "./local-fonts";
 

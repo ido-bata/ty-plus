@@ -1,7 +1,7 @@
 import { type JSX, useMemo } from "react";
-import { findGroupEntry } from "@/management/preset/group/state/entries";
-import { GroupPanel } from '@/management/preset/group/panel/index';
+import { GroupPanel } from "@/management/preset/group/panel/index";
 import { computeGroupPanelFrame } from "@/management/preset/group/panel-layout";
+import { findGroupEntry } from "@/management/preset/group/state/entries";
 import { computeGridTracks } from "@/management/workspace/layout/document/engine";
 import { deriveCells } from "@/management/workspace/placement";
 import { usePanelState } from "@/management/workspace/state/PanelContext";

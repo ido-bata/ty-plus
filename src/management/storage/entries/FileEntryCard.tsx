@@ -2,13 +2,13 @@ import { Button, Checkbox, cx } from "@ty-plus/ui";
 import type { JSX, ReactNode } from "react";
 import type { SiblingListingEntry } from "@/management/preset/images/sibling-thumbnail";
 import { css } from "@/styled-system/css";
+import { fileEntryMenuFileType } from "./entry-menu";
 import {
 	FileEntryGlyph,
 	FileEntryMedia,
 	hasFileEntryMedia,
 } from "./FileEntryGlyph";
 import type { FileEntry, FileEntryAspect } from "./FileEntryList";
-import { fileEntryMenuFileType } from "./entry-menu";
 
 export type FileEntryCardProps = {
 	entry: FileEntry;

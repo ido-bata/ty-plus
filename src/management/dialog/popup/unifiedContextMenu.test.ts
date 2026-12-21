@@ -7,8 +7,8 @@ import {
 	setEasingClipboard,
 	setValuesClipboard,
 	updateEasingSettingsCache,
-} from '@/management/dialog/popup/unifiedContextMenu';
-import { CTX_MENU_IDS } from '@/management/dialog/popup/unifiedContextMenuConstants';
+} from "@/management/dialog/popup/unifiedContextMenu";
+import { CTX_MENU_IDS } from "@/management/dialog/popup/unifiedContextMenuConstants";
 import type { SurfaceState } from "@/management/workspace/core/state";
 import { EASING_CURVE_COLOR_ROWS } from "@/management/workspace/literals/easingColorCatalog";
 import type { Snapshot } from "@/management/workspace/undo/history";

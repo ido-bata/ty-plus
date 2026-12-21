@@ -1,16 +1,16 @@
 import { type JSX, memo } from "react";
 import { GroupContainerCatalogTile } from "@/management/preset/group/cards/ContainerCatalogTile";
-import { findGroupEntry } from "@/management/preset/group/state/entries";
 import {
 	catalogTileFrameClass,
 	catalogTileSurfaceClass,
 } from "@/management/preset/group/catalogTileSurface";
+import { findGroupEntry } from "@/management/preset/group/state/entries";
 import { synthesizeGroupPresetForTile } from "@/management/preset/group/state/synthesize";
 import { GridCatalogTile } from "@/management/preset/workspace/tiles/GridCatalogTile";
 import { presetRecordForCatalogRef } from "@/management/workspace/placement/resolve";
 import { usePanelState } from "@/management/workspace/state/PanelContext";
-import type { CatalogTileBodyProps } from '@/management/workspace/surface/canvas/gridCatalogTileContext';
-import { classifyFromCatalogs } from '@/management/workspace/surface/tiles/records';
+import type { CatalogTileBodyProps } from "@/management/workspace/surface/canvas/gridCatalogTileContext";
+import { classifyFromCatalogs } from "@/management/workspace/surface/tiles/records";
 
 /**
  * Preset/group-owned catalog chrome for workspace grid cells.

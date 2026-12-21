@@ -6,7 +6,7 @@ import {
 	getEntries,
 } from "@/management/debug/logger";
 import type { OperationWorkerManifest } from "@/management/ipc/operation-worker/process/binary";
-import type { WorkerCorrelation } from '@/management/ipc/operation-worker/runner/executor';
+import type { WorkerCorrelation } from "@/management/ipc/operation-worker/runner/executor";
 import { createBootLifecycleObserver } from "./cloudGatewayBoot";
 
 /**

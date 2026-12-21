@@ -2,8 +2,8 @@ import { spawn } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { promises as fileSystem } from "node:fs";
 import path from "node:path";
-import type { WorkerChild } from '../runner/executor';
-import type { OperationWorkerRuntime } from '../runtime/core';
+import type { WorkerChild } from "../runner/executor";
+import type { OperationWorkerRuntime } from "../runtime/core";
 
 export const createNodeOperationWorkerRuntime = (): OperationWorkerRuntime => ({
 	fileSystem,

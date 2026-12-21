@@ -8,7 +8,7 @@ import type { Preset, PresetType } from "@/management/preset/contract";
 import { PresetIconEditor } from "@/management/preset/icon/Editor";
 import { presetIconDraftToPresetIcon } from "@/management/preset/icon/editor-state";
 import { glyphBoxFillClass } from "@/management/preset/workspace/glyph/canvas/classes";
-import { FramedPresetGlyph } from '@/management/preset/workspace/glyph/preset/Tile';
+import { FramedPresetGlyph } from "@/management/preset/workspace/glyph/preset/Tile";
 import { FileEntryList } from "@/management/storage/entries/FileEntryList";
 import { css } from "@/styled-system/css";
 import type { ConditionRule } from "../condition-rules";

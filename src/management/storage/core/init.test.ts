@@ -10,7 +10,7 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { WidgetRecord } from "../../widget/record/types";
-import type { PanelLayoutSeed } from '../../workspace/layout/document/gridModel';
+import type { PanelLayoutSeed } from "../../workspace/layout/document/gridModel";
 
 vi.mock("../../workspace/layout/persistence/panelJsonFiles", () => ({
 	readNJson: vi.fn(),
@@ -70,12 +70,12 @@ import {
 	ensureWidgetRecordsFile,
 	upsertWidgetRecords,
 } from "../../widget/persistence/records-file";
-import { ensureStorageInitialized } from "./init";
 import {
 	ensureLayoutFiles,
 	readBackgroundJson,
 	writeBackgroundJson,
 } from "../workspace/layout-store";
+import { ensureStorageInitialized } from "./init";
 
 const fakeWindow = (): Window => ({}) as Window;
 
@@ -165,7 +165,7 @@ describe("ensureStorageInitialized with initialLayouts", () => {
 
 	it("writes initial layouts when provided", async () => {
 		const writeLayoutSpy = vi.spyOn(
-			await import('../../workspace/layout/persistence/store'),
+			await import("../../workspace/layout/persistence/store"),
 			"writeLayoutDocument",
 		);
 		writeLayoutSpy.mockResolvedValue(undefined);

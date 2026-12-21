@@ -16,18 +16,18 @@ import {
 	DEFAULT_CYCLES,
 	sampleWave,
 	type WavePoint,
-} from '@/function/widget/core/loop/wave/cyclic';
+} from "@/function/widget/core/loop/wave/cyclic";
 import { useWidgetRuntime } from "@/function/widget/runtime-context";
 import {
 	readWidgetStateJson,
 	resolveLoopAppliedStatePath,
 	writeWidgetStateJson,
 } from "@/management/storage/services/widgetStateStore";
-import type { Layout } from '@/management/workspace/layout/document/gridModel';
+import type { Layout } from "@/management/workspace/layout/document/gridModel";
 import { css } from "@/styled-system/css";
 import { Actions } from "./Actions";
-import { type AppliedLoopRecord, templateRowsToPoints } from './state/applied';
-import { MotionPreview } from './preview/MotionCanvas';
+import { MotionPreview } from "./preview/MotionCanvas";
+import { type AppliedLoopRecord, templateRowsToPoints } from "./state/applied";
 import { Toolbar } from "./Toolbar";
 import { WaveEditor } from "./WaveEditor";
 

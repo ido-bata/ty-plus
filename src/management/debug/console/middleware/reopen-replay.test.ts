@@ -18,7 +18,7 @@
 // real CSInterface.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { mergeLogMessages } from '@/management/debug/console/store/message';
+import { mergeLogMessages } from "@/management/debug/console/store/message";
 import {
 	_resetBusForTests,
 	createLogger,
@@ -62,7 +62,7 @@ vi.mock("@/management/ae/cep/transport", () => ({
 }));
 
 const { installReplayResponderWith } = await import(
-	'@/management/debug/console/middleware/interceptor'
+	"@/management/debug/console/middleware/interceptor"
 );
 const { createCepSurfaceTransport } = await import(
 	"@/management/ae/cep/transport"

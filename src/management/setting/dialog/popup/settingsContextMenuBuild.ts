@@ -1,9 +1,9 @@
-import type { CepMenuPayload } from '@/management/dialog/popup/context-menu';
+import type { CepMenuPayload } from "@/management/dialog/popup/context-menu";
 import { i18n } from "@/management/i18n/index";
 import {
 	SETTINGS_CTX,
 	SETTINGS_DIALOG_SURFACE_ID,
-} from '@/management/setting/dialog/popup/settingsContextMenuIds';
+} from "@/management/setting/dialog/popup/settingsContextMenuIds";
 
 export type CepMenuItem = CepMenuPayload["menu"][number];
 

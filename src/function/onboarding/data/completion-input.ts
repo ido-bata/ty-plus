@@ -7,7 +7,7 @@ import {
 	collectFilePresetCandidatesWithScannedFolders,
 	type OnboardingSelectedFiles,
 } from "../../../management/preset/onboarding/import";
-import type { FilePickStep } from './steps';
+import type { FilePickStep } from "./steps";
 
 type Subfolders = {
 	presetRoot: string;

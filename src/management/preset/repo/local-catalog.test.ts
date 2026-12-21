@@ -50,9 +50,9 @@ vi.mock("@/management/workspace/core/services", () => {
 import type { Preset } from "@/management/preset/contract";
 import { PresetCatalogParseError } from "@/management/preset/repo/json-text";
 import {
-	resetLocalPresetCatalogForTests,
 	createLocalPresetCatalog,
 	getLocalPresetCatalog,
+	resetLocalPresetCatalogForTests,
 } from "@/management/preset/repo/local-catalog";
 import { createSharedPresetRepo } from "@/management/preset/repo/shared";
 

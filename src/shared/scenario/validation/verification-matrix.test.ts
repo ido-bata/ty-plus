@@ -34,10 +34,7 @@ const MATRIX_PATH = join(
 	REPO_ROOT,
 	"docs/architecture/quality/scenario/verification-matrix.md",
 );
-const BINDINGS_PATH = join(
-	REPO_ROOT,
-	"src/shared/scenario/bindings.json",
-);
+const BINDINGS_PATH = join(REPO_ROOT, "src/shared/scenario/bindings.json");
 
 interface MatrixRow {
 	readonly requirement_id: string;

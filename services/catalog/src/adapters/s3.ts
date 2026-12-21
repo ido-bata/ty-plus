@@ -1,4 +1,8 @@
-import type { AssetObject, AssetObjectMeta, CatalogAssetStore } from "../contract/ports";
+import type {
+	AssetObject,
+	AssetObjectMeta,
+	CatalogAssetStore,
+} from "../contract/ports";
 
 /**
  * {@link CatalogAssetStore} over any S3-compatible object storage

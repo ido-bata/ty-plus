@@ -7,22 +7,22 @@
  */
 
 import {
+	CANVAS_FALLBACK_GRID_COLOR,
+	CANVAS_FALLBACK_MUTED_COLOR,
+	CANVAS_FALLBACK_SURFACE_COLOR,
+	CANVAS_FALLBACK_TEXT_COLOR,
+} from "@/function/widget/canvas-colors";
+import {
 	attackShare,
 	type CyclicWaveParams,
 	chordValue,
 	cycleBoundaries,
 	type WavePoint,
 	waveHandlePositions,
-} from '@/function/widget/core/loop/wave/cyclic';
-import {
-	CANVAS_FALLBACK_GRID_COLOR,
-	CANVAS_FALLBACK_MUTED_COLOR,
-	CANVAS_FALLBACK_SURFACE_COLOR,
-	CANVAS_FALLBACK_TEXT_COLOR,
-} from "@/function/widget/canvas-colors";
+} from "@/function/widget/core/loop/wave/cyclic";
 import type { DragTarget } from "../state/hit-test";
 import type { WaveHandleLabels } from "../WaveEditor";
-import { timeToScreen, valueToScreen, type WaveCamera } from './camera';
+import { timeToScreen, valueToScreen, type WaveCamera } from "./camera";
 
 const HANDLE_RADIUS = 5;
 const LABEL_HEIGHT = 10;

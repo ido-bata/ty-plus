@@ -1,9 +1,12 @@
-import { ColorSwatch } from '@ty-plus/ui/fields/color/Swatch';
+import { ColorSwatch } from "@ty-plus/ui/fields/color/Swatch";
 import { Input } from "@ty-plus/ui/fields/text/Input";
 import { cx } from "@ty-plus/ui/util/cx";
 import type { JSX } from "react";
 import { css } from "@/styled-system/css";
-import { fieldDescriptionClass, fieldLabelClass } from "../../styles/typography";
+import {
+	fieldDescriptionClass,
+	fieldLabelClass,
+} from "../../styles/typography";
 
 export type ColorFieldProps = {
 	label?: string;

@@ -11,10 +11,10 @@ import { FolderOpen, LayoutGrid, List as ListIcon } from "lucide-react";
 import type { JSX, ReactNode } from "react";
 import { i18n } from "@/management/i18n/index";
 import type { PresetIcon } from "@/management/preset/contract";
-import type { FileBrowserFileType } from "@/management/storage/services/fileBrowserService";
+import { fileEntryMenuFileType } from "@/management/storage/entries/entry-menu";
 import { FileEntryCard } from "@/management/storage/entries/FileEntryCard";
 import { FileEntryGlyph } from "@/management/storage/entries/FileEntryGlyph";
-import { fileEntryMenuFileType } from "@/management/storage/entries/entry-menu";
+import type { FileBrowserFileType } from "@/management/storage/services/fileBrowserService";
 import { css } from "@/styled-system/css";
 
 export type FileEntry = {
@@ -708,7 +708,10 @@ export const FileEntryList = ({
 		entryOnActivate?: () => void,
 	): JSX.Element => {
 		const selected = isSelected(entry.path, kindOfEntry(entry));
-		const active = activePath !== null && activePath !== undefined && activePath === entry.path;
+		const active =
+			activePath !== null &&
+			activePath !== undefined &&
+			activePath === entry.path;
 		// Up-row (empty path) is single-click navigation; regular directories
 		// require double-click. Files still fire onEntryClick on single-click.
 		const isUpRow = entry.path === "";

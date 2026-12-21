@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import type { LogMessage } from '../middleware/interceptor';
+import type { LogMessage } from "../middleware/interceptor";
 import {
 	mergeLogMessages,
 	mergeMessageEntries,
 	toMessageEntry,
-} from './message';
+} from "./message";
 
 const makeLog = (id: string, timestamp: string, text: string): LogMessage => ({
 	id,

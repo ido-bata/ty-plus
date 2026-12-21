@@ -10,7 +10,7 @@ import {
 	PackageListMethod,
 	PackageUninstallMethod,
 } from "@/management/online/runtime-gateway";
-import { createCompositionRuntimeDispatcher } from './compositionDispatcher';
+import { createCompositionRuntimeDispatcher } from "./compositionDispatcher";
 
 type CheckConnectivity = OperationWorkerComposition["checkConnectivity"];
 type LookupCatalog = OperationWorkerComposition["lookupCatalog"];

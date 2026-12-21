@@ -10,9 +10,9 @@ import { cx, isIMEComposing } from "@ty-plus/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { WidgetType } from "@/function/widget";
 import { isWidgetType } from "@/function/widget/contract";
-import { useCep } from "@/management/ae/cep/contexts/CepContext";
 import { tyPlusExtensionId } from "@/management/ae/cep/bridge/extension-id";
-import { createCepHostExecutor } from '@/management/ae/cep/gateway/host-executor';
+import { useCep } from "@/management/ae/cep/contexts/CepContext";
+import { createCepHostExecutor } from "@/management/ae/cep/gateway/host-executor";
 import { detectCepHostCode } from "@/management/ae/cep/runtime";
 import {
 	createCepSurfaceTransport,
@@ -27,14 +27,14 @@ import {
 	initializeLogRetention,
 } from "@/management/debug";
 import { DebugConsole } from "@/management/debug/console/ui";
-import type { ToolDialogKind } from "@/management/dialog/routing/ids";
 import {
 	attachUnifiedWorkspaceContextMenu,
 	CEP_CONTEXT_HEADER_ID_PREFIX,
 	type ContextHit,
 	CTX_MENU_IDS,
 	updateAlignTargetCache,
-} from '@/management/dialog/popup/unifiedContextMenu';
+} from "@/management/dialog/popup/unifiedContextMenu";
+import type { ToolDialogKind } from "@/management/dialog/routing/ids";
 import { i18n } from "@/management/i18n/index";
 import { notificationStore } from "@/management/online/notification/service";
 import {
@@ -53,8 +53,6 @@ import {
 } from "@/management/panel/persistence/chrome-store";
 import { isPresetAssetMissing } from "@/management/preset/assets/health";
 import type { Preset } from "@/management/preset/contract";
-import { askHostDeleteConfirm } from "@/management/preset/requests/delete-confirm";
-import type { PresetDialogRequest } from "@/management/preset/requests/dialog-request";
 import {
 	parseGroupFromText,
 	removeGroupEntry,
@@ -62,20 +60,22 @@ import {
 	upsertGroupEntry,
 } from "@/management/preset/group/catalog";
 import {
+	releaseDropPlacementFromState,
+	releaseGroupPreset,
+} from "@/management/preset/group/release";
+import {
 	dispatchGroupWorkspaceRequest,
 	GROUP_WORKSPACE_EVENT,
 	type GroupWorkspaceRequest,
 } from "@/management/preset/group/state/events";
-import {
-	releaseDropPlacementFromState,
-	releaseGroupPreset,
-} from "@/management/preset/group/release";
 import {
 	duplicatePreset,
 	getPreset,
 	listPresets,
 	removeLocalPreset,
 } from "@/management/preset/operations";
+import { askHostDeleteConfirm } from "@/management/preset/requests/delete-confirm";
+import type { PresetDialogRequest } from "@/management/preset/requests/dialog-request";
 import { writePresetToolHandoff } from "@/management/preset/requests/toolHandoffFile";
 import { PRESET_TOOL_OPEN_BUS_CHANNEL } from "@/management/preset/requests/toolOpenChannel";
 import {
@@ -100,15 +100,15 @@ import {
 } from "@/management/storage";
 import { startCandidatesPreload } from "@/management/storage/candidates-cache/runtime";
 import {
-	canUseCepNodeFileBrowser,
-	createCepNodeFileBrowserService,
-} from "@/management/storage/services/fileBrowserService";
-import {
 	PersistenceLockTimeoutError,
 	PersistenceLockUnavailableError,
 	resolvePersistenceLockRoot,
 	withPersistenceLock,
 } from "@/management/storage/lock/persistence";
+import {
+	canUseCepNodeFileBrowser,
+	createCepNodeFileBrowserService,
+} from "@/management/storage/services/fileBrowserService";
 import { openWidgetAddDialogSurface } from "@/management/widget/dialogs/openAddDialog";
 import { registry } from "@/management/widget/registry";
 import { executeWorkspacePresetForWindow } from "@/management/workspace/core/runtime";
@@ -125,18 +125,17 @@ import { gridSettingsFromSettingsJson } from "@/management/workspace/grid-settin
 import {
 	resolveDuplicateHit,
 	runDuplicatePreset,
-} from '@/management/workspace/hooks/preset/duplicate';
+} from "@/management/workspace/hooks/preset/duplicate";
 import {
 	openPresetEditSurface as openPresetEditSurfaceImpl,
 	openPresetToolSurface as openPresetToolSurfaceImpl,
 	setupExternalPresetDialogListener,
-} from '@/management/workspace/hooks/preset/surfaces';
+} from "@/management/workspace/hooks/preset/surfaces";
 import { packTopLeft } from "@/management/workspace/layout/document/engine";
 import {
 	type PersistedLayoutDocument,
 	parseLayoutDocumentJsonText,
-} from '@/management/workspace/layout/document/gridModel';
-import { resolveWorkspacePersistenceManagedRoot } from '@/management/workspace/layout/persistence/root';
+} from "@/management/workspace/layout/document/gridModel";
 import {
 	isLayoutRestoreBlocked,
 	type LayoutRestoreNotice,
@@ -144,6 +143,7 @@ import {
 	planLayoutRestoreFromReadError,
 	planLayoutRestoreFromText,
 } from "@/management/workspace/layout/document/restore-plan";
+import { resolveWorkspacePersistenceManagedRoot } from "@/management/workspace/layout/persistence/root";
 import { startWorkspaceLayoutJsonExternalChangeWatch } from "@/management/workspace/layout/persistence/sync-watch";
 import { publishShellMessage } from "@/management/workspace/messaging/publishShellMessage";
 import { subscribeWorkspaceGridLive } from "@/management/workspace/messaging/subscribeGridLive";
@@ -165,22 +165,22 @@ import {
 	createWorkspaceWriteGate,
 } from "@/management/workspace/persistence/write-gate";
 import { applyInterPanelMove } from "@/management/workspace/placement/bus/interPanelMove";
+import { mergePresetPlacementIntoState as mergePresetPlacementBusPayloadIntoState } from "@/management/workspace/placement/bus/preset";
+import { mergeWidgetPlacementIntoState } from "@/management/workspace/placement/bus/widget";
 import { notifyPanelsAfterPresetSave } from "@/management/workspace/placement/disk/notifyPanelsAfterPresetSave";
-import { mergePresetPlacementIntoState as mergePresetPlacementBusPayloadIntoState } from '@/management/workspace/placement/bus/preset';
 import {
 	catalogRefsForSurfaceIds,
 	tileIdResolvesAsWidget,
 } from "@/management/workspace/placement/resolve";
-import { mergeWidgetPlacementIntoState } from '@/management/workspace/placement/bus/widget';
 import { CommitReconcile } from "@/management/workspace/reconcile-stub";
 import { normalizeState } from "@/management/workspace/state/normalize";
+import { logWorkspaceGrid } from "@/management/workspace/surface/canvas/grid-log";
 import {
 	type BackgroundPayload,
 	type LayoutPayload,
 	type PresetsPayload,
 	SHELL_CHANNELS,
 } from "@/management/workspace/surface/contract";
-import { logWorkspaceGrid } from '@/management/workspace/surface/canvas/grid-log';
 import {
 	clipSelection,
 	layoutsFromSurface,
@@ -189,13 +189,18 @@ import {
 	type Tile,
 	tilesFromDocument,
 	widgetResolutionFromCatalogContext,
-} from '@/management/workspace/surface/tiles/records';
+} from "@/management/workspace/surface/tiles/records";
 import {
 	createHistoryManager,
 	type Snapshot,
 } from "@/management/workspace/undo/history";
 import { initLayoutUndoCache } from "@/management/workspace/undo/layoutCache";
 import { css } from "@/styled-system/css";
+import {
+	ensurePrimaryPanelWidgets,
+	remapSurfaceSelectionByPreservedTileIds,
+	type WorkspaceUi,
+} from "./hooks/state/workspaceUi";
 import {
 	requestOpenBackgroundPanel,
 	requestOpenWorkspaceShellTool,
@@ -204,12 +209,7 @@ import { importFile } from "./hooks/surfaces/host-exec";
 import {
 	openDebugConsole,
 	openUrlInDefaultBrowser,
-} from './hooks/surfaces/open';
-import {
-	ensurePrimaryPanelWidgets,
-	remapSurfaceSelectionByPreservedTileIds,
-	type WorkspaceUi,
-} from './hooks/state/workspaceUi';
+} from "./hooks/surfaces/open";
 import { applyWidgets as applyWidgetsFromModule } from "./hooks/widget-mgmt";
 
 /**

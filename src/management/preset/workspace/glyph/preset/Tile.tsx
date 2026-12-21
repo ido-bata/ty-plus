@@ -2,15 +2,15 @@ import { cx } from "@ty-plus/ui";
 import type { HTMLAttributes, JSX, ReactNode } from "react";
 import { resolveWorkspaceGlyphIconVisual } from "@/management/preset/assets/icons";
 import type { Preset } from "@/management/preset/contract";
-import { GlyphCachedImage } from "@/management/preset/workspace/glyph/preset/CachedImage";
-import { CanvasGlyph } from '@/management/preset/workspace/glyph/canvas/Stage';
 import {
 	DEFAULT_EMOJI_CLASS,
 	frameBase,
 	framedTextClass,
 } from "@/management/preset/workspace/glyph/canvas/classes";
 import { EmojiGlyph } from "@/management/preset/workspace/glyph/canvas/Emoji";
+import { CanvasGlyph } from "@/management/preset/workspace/glyph/canvas/Stage";
 import { TextGlyph } from "@/management/preset/workspace/glyph/canvas/Text";
+import { GlyphCachedImage } from "@/management/preset/workspace/glyph/preset/CachedImage";
 import { css } from "@/styled-system/css";
 
 /** Same host as the workspace `PresetTile` (the source of truth for the in-grid-cell appearance). */

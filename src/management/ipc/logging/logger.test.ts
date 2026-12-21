@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { StructuredLogger } from './logger';
+import { StructuredLogger } from "./logger";
 
 describe("StructuredLogger", () => {
 	it("creates a logger", () => {

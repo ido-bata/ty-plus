@@ -4,7 +4,7 @@ import {
 	detectConflict,
 	mergeAppliedRecords,
 	templateRowsToPoints,
-} from './applied';
+} from "./applied";
 
 const record = (over: Partial<AppliedLoopRecord> = {}): AppliedLoopRecord => ({
 	propertyId: "Layer 1.Position",

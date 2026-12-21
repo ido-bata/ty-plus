@@ -178,7 +178,9 @@ export function parseReleaseWebhook(
 	}
 	const record = payload as Record<string, unknown>;
 	const release = record.release as Record<string, unknown> | undefined;
-	const repoRecord = record["repository"] as Record<string, unknown> | undefined;
+	const repoRecord = record["repository"] as
+		| Record<string, unknown>
+		| undefined;
 	if (
 		typeof release !== "object" ||
 		release === null ||

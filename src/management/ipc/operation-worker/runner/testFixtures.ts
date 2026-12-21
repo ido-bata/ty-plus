@@ -1,7 +1,7 @@
 import { EventEmitter } from "node:events";
 import { protocolVersion, type WireMessage } from "../../generated";
+import type { ImmutableHostContext, OperationInvocation } from "./executor";
 import { encodeOperationWorkerFrame } from "./frame";
-import type { ImmutableHostContext, OperationInvocation } from './executor';
 
 const requestId = "request-1";
 const sessionId = "session-1";

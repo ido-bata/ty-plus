@@ -546,8 +546,9 @@ export const __resetPersistenceLockForTests = (): void => {
 export const resolvePersistenceLockRoot = async (
 	win: Window,
 ): Promise<string | null> => {
-	const { resolveInitAppRoot, probeInitLocator } =
-		await import("@/management/setting/onboarding/init");
+	const { resolveInitAppRoot, probeInitLocator } = await import(
+		"@/management/setting/onboarding/init"
+	);
 	const { resolveWriteManagedRoot } = await import(
 		"@/management/storage/persistence/managed-root"
 	);

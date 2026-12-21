@@ -9,28 +9,28 @@ import {
 	useState,
 } from "react";
 import { DialogShell } from "@/management/dialog";
-import { DialogFooterActions } from '@/management/dialog/shell/statusbar/Footer';
+import { DialogFooterActions } from "@/management/dialog/shell/statusbar/Footer";
 import { useDialogClose } from "@/management/dialog/useClose";
 import { i18n } from "@/management/i18n/index";
 import { useSettings } from "@/management/setting/context";
+import { useSettingsDialogContextMenu } from "@/management/setting/dialog/popup/useSettingsContextMenu";
 import {
 	DEFAULT_SETTINGS_SECTION,
 	SettingsSidebar,
 	type SettingsSidebarSectionDef,
-} from '@/management/setting/dialog/preferences/SettingsSidebar';
+} from "@/management/setting/dialog/preferences/SettingsSidebar";
 import { BackgroundSection } from "@/management/setting/dialog/sections/appearance/BackgroundSection";
-import { ComponentPreviewSection } from '@/management/setting/dialog/sections/samples/ComponentPreviewSection';
-import { FeedbackSection } from "@/management/setting/dialog/sections/content/FeedbackSection";
 import { GridSection } from "@/management/setting/dialog/sections/appearance/GridSection";
+import { StyleSection } from "@/management/setting/dialog/sections/appearance/StyleSection";
+import { TokensSection } from "@/management/setting/dialog/sections/appearance/TokensSection";
+import { FeedbackSection } from "@/management/setting/dialog/sections/content/FeedbackSection";
+import { TipsSection } from "@/management/setting/dialog/sections/content/TipsSection";
+import { UpdateSection } from "@/management/setting/dialog/sections/content/UpdateSection";
+import { WorkspaceBundleSection } from "@/management/setting/dialog/sections/content/WorkspaceBundleSection";
 import { InputsSection } from "@/management/setting/dialog/sections/input/InputsSection";
 import { LanguageSection } from "@/management/setting/dialog/sections/input/LanguageSection";
 import { PathsSection } from "@/management/setting/dialog/sections/input/PathsSection";
-import { StyleSection } from "@/management/setting/dialog/sections/appearance/StyleSection";
-import { TipsSection } from "@/management/setting/dialog/sections/content/TipsSection";
-import { TokensSection } from "@/management/setting/dialog/sections/appearance/TokensSection";
-import { UpdateSection } from "@/management/setting/dialog/sections/content/UpdateSection";
-import { WorkspaceBundleSection } from "@/management/setting/dialog/sections/content/WorkspaceBundleSection";
-import { useSettingsDialogContextMenu } from '@/management/setting/dialog/popup/useSettingsContextMenu';
+import { ComponentPreviewSection } from "@/management/setting/dialog/sections/samples/ComponentPreviewSection";
 import { css } from "@/styled-system/css";
 
 const errorFallbackStyle = css({

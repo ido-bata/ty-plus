@@ -1,6 +1,6 @@
-import { createD1AuthStore, type D1DatabaseLike } from './d1/store';
+import { createD1AuthStore, type D1DatabaseLike } from "./d1/store";
 import { type AuthHandlerOptions, createAuthHandler } from "./handler";
-import type { GitHubOAuthConfig } from './oauth/github';
+import type { GitHubOAuthConfig } from "./oauth/github";
 import type { AuthStore } from "./oauth/store";
 
 /**

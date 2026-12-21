@@ -60,8 +60,7 @@ vi.mock("@/management/online/runtimeGatewayHealth", () => ({
 }));
 
 vi.mock("@/management/preset/repo/shared", () => ({
-	createSharedPresetRepo:
-		sharedPresetRepoModule.createSharedPresetRepo,
+	createSharedPresetRepo: sharedPresetRepoModule.createSharedPresetRepo,
 }));
 
 vi.mock("@/management/storage", () => ({

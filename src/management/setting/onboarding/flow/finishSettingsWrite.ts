@@ -23,17 +23,17 @@
  */
 
 import { i18n } from "@/management/i18n/index";
-import { writeSettingsPathsJson } from '@/management/setting/persistence/files/settingsJson';
+import { writeSettingsPathsJson } from "@/management/setting/persistence/files/settingsJson";
 import { writeSettings as writeSettingsViaStorage } from "@/management/storage";
 import {
 	type ElevationWriteResult,
 	writeFileWithElevation,
 } from "@/management/storage/write/elevation-service";
+import { canAttemptElevation, detectPlatform } from "../trustedRootPolicy";
 import {
 	OnboardingFinishError,
 	type OnboardingFinishErrorPlatform,
 } from "./finish-error";
-import { canAttemptElevation, detectPlatform } from "../trustedRootPolicy";
 
 /** Phase label used in the wrapped error and the log line. */
 const FINISH_PHASE_SETTINGS_WRITE = "settings-write" as const;

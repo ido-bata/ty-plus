@@ -55,5 +55,5 @@ export {
 export {
 	clearLayoutNJson,
 	indexFromPanelId,
-} from '@/management/workspace/layout/persistence/store';
+} from "@/management/workspace/layout/persistence/store";
 // Re-export group/widget catalog records

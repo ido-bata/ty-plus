@@ -1,8 +1,8 @@
 import { isIMEComposing, PathField } from "@ty-plus/ui";
 import { FolderOpen } from "lucide-react";
 import { type JSX, useCallback, useEffect, useRef, useState } from "react";
-import { useCep } from "@/management/ae/cep/contexts/CepContext";
 import { selectFolder } from "@/management/ae/cep/bridge/bolt";
+import { useCep } from "@/management/ae/cep/contexts/CepContext";
 import { createCepSurfaceTransport } from "@/management/ae/cep/transport";
 import { i18n } from "@/management/i18n/index";
 import { useSettings } from "@/management/setting/context";
@@ -13,23 +13,23 @@ import {
 } from "@/management/setting/dialog/layout/SettingsGrid";
 import type { Settings } from "@/management/setting/models/settings";
 import { resolveInitAppRoot } from "@/management/setting/onboarding/init";
-import { deleteSupportRootRelocationSource } from "@/management/setting/persistence/roots/deleteSupportRootSource";
 import {
 	askHostDeleteSourceConfirm,
 	askHostPathChangeConfirm,
 	askHostSupportRootCopyConfirm,
 	showSupportRootChangeCompleteAlert,
 	showSupportRootCopyCompleteAlert,
-} from '@/management/setting/persistence/locations/pathsChangeAlerts';
+} from "@/management/setting/persistence/locations/pathsChangeAlerts";
 import {
 	buildNextPaths,
 	isSupportRootRelocation,
 	type PathKey,
 	pathValuesEqual,
-} from '@/management/setting/persistence/locations/pathsChangeFlow';
-import { persistSettingsPaths } from '@/management/setting/persistence/locations/persistSettingsPaths';
+} from "@/management/setting/persistence/locations/pathsChangeFlow";
+import { persistSettingsPaths } from "@/management/setting/persistence/locations/persistSettingsPaths";
+import { resolvePersistedSupportBrowseRoot } from "@/management/setting/persistence/locations/resolvePersistedPaths";
+import { deleteSupportRootRelocationSource } from "@/management/setting/persistence/roots/deleteSupportRootSource";
 import { relocateTyPlusSupportData } from "@/management/setting/persistence/roots/relocateSupportRoot";
-import { resolvePersistedSupportBrowseRoot } from '@/management/setting/persistence/locations/resolvePersistedPaths';
 import { publishShellMessage } from "@/management/workspace/messaging/publishShellMessage";
 import { requestLayoutReload } from "@/management/workspace/onboarding/layoutReloadBridge";
 import {

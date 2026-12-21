@@ -135,7 +135,7 @@ import {
 	type FrameCodec,
 	type RuntimeSpawnConfig,
 	RuntimeTransport,
-} from './channel';
+} from "./channel";
 
 describe("RuntimeTransport", () => {
 	let transport: RuntimeTransport;

@@ -29,6 +29,28 @@
  */
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { journeyCases } from "./cases/core/journey";
+import { journeySuiteCases } from "./cases/core/journeys";
+import { onboardingCases } from "./cases/core/onboarding";
+import { resilienceCases } from "./cases/core/resilience";
+import { settingsCases } from "./cases/core/settings";
+import { catalogCases } from "./cases/features/catalog";
+import { debugCases } from "./cases/features/debug";
+import { hostCases } from "./cases/features/host";
+import { onlineCases } from "./cases/features/online";
+import { presetCreateCases } from "./cases/features/preset-create";
+import { widgetCases } from "./cases/features/widgets";
+import { workspaceCases } from "./cases/features/workspace";
+import { smokeCases } from "./cases/smoke";
+import { E2EContext } from "./ctx";
+import type { CaseResult, E2ECase } from "./report";
+import {
+	prepareSandbox,
+	pruneE2eSandboxArtifacts,
+	recoverInterruptedSandbox,
+	type SandboxSession,
+	teardownSandbox,
+} from "./sandbox";
 import {
 	acquireAeLock,
 	aeScopeForManagedRoot,
@@ -43,34 +65,12 @@ import {
 	describeAeSession,
 	isAeSessionHandle,
 } from "./sync/ae-session";
-import { catalogCases } from "./cases/features/catalog";
-import { debugCases } from "./cases/features/debug";
-import { hostCases } from "./cases/features/host";
-import { journeyCases } from "./cases/core/journey";
-import { journeySuiteCases } from "./cases/core/journeys";
-import { onboardingCases } from "./cases/core/onboarding";
-import { onlineCases } from "./cases/features/online";
-import { presetCreateCases } from "./cases/features/preset-create";
-import { resilienceCases } from "./cases/core/resilience";
-import { settingsCases } from "./cases/core/settings";
-import { smokeCases } from "./cases/smoke";
-import { widgetCases } from "./cases/features/widgets";
-import { workspaceCases } from "./cases/features/workspace";
-import { E2EContext } from "./ctx";
 import {
 	ensureLivePanels,
 	type PanelBringUpEvidence,
 	panelPredicate,
 	readPanelMenuLabels,
 } from "./ui/panel-bringup";
-import type { CaseResult, E2ECase } from "./report";
-import {
-	prepareSandbox,
-	pruneE2eSandboxArtifacts,
-	recoverInterruptedSandbox,
-	type SandboxSession,
-	teardownSandbox,
-} from "./sandbox";
 import { listLiveSurfaces } from "./ui/surfaces";
 
 const option = (name: string): string | undefined =>

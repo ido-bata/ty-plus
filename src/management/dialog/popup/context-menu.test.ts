@@ -10,11 +10,17 @@ const contextMenuSource = fs.readFileSync(
 	"utf8",
 );
 const settingsContextMenuBuildSource = fs.readFileSync(
-	new URL("../../setting/dialog/popup/settingsContextMenuBuild.ts", import.meta.url),
+	new URL(
+		"../../setting/dialog/popup/settingsContextMenuBuild.ts",
+		import.meta.url,
+	),
 	"utf8",
 );
 const settingsContextMenuIdsSource = fs.readFileSync(
-	new URL("../../setting/dialog/popup/settingsContextMenuIds.ts", import.meta.url),
+	new URL(
+		"../../setting/dialog/popup/settingsContextMenuIds.ts",
+		import.meta.url,
+	),
 	"utf8",
 );
 const toolShellContextMenuSource = fs.readFileSync(
@@ -37,7 +43,10 @@ const directoryBrowserSource = fs.readFileSync(
 	"utf8",
 );
 const easingSource = fs.readFileSync(
-	new URL("../../../function/widget/core/easing/Component.tsx", import.meta.url),
+	new URL(
+		"../../../function/widget/core/easing/Component.tsx",
+		import.meta.url,
+	),
 	"utf8",
 );
 const settingsDialogSource = fs.readFileSync(
@@ -45,7 +54,10 @@ const settingsDialogSource = fs.readFileSync(
 	"utf8",
 );
 const settingsMenuSource = fs.readFileSync(
-	new URL("../../setting/dialog/popup/useSettingsContextMenu.ts", import.meta.url),
+	new URL(
+		"../../setting/dialog/popup/useSettingsContextMenu.ts",
+		import.meta.url,
+	),
 	"utf8",
 );
 const widgetSelectorSource = fs.readFileSync(

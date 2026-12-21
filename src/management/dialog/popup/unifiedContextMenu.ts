@@ -25,7 +25,7 @@ import { inferWidgetTypeFromLegacyLayoutId } from "@/function/widget/legacy-pars
 import {
 	CTX_MENU_IDS,
 	QA_ORDER,
-} from '@/management/dialog/popup/unifiedContextMenuConstants';
+} from "@/management/dialog/popup/unifiedContextMenuConstants";
 import { i18n } from "@/management/i18n/index";
 import type { Preset } from "@/management/preset/contract";
 import { readWidgetStateJson } from "@/management/storage/services/widgetStateStore";
@@ -49,7 +49,7 @@ import {
 } from "@/management/workspace/placement/types";
 import type { Snapshot } from "@/management/workspace/undo/history";
 
-export { CTX_MENU_IDS } from '@/management/dialog/popup/unifiedContextMenuConstants';
+export { CTX_MENU_IDS } from "@/management/dialog/popup/unifiedContextMenuConstants";
 
 export type ContextHit =
 	| { zone: "outside" }

@@ -2,7 +2,7 @@ import type { D1DatabaseLike as CatalogD1DatabaseLike } from "@ty-plus/catalog/a
 import type {
 	D1DatabaseLike as AuthD1DatabaseLike,
 	D1PreparedStatement as AuthD1PreparedStatement,
-} from '../auth/d1/store';
+} from "../auth/d1/store";
 
 /**
  * Test-only SQLite adapter that satisfies BOTH D1 binding contracts used by

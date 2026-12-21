@@ -51,12 +51,9 @@ vi.mock("../../../management/preset", () => ({
 	coercePersistedPresetIcon: mockCoercePersistedPresetIcon,
 }));
 
-vi.mock(
-	"../../workspace/placement/disk/notifyPanelsAfterPresetSave",
-	() => ({
-		notifyPanelsAfterPresetSave: vi.fn().mockResolvedValue(undefined),
-	}),
-);
+vi.mock("../../workspace/placement/disk/notifyPanelsAfterPresetSave", () => ({
+	notifyPanelsAfterPresetSave: vi.fn().mockResolvedValue(undefined),
+}));
 
 vi.mock("../../dialog/useDialogClose", () => ({
 	useDialogClose: () => ({ close: vi.fn(), hasUnsavedChanges: vi.fn() }),

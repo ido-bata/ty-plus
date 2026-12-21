@@ -4,7 +4,7 @@
 
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { ComponentPreviewSection } from './sections/samples/ComponentPreviewSection';
+import { ComponentPreviewSection } from "./sections/samples/ComponentPreviewSection";
 
 vi.mock("@/management/preset/markdown/compose/LiveEditor.tsx", () => ({
 	MarkdownLiveEditor: () => <div data-testid="markdown-editor" />,

@@ -9,8 +9,8 @@
 
 import { createCepSurfaceTransport } from "@/management/ae/cep/transport";
 import { createLogger } from "@/management/debug/logger";
+import { OperationWorkerAttemptError } from "@/management/ipc/operation-worker/runner/executor";
 import type { UpdateInstallResultDTO } from "@/management/ipc/operation-worker/runtime/composition";
-import { OperationWorkerAttemptError } from '@/management/ipc/operation-worker/runner/executor';
 import { publishShellMessage } from "@/management/workspace/messaging/publishShellMessage";
 import {
 	SHELL_CHANNELS,

@@ -65,7 +65,7 @@ import { join, sep as pathSep } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { REAL_ANCHOR_PATTERNS } from './dom';
+import { REAL_ANCHOR_PATTERNS } from "./dom";
 
 const REPO_ROOT = process.cwd();
 const SRC_ROOT = join(REPO_ROOT, "src");

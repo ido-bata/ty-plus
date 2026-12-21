@@ -33,8 +33,8 @@ import {
 import { detectCepHostCode } from "@/management/ae/cep/runtime";
 import { readGroupJson } from "@/management/catalog/json-files";
 import { DialogShell } from "@/management/dialog";
-import type { CepMenuPayload } from '@/management/dialog/popup/context-menu';
-import { registerCepJsonContextMenuSurface } from '@/management/dialog/popup/context-menu';
+import type { CepMenuPayload } from "@/management/dialog/popup/context-menu";
+import { registerCepJsonContextMenuSurface } from "@/management/dialog/popup/context-menu";
 import type { ShellProps } from "@/management/dialog/shell/Layout";
 import { useDialogClose } from "@/management/dialog/useClose";
 import { i18n } from "@/management/i18n/index";
@@ -52,7 +52,6 @@ import { PresetsDialogHeader } from "@/management/preset/catalog-browser/Presets
 import { CatalogBrowserShell } from "@/management/preset/catalog-browser/shell";
 import { buildPlacementHints } from "@/management/preset/catalog-browser/workspacePlacementHints";
 import type { Preset } from "@/management/preset/contract";
-import { askHostDeleteConfirm } from "@/management/preset/requests/delete-confirm";
 import { traceExecute } from "@/management/preset/execution/lifecycle-trace";
 import type { GroupEntry } from "@/management/preset/group/catalog";
 import {
@@ -60,25 +59,26 @@ import {
 	removeGroupEntry,
 } from "@/management/preset/group/catalog";
 import { tryParsePresetIconValue } from "@/management/preset/icon/normalize";
+import type { SiblingListingEntry } from "@/management/preset/images/sibling-thumbnail";
 import {
 	getPreset,
 	listPresets,
 	removeLocalPreset,
 } from "@/management/preset/operations";
-import type { SiblingListingEntry } from "@/management/preset/images/sibling-thumbnail";
-import { PresetGlyphById } from "@/management/preset/workspace/glyph/preset/by-id";
+import { askHostDeleteConfirm } from "@/management/preset/requests/delete-confirm";
 import {
 	glyphBoxCompactClass,
 	glyphBoxCompactPadClass,
 	glyphBoxFlushClass,
 	glyphEmojiProminentClass,
 } from "@/management/preset/workspace/glyph/canvas/classes";
-import { createSiblingThumbnailLister } from "@/management/storage/services/fileBrowserService";
+import { PresetGlyphById } from "@/management/preset/workspace/glyph/preset/by-id";
 import { stripKnownIdPrefixes } from "@/management/storage/ids";
+import { createSiblingThumbnailLister } from "@/management/storage/services/fileBrowserService";
 import { readSettings } from "@/management/storage/workspace/store";
 import { executeWorkspacePresetForWindow } from "@/management/workspace/core/runtime";
+import { openPresetEditSurface } from "@/management/workspace/hooks/preset/surfaces";
 import { openPresetToolSurface } from "@/management/workspace/hooks/surfaces/dialogs";
-import { openPresetEditSurface } from '@/management/workspace/hooks/preset/surfaces';
 import { useCatalogViewMode } from "@/shared/util/catalogViewMode";
 import { useIconGridScale } from "@/shared/util/iconGridScale";
 import { useTileAspect } from "@/shared/util/tile-aspect";

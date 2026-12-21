@@ -15,14 +15,14 @@ import { DialogShell } from "@/management/dialog";
 import {
 	type CepMenuPayload,
 	registerCepJsonContextMenuSurface,
-} from '@/management/dialog/popup/context-menu';
-import { DialogFooterActions } from '@/management/dialog/shell/statusbar/Footer';
+} from "@/management/dialog/popup/context-menu";
+import { DialogFooterActions } from "@/management/dialog/shell/statusbar/Footer";
 import { useDialogClose } from "@/management/dialog/useClose";
 import { i18n } from "@/management/i18n/index";
 import { AddWidgetCatalogPanel } from "@/management/widget/catalog";
 import { defaultFirstWidgetType } from "@/management/widget/meta/defaultFirstType";
 import { publishShellMessage } from "@/management/workspace/messaging/publishShellMessage";
-import { persistAppendWidgetFromDialog } from '@/management/workspace/placement/disk/appendWidgetFromDialog';
+import { persistAppendWidgetFromDialog } from "@/management/workspace/placement/disk/appendWidgetFromDialog";
 import type { LayoutPayload } from "@/management/workspace/surface/contract";
 import { SHELL_CHANNELS } from "@/management/workspace/surface/contract";
 import {

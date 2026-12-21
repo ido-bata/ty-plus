@@ -5,7 +5,6 @@ import { i18n } from "@/management/i18n/index";
 import type { Preset } from "@/management/preset/contract";
 import { presetIconText } from "@/management/preset/contract";
 import { tryParsePresetIconValue } from "@/management/preset/icon/normalize";
-import { getPreset } from "@/management/preset/operations";
 import {
 	findSiblingImagePathForPresetFile,
 	normalizeSiblingDirPath,
@@ -13,6 +12,7 @@ import {
 	type SiblingListingEntry,
 	siblingPathKey,
 } from "@/management/preset/images/sibling-thumbnail";
+import { getPreset } from "@/management/preset/operations";
 import {
 	DEFAULT_EMOJI_CLASS,
 	frameBase,
@@ -21,7 +21,7 @@ import {
 import {
 	PresetCatalogGlyphHost,
 	WorkspacePresetGlyph,
-} from '@/management/preset/workspace/glyph/preset/Tile';
+} from "@/management/preset/workspace/glyph/preset/Tile";
 import { css } from "@/styled-system/css";
 
 /**

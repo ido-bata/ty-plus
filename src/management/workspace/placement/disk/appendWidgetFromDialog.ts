@@ -67,7 +67,7 @@ import {
 	removeNJson,
 	writeNJson,
 } from "@/management/workspace/layout/persistence/panelJsonFiles";
-import { resolveWorkspacePersistenceManagedRoot } from '@/management/workspace/layout/persistence/root';
+import { resolveWorkspacePersistenceManagedRoot } from "@/management/workspace/layout/persistence/root";
 import { persistTargetLayout } from "@/management/workspace/placement/bus/crossPanelWrite";
 
 const workspaceLog = createLogger("workspace");

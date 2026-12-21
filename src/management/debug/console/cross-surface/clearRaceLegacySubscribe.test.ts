@@ -88,7 +88,7 @@ import {
 } from "@testing-library/react";
 import { createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { enableInterceptor } from '@/management/debug/console/middleware/interceptor';
+import { enableInterceptor } from "@/management/debug/console/middleware/interceptor";
 import { __resetClearedAtForTest } from "@/management/debug/console/store/shared-bridge";
 import {
 	_resetBusForTests,

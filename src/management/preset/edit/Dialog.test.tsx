@@ -74,12 +74,9 @@ vi.mock("@emoji-mart/react", () => ({
 
 import { PresetEditDialog } from "./Dialog";
 
-vi.mock(
-	"../../workspace/placement/disk/notifyPanelsAfterPresetSave",
-	() => ({
-		notifyPanelsAfterPresetSave: vi.fn().mockResolvedValue(undefined),
-	}),
-);
+vi.mock("../../workspace/placement/disk/notifyPanelsAfterPresetSave", () => ({
+	notifyPanelsAfterPresetSave: vi.fn().mockResolvedValue(undefined),
+}));
 
 vi.mock("../../dialog/useDialogClose", () => ({
 	useDialogClose: () => ({ close: vi.fn(), hasUnsavedChanges: vi.fn() }),

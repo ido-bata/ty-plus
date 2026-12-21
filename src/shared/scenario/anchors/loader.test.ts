@@ -26,8 +26,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { loadScenarioSpecs } from "./loader";
 import type { RunResult, ScenarioSpec } from "../types";
+import { loadScenarioSpecs } from "./loader";
 
 let fixtureRoot: string;
 let originalCwd: string;

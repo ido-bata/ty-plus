@@ -9,9 +9,9 @@ vi.mock("../../../storage/workspace/store", () => ({
 }));
 
 vi.mock("../../onboarding/init", async () => {
-	const actual = await vi.importActual<
-		typeof import("../../onboarding/init")
-	>("../../onboarding/init");
+	const actual = await vi.importActual<typeof import("../../onboarding/init")>(
+		"../../onboarding/init",
+	);
 	return {
 		...actual,
 		readInitState,
@@ -93,10 +93,7 @@ describe("resolveTyPlusManagedRootForPersistence", () => {
 			"./tyPlusManagedRoot"
 		);
 		await resolveTyPlusManagedRootForPersistence(win);
-		expect(readInitState).toHaveBeenCalledWith(
-			win,
-			"/Adobe/AE/Support Files",
-		);
+		expect(readInitState).toHaveBeenCalledWith(win, "/Adobe/AE/Support Files");
 	});
 
 	it("uses locator supportRoot when settings JSON omits core.paths.supportRoot", async () => {

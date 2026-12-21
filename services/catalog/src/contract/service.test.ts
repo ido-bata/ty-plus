@@ -2,10 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
-import {
-	loadContractValidators,
-	loadServiceContractValidators,
-} from './api';
+import { loadContractValidators, loadServiceContractValidators } from "./api";
 import type {
 	AuthSessionResponse,
 	CatalogEntry,

@@ -1,13 +1,16 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { EventEmitter } from "node:events";
-import type { RuntimeFrameListener, RuntimeFrameTransport } from "./frame";
 import type {
 	RuntimeConnectionLifecycle,
 	RuntimeConnectionListener,
 	RuntimeConnectionState,
 	RuntimeUnsubscribe,
-} from '../lifecycle/connection';
-import type { RuntimeMethod, RuntimeRequestDispatcher } from '../request/method';
+} from "../lifecycle/connection";
+import type {
+	RuntimeMethod,
+	RuntimeRequestDispatcher,
+} from "../request/method";
+import type { RuntimeFrameListener, RuntimeFrameTransport } from "./frame";
 
 /**
  * Configuration for spawning the runtime process.

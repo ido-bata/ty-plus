@@ -3,7 +3,7 @@
  */
 import { renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import type { FilePickStep } from '@/function/onboarding/data/steps';
+import type { FilePickStep } from "@/function/onboarding/data/steps";
 import { useFileBrowser } from "@/function/onboarding/hooks/useFileBrowser";
 import type { Paths } from "@/function/onboarding/hooks/usePaths";
 

@@ -8,13 +8,13 @@ import {
 	SettingsGrid,
 	SettingsSectionHeading,
 } from "@/management/setting/dialog/layout/SettingsGrid";
+import type { Settings } from "@/management/setting/models/settings";
 import {
 	DEFAULT_UI_ACCENT_COLOR,
 	DEFAULT_UI_PANEL_BG_COLOR,
 	DEFAULT_UI_TEXT_COLOR,
 	DEFAULT_UI_WIDGET_BG_COLOR,
 } from "@/management/setting/ui-colors";
-import type { Settings } from "@/management/setting/models/settings";
 import { applyUiSettingsTheme } from "@/management/setting/uiThemeSync";
 import { css } from "@/styled-system/css";
 

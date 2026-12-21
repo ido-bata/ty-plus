@@ -1,6 +1,6 @@
 import { Button } from "@ty-plus/ui";
 import type { JSX } from "react";
-import { DialogFooterActions } from '@/management/dialog/shell/statusbar/Footer';
+import { DialogFooterActions } from "@/management/dialog/shell/statusbar/Footer";
 import { i18n } from "@/management/i18n/index";
 import { css } from "@/styled-system/css";
 

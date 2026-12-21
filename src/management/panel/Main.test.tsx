@@ -4,7 +4,7 @@ import { render } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { Main } from "../../management/panel/Main";
 import { createInitialSurfaceState } from "../../management/workspace/core/state";
-import { ensurePrimaryPanelWidgets } from '../workspace/hooks/state/workspaceUi';
+import { ensurePrimaryPanelWidgets } from "../workspace/hooks/state/workspaceUi";
 
 vi.mock("@/management/preset/editor/monaco/textmate.ts", () => ({
 	ensureExtendscriptLanguage: vi.fn(),

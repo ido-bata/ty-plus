@@ -76,15 +76,12 @@ vi.mock("@/management/storage/workspace/store", () => ({
 	readSettings: vi.fn().mockResolvedValue(null),
 }));
 
-vi.mock(
-	"@/management/preset/catalog-browser/workspacePlacementHints",
-	() => ({
-		buildPlacementHints: vi.fn().mockResolvedValue({
-			presetLocations: new Map(),
-			groupLocations: new Map(),
-		}),
+vi.mock("@/management/preset/catalog-browser/workspacePlacementHints", () => ({
+	buildPlacementHints: vi.fn().mockResolvedValue({
+		presetLocations: new Map(),
+		groupLocations: new Map(),
 	}),
-);
+}));
 
 /* ── Presentation-only seams ─────────────────────────────────────────────── */
 

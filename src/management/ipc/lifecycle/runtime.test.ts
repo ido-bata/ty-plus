@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NonIdempotentTracker, RuntimeLifecycle } from './runtime';
+import { NonIdempotentTracker, RuntimeLifecycle } from "./runtime";
 
 describe("RuntimeLifecycle", () => {
 	it("starts in idle state", () => {

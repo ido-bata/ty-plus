@@ -20,8 +20,8 @@ import path from "node:path";
 
 import type { E2EContext } from "../../ctx";
 import { check, type E2ECase } from "../../report";
-import { resolveLocaleKey, surfaceLang } from "./i18n";
 import { reloadPanel1, waitForDom } from "../shared";
+import { resolveLocaleKey, surfaceLang } from "./i18n";
 
 const LOCATOR_NAME = "ty-plus-init.json";
 const HELD_SUFFIX = ".e2e-held";

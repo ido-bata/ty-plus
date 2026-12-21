@@ -24,9 +24,9 @@ import {
 	useState,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { useCep } from "@/management/ae/cep/contexts/CepContext";
 import { selectFolder } from "@/management/ae/cep/bridge/bolt";
-import { createCepHostExecutor } from '@/management/ae/cep/gateway/host-executor';
+import { useCep } from "@/management/ae/cep/contexts/CepContext";
+import { createCepHostExecutor } from "@/management/ae/cep/gateway/host-executor";
 import { detectCepHostCode } from "@/management/ae/cep/runtime";
 import { importFile as importAeFile } from "@/management/ae/file-import";
 import { readGroupJson } from "@/management/catalog/json-files";
@@ -52,45 +52,45 @@ import {
 	type GroupEntry,
 	parseGroupFromText,
 } from "@/management/preset/group/catalog";
-import { getPreset } from "@/management/preset/operations";
 import {
 	parentDirectoryOf,
 	siblingPathKey,
 	stemWithoutExtension,
 } from "@/management/preset/images/sibling-thumbnail";
+import { getPreset } from "@/management/preset/operations";
 import { readSettings } from "@/management/storage";
+import {
+	type FileEntry,
+	FileEntryList,
+} from "@/management/storage/entries/FileEntryList";
 import {
 	canUseCepNodeFileBrowser,
 	createCepNodeFileBrowserService,
 	type FileBrowserEntry,
 	type FileBrowserFileType,
 } from "@/management/storage/services/fileBrowserService";
-import {
-	type FileEntry,
-	FileEntryList,
-} from "@/management/storage/entries/FileEntryList";
 import { executeWorkspacePresetForWindow } from "@/management/workspace/core/runtime";
 import type { SurfaceState } from "@/management/workspace/core/state";
 import { useCatalogViewMode } from "@/shared/util/catalogViewMode";
 import { useIconGridScale } from "@/shared/util/iconGridScale";
 import { useTileAspect } from "@/shared/util/tile-aspect";
 import { css } from "@/styled-system/css";
+import {
+	type GroupedCatalogPresets,
+	partitionCatalogPresetsByGroup,
+} from "./catalog/partitionPresets";
+import type { FileBrowserBrowseMode, FileBrowserFilter } from "./catalog/types";
 import { CollapsibleGroupHeader } from "./entries/CollapsibleGroupHeader";
 import { EntryThumb } from "./entries/EntryThumb";
-import { renderFilterPanel } from './sidebar/filter-panel';
 import { formatPathForMode } from "./entries/format-path";
-import { DEFAULT_CARD_SIZE, useCardZoom } from "./hooks/useCardZoom";
 import {
 	DRIVES_SENTINEL,
 	isAtDriveRoot,
 	loadWindowsDriveRows,
 } from "./entries/load-drives";
-import {
-	type GroupedCatalogPresets,
-	partitionCatalogPresetsByGroup,
-} from './catalog/partitionPresets';
-import { renderToolbar } from './sidebar/toolbar';
-import type { FileBrowserBrowseMode, FileBrowserFilter } from "./catalog/types";
+import { DEFAULT_CARD_SIZE, useCardZoom } from "./hooks/useCardZoom";
+import { renderFilterPanel } from "./sidebar/filter-panel";
+import { renderToolbar } from "./sidebar/toolbar";
 
 async function resolvePresetForRun(presetId: string): Promise<Preset> {
 	const preset = await getPreset(presetId);

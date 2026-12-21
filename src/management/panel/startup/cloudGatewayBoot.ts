@@ -25,32 +25,32 @@ import { i18n } from "@/management/i18n/index";
 import type { OperationWorkerPlatform } from "@/management/ipc/operation-worker/process/binary";
 import { compiledOperationWorkerTrustMode } from "@/management/ipc/operation-worker/process/binary";
 import {
+	OperationWorkerError,
+	type WorkerCorrelation,
+	type WorkerLifecycleEvent,
+} from "@/management/ipc/operation-worker/runner/executor";
+import {
 	createCepOperationWorkerRuntime,
 	readCepNodePlatform,
-} from '@/management/ipc/operation-worker/runtime/cep';
+} from "@/management/ipc/operation-worker/runtime/cep";
 import type {
 	OperationWorkerComposition,
 	OperationWorkerLifecycleObserver,
 } from "@/management/ipc/operation-worker/runtime/composition";
 import { createOperationWorkerComposition } from "@/management/ipc/operation-worker/runtime/composition";
 import { createOperationWorkerContextProvider } from "@/management/ipc/operation-worker/runtime/context";
-import {
-	OperationWorkerError,
-	type WorkerCorrelation,
-	type WorkerLifecycleEvent,
-} from '@/management/ipc/operation-worker/runner/executor';
-import { createCompositionRuntimeDispatcher } from '@/management/online/catalog/runtime/compositionDispatcher';
-import { createRuntimeCloudGateway } from '@/management/online/catalog/runtime/cloudGateway';
+import { createRuntimeCloudGateway } from "@/management/online/catalog/runtime/cloudGateway";
+import { createCompositionRuntimeDispatcher } from "@/management/online/catalog/runtime/compositionDispatcher";
 import { bindOnlineRuntimeGatewayPort } from "@/management/online/runtime-gateway";
 import {
 	publishGatewayHealth,
 	setHostOnlineStatePublisher,
 } from "@/management/online/runtimeGatewayHealth";
+import { installUpdateBusResponder } from "@/management/panel/lifecycle/updateInstallBus";
 import {
 	isBootProbeEnabled,
 	readBootProbeFlag,
-} from '@/management/panel/startup/bootFeatureFlags';
-import { installUpdateBusResponder } from "@/management/panel/lifecycle/updateInstallBus";
+} from "@/management/panel/startup/bootFeatureFlags";
 import { runCepEvalScript } from "@/management/storage/cep";
 import {
 	initCloudGateway,

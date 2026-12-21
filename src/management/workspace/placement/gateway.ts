@@ -9,7 +9,7 @@
 import type {
 	Layout,
 	LayoutItem,
-} from '@/management/workspace/layout/document/gridModel';
+} from "@/management/workspace/layout/document/gridModel";
 import {
 	type CellRect,
 	packRectsInColumnBands,

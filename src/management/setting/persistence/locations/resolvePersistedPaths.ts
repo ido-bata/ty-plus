@@ -4,7 +4,7 @@ import {
 	readSupportRootFromSettingsJson,
 	resolveInitAppRoot,
 } from "@/management/setting/onboarding/init";
-import { readSettingsPathsJson } from '@/management/setting/persistence/files/settingsJson';
+import { readSettingsPathsJson } from "@/management/setting/persistence/files/settingsJson";
 import { readSettings } from "@/management/storage/workspace/store";
 
 /**

@@ -6,7 +6,7 @@ import {
 	SettingsFieldLabel,
 	SettingsGrid,
 } from "@/management/setting/dialog/layout/SettingsGrid";
-import { openUrlInDefaultBrowser } from '@/management/workspace/hooks/surfaces/open';
+import { openUrlInDefaultBrowser } from "@/management/workspace/hooks/surfaces/open";
 import { css } from "@/styled-system/css";
 
 const CATEGORIES: { value: string; labelKey: string }[] = [

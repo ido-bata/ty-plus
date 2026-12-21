@@ -3,8 +3,8 @@ import { expect } from "storybook/test";
 import type { PresetType } from "@/management/preset/contract";
 import { storyT } from "@/storybook/i18nStoryT";
 import { measureBox } from "@/storybook/quality/layout";
-import { EffectRow, PresetRow, RootFileRow } from "./row-components";
 import type { PluginEffectIndexRow, QuickActionRootFileRow } from "../types";
+import { EffectRow, PresetRow, RootFileRow } from "./row-components";
 
 type Args = {
 	rowKind: "effect" | "rootFile" | "preset";

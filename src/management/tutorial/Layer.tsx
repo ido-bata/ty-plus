@@ -28,12 +28,12 @@ import {
 	isTutorialSeen,
 	markTutorialSeen,
 } from "./state-store";
+import { WidgetTutorialTour } from "./Tour";
 import {
 	releaseTutorialTour,
 	requestTutorialTour,
 	type TutorialTourRequest,
 } from "./tour-lock";
-import { WidgetTutorialTour } from "./Tour";
 
 const layer = css({
 	position: "absolute",

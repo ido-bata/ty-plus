@@ -37,6 +37,15 @@ import { useIconGridScale } from "@/shared/util/iconGridScale";
 import { useTileAspect } from "@/shared/util/tile-aspect";
 import { css } from "@/styled-system/css";
 import {
+	cssQuoteFamily,
+	type FontFamilyGroup,
+	filterFontRowsByQuery,
+	groupFontRowsByFamily,
+	type LocalFontFaceRow,
+} from "./faces/local-fonts";
+import { FONT_SAMPLE_PRESETS } from "./faces/sample-presets";
+import { useFontCatalog } from "./faces/useCatalog";
+import {
 	FontViewerEmptyState,
 	FontViewerErrorBanner,
 	FontViewerLoadHint,
@@ -45,15 +54,6 @@ import {
 } from "./rows/Banners";
 import { FontViewerSampleRow } from "./rows/SampleRow";
 import { FontViewerStatusLine } from "./rows/StatusLine";
-import {
-	cssQuoteFamily,
-	type FontFamilyGroup,
-	filterFontRowsByQuery,
-	groupFontRowsByFamily,
-	type LocalFontFaceRow,
-} from './faces/local-fonts';
-import { FONT_SAMPLE_PRESETS } from './faces/sample-presets';
-import { useFontCatalog } from './faces/useCatalog';
 
 type FontViewerWidgetProps = {
 	layout: Layout;

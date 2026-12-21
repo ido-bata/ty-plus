@@ -2,7 +2,7 @@ import type { JSX } from "react";
 import type { Preset } from "@/management/preset/contract";
 import { PresetIconEditor } from "@/management/preset/icon/Editor";
 import type { PresetIconEditorDraft } from "@/management/preset/icon/editor-state";
-import { FramedPresetGlyph } from '@/management/preset/workspace/glyph/preset/Tile';
+import { FramedPresetGlyph } from "@/management/preset/workspace/glyph/preset/Tile";
 import { css } from "@/styled-system/css";
 import { shellFieldLabelClass } from "../../dialog-fields";
 

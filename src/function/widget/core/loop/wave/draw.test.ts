@@ -3,14 +3,14 @@ import {
 	buildCyclicWave,
 	type CyclicWaveParams,
 	type WavePoint,
-} from '@/function/widget/core/loop/wave/cyclic';
+} from "@/function/widget/core/loop/wave/cyclic";
+import { fitWaveCamera } from "./camera";
 import {
 	drawWaveScene,
 	placeWaveHandleLabel,
 	waveLabelChipRect,
 	waveLabelObstacles,
-} from './draw';
-import { fitWaveCamera } from './camera';
+} from "./draw";
 
 const CANVAS = { width: 320, height: 140 };
 const LABEL_WIDTH = 40;

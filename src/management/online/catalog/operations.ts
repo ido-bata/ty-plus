@@ -22,7 +22,7 @@ import { i18n } from "@/management/i18n/index";
 import {
 	mapCategoryToType,
 	resolveDownloadFileLayout,
-} from '@/management/online/catalog/download/detection';
+} from "@/management/online/catalog/download/detection";
 import { sanitizeOnlineErrorMessage } from "@/management/online/catalog/sanitize-error";
 import { inferPresetTypeFromFilePath } from "@/management/preset/authoring/request";
 import type { PresetType } from "@/management/preset/contract";

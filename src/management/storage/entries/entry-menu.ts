@@ -1,4 +1,4 @@
-import type { CepMenuPayload } from '@/management/dialog/popup/context-menu';
+import type { CepMenuPayload } from "@/management/dialog/popup/context-menu";
 import { i18n } from "@/management/i18n/index";
 import type {
 	FileEntry,

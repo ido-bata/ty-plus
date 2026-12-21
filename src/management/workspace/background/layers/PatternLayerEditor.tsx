@@ -6,8 +6,8 @@ import type {
 } from "@/management/workspace/background/contract";
 import { DEFAULT_PATTERN_COLOR } from "@/management/workspace/literals/layer-colors";
 import { css } from "@/styled-system/css";
-import { QUIET_SELECTED_CLASS } from "../constants";
 import { ColorField, FieldLabel, NumberField } from "../components/Fields";
+import { QUIET_SELECTED_CLASS } from "../constants";
 import { colorConsumesOpacity } from "../style";
 
 const PATTERNS: readonly PatternValue[] = ["dots", "grid", "lines"];

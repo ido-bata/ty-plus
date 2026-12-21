@@ -134,12 +134,12 @@ const {
 	isSanitizedLogWirePayload,
 	wirePayloadToLogMessage,
 	__resetTransportDiagnosticsForTest,
-} = await import('@/management/debug/console/middleware/interceptor');
+} = await import("@/management/debug/console/middleware/interceptor");
 const { createLogger, getEntries, _setDevConsoleEnabled } = await import(
 	"@/management/debug/logger"
 );
 const { mergeLogMessages } = await import(
-	'@/management/debug/console/store/message'
+	"@/management/debug/console/store/message"
 );
 const { readSharedLogs, writeSharedLogs } = await import(
 	"@/management/debug/console/store/shared-bridge"

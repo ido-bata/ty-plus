@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { i18n } from "@/management/i18n/index";
-import { labelOfGatewayBootFailureReason } from '@/management/panel/startup/cloudGatewayBoot';
+import { labelOfGatewayBootFailureReason } from "@/management/panel/startup/cloudGatewayBoot";
 import { gatewayRetryAffordance } from "./gateway-retry";
 
 /**

@@ -6,7 +6,7 @@ import {
 	useIsPresetAssetUnverifiable,
 } from "@/management/preset/assets/use-health";
 import type { Preset, PresetType } from "@/management/preset/contract";
-import { WorkspacePresetGlyph } from '@/management/preset/workspace/glyph/preset/Tile';
+import { WorkspacePresetGlyph } from "@/management/preset/workspace/glyph/preset/Tile";
 import { css } from "@/styled-system/css";
 import { rootFilePresetType } from "../palette/scoring";
 import type { PluginEffectIndexRow, QuickActionRootFileRow } from "../types";

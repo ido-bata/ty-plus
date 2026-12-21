@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, test } from "vitest";
-import { ALLOWED_HOST_METHODS } from './cep/gateway/host-executor';
-import type { AfterEffectsHostApi, HostFunctionCaller } from "./host-contract";
+import { ALLOWED_HOST_METHODS } from "./cep/gateway/host-executor";
 import { createAdapter } from "./host-bridge";
+import type { AfterEffectsHostApi, HostFunctionCaller } from "./host-contract";
 
 /**
  * Contract consistency guard (Issue #64).

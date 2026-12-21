@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, within } from "storybook/test";
 import { css } from "@/styled-system/css";
-import { ToolDialogFields } from "./Fields";
 import type { PresetToolField } from "../frame/Tool";
+import { ToolDialogFields } from "./Fields";
 
 const baseFields: PresetToolField[] = [
 	{ key: "title", label: "Title", placeholder: "Title", kind: "input" },

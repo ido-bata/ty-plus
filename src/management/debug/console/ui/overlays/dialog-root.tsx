@@ -8,9 +8,9 @@ import {
 	subscribe,
 	subscribeDebugLogEvents,
 	wirePayloadToLogMessage,
-} from '@/management/debug/console/middleware/interceptor';
-import { mergeLogMessages } from '@/management/debug/console/store/message';
+} from "@/management/debug/console/middleware/interceptor";
 import { readOpenParamsFromWindow } from "@/management/debug/console/open-params";
+import { mergeLogMessages } from "@/management/debug/console/store/message";
 import {
 	clearSharedLogs,
 	filterLogsByClearedAt,

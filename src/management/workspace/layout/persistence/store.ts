@@ -7,11 +7,11 @@ import { readJson, writeJson } from "@/management/storage/persistence";
 import type {
 	LayoutItem,
 	PersistedLayoutDocument,
-} from '@/management/workspace/layout/document/gridModel';
+} from "@/management/workspace/layout/document/gridModel";
 import {
 	parseLayoutDocument,
 	serializePersistedLayoutDocument,
-} from '@/management/workspace/layout/document/gridModel';
+} from "@/management/workspace/layout/document/gridModel";
 
 export const indexFromPanelId = (panelId: string): 1 | 2 | 3 | 4 | 5 => {
 	const t = panelId.trim();

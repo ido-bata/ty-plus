@@ -32,7 +32,7 @@ import type { LogMessage } from "@/management/debug/console/store/types";
 import { Panel } from "./Panel";
 
 const { currentSessionStartedAt, enableInterceptor } = await import(
-	'@/management/debug/console/middleware/interceptor'
+	"@/management/debug/console/middleware/interceptor"
 );
 const { _setDevConsoleEnabled } = await import("@/management/debug/logger");
 

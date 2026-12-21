@@ -1,7 +1,7 @@
 import { Button, ListSelect } from "@ty-plus/ui";
 import { type JSX, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { OperationWorkerAttemptError } from '@/management/ipc/operation-worker/runner/executor';
+import { OperationWorkerAttemptError } from "@/management/ipc/operation-worker/runner/executor";
 import {
 	isReleaseChannel,
 	type ReleaseChannel,
@@ -29,7 +29,7 @@ import {
 	SettingsGrid,
 } from "@/management/setting/dialog/layout/SettingsGrid";
 import { getUpdateInstaller } from "@/management/workspace/core/services";
-import { openUrlInDefaultBrowser } from '@/management/workspace/hooks/surfaces/open';
+import { openUrlInDefaultBrowser } from "@/management/workspace/hooks/surfaces/open";
 import { css } from "@/styled-system/css";
 
 const mutedTextStyle = css({

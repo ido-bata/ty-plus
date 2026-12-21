@@ -23,7 +23,7 @@ import {
 	getTileRect,
 	tracksToPixels,
 } from "@/management/workspace/layout/document/engine";
-import type { Layout } from '@/management/workspace/layout/document/gridModel';
+import type { Layout } from "@/management/workspace/layout/document/gridModel";
 import { deriveCells as derivePlacementCells } from "@/management/workspace/placement";
 import {
 	presetRecordForCatalogRef,
@@ -43,16 +43,16 @@ import {
 	usePanelState,
 	useSelectedSurfaceIndices,
 } from "@/management/workspace/state/PanelContext";
+import { logWorkspaceGrid } from "@/management/workspace/surface/canvas/grid-log";
+import { useGridCatalogTileBody } from "@/management/workspace/surface/canvas/gridCatalogTileContext";
 import {
 	GridTile,
 	type GridTileProps,
 } from "@/management/workspace/surface/tiles/GridTile";
-import { useGridCatalogTileBody } from '@/management/workspace/surface/canvas/gridCatalogTileContext';
-import { logWorkspaceGrid } from '@/management/workspace/surface/canvas/grid-log';
 import {
 	classifyFromCatalogs,
 	type Role,
-} from '@/management/workspace/surface/tiles/records';
+} from "@/management/workspace/surface/tiles/records";
 import { css } from "@/styled-system/css";
 
 const scrollRootClass = css({

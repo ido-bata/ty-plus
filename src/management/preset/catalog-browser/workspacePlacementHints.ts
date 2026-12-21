@@ -4,12 +4,12 @@ import { readPanelPresetIdsFromSettingsJson } from "@/management/storage/workspa
 import {
 	type PersistedLayoutDocument,
 	parseLayoutDocument,
-} from '@/management/workspace/layout/document/gridModel';
+} from "@/management/workspace/layout/document/gridModel";
 import { readNJson } from "@/management/workspace/layout/persistence/panelJsonFiles";
 import {
 	type CatalogContext,
 	classifyFromCatalogs,
-} from '@/management/workspace/surface/tiles/records';
+} from "@/management/workspace/surface/tiles/records";
 
 function rosterRefByPlacementId(
 	doc: PersistedLayoutDocument,

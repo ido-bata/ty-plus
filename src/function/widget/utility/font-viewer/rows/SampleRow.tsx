@@ -2,7 +2,7 @@ import { Input, ListSelect } from "@ty-plus/ui";
 import type { ChangeEvent, JSX } from "react";
 import { useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
-import type { FontSamplePreset } from '../faces/sample-presets';
+import type { FontSamplePreset } from "../faces/sample-presets";
 
 export type FontViewerSampleRowProps = {
 	presets: readonly FontSamplePreset[];

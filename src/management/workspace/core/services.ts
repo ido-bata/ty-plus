@@ -4,7 +4,7 @@ import type {
 	UpdateInstallResultDTO,
 } from "@/management/ipc/operation-worker/runtime/composition";
 import { createPresetRepo } from "@/management/online/catalog/repo";
-import { createFixtureCloudGateway } from '@/management/online/catalog/runtime/cloudGateway';
+import { createFixtureCloudGateway } from "@/management/online/catalog/runtime/cloudGateway";
 import { createCloudSyncService } from "@/management/online/catalog/sync";
 import type { CloudGateway } from "@/management/online/contract";
 import { markGatewayNotBooted } from "@/management/online/runtimeGatewayHealth";
@@ -211,10 +211,7 @@ const wrapFilePresetRepo = (
  */
 export const getDataServices = (): DataServices => {
 	if (singleton) {
-		if (
-			!singletonUsesSharedPresetRepo &&
-			shouldUseSharedPresetRepo()
-		) {
+		if (!singletonUsesSharedPresetRepo && shouldUseSharedPresetRepo()) {
 			const basePresetRepo = createPresetRepo({
 				cloud: singleton.gateway,
 			});

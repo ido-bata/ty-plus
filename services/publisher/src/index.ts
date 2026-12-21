@@ -17,7 +17,7 @@ import {
 	type S3AssetStoreConfig,
 } from "@ty-plus/catalog/adapters/s3";
 import { d1Executor, type SqlExecutor } from "@ty-plus/catalog/adapters/sql";
-import { createD1AuthStore, type D1DatabaseLike } from './auth/d1/store';
+import { createD1AuthStore, type D1DatabaseLike } from "./auth/d1/store";
 import {
 	type AuthHandlerFromEnvDeps,
 	type AuthServiceEnv,
@@ -34,17 +34,11 @@ import {
 } from "./official/catalog";
 
 export {
-	canAccessCreatorResource,
-	canMutateAsOwnerOrAdmin,
-	resolveProfileTarget,
-} from "./auth/oauth/authorization";
-export { randomToken, sha256Hex } from "./auth/oauth/crypto";
-export {
 	createD1AuthStore,
 	type D1DatabaseLike,
 	type D1PreparedStatement,
 	type D1Result,
-} from './auth/d1/store';
+} from "./auth/d1/store";
 export {
 	type AuthHandlerFromEnvDeps,
 	type AuthServiceEnv,
@@ -60,7 +54,12 @@ export {
 	SESSION_COOKIE_NAME,
 	sanitizeReturnTo,
 } from "./auth/handler";
-export { createMemoryAuthStore } from "./auth/oauth/memory-store";
+export {
+	canAccessCreatorResource,
+	canMutateAsOwnerOrAdmin,
+	resolveProfileTarget,
+} from "./auth/oauth/authorization";
+export { randomToken, sha256Hex } from "./auth/oauth/crypto";
 export {
 	createGitHubOAuthClient,
 	creatorIdForGithubUser,
@@ -72,7 +71,8 @@ export {
 	OAuthStateError,
 	OAuthUpstreamError,
 	roleForGithubUser,
-} from './auth/oauth/github';
+} from "./auth/oauth/github";
+export { createMemoryAuthStore } from "./auth/oauth/memory-store";
 export type {
 	AuthStore,
 	CreatorProfile,

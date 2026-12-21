@@ -146,7 +146,7 @@ describe("diagnostic aggregation across surfaces (Issue #129)", () => {
 			}
 		});
 
-		return import('@/management/panel/startup/cloudGatewayBoot').then(
+		return import("@/management/panel/startup/cloudGatewayBoot").then(
 			({ tryBuildCloudGateway }) => {
 				const result = tryBuildCloudGateway(window);
 				expect(result.kind).toBe("degraded");

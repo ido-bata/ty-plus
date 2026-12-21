@@ -9,7 +9,7 @@ import {
 } from "@/management/preset/contract";
 import { expectFirstImageLoaded } from "@/storybook/await-image";
 import { css } from "@/styled-system/css";
-import { FramedPresetGlyph, WorkspacePresetGlyph } from './Tile';
+import { FramedPresetGlyph, WorkspacePresetGlyph } from "./Tile";
 
 const makePreset = (id: string, icon: Preset["icon"]): Preset => ({
 	id,

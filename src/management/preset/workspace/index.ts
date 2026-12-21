@@ -11,5 +11,5 @@
  */
 
 export type { Preset } from "@/management/preset/contract";
-export { PresetTileButton } from "@/management/preset/workspace/tiles/PresetTileButton";
 export { Tile } from "@/management/preset/workspace/Tile";
+export { PresetTileButton } from "@/management/preset/workspace/tiles/PresetTileButton";

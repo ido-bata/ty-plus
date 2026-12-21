@@ -3,10 +3,7 @@
  */
 
 import { beforeEach, describe, expect, it, type Mock, vi } from "vitest";
-import {
-	readWidgetStateJson,
-	writeWidgetStateJson,
-} from "./widgetStateStore";
+import { readWidgetStateJson, writeWidgetStateJson } from "./widgetStateStore";
 
 // ── Persistence API mocks ─────────────────────────────────────────────────────
 

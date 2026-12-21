@@ -11,7 +11,7 @@ import { SetupRequired } from "@/function/onboarding/ui/SetupRequired";
 import { View as OnboardingView } from "@/function/onboarding/View";
 import { resolvePanelSurfaceIdForBoot } from "@/management/ae/cep/entry/id";
 import { PanelRoot } from "@/management/ae/cep/entry/PanelRoot";
-import { probeAfterEffectsEvalScript } from '@/management/ae/cep/gateway/host-executor';
+import { probeAfterEffectsEvalScript } from "@/management/ae/cep/gateway/host-executor";
 import { detectCepHostCode } from "@/management/ae/cep/runtime";
 import {
 	createCepSurfaceTransport,
@@ -22,26 +22,26 @@ import {
 	enableInterceptor,
 	flushOnAEPanelClose,
 	initializeLogRetention,
-} from '@/management/debug/console/middleware/interceptor';
+} from "@/management/debug/console/middleware/interceptor";
 import { installGlobalErrorReporting } from "@/management/debug/globalErrorReporter";
 import { createLogger } from "@/management/debug/logger";
-import { installCepJsonContextMenuRewrite } from '@/management/dialog/popup/context-menu';
+import { installCepJsonContextMenuRewrite } from "@/management/dialog/popup/context-menu";
 import { initializeI18n } from "@/management/i18n";
 import { NotificationContainer } from "@/management/online/notification/Container";
-import { readBootProbeFlag } from '@/management/panel/startup/bootFeatureFlags';
+import { ErrorBoundary } from "@/management/panel/boundaries/ErrorBoundary";
+import { bootstrapCepShellThemeHydration } from "@/management/panel/inject-styles";
+import { Main } from "@/management/panel/Main";
+import { readBootProbeFlag } from "@/management/panel/startup/bootFeatureFlags";
 import {
 	type BootWorkloadBudget,
 	createBootWorkloadBudget,
 	runUnderBootWorkloadBudget,
-} from '@/management/panel/startup/bootWorkloadBudget';
+} from "@/management/panel/startup/bootWorkloadBudget";
 import {
 	isDegradedGatewayBootResult,
 	labelOfGatewayBootFailureReason,
 	tryBuildCloudGateway,
-} from '@/management/panel/startup/cloudGatewayBoot';
-import { ErrorBoundary } from "@/management/panel/boundaries/ErrorBoundary";
-import { bootstrapCepShellThemeHydration } from "@/management/panel/inject-styles";
-import { Main } from "@/management/panel/Main";
+} from "@/management/panel/startup/cloudGatewayBoot";
 import { tryBuildThumbnailGateway } from "@/management/panel/thumbnailGatewayBoot";
 import {
 	isInitComplete,

@@ -33,7 +33,7 @@ describe("console interceptor debug log transport", () => {
 describe("clearLogs layered semantics (Issue #151)", () => {
 	test("clears the canonical LogBus so cleared entries do not 'revive' on the next emit", async () => {
 		const { clearLogs } = await import(
-			'@/management/debug/console/middleware/interceptor'
+			"@/management/debug/console/middleware/interceptor"
 		);
 		const { createLogger, getEntries } = await import(
 			"@/management/debug/logger"
@@ -55,7 +55,7 @@ describe("clearLogs layered semantics (Issue #151)", () => {
 		// through the diagnostic bus directly — `console.error` alone
 		// surviving the strip is what made only the error path visible.
 		const { executeCommand } = await import(
-			'@/management/debug/console/middleware/interceptor'
+			"@/management/debug/console/middleware/interceptor"
 		);
 		const { clearEntries, getEntries } = await import(
 			"@/management/debug/logger"
@@ -74,7 +74,7 @@ describe("clearLogs layered semantics (Issue #151)", () => {
 		// `ui.tsx`, `workspace/hook.ts`). Both layers clear without the
 		// window object.
 		const { clearLogs } = await import(
-			'@/management/debug/console/middleware/interceptor'
+			"@/management/debug/console/middleware/interceptor"
 		);
 		const { createLogger, getEntries } = await import(
 			"@/management/debug/logger"

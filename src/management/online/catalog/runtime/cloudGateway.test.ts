@@ -21,7 +21,7 @@ import {
 import {
 	createFixtureCloudGateway,
 	createRuntimeCloudGateway,
-} from './cloudGateway';
+} from "./cloudGateway";
 
 const fakePort = (
 	request: ReturnType<typeof vi.fn>,

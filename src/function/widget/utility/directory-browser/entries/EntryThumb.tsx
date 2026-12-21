@@ -3,12 +3,12 @@ import { ArrowUp } from "lucide-react";
 import type { JSX } from "react";
 import { useMemo } from "react";
 import { findSiblingImagePathForPresetFile } from "@/management/preset/images/sibling-thumbnail";
+import { FileTypeGlyph } from "@/management/storage/fileTypeGlyph";
 import {
 	canUseCepNodeFileBrowser,
 	createCepNodeFileBrowserService,
 	type FileBrowserEntry,
 } from "@/management/storage/services/fileBrowserService";
-import { FileTypeGlyph } from "@/management/storage/fileTypeGlyph";
 import { ThumbnailTile } from "@/management/storage/thumbnail/Tile";
 import { useThumbnail } from "@/management/storage/thumbnail/use-thumb";
 import { css } from "@/styled-system/css";

@@ -7,19 +7,19 @@
 
 import { isWidgetType, type WidgetType } from "@/function/widget/contract";
 import type { SurfaceState } from "@/management/workspace/core/state";
+import { collectPresetRectsFromTiles } from "@/management/workspace/placement/bus/preset";
 import {
 	autoPlaceRequestsOnGrid,
 	DEFAULT_TILE_HEIGHT,
 	DEFAULT_TILE_WIDTH,
 	type PresetPlacementRequest,
 } from "@/management/workspace/placement/gateway";
-import { collectPresetRectsFromTiles } from '@/management/workspace/placement/bus/preset';
 import type { LayoutPayload } from "@/management/workspace/surface/contract";
-import type { Tile } from '@/management/workspace/surface/tiles/records';
+import type { Tile } from "@/management/workspace/surface/tiles/records";
 import {
 	layoutsFromSurface,
 	widgetResolutionFromCatalogContext,
-} from '@/management/workspace/surface/tiles/records';
+} from "@/management/workspace/surface/tiles/records";
 
 export type WidgetPlacementPayload = Extract<
 	LayoutPayload,

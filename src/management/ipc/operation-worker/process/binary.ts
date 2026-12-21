@@ -1,5 +1,5 @@
 import type { ProtocolVersion } from "../../generated/wire";
-import type { OperationWorkerRuntime, WorkerFileHandle } from '../runtime/core';
+import type { OperationWorkerRuntime, WorkerFileHandle } from "../runtime/core";
 
 export type OperationWorkerPlatform = "windows" | "macos";
 

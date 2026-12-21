@@ -4,7 +4,7 @@ import {
 	type RuntimeMethod,
 	type RuntimeRequestDispatcher,
 	scopeRuntimeRequests,
-} from './method';
+} from "./method";
 
 declare const storageScopeToken: unique symbol;
 type StorageScope = { readonly [storageScopeToken]: never };

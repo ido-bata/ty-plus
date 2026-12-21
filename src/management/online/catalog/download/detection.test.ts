@@ -4,7 +4,7 @@ import {
 	mapCategoryToType,
 	resolveDownloadFileLayout,
 	sanitizeFileName,
-} from './detection';
+} from "./detection";
 
 describe("sanitizeFileName", () => {
 	it("strips filesystem-hostile characters", () => {

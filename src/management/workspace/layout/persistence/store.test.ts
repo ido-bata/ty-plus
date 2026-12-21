@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { indexFromPanelId } from './store';
+import { indexFromPanelId } from "./store";
 
 describe("indexFromPanelId", () => {
 	it("maps panel-N hyphen form", () => {

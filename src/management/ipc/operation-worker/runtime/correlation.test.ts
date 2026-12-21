@@ -4,7 +4,7 @@ import {
 	_setDevConsoleEnabled,
 	getEntries,
 } from "@/management/debug/logger";
-import { OperationWorkerAttemptError } from '../runner/executor';
+import { OperationWorkerAttemptError } from "../runner/executor";
 import { OperationWorkerScheduler } from "../runner/scheduler";
 import {
 	deferredRunnerFactory,

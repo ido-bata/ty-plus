@@ -1,4 +1,4 @@
-import type { FilePickStep } from '@/function/onboarding/data/steps';
+import type { FilePickStep } from "@/function/onboarding/data/steps";
 import type { PresetIcon } from "@/management/preset/contract";
 import { resolveInitAppRoot } from "@/management/setting/onboarding/init";
 import { normalizePathKey, normalizePathLike } from "@/shared/util/path";

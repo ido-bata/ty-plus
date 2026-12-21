@@ -9,7 +9,7 @@ import {
 } from "@/management/workspace/core/state";
 import { DEFAULT_GRID } from "@/management/workspace/layout/document/default";
 import { getTileRect } from "@/management/workspace/layout/document/engine";
-import type { Layout } from '@/management/workspace/layout/document/gridModel';
+import type { Layout } from "@/management/workspace/layout/document/gridModel";
 import { css } from "@/styled-system/css";
 
 import { Widget } from "./TileContent";

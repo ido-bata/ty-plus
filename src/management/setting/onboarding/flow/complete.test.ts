@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { PresetRecord } from "../../../preset/contract";
 import * as catalogFilesStore from "../../../catalog/json-files";
+import type { PresetRecord } from "../../../preset/contract";
 import * as groupCatalog from "../../../preset/group/catalog";
 import * as presetInitialize from "../../../preset/initialize";
 import * as workspaceLayoutStore from "../../../storage/workspace/layout-store";

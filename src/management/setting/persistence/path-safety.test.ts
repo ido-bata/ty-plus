@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-	assertSafeDirectoryCopy,
-	isPathSameOrNested,
-} from "./path-safety";
+import { assertSafeDirectoryCopy, isPathSameOrNested } from "./path-safety";
 
 describe("path-safety", () => {
 	it("detects nested paths", () => {

@@ -24,7 +24,7 @@ import type {
 	Layer,
 } from "@/management/workspace/background/contract";
 import { parse } from "@/management/workspace/background/parse";
-import { resolveWorkspacePersistenceManagedRoot } from '@/management/workspace/layout/persistence/root';
+import { resolveWorkspacePersistenceManagedRoot } from "@/management/workspace/layout/persistence/root";
 import { css } from "@/styled-system/css";
 
 const PANEL_OPTIONS = [

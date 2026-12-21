@@ -6,7 +6,7 @@ import {
 	createPresetIconDraft,
 	presetIconDraftToPresetIcon,
 } from "@/management/preset/icon/editor-state";
-import { FramedPresetGlyph } from '@/management/preset/workspace/glyph/preset/Tile';
+import { FramedPresetGlyph } from "@/management/preset/workspace/glyph/preset/Tile";
 import {
 	assertRendered,
 	expectCanvasLayout,

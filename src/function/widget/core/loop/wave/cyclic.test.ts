@@ -9,7 +9,7 @@ import {
 	sampleWave,
 	type WavePoint,
 	waveHandlePositions,
-} from './cyclic';
+} from "./cyclic";
 
 const template: WavePoint[] = [
 	{ x: 0, y: 0, hIn: { x: 0, y: 0 }, hOut: { x: 0.2, y: 0.2 } },

@@ -14,7 +14,7 @@
  * session. The cache is reset on session start (see `initLayoutUndoCache`).
  */
 
-import type { Layout } from '@/management/workspace/layout/document/gridModel';
+import type { Layout } from "@/management/workspace/layout/document/gridModel";
 
 export type LayoutSnapshot = {
 	panelId: string;

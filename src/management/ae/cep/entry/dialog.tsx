@@ -4,7 +4,7 @@
  */
 import "@/management/ae/cep/guards/installUnloadGuard";
 import "@/management/ae/cep/guards/installDropGuard";
-import '@/management/panel/startup/appearance-boot';
+import "@/management/panel/startup/appearance-boot";
 
 import { bootTyPlusModelessDialog } from "@/management/dialog/modeless/boot";
 

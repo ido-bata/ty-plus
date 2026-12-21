@@ -1,4 +1,4 @@
-import { parseRootPathsFromSettingsJson } from '@/management/preset/catalog-add/paths/parseRoot';
+import { parseRootPathsFromSettingsJson } from "@/management/preset/catalog-add/paths/parseRoot";
 import type { Preset } from "@/management/preset/contract";
 import {
 	readCandidates,

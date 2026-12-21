@@ -21,7 +21,7 @@ import * as loggerModule from "@/management/debug/logger";
 import {
 	createBootWorkloadBudget,
 	runUnderBootWorkloadBudget,
-} from '@/management/panel/startup/bootWorkloadBudget';
+} from "@/management/panel/startup/bootWorkloadBudget";
 
 beforeEach(() => {
 	vi.useFakeTimers();

@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef } from "react";
-import { registerCepJsonContextMenuSurface } from '@/management/dialog/popup/context-menu';
+import { registerCepJsonContextMenuSurface } from "@/management/dialog/popup/context-menu";
 import { useSettings } from "@/management/setting/context";
-import { buildSettingsContextMenuPayload } from '@/management/setting/dialog/popup/settingsContextMenuBuild';
+import { buildSettingsContextMenuPayload } from "@/management/setting/dialog/popup/settingsContextMenuBuild";
 import {
 	SETTINGS_CTX,
 	SETTINGS_DIALOG_SURFACE_ID,
-} from '@/management/setting/dialog/popup/settingsContextMenuIds';
+} from "@/management/setting/dialog/popup/settingsContextMenuIds";
 
 type DialogHandlers = {
 	save: () => void;

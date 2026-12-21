@@ -8,7 +8,7 @@ import {
 	isValidAnchorPosition,
 	runAnchorScript,
 } from "@/function/widget/core/anchor-point";
-import { createCepHostExecutor } from '@/management/ae/cep/gateway/host-executor';
+import { createCepHostExecutor } from "@/management/ae/cep/gateway/host-executor";
 import { i18n } from "@/management/i18n/index";
 import type { Preset } from "@/management/preset/contract";
 import { dispatchGroupWorkspaceRequest } from "@/management/preset/group/state/events";
@@ -57,7 +57,7 @@ import { CommitReconcile } from "@/management/workspace/reconcile-stub";
 import {
 	classifyFromCatalogs,
 	clipSelection,
-} from '@/management/workspace/surface/tiles/records';
+} from "@/management/workspace/surface/tiles/records";
 
 // ── CEP eval script ───────────────────────────────────────────────────────
 

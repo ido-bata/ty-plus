@@ -122,9 +122,7 @@ const main = async (): Promise<void> => {
 	const rows = parseCanonicalTable(policyContent);
 
 	if (rows.length === 0) {
-		console.error(
-			"locked-terms: no canonical rows parsed from policy.md §1.2",
-		);
+		console.error("locked-terms: no canonical rows parsed from policy.md §1.2");
 		process.exit(1);
 	}
 

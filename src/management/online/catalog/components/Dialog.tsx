@@ -33,9 +33,13 @@ import { showExtendScriptAlert } from "@/management/ae/cep/bridge/eval";
 import {
 	type CepMenuPayload,
 	registerCepJsonContextMenuSurface,
-} from '@/management/dialog/popup/context-menu';
+} from "@/management/dialog/popup/context-menu";
 import { i18n } from "@/management/i18n/index";
 import { DownloadProgressIconButton } from "@/management/online/catalog/components/DownloadProgressIconButton";
+import {
+	PackageActions,
+	PackageStatusNote,
+} from "@/management/online/catalog/components/PackageActions";
 import { gatewayRetryAffordance } from "@/management/online/catalog/download/gateway-retry";
 import type { DownloadProgress } from "@/management/online/catalog/operations";
 import {
@@ -43,10 +47,6 @@ import {
 	searchCatalog,
 	syncCatalog,
 } from "@/management/online/catalog/operations";
-import {
-	PackageActions,
-	PackageStatusNote,
-} from "@/management/online/catalog/components/PackageActions";
 import { sanitizeOnlineErrorMessage } from "@/management/online/catalog/sanitize-error";
 import {
 	type CatalogPackageController,
@@ -58,7 +58,7 @@ import {
 	readGatewayHealth,
 	subscribeGatewayHealth,
 } from "@/management/online/runtimeGatewayHealth";
-import type { GatewayBootFailureReason } from '@/management/panel/startup/cloudGatewayBoot';
+import type { GatewayBootFailureReason } from "@/management/panel/startup/cloudGatewayBoot";
 import { tryGetDataServices } from "@/management/workspace/core/services";
 import { notifyPanelsAfterPresetSave } from "@/management/workspace/placement/disk/notifyPanelsAfterPresetSave";
 import { css } from "@/styled-system/css";

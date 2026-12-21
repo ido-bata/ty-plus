@@ -12,20 +12,20 @@ import {
 } from "@/management/debug/logger";
 import { canonicalMethods, type WireMessage } from "@/management/ipc/generated";
 import type { OperationWorkerManifest } from "@/management/ipc/operation-worker/process/binary";
+import { createNodeOperationWorkerRuntime } from "@/management/ipc/operation-worker/process/node-runtime";
+import type {
+	WorkerChild,
+	WorkerSpawnOptions,
+} from "@/management/ipc/operation-worker/runner/executor";
+import { encodeOperationWorkerFrame } from "@/management/ipc/operation-worker/runner/frame";
+import { createWindowsWorkerFixture } from "@/management/ipc/operation-worker/runner/testFixtures";
 import {
 	createInjectedHostContextProvider,
 	createOperationWorkerComposition,
 	type OperationWorkerComposition,
 } from "@/management/ipc/operation-worker/runtime/composition";
-import { encodeOperationWorkerFrame } from "@/management/ipc/operation-worker/runner/frame";
-import { createNodeOperationWorkerRuntime } from "@/management/ipc/operation-worker/process/node-runtime";
-import type {
-	WorkerChild,
-	WorkerSpawnOptions,
-} from '@/management/ipc/operation-worker/runner/executor';
-import { createWindowsWorkerFixture } from '@/management/ipc/operation-worker/runner/testFixtures';
-import type { OperationWorkerRuntime } from '@/management/ipc/operation-worker/runtime/core';
-import { createBootLifecycleObserver } from '../startup/cloudGatewayBoot';
+import type { OperationWorkerRuntime } from "@/management/ipc/operation-worker/runtime/core";
+import { createBootLifecycleObserver } from "../startup/cloudGatewayBoot";
 
 /**
  * Issue #158 follow-up — the Debug Console must be able to read ONE

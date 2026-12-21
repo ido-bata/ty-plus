@@ -79,7 +79,7 @@ vi.mock("@/management/storage/cep", () => ({
 
 const { DebugDialogRoot } = await import("./overlays/dialog-root");
 const { LOG_SURFACE_CHANNEL } = await import(
-	'@/management/debug/console/middleware/interceptor'
+	"@/management/debug/console/middleware/interceptor"
 );
 const { createLogger, _resetBusForTests, _setDevConsoleEnabled } = await import(
 	"@/management/debug/logger"

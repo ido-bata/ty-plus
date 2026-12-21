@@ -4,35 +4,25 @@ export {
 	type RequestOptions,
 	RequestTimeoutError,
 } from "./lifecycle/cancellation";
-export type { RuntimeWireCodec } from "./transport/codec";
-export type {
-	RuntimeFrameListener,
-	RuntimeFrameTransport,
-} from "./transport/frame";
 export type {
 	RuntimeConnectionLifecycle,
 	RuntimeConnectionListener,
 	RuntimeConnectionState,
 	RuntimeUnsubscribe,
-} from './lifecycle/connection';
+} from "./lifecycle/connection";
 export {
 	type CrashInfo,
 	type CrashRecoveryOptions,
 	NonIdempotentTracker,
 	RuntimeLifecycle,
 	type RuntimeState,
-} from './lifecycle/runtime';
+} from "./lifecycle/runtime";
 export {
 	type LogEntry,
 	type LogLevel,
 	type RedactionConfig,
 	StructuredLogger,
-} from './logging/logger';
-export {
-	type SurfaceConnection,
-	type SurfaceId,
-	SurfaceMultiplex,
-} from "./transport/multiplex";
+} from "./logging/logger";
 export {
 	type ArtifactSignature,
 	compiledOperationWorkerTrustMode,
@@ -45,26 +35,6 @@ export {
 	WorkerBinaryError,
 	type WorkerBinaryErrorCode,
 } from "./operation-worker/process/binary";
-export {
-	createInjectedHostContextProvider,
-	createOperationWorkerComposition,
-	type HostPluginEffectScanOptions,
-	type HostPluginEffectScanResult,
-	type OperationWorkerChildObserver,
-	type OperationWorkerComposition,
-	type OperationWorkerCompositionOptions,
-} from "./operation-worker/runtime/composition";
-export {
-	createOperationWorkerContextProvider,
-	type HostContextProvider,
-	HostContextValidationError,
-} from "./operation-worker/runtime/context";
-export {
-	encodeOperationWorkerFrame,
-	OperationWorkerFrameDecoder,
-	OperationWorkerFrameError,
-	type OperationWorkerFrameErrorCode,
-} from "./operation-worker/runner/frame";
 export {
 	type CancelPolicy,
 	createOperationWorkerRunner,
@@ -83,7 +53,13 @@ export {
 	type WorkerRunOptions,
 	type WorkerSpawnOptions,
 	type WorkerStream,
-} from './operation-worker/runner/executor';
+} from "./operation-worker/runner/executor";
+export {
+	encodeOperationWorkerFrame,
+	OperationWorkerFrameDecoder,
+	OperationWorkerFrameError,
+	type OperationWorkerFrameErrorCode,
+} from "./operation-worker/runner/frame";
 export {
 	canRetry,
 	type IdempotencyKey,
@@ -96,13 +72,37 @@ export {
 	type WorkerJob,
 } from "./operation-worker/runner/scheduler";
 export {
+	createInjectedHostContextProvider,
+	createOperationWorkerComposition,
+	type HostPluginEffectScanOptions,
+	type HostPluginEffectScanResult,
+	type OperationWorkerChildObserver,
+	type OperationWorkerComposition,
+	type OperationWorkerCompositionOptions,
+} from "./operation-worker/runtime/composition";
+export {
+	createOperationWorkerContextProvider,
+	type HostContextProvider,
+	HostContextValidationError,
+} from "./operation-worker/runtime/context";
+export {
 	type RuntimeMethod,
 	type RuntimeRequestDispatcher,
 	type RuntimeRequestPort,
 	scopeRuntimeRequests,
-} from './request/method';
+} from "./request/method";
 export {
 	type FrameCodec,
 	type RuntimeSpawnConfig,
 	RuntimeTransport,
-} from './transport/channel';
+} from "./transport/channel";
+export type { RuntimeWireCodec } from "./transport/codec";
+export type {
+	RuntimeFrameListener,
+	RuntimeFrameTransport,
+} from "./transport/frame";
+export {
+	type SurfaceConnection,
+	type SurfaceId,
+	SurfaceMultiplex,
+} from "./transport/multiplex";

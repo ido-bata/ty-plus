@@ -61,7 +61,7 @@ import {
 	withPersistenceLock,
 } from "@/management/storage/lock/persistence";
 import type { WidgetRecord } from "@/management/widget/record/types";
-import { parseLayoutDocument } from '@/management/workspace/layout/document/gridModel';
+import { parseLayoutDocument } from "@/management/workspace/layout/document/gridModel";
 import { persistTargetLayout } from "@/management/workspace/placement/bus/crossPanelWrite";
 
 export type InterPanelMoveInput = {

@@ -25,7 +25,6 @@ import {
 	listLiveSurfaces,
 	SURFACE_VISIBLE_PROBE,
 } from "../../ui/surfaces";
-import { resolveLocaleKey, surfaceLang } from "./i18n";
 import {
 	closeLiveSurface,
 	closeSurfaceSettled,
@@ -38,6 +37,7 @@ import {
 	withManagedRootSnapshot,
 	writeManagedFile,
 } from "../shared";
+import { resolveLocaleKey, surfaceLang } from "./i18n";
 
 type AppJson = {
 	ui?: {

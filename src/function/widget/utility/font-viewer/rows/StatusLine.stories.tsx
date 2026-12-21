@@ -2,9 +2,8 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { expect } from "storybook/test";
 import { assertContrast } from "@/storybook/quality/color";
 import { measureBox } from "@/storybook/quality/layout";
-
+import type { FontLoadVia } from "../faces/useCatalog";
 import { FontViewerStatusLine } from "./StatusLine";
-import type { FontLoadVia } from '../faces/useCatalog';
 
 type Args = {
 	loading: boolean;

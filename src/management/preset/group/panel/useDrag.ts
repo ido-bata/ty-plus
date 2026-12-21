@@ -12,9 +12,9 @@ import {
 	removePresetFromGroupEntry,
 	reorderPresetInGroupEntry,
 } from "@/management/preset/group/catalog";
-import type { GridSettings } from '@/management/workspace/layout/document/gridModel';
-import { gridClientPointToCell } from "@/management/workspace/placement/geometry/grid-coords";
+import type { GridSettings } from "@/management/workspace/layout/document/gridModel";
 import { notifyPanelsAfterPresetSave } from "@/management/workspace/placement/disk/notifyPanelsAfterPresetSave";
+import { gridClientPointToCell } from "@/management/workspace/placement/geometry/grid-coords";
 import { ATTR_GRID } from "@/management/workspace/placement/types";
 
 /**

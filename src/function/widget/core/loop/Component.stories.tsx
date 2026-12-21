@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import type { AppliedLoopRecord } from '@/function/widget/core/loop/state/applied';
 import { LoopWidget } from "@/function/widget/core/loop/Component";
-import type { CyclicWaveParams } from '@/function/widget/core/loop/wave/cyclic';
-import type { Layout } from '@/management/workspace/layout/document/gridModel';
+import type { AppliedLoopRecord } from "@/function/widget/core/loop/state/applied";
+import type { CyclicWaveParams } from "@/function/widget/core/loop/wave/cyclic";
+import type { Layout } from "@/management/workspace/layout/document/gridModel";
 import { expectCanvasLayout } from "@/storybook/quality/layout";
 import { css } from "@/styled-system/css";
 

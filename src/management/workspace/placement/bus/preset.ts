@@ -4,20 +4,20 @@
  */
 
 import type { SurfaceState } from "@/management/workspace/core/state";
-import type { CellRect } from "@/management/workspace/placement/geometry/columnBandPack";
 import {
 	autoPlaceRequestsOnGrid,
 	DEFAULT_TILE_HEIGHT,
 	DEFAULT_TILE_WIDTH,
 	type PresetPlacementRequest,
 } from "@/management/workspace/placement/gateway";
+import type { CellRect } from "@/management/workspace/placement/geometry/columnBandPack";
 import { tileIdResolvesAsWidget } from "@/management/workspace/placement/resolve";
 import type { LayoutPayload } from "@/management/workspace/surface/contract";
-import type { Tile } from '@/management/workspace/surface/tiles/records';
+import type { Tile } from "@/management/workspace/surface/tiles/records";
 import {
 	layoutsFromSurface,
 	widgetResolutionFromCatalogContext,
-} from '@/management/workspace/surface/tiles/records';
+} from "@/management/workspace/surface/tiles/records";
 
 export type PresetPlacementPayload = Extract<
 	LayoutPayload,

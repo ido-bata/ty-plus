@@ -47,12 +47,7 @@ import {
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, "..", "..", "..");
-const ALLOWLIST_PATH = join(
-	ROOT,
-	"scripts",
-	"check",
-	"subject-allowlist.json",
-);
+const ALLOWLIST_PATH = join(ROOT, "scripts", "check", "subject-allowlist.json");
 
 const SCAN_DIRS = [
 	join(ROOT, "src"),

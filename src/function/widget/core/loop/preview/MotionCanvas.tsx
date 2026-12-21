@@ -11,16 +11,16 @@ import type { JSX } from "react";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import {
+	CANVAS_FALLBACK_MUTED_COLOR,
+	CANVAS_FALLBACK_TEXT_COLOR,
+} from "@/function/widget/canvas-colors";
+import { motionPreviewX } from "@/function/widget/core/loop/preview/motion";
+import {
 	buildCyclicWave,
 	type CyclicWaveParams,
 	sampleWave,
 	type WavePoint,
-} from '@/function/widget/core/loop/wave/cyclic';
-import { motionPreviewX } from '@/function/widget/core/loop/preview/motion';
-import {
-	CANVAS_FALLBACK_MUTED_COLOR,
-	CANVAS_FALLBACK_TEXT_COLOR,
-} from "@/function/widget/canvas-colors";
+} from "@/function/widget/core/loop/wave/cyclic";
 
 export type MotionPreviewProps = {
 	template: WavePoint[];

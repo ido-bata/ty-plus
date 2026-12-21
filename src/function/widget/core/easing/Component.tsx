@@ -22,28 +22,20 @@ import { useWidgetRuntime } from "@/function/widget/runtime-context";
 import {
 	setEasingClipboard,
 	setValuesClipboard,
-} from '@/management/dialog/popup/unifiedContextMenu';
+} from "@/management/dialog/popup/unifiedContextMenu";
 import { notificationStore } from "@/management/online/notification/service";
+import {
+	readWidgetStateJson,
+	writeWidgetStateJson,
+} from "@/management/storage/services/widgetStateStore";
 import {
 	loadClipboard,
 	saveEasing,
 	saveValues,
 } from "@/management/storage/stores/clipboard-store";
-import {
-	readWidgetStateJson,
-	writeWidgetStateJson,
-} from "@/management/storage/services/widgetStateStore";
-import type { Layout } from '@/management/workspace/layout/document/gridModel';
+import type { Layout } from "@/management/workspace/layout/document/gridModel";
 import { ATTR_WIDGET_INSTANCE_ID } from "@/management/workspace/placement/types";
 import { css } from "@/styled-system/css";
-import { type Camera, computeCamera, handleDotScreenPos } from './camera/viewport';
-import {
-	type CurveCategory,
-	detectCurveCategory,
-	getColorForCurveCategory,
-	mapCategoryToType,
-} from './curve/category';
-import { decideReverseAction } from './curve/ops';
 import {
 	type DragTarget,
 	findNearestDragTarget,
@@ -51,6 +43,18 @@ import {
 	resolveHandleMove,
 	resolvePullOutHandle,
 } from "./camera/gestures";
+import {
+	type Camera,
+	computeCamera,
+	handleDotScreenPos,
+} from "./camera/viewport";
+import {
+	type CurveCategory,
+	detectCurveCategory,
+	getColorForCurveCategory,
+	mapCategoryToType,
+} from "./curve/category";
+import { decideReverseAction } from "./curve/ops";
 import { buildCurvePointsFromProcedural } from "./curve/procedural-points";
 
 type Mode = "curve" | "bounce" | "elastic";

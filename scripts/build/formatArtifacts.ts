@@ -67,11 +67,7 @@ for (const bundleDir of bundleDirs) {
 				"utf8",
 			);
 		} catch (e) {
-			console.warn(
-				"[formatBuildArtifacts] xml prettify skipped:",
-				filePath,
-				e,
-			);
+			console.warn("[formatBuildArtifacts] xml prettify skipped:", filePath, e);
 		}
 	}
 }

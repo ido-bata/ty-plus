@@ -4,7 +4,7 @@ import {
 	parseLayoutDocument,
 	serializePersistedLayoutDocument,
 	toGridCellsJson,
-} from './gridModel';
+} from "./gridModel";
 
 const SAMPLE_CATALOG_PRESET_ID = "c1111111-1111-4111-8111-111111111111";
 

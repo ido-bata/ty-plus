@@ -1,13 +1,13 @@
 import "@testing-library/jest-dom/vitest";
 import i18next from "i18next";
 import { initReactI18next } from "react-i18next";
-import enShared from "./src/management/i18n/locales/en/shared.json";
-import enOnline from "./src/management/i18n/locales/en/online.json";
 import enContextMenu from "./src/management/i18n/locales/en/contextMenu.json";
 import enDialogs from "./src/management/i18n/locales/en/dialogs.json";
 import enOnboarding from "./src/management/i18n/locales/en/onboarding.json";
+import enOnline from "./src/management/i18n/locales/en/online.json";
 import enPresets from "./src/management/i18n/locales/en/presets.json";
 import enSettings from "./src/management/i18n/locales/en/settings.json";
+import enShared from "./src/management/i18n/locales/en/shared.json";
 import enWidgets from "./src/management/i18n/locales/en/widgets.json";
 import enWorkspace from "./src/management/i18n/locales/en/workspace.json";
 

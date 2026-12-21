@@ -1,4 +1,4 @@
-import type { CepMenuPayload } from '@/management/dialog/popup/unifiedContextMenu';
+import type { CepMenuPayload } from "@/management/dialog/popup/unifiedContextMenu";
 import { i18n } from "@/management/i18n/index";
 
 export const DEBUG_CTX_IDS = {

@@ -1,7 +1,7 @@
 import type {
 	RuntimeConnectionLifecycle,
 	RuntimeUnsubscribe,
-} from '../lifecycle/connection';
+} from "../lifecycle/connection";
 
 export type RuntimeFrameListener<Frame> = (frame: Frame) => void;
 

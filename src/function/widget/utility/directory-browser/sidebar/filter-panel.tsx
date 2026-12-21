@@ -3,7 +3,10 @@ import type { JSX } from "react";
 import type { PresetType } from "@/management/preset/contract";
 import type { FileBrowserFileType } from "@/management/storage/services/fileBrowserService";
 import { css } from "@/styled-system/css";
-import type { FileBrowserBrowseMode, FileBrowserFilter } from "../catalog/types";
+import type {
+	FileBrowserBrowseMode,
+	FileBrowserFilter,
+} from "../catalog/types";
 
 const EXT_TOGGLE_SET = [".ffx", ".jsx", ".jsxbin", ".mogrt", ".json"] as const;
 

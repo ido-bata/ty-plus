@@ -20,13 +20,13 @@ export { LoadingSpinner } from "./feedback/LoadingSpinner";
 export { Notice } from "./feedback/Notice";
 
 export { Checkbox } from "./fields/choice/Checkbox";
-export { ColorField } from './fields/color/Field';
-export { ColorSwatch } from './fields/color/Swatch';
-export { Input } from "./fields/text/Input";
 export { ListSelect } from "./fields/choice/ListSelect";
 export { NumberField } from "./fields/choice/NumberField";
-export { PathField } from "./fields/text/PathField";
 export { RangeField } from "./fields/choice/RangeField";
+export { ColorField } from "./fields/color/Field";
+export { ColorSwatch } from "./fields/color/Swatch";
+export { Input } from "./fields/text/Input";
+export { PathField } from "./fields/text/PathField";
 export { RegexEditor } from "./fields/text/RegexEditor";
 export { SearchField } from "./fields/text/SearchField";
 export { Textarea } from "./fields/text/Textarea";

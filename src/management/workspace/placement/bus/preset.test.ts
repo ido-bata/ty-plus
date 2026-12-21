@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PresetRecord } from "../../../preset/contract";
 import { createInitialSurfaceState } from "../../core/state";
-import { mergePresetPlacementIntoState } from './preset';
+import { mergePresetPlacementIntoState } from "./preset";
 
 const mockPreset = (id: string): PresetRecord => ({
 	id,

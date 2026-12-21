@@ -19,12 +19,12 @@ import type { WorkspaceInitInput } from "../../workspace/core/initialize";
 import type {
 	LayoutItem,
 	PanelLayoutSeed,
-} from '../../workspace/layout/document/gridModel';
+} from "../../workspace/layout/document/gridModel";
 import {
 	parseLayoutDocument,
 	serializePersistedLayoutDocument,
 	toGridCellsJson,
-} from '../../workspace/layout/document/gridModel';
+} from "../../workspace/layout/document/gridModel";
 
 // ── Forbidden keys contract ──────────────────────────────────────────────────
 
@@ -88,9 +88,7 @@ const {
 	mockWritePresetJson: vi.fn(),
 	mockReadPresetJson: vi.fn(),
 	mockInitializeWorkspaceStorage:
-		vi.fn<
-			(win: Window, input: WorkspaceInitInput) => Promise<void>
-		>(),
+		vi.fn<(win: Window, input: WorkspaceInitInput) => Promise<void>>(),
 }));
 
 vi.mock("./workspace-layout-store", () => ({

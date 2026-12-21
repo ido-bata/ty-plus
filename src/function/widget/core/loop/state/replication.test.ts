@@ -11,7 +11,7 @@ import {
 	buildCyclicWave,
 	type CyclicWaveParams,
 	type WavePoint,
-} from '../wave/cyclic';
+} from "../wave/cyclic";
 
 type Row = number[];
 

@@ -3,7 +3,7 @@ import {
 	readLocatorSupportBrowseRoot,
 	readPersistedPathsDocument,
 	resolvePersistedSupportBrowseRoot,
-} from '@/management/setting/persistence/locations/resolvePersistedPaths';
+} from "@/management/setting/persistence/locations/resolvePersistedPaths";
 
 type PathKey = keyof Settings["core"]["paths"];
 

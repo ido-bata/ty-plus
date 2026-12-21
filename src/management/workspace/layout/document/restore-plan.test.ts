@@ -9,7 +9,7 @@
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { _resetBusForTests, getEntries } from "@/management/debug/logger";
-import type { PersistedLayoutDocument } from '@/management/workspace/layout/document/gridModel';
+import type { PersistedLayoutDocument } from "@/management/workspace/layout/document/gridModel";
 import {
 	isLayoutRestoreBlocked,
 	type LayoutRestorePlan,

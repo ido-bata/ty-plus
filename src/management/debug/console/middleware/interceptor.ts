@@ -47,7 +47,10 @@ import {
 import { setCepSharedData } from "@/management/storage/cep";
 import { SHELL_CHANNELS } from "@/management/workspace/surface/contract";
 
-export type { LogMessage, WirePayload } from "@/management/debug/console/store/types";
+export type {
+	LogMessage,
+	WirePayload,
+} from "@/management/debug/console/store/types";
 
 interface CepCSInterface {
 	getApplicationID(): string;

@@ -3,8 +3,8 @@ import { useRef } from "react";
 
 import type { Preset, PresetType } from "@/management/preset/contract";
 import { storyT } from "@/storybook/i18nStoryT";
-import { PaletteDropdown } from './dropdown';
 import type { PluginEffectIndexRow, QuickActionRootFileRow } from "../types";
+import { PaletteDropdown } from "./dropdown";
 
 type Args = {
 	open: boolean;

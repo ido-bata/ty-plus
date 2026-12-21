@@ -3,7 +3,7 @@ import {
 	computeCamera,
 	HANDLE_MIN_SCREEN_PX,
 	handleDotScreenPos,
-} from './viewport';
+} from "./viewport";
 
 describe("computeCamera", () => {
 	it("keeps the historical framing on large canvases", () => {

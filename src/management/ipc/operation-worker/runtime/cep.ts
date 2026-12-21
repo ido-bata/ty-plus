@@ -1,10 +1,10 @@
 import { createLogger } from "@/management/debug/logger";
-import type { WorkerChild, WorkerSpawnOptions } from '../runner/executor';
+import type { WorkerChild, WorkerSpawnOptions } from "../runner/executor";
 import type {
 	OperationWorkerRuntime,
 	WorkerFileHandle,
 	WorkerFileStats,
-} from './core';
+} from "./core";
 
 const operationWorkerRuntimeLog = createLogger("operation-worker");
 

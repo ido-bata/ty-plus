@@ -14,14 +14,14 @@ import {
 } from "@/management/preset/group/catalog";
 import { initializePresetStorage } from "@/management/preset/initialize";
 import { readSupportRootFromSettingsJson } from "@/management/setting/onboarding/init";
-import { writeSettingsPathsJson } from '@/management/setting/persistence/files/settingsJson';
+import { writeSettingsPathsJson } from "@/management/setting/persistence/files/settingsJson";
 import { stripKnownIdPrefixes } from "@/management/storage/ids";
 import { indexFromPanelId } from "@/management/storage/workspace/layout-store";
 import { writeSettings } from "@/management/storage/workspace/store";
 import { initializeWidgetStorage } from "@/management/widget/initialize";
 import type { WidgetRecord } from "@/management/widget/record/types";
 import { initializeWorkspaceStorage } from "@/management/workspace/core/initialize";
-import type { LayoutItem } from '@/management/workspace/layout/document/gridModel';
+import type { LayoutItem } from "@/management/workspace/layout/document/gridModel";
 import { logWorkspace } from "@/management/workspace/onboarding/flow-log";
 import type {
 	FinishWriteSettingsResult,

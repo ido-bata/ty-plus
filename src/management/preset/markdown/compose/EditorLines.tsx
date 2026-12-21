@@ -1,6 +1,9 @@
 import { type JSX, useMemo } from "react";
 import { css, cx } from "@/styled-system/css";
-import { computeFenceLineKinds, renderLineToReact } from '../view/renderSegments';
+import {
+	computeFenceLineKinds,
+	renderLineToReact,
+} from "../view/renderSegments";
 
 const lineClass = css({
 	minHeight: "1.5rem",

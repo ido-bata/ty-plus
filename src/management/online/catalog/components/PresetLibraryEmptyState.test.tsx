@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { i18n } from "@/management/i18n/index";
-import { labelOfGatewayBootFailureReason } from '@/management/panel/startup/cloudGatewayBoot';
+import { labelOfGatewayBootFailureReason } from "@/management/panel/startup/cloudGatewayBoot";
 import { PresetLibraryEmptyState } from "./PresetLibraryEmptyState";
 
 afterEach(cleanup);

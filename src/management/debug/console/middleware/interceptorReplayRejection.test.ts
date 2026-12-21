@@ -64,7 +64,7 @@ vi.mock("@/management/debug/console/store/shared-bridge.ts", async () => {
 });
 
 const { installReplayResponder } = await import(
-	'@/management/debug/console/middleware/interceptor'
+	"@/management/debug/console/middleware/interceptor"
 );
 const { createCepSurfaceTransport } = await import(
 	"@/management/ae/cep/transport"

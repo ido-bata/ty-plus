@@ -12,7 +12,7 @@ import {
 import type {
 	LayoutItem,
 	PanelLayoutSeed,
-} from '@/management/workspace/layout/document/gridModel';
+} from "@/management/workspace/layout/document/gridModel";
 import { logWorkspace } from "@/management/workspace/onboarding/flow-log";
 
 export type WorkspaceInitInput = {

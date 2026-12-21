@@ -4,10 +4,6 @@ import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { OperationWorkerManifest } from "../../src/management/ipc/operation-worker/process/binary";
 import {
-	migrateLegacyStagingEntries,
-	replaceBundleUnderLease,
-} from "./setup/installDev";
-import {
 	InstallLeaseDeadlineError,
 	type InstallLeaseProvider,
 	installLeasePath,
@@ -15,6 +11,10 @@ import {
 	TestFileInstallLeaseProvider,
 	updateExtension,
 } from "./operationWorkerUpdate";
+import {
+	migrateLegacyStagingEntries,
+	replaceBundleUnderLease,
+} from "./setup/installDev";
 
 const roots: string[] = [];
 

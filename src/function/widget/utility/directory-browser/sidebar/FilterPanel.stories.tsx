@@ -5,9 +5,11 @@ import type { PresetType } from "@/management/preset/contract";
 import type { FileBrowserFileType } from "@/management/storage/services/fileBrowserService";
 import { expectCanvasLayout } from "@/storybook/quality/layout";
 import { css } from "@/styled-system/css";
-
+import type {
+	FileBrowserBrowseMode,
+	FileBrowserFilter,
+} from "../catalog/types";
 import { renderFilterPanel } from "./filter-panel";
-import type { FileBrowserBrowseMode, FileBrowserFilter } from "../catalog/types";
 
 /**
  * Storybook harness for the directory-browser filter panel

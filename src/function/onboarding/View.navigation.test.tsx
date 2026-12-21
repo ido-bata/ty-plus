@@ -29,7 +29,9 @@ vi.mock("@/function/onboarding/hooks/useMenu.ts", () => ({
 
 vi.mock("@/function/onboarding/hooks/usePaths.ts", async (importOriginal) => {
 	const actual =
-		await importOriginal<typeof import("@/function/onboarding/hooks/usePaths")>();
+		await importOriginal<
+			typeof import("@/function/onboarding/hooks/usePaths")
+		>();
 	return {
 		...actual,
 		isPathAeAppFolder: () => Promise.resolve(true),

@@ -29,9 +29,7 @@ export type InitFileSystem = {
 	): Promise<string | undefined>;
 };
 
-export const resolveInitLocatorPath = (
-	appSupportRoot: string,
-): string => {
+export const resolveInitLocatorPath = (appSupportRoot: string): string => {
 	const normalized = appSupportRoot.replace(/\\+/g, "/").replace(/\/+$/, "");
 	return `${normalized}/${INIT_LOCATOR_FILENAME}`;
 };
@@ -224,10 +222,7 @@ export const writeInitLocator = (
 	const locatorPath = resolveInitLocatorPath(appSupportRoot);
 	const dir = locatorPath.replace(/\\+/g, "/").replace(/[^/\\]+$/, "");
 	fs.mkdirSync(dir || ".", { recursive: true });
-	fs.writeFileSync(
-		locatorPath,
-		`${buildInitLocatorJson(supportRoot)}\n`,
-	);
+	fs.writeFileSync(locatorPath, `${buildInitLocatorJson(supportRoot)}\n`);
 };
 
 /**
@@ -512,8 +507,7 @@ export const updateInitLocatorUserSupportRoot = async (
 	userBrowseRoot: string,
 	options?: UpdateInitLocatorOptions,
 ): Promise<void> => {
-	const appRoot =
-		options?.appRoot?.trim() ?? (await resolveInitAppRoot(win));
+	const appRoot = options?.appRoot?.trim() ?? (await resolveInitAppRoot(win));
 	if (!appRoot) {
 		throw new Error(i18n.t("onboarding:errors.appRootUnresolved"));
 	}

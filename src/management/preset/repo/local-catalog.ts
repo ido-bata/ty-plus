@@ -117,18 +117,14 @@ const createLocalPresetFileStore = (win: Window): LocalPresetFileStore => ({
  * {@link getLocalPresetCatalog}.
  */
 export const createLocalPresetCatalog = (win: Window): LocalPresetCatalog =>
-	createSharedPresetRepo(
-		LOCAL_ONLY_BASE,
-		createLocalPresetFileStore(win),
-		{
-			// ADR-0006: presets.json RMW inside the managed-root lock.
-			withLock: (fn) =>
-				import("@/management/storage/lock/persistence").then(
-					({ withManagedRootPersistenceLock }) =>
-						withManagedRootPersistenceLock(win, fn),
-				),
-		},
-	);
+	createSharedPresetRepo(LOCAL_ONLY_BASE, createLocalPresetFileStore(win), {
+		// ADR-0006: presets.json RMW inside the managed-root lock.
+		withLock: (fn) =>
+			import("@/management/storage/lock/persistence").then(
+				({ withManagedRootPersistenceLock }) =>
+					withManagedRootPersistenceLock(win, fn),
+			),
+	});
 
 let catalogs = new WeakMap<Window, LocalPresetCatalog>();
 

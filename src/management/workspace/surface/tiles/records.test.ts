@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { parseGridCells } from '../../layout/document/gridModel';
+import { parseGridCells } from "../../layout/document/gridModel";
 import {
 	clipSelection,
 	mergeRestoredWidgetInstanceTypes,
 	serialize,
 	tilesFromDocument,
-} from './records';
+} from "./records";
 
 describe("clipSelection", () => {
 	it("drops out-of-range, non-finite, and duplicate indices", () => {

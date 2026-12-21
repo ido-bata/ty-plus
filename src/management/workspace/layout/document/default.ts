@@ -3,7 +3,7 @@ import { createInstanceId } from "@/management/storage/ids";
 import type {
 	GridSettings,
 	Layout,
-} from '@/management/workspace/layout/document/gridModel';
+} from "@/management/workspace/layout/document/gridModel";
 
 /** Default workspace grid metrics (mirrors settings.workspace.grid). */
 export const DEFAULT_GRID: GridSettings = {

@@ -59,7 +59,7 @@ const {
 	installReplayResponderWith,
 	isDebugLogReplayRequest,
 	LOG_SURFACE_CHANNEL,
-} = await import('@/management/debug/console/middleware/interceptor');
+} = await import("@/management/debug/console/middleware/interceptor");
 const { createCepSurfaceTransport } = await import(
 	"@/management/ae/cep/transport"
 );

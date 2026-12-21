@@ -55,8 +55,8 @@ import {
 	withPersistenceLock,
 } from "@/management/storage/lock/persistence";
 import { getDataServices } from "@/management/workspace/core/services";
-import { parseLayoutDocument } from '@/management/workspace/layout/document/gridModel';
-import { resolveWorkspacePersistenceManagedRoot } from '@/management/workspace/layout/persistence/root';
+import { parseLayoutDocument } from "@/management/workspace/layout/document/gridModel";
+import { resolveWorkspacePersistenceManagedRoot } from "@/management/workspace/layout/persistence/root";
 import { persistTargetLayout } from "@/management/workspace/placement/bus/crossPanelWrite";
 
 export type AppendPresetFromDialogDiskInput = {
@@ -139,8 +139,7 @@ const resolvePresetListWithLocalFallback = async (input: {
 	// triggers a single local catalog read; the local read is NOT
 	// retried on top of itself, and its error classification is set
 	// once here, at the boundary.
-	let cloudFailureReason: "getDataServices" | "presetRepo.list" | null =
-		null;
+	let cloudFailureReason: "getDataServices" | "presetRepo.list" | null = null;
 	try {
 		const services = getDataServices();
 		try {

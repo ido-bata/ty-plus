@@ -15,7 +15,7 @@
 
 import { readJsonFileText } from "@/management/storage/read/json-file";
 import { writeJsonFileText } from "@/management/storage/write/json-file";
-import { resolveWorkspacePersistenceManagedRoot } from '@/management/workspace/layout/persistence/root';
+import { resolveWorkspacePersistenceManagedRoot } from "@/management/workspace/layout/persistence/root";
 
 import { LayoutUndoStack, type SerializedStack } from "./cache-stack";
 

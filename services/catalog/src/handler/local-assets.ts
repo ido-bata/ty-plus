@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import type { CatalogAssetSource } from './router';
+import type { CatalogAssetSource } from "./router";
 
 /**
  * Filesystem-backed asset source for local runs and tests. It mirrors the

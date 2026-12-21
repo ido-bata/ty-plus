@@ -1,7 +1,7 @@
-import { createCepHostExecutor } from '@/management/ae/cep/gateway/host-executor';
-import type { HostContext } from "@/management/ae/host-contract";
+import { createCepHostExecutor } from "@/management/ae/cep/gateway/host-executor";
 import { createAdapter } from "@/management/ae/host-bridge";
-import type { ImmutableHostContext } from '../runner/executor';
+import type { HostContext } from "@/management/ae/host-contract";
+import type { ImmutableHostContext } from "../runner/executor";
 
 export type HostContextProvider = () => Promise<ImmutableHostContext>;
 

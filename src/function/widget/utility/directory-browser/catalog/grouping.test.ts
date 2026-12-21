@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 import type { Preset } from "@/management/preset/contract";
 import type { GroupEntry } from "@/management/preset/group/catalog";
 
-import { partitionCatalogPresetsByGroup } from './partitionPresets';
+import { partitionCatalogPresetsByGroup } from "./partitionPresets";
 
 function preset(id: string, title = id): Preset {
 	return {

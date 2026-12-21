@@ -2,7 +2,7 @@ import {
 	isSanitizedLogWirePayload,
 	toLogWirePayload,
 	wirePayloadToLogMessage,
-} from '@/management/debug/console/middleware/interceptor';
+} from "@/management/debug/console/middleware/interceptor";
 import type {
 	LogLevel,
 	LogMessage,

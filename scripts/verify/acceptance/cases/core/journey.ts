@@ -23,7 +23,6 @@ import type { E2EContext } from "../../ctx";
 import { check, type E2ECase } from "../../report";
 import type { LiveSurface } from "../../ui/surfaces";
 import { listLiveSurfaces, SURFACE_VISIBLE_PROBE } from "../../ui/surfaces";
-import { resolveLocaleKey, surfaceLang, templateAffixes } from "./i18n";
 import {
 	managedFilePath,
 	reloadPanel1,
@@ -32,6 +31,7 @@ import {
 	waitForDom,
 	withManagedRootSnapshot,
 } from "../shared";
+import { resolveLocaleKey, surfaceLang, templateAffixes } from "./i18n";
 
 // ---------------------------------------------------------------------------
 // helpers

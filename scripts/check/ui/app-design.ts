@@ -64,12 +64,7 @@ import { themeVarsToCssBlock } from "../../../packages/ui/src/tokens/theme-css";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, "..", "..", "..");
 const APP_DIR = join(ROOT, "src");
-const ALLOWLIST_PATH = join(
-	ROOT,
-	"scripts",
-	"check",
-	"design-allowlist.json",
-);
+const ALLOWLIST_PATH = join(ROOT, "scripts", "check", "design-allowlist.json");
 
 export type Violation = {
 	file: string;
@@ -863,11 +858,7 @@ export function checkDuplicateRecipes(recipes: StyleRecipe[]): Violation[] {
  *   vocabulary is what everything else copies
  * - `web` — the official site, which uses the same shared package
  */
-export const CONTRACT_SCOPES = [
-	"src",
-	"packages/ui/src",
-	"web/src",
-] as const;
+export const CONTRACT_SCOPES = ["src", "packages/ui/src", "web/src"] as const;
 
 /**
  * The shared icon's size scale: keys 3/4/5 map to 12/16/20px, and bare

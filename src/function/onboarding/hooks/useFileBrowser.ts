@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { STEP_EXTENSIONS } from '@/function/onboarding/data/fileExtensions';
-import type { FilePickStep } from '@/function/onboarding/data/steps';
+import { STEP_EXTENSIONS } from "@/function/onboarding/data/fileExtensions";
+import type { FilePickStep } from "@/function/onboarding/data/steps";
 import type { FolderEntry, Paths } from "@/function/onboarding/hooks/usePaths";
 import { resolveCurrentFolderPath } from "@/function/onboarding/hooks/usePaths";
 import { readOnboardingPresetDirectory } from "@/management/preset/onboarding/directory";

@@ -148,7 +148,7 @@ describe("installUpdateBusResponder", () => {
 
 	it("reports worker failure as ok:false with the stable error code", async () => {
 		const { OperationWorkerAttemptError } = await import(
-			'@/management/ipc/operation-worker/runner/executor'
+			"@/management/ipc/operation-worker/runner/executor"
 		);
 		const execute = vi.fn(async () => {
 			throw new OperationWorkerAttemptError("integrity_mismatch", undefined, {

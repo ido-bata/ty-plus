@@ -3,7 +3,7 @@ import { useCep } from "@/management/ae/cep/contexts/CepContext";
 import {
 	installCepJsonContextMenuRewrite,
 	registerCepJsonContextMenuSurface,
-} from '@/management/dialog/popup/context-menu';
+} from "@/management/dialog/popup/context-menu";
 import { i18n } from "@/management/i18n/index";
 import {
 	buildFileEntryMenu,

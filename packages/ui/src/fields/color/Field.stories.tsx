@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { useState } from "react";
 import { expect, within } from "storybook/test";
-import { ColorField } from './Field';
+import { ColorField } from "./Field";
 
 const meta = {
 	title: "Shared/Fields/ColorField",

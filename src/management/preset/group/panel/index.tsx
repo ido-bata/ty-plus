@@ -6,13 +6,13 @@ import {
 } from "@ty-plus/ui";
 import type { JSX, ReactNode } from "react";
 import type { Preset } from "@/management/preset/contract";
-import { dispatchWorkspacePresetHover } from "@/management/preset/group/state/hover";
 import type { GroupPanelFrame } from "@/management/preset/group/panel-layout";
+import { dispatchWorkspacePresetHover } from "@/management/preset/group/state/hover";
 import { Tile } from "@/management/preset/workspace/Tile";
-import type { GridSettings } from '@/management/workspace/layout/document/gridModel';
+import type { GridSettings } from "@/management/workspace/layout/document/gridModel";
 import { ATTR_GROUP_PANEL } from "@/management/workspace/placement/types";
 import { css, cx } from "@/styled-system/css";
-import { useGroupPanelDrag } from './useDrag';
+import { useGroupPanelDrag } from "./useDrag";
 
 const ATTR_GROUP_PANEL_ITEM = "data-workspace-group-panel-item";
 

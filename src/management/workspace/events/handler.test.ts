@@ -21,7 +21,7 @@ import {
 	classifyFromCatalogs,
 	layoutsFromSurface,
 	widgetResolutionFromCatalogContext,
-} from '../surface/tiles/records';
+} from "../surface/tiles/records";
 
 const layoutsFromState = (s: SurfaceState) =>
 	layoutsFromSurface(s.surfaceTiles, widgetResolutionFromCatalogContext(s));

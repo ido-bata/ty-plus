@@ -1,10 +1,10 @@
 import type { ReactElement } from "react";
 import { useCallback, useEffect, useState } from "react";
 import { RuntimeProvider } from "@/function/widget/runtime-context";
+import { SurfaceErrorBoundary } from "@/management/panel/boundaries/SurfaceErrorBoundary";
 import { StatusBar } from "@/management/panel/control/status-bar";
 import { Toolbar } from "@/management/panel/control/Toolbar";
 import { LayoutRestoreBanner } from "@/management/panel/LayoutRestoreBanner";
-import { SurfaceErrorBoundary } from "@/management/panel/boundaries/SurfaceErrorBoundary";
 import type { Preset } from "@/management/preset/contract";
 import { WorkspaceCatalogTileBody } from "@/management/preset/group/cards/WorkspaceCatalogTileBody";
 import { WorkspaceGroupLayer } from "@/management/preset/group/panel/WorkspaceLayer";
@@ -14,10 +14,10 @@ import {
 	PanelStateProvider,
 	SelectionProvider,
 } from "@/management/workspace/state/PanelContext";
-import { Grid } from '@/management/workspace/surface/canvas/Grid';
-import type { CatalogTileBodyProps } from '@/management/workspace/surface/canvas/gridCatalogTileContext';
-import { GridCatalogTileBodyProvider } from '@/management/workspace/surface/canvas/gridCatalogTileContext';
-import { logWorkspaceGrid } from '@/management/workspace/surface/canvas/grid-log';
+import { Grid } from "@/management/workspace/surface/canvas/Grid";
+import { logWorkspaceGrid } from "@/management/workspace/surface/canvas/grid-log";
+import type { CatalogTileBodyProps } from "@/management/workspace/surface/canvas/gridCatalogTileContext";
+import { GridCatalogTileBodyProvider } from "@/management/workspace/surface/canvas/gridCatalogTileContext";
 import { css } from "@/styled-system/css";
 
 const panelRoot = css({

@@ -600,7 +600,12 @@ ${INCOMING_WORK.split("\n").slice(1).join("\n")}
 // Issue #664 — intent evidence allowlist
 // ---------------------------------------------------------------------------
 
-const TEST_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+const TEST_ROOT = resolve(
+	dirname(fileURLToPath(import.meta.url)),
+	"..",
+	"..",
+	"..",
+);
 
 function revExists(rev: string): boolean {
 	return (

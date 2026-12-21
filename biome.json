@@ -18,7 +18,7 @@
 			"!**/src/management/ae/jsx",
 			"!**/src/management/ae/cep/bridge/CSInterface.js",
 			"!**/src/management/preset/jsx-presets.ts",
-			"!**/src/management/preset/editor/dark_plus.json",
+			"!**/src/management/preset/editor/monaco/dark_plus.json",
 			"!**/src-tmp",
 			"!**/src/function/widget/align/tile.tsx",
 			"!**/src/function/widget/workspace/components/LayoutLockWidget.tsx",
@@ -70,7 +70,7 @@
 	},
 	"overrides": [
 		{
-			"includes": ["**/packages/ui/src/fields/ListSelect.tsx"],
+			"includes": ["**/packages/ui/src/fields/choice/ListSelect.tsx"],
 			"linter": {
 				"rules": {
 					"a11y": {
@@ -81,7 +81,7 @@
 		},
 		{
 			"includes": [
-				"**/src/management/preset/catalog-add/ArchiveDetailsSection.tsx"
+				"**/src/management/preset/catalog-add/archive/DetailsSection.tsx"
 			],
 			"linter": {
 				"rules": {
@@ -136,8 +136,8 @@
 		},
 		{
 			"includes": [
-				"**/src/management/preset/group/Dialog.tsx",
-				"**/src/management/setting/dialog/sections/ComponentPreviewSection.tsx"
+				"**/src/management/preset/group/panel/Dialog.tsx",
+				"**/src/management/setting/dialog/sections/samples/ComponentPreviewSection.tsx"
 			],
 			"linter": {
 				"rules": {
@@ -214,7 +214,7 @@
 			}
 		},
 		{
-			"includes": ["**/src/management/preset/markdown/LiveEditor.tsx"],
+			"includes": ["**/src/management/preset/markdown/compose/LiveEditor.tsx"],
 			"linter": {
 				"rules": {
 					"a11y": {

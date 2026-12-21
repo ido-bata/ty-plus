@@ -28,13 +28,7 @@ const ALLOWED_PATHS: string[] = [
 	path.join("tools", "check", "noInlineNotionUrl.test.ts"),
 	// Public link types / fixture URL
 	path.join("src", "management", "online", "contract.ts"),
-	path.join(
-		"src",
-		"management",
-		"online",
-		"catalog",
-		"runtimeCloudGateway.ts",
-	),
+	path.join("src", "management", "online", "catalog", "runtimeCloudGateway.ts"),
 	path.join(
 		"src",
 		"management",
@@ -44,13 +38,7 @@ const ALLOWED_PATHS: string[] = [
 	),
 	path.join("src", "management", "online", "runtime-gateway.test.ts"),
 	path.join("src", "management", "online", "public-link", "useDocUrl.ts"),
-	path.join(
-		"src",
-		"management",
-		"online",
-		"public-link",
-		"useDocUrl.test.ts",
-	),
+	path.join("src", "management", "online", "public-link", "useDocUrl.test.ts"),
 	// Seeded entry lives in the migration, not in src/
 ];
 

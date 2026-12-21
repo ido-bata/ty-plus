@@ -100,9 +100,7 @@ const main = async (): Promise<void> => {
 
 	const oversized = sizes.filter((s) => s.gzip > chunkWarnBytes);
 	if (oversized.length > 0) {
-		console.log(
-			`[size] chunks exceeding ${toKiB(chunkWarnBytes)} gzip:`,
-		);
+		console.log(`[size] chunks exceeding ${toKiB(chunkWarnBytes)} gzip:`);
 		for (const s of oversized) {
 			console.log(`  - ${s.file} raw=${toKiB(s.raw)} gzip=${toKiB(s.gzip)}`);
 		}

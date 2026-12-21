@@ -24,9 +24,7 @@ vi.mock("../storage/elevation-service", () => ({
 const VALID_SUPPORT_ROOT =
 	"D:/4_apps/adobe/Adobe After Effects 2026/Support Files";
 
-const stateFromLocator = (
-	locator: ReturnType<typeof parseInitLocatorJson>,
-) =>
+const stateFromLocator = (locator: ReturnType<typeof parseInitLocatorJson>) =>
 	locator === null
 		? null
 		: {
@@ -354,9 +352,7 @@ const VALID_LOCATOR_JSON = JSON.stringify({
 	updatedAt: "2026-05-09T00:00:00.000Z",
 });
 
-const makeMockFs = (
-	files: Record<string, string> = {},
-): InitFileSystem => ({
+const makeMockFs = (files: Record<string, string> = {}): InitFileSystem => ({
 	existsSync: vi.fn((path: string) => path in files),
 	readFileSync: vi.fn((path: string, _enc: string) => {
 		if (!(path in files)) throw new Error(`ENOENT: ${path}`);
@@ -532,9 +528,7 @@ describe("readInitializationLocator", () => {
 		"C:/Program Files/Adobe/Adobe After Effects 2026/Support Files";
 	const CUSTOM_SUPPORT_ROOT = "D:/ty-plus-custom-support-root";
 
-	const makeMockFs = (
-		files: Record<string, string>,
-	): InitFileSystem => {
+	const makeMockFs = (files: Record<string, string>): InitFileSystem => {
 		const store: Record<string, string> = { ...files };
 		return {
 			existsSync: (path: string) => path in store,

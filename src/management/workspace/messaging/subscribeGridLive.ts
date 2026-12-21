@@ -1,5 +1,5 @@
 import { gridSettingsFromThemeOverrides } from "@/management/workspace/grid-settings";
-import type { GridSettings } from '@/management/workspace/layout/document/gridModel';
+import type { GridSettings } from "@/management/workspace/layout/document/gridModel";
 import type {
 	SettingsPayload,
 	SurfaceMessageEnvelope,

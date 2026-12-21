@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, within } from "storybook/test";
-
+import type { FontLoadVia } from "../faces/useCatalog";
 import {
 	FontViewerEmptyState,
 	FontViewerErrorBanner,
@@ -8,7 +8,6 @@ import {
 	FontViewerLoadPhase,
 	FontViewerLocalAccessError,
 } from "./Banners";
-import type { FontLoadVia } from '../faces/useCatalog';
 
 type Args = {
 	hintLoading: boolean;

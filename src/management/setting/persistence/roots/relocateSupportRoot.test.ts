@@ -17,9 +17,7 @@ describe("relocateTyPlusSupportData", () => {
 	});
 
 	it("copies managed ty-plus and legacy data folders", async () => {
-		const { relocateTyPlusSupportData } = await import(
-			"./relocateSupportRoot"
-		);
+		const { relocateTyPlusSupportData } = await import("./relocateSupportRoot");
 		const win = {} as Window;
 		await relocateTyPlusSupportData(win, {
 			fromSupportRoot: "D:/old",
@@ -39,9 +37,7 @@ describe("relocateTyPlusSupportData", () => {
 	});
 
 	it("skips when roots are equal", async () => {
-		const { relocateTyPlusSupportData } = await import(
-			"./relocateSupportRoot"
-		);
+		const { relocateTyPlusSupportData } = await import("./relocateSupportRoot");
 		await relocateTyPlusSupportData({} as Window, {
 			fromSupportRoot: "D:/same",
 			toSupportRoot: "D:/same",

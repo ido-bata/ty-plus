@@ -18,8 +18,8 @@ import type { SurfaceState, Tile } from "@/management/workspace/core/state";
 import type {
 	GridSettings,
 	Layout,
-} from '@/management/workspace/layout/document/gridModel';
-import type { CatalogTileBodyRenderer } from '@/management/workspace/surface/canvas/gridCatalogTileContext';
+} from "@/management/workspace/layout/document/gridModel";
+import type { CatalogTileBodyRenderer } from "@/management/workspace/surface/canvas/gridCatalogTileContext";
 import { WorkspaceTileFrame } from "@/management/workspace/surface/tiles/TileFrame";
 import { css } from "@/styled-system/css";
 

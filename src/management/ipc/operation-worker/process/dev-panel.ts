@@ -4,14 +4,11 @@ import {
 } from "@/management/ae/cep/runtime";
 import { createLogger } from "@/management/debug/logger";
 import type { PluginEffectScanRequest } from "../../generated";
-import {
-	compiledOperationWorkerTrustMode,
-	type OperationWorkerPlatform,
-} from "./binary";
+import type { WorkerLifecycleEvent } from "../runner/executor";
 import {
 	createCepOperationWorkerRuntime,
 	readCepNodePlatform,
-} from '../runtime/cep';
+} from "../runtime/cep";
 import type { HostPluginEffectScanResult } from "../runtime/composition";
 import {
 	createOperationWorkerComposition,
@@ -21,7 +18,10 @@ import {
 	createOperationWorkerContextProvider,
 	type HostContextProvider,
 } from "../runtime/context";
-import type { WorkerLifecycleEvent } from '../runner/executor';
+import {
+	compiledOperationWorkerTrustMode,
+	type OperationWorkerPlatform,
+} from "./binary";
 
 declare const __APP_VERSION__: string;
 
@@ -152,7 +152,7 @@ const safeResult = (
 });
 
 type OperationWorkerDevPanelOptions = Readonly<{
-	readonly runtime?: import('../runtime/core').OperationWorkerRuntime;
+	readonly runtime?: import("../runtime/core").OperationWorkerRuntime;
 	readonly trustMode?: "release" | "development-unsigned";
 	readonly appVersion?: string;
 	readonly extensionVersion?: string;
@@ -209,7 +209,7 @@ const installOperationWorkerDevPanelInternal = (
 			finalResponse: false,
 			stdoutEof: false,
 		};
-		let runtime: import('../runtime/core').OperationWorkerRuntime | undefined;
+		let runtime: import("../runtime/core").OperationWorkerRuntime | undefined;
 		const onChildCreated = (
 			child: { readonly pid?: number },
 			binaryPath: string,

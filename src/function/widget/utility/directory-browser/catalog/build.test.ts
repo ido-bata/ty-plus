@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildRows } from './build';
+import { buildRows } from "./build";
 
 describe("buildRows", () => {
 	it("drops legacy panel ids and writes the active catalog id slice", () => {

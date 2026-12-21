@@ -12,4 +12,4 @@ export {
 	ensureLayoutFiles,
 	indexFromPanelId,
 	writeLayoutDocument,
-} from '@/management/workspace/layout/persistence/store';
+} from "@/management/workspace/layout/persistence/store";

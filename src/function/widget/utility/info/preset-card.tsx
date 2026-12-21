@@ -2,7 +2,7 @@ import { sectionLabelClass } from "@ty-plus/ui";
 import type { JSX, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { Preset } from "@/management/preset/contract";
-import { WorkspacePresetGlyph } from '@/management/preset/workspace/glyph/preset/Tile';
+import { WorkspacePresetGlyph } from "@/management/preset/workspace/glyph/preset/Tile";
 import { css } from "@/styled-system/css";
 
 /**

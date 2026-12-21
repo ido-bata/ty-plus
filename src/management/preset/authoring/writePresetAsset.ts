@@ -22,7 +22,7 @@
  * workspace records only after a success plus `assertPresetAssetPresent`,
  * so a cancelled UAC prompt can never leave a ghost record.
  */
-import { createCepHostExecutor } from '@/management/ae/cep/gateway/host-executor';
+import { createCepHostExecutor } from "@/management/ae/cep/gateway/host-executor";
 import type {
 	PrepareAnimationPresetTargetInput,
 	PrepareCodePresetScriptInput,

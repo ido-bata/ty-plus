@@ -6,8 +6,8 @@
  * explicit output. No React, no DOM, no `state` access.
  */
 
-import type { Camera, HandleAnchor } from './viewport';
-import { handleDotScreenPos } from './viewport';
+import type { Camera, HandleAnchor } from "./viewport";
+import { handleDotScreenPos } from "./viewport";
 
 export type Vec2 = { x: number; y: number };
 

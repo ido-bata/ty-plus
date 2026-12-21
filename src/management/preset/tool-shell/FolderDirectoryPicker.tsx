@@ -6,16 +6,16 @@ import {
 import { type JSX, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { readUserHomeOrFallback } from "@/management/preset/catalog-add/paths/browseStartDir";
-import { parseRootPathsFromSettingsJson } from '@/management/preset/catalog-add/paths/parseRoot';
-import {
-	canUseCepNodeFileBrowser,
-	createCepNodeFileBrowserService,
-} from "@/management/storage/services/fileBrowserService";
+import { parseRootPathsFromSettingsJson } from "@/management/preset/catalog-add/paths/parseRoot";
 import {
 	type FileEntry,
 	FileEntryList,
 	type FileEntrySelectionMode,
 } from "@/management/storage/entries/FileEntryList";
+import {
+	canUseCepNodeFileBrowser,
+	createCepNodeFileBrowserService,
+} from "@/management/storage/services/fileBrowserService";
 import { readSettings } from "@/management/workspace/persistence/store";
 import { css, cx } from "@/styled-system/css";
 

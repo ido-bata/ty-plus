@@ -98,9 +98,7 @@ for (const pkgFile of packageJsonFiles) {
 }
 
 // Check 3: Scan JavaScript files for obfuscated patterns
-const ignoredJsFiles = new Set([
-	"scripts/security/preCommitCheck.ts",
-]);
+const ignoredJsFiles = new Set(["scripts/security/preCommitCheck.ts"]);
 
 const jsFiles = stagedFiles
 	.filter((f) => f.endsWith(".js") || f.endsWith(".mjs") || f.endsWith(".cjs"))

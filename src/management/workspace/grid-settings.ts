@@ -1,4 +1,4 @@
-import type { GridSettings } from '@/management/workspace/layout/document/gridModel';
+import type { GridSettings } from "@/management/workspace/layout/document/gridModel";
 
 /**
  * `settings/app.json` → `workspace.grid` extraction for the workspace

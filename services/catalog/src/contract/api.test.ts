@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { loadContractValidators } from './api';
+import { loadContractValidators } from "./api";
 
 /**
  * Contract fixture validation (docs/architecture/catalog/api-contract.md):

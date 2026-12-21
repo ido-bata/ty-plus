@@ -1,7 +1,7 @@
 import type {
 	GridSettings,
 	Layout,
-} from '@/management/workspace/layout/document/gridModel';
+} from "@/management/workspace/layout/document/gridModel";
 
 /** Archive explored max(6, …)+4 cols and y up to 2000. CEP uses actual widget bounds + margin for canvas. */
 const MIN_COLS = 12;

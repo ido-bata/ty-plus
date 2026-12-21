@@ -9,7 +9,7 @@ import {
 import { type JSX, type ReactNode, useMemo, useState } from "react";
 import { i18n } from "@/management/i18n/index";
 import type { Preset } from "@/management/preset/contract";
-import type { CodeEditorValue } from '@/management/preset/editor/source/Code';
+import type { CodeEditorValue } from "@/management/preset/editor/source/Code";
 import { Editor } from "@/management/preset/editor/View";
 import { PresetIconEditor } from "@/management/preset/icon/Editor";
 import {
@@ -17,9 +17,9 @@ import {
 	type PresetIconEditorDraft,
 	presetIconDraftToPresetIcon,
 } from "@/management/preset/icon/editor-state";
-import { MarkdownLiveEditor } from '@/management/preset/markdown/compose/LiveEditor';
+import { MarkdownLiveEditor } from "@/management/preset/markdown/compose/LiveEditor";
 import { glyphBoxFillClass } from "@/management/preset/workspace/glyph/canvas/classes";
-import { FramedPresetGlyph } from '@/management/preset/workspace/glyph/preset/Tile';
+import { FramedPresetGlyph } from "@/management/preset/workspace/glyph/preset/Tile";
 import { ColorTokenEditor } from "@/management/setting/dialog/components/ColorTokenEditor";
 import { NumberTokenEditor } from "@/management/setting/dialog/components/NumberTokenEditor";
 import { TokenEditor } from "@/management/setting/dialog/components/TokenEditor";

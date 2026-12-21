@@ -26,7 +26,7 @@ import {
 	type Settings,
 	type SettingsPatch,
 } from "@/management/setting/models/settings";
-import { mergeSettingsPathsFromDisk } from '@/management/setting/persistence/locations/mergeSettingsPaths';
+import { mergeSettingsPathsFromDisk } from "@/management/setting/persistence/locations/mergeSettingsPaths";
 import {
 	readSettings,
 	writeSettings,

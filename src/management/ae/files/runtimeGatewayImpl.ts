@@ -5,7 +5,7 @@
  * that dispatches scan requests to the Rust runtime.
  */
 
-import type { RuntimeRequestDispatcher } from '../../ipc/request/method';
+import type { RuntimeRequestDispatcher } from "../../ipc/request/method";
 import {
 	type AfterEffectsFilesRuntimeGatewayPort,
 	BatchThumbnailMethod,

@@ -34,7 +34,7 @@ vi.mock("@/management/storage/lock/persistence", () => ({
 	),
 }));
 
-import { tryPersistRemovePresetFromDialog } from './removePresetFromDialog';
+import { tryPersistRemovePresetFromDialog } from "./removePresetFromDialog";
 
 const win = {} as Window;
 

@@ -2,8 +2,8 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { expect } from "storybook/test";
 import { createPresetIconDraft } from "@/management/preset/icon/editor-state";
 import { css } from "@/styled-system/css";
-import { ConditionRuleCard } from "./ConditionRuleCard";
 import type { ConditionRule } from "../condition-rules";
+import { ConditionRuleCard } from "./ConditionRuleCard";
 
 const baseRule: ConditionRule = {
 	id: "rule-1",

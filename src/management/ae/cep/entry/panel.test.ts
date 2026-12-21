@@ -6,7 +6,9 @@ const { bootPanelMock, installDevPanelMock } = vi.hoisted(() => ({
 }));
 
 vi.mock("@/management/panel/startup/appearance-boot.ts", () => ({}));
-vi.mock("@/management/panel/startup/boot.tsx", () => ({ bootPanel: bootPanelMock }));
+vi.mock("@/management/panel/startup/boot.tsx", () => ({
+	bootPanel: bootPanelMock,
+}));
 vi.mock("@/management/ipc/operation-worker/process/binary.ts", () => ({
 	compiledOperationWorkerTrustMode: "release",
 }));

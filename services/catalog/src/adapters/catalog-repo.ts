@@ -16,10 +16,7 @@ import { type PackageRow, SqlPackageRepo } from "./package-repo";
  * plus the publish-time archive metadata — the same fields a static
  * manifest entry would carry.
  */
-export class SqlCatalogRepo
-	extends SqlPackageRepo
-	implements CatalogRepo
-{
+export class SqlCatalogRepo extends SqlPackageRepo implements CatalogRepo {
 	/** Every currently published entry (unpaginated), for manifest builds. */
 	async listPublishedEntries(): Promise<CatalogEntry[]> {
 		const packages = await this.listPublishedPackages();

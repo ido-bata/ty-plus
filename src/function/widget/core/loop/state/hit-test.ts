@@ -13,8 +13,8 @@ import {
 	type WaveHandle,
 	type WavePoint,
 	waveHandlePositions,
-} from '@/function/widget/core/loop/wave/cyclic';
-import { timeToScreen, valueToScreen, type WaveCamera } from '../wave/camera';
+} from "@/function/widget/core/loop/wave/cyclic";
+import { timeToScreen, valueToScreen, type WaveCamera } from "../wave/camera";
 
 export type DragTarget =
 	| { kind: "wave-handle"; handle: WaveHandle }

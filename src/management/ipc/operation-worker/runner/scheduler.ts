@@ -12,7 +12,7 @@ import {
 	type OperationWorkerRunner,
 	type WorkerCorrelation,
 	type WorkerRunOptions,
-} from './executor';
+} from "./executor";
 
 export type RequestId = string;
 export type IdempotencyKey = string;

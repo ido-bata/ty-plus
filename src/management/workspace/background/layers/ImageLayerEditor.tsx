@@ -12,8 +12,8 @@ import type {
 	Layer,
 } from "@/management/workspace/background/contract";
 import { css } from "@/styled-system/css";
-import { QUIET_SELECTED_CLASS } from "../constants";
 import { FieldLabel, NumberField } from "../components/Fields";
+import { QUIET_SELECTED_CLASS } from "../constants";
 
 const IMAGE_FITS: readonly ImageFitValue[] = [
 	"cover",

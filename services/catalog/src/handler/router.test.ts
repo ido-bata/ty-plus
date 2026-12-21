@@ -3,10 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { loadContractValidators } from '../contract/api';
-import { createCatalogHandler } from './router';
-import { createFsAssetSource } from "./local-assets";
-import { publishCatalog } from "../publish";
+import { loadContractValidators } from "../contract/api";
 import {
 	CATALOG_SHA256_PATTERN,
 	type CatalogEntry,
@@ -14,6 +11,9 @@ import {
 	type CatalogSearchResponse,
 	type DownloadDescriptor,
 } from "../contract/types";
+import { publishCatalog } from "../publish";
+import { createFsAssetSource } from "./local-assets";
+import { createCatalogHandler } from "./router";
 
 /**
  * End-to-end local flow per #982 acceptance proof:

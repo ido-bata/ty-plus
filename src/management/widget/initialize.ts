@@ -16,7 +16,7 @@ import {
 	upsertWidgetRecords,
 } from "@/management/widget/persistence/records-file";
 import type { WidgetRecord } from "@/management/widget/record/types";
-import type { LayoutItem } from '@/management/workspace/layout/document/gridModel';
+import type { LayoutItem } from "@/management/workspace/layout/document/gridModel";
 import { logWorkspace } from "@/management/workspace/onboarding/flow-log";
 
 export type WidgetInitInput = {

@@ -22,13 +22,12 @@ import {
 	useState,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { STEP_EXTENSIONS } from '@/function/onboarding/data/fileExtensions';
+import { STEP_EXTENSIONS } from "@/function/onboarding/data/fileExtensions";
 import {
 	type FilePickStep,
 	STEP_SEQUENCE,
 	type StepId,
-} from '@/function/onboarding/data/steps';
-import { Animation } from "@/function/onboarding/ui/Animation";
+} from "@/function/onboarding/data/steps";
 import { useFileBrowser } from "@/function/onboarding/hooks/useFileBrowser";
 import { useMenu } from "@/function/onboarding/hooks/useMenu";
 import {
@@ -38,9 +37,10 @@ import {
 	type Paths,
 	resolveCurrentFolderPath,
 } from "@/function/onboarding/hooks/usePaths";
+import { Animation } from "@/function/onboarding/ui/Animation";
 import type { WidgetType } from "@/function/widget";
-import { useCep } from "@/management/ae/cep/contexts/CepContext";
 import { selectFolder } from "@/management/ae/cep/bridge/bolt";
+import { useCep } from "@/management/ae/cep/contexts/CepContext";
 import { createCepSurfaceTransport } from "@/management/ae/cep/transport";
 import { useAfterEffectsFilesGateway } from "@/management/ae/files/gateway-context";
 import { BUNDLED_LOCALE_NAMES } from "@/management/i18n/bundled-resources";
@@ -75,19 +75,19 @@ import {
 } from "@/management/setting/onboarding/init";
 import { readSettings } from "@/management/storage";
 import { triggerCandidatesRebuild } from "@/management/storage/candidates-cache/runtime";
-import {
-	canUseCepNodeFileBrowser,
-	createCepNodeFileBrowserService,
-} from "@/management/storage/services/fileBrowserService";
+import { FileEntryList } from "@/management/storage/entries/FileEntryList";
 import {
 	createScopedDirectoryService,
 	readScopedDirectory,
 	resolveScopedParentDirectory,
 } from "@/management/storage/read/scoped-directory";
-import { FileEntryList } from "@/management/storage/entries/FileEntryList";
+import {
+	canUseCepNodeFileBrowser,
+	createCepNodeFileBrowserService,
+} from "@/management/storage/services/fileBrowserService";
 import type { WidgetRecord } from "@/management/widget/record/types";
 import { createInitialSurfaceState } from "@/management/workspace/core/state";
-import type { Layout } from '@/management/workspace/layout/document/gridModel';
+import type { Layout } from "@/management/workspace/layout/document/gridModel";
 import { publishShellMessage } from "@/management/workspace/messaging/publishShellMessage";
 import { logWorkspace } from "@/management/workspace/onboarding/flow-log";
 import { buildOnboardingLayoutItems } from "@/management/workspace/placement/gateway";
@@ -95,7 +95,7 @@ import { SHELL_CHANNELS } from "@/management/workspace/surface/contract";
 import {
 	layoutsFromSurface,
 	widgetResolutionFromCatalogContext,
-} from '@/management/workspace/surface/tiles/records';
+} from "@/management/workspace/surface/tiles/records";
 import { Button } from "@/shared";
 import { css } from "@/styled-system/css";
 
@@ -626,9 +626,7 @@ function SupportStepBody({
 					onBrowse={() => {
 						void (async () => {
 							const browseDir =
-								supportPath ||
-								(await resolveInitAppRoot(window)) ||
-								"";
+								supportPath || (await resolveInitAppRoot(window)) || "";
 							selectFolder(
 								browseDir,
 								t("step.support.title"),

@@ -29,7 +29,7 @@
  */
 
 import { useSyncExternalStore } from "react";
-import type { GatewayBootFailure } from '@/management/panel/startup/cloudGatewayBoot';
+import type { GatewayBootFailure } from "@/management/panel/startup/cloudGatewayBoot";
 
 export type GatewayHealth =
 	| { readonly state: "live" }

@@ -4,7 +4,7 @@ import type {
 	OperationInvocation,
 	OperationWorkerRunner,
 	WorkerRunOptions,
-} from './executor';
+} from "./executor";
 import {
 	canonicalWireMethodName,
 	type OperationInvocationFactory,

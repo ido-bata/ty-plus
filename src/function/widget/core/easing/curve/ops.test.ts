@@ -3,7 +3,7 @@ import {
 	cloneCurvePoints,
 	decideReverseAction,
 	reverseCurvePoints,
-} from './ops';
+} from "./ops";
 
 describe("reverseCurvePoints", () => {
 	it("mirrors endpoints about (0.5, 0.5) so the first point becomes the last and vice versa", () => {

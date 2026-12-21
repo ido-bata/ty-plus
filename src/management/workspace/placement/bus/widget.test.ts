@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createInitialSurfaceState } from "../../core/state";
-import { mergeWidgetPlacementIntoState } from './widget';
+import { mergeWidgetPlacementIntoState } from "./widget";
 
 describe("mergeWidgetPlacementIntoState", () => {
 	it("auto-packs moved widgets (ignores source x/y)", () => {

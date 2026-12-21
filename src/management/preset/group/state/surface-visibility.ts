@@ -1,7 +1,7 @@
 import { collectGroupedMemberPresetIds } from "@/management/preset/group/state/entries";
 import type { SurfaceState } from "@/management/workspace/core/state";
 import { tileIdResolvesAsWidget } from "@/management/workspace/placement/resolve";
-import { classifyFromCatalogs } from '@/management/workspace/surface/tiles/records';
+import { classifyFromCatalogs } from "@/management/workspace/surface/tiles/records";
 
 const catalogCtxFromState = (state: SurfaceState) => ({
 	widgetInstanceTypes: state.widgetInstanceTypes,

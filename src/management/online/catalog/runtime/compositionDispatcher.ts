@@ -1,5 +1,5 @@
 import type { OperationWorkerComposition } from "@/management/ipc/operation-worker/runtime/composition";
-import type { RuntimeRequestDispatcher } from '@/management/ipc/request/method';
+import type { RuntimeRequestDispatcher } from "@/management/ipc/request/method";
 import {
 	CatalogSearchMethod,
 	type CatalogSearchRequestDTO,

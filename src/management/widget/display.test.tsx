@@ -9,7 +9,7 @@ import {
 	type GridSettings,
 	type SurfaceState,
 } from "@/management/workspace/core/state";
-import type { Layout } from '@/management/workspace/layout/document/gridModel';
+import type { Layout } from "@/management/workspace/layout/document/gridModel";
 import { Widget } from "./workspace/TileContent";
 
 // ── Mock widget registry ────────────────────────────────────────────────────
@@ -19,7 +19,9 @@ import { Widget } from "./workspace/TileContent";
 // under test is the production one.
 vi.mock("../../function/widget/registry", async () => {
 	const { createElement } = await import("react");
-	const { ErrorBoundary } = await import("@/management/panel/boundaries/ErrorBoundary");
+	const { ErrorBoundary } = await import(
+		"@/management/panel/boundaries/ErrorBoundary"
+	);
 	const { renderDescriptor } = await import("../../function/widget/render");
 	type Descriptor = Parameters<typeof renderDescriptor>[0];
 	type RenderProps = Parameters<typeof renderDescriptor>[1];

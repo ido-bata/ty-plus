@@ -66,9 +66,9 @@ const winNoCepNode = {} as Window;
 
 describe("computeManagedFilePath", () => {
 	it("appends the ty-plus suffix when missing", () => {
-		expect(computeManagedFilePath("C:/testbed/me/AE", "settings/app.json")).toBe(
-			"C:/testbed/me/AE/ty-plus/settings/app.json",
-		);
+		expect(
+			computeManagedFilePath("C:/testbed/me/AE", "settings/app.json"),
+		).toBe("C:/testbed/me/AE/ty-plus/settings/app.json");
 	});
 
 	it("does not double-append when the suffix is already present", () => {
@@ -84,9 +84,9 @@ describe("computeManagedFilePath", () => {
 	});
 
 	it("strips trailing slashes before appending", () => {
-		expect(computeManagedFilePath("C:/testbed/me/AE/", "settings/app.json")).toBe(
-			"C:/testbed/me/AE/ty-plus/settings/app.json",
-		);
+		expect(
+			computeManagedFilePath("C:/testbed/me/AE/", "settings/app.json"),
+		).toBe("C:/testbed/me/AE/ty-plus/settings/app.json");
 	});
 });
 

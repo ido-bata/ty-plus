@@ -12,13 +12,13 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { WidgetDescriptor } from "@/management/widget/registry";
 import { getWidgetDescriptor } from "@/management/widget/registry";
+import { WidgetTutorialLayer } from "./Layer";
 import {
 	dismissTutorialHint,
 	isTutorialHintDismissed,
 	isTutorialSeen,
 	markTutorialSeen,
 } from "./state-store";
-import { WidgetTutorialLayer } from "./Layer";
 
 vi.mock("@/management/i18n/Context", () => ({
 	useTranslation: () => ({

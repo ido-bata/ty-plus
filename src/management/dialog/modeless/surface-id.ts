@@ -1,7 +1,7 @@
 import { tyPlusExtensionBundleId } from "@/management/ae/cep/bridge/extension-id";
 import { readCepOpenParams } from "@/management/ae/cep/transport";
-import { isPresetAddPoolExtensionId } from "@/management/preset/requests/addDialogPool";
 import { isPresetToolDialogSurfaceId } from "@/management/preset/registry";
+import { isPresetAddPoolExtensionId } from "@/management/preset/requests/addDialogPool";
 
 declare global {
 	interface Window {

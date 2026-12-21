@@ -19,11 +19,11 @@ import {
 	patchCepNativeRequireMainPath,
 	stripCepDevRedirect,
 } from "../../vite/pluginStripCepDevRedirect";
-import { replaceBundleUnderLease } from "./installDev";
 import {
 	NativeInstallLeaseProvider,
 	updateExtension,
 } from "../operationWorkerUpdate";
+import { replaceBundleUnderLease } from "./installDev";
 
 const CEP_TARGET_HTMLS = ["panel/index.html", "modeless/index.html"];
 

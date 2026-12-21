@@ -74,7 +74,8 @@ const lookup = (
 	if (!root) return undefined;
 	let cur: unknown = root;
 	for (const seg of keyPath.split(".")) {
-		if (cur === null || cur === undefined || typeof cur !== "object") return undefined;
+		if (cur === null || cur === undefined || typeof cur !== "object")
+			return undefined;
 		cur = (cur as Record<string, unknown>)[seg];
 	}
 	return typeof cur === "string" ? cur : undefined;

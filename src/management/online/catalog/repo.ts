@@ -2,7 +2,7 @@ import { createLocalPresetStore } from "@/management/online/catalog/localPresetS
 import {
 	createFixtureCloudGateway,
 	FALLBACK_RECORDS,
-} from '@/management/online/catalog/runtime/cloudGateway';
+} from "@/management/online/catalog/runtime/cloudGateway";
 import type { CloudGateway } from "@/management/online/contract";
 import type { Preset } from "@/management/preset/contract";
 import type { SnapshotStorage } from "@/management/workspace/persistence/contract";

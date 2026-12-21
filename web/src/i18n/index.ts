@@ -1,25 +1,25 @@
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
-import de from "./locales/de/web.json";
 import deChrome from "./locales/de/chrome.json";
-import en from "./locales/en/web.json";
+import de from "./locales/de/web.json";
 import enChrome from "./locales/en/chrome.json";
-import es from "./locales/es/web.json";
+import en from "./locales/en/web.json";
 import esChrome from "./locales/es/chrome.json";
-import fr from "./locales/fr/web.json";
+import es from "./locales/es/web.json";
 import frChrome from "./locales/fr/chrome.json";
-import it from "./locales/it/web.json";
+import fr from "./locales/fr/web.json";
 import itChrome from "./locales/it/chrome.json";
-import ja from "./locales/ja/web.json";
+import it from "./locales/it/web.json";
 import jaChrome from "./locales/ja/chrome.json";
-import ko from "./locales/ko/web.json";
+import ja from "./locales/ja/web.json";
 import koChrome from "./locales/ko/chrome.json";
-import pt from "./locales/pt/web.json";
+import ko from "./locales/ko/web.json";
 import ptChrome from "./locales/pt/chrome.json";
-import ru from "./locales/ru/web.json";
+import pt from "./locales/pt/web.json";
 import ruChrome from "./locales/ru/chrome.json";
-import zh from "./locales/zh/web.json";
+import ru from "./locales/ru/web.json";
 import zhChrome from "./locales/zh/chrome.json";
+import zh from "./locales/zh/web.json";
 
 export const WEB_LOCALES = [
 	"en",

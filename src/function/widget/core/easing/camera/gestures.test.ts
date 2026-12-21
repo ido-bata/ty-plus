@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
-	computeCamera,
-	handleDotScreenPos,
-} from '@/function/widget/core/easing/camera/viewport';
-import {
 	applyMirror,
 	findNearestDragTarget,
 	isPointOrHandleHit,
 	resolveHandleMove,
 	resolvePullOutHandle,
 } from "@/function/widget/core/easing/camera/gestures";
+import {
+	computeCamera,
+	handleDotScreenPos,
+} from "@/function/widget/core/easing/camera/viewport";
 
 describe("applyMirror", () => {
 	it("returns the 180° mirror of a non-zero vector", () => {

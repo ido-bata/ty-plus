@@ -12,7 +12,7 @@ import {
 import type React from "react";
 import type { JSX } from "react";
 import { useCallback, useMemo, useState } from "react";
-import { currentSessionStartedAt } from '@/management/debug/console/middleware/interceptor';
+import { currentSessionStartedAt } from "@/management/debug/console/middleware/interceptor";
 import type { LogMessage } from "@/management/debug/console/store/types";
 import { i18n } from "@/management/i18n/index";
 import { css } from "@/styled-system/css";

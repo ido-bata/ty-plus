@@ -3,7 +3,7 @@ import { useRef } from "react";
 import { expect } from "storybook/test";
 
 import { measureBox } from "@/storybook/quality/layout";
-import { PaletteSearch } from './search';
+import { PaletteSearch } from "./search";
 
 type Args = {
 	value: string;

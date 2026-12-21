@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-	formatStageLabel,
-	ringDashOffset,
-	stageToProgress,
-} from './progress';
+import { formatStageLabel, ringDashOffset, stageToProgress } from "./progress";
 
 describe("stageToProgress", () => {
 	describe("real Content-Length known (download stage, 5–70% slice)", () => {

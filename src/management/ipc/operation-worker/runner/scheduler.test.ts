@@ -4,7 +4,7 @@ import {
 	type OperationInvocation,
 	OperationWorkerAttemptError,
 	type OperationWorkerRunner,
-} from './executor';
+} from "./executor";
 import {
 	canonicalWireMethodName,
 	canRetry,

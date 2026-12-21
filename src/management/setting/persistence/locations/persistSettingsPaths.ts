@@ -4,7 +4,7 @@ import {
 	mergeSettings,
 } from "@/management/setting/models/settings";
 import { updateInitLocatorUserSupportRoot } from "@/management/setting/onboarding/init";
-import { writeSettingsPathsJson } from '@/management/setting/persistence/files/settingsJson';
+import { writeSettingsPathsJson } from "@/management/setting/persistence/files/settingsJson";
 import { resolveTyPlusManagedRootForPersistence } from "@/management/setting/persistence/roots/tyPlusManagedRoot";
 import {
 	readSettings,

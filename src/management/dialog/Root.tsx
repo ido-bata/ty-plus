@@ -4,16 +4,16 @@ import { DebugDialogRoot } from "@/management/debug/console/ui/overlays/dialog-r
 import {
 	type CepMenuPayload,
 	registerCepJsonContextMenuSurface,
-} from '@/management/dialog/popup/context-menu';
-import { DeferredDialogBody } from "@/management/dialog/routing/lazy-body";
+} from "@/management/dialog/popup/context-menu";
 import {
 	PRE_THEME_CODE_BG_COLOR,
 	PRE_THEME_MUTED_COLOR,
 } from "@/management/dialog/preThemeColors";
+import { DeferredDialogBody } from "@/management/dialog/routing/lazy-body";
 import { resolveFunctionDialog } from "@/management/dialog/routing/routes";
 import { i18n } from "@/management/i18n/index";
 import { PresetsDialog } from "@/management/preset/catalog-browser/ListDialog";
-import { SettingsDialog } from '@/management/setting/dialog/preferences/Settings';
+import { SettingsDialog } from "@/management/setting/dialog/preferences/Settings";
 import { AddWidgetDialog } from "@/management/widget/dialogs/add-dialog";
 
 export type RootProps = {

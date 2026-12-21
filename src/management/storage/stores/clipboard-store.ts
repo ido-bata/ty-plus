@@ -1,9 +1,9 @@
+import { readJson, writeJson } from "@/management/storage/persistence";
 import type {
 	ClipboardFile,
 	EasingClipboard,
 	ValuesClipboard,
 } from "@/management/storage/stores/clipboard-types";
-import { readJson, writeJson } from "@/management/storage/persistence";
 
 const EMPTY: ClipboardFile = { version: 1 };
 

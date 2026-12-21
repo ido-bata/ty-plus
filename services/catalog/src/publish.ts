@@ -8,7 +8,7 @@ import {
 	writeFile,
 } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
-import { loadContractValidators } from './contract/api';
+import { loadContractValidators } from "./contract/api";
 import {
 	CATALOG_CONTENT_ID_PATTERN,
 	type CatalogEntry,

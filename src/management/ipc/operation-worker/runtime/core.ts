@@ -1,4 +1,4 @@
-import type { WorkerChild, WorkerSpawnOptions } from '../runner/executor';
+import type { WorkerChild, WorkerSpawnOptions } from "../runner/executor";
 
 export interface WorkerFileStats {
 	readonly size: number;

@@ -4,7 +4,7 @@ import type { Preset } from "@/management/preset/contract";
 import {
 	PresetCatalogGlyphHost,
 	WorkspacePresetGlyph,
-} from '@/management/preset/workspace/glyph/preset/Tile';
+} from "@/management/preset/workspace/glyph/preset/Tile";
 import { WorkspaceTileFrame } from "@/management/workspace/surface/tiles/TileFrame";
 import { css } from "@/styled-system/css";
 

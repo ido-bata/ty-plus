@@ -3,7 +3,7 @@ import { FilterX, RefreshCw } from "lucide-react";
 import type { JSX } from "react";
 import { i18n } from "@/management/i18n/index";
 import { gatewayRetryAffordance } from "@/management/online/catalog/download/gateway-retry";
-import type { GatewayBootFailureReason } from '@/management/panel/startup/cloudGatewayBoot';
+import type { GatewayBootFailureReason } from "@/management/panel/startup/cloudGatewayBoot";
 import { css } from "@/styled-system/css";
 
 /**

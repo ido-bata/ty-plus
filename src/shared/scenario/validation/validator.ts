@@ -100,7 +100,7 @@
 
 import { coerce, validRange } from "semver";
 
-import { isSelectorStrictWhitelisted } from '../anchors/dom';
+import { isSelectorStrictWhitelisted } from "../anchors/dom";
 import type {
 	Capability,
 	ExpectedResult,

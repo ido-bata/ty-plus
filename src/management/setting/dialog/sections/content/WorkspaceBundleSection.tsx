@@ -73,9 +73,8 @@ export function WorkspaceBundleSection(): JSX.Element {
 		const panelLayouts: WorkspaceBundle["panelLayouts"] = {};
 		const panelBackgrounds: WorkspaceBundle["panelBackgrounds"] = {};
 		for (const [idx, index] of indices.entries()) {
-			panelLayouts[
-				String(index) as keyof WorkspaceBundle["panelLayouts"]
-			] = layouts[idx] ?? null;
+			panelLayouts[String(index) as keyof WorkspaceBundle["panelLayouts"]] =
+				layouts[idx] ?? null;
 			panelBackgrounds[
 				String(index) as keyof WorkspaceBundle["panelBackgrounds"]
 			] = backgrounds[idx] ?? null;

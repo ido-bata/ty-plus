@@ -29,7 +29,7 @@ import {
 	LayoutDocumentParseError,
 	type PersistedLayoutDocument,
 	parseLayoutDocumentJsonText,
-} from '@/management/workspace/layout/document/gridModel';
+} from "@/management/workspace/layout/document/gridModel";
 
 const workspaceLog = createLogger("workspace");
 

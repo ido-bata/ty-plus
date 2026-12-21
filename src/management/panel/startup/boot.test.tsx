@@ -124,17 +124,15 @@ describe("bootPanel", () => {
 		};
 
 		beforeEach(() => {
-			(
-				init.readInitStateFromApp as ReturnType<
-					typeof vi.fn
-				>
-			).mockResolvedValue({
-				supportRoot: "D:/Temp/support",
-				updatedAt: new Date(),
-			});
-			(
-				init.isInitComplete as ReturnType<typeof vi.fn>
-			).mockReturnValue(completedInit);
+			(init.readInitStateFromApp as ReturnType<typeof vi.fn>).mockResolvedValue(
+				{
+					supportRoot: "D:/Temp/support",
+					updatedAt: new Date(),
+				},
+			);
+			(init.isInitComplete as ReturnType<typeof vi.fn>).mockReturnValue(
+				completedInit,
+			);
 		});
 
 		// The bug: panel-2..5 used to read/write workspace-1.json because
@@ -162,17 +160,16 @@ describe("bootPanel", () => {
 
 	describe("cloud gateway wiring", () => {
 		beforeEach(() => {
-			(
-				init.readInitStateFromApp as ReturnType<
-					typeof vi.fn
-				>
-			).mockResolvedValue({
+			(init.readInitStateFromApp as ReturnType<typeof vi.fn>).mockResolvedValue(
+				{
+					supportRoot: "D:/Temp/support",
+					updatedAt: new Date(),
+				},
+			);
+			(init.isInitComplete as ReturnType<typeof vi.fn>).mockReturnValue({
+				completed: true,
 				supportRoot: "D:/Temp/support",
-				updatedAt: new Date(),
 			});
-			(
-				init.isInitComplete as ReturnType<typeof vi.fn>
-			).mockReturnValue({ completed: true, supportRoot: "D:/Temp/support" });
 		});
 
 		it("calls tryBuildCloudGateway once with the panel window at boot", async () => {

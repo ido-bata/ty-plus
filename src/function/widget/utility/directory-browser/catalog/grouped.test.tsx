@@ -226,7 +226,7 @@ describe("DirectoryBrowserWidget catalog grouping (integration)", () => {
 		// internal browse-mode / current-dir setters; the algorithmic
 		// correctness is already locked in `catalog-grouping.test.ts`.
 		const { partitionCatalogPresetsByGroup } = await import(
-			'./partitionPresets'
+			"./partitionPresets"
 		);
 		const { parseGroupFromText } = await import(
 			"@/management/preset/group/catalog"

@@ -24,7 +24,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { readCepOpenParams } from "@/management/ae/cep/transport";
-import { installReplayResponderWith } from '@/management/debug/console/middleware/interceptor';
+import { installReplayResponderWith } from "@/management/debug/console/middleware/interceptor";
 import {
 	readOpenParamsFromWindow,
 	toOpenParams,

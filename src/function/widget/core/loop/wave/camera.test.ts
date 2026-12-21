@@ -1,17 +1,17 @@
 import { describe, expect, it } from "vitest";
 import {
-	buildCyclicWave,
-	type CyclicWaveParams,
-	type WavePoint,
-	waveHandlePositions,
-} from './cyclic';
-import {
 	fitWaveCamera,
 	screenToTime,
 	screenToValue,
 	timeToScreen,
 	valueToScreen,
-} from './camera';
+} from "./camera";
+import {
+	buildCyclicWave,
+	type CyclicWaveParams,
+	type WavePoint,
+	waveHandlePositions,
+} from "./cyclic";
 
 const template: WavePoint[] = [
 	{ x: 0, y: 0, hIn: { x: 0, y: 0 }, hOut: { x: 0.15, y: 0 } },

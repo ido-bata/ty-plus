@@ -158,7 +158,7 @@ vi.mock("@/management/storage/lock/persistence", () => ({
 	),
 }));
 
-import { persistAppendWidgetFromDialog } from '@/management/workspace/placement/disk/appendWidgetFromDialog';
+import { persistAppendWidgetFromDialog } from "@/management/workspace/placement/disk/appendWidgetFromDialog";
 
 const EXISTING_LAYOUT = JSON.stringify({
 	gridCells: [{ id: "preset-a", x: 0, y: 0, width: 1, height: 1 }],

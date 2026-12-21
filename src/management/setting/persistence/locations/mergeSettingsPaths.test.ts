@@ -26,9 +26,7 @@ describe("mergeSettingsPathsFromDisk", () => {
 			presetRoot: "D:/chosen/presets",
 		});
 
-		const { mergeSettingsPathsFromDisk } = await import(
-			"./mergeSettingsPaths"
-		);
+		const { mergeSettingsPathsFromDisk } = await import("./mergeSettingsPaths");
 		const merged = await mergeSettingsPathsFromDisk(
 			{} as Window,
 			DEFAULT_SETTINGS,
@@ -48,9 +46,7 @@ describe("mergeSettingsPathsFromDisk", () => {
 			presetRoot: "D:/presets",
 		});
 
-		const { mergeSettingsPathsFromDisk } = await import(
-			"./mergeSettingsPaths"
-		);
+		const { mergeSettingsPathsFromDisk } = await import("./mergeSettingsPaths");
 		const merged = await mergeSettingsPathsFromDisk(
 			{} as Window,
 			{

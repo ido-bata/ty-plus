@@ -1,4 +1,4 @@
-import type { LogMessage } from '@/management/debug/console/middleware/interceptor';
+import type { LogMessage } from "@/management/debug/console/middleware/interceptor";
 
 export interface MessageEntry {
 	id: string;

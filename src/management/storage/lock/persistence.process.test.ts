@@ -381,10 +381,8 @@ describe("resolvePersistenceLockRoot", () => {
 });
 
 describe("withPersistenceLock (cross-process, real bun workers)", () => {
-	const workerPath = new URL(
-		"./persistence.worker.ts",
-		import.meta.url,
-	).pathname;
+	const workerPath = new URL("./persistence.worker.ts", import.meta.url)
+		.pathname;
 
 	const spawnWorker = (
 		root: string,

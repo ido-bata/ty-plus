@@ -35,8 +35,8 @@ import {
 	ToolDialog,
 } from "@/management/preset";
 import { saveAnimationPresetAsset } from "@/management/preset/authoring/writePresetAsset";
-import { ArchiveDetailsSection } from '@/management/preset/catalog-add/archive/DetailsSection';
-import { parseRootPathsFromSettingsJson } from '@/management/preset/catalog-add/paths/parseRoot';
+import { ArchiveDetailsSection } from "@/management/preset/catalog-add/archive/DetailsSection";
+import { parseRootPathsFromSettingsJson } from "@/management/preset/catalog-add/paths/parseRoot";
 import type { Preset } from "@/management/preset/contract";
 import { PresetIconEditor } from "@/management/preset/icon/Editor";
 import {
@@ -45,12 +45,12 @@ import {
 } from "@/management/preset/icon/editor-state";
 import { upsertLocalPreset } from "@/management/preset/operations";
 import { glyphBoxFillClass } from "@/management/preset/workspace/glyph/canvas/classes";
-import { FramedPresetGlyph } from '@/management/preset/workspace/glyph/preset/Tile';
+import { FramedPresetGlyph } from "@/management/preset/workspace/glyph/preset/Tile";
+import { createInstanceId } from "@/management/storage/ids";
 import {
 	createCepNodeFileBrowserService,
 	type FileBrowserEntry,
 } from "@/management/storage/services/fileBrowserService";
-import { createInstanceId } from "@/management/storage/ids";
 import { readSettings } from "@/management/workspace/persistence/store";
 import { notifyPanelsAfterPresetSave } from "@/management/workspace/placement/disk/notifyPanelsAfterPresetSave";
 import { css } from "@/styled-system/css";

@@ -3,12 +3,15 @@ import {
 	isLogWirePayload,
 	toLogWirePayload,
 	wirePayloadToLogMessage,
-} from '@/management/debug/console/middleware/interceptor';
+} from "@/management/debug/console/middleware/interceptor";
 import {
 	filterWireByClearedAt,
 	getClearedAt,
 } from "@/management/debug/console/store/shared-bridge";
-import type { LogMessage, WirePayload } from "@/management/debug/console/store/types";
+import type {
+	LogMessage,
+	WirePayload,
+} from "@/management/debug/console/store/types";
 
 type OpenParams = {
 	initialLogs?: unknown;

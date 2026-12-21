@@ -14,7 +14,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import type { LayoutItem } from '@/management/workspace/layout/document/gridModel';
+import type { LayoutItem } from "@/management/workspace/layout/document/gridModel";
 import { mergeOwnerLayoutWithDisk, tileIdsOf } from "./layout-merge";
 
 const cell = (id: string, x = 0, y = 0): LayoutItem => ({

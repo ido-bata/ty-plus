@@ -18,11 +18,11 @@
  */
 
 import { tyPlusExtensionId } from "@/management/ae/cep/bridge/extension-id";
-import { allocatePresetAddToolExtensionId } from "@/management/preset/requests/addDialogPool";
 import {
 	getPresetToolDialogEntry,
 	isPresetToolDialogSurfaceId,
 } from "@/management/preset/registry";
+import { allocatePresetAddToolExtensionId } from "@/management/preset/requests/addDialogPool";
 
 /** CEP Extension Id (matches the `Extension Id` in `CSXS/manifest.xml`) */
 export const TY_PLUS_DIALOG_EXTENSION = {

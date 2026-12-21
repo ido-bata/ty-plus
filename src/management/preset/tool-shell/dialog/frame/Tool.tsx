@@ -10,8 +10,8 @@ import {
 import { useTranslation } from "react-i18next";
 import { selectFile, selectFolder } from "@/management/ae/cep/bridge/bolt";
 import { DialogShell } from "@/management/dialog";
-import { registerCepJsonContextMenuSurface } from '@/management/dialog/popup/context-menu';
 import { readPhysicalExtensionId } from "@/management/dialog/modeless/surface-id";
+import { registerCepJsonContextMenuSurface } from "@/management/dialog/popup/context-menu";
 import type { DroppedFile } from "@/management/dialog/shell/Layout";
 import { useDialogClose } from "@/management/dialog/useClose";
 import { assertPresetAssetPresent } from "@/management/preset/assets/verification";
@@ -49,9 +49,9 @@ import {
 } from "../../dialog-fields";
 import { ToolDialogDetailsSection } from "../sections/DetailsSection";
 import { ToolDialogFields } from "../sections/Fields";
+import { ToolDialogIconSection } from "../sections/IconSection";
 import { ToolDialogFooter } from "./Footer";
 import { ToolDialogForm } from "./Form";
-import { ToolDialogIconSection } from "../sections/IconSection";
 
 type FieldKind = "input" | "textarea" | "checkbox" | "select";
 

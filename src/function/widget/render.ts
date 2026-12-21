@@ -20,7 +20,7 @@ import type {
 	SurfaceState,
 } from "@/management/workspace/core/state";
 import { getTileRect } from "@/management/workspace/layout/document/engine";
-import type { Layout } from '@/management/workspace/layout/document/gridModel';
+import type { Layout } from "@/management/workspace/layout/document/gridModel";
 import type { WidgetDescriptor } from "./define";
 
 export type RenderWidgetProps = {

@@ -23,8 +23,8 @@
  * neither adopted nor externally removed — it simply is not written.
  */
 
-import type { LayoutItem } from '@/management/workspace/layout/document/gridModel';
-import type { Tile } from '@/management/workspace/surface/tiles/records';
+import type { LayoutItem } from "@/management/workspace/layout/document/gridModel";
+import type { Tile } from "@/management/workspace/surface/tiles/records";
 
 export type ExternalLayoutMerge = {
 	/** Tiles to serialize into `workspace-N.json`. */

@@ -19,7 +19,7 @@ import {
 	upsertWidgetRecords,
 } from "@/management/widget/persistence/records-file";
 import type { WidgetRecord } from "@/management/widget/record/types";
-import type { PanelLayoutSeed } from '@/management/workspace/layout/document/gridModel';
+import type { PanelLayoutSeed } from "@/management/workspace/layout/document/gridModel";
 
 export type StorageInitInput = {
 	initialLayouts?: Partial<Record<1 | 2 | 3 | 4 | 5, PanelLayoutSeed>>;
@@ -75,7 +75,7 @@ export const ensureStorageInitialized = async (
 	// Write initial layouts if provided
 	if (input.initialLayouts) {
 		const { writeLayoutDocument } = await import(
-			'../../workspace/layout/persistence/store'
+			"../../workspace/layout/persistence/store"
 		);
 		await Promise.all(
 			Object.entries(input.initialLayouts).map(async ([index, seed]) => {

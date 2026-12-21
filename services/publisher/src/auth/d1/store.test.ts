@@ -5,7 +5,7 @@ import {
 	type D1DatabaseLike,
 	type D1PreparedStatement,
 	type D1Result,
-} from './store';
+} from "./store";
 
 /**
  * Contract test for the D1-backed `AuthStore`. A recording fake verifies

@@ -1,8 +1,8 @@
 import { i18n } from "@/management/i18n/index";
 import type { WorkspaceSnapshot } from "@/management/storage/stores/snapshot-store";
-import type { Layout } from '@/management/workspace/layout/document/gridModel';
-import { parseLayoutDocument } from '@/management/workspace/layout/document/gridModel';
-import { indexFromPanelId } from '@/management/workspace/layout/persistence/store';
+import type { Layout } from "@/management/workspace/layout/document/gridModel";
+import { parseLayoutDocument } from "@/management/workspace/layout/document/gridModel";
+import { indexFromPanelId } from "@/management/workspace/layout/persistence/store";
 import { LayoutUndoStack } from "./cache-stack";
 import { loadLayoutUndoStack, saveLayoutUndoStack } from "./layoutCache";
 
@@ -127,7 +127,7 @@ export const createHistoryManager = (panelIdArg: string, win: Window) => {
 
 			// Use the same persistence root resolution as the rest of the workspace
 			const managedRoot = await (
-				await import('@/management/workspace/layout/persistence/root')
+				await import("@/management/workspace/layout/persistence/root")
 			).resolveWorkspacePersistenceManagedRoot(win);
 
 			// readNJson reads from supportRoot (browse root), not managed root.
@@ -191,7 +191,9 @@ export const createHistoryManager = (panelIdArg: string, win: Window) => {
 		},
 
 		async listSnapshots(): Promise<Snapshot[]> {
-			const { readSnapshots } = await import("../../storage/stores/snapshot-store");
+			const { readSnapshots } = await import(
+				"../../storage/stores/snapshot-store"
+			);
 			const snaps = await readSnapshots(win, panelIdArg);
 			return snaps.map((s) => ({
 				id: s.id,

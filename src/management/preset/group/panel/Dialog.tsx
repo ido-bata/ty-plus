@@ -12,11 +12,11 @@ import {
 } from "@/management/preset/icon/editor-state";
 import { listPresets } from "@/management/preset/operations";
 import { Dialog } from "@/management/preset/tool-shell/dialog/frame/Tool";
-import { ConditionRulesSection } from "../sections/ConditionRulesSection";
 import {
 	type ConditionRule,
 	conditionRulesToIconRules,
 } from "../condition-rules";
+import { ConditionRulesSection } from "../sections/ConditionRulesSection";
 import { MembersSection } from "../sections/MembersSection";
 import { NameField } from "../sections/NameField";
 

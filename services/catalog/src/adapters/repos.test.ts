@@ -1,7 +1,11 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { CatalogRepo } from "../contract/ports";
-import type { CatalogEntry, ReportRecord, TyPlusManifest } from "../contract/types";
+import type {
+	CatalogEntry,
+	ReportRecord,
+	TyPlusManifest,
+} from "../contract/types";
 import { createMemoryAssetStore, createR2AssetStore } from "./asset-store";
 import { SqlCatalogRepo } from "./catalog-repo";
 import { CompositeCatalogRepo } from "./composite";

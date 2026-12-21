@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
+
 /**
  * Parse root `.env` (`#` comment, `KEY=value`, simple quotes).
  * Returns `{}` if file does not exist.

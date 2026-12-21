@@ -18,10 +18,25 @@ import { rm } from "node:fs/promises";
 import path from "node:path";
 
 import type { E2EContext } from "../../ctx";
-import { dismissHostConfirmDialog } from "../../ui/host-dialog";
 import { scanRealPresetPack } from "../../realPresetPack";
 import { check, type E2ECase } from "../../report";
+import { dismissHostConfirmDialog } from "../../ui/host-dialog";
 import type { LiveSurface } from "../../ui/surfaces";
+import {
+	addWidgetViaDialog,
+	createFilePresetViaDialog,
+} from "../features/workspace";
+import {
+	closeLiveSurface,
+	closeSurfaceSettled,
+	corruptJsonBytes,
+	managedFilePath,
+	reloadPanel1,
+	sleep,
+	waitForDom,
+	withManagedRootSnapshot,
+	writeManagedFile,
+} from "../shared";
 import { renderedPlaceholder, resolveLocaleKey, surfaceLang } from "./i18n";
 import {
 	aeUserDataDir,
@@ -35,18 +50,6 @@ import {
 	writeFixtureScript,
 } from "./journey";
 import { openSettingsDialog } from "./settings";
-import {
-	closeLiveSurface,
-	closeSurfaceSettled,
-	corruptJsonBytes,
-	managedFilePath,
-	reloadPanel1,
-	sleep,
-	waitForDom,
-	withManagedRootSnapshot,
-	writeManagedFile,
-} from "../shared";
-import { addWidgetViaDialog, createFilePresetViaDialog } from "../features/workspace";
 
 // ---------------------------------------------------------------------------
 // shared helpers

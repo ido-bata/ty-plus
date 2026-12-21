@@ -2,8 +2,8 @@ import { createCepSurfaceTransport } from "@/management/ae/cep/transport";
 import { createLogger } from "@/management/debug";
 import { listPresets } from "@/management/preset/operations";
 import { publishShellMessage } from "@/management/workspace/messaging/publishShellMessage";
-import { tryPersistAppendPresetFromDialog } from '@/management/workspace/placement/disk/appendPresetFromDialog';
-import { tryPersistRemovePresetFromDialog } from '@/management/workspace/placement/disk/removePresetFromDialog';
+import { tryPersistAppendPresetFromDialog } from "@/management/workspace/placement/disk/appendPresetFromDialog";
+import { tryPersistRemovePresetFromDialog } from "@/management/workspace/placement/disk/removePresetFromDialog";
 import {
 	type LayoutPayload,
 	type PresetsPayload,

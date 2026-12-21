@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { resolveTyPlusManagedRootForPersistence } from "../../../setting/persistence/roots/tyPlusManagedRoot";
-import { resolveWorkspacePersistenceManagedRoot } from './root';
+import { resolveWorkspacePersistenceManagedRoot } from "./root";
 
 vi.mock("../../../setting/persistence/roots/tyPlusManagedRoot", () => ({
 	resolveTyPlusManagedRootForPersistence: vi.fn(),

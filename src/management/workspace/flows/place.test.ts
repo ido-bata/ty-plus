@@ -14,14 +14,14 @@ import type { WidgetType } from "@/function/widget";
 import type { SurfaceState } from "../core/state";
 import { createInitialSurfaceState } from "../core/state";
 import { packTopLeft } from "../layout/document/engine";
-import { mergeWidgetPlacementIntoState } from '../placement/bus/widget';
+import { mergeWidgetPlacementIntoState } from "../placement/bus/widget";
 import type { LayoutPayload } from "../surface/contract";
 import {
 	layoutsFromSurface,
 	serialize,
 	tilesFromDocument,
 	widgetResolutionFromCatalogContext,
-} from '../surface/tiles/records';
+} from "../surface/tiles/records";
 import { LayoutUndoStack } from "../undo/cache-stack";
 import { createHistoryManager } from "../undo/history";
 

@@ -2,13 +2,14 @@ import { Button, cx, ScrollArea } from "@ty-plus/ui";
 import { type JSX, useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { createCepSurfaceTransport } from "@/management/ae/cep/transport";
+import { DialogShell } from "@/management/dialog/index";
 import {
 	type CepMenuPayload,
 	registerCepJsonContextMenuSurface,
-} from '@/management/dialog/popup/context-menu';
-import { DialogShell } from "@/management/dialog/index";
-import { DialogFooterActions } from '@/management/dialog/shell/statusbar/Footer';
+} from "@/management/dialog/popup/context-menu";
+import { DialogFooterActions } from "@/management/dialog/shell/statusbar/Footer";
 import { useDialogClose } from "@/management/dialog/useClose";
+import { BackgroundPreview } from "@/management/workspace/background/components/Preview";
 import type {
 	Background,
 	Layer,
@@ -20,7 +21,6 @@ import {
 	createNewLayer,
 	migrateToLayers,
 } from "@/management/workspace/background/layers/layer-factory";
-import { BackgroundPreview } from "@/management/workspace/background/components/Preview";
 import { parse } from "@/management/workspace/background/parse";
 import { toStyle } from "@/management/workspace/background/style";
 import {

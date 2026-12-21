@@ -8,8 +8,8 @@ import {
 	createInitialSurfaceState,
 	type SurfaceState,
 } from "@/management/workspace/core/state";
-import type { Layout } from '@/management/workspace/layout/document/gridModel';
-import type { CatalogTileBodyProps } from '@/management/workspace/surface/canvas/gridCatalogTileContext';
+import type { Layout } from "@/management/workspace/layout/document/gridModel";
+import type { CatalogTileBodyProps } from "@/management/workspace/surface/canvas/gridCatalogTileContext";
 import { css } from "@/styled-system/css";
 
 import { GridTile } from "./GridTile";

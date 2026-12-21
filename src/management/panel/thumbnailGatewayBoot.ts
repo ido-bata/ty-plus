@@ -25,7 +25,7 @@ import {
 import {
 	createCepOperationWorkerRuntime,
 	readCepNodePlatform,
-} from '@/management/ipc/operation-worker/runtime/cep';
+} from "@/management/ipc/operation-worker/runtime/cep";
 import { createOperationWorkerComposition } from "@/management/ipc/operation-worker/runtime/composition";
 import { createOperationWorkerContextProvider } from "@/management/ipc/operation-worker/runtime/context";
 

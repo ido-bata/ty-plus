@@ -3,8 +3,8 @@ import { AlertCircle, AlertTriangle } from "lucide-react";
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 import { css, cx } from "@/styled-system/css";
-import { getQueryLocalFonts } from '../faces/local-fonts';
-import type { FontLoadVia } from '../faces/useCatalog';
+import { getQueryLocalFonts } from "../faces/local-fonts";
+import type { FontLoadVia } from "../faces/useCatalog";
 
 /*
  * Issue #797: the compact banners keep the #763 scroll contract

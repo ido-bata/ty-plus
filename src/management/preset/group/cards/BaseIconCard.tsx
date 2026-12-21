@@ -7,7 +7,7 @@ import { PresetIconEditor } from "@/management/preset/icon/Editor";
 import type { PresetIconEditorDraft } from "@/management/preset/icon/editor-state";
 import { presetIconDraftToPresetIcon } from "@/management/preset/icon/editor-state";
 import { glyphBoxFillClass } from "@/management/preset/workspace/glyph/canvas/classes";
-import { FramedPresetGlyph } from '@/management/preset/workspace/glyph/preset/Tile';
+import { FramedPresetGlyph } from "@/management/preset/workspace/glyph/preset/Tile";
 import { css } from "@/styled-system/css";
 
 const cardClass = css({

@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import { describe, expect, test } from "vitest";
 
-import { settingsSectionIdFromTitle } from '@/management/setting/dialog/popup/settingsContextMenuBuild';
+import { settingsSectionIdFromTitle } from "@/management/setting/dialog/popup/settingsContextMenuBuild";
 
 const buildSource = fs.readFileSync(
 	new URL("./settingsContextMenuBuild.ts", import.meta.url),

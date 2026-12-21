@@ -16,7 +16,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
 	isBootProbeEnabled,
 	readBootProbeFlag,
-} from '@/management/panel/startup/bootFeatureFlags';
+} from "@/management/panel/startup/bootFeatureFlags";
 
 const originalEnv = process.env.TY_PLUS_BOOT_PROBES;
 

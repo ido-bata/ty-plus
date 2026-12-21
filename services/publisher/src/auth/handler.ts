@@ -14,8 +14,12 @@ import {
 	OAuthAuthenticationError,
 	OAuthStateError,
 	OAuthUpstreamError,
-} from './oauth/github';
-import type { AuthStore, CreatorProfile, CreatorProfilePatch } from "./oauth/store";
+} from "./oauth/github";
+import type {
+	AuthStore,
+	CreatorProfile,
+	CreatorProfilePatch,
+} from "./oauth/store";
 
 /**
  * Fetch-style router for the `/auth/v1/*` surface (ADR-0009 contract 3,

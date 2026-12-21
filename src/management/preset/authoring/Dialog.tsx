@@ -9,7 +9,7 @@ import {
 	AuthoringGrid,
 	AuthoringSection,
 } from "@/management/preset/authoring-layout";
-import { parseRootPathsFromSettingsJson } from '@/management/preset/catalog-add/paths/parseRoot';
+import { parseRootPathsFromSettingsJson } from "@/management/preset/catalog-add/paths/parseRoot";
 import type {
 	PresetEasingCurveV1,
 	PresetIcon,

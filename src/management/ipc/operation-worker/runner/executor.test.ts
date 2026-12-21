@@ -10,10 +10,6 @@ import {
 	resolveOperationWorkerBinary as resolveOperationWorkerBinaryCore,
 	WorkerBinaryError,
 } from "../process/binary";
-import {
-	encodeOperationWorkerFrame,
-	OperationWorkerFrameDecoder,
-} from "./frame";
 import { createNodeOperationWorkerRuntime } from "../process/node-runtime";
 import {
 	createOperationWorkerRunner,
@@ -21,7 +17,11 @@ import {
 	type OperationWorkerError,
 	type WorkerChild,
 	type WorkerLifecycleEvent,
-} from './executor';
+} from "./executor";
+import {
+	encodeOperationWorkerFrame,
+	OperationWorkerFrameDecoder,
+} from "./frame";
 import {
 	acceptedFrame,
 	createMacosWorkerFixture,
@@ -31,7 +31,7 @@ import {
 	invocationFixture as fixtureInvocation,
 	malformedFirstFrame,
 	progressFrame,
-} from './testFixtures';
+} from "./testFixtures";
 
 const resolveOperationWorkerBinary = (
 	input: Parameters<typeof resolveOperationWorkerBinaryCore>[0],

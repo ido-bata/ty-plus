@@ -10,8 +10,8 @@ vi.mock("@/management/preset/editor/monaco/textmate.ts", () => ({
 }));
 
 import { PRESET_ADD_TOOL_POOL_EXTENSION_IDS } from "../preset/requests/addDialogPool";
-import { resolveDialogExtensionIdForOpen } from "./routing/ids";
 import { DialogRoot, type DialogRootProps } from "./Root";
+import { resolveDialogExtensionIdForOpen } from "./routing/ids";
 
 /**
  * Dialog smoke tests  Everifies each registered surface ID produces a visible

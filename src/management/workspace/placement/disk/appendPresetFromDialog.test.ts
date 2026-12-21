@@ -162,7 +162,7 @@ vi.mock("@/management/storage/lock/persistence", () => ({
 	),
 }));
 
-import { tryPersistAppendPresetFromDialog } from '@/management/workspace/placement/disk/appendPresetFromDialog';
+import { tryPersistAppendPresetFromDialog } from "@/management/workspace/placement/disk/appendPresetFromDialog";
 
 /**
  * Build a presets.json JSON string for the local-catalog mock. The text

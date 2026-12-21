@@ -1,7 +1,7 @@
 import { type JSX, memo, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Preset } from "@/management/preset/contract";
-import { GroupPanelOverlay } from '@/management/preset/group/panel/Overlay';
+import { GroupPanelOverlay } from "@/management/preset/group/panel/Overlay";
 import { ATTR_GRID } from "@/management/workspace/placement/types";
 
 /**
