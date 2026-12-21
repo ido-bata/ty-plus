@@ -286,15 +286,21 @@ async function deleteAssetsBestEffort(
 	deps: PublisherDeps,
 	keys: Iterable<string>,
 ): Promise<ArchiveCleanupStatus> {
+	const failures = await Promise.all(
+		[...keys].map(async (key) => {
+			try {
+				await deps.assets.delete(key);
+				return null;
+			} catch (error) {
+				return `${key}: ${error instanceof Error ? error.message : String(error)}`;
+			}
+		}),
+	);
 	let incomplete = false;
-	for (const key of keys) {
-		try {
-			await deps.assets.delete(key);
-		} catch (error) {
+	for (const failure of failures) {
+		if (failure !== null) {
 			incomplete = true;
-			console.warn(
-				`publisher: archive cleanup failed for ${key}: ${error instanceof Error ? error.message : String(error)}`,
-			);
+			console.warn(`publisher: archive cleanup failed for ${failure}`);
 		}
 	}
 	return incomplete ? "incomplete" : "complete";
