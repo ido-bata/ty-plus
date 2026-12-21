@@ -150,8 +150,8 @@ archive bytes（staging + published revision）は B2 の無料枠を消費す�
 
 `apps/web` は `/auth/v1/*`・`/publisher/v1/*`・`/catalog/v1/*`・`/assets/*` を同一オリジンでpublisherへ中継する。実装は `apps/web/src/server/publisher-relay.ts`（純粋な中継ロジック）+ `apps/web/src/server/publisher.ts`（`cloudflare:workers` の `env` からupstreamを解決）+ `src/routes/` のsplat server route（`auth/v1/$`, `publisher/v1/$`, `catalog/v1/$`, `catalog/v1`, `assets/$`）。
 
-- upstreamは `PUBLISHER` service bindingを優先し、無ければ `TY_PLUS_PUBLISHER_ORIGIN`（text var）へHTTPS中継する。`apps/web/cloudflare.config.ts` はmodeに応じて `ty-plus-web-preview`→`ty-plus-publisher-preview`、`ty-plus-web`→`ty-plus-publisher` をbindする。binding先Workerが未deployの環境ではweb側の対象routeのみ `503 service_unavailable` でfail-softし、他ページへ影響しない。
-- 中継はmethod・header（`Cookie`・`x-hub-signature-256`等を含む）・status・error envelope・ZIPバイナリをそのまま透過する。service binding経路ではinbound `Request` をそのまま渡すため、publisherが `url.origin` から導出するOAuth callback・catalog asset URLはweb originを指し、同一オリジン契約が保たれる。HTTPS fallback経路は `redirect: "manual"` で3xxをbrowserへ返す。
+- upstreamは `PUBLISHER` service bindingを優先し、無ければ `TY_PLUS_PUBLISHER_ORIGIN`（text var）へHTTPS中継する。web と publisher は **別 Cloudflare アカウント**（web: `rebuild-up-up` account、publisher/catalog: Catalog Free account）に置くため service binding は宣言できず（cross-account binding は deploy 時に error 10143、#1041）、`apps/web/cloudflare.config.ts` はmodeに応じて `services/publisher/deployment.json` 由来の origin を `TY_PLUS_PUBLISHER_ORIGIN` text bindingへ焼き込む。upstream未到達時はweb側の対象routeのみ `503 service_unavailable` でfail-softし、他ページへ影響しない。
+- 中継はmethod・header（`Cookie`・`x-hub-signature-256`等を含む）・status・error envelope・ZIPバイナリをそのまま透過する。service binding経路ではinbound `Request` をそのまま渡すため、publisherが `url.origin` から導出するOAuth callback・catalog asset URLはweb originを指す。現行の `TY_PLUS_PUBLISHER_ORIGIN` HTTPS経路ではpublisherが自身のoriginを `url.origin` として見るため、origin導出のURL（catalog asset URL等）はpublisher originを指す（公開URLとしては有効。OAuth callback は `GITHUB_OAUTH_REDIRECT_URI` bindingでweb origin固定）。HTTPS fallback経路は `redirect: "manual"` で3xxをbrowserへ返す。
 - `/catalog/v1`（末尾なし）も明示routeで中継し、`/catalog/$contentId` のHTML detail pageへの誤マッチを防ぐ。
 
 ### ローカル再現・検証（認証不要）
@@ -177,7 +177,7 @@ npm exec --no -- cf deploy --prebuilt --mode production --dry-run
 
 ### Deploy（認証・承認が必要、実リソース作成は本人操作）
 
-統合 `/catalog/v1`（#1023）は publisher が `OFFICIAL_CATALOG_ORIGIN` 経由で公式 read face（`services/catalog` Worker、`ty-plus-catalog[-preview]`）を読むため、**deploy 順序は official read face → D1/migration → publisher → web** に固定する。web の service binding 先（publisher）が存在する必要があるのに加え、publisher の `/catalog/v1` 全 read と publish の contentId 予約確認は公式 plane の到達性に依存する。
+統合 `/catalog/v1`（#1023）は publisher が `OFFICIAL_CATALOG_ORIGIN` 経由で公式 read face（`services/catalog` Worker、`ty-plus-catalog[-preview]`）を読むため、**deploy 順序は official read face → D1/migration → publisher → web** に固定する。web の中継先（publisher）が存在する必要があるのに加え、publisher の `/catalog/v1` 全 read と publish の contentId 予約確認は公式 plane の到達性に依存する。
 
 **前提（2026-12-20 時点の実測）**: `ty-plus-catalog-preview` と `ty-plus-catalog` の両 workers.dev origin は Cloudflare error 1042 を返し、公式 plane は現時点で未 deploy / 停止中である。公式 read face の実 deploy・remote smoke・撤回確認は **Issue #1025 の scope** であり、本書は deploy を実行しない。公式 Worker が不在・停止・誤設定のまま publisher を deploy すると `/catalog/v1` は契約 envelope の `503 service_unavailable` を返し、publish の予約確認も 503 で fail-closed する（空の結果セットや「予約なし」確定として黙って進むことはない）。
 
