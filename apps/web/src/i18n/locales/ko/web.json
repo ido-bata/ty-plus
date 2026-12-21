@@ -461,15 +461,16 @@
 			"publishing": "게시 중…"
 		},
 		"github": {
-			"toggle": "GitHub Releases에서 동기화",
+			"toggle": "Sync & publish from GitHub Releases",
 			"formLabel": "GitHub 릴리스 소스",
-			"hint": "이 리포지토리에 게시된 릴리스는 자동으로 동기화됩니다. 릴리스 에셋 ZIP에는 유효한 ty-plus.manifest.json이 포함되어야 합니다.",
+			"hint": "Submitting downloads the selected release now, verifies its ZIP asset and ty-plus.manifest.json, and publishes immediately. Later releases on this repository sync automatically.",
 			"repoLabel": "리포지토리 (owner/name)",
 			"repoInvalid": "owner/name 형식을 사용하세요.",
 			"tagLabel": "릴리스 태그(선택)",
-			"save": "소스 저장",
-			"saving": "저장 중…",
-			"saved": "GitHub 소스가 저장되었습니다. 새 릴리스는 자동으로 동기화됩니다."
+			"save": "Sync & publish",
+			"saving": "Syncing…",
+			"saved": "GitHub release synced and published.",
+			"tagLatestHint": "Leave empty to sync the latest release."
 		},
 		"revoke": {
 			"open": "취소",
@@ -485,7 +486,14 @@
 		"form": {
 			"formLabel": "패키지 게시 폼",
 			"title": "새 패키지",
-			"lead": "초안 패키지를 만들고 ZIP 아카이브를 업로드하세요. 아카이브에는 이 필드와 일치하는 ty-plus.manifest.json이 포함되어야 합니다.",
+			"lead": "Publish a package from a ZIP archive or a GitHub Release. The archive must contain a ty-plus.manifest.json matching these fields.",
+			"sourceLabel": "Source",
+			"sourceZip": "ZIP upload",
+			"sourceGitHub": "GitHub Release",
+			"githubLead": "Publish straight from a GitHub Release — no local ZIP needed. The release's ZIP asset is downloaded, verified against its ty-plus.manifest.json, and published immediately. Leave the tag empty to use the latest release; later releases sync automatically.",
+			"githubSubmit": "Publish from GitHub Release",
+			"githubSubmitting": "Publishing…",
+			"draftRetryHint": "A draft package already exists for this submission. Submitting again retries only the remaining step — no duplicate draft is created.",
 			"contentIdLabel": "콘텐츠 ID",
 			"versionLabel": "버전",
 			"typeLabel": "유형",
@@ -517,7 +525,8 @@
 				"archiveType": "아카이브는 .zip 파일이어야 합니다.",
 				"archiveEmpty": "아카이브가 비어 있습니다.",
 				"archiveTooLarge": "아카이브가 {{max}} 제한을 초과합니다.",
-				"agree": "Confirm the distribution rights statement to continue."
+				"agree": "Confirm the distribution rights statement to continue.",
+				"githubReleaseNotFound": "No GitHub release found for that repository and tag."
 			},
 			"agreeLabel": "I have the right to distribute this content",
 			"agreeHint": "By submitting you agree to the <1>Submission policy</1> and <2>Terms of service</2>."

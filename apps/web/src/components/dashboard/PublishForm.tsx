@@ -11,6 +11,7 @@ import {
 	Input,
 	ListSelect,
 	Notice,
+	SegmentedControl,
 	Surface,
 	Textarea,
 } from "@ty-plus/ui";
@@ -18,6 +19,7 @@ import { useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
 import { describeApiError } from "../../lib/api/error-message";
+import { isApiError } from "../../lib/api/http";
 import {
 	formatByteSize,
 	validatePackageZip,
@@ -32,6 +34,10 @@ const CONTENT_TYPES: CatalogContentType[] = [
 	"plugin",
 	"footage",
 ];
+
+const GITHUB_REPO_PATTERN = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+
+type SourceMode = "zip" | "github";
 
 const fieldGrid = css({
 	display: "grid",
@@ -89,7 +95,7 @@ const INITIAL_FORM: FormState = {
 
 type FieldKey = keyof FormState;
 type FieldErrors = Partial<
-	Record<FieldKey | "archive" | "agree" | "form", string>
+	Record<FieldKey | "archive" | "repo" | "agree" | "form", string>
 >;
 
 function splitList(value: string): string[] {
@@ -130,10 +136,21 @@ function buildCreateRequest(form: FormState): PackageCreateRequest {
 }
 
 /**
- * ZIP-first publish form: creates the draft package, uploads the archive
- * bytes (`PUT …/archive`), and optionally publishes immediately. The ZIP
- * must contain a `ty-plus.manifest.json` consistent with these fields —
- * the server performs the authoritative validation.
+ * Publish form with two equivalent source entry points (Issue #1029):
+ *
+ * - `zip`: create the draft package, upload the archive bytes
+ *   (`PUT …/archive`), and optionally publish immediately. The ZIP must
+ *   contain a `ty-plus.manifest.json` consistent with these fields — the
+ *   server performs the authoritative validation.
+ * - `github`: create the draft package, then `POST …/source/github` with
+ *   `{repo, tag?}`. That endpoint registers the release source, downloads
+ *   and verifies the release's ZIP asset, and publishes immediately — no
+ *   local archive is involved, so the submit is labelled as a publish.
+ *
+ * Both paths share the same metadata fields and the rights/policy
+ * attestation. When a draft was already created by a failed attempt, the
+ * next submit reuses it (matched on `contentId`) instead of creating a
+ * duplicate draft.
  */
 export function PublishForm({
 	publisher,
@@ -145,11 +162,18 @@ export function PublishForm({
 	const { t } = useTranslation("web");
 	const [form, setForm] = useState<FormState>(INITIAL_FORM);
 	const archiveRef = useRef<File | null>(null);
+	const [sourceMode, setSourceMode] = useState<SourceMode>("zip");
+	const [githubRepo, setGitHubRepo] = useState("");
+	const [githubTag, setGitHubTag] = useState("");
 	const [publishNow, setPublishNow] = useState(false);
 	const [agree, setAgree] = useState(false);
 	const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 	const [submitError, setSubmitError] = useState<string | null>(null);
 	const [pending, setPending] = useState(false);
+	// Draft created by an earlier failed attempt; reused on retry so a
+	// resubmit never creates a meaningless duplicate package.
+	const [pendingDraft, setPendingDraft] = useState<PackageRecord | null>(null);
+	const pendingDraftRef = useRef<PackageRecord | null>(null);
 
 	const setField =
 		(key: FieldKey) =>
@@ -174,19 +198,79 @@ export function PublishForm({
 			errors.platforms = t("dashboard.form.errors.required");
 		if (form.licenseId.trim().length === 0)
 			errors.licenseId = t("dashboard.form.errors.required");
-		const zipIssue = validatePackageZip(archiveRef.current);
-		if (zipIssue === "missing")
-			errors.archive = t("dashboard.form.errors.archiveRequired");
-		else if (zipIssue === "wrong_type")
-			errors.archive = t("dashboard.form.errors.archiveType");
-		else if (zipIssue === "empty")
-			errors.archive = t("dashboard.form.errors.archiveEmpty");
-		else if (zipIssue === "too_large")
-			errors.archive = t("dashboard.form.errors.archiveTooLarge", {
-				max: formatByteSize(50 * 1024 * 1024),
-			});
+		if (sourceMode === "github") {
+			if (githubRepo.trim().length === 0)
+				errors.repo = t("dashboard.form.errors.required");
+			else if (!GITHUB_REPO_PATTERN.test(githubRepo.trim()))
+				errors.repo = t("dashboard.github.repoInvalid");
+		} else {
+			const zipIssue = validatePackageZip(archiveRef.current);
+			if (zipIssue === "missing")
+				errors.archive = t("dashboard.form.errors.archiveRequired");
+			else if (zipIssue === "wrong_type")
+				errors.archive = t("dashboard.form.errors.archiveType");
+			else if (zipIssue === "empty")
+				errors.archive = t("dashboard.form.errors.archiveEmpty");
+			else if (zipIssue === "too_large")
+				errors.archive = t("dashboard.form.errors.archiveTooLarge", {
+					max: formatByteSize(50 * 1024 * 1024),
+				});
+		}
 		if (!agree) errors.agree = t("dashboard.form.errors.agree");
 		return errors;
+	};
+
+	const rememberDraft = (record: PackageRecord) => {
+		pendingDraftRef.current = record;
+		setPendingDraft(record);
+	};
+
+	/**
+	 * Return the draft this submission works on: reuse the draft a failed
+	 * attempt already created when the contentId still matches, otherwise
+	 * create a fresh one.
+	 */
+	const ensureDraft = async (): Promise<PackageRecord> => {
+		const existing = pendingDraftRef.current;
+		if (existing && existing.contentId === form.contentId.trim()) {
+			return existing;
+		}
+		const created = await publisher.createPackage(buildCreateRequest(form));
+		rememberDraft(created);
+		return created;
+	};
+
+	const submitZipUpload = async (): Promise<PackageRecord> => {
+		const archiveFile = archiveRef.current;
+		// validate() rejects a missing archive before submit, so this is
+		// unreachable; keep a slug message to stay out of the prose scan.
+		if (!archiveFile) {
+			throw new Error("archive_file_missing");
+		}
+		const draft = await ensureDraft();
+		let record = await publisher.uploadArchive(draft.packageId, archiveFile);
+		if (publishNow) {
+			record = await publisher.publishPackage(draft.packageId);
+		}
+		return record;
+	};
+
+	const submitGitHubRelease = async (): Promise<PackageRecord> => {
+		const draft = await ensureDraft();
+		const trimmedTag = githubTag.trim();
+		return publisher.registerGitHubSource(draft.packageId, {
+			repo: githubRepo.trim(),
+			...(trimmedTag.length > 0 ? { tag: trimmedTag } : {}),
+		});
+	};
+
+	const describeSubmitError = (cause: unknown): string => {
+		// A 404 on the GitHub path means the release lookup failed; the
+		// generic package-not-found copy would be misleading here.
+		if (sourceMode === "github" && isApiError(cause) && cause.status === 404) {
+			return t("dashboard.form.errors.githubReleaseNotFound");
+		}
+		return describeApiError(t, cause);
 	};
 
 	const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -194,23 +278,30 @@ export function PublishForm({
 		const errors = validate();
 		setFieldErrors(errors);
 		setSubmitError(null);
-		const archiveFile = archiveRef.current;
-		if (Object.keys(errors).length > 0 || !archiveFile) return;
+		if (Object.keys(errors).length > 0) return;
 
 		setPending(true);
 		try {
-			let record = await publisher.createPackage(buildCreateRequest(form));
-			record = await publisher.uploadArchive(record.packageId, archiveFile);
-			if (publishNow) {
-				record = await publisher.publishPackage(record.packageId);
-			}
+			const record =
+				sourceMode === "github"
+					? await submitGitHubRelease()
+					: await submitZipUpload();
 			onPublished(record);
 			setForm(INITIAL_FORM);
 			archiveRef.current = null;
+			setGitHubRepo("");
+			setGitHubTag("");
 			setPublishNow(false);
 			setAgree(false);
+			pendingDraftRef.current = null;
+			setPendingDraft(null);
 		} catch (cause) {
-			setSubmitError(describeApiError(t, cause));
+			// A draft may already exist server-side from this or an earlier
+			// attempt; surface it so the list shows the real unpublished
+			// state instead of implying nothing was created.
+			const draft = pendingDraftRef.current;
+			if (draft) onPublished(draft);
+			setSubmitError(describeSubmitError(cause));
 		} finally {
 			setPending(false);
 		}
@@ -225,6 +316,24 @@ export function PublishForm({
 			>
 				<h2 className={s.h3}>{t("dashboard.form.title")}</h2>
 				<p className={s.body}>{t("dashboard.form.lead")}</p>
+				<div className={fieldLabel}>
+					<span>{t("dashboard.form.sourceLabel")}</span>
+					<SegmentedControl
+						aria-label={t("dashboard.form.sourceLabel")}
+						value={sourceMode}
+						onChange={(value) => setSourceMode(value as SourceMode)}
+						options={[
+							{ value: "zip", label: t("dashboard.form.sourceZip") },
+							{
+								value: "github",
+								label: t("dashboard.form.sourceGitHub"),
+							},
+						]}
+					/>
+				</div>
+				{sourceMode === "github" ? (
+					<p className={s.body}>{t("dashboard.form.githubLead")}</p>
+				) : null}
 				<div className={fieldGrid}>
 					<Input
 						label={t("dashboard.form.contentIdLabel")}
@@ -348,33 +457,65 @@ export function PublishForm({
 						spellCheck={false}
 					/>
 				</div>
-				<div className={fieldLabel}>
-					<label htmlFor="dashboard-form-archive">
-						{t("dashboard.form.archiveLabel")}
-					</label>
-					<Input
-						id="dashboard-form-archive"
-						type="file"
-						name="archive"
-						accept=".zip,application/zip"
-						onChange={(event) => {
-							archiveRef.current = event.target.files?.[0] ?? null;
-						}}
+				{sourceMode === "github" ? (
+					<div className={fieldGrid}>
+						<Input
+							label={t("dashboard.github.repoLabel")}
+							name="githubRepo"
+							value={githubRepo}
+							onChange={(event) => setGitHubRepo(event.target.value)}
+							required
+							pattern={GITHUB_REPO_PATTERN.source}
+							error={fieldErrors.repo}
+							autoComplete="off"
+							spellCheck={false}
+						/>
+						<div className={stack({ gap: 1 })}>
+							<Input
+								label={t("dashboard.github.tagLabel")}
+								name="githubTag"
+								value={githubTag}
+								onChange={(event) => setGitHubTag(event.target.value)}
+								autoComplete="off"
+								spellCheck={false}
+							/>
+							<span className={s.muted}>
+								{t("dashboard.github.tagLatestHint")}
+							</span>
+						</div>
+					</div>
+				) : null}
+				{sourceMode === "zip" ? (
+					<div className={fieldLabel}>
+						<label htmlFor="dashboard-form-archive">
+							{t("dashboard.form.archiveLabel")}
+						</label>
+						<Input
+							id="dashboard-form-archive"
+							type="file"
+							name="archive"
+							accept=".zip,application/zip"
+							onChange={(event) => {
+								archiveRef.current = event.target.files?.[0] ?? null;
+							}}
+						/>
+						<span className={s.muted}>
+							{t("dashboard.form.archiveHint", {
+								max: formatByteSize(50 * 1024 * 1024),
+							})}
+						</span>
+						{fieldErrors.archive ? (
+							<span className={fieldError}>{fieldErrors.archive}</span>
+						) : null}
+					</div>
+				) : null}
+				{sourceMode === "zip" ? (
+					<Checkbox
+						label={t("dashboard.form.publishNowLabel")}
+						checked={publishNow}
+						onChange={(event) => setPublishNow(event.target.checked)}
 					/>
-					<span className={s.muted}>
-						{t("dashboard.form.archiveHint", {
-							max: formatByteSize(50 * 1024 * 1024),
-						})}
-					</span>
-					{fieldErrors.archive ? (
-						<span className={fieldError}>{fieldErrors.archive}</span>
-					) : null}
-				</div>
-				<Checkbox
-					label={t("dashboard.form.publishNowLabel")}
-					checked={publishNow}
-					onChange={(event) => setPublishNow(event.target.checked)}
-				/>
+				) : null}
 				<div className={stack({ gap: 1 })}>
 					<Checkbox
 						label={t("dashboard.form.agreeLabel")}
@@ -397,11 +538,22 @@ export function PublishForm({
 						<span className={fieldError}>{fieldErrors.agree}</span>
 					) : null}
 				</div>
+				{pendingDraft ? (
+					<p className={s.muted}>{t("dashboard.form.draftRetryHint")}</p>
+				) : null}
 				<div className={cluster({ gap: 2 })}>
 					<Button type="submit" variant="primary" disabled={pending}>
 						{pending
-							? t("dashboard.form.submitting")
-							: t("dashboard.form.submit")}
+							? t(
+									sourceMode === "github"
+										? "dashboard.form.githubSubmitting"
+										: "dashboard.form.submitting",
+								)
+							: t(
+									sourceMode === "github"
+										? "dashboard.form.githubSubmit"
+										: "dashboard.form.submit",
+								)}
 					</Button>
 				</div>
 				{submitError ? (

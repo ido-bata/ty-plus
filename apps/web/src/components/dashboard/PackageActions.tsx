@@ -1,7 +1,7 @@
 import type { PackageRecord } from "@ty-plus/catalog";
 import { Button, Checkbox, Input, Notice } from "@ty-plus/ui";
 import { useId, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
 import { describeApiError } from "../../lib/api/error-message";
 import type { PublisherClient } from "../../lib/api/publisher";
@@ -23,6 +23,11 @@ const confirmPanel = css({
 	borderStyle: "solid",
 	borderColor: "border.subtle",
 	backgroundColor: "surface.widget",
+});
+
+const fieldErrorStyle = css({
+	fontSize: "xs",
+	color: "status.error",
 });
 
 function ActionError({ message }: { message: string | null }) {
@@ -88,9 +93,13 @@ function PublishButton({
 }
 
 /**
- * Registers a GitHub Release source for sync (ADR-0009 contract 4). The
- * actual archive sync is driven by the `/webhooks/github` release event;
- * this form only records `{repo, tag?}` on the package.
+ * Syncs and publishes a GitHub Release source (ADR-0009 contract 4,
+ * Issue #1029). `POST …/source/github` registers `{repo, tag?}` and
+ * immediately performs the same ingest as the release webhook — fetch
+ * the release, verify the ZIP asset and manifest, stage, publish — so
+ * the control is a publish action and carries the same rights/policy
+ * attestation as the publish form. Future releases on the repository
+ * keep syncing via `/webhooks/github`.
  */
 function GitHubSourceForm({
 	pkg,
@@ -105,6 +114,8 @@ function GitHubSourceForm({
 	const formId = useId();
 	const [repo, setRepo] = useState(pkg.source?.repo ?? "");
 	const [tag, setTag] = useState(pkg.source?.tag ?? "");
+	const [agree, setAgree] = useState(false);
+	const [agreeError, setAgreeError] = useState<string | null>(null);
 	const [pending, setPending] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [notice, setNotice] = useState<string | null>(null);
@@ -113,10 +124,14 @@ function GitHubSourceForm({
 
 	const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
-		if (repoInvalid || repo.trim().length === 0) return;
+		if (repoInvalid || repo.trim().length === 0 || !agree) {
+			setAgreeError(agree ? null : t("dashboard.form.errors.agree"));
+			return;
+		}
 		setPending(true);
 		setError(null);
 		setNotice(null);
+		setAgreeError(null);
 		try {
 			const trimmedTag = tag.trim();
 			const record = await publisher.registerGitHubSource(pkg.packageId, {
@@ -125,8 +140,14 @@ function GitHubSourceForm({
 			});
 			onChanged(record);
 			setNotice(t("dashboard.github.saved"));
+			setAgree(false);
 		} catch (cause) {
 			setError(describeApiError(t, cause));
+			// The sync can fail after partially applying server-side (source
+			// saved, archive staged, status demoted). Refetch so the row
+			// shows the real state instead of the stale pre-submit record.
+			const fresh = await publisher.getPackage(pkg.packageId).catch(() => null);
+			if (fresh) onChanged(fresh);
 		} finally {
 			setPending(false);
 		}
@@ -154,14 +175,44 @@ function GitHubSourceForm({
 						autoComplete="off"
 						spellCheck={false}
 					/>
-					<Input
-						label={t("dashboard.github.tagLabel")}
-						name="tag"
-						value={tag}
-						onChange={(event) => setTag(event.target.value)}
-						autoComplete="off"
-						spellCheck={false}
+					<div className={stack({ gap: 1 })}>
+						<Input
+							label={t("dashboard.github.tagLabel")}
+							name="tag"
+							value={tag}
+							onChange={(event) => setTag(event.target.value)}
+							autoComplete="off"
+							spellCheck={false}
+						/>
+						<span className={s.muted}>
+							{t("dashboard.github.tagLatestHint")}
+						</span>
+					</div>
+				</div>
+				<div className={stack({ gap: 1 })}>
+					<Checkbox
+						label={t("dashboard.form.agreeLabel")}
+						checked={agree}
+						onChange={(event) => {
+							setAgree(event.target.checked);
+							if (event.target.checked) setAgreeError(null);
+						}}
 					/>
+					<p className={s.muted}>
+						<Trans
+							i18nKey="dashboard.form.agreeHint"
+							ns="web"
+							components={{
+								// biome-ignore lint/a11y/useAnchorContent: link text is injected by <Trans>
+								1: <a className={s.link} href="/submission" />,
+								// biome-ignore lint/a11y/useAnchorContent: link text is injected by <Trans>
+								2: <a className={s.link} href="/terms" />,
+							}}
+						/>
+					</p>
+					{agreeError ? (
+						<span className={fieldErrorStyle}>{agreeError}</span>
+					) : null}
 				</div>
 				<div className={cluster({ gap: 2 })}>
 					<Button type="submit" variant="default" disabled={pending}>
@@ -269,7 +320,9 @@ function RevokeButton({
 /**
  * Status-gated action set for one package. `revoked` is terminal and gets
  * no actions; `draft` may publish or attach a GitHub source; `published`
- * may attach a GitHub source or be revoked.
+ * may attach a GitHub source or be revoked. A `github-release` draft has
+ * no ZIP archive path (`PUT …/archive` rejects it server-side), so its
+ * publish action is the GitHub sync form, not the archive publish button.
  */
 export function PackageActions({
 	pkg,
@@ -281,9 +334,10 @@ export function PackageActions({
 	onChanged: (record: PackageRecord) => void;
 }) {
 	if (pkg.status === "revoked") return null;
+	const githubSourced = pkg.source?.kind === "github-release";
 	return (
 		<div className={stack({ gap: 3 })}>
-			{pkg.status === "draft" ? (
+			{pkg.status === "draft" && !githubSourced ? (
 				<PublishButton pkg={pkg} publisher={publisher} onChanged={onChanged} />
 			) : null}
 			<GitHubSourceForm pkg={pkg} publisher={publisher} onChanged={onChanged} />

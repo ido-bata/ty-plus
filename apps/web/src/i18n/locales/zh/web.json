@@ -461,15 +461,16 @@
 			"publishing": "正在发布…"
 		},
 		"github": {
-			"toggle": "从 GitHub Releases 同步",
+			"toggle": "Sync & publish from GitHub Releases",
 			"formLabel": "GitHub 发布源",
-			"hint": "在此仓库发布的 Release 会自动同步。Release 资产 ZIP 必须包含有效的 ty-plus.manifest.json。",
+			"hint": "Submitting downloads the selected release now, verifies its ZIP asset and ty-plus.manifest.json, and publishes immediately. Later releases on this repository sync automatically.",
 			"repoLabel": "仓库（owner/name）",
 			"repoInvalid": "请使用 owner/name 格式。",
 			"tagLabel": "Release 标签（可选）",
-			"save": "保存源",
-			"saving": "正在保存…",
-			"saved": "GitHub 源已保存。新 Release 将自动同步。"
+			"save": "Sync & publish",
+			"saving": "Syncing…",
+			"saved": "GitHub release synced and published.",
+			"tagLatestHint": "Leave empty to sync the latest release."
 		},
 		"revoke": {
 			"open": "撤回",
@@ -485,7 +486,14 @@
 		"form": {
 			"formLabel": "发布包表单",
 			"title": "新建包",
-			"lead": "创建草稿包并上传其 ZIP 归档。归档必须包含与这些字段一致的 ty-plus.manifest.json。",
+			"lead": "Publish a package from a ZIP archive or a GitHub Release. The archive must contain a ty-plus.manifest.json matching these fields.",
+			"sourceLabel": "Source",
+			"sourceZip": "ZIP upload",
+			"sourceGitHub": "GitHub Release",
+			"githubLead": "Publish straight from a GitHub Release — no local ZIP needed. The release's ZIP asset is downloaded, verified against its ty-plus.manifest.json, and published immediately. Leave the tag empty to use the latest release; later releases sync automatically.",
+			"githubSubmit": "Publish from GitHub Release",
+			"githubSubmitting": "Publishing…",
+			"draftRetryHint": "A draft package already exists for this submission. Submitting again retries only the remaining step — no duplicate draft is created.",
 			"contentIdLabel": "内容 ID",
 			"versionLabel": "版本",
 			"typeLabel": "类型",
@@ -517,7 +525,8 @@
 				"archiveType": "归档必须是 .zip 文件。",
 				"archiveEmpty": "归档为空。",
 				"archiveTooLarge": "归档超过 {{max}} 的限制。",
-				"agree": "Confirm the distribution rights statement to continue."
+				"agree": "Confirm the distribution rights statement to continue.",
+				"githubReleaseNotFound": "No GitHub release found for that repository and tag."
 			},
 			"agreeLabel": "I have the right to distribute this content",
 			"agreeHint": "By submitting you agree to the <1>Submission policy</1> and <2>Terms of service</2>."
