@@ -9,13 +9,13 @@
 import type {
 	Layout,
 	LayoutItem,
-} from "@/management/workspace/layout/grid-document";
+} from '@/management/workspace/layout/document/gridModel';
 import {
 	type CellRect,
 	packRectsInColumnBands,
 	packRectsInOverflowScan,
 	packRectsNearAnchor,
-} from "@/management/workspace/placement/column-band-pack";
+} from "@/management/workspace/placement/geometry/columnBandPack";
 
 /** Default onboarding / panel tile size for catalog presets & folder groups. */
 export const DEFAULT_TILE_WIDTH = 1;

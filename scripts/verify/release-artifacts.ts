@@ -408,7 +408,7 @@ function collectPanelBundles(extensionRoot: string): string[] {
 }
 
 /**
- * Mirrors the build-time release-trust guard (`operation-worker-update.ts`):
+ * Mirrors the build-time release-trust guard (`operationWorkerUpdate.ts`):
  * a signature block only counts when it names a real algorithm, carries a
  * value, and pins a 64-hex certificate fingerprint. Anything else — including
  * `{}` — is not evidence.

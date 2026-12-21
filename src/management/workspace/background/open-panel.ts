@@ -1,8 +1,8 @@
 import { openCepDialogSurface } from "@/management/ae/cep/transport";
-import { TY_PLUS_DIALOG_EXTENSION } from "@/management/dialog/ids";
-import { writePresetToolHandoff } from "@/management/preset/tool-handoff-file";
-import { writeBackgroundDialogRootHandoff } from "@/management/workspace/background/dialog-root-handoff";
-import { resolveWorkspacePersistenceManagedRoot } from "@/management/workspace/layout/persistence-root";
+import { TY_PLUS_DIALOG_EXTENSION } from "@/management/dialog/routing/ids";
+import { writePresetToolHandoff } from "@/management/preset/requests/toolHandoffFile";
+import { writeBackgroundDialogRootHandoff } from "@/management/workspace/background/dialogRootHandoff";
+import { resolveWorkspacePersistenceManagedRoot } from '@/management/workspace/layout/persistence/root';
 
 export type OpenWorkspaceBackgroundPanelDialogInput = {
 	/** Canonical workspace panel id (`panel-1` … `panel-5`). */
@@ -51,7 +51,7 @@ export async function openWorkspaceBackgroundPanelDialog(
 					layoutReadSupportRoot,
 				},
 			);
-			console.info("[WorkspaceBackground] dialog-root-handoff", {
+			console.info("[WorkspaceBackground] dialogRootHandoff", {
 				panelId,
 				supportRoot: layoutReadSupportRoot,
 			});

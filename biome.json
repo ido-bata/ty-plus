@@ -16,9 +16,9 @@
 			"!**/archive",
 			"!**/reference",
 			"!**/src/management/ae/jsx",
-			"!**/src/management/ae/cep/vendor",
+			"!**/src/management/ae/cep/bridge/CSInterface.js",
 			"!**/src/management/preset/jsx-presets.ts",
-			"!**/src/management/preset/editor/themes",
+			"!**/src/management/preset/editor/dark_plus.json",
 			"!**/src-tmp",
 			"!**/src/function/widget/align/tile.tsx",
 			"!**/src/function/widget/workspace/components/LayoutLockWidget.tsx",
@@ -102,7 +102,7 @@
 			}
 		},
 		{
-			"includes": ["**/src/management/ipc/request.test.ts"],
+			"includes": ["**/src/management/ipc/request/method.test.ts"],
 			"linter": {
 				"rules": {
 					"correctness": {
@@ -204,7 +204,7 @@
 			}
 		},
 		{
-			"includes": ["**/src/management/preset/markdown/render.ts"],
+			"includes": ["**/src/management/preset/markdown/view/render.ts"],
 			"linter": {
 				"rules": {
 					"style": {

@@ -41,7 +41,7 @@ RESTART: next=<one command>; last_success=<command>; last_failure=<summary>; gen
 
 ## 最新 checkpoint
 
-`04-live-worker-host-verification.md` はユーザー承認と independent design re-review を通過した。
+`04-live-host-verification.md` はユーザー承認と independent design re-review を通過した。
 Critical / Important は0、Spec Ready / Plan Ready はともに Yes。TS-only OW-CEP-004 を廃止し、
 generated canonical operation policy、live Rust control stream、実 executable composition を
 先行させる。後続は cancellable max-4 scheduler、real worker pair package、production CEP

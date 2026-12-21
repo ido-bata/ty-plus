@@ -6,17 +6,17 @@
 
 import type { WidgetType } from "@/function/widget/contract";
 import { registry } from "@/management/widget/registry";
-import { buildPrimaryPanelWidgets as buildPrimaryPanelWidgetsFn } from "@/management/workspace/layout/default";
-import type { Layout } from "@/management/workspace/layout/grid-document";
-import { stripObsoleteLayouts as stripObsoleteLayoutsFn } from "@/management/workspace/layout/grid-document";
+import { buildPrimaryPanelWidgets as buildPrimaryPanelWidgetsFn } from "@/management/workspace/layout/document/default";
+import type { Layout } from '@/management/workspace/layout/document/gridModel';
+import { stripObsoleteLayouts as stripObsoleteLayoutsFn } from '@/management/workspace/layout/document/gridModel';
 import { tileIdResolvesAsWidget as tileIdResolvesAsWidgetFn } from "@/management/workspace/placement/resolve";
 import type { SurfaceState } from "@/management/workspace/core/state";
-import type { Tile } from "@/management/workspace/surface/tiles";
+import type { Tile } from '@/management/workspace/surface/tiles/records';
 import {
 	clipSelection,
 	layoutsFromSurface,
 	widgetResolutionFromCatalogContext,
-} from "@/management/workspace/surface/tiles";
+} from '@/management/workspace/surface/tiles/records';
 
 export type { Layout,  };
 

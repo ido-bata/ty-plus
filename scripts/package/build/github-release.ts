@@ -91,7 +91,7 @@ const main = (): void => {
 	for (const script of [
 		"scripts/package/build/release.ts",
 		"scripts/verify/release-artifacts.ts",
-		"scripts/package/release/prepare-github-release.ts",
+		"scripts/package/release/prepareGithub.ts",
 	]) {
 		const result = spawnSync("bun", [script], {
 			stdio: "inherit",

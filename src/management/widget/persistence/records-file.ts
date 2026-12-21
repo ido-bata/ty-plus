@@ -148,7 +148,7 @@ export const upsertWidgetRecords = async (
 		await writeWidgetRecords(win, Array.from(upserted.values()));
 	};
 	const { resolvePersistenceLockRoot, withPersistenceLock } = await import(
-		"@/management/storage/lock/persistence-lock"
+		"@/management/storage/lock/persistence"
 	);
 	const lockRoot = await resolvePersistenceLockRoot(win);
 	if (!lockRoot) {

@@ -203,7 +203,7 @@ const withGroupCatalogLock = async <T>(
 	fn: () => Promise<T>,
 ): Promise<T> => {
 	const { withManagedRootPersistenceLock } = await import(
-		"@/management/storage/lock/persistence-lock"
+		"@/management/storage/lock/persistence"
 	);
 	return withManagedRootPersistenceLock(win, fn);
 };

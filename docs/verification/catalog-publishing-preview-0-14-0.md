@@ -62,15 +62,28 @@
 
 ### 4. GitHub Release 同期・webhook 正常系
 
-- **NOT_RUN**: `POST …/source/github` と `/webhooks/github` の正常系は、許可された test repo（release + manifest 同梱 ZIP asset を持つ公開 repo）が未提供のため実経路未実施。経路は PR #1031 の単体・契約テストで担保。実施には test repo の指定が必要。
+fixture: 公開 repo `ido-bata/ty-plus-e2e-fixture`、release `v0.1.0`（asset `ghrelease-0.1.0.zip`、592B、sha256 `158ef672…b8a567`、manifest `contentId: e2e-1025-ghrelease` v0.1.0）と `v0.2.0`（asset `ghrelease-0.2.0.zip`、591B、sha256 `0fa2953e…f8167`、同 contentId v0.2.0）。対象 package `pkg-9e6c5914dc1f7cde`。
+
+| 項目 | 結果 | 証跡 |
+| --- | --- | --- |
+| webhook `published` v0.1.0 → publish | PASS | 署名付き `POST /webhooks/github` → 204。package `status:"published"`、catalog revision 1、descriptor sha256 = fixture と一致、`/assets/…/r1/….zip` 200・bytes sha256 一致 |
+| webhook `released` v0.2.0 → 更新 publish | PASS | 204 → catalog revision 2・title が v0.2.0 manifest 由来に更新、descriptor/asset は r2 を指し sha256 `0fa2953e…` 一致。旧 r1 asset URL は 404（superseded 削除） |
+| 手動 sync `POST /source/github`（tag 指定） | PASS | `{"repo":…,"tag":"v0.2.0"}` → 200、冪等（同 sha256・revision 増加なし） |
+| 手動 sync `POST /source/github`（tag 省略 = latest） | PASS | 200、latest release（v0.2.0）へ同期・冪等 |
+| webhook 負例 | PASS | 不正署名 → 401 `invalid_signature`。非 release event → 204。未登録 repo（署名正）→ 204 |
+| revoke → 回収 | PASS | `POST …/revoke` → `status:"revoked"` `archiveCleanup:"complete"`。detail/descriptor/asset 全て 404 |
+
+検証中に実 bug を 1 件検出・修正: `ingest/github.ts` が `deps.fetchImpl(...)` のメソッド呼び出し形式で workerd の `fetch` を起動し、deploy 環境では `TypeError: Illegal invocation` で全 GitHub Release 経路が 500 になっていた（#1045、PR #1046 で修正・merge `35559378`、preview version `5328d87e` で再検証）。ユニットテストの mock では再現できない runtime 差異のため、`this` を検査する fetchImpl を注入する regression test を追加済み。
+
+残存リスク（記録）: 手動 sync の `api.github.com` 呼び出しは未認証のため、Cloudflare Workers の共有 egress IP では GitHub 側の rate limit / bot 判定で散発的に HTTP 403 → 502 `service_unavailable` になり得る（実測 1 回、再試行で回復）。恒常的には `githubApiGet` が既に受け付ける token 経路への配線（専用 secret）が望ましいが、webhook 経路は payload 駆動で API 非依存のため影響なし。
 
 ## 未実施・残件
 
 - OAuth 実 callback・cookie 属性・`/dashboard` 実ブラウザ導線: **BLOCKED**（operator の GitHub ログイン 1 回で確定可能。start の 302・state 検証・失効 401 は確認済み）。
-- GitHub Release 同期・webhook 正常系: **NOT_RUN**（test repo 未提供）。
+- GitHub Release 同期・webhook 正常系: **PASS**（§4。#1045 の Illegal invocation 修正を含む preview version `5328d87e` で実測）
 - production deploy・release→main・正式公開: スコープ外・未実施。
 - Cloudflare API token: 本受入の deploy/query は `dev:/catalog-free-preview` の token で全て成功。catalog-free.md 記載の 2026-12-20 失効予定を越えても動作しているため更新済みと見られるが、production 移行前に期限と権限範囲を再確認する。
 
 ## 判定
 
-preview の API・認可・ライフサイクル・撤回・物理削除・並行性は実環境で確認済み。OAuth 実ログインと GitHub Release 実同期を残して **条件付き GO**（残 2 件は operator/test repo 待ち）。production 公開判定には本記録の BLOCKED/NOT_RUN 解消と本人承認が必要。
+preview の API・認可・ライフサイクル・撤回・物理削除・並行性・GitHub Release 同期（webhook + 手動）は実環境で確認済み。残る BLOCKED は OAuth 実ログインのみで、**条件付き GO** を維持。production 公開判定には OAuth 実 callback の確認と本人承認が必要。

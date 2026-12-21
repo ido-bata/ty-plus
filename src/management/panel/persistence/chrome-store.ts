@@ -8,7 +8,7 @@ import type {
 	CpPersistedState,
 	CpPosition,
 } from "@/management/panel/control/types";
-import { resolveTyPlusManagedRootForPersistence } from "@/management/setting/persistence/ty-plus-managed-root";
+import { resolveTyPlusManagedRootForPersistence } from "@/management/setting/persistence/roots/tyPlusManagedRoot";
 import { readJson, writeJson } from "@/management/storage/persistence";
 import { readSettings } from "@/management/storage/workspace/store";
 

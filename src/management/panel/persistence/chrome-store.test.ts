@@ -21,7 +21,7 @@ vi.mock("@/management/storage/persistence", () => ({
 	readJsonText: vi.fn(async () => null),
 }));
 
-vi.mock("@/management/setting/persistence/ty-plus-managed-root", () => ({
+vi.mock("@/management/setting/persistence/roots/tyPlusManagedRoot.ts", () => ({
 	resolveTyPlusManagedRootForPersistence: vi.fn(async () => "/managed/ty-plus"),
 }));
 

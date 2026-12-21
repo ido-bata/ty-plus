@@ -4,8 +4,8 @@
  * F3: extracted from hook.ts
  */
 
-import { createCepHostExecutor } from "@/management/ae/cep/host-executor";
-import type { HostId } from "@/management/ae/host/contract";
+import { createCepHostExecutor } from '@/management/ae/cep/gateway/host-executor';
+import type { HostId } from "@/management/ae/host-contract";
 import { createAdapter } from "@/management/ae/host-bridge";
 import { i18n } from "@/management/i18n/index";
 import { notificationStore } from "@/management/online/notification/service";

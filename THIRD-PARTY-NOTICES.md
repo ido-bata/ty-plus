@@ -174,7 +174,7 @@ from Tavmjong Bah. For further information, contact: tavmjong @ free
 
 | Skill | 出所 | License |
 | --- | --- | --- |
-| github-delivery, agent-recovery, parallel-orchestration, quality-gate, design-refinement, engineering-decisions, correctness-assurance, code-naming, security-maintenance, security-audit, secrets-management, agent-delivery-estimation, onboarding, interaction-discipline, worktree-workflow, skill-selection, orca-frontend, sandbox-runtime, policy-evaluation | [rebuildup/project-init](https://github.com/rebuildup/project-init) | MIT |
+| github-delivery, agent-recovery, parallel-orchestration, quality-gate, design-refinement, engineering-decisions, correctness-assurance, code-naming, security-maintenance, security-audit, secrets-management, agent-delivery-estimation, onboarding, interaction-discipline, worktree-workflow, skill-selection, sandbox-runtime, policy-evaluation, debug-execution, system-quality, non-interference-execution | [rebuildup/aude-skills](https://github.com/rebuildup/aude-skills) | MIT |
 | writing-discipline, natural-japanese, skill-authoring | [rebuildup/writing-skills](https://github.com/rebuildup/writing-skills) | MIT |
 | diagnosing-bugs | [mattpocock/skills](https://github.com/mattpocock/skills) | MIT |
 | modern-web-guidance | [GoogleChrome/modern-web-guidance](https://github.com/GoogleChrome/modern-web-guidance) | Apache-2.0（guide contentはCC-BY-4.0） |

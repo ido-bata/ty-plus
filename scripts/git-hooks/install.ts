@@ -132,7 +132,7 @@ export function main(argv: readonly string[] = process.argv.slice(2)): number {
 
 	// Forward every other hook that exists at the default location so the
 	// hooksPath override does not silently drop repo hooks (e.g. the pre-push
-	// quality gate installed by scripts/install-git-hooks.ts).
+	// quality gate installed by scripts/installGitHooks.ts).
 	if (existsSync(defaultHooksDir)) {
 		for (const entry of readdirSync(defaultHooksDir)) {
 			if (entry.endsWith(".sample") || entry === "pre-commit") continue;

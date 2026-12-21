@@ -19,11 +19,11 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/management/ae/cep/eval", () => ({
+vi.mock("@/management/ae/cep/bridge/eval.ts", () => ({
 	evalScript: vi.fn(),
 }));
 
-import { evalScript } from "@/management/ae/cep/eval";
+import { evalScript } from "@/management/ae/cep/bridge/eval";
 import { writeBytesToFile } from "./file-operations";
 
 const win = {} as Window;

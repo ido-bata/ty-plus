@@ -1,6 +1,6 @@
 import type { JSX } from "react";
 import { i18n } from "@/management/i18n/index";
-import { GRID_THEME_TOKEN_KEYS } from "@/management/setting/dialog/grid-theme-sync";
+import { GRID_THEME_TOKEN_KEYS } from "@/management/setting/dialog/gridThemeSync";
 import { css } from "@/styled-system/css";
 
 const _PREVIEW_CELL_COUNT = 8;

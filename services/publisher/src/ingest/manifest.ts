@@ -7,7 +7,7 @@ import {
 
 /**
  * Hand-rolled validator for `ty-plus.manifest.json`, mirroring
- * `docs/architecture/catalog/schema/ty-plus-manifest.schema.json`
+ * `docs/architecture/catalog/schemas/tyPlusManifest.schema.json`
  * (ADR-0009 §1). The schema is the contract; this validator enforces the
  * same required fields, patterns and `additionalProperties: false` key
  * sets without pulling a JSON-Schema runtime into the Worker bundle.

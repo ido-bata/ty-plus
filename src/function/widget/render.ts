@@ -19,8 +19,8 @@ import type {
 	GridSettings,
 	SurfaceState,
 } from "@/management/workspace/core/state";
-import { getTileRect } from "@/management/workspace/layout/engine";
-import type { Layout } from "@/management/workspace/layout/grid-document";
+import { getTileRect } from "@/management/workspace/layout/document/engine";
+import type { Layout } from '@/management/workspace/layout/document/gridModel';
 import type { WidgetDescriptor } from "./define";
 
 export type RenderWidgetProps = {

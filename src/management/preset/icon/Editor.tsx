@@ -19,7 +19,7 @@ import {
 	useRef,
 	useState,
 } from "react";
-import { selectFile } from "@/management/ae/cep/dialog-shim/bolt";
+import { selectFile } from "@/management/ae/cep/bridge/bolt";
 import { i18n } from "@/management/i18n/index";
 import type { PresetIconEditorDraft } from "@/management/preset/icon/editor-state";
 import { css, cx } from "@/styled-system/css";
@@ -381,7 +381,7 @@ function DefaultEmojiFields({ draft, set, disabled }: EditorApi): JSX.Element {
 					value={draft.bgColor}
 					onChange={(v) => set({ bgColor: v })}
 					disabled={disabled}
-					ariaLabel={i18n.t("common:settings.labels.backgroundColor")}
+					ariaLabel={i18n.t("shared:settings.labels.backgroundColor")}
 				/>
 			</div>
 			{emojiPickerOpen ? (
@@ -468,7 +468,7 @@ function DefaultTextFields({
 					value={draft.bgColor}
 					onChange={(v) => set({ bgColor: v })}
 					disabled={disabled}
-					ariaLabel={i18n.t("common:settings.labels.backgroundColor")}
+					ariaLabel={i18n.t("shared:settings.labels.backgroundColor")}
 				/>
 				<LabeledColorSwatch
 					field="text"
@@ -476,7 +476,7 @@ function DefaultTextFields({
 					value={draft.color}
 					onChange={(v) => set({ color: v })}
 					disabled={disabled}
-					ariaLabel={i18n.t("common:settings.labels.textColor")}
+					ariaLabel={i18n.t("shared:settings.labels.textColor")}
 				/>
 			</div>
 		</div>
@@ -550,7 +550,7 @@ export function IconEditor({
 							value={draft.bgColor}
 							onChange={(v) => set({ bgColor: v })}
 							disabled={disabled}
-							ariaLabel={i18n.t("common:settings.labels.backgroundColor")}
+							ariaLabel={i18n.t("shared:settings.labels.backgroundColor")}
 						/>
 						<LabeledColorSwatch
 							field="text"

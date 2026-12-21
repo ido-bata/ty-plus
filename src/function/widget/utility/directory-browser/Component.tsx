@@ -25,8 +25,8 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { useCep } from "@/management/ae/cep/contexts/CepContext";
-import { selectFolder } from "@/management/ae/cep/dialog-shim/bolt";
-import { createCepHostExecutor } from "@/management/ae/cep/host-executor";
+import { selectFolder } from "@/management/ae/cep/bridge/bolt";
+import { createCepHostExecutor } from '@/management/ae/cep/gateway/host-executor';
 import { detectCepHostCode } from "@/management/ae/cep/runtime";
 import { importFile as importAeFile } from "@/management/ae/file-import";
 import { readGroupJson } from "@/management/catalog/json-files";
@@ -57,40 +57,40 @@ import {
 	parentDirectoryOf,
 	siblingPathKey,
 	stemWithoutExtension,
-} from "@/management/preset/sibling-thumbnail";
+} from "@/management/preset/images/sibling-thumbnail";
 import { readSettings } from "@/management/storage";
 import {
 	canUseCepNodeFileBrowser,
 	createCepNodeFileBrowserService,
 	type FileBrowserEntry,
 	type FileBrowserFileType,
-} from "@/management/storage/file-browser-service";
+} from "@/management/storage/services/fileBrowserService";
 import {
 	type FileEntry,
 	FileEntryList,
-} from "@/management/storage/ui/file-entry/FileEntryList";
+} from "@/management/storage/entries/FileEntryList";
 import { executeWorkspacePresetForWindow } from "@/management/workspace/core/runtime";
 import type { SurfaceState } from "@/management/workspace/core/state";
-import { useCatalogViewMode } from "@/shared/util/catalog-view-mode";
-import { useIconGridScale } from "@/shared/util/icon-grid-scale";
+import { useCatalogViewMode } from "@/shared/util/catalogViewMode";
+import { useIconGridScale } from "@/shared/util/iconGridScale";
 import { useTileAspect } from "@/shared/util/tile-aspect";
 import { css } from "@/styled-system/css";
-import { CollapsibleGroupHeader } from "./CollapsibleGroupHeader";
-import { EntryThumb } from "./EntryThumb";
-import { renderFilterPanel } from "./filter-panel";
-import { formatPathForMode } from "./format-path";
+import { CollapsibleGroupHeader } from "./entries/CollapsibleGroupHeader";
+import { EntryThumb } from "./entries/EntryThumb";
+import { renderFilterPanel } from './sidebar/filter-panel';
+import { formatPathForMode } from "./entries/format-path";
 import { DEFAULT_CARD_SIZE, useCardZoom } from "./hooks/useCardZoom";
 import {
 	DRIVES_SENTINEL,
 	isAtDriveRoot,
 	loadWindowsDriveRows,
-} from "./load-drives";
+} from "./entries/load-drives";
 import {
 	type GroupedCatalogPresets,
 	partitionCatalogPresetsByGroup,
-} from "./partition-catalog-presets";
-import { renderToolbar } from "./toolbar";
-import type { FileBrowserBrowseMode, FileBrowserFilter } from "./types";
+} from './catalog/partitionPresets';
+import { renderToolbar } from './sidebar/toolbar';
+import type { FileBrowserBrowseMode, FileBrowserFilter } from "./catalog/types";
 
 async function resolvePresetForRun(presetId: string): Promise<Preset> {
 	const preset = await getPreset(presetId);
@@ -268,7 +268,7 @@ function parentRow(parentPath: string): FileBrowserEntry {
 }
 
 // Local TYPE_ICON / EntryGlyph / EntryThumb definitions used to live
-// here as duplicates of `./EntryGlyph` and `./EntryThumb`. They have
+// here as duplicates of `./EntryGlyph` and `./entries/EntryThumb`. They have
 // been removed in favour of the standalone modules, which route every
 // image entry (including preset sidecar siblings) through the
 // `useThumbnail` gateway hook per ADR-003.
@@ -856,7 +856,7 @@ export function DirectoryBrowserWidget({
 	}, [handleGoUp, handleBrowseDrives, playAudioPreview]);
 
 	// Listen for global unified context menu events. The workspace context
-	// menu (unified-context-menu.ts) dispatches `browser-*` CustomEvents on
+	// menu (unifiedContextMenu.ts) dispatches `browser-*` CustomEvents on
 	// the panel root for directory-browser hits; see `handleUnifiedCtxSelect`
 	// in management/workspace/hook.ts for the producer side.
 	useEffect(() => {

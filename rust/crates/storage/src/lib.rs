@@ -4,27 +4,46 @@
 //! installation or support directory from the registry, environment, or a fixed
 //! operating-system path.
 
-mod json_commit;
-pub mod json_store;
-mod manifest;
-pub mod migration;
+#[path = "ops/operation_history.rs"]
 pub mod operation_history;
+#[path = "ops/operation_lock.rs"]
 pub mod operation_lock;
-pub mod panel_persistence;
-pub mod path;
-pub mod persistence_io;
-pub mod persistent_cache;
-pub mod relocation;
+#[path = "ops/retention.rs"]
 pub mod retention;
-mod root;
+#[path = "ops/scoped.rs"]
 pub mod scoped_ops;
-pub mod settings_files;
-pub mod snapshot;
-pub mod tool_handoff;
+#[path = "ops/transaction.rs"]
 pub mod transaction;
+#[path = "roots/manifest.rs"]
+mod manifest;
+#[path = "roots/path.rs"]
+pub mod path;
+#[path = "roots/relocation.rs"]
+pub mod relocation;
+#[path = "roots/root.rs"]
+mod root;
+#[path = "store/json_commit.rs"]
+mod json_commit;
+#[path = "store/json.rs"]
+pub mod json_store;
+#[path = "store/persistence_io.rs"]
+pub mod persistence_io;
+#[path = "store/persistent_cache.rs"]
+pub mod persistent_cache;
+#[path = "store/settings_files.rs"]
+pub mod settings_files;
+#[path = "store/snapshot.rs"]
+pub mod snapshot;
+#[path = "workspace/panel_persistence.rs"]
+pub mod panel_persistence;
+#[path = "workspace/widget_state.rs"]
 pub mod widget_state;
+#[path = "workspace/layout.rs"]
 pub mod workspace_layout;
+#[path = "workspace/records.rs"]
 pub mod workspace_records;
+pub mod migration;
+pub mod tool_handoff;
 
 pub mod clipboard;
 pub mod i18n_preference;

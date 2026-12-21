@@ -38,8 +38,8 @@ import {
 	vi,
 } from "vitest";
 import { createInitialSurfaceState } from "../../workspace/core/state";
-import { DEFAULT_GRID } from "../../workspace/layout/default";
-import type { Layout } from "../../workspace/layout/grid-document";
+import { DEFAULT_GRID } from "../../workspace/layout/document/default";
+import type { Layout } from '../../workspace/layout/document/gridModel';
 import { Widget } from "./TileContent";
 
 // Keep non-target widget dependency trees out of this focused isolation

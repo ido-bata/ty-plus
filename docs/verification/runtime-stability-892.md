@@ -1,5 +1,7 @@
 # Runtime Stability / Performance Program (#892) — 調査・検証記録
 
+> **証跡ライフサイクル注記（#1049）**: 本書が参照する生の実行 artifact（`run.json`、スクリーンショット PNG、session dump、ae-diagnostics bundle 等の ephemeral 証跡）は #1049 で tracked tree から削除済み。削除前の内容は commit `35559378` の同パスで `git show 35559378:<path>` により参照できる。PASS/FAIL/BLOCKED の判定と観測値の正本は本書の記述である。
+
 - Program Issue: #892
 - 最終評価 SHA: `e83b47b5`（`release-0-14-0` HEAD。runtime は #909 merge `387f423d` と同一、#913/#911 は e2e/skills のみ）
 - 計測環境: `devnode-win-uuu-recreated` / After Effects 2027 / CEP 12.0.1.2 / libcef 99.2.15.0
@@ -186,7 +188,7 @@ devnode（`device-windows`）の AE2027 に対し、release-0-14-0 最新（#925
 
 - e2e 実行中に `libcef+0x582d3ad` の crash が複数回再現（21:26 / 21:39 / 21:56 は `0xc0000005`・`0xc000041d`、22:20 は `+0x118c6d1` の別 offset を含む）。WER Application Error で signature は ae-a8n#483 と一致。
 - crash 後に `dialog-presets` が respawn しない wedge 状態を観測（click no-op、panel reload でも回復せず）。fresh AE session では同 dialog は正常 open するため、crash 起因の残留状態と判断。#908 の lifecycle announce 修正は boot/unload window の配送を直すもので、この wedge とは別経路の可能性がある。
-- WER LocalDumps を `C:\Users\rebui\ty-e2e\dumps` に設定済み。実際の出力先は既定の `C:\CrashDumps` で、churn 中の minidump を複数取得済み。dump 文字列 scan（UTF-16）で crash surface = `dialog-settings`（`cep_cache\AEFT_27.0_app.ty-plus.dev.dialog-settings`）を確認。特定 dialog 非依存の既知 signature と一致。
+- WER LocalDumps を `C:\Users\example\ty-e2e\dumps` に設定済み。実際の出力先は既定の `C:\CrashDumps` で、churn 中の minidump を複数取得済み。dump 文字列 scan（UTF-16）で crash surface = `dialog-settings`（`cep_cache\AEFT_27.0_app.ty-plus.dev.dialog-settings`）を確認。特定 dialog 非依存の既知 signature と一致。
 
 ### 持続 churn soak（Windows、2026-12-03 00:20–01:22 JST）
 

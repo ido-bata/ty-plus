@@ -18,15 +18,15 @@ import {
 	type CyclicWaveParams,
 	chordValue,
 	type WavePoint,
-} from "@/function/widget/core/loop/cyclic-wave";
-import { drawWaveScene } from "./draw-wave";
-import { type DragTarget, hitTestWave } from "./hit-test";
+} from '@/function/widget/core/loop/wave/cyclic';
+import { drawWaveScene } from './wave/draw';
+import { type DragTarget, hitTestWave } from "./state/hit-test";
 import {
 	fitWaveCamera,
 	screenToTime,
 	screenToValue,
 	type WaveCamera,
-} from "./wave-camera";
+} from './wave/camera';
 
 export type WaveHandleLabels = {
 	easing: string;

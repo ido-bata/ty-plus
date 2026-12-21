@@ -6,7 +6,7 @@ import {
 	oauthConfigFromEnv,
 	parseAdminGithubUserIds,
 } from "./env";
-import { createMemoryAuthStore } from "./memory-store";
+import { createMemoryAuthStore } from "./oauth/memory-store";
 
 const ORIGIN = "https://publisher.example.test";
 

@@ -25,7 +25,7 @@ if (!existsSync(hooksDir)) {
 const targetHook = join(hooksDir, "pre-commit");
 
 const hookBody = `#!/usr/bin/env sh
-bun "$(dirname "$0")/../../scripts/security/pre-commit-security-check.ts"
+bun "$(dirname "$0")/../../scripts/security/preCommitCheck.ts"
 `;
 
 try {

@@ -15,13 +15,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { WidgetType } from "@/function/widget";
 import { createInitialSurfaceState, type SurfaceState } from "../core/state";
 import { type EventsOptions, setupInteractionEvents } from "../events/handler";
-import { DEFAULT_GRID } from "../layout/default";
+import { DEFAULT_GRID } from "../layout/document/default";
 import { isWidgetSurfaceIndex } from "../placement/resolve";
 import {
 	classifyFromCatalogs,
 	layoutsFromSurface,
 	widgetResolutionFromCatalogContext,
-} from "../surface/tiles";
+} from '../surface/tiles/records';
 
 const layoutsFromState = (s: SurfaceState) =>
 	layoutsFromSurface(s.surfaceTiles, widgetResolutionFromCatalogContext(s));

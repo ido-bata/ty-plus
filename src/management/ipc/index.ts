@@ -3,36 +3,36 @@ export {
 	RequestCancelledError,
 	type RequestOptions,
 	RequestTimeoutError,
-} from "./cancellation";
-export type { RuntimeWireCodec } from "./codec";
+} from "./lifecycle/cancellation";
+export type { RuntimeWireCodec } from "./transport/codec";
 export type {
 	RuntimeFrameListener,
 	RuntimeFrameTransport,
-} from "./frame";
+} from "./transport/frame";
 export type {
 	RuntimeConnectionLifecycle,
 	RuntimeConnectionListener,
 	RuntimeConnectionState,
 	RuntimeUnsubscribe,
-} from "./lifecycle";
+} from './lifecycle/connection';
 export {
 	type CrashInfo,
 	type CrashRecoveryOptions,
 	NonIdempotentTracker,
 	RuntimeLifecycle,
 	type RuntimeState,
-} from "./lifecycle-runtime";
+} from './lifecycle/runtime';
 export {
 	type LogEntry,
 	type LogLevel,
 	type RedactionConfig,
 	StructuredLogger,
-} from "./logging";
+} from './logging/logger';
 export {
 	type SurfaceConnection,
 	type SurfaceId,
 	SurfaceMultiplex,
-} from "./multiplex";
+} from "./transport/multiplex";
 export {
 	type ArtifactSignature,
 	compiledOperationWorkerTrustMode,
@@ -44,7 +44,7 @@ export {
 	resolveOperationWorkerBinary,
 	WorkerBinaryError,
 	type WorkerBinaryErrorCode,
-} from "./operation-worker/binary";
+} from "./operation-worker/process/binary";
 export {
 	createInjectedHostContextProvider,
 	createOperationWorkerComposition,
@@ -53,18 +53,18 @@ export {
 	type OperationWorkerChildObserver,
 	type OperationWorkerComposition,
 	type OperationWorkerCompositionOptions,
-} from "./operation-worker/composition";
+} from "./operation-worker/runtime/composition";
 export {
 	createOperationWorkerContextProvider,
 	type HostContextProvider,
 	HostContextValidationError,
-} from "./operation-worker/context";
+} from "./operation-worker/runtime/context";
 export {
 	encodeOperationWorkerFrame,
 	OperationWorkerFrameDecoder,
 	OperationWorkerFrameError,
 	type OperationWorkerFrameErrorCode,
-} from "./operation-worker/frame";
+} from "./operation-worker/runner/frame";
 export {
 	type CancelPolicy,
 	createOperationWorkerRunner,
@@ -83,7 +83,7 @@ export {
 	type WorkerRunOptions,
 	type WorkerSpawnOptions,
 	type WorkerStream,
-} from "./operation-worker/runner";
+} from './operation-worker/runner/executor';
 export {
 	canRetry,
 	type IdempotencyKey,
@@ -94,15 +94,15 @@ export {
 	type RetryState,
 	type RunnerFactory,
 	type WorkerJob,
-} from "./operation-worker/scheduler";
+} from "./operation-worker/runner/scheduler";
 export {
 	type RuntimeMethod,
 	type RuntimeRequestDispatcher,
 	type RuntimeRequestPort,
 	scopeRuntimeRequests,
-} from "./request";
+} from './request/method';
 export {
 	type FrameCodec,
 	type RuntimeSpawnConfig,
 	RuntimeTransport,
-} from "./transport";
+} from './transport/channel';

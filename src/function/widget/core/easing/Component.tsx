@@ -17,41 +17,41 @@ import {
 	CANVAS_FALLBACK_MUTED_COLOR,
 	CANVAS_FALLBACK_TEXT_COLOR,
 	CANVAS_HOLLOW_DOT_FILL,
-} from "@/function/widget/literals/canvas-colors";
+} from "@/function/widget/canvas-colors";
 import { useWidgetRuntime } from "@/function/widget/runtime-context";
 import {
 	setEasingClipboard,
 	setValuesClipboard,
-} from "@/management/dialog/unified-context-menu";
+} from '@/management/dialog/popup/unifiedContextMenu';
 import { notificationStore } from "@/management/online/notification/service";
 import {
 	loadClipboard,
 	saveEasing,
 	saveValues,
-} from "@/management/storage/clipboard-store";
+} from "@/management/storage/stores/clipboard-store";
 import {
 	readWidgetStateJson,
 	writeWidgetStateJson,
-} from "@/management/storage/widget-state-store";
-import type { Layout } from "@/management/workspace/layout/grid-document";
+} from "@/management/storage/services/widgetStateStore";
+import type { Layout } from '@/management/workspace/layout/document/gridModel';
 import { ATTR_WIDGET_INSTANCE_ID } from "@/management/workspace/placement/types";
 import { css } from "@/styled-system/css";
-import { type Camera, computeCamera, handleDotScreenPos } from "./camera";
+import { type Camera, computeCamera, handleDotScreenPos } from './camera/viewport';
 import {
 	type CurveCategory,
 	detectCurveCategory,
 	getColorForCurveCategory,
 	mapCategoryToType,
-} from "./curve-category";
-import { decideReverseAction } from "./curve-ops";
+} from './curve/category';
+import { decideReverseAction } from './curve/ops';
 import {
 	type DragTarget,
 	findNearestDragTarget,
 	isPointOrHandleHit,
 	resolveHandleMove,
 	resolvePullOutHandle,
-} from "./gestures";
-import { buildCurvePointsFromProcedural } from "./procedural-points";
+} from "./camera/gestures";
+import { buildCurvePointsFromProcedural } from "./curve/procedural-points";
 
 type Mode = "curve" | "bounce" | "elastic";
 type ApplyMode = "single" | "pair";

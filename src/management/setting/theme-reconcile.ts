@@ -8,14 +8,14 @@ import { enqueueThemeWrite } from "@/management/panel/theme/write-queue";
 import {
 	GRID_THEME_TOKEN_KEYS,
 	gridMetricsToThemeOverrides,
-} from "@/management/setting/dialog/grid-theme-sync";
+} from "@/management/setting/dialog/gridThemeSync";
 import { coerceSettings } from "@/management/setting/models/settings";
 import {
 	themeOverridesFromUiSettings,
 	UI_OWNED_THEME_KEYS,
-} from "@/management/setting/ui-theme-sync";
+} from "@/management/setting/uiThemeSync";
 import { gridSettingsFromSettingsJson } from "@/management/workspace/grid-settings";
-import { publishShellMessage } from "@/management/workspace/messaging/publish-shell-message";
+import { publishShellMessage } from "@/management/workspace/messaging/publishShellMessage";
 import { readSettings } from "@/management/workspace/persistence/store";
 import { SHELL_CHANNELS } from "@/management/workspace/surface/contract";
 

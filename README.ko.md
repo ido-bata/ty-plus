@@ -8,7 +8,7 @@ ty-plus는 자주 쓰는 작업을 정리하고 작업 공간을 꾸밀 수 있�
 [![License: MIT](https://img.shields.io/github/license/ido-bata/ty-plus)](LICENSE)
 [![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-555)](https://github.com/ido-bata/ty-plus/releases/latest)
 
-**[최신 Stable 버전 다운로드](https://github.com/ido-bata/ty-plus/releases/latest)** · [설치 가이드](docs/user-guide/installation/index.md) · [버그 제보](https://github.com/ido-bata/ty-plus/issues/new/choose)
+**[최신 Stable 버전 다운로드](https://github.com/ido-bata/ty-plus/releases/latest)** · [설치 가이드](docs/user-guide/installation.md) · [버그 제보](https://github.com/ido-bata/ty-plus/issues/new/choose)
 
 **언어:** [English](README.md) · [日本語](README.ja.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [简体中文](README.zh.md) · [Español](README.es.md) · [한국어](README.ko.md) · [Português](README.pt.md) · [Italiano](README.it.md) · [Русский](README.ru.md)
 
@@ -21,7 +21,7 @@ ty-plus는 자주 쓰는 작업을 정리하고 작업 공간을 꾸밀 수 있�
 - **로컬 우선:** 핵심 기능은 오프라인에서 동작하며 계정이나 구독이 필요하지 않습니다.
 - **업데이트 채널:** 설정 → Updates에서 Stable, Beta, Insider를 선택합니다. 업데이트 설치는 수동입니다.
 
-![macOS의 Adobe After Effects 2026에서 ty-plus v0.10.1 실행 중](docs/user-guide/assets/screenshots/v0.10.1-hero.png)
+![macOS의 Adobe After Effects 2026에서 ty-plus v0.10.1 실행 중](docs/user-guide/screenshots/v0.10.1-hero.webp)
 
 *ty-plus v0.10.1(Stable)이 macOS의 Adobe After Effects 2026에서 실행 중인 실제 화면입니다.*
 
@@ -32,7 +32,7 @@ ty-plus는 자주 쓰는 작업을 정리하고 작업 공간을 꾸밀 수 있�
 3. CEP 호환 ZXP 설치 프로그램으로 설치한 뒤 After Effects를 다시 시작합니다.
 4. **Window → Extensions → ty-plus**에서 실행합니다.
 
-각 릴리스에는 수동 설치 및 확인용 ZIP과 플랫폼별 manifest도 포함되어 있습니다. 자세한 내용은 [설치 가이드](docs/user-guide/installation/index.md)(일본어)를 참고하세요.
+각 릴리스에는 수동 설치 및 확인용 ZIP과 플랫폼별 manifest도 포함되어 있습니다. 자세한 내용은 [설치 가이드](docs/user-guide/installation.md)(일본어)를 참고하세요.
 
 ## 호환성 및 알려진 제한 사항
 
@@ -56,7 +56,7 @@ ty-plus는 자주 쓰는 작업을 정리하고 작업 공간을 꾸밀 수 있�
 
 ## 도움말 및 기여
 
-- [사용자 가이드](docs/user-guide/index.md) (일본어) · [설치 가이드](docs/user-guide/installation/index.md) (일본어)
+- [사용자 가이드](docs/user-guide/index.md) (일본어) · [설치 가이드](docs/user-guide/installation.md) (일본어)
 - [버그 제보 또는 개선 제안](https://github.com/ido-bata/ty-plus/issues/new/choose)
 - [기여 안내](CONTRIBUTING.md) · [보안 정책](SECURITY.md)
 - [실제 CI 상태](https://github.com/ido-bata/ty-plus/actions/workflows/ci.yml). 배지는 GitHub Actions의 실제 상태를 보여 주며 테스트 통과를 의미하지 않습니다. 결제 문제로 작업 시작 전에 실패한 사례는 [이슈 #59](https://github.com/ido-bata/ty-plus/issues/61)에서 추적합니다.

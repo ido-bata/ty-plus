@@ -15,7 +15,7 @@ import de_presets from "@/management/i18n/locales/de/presets.json";
 import de_settings from "@/management/i18n/locales/de/settings.json";
 import de_widgets from "@/management/i18n/locales/de/widgets.json";
 import de_workspace from "@/management/i18n/locales/de/workspace.json";
-import en_common from "@/management/i18n/locales/en/common.json";
+import enShared from "@/management/i18n/locales/en/shared.json";
 import en_contextMenu from "@/management/i18n/locales/en/contextMenu.json";
 import en_dialogs from "@/management/i18n/locales/en/dialogs.json";
 import en_localeNames from "@/management/i18n/locales/en/locale-names.json";
@@ -52,7 +52,7 @@ import it_presets from "@/management/i18n/locales/it/presets.json";
 import it_settings from "@/management/i18n/locales/it/settings.json";
 import it_widgets from "@/management/i18n/locales/it/widgets.json";
 import it_workspace from "@/management/i18n/locales/it/workspace.json";
-import ja_common from "@/management/i18n/locales/ja/common.json";
+import jaShared from "@/management/i18n/locales/ja/shared.json";
 import ja_contextMenu from "@/management/i18n/locales/ja/contextMenu.json";
 import ja_dialogs from "@/management/i18n/locales/ja/dialogs.json";
 import ja_localeNames from "@/management/i18n/locales/ja/locale-names.json";
@@ -115,7 +115,7 @@ export const BUNDLED_LOCALE_NAMES: Record<string, Record<string, string>> = {
 
 export const BUNDLED_I18N_RESOURCES: Resource = {
 	en: {
-		common: en_common,
+		shared: enShared,
 		contextMenu: en_contextMenu,
 		onboarding: en_onboarding,
 		presets: en_presets,
@@ -126,7 +126,7 @@ export const BUNDLED_I18N_RESOURCES: Resource = {
 		online: en_online,
 	},
 	ja: {
-		common: ja_common,
+		shared: jaShared,
 		contextMenu: ja_contextMenu,
 		onboarding: ja_onboarding,
 		presets: ja_presets,
@@ -137,7 +137,7 @@ export const BUNDLED_I18N_RESOURCES: Resource = {
 		online: ja_online,
 	},
 	de: {
-		common: en_common,
+		shared: enShared,
 		contextMenu: de_contextMenu,
 		onboarding: de_onboarding,
 		presets: de_presets,
@@ -148,7 +148,7 @@ export const BUNDLED_I18N_RESOURCES: Resource = {
 		online: de_online,
 	},
 	fr: {
-		common: en_common,
+		shared: enShared,
 		contextMenu: fr_contextMenu,
 		onboarding: fr_onboarding,
 		presets: fr_presets,
@@ -159,7 +159,7 @@ export const BUNDLED_I18N_RESOURCES: Resource = {
 		online: fr_online,
 	},
 	zh: {
-		common: en_common,
+		shared: enShared,
 		contextMenu: zh_contextMenu,
 		onboarding: zh_onboarding,
 		presets: zh_presets,
@@ -170,7 +170,7 @@ export const BUNDLED_I18N_RESOURCES: Resource = {
 		online: zh_online,
 	},
 	es: {
-		common: en_common,
+		shared: enShared,
 		contextMenu: es_contextMenu,
 		onboarding: es_onboarding,
 		presets: es_presets,
@@ -181,7 +181,7 @@ export const BUNDLED_I18N_RESOURCES: Resource = {
 		online: es_online,
 	},
 	ko: {
-		common: en_common,
+		shared: enShared,
 		contextMenu: ko_contextMenu,
 		onboarding: ko_onboarding,
 		presets: ko_presets,
@@ -192,7 +192,7 @@ export const BUNDLED_I18N_RESOURCES: Resource = {
 		online: ko_online,
 	},
 	pt: {
-		common: en_common,
+		shared: enShared,
 		contextMenu: pt_contextMenu,
 		onboarding: pt_onboarding,
 		presets: pt_presets,
@@ -203,7 +203,7 @@ export const BUNDLED_I18N_RESOURCES: Resource = {
 		online: pt_online,
 	},
 	it: {
-		common: en_common,
+		shared: enShared,
 		contextMenu: it_contextMenu,
 		onboarding: it_onboarding,
 		presets: it_presets,
@@ -214,7 +214,7 @@ export const BUNDLED_I18N_RESOURCES: Resource = {
 		online: it_online,
 	},
 	ru: {
-		common: en_common,
+		shared: enShared,
 		contextMenu: ru_contextMenu,
 		onboarding: ru_onboarding,
 		presets: ru_presets,

@@ -18,8 +18,8 @@ import { isPresetToolDialogSurfaceId } from "@/management/preset/registry";
 import {
 	primePresetToolHandoffPayloadCache,
 	tryConsumePresetToolHandoff,
-} from "@/management/preset/tool-handoff-file";
-import { PRESET_TOOL_OPEN_BUS_CHANNEL } from "@/management/preset/tool-open-channel";
+} from "@/management/preset/requests/toolHandoffFile";
+import { PRESET_TOOL_OPEN_BUS_CHANNEL } from "@/management/preset/requests/toolOpenChannel";
 import type { SurfaceMessageEnvelope } from "@/management/workspace/surface/contract";
 import { css } from "@/styled-system/css";
 

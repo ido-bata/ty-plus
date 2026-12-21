@@ -8,7 +8,7 @@ ty-plusは、Adobe After Effects向けの無料・オープンソースのCEP拡
 [![License: MIT](https://img.shields.io/github/license/ido-bata/ty-plus)](LICENSE)
 [![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-555)](https://github.com/ido-bata/ty-plus/releases/latest)
 
-**[最新の安定版をダウンロード](https://github.com/ido-bata/ty-plus/releases/latest)** · [インストールガイド](docs/user-guide/installation/index.md) · [不具合を報告](https://github.com/ido-bata/ty-plus/issues/new/choose)
+**[最新の安定版をダウンロード](https://github.com/ido-bata/ty-plus/releases/latest)** · [インストールガイド](docs/user-guide/installation.md) · [不具合を報告](https://github.com/ido-bata/ty-plus/issues/new/choose)
 
 **言語:** [English](README.md) · [日本語](README.ja.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [简体中文](README.zh.md) · [Español](README.es.md) · [한국어](README.ko.md) · [Português](README.pt.md) · [Italiano](README.it.md) · [Русский](README.ru.md)
 
@@ -21,7 +21,7 @@ ty-plusは、Adobe After Effects向けの無料・オープンソースのCEP拡
 - **ローカル優先：** 主要機能はオフラインで利用でき、ログインやサブスクリプションは不要。
 - **更新チャンネル：** 設定 → 更新からStable / Beta / Insiderを選択。インストールは手動。
 
-![Adobe After Effects 2026で ty-plus v0.10.1 が動作している様子](docs/user-guide/assets/screenshots/v0.10.1-hero.png)
+![Adobe After Effects 2026で ty-plus v0.10.1 が動作している様子](docs/user-guide/screenshots/v0.10.1-hero.webp)
 
 *公開済みの ty-plus v0.10.1（Stable）を Adobe After Effects 2026 上（macOS）で実際に起動した実画面です。*
 
@@ -32,7 +32,7 @@ ty-plusは、Adobe After Effects向けの無料・オープンソースのCEP拡
 3. CEP対応のZXPインストーラで導入し、After Effectsを再起動します。
 4. **ウィンドウ → エクステンション → ty-plus** から開きます。
 
-各リリースには手動導入・検証用ZIPとプラットフォーム別manifestもあります。詳細と対処方法は[インストールガイド](docs/user-guide/installation/index.md)を参照してください。
+各リリースには手動導入・検証用ZIPとプラットフォーム別manifestもあります。詳細と対処方法は[インストールガイド](docs/user-guide/installation.md)を参照してください。
 
 ## 対応環境と既知の制約
 
@@ -56,7 +56,7 @@ ty-plusは、Adobe After Effects向けの無料・オープンソースのCEP拡
 
 ## ドキュメント・参加方法
 
-- [ユーザーガイド](docs/user-guide/index.md) (日本語) · [インストールガイド](docs/user-guide/installation/index.md) (日本語)
+- [ユーザーガイド](docs/user-guide/index.md) (日本語) · [インストールガイド](docs/user-guide/installation.md) (日本語)
 - [不具合報告・改善提案](https://github.com/ido-bata/ty-plus/issues/new/choose)
 - [開発への参加](CONTRIBUTING.md) · [セキュリティ方針](SECURITY.md)
 - [CIの実際の状態](https://github.com/ido-bata/ty-plus/actions/workflows/ci.yml). バッジはGitHub Actionsの実行結果をそのまま示すもので、テスト成功を保証する表示ではありません。請求設定によるジョブ開始前の失敗は[Issue #59](https://github.com/ido-bata/ty-plus/issues/61)で追跡しています。

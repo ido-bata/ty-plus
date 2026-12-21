@@ -10,7 +10,7 @@ export type CloseOptions = {
 };
 
 const defaultConfirmMessage = () =>
-	i18n.t("common:dialogs.unsavedChangesConfirm");
+	i18n.t("shared:dialogs.unsavedChangesConfirm");
 
 export function useClose(options?: CloseOptions) {
 	const {

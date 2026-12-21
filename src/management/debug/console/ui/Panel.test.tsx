@@ -3,11 +3,11 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { LogMessage } from "@/management/debug/console/types";
+import type { LogMessage } from "@/management/debug/console/store/types";
 
 import { Panel } from "./Panel";
 
-vi.mock("@/management/debug/console/interceptor", () => ({
+vi.mock("@/management/debug/console/middleware/interceptor.ts", () => ({
 	currentSessionStartedAt: vi.fn(() => null),
 	enableInterceptor: () => {},
 	enableCepBroadcast: () => {},
@@ -71,7 +71,7 @@ describe("debug console Panel session filter (Issue #79)", () => {
 		// operator opened the console to read. The default is now the full
 		// retained history.
 		const { currentSessionStartedAt } = await import(
-			"@/management/debug/console/interceptor"
+			'@/management/debug/console/middleware/interceptor'
 		);
 		(currentSessionStartedAt as ReturnType<typeof vi.fn>).mockReturnValue(
 			new Date("2026-09-11T09:30:00Z").getTime(),
@@ -100,7 +100,7 @@ describe("debug console Panel session filter (Issue #79)", () => {
 
 	it("hides pre-session messages once the operator opts into the session view", async () => {
 		const { currentSessionStartedAt } = await import(
-			"@/management/debug/console/interceptor"
+			'@/management/debug/console/middleware/interceptor'
 		);
 		// Session starts at 09:30; the 09:00 message predates it.
 		(currentSessionStartedAt as ReturnType<typeof vi.fn>).mockReturnValue(
@@ -132,7 +132,7 @@ describe("debug console Panel session filter (Issue #79)", () => {
 
 	it("treats exact-boundary timestamps as 'this session' (>=)", async () => {
 		const { currentSessionStartedAt } = await import(
-			"@/management/debug/console/interceptor"
+			'@/management/debug/console/middleware/interceptor'
 		);
 		(currentSessionStartedAt as ReturnType<typeof vi.fn>).mockReturnValue(
 			new Date("2026-09-11T09:30:00Z").getTime(),
@@ -159,7 +159,7 @@ describe("debug console Panel session filter (Issue #79)", () => {
 
 	it("preserves the existing level filter on top of the session view", async () => {
 		const { currentSessionStartedAt } = await import(
-			"@/management/debug/console/interceptor"
+			'@/management/debug/console/middleware/interceptor'
 		);
 		(currentSessionStartedAt as ReturnType<typeof vi.fn>).mockReturnValue(
 			new Date("2026-09-11T09:30:00Z").getTime(),

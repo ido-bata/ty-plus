@@ -79,7 +79,7 @@ Required behavior:
 
 Required preset editors (UI catalog names) map to the canonical `PresetType`
 enum documented in
-[`docs/architecture/data/workspace-records/preset/types.md`](../../data/workspace-records/preset/types.md).
+[`docs/architecture/data/workspace-records/preset/types.md`](../data/workspace-records/preset/types.md).
 
 | Catalog name (UI) | Storage `type` | `data.*` sub-flag | Editor folder |
 | --- | --- | --- | --- |

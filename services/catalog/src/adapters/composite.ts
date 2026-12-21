@@ -1,10 +1,10 @@
 import type {
-	CatalogRepository,
+	CatalogRepo,
 	CatalogSearchQuery,
 	CatalogSearchResult,
-} from "../ports";
-import type { CatalogEntry } from "../types";
-import { compareEntries } from "./catalog-repository";
+} from "../contract/ports";
+import type { CatalogEntry } from "../contract/types";
+import { compareEntries } from "./catalog-repo";
 
 /**
  * Composite {@link CatalogRepository} merging two read planes — e.g. the
@@ -13,10 +13,10 @@ import { compareEntries } from "./catalog-repository";
  * serves (ADR-0009 §2). Visibility rules stay inside each delegate; this
  * class only merges, orders, and paginates.
  */
-export class CompositeCatalogRepository implements CatalogRepository {
+export class CompositeCatalogRepo implements CatalogRepo {
 	constructor(
-		private readonly primary: CatalogRepository,
-		private readonly secondary: CatalogRepository,
+		private readonly primary: CatalogRepo,
+		private readonly secondary: CatalogRepo,
 	) {}
 
 	async getEntry(contentId: string): Promise<CatalogEntry | null> {

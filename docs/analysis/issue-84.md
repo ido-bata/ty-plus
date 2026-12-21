@@ -39,7 +39,7 @@ Issue 本文が想定する修正対象:
 | `src/management/workspace/layout/engine.ts` | grid tracks / rect / snap の算術。`panelId` 依存なし。 |
 | `src/management/workspace/surface/Grid.tsx` | panel root 直下のスクロール可能 grid を描画。`panelId` はログのみ。 |
 | `src/management/online/notification/Container.tsx` | `position: fixed` で右上に出す toast。panel と独立。 |
-| `src/management/style/literals/design-tokens-defaults.ts:328` | `--ty-shell-pad-inline: 8px` の唯一の定義元。 |
+| `src/management/style/literals/designDefaults.ts:328` | `--ty-shell-pad-inline: 8px` の唯一の定義元。 |
 | `src/management/ae/cep/entry/panel.tsx` | `#app` に対する React 19 root を作成。`bootPanel` を起動。 |
 | `src/management/ae/cep/shell/panel/index.html` | `<div id="app">` のみ。CEP extension id から `panel-N` を解決。 |
 
@@ -307,7 +307,7 @@ Issue 本文のクロージング方針「30 日以内に再現手順が共有�
 - AddWidget picker header/footer: `src/management/widget/picker-overlay.tsx`
 - Dialog shell header: `src/management/dialog/dialogs/shell/Header.tsx`
 - Dialog shell footer: `src/management/dialog/dialogs/shell/Footer.tsx`
-- `--ty-shell-pad-inline` token: `src/management/style/literals/design-tokens-defaults.ts:328`
+- `--ty-shell-pad-inline` token: `src/management/style/literals/designDefaults.ts:328`
 - AGENTS.md: `/home/basic/work/ty-plus/AGENTS.md`
 - CLAUDE.md: `/home/basic/work/ty-plus/CLAUDE.md`
 - 類似 Issue 解析 (同パターン): [Issue #85](./issue-85.md), [Issue #86](./issue-86.md), [Issue #87](./issue-87.md)

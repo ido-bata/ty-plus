@@ -3,9 +3,9 @@
  * Uses ExtendScript's File object for binary write via evalScript.
  */
 
-import { evalScript } from "@/management/ae/cep/eval";
+import { evalScript } from "@/management/ae/cep/bridge/eval";
 import { buildWriteBase64FileScript } from "@/management/storage/extendscript/file-operations.ext";
-import { bytesToBase64 } from "@/shared/util/bytes-to-base64";
+import { bytesToBase64 } from "@/shared/util/bytesToBase64";
 
 /**
  * Write bytes to a file using ExtendScript File.write with base64 decode.

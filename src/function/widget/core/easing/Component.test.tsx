@@ -19,7 +19,7 @@
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { RuntimeProvider } from "@/function/widget/runtime-context";
-import type { Layout } from "@/management/workspace/layout/grid-document";
+import type { Layout } from '@/management/workspace/layout/document/gridModel';
 import { EasingWidget } from "./Component";
 
 const layout = {

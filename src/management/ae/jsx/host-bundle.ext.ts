@@ -193,9 +193,9 @@ const isArrayValue = (value: unknown): value is unknown[] =>
  * the CEP load coordinator can tell "same contract, different code" apart.
  *
  * MUST stay equal to `HOST_BUNDLE_VERSION` in
- * `src/management/ae/host/contract.ts`. This file is a standalone ES3
+ * `src/management/ae/host-contract.ts`. This file is a standalone ES3
  * bundle and cannot import that module, so
- * `src/management/ae/cep/host-executor.test.ts` pins both declarations.
+ * `src/management/ae/cep/gateway/host-executor.test.ts` pins both declarations.
  *
  * Bump it whenever `host-bundle.ext.ts` changes runtime behaviour without
  * changing the exported contract (a host method fix, a helper change, a
@@ -210,9 +210,9 @@ const HOST_BUNDLE_VERSION = "workspace-preset-scriptui-panel-v6";
  * caller can decide "reuse" vs "reload" without invoking a method.
  *
  * MUST stay equal to `HOST_BUNDLE_SCHEMA_VERSION` in
- * `src/management/ae/host/contract.ts`. This file is a standalone ES3
+ * `src/management/ae/host-contract.ts`. This file is a standalone ES3
  * bundle and cannot import that module, so
- * `src/management/ae/cep/host-executor.test.ts` asserts the two
+ * `src/management/ae/cep/gateway/host-executor.test.ts` asserts the two
  * declarations match.
  */
 const HOST_BUNDLE_SCHEMA_VERSION = 1;
@@ -2779,7 +2779,7 @@ const hostBundle = {
 	// "reachable" / "degraded" / "unreachable".  Values: "online" /
 	// "degraded" / "offline".  AE itself does not have an
 	// `app.onlineState`; the panel keeps its own connectivity state
-	// (`runtime-gateway-health.ts`) and forwards every transition to
+	// (`runtimeGatewayHealth.ts`) and forwards every transition to
 	// `$.global.tyPlusOnlineState` via `runCepEvalScript` so the
 	// ExtendScript probe reads what production actually writes.
 	tyPlusProbeOnlineState: wrapCallable(() => {

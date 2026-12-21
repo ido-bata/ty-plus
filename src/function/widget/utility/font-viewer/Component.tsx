@@ -32,8 +32,8 @@ import {
 	iconTileMediaClass,
 } from "@/management/preset";
 import type { Layout } from "@/management/workspace/core/state";
-import { useCatalogViewMode } from "@/shared/util/catalog-view-mode";
-import { useIconGridScale } from "@/shared/util/icon-grid-scale";
+import { useCatalogViewMode } from "@/shared/util/catalogViewMode";
+import { useIconGridScale } from "@/shared/util/iconGridScale";
 import { useTileAspect } from "@/shared/util/tile-aspect";
 import { css } from "@/styled-system/css";
 import {
@@ -42,18 +42,18 @@ import {
 	FontViewerLoadHint,
 	FontViewerLoadPhase,
 	FontViewerLocalAccessError,
-} from "./FontViewerBanners";
-import { FontViewerSampleRow } from "./FontViewerSampleRow";
-import { FontViewerStatusLine } from "./FontViewerStatusLine";
+} from "./rows/Banners";
+import { FontViewerSampleRow } from "./rows/SampleRow";
+import { FontViewerStatusLine } from "./rows/StatusLine";
 import {
 	cssQuoteFamily,
 	type FontFamilyGroup,
 	filterFontRowsByQuery,
 	groupFontRowsByFamily,
 	type LocalFontFaceRow,
-} from "./local-fonts";
-import { FONT_SAMPLE_PRESETS } from "./sample-presets";
-import { useFontCatalog } from "./use-font-catalog";
+} from './faces/local-fonts';
+import { FONT_SAMPLE_PRESETS } from './faces/sample-presets';
+import { useFontCatalog } from './faces/useCatalog';
 
 type FontViewerWidgetProps = {
 	layout: Layout;

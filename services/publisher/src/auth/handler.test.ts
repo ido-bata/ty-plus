@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { createAuthHandler, sanitizeReturnTo } from "./handler";
-import { createMemoryAuthStore } from "./memory-store";
-import type { GitHubOAuthConfig } from "./oauth";
+import { createMemoryAuthStore } from "./oauth/memory-store";
+import type { GitHubOAuthConfig } from './oauth/github';
 
 /**
  * End-to-end tests for the `/auth/v1/*` surface (Issue #1003 acceptance):
@@ -10,7 +10,7 @@ import type { GitHubOAuthConfig } from "./oauth";
  * revoke, and owner / other / admin authorization boundaries on the
  * developer profile. GitHub is mocked through the injected `fetchImpl`;
  * persistence is the in-memory `AuthStore` (same contract as the D1 store,
- * covered separately in `d1-store.test.ts`).
+ * covered separately in `d1/d1-store.test.ts`).
  */
 
 const ORIGIN = "https://publisher.example.test";

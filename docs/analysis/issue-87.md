@@ -15,11 +15,11 @@
 - `src/function/widget/render.ts` — `renderDescriptor(...)` injects `layout`, `state`, `grid`, `widthPx`, `widgetInstanceId` via `createElement`. There is no `React.memo`, no `useCallback`, no parent-side memoization that would stabilize props or skip renders.
 - `src/function/widget/define.ts` — `WidgetRenderProps = { layout, state, grid, widthPx, widgetInstanceId }`. State is passed by reference from the workspace store; stability depends on the store.
 - `src/management/preset/group/info-resolution.ts` — `resolvePresetsForInfoByCatalogIds(state, ids)` returns a freshly allocated `Preset[]` on every call (`const out: Preset[] = []; ... return out;`).
-- `src/management/preset/image-src-for-browser.ts` — exports a *different* `isPresetImageSrcSafe` (accepts `file:` URLs and bare paths). **Not imported by `preset.tsx`**; the file uses the local copy at `preset.tsx:291`.
+- `src/management/preset/imageSrcForBrowser.ts` — exports a *different* `isPresetImageSrcSafe` (accepts `file:` URLs and bare paths). **Not imported by `preset.tsx`**; the file uses the local copy at `preset.tsx:291`.
 - `src/management/preset/contract.ts:271-290` — `Preset` type; `descriptionImage?: string`, `icon?: PresetIcon | string`. Both fields can hold arbitrary strings.
 - `src/management/workspace/state.ts:65-66,111-112` — `presetSelectedIds: readonly string[]`, `presetHoverId: string | null`. State shape consumed by the widget.
 
-There are no unit tests for `preset.tsx`. The widget is mocked in `src/function/widget/registry.integration.test.ts:67`. Therefore the bug surface is not exercised by CI for this widget today.
+There are no unit tests for `preset.tsx`. The widget is mocked in `src/function/widget/registry.registration.test.ts:67`. Therefore the bug surface is not exercised by CI for this widget today.
 
 ---
 
@@ -133,7 +133,7 @@ Classification: **no #185 contribution.** Safe as-is for the current `<img>` use
 ### Finding F5 — Two divergent `isPresetImageSrcSafe` implementations exist
 
 - `src/function/widget/utility/info/preset.tsx:291` — local copy. Used by `pickPreviewImageSrc`. Rejects `data:` / `javascript:` / `vbscript:`; allows `http(s)://` and bare non-`://` strings.
-- `src/management/preset/image-src-for-browser.ts:1` — exports the same name but a different body: accepts `https:` and `file:` URLs and POSIX / Windows paths; rejects any other `scheme:` and any `://`. Used by `imageSrcForBrowser` for callers that need to coerce bare paths into `file:///...`.
+- `src/management/preset/imageSrcForBrowser.ts:1` — exports the same name but a different body: accepts `https:` and `file:` URLs and POSIX / Windows paths; rejects any other `scheme:` and any `://`. Used by `imageSrcForBrowser` for callers that need to coerce bare paths into `file:///...`.
 
 Neither file imports the other. The two functions share a name but do not share semantics. This is not a #185 cause, but it is a latent maintenance hazard: any future contributor could assume they are the same and merge / import across files.
 

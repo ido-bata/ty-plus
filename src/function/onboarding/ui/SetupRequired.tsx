@@ -2,10 +2,10 @@ import { heading1Class, mutedBodyTextClass } from "@ty-plus/ui";
 import { type JSX, useCallback, useEffect } from "react";
 import { Animation } from "@/function/onboarding/ui/Animation";
 import { useCep } from "@/management/ae/cep/contexts/CepContext";
-import { registerCepJsonContextMenuSurface } from "@/management/dialog/context-menu";
+import { registerCepJsonContextMenuSurface } from '@/management/dialog/popup/context-menu';
 import { useTranslation } from "@/management/i18n/Context";
 import { i18n } from "@/management/i18n/index";
-import { usePublicLink } from "@/management/online/public-link/usePublicLink";
+import { usePublicLink } from "@/management/online/public-link/useDocUrl";
 import { Button } from "@/shared";
 import { css } from "@/styled-system/css";
 
@@ -84,7 +84,7 @@ export function SetupRequired(): JSX.Element {
 					},
 					{
 						id: "ty.ctx.setup-required.refresh",
-						label: i18n.t("common:actions.refresh"),
+						label: i18n.t("shared:actions.refresh"),
 					},
 				],
 			}),

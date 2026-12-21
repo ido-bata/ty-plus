@@ -2,7 +2,7 @@ import type { Decorator, Meta, StoryObj } from "@storybook/react";
 import { type JSX, useLayoutEffect } from "react";
 import { expect, waitFor } from "storybook/test";
 
-import { tyPlusExtensionId } from "@/management/ae/cep/extension-id";
+import { tyPlusExtensionId } from "@/management/ae/cep/bridge/extension-id";
 import { OnlineServicesBoundary } from "@/storybook/online-services";
 import {
 	assertRendered,

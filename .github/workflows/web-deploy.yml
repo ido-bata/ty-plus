@@ -5,13 +5,13 @@ on:
   push:
     branches: ["release-*"]
     paths:
-      - "apps/web/**"
+      - "web/**"
       - "bun.lock"
       - "package.json"
       - ".github/workflows/web-deploy.yml"
   pull_request:
     paths:
-      - "apps/web/**"
+      - "web/**"
       - "bun.lock"
       - "package.json"
       - ".github/workflows/web-deploy.yml"
@@ -32,9 +32,12 @@ on:
 permissions:
   contents: read
 
+# The group key carries the event name, so pull_request, push, and
+# workflow_dispatch runs never share a group; `cancel-in-progress` then only
+# supersedes a stale rerun of the same event on the same ref/target.
 concurrency:
   group: web-cf-${{ github.event_name }}-${{ inputs.target || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -70,33 +73,33 @@ jobs:
         run: |
           bunx panda codegen --silent
           bunx panda cssgen --silent
-          bunx panda codegen --config panda.config.ts --cwd apps/web --silent
-          bunx panda cssgen --config panda.config.ts --cwd apps/web --silent
+          bunx panda codegen --config panda.config.ts --cwd web --silent
+          bunx panda cssgen --config panda.config.ts --cwd web --silent
 
       - name: Record public source SHA for post-deploy attestation
         shell: bash
         run: |
-          printf '{"sourceSha":"%s","target":"%s"}\n' "$GITHUB_SHA" "$TARGET" > apps/web/public/deploy-info.json
+          printf '{"sourceSha":"%s","target":"%s"}\n' "$GITHUB_SHA" "$TARGET" > web/public/deploy-info.json
 
       - name: Cloudflare cf Build Output v1
-        working-directory: apps/web
+        working-directory: web
         run: |
           npm exec --no -- vite build --mode "$TARGET"
           test -s .cloudflare/output/v1/config.json
           node -e 'const f=require("./.cloudflare/output/v1/config.json"); if (!f) throw Error("Missing cf Build Output metadata");'
 
       - name: Remote-free deployment dry-run
-        working-directory: apps/web
+        working-directory: web
         run: npm exec --no -- cf deploy --prebuilt --mode "$TARGET" --dry-run
 
       - name: Local workerd HTTP smoke of the production build
-        working-directory: apps/web
+        working-directory: web
         shell: bash
         run: |
           set -euo pipefail
           npm exec --no -- vite preview --host 127.0.0.1 --port 4173 >/tmp/ty-plus-web-preview.log 2>&1 &
           pid=$!
-          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          trap 'kill "$pid" 2>/dev/null || echo "vite preview already exited"' EXIT
           ready=0
           for attempt in $(seq 1 45); do
             if curl --fail --silent --max-time 3 http://127.0.0.1:4173/ -o /dev/null; then ready=1; break; fi
@@ -114,7 +117,7 @@ jobs:
 
       - name: Validate the separate preview Worker Build Output
         if: github.event_name != 'workflow_dispatch'
-        working-directory: apps/web
+        working-directory: web
         run: |
           npm exec --no -- vite build --mode preview
           npm exec --no -- cf deploy --prebuilt --mode preview --dry-run
@@ -124,7 +127,7 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: web-cf-build-${{ github.sha }}-${{ inputs.target }}
-          path: apps/web/.cloudflare/output/v1
+          path: web/.cloudflare/output/v1
           if-no-files-found: error
           retention-days: 3
           include-hidden-files: true
@@ -164,10 +167,10 @@ jobs:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: web-cf-build-${{ github.sha }}-${{ inputs.target }}
-          path: apps/web/.cloudflare/output/v1
+          path: web/.cloudflare/output/v1
 
       - name: Deploy the validated prebuilt artifact with cf
-        working-directory: apps/web
+        working-directory: web
         run: npm exec --no -- cf deploy --prebuilt --mode "$TARGET"
 
       - name: Verify deployed URL, routes and exact source SHA
@@ -179,7 +182,7 @@ jobs:
             # retry explicitly instead of relying on curl --retry semantics.
             code=000
             for attempt in 1 2 3 4 5; do
-              code=$(curl --connect-timeout 15 --max-time 45 -sSL -o /dev/null -w '%{http_code}' "${SITE_ORIGIN}${route}" || true)
+              code=$(curl --connect-timeout 15 --max-time 45 -sSL -o /dev/null -w '%{http_code}' "${SITE_ORIGIN}${route}") || code=000
               if [[ "$code" == 200 ]]; then break; fi
               sleep 5
             done
@@ -188,7 +191,7 @@ jobs:
               exit 1
             fi
           done
-          curl --fail --show-error --silent --location --retry 3 "${SITE_ORIGIN}/images/preset-grid.png" -o /dev/null
+          curl --fail --show-error --silent --location --retry 3 "${SITE_ORIGIN}/images/preset-grid.webp" -o /dev/null
           curl --fail --show-error --silent --location --retry 3 "${SITE_ORIGIN}/deploy-info.json" > "$RUNNER_TEMP/deploy-info.json"
           node -e '
             const p = require(process.argv[1]);

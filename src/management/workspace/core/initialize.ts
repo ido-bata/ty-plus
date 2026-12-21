@@ -12,10 +12,10 @@ import {
 import type {
 	LayoutItem,
 	PanelLayoutSeed,
-} from "@/management/workspace/layout/grid-document";
+} from '@/management/workspace/layout/document/gridModel';
 import { logWorkspace } from "@/management/workspace/onboarding/flow-log";
 
-export type WorkspaceInitializationInput = {
+export type WorkspaceInitInput = {
 	supportRoot: string;
 	initialLayouts?: Partial<Record<1 | 2 | 3 | 4 | 5, PanelLayoutSeed>>;
 };
@@ -26,7 +26,7 @@ export type WorkspaceInitializationInput = {
  */
 export const initializeWorkspaceStorage = async (
 	win: Window,
-	input: WorkspaceInitializationInput,
+	input: WorkspaceInitInput,
 ): Promise<void> => {
 	const { supportRoot, initialLayouts } = input;
 

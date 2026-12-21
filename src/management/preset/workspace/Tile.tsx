@@ -1,12 +1,12 @@
 import type { CSSProperties, JSX } from "react";
 import { useEffect, useRef } from "react";
-import { logCatalogTileDisplay } from "@/management/catalog-tile-display-log";
+import { logCatalogTileDisplay } from "@/management/catalogTileDisplayLog";
 import type { Preset } from "@/management/preset/contract";
 import { useFrameMetrics } from "@/management/preset/frame-fit";
 import {
 	PresetCatalogGlyphHost,
 	WorkspacePresetGlyph,
-} from "@/management/preset/workspace/glyph/WorkspaceGlyph";
+} from '@/management/preset/workspace/glyph/preset/Tile';
 import { css } from "@/styled-system/css";
 
 const missingIconClass = css({

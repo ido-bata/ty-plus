@@ -16,10 +16,10 @@ import {
 	upsertWidgetRecords,
 } from "@/management/widget/persistence/records-file";
 import type { WidgetRecord } from "@/management/widget/record/types";
-import type { LayoutItem } from "@/management/workspace/layout/grid-document";
+import type { LayoutItem } from '@/management/workspace/layout/document/gridModel';
 import { logWorkspace } from "@/management/workspace/onboarding/flow-log";
 
-export type WidgetInitializationInput = {
+export type WidgetInitInput = {
 	initialWidgets?: readonly WidgetRecord[];
 	initialLayouts?: readonly LayoutItem[];
 	/**
@@ -35,7 +35,7 @@ export type WidgetInitializationInput = {
  */
 export const initializeWidgetStorage = async (
 	win: Window,
-	input: WidgetInitializationInput,
+	input: WidgetInitInput,
 ): Promise<void> => {
 	const { initialWidgets, initialLayouts, nonWidgetLayoutIds } = input;
 	const nonWidgetIdSet = new Set<string>();

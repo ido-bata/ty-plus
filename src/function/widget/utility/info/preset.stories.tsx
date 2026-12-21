@@ -9,7 +9,7 @@ import {
 import type {
 	GridSettings,
 	Layout,
-} from "@/management/workspace/layout/grid-document";
+} from '@/management/workspace/layout/document/gridModel';
 import { css } from "@/styled-system/css";
 
 import { PresetInfoWidget } from "./preset";
@@ -128,7 +128,7 @@ export const Empty: Story = {
 // non-null `presetHoverId`) caused the inline `useEffect` dep to fail
 // Object.is on every render and triggered React error #185. After the
 // fix (`useMemo` on `items`), this state mounts in a single commit.
-// See `preset-render-loop.test.ts` for the static check and
+// See `presetRenderLoop.test.ts` for the static check and
 // `preset.test.tsx` for the behavioral regression; this story renders the
 // real widget so the state is exercised visually too.
 export const BugTriggerSingle: Story = {

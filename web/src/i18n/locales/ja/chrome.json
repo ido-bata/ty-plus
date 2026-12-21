@@ -1,0 +1,33 @@
+{
+	"tagline": "あなたのプリセットとツールを、Adobe After Effects の中に。",
+	"metaDescription": "{{tagline}} 無料・オープンソースで、ローカルファースト。",
+	"skipToContent": "コンテンツへスキップ",
+	"languageLabel": "言語",
+	"nav": {
+		"primary": "メインナビゲーション",
+		"menu": "メニュー",
+		"download": "ダウンロード"
+	},
+	"navLinks": {
+		"features": "機能",
+		"download": "ダウンロード",
+		"docs": "ドキュメント",
+		"changelog": "変更履歴",
+		"support": "サポート",
+		"catalog": "カタログ"
+	},
+	"footer": {
+		"description": "無料・オープンソース（MIT）のローカルファーストな After Effects 拡張です。アカウント登録は不要です。",
+		"product": "プロダクト",
+		"resources": "リソース",
+		"releases": "GitHub Releases",
+		"source": "ソースコード",
+		"userGuide": "ユーザーガイド",
+		"copyright": "© ty-plus contributors",
+		"bottom": "MIT License · オフラインで動作 · CEP パネル",
+		"legal": "法務"
+	},
+	"notices": {
+		"stale": "リリースデータを一時的に取得できないため、最後に公開されたスナップショットを表示しています。最新のビルドは <1>GitHub Releases</1> で確認してください。"
+	}
+}

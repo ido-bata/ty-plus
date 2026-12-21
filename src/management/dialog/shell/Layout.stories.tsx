@@ -3,7 +3,7 @@ import { Button } from "@ty-plus/ui";
 import { expect } from "storybook/test";
 import { expectCanvasLayout } from "@/storybook/quality/layout";
 import { css } from "@/styled-system/css";
-import { DialogFooterActions } from "./Footer";
+import { DialogFooterActions } from './statusbar/Footer';
 import { Shell } from "./Layout";
 
 /*

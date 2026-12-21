@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { expect } from "storybook/test";
 
 import { EasingWidget } from "@/function/widget/core/easing/Component";
-import type { Layout } from "@/management/workspace/layout/grid-document";
+import type { Layout } from '@/management/workspace/layout/document/gridModel';
 import {
 	boxWithin,
 	expectCanvasLayout,

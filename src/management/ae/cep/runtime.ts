@@ -1,5 +1,5 @@
-import type { OperatingSystem } from "@/management/ae/host/contract";
-import type { FileSystemGateway } from "@/management/storage/contract";
+import type { OperatingSystem } from "@/management/ae/host-contract";
+import type { FileSystemGateway } from "@/management/storage/core/contract";
 
 declare global {
 	interface Window {
@@ -272,11 +272,13 @@ const createCepBrowserFileSystemGateway = (options: {
 	installRoot?: string;
 	userSupportRoot?: string;
 }): FileSystemGateway => {
+	const envValue = (name: string): string | undefined =>
+		typeof process !== "undefined" ? process.env?.[name] : undefined;
 	const userSupportRoot =
 		options.userSupportRoot ??
 		(options.operatingSystem === "windows"
-			? "C:/Users/unknown/AppData/Roaming/ty-plus"
-			: "/Users/unknown/Library/Application Support/ty-plus");
+			? `${envValue("APPDATA") ?? "C:/ty-plus-fallback/AppData/Roaming"}/ty-plus`
+			: `${envValue("HOME") ?? "/ty-plus-fallback/Library/Application Support"}/ty-plus`);
 	const hostSupportRoot = options.installRoot;
 	const hostId = "after-effects";
 

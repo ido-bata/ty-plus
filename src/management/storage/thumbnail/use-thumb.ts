@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useAfterEffectsFilesGateway } from "@/management/ae/files/gateway-context";
 import type { BatchThumbnailResponse } from "@/management/ae/files/runtime-gateway";
-import type { FileBrowserEntry } from "@/management/storage/file-browser-service";
+import type { FileBrowserEntry } from "@/management/storage/services/fileBrowserService";
 
 type Status = "idle" | "loading" | "ready" | "error";
 

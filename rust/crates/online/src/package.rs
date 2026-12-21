@@ -2,10 +2,10 @@
 //! installed-package bookkeeping.
 //!
 //! Contract sources (SSOT):
-//! - `docs/adr/ADR-0009-creator-publishing-and-auth.md` (package declaration,
+//! - `docs/adr/ADR-0009.md` (package declaration,
 //!   size/entry limits, install `rootPath` rules)
-//! - `docs/architecture/catalog/schema/ty-plus-manifest.schema.json`
-//! - `docs/architecture/catalog/schema/download-descriptor.schema.json`
+//! - `docs/architecture/catalog/schemas/tyPlusManifest.schema.json`
+//! - `docs/architecture/catalog/schemas/download-descriptor.schema.json`
 //!
 //! The module is transport- and filesystem-free: callers supply archive
 //! bytes and receive a validated [`PackageInspection`] plus the payload
@@ -173,7 +173,7 @@ pub struct PackageInspection {
 }
 
 impl TyPlusManifest {
-    /// Validates the declaration against `ty-plus-manifest.schema.json`.
+    /// Validates the declaration against `tyPlusManifest.schema.json`.
     ///
     /// Serde already enforces shape (`deny_unknown_fields`, required
     /// fields); this applies the pattern/length/enum constraints the schema
@@ -838,7 +838,7 @@ mod tests {
     #[test]
     fn invalid_install_root_path_fixture_rejected() {
         let manifest: TyPlusManifest = serde_json::from_str(include_str!(
-            "../../../../docs/architecture/catalog/fixtures/package/manifest.invalid-install-path.json"
+            "../../../../docs/architecture/catalog/fixtures/package/manifest.invalidInstallPath.json"
         ))
         .expect("fixture must deserialize");
         assert!(matches!(

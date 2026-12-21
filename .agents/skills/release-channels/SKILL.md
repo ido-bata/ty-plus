@@ -9,7 +9,7 @@ ty-plusの配布は**GitHub Releasesを唯一の正本**とする（ADR-0004）�
 
 | 知りたいこと | 正本 |
 | --- | --- |
-| channel / tag / prerelease / asset名の契約 | `docs/adr/ADR-0004-github-release-channels.md` |
+| channel / tag / prerelease / asset名の契約 | `docs/adr/ADR-0004.md` |
 | 更新クライアントの挙動と制約 | `docs/architecture/feeds.md` |
 | 署名trust model、platform非対称、fail-closed配線 | `docs/architecture/distribution.md` |
 | 実行手順の正本 | `docs/operations/release-runbook.md` |
@@ -45,7 +45,7 @@ bun run release:candidate --channel=insider --release-version=0.10.0-insider.1
 
 ## 2. platformごとの前提を確認する
 
-同じreleaseでもplatformで要求が違う（`docs/adr/ADR-0003-platform-signing-requirements.md`）。**片方の成功をもう片方の証拠にしない。**
+同じreleaseでもplatformで要求が違う（`docs/adr/ADR-0003.md`）。**片方の成功をもう片方の証拠にしない。**
 
 | | Windows | macOS |
 | --- | --- | --- |

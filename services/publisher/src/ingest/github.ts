@@ -178,14 +178,14 @@ export function parseReleaseWebhook(
 	}
 	const record = payload as Record<string, unknown>;
 	const release = record.release as Record<string, unknown> | undefined;
-	const repository = record.repository as Record<string, unknown> | undefined;
+	const repoRecord = record["repository"] as Record<string, unknown> | undefined;
 	if (
 		typeof release !== "object" ||
 		release === null ||
-		typeof repository !== "object" ||
-		repository === null ||
+		typeof repoRecord !== "object" ||
+		repoRecord === null ||
 		typeof release.tag_name !== "string" ||
-		typeof repository.full_name !== "string"
+		typeof repoRecord.full_name !== "string"
 	) {
 		return null;
 	}
@@ -205,6 +205,6 @@ export function parseReleaseWebhook(
 					browser_download_url: String(asset.browser_download_url ?? ""),
 				})),
 		},
-		repository: { full_name: repository.full_name },
+		repo: { full_name: repoRecord.full_name },
 	};
 }

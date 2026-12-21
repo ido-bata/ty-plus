@@ -1,20 +1,20 @@
 import type { JSX, ReactNode } from "react";
 import { useEffect } from "react";
-import { DebugDialogRoot } from "@/management/debug/console/ui/dialog-root";
+import { DebugDialogRoot } from "@/management/debug/console/ui/overlays/dialog-root";
 import {
 	type CepMenuPayload,
 	registerCepJsonContextMenuSurface,
-} from "@/management/dialog/context-menu";
-import { DeferredDialogBody } from "@/management/dialog/lazy-body";
+} from '@/management/dialog/popup/context-menu';
+import { DeferredDialogBody } from "@/management/dialog/routing/lazy-body";
 import {
 	PRE_THEME_CODE_BG_COLOR,
 	PRE_THEME_MUTED_COLOR,
-} from "@/management/dialog/literals/pre-theme-colors";
-import { resolveFunctionDialog } from "@/management/dialog/routes";
+} from "@/management/dialog/preThemeColors";
+import { resolveFunctionDialog } from "@/management/dialog/routing/routes";
 import { i18n } from "@/management/i18n/index";
 import { PresetsDialog } from "@/management/preset/catalog-browser/ListDialog";
-import { SettingsDialog } from "@/management/setting/dialog/Settings";
-import { AddWidgetDialog } from "@/management/widget/add-dialog";
+import { SettingsDialog } from '@/management/setting/dialog/preferences/Settings';
+import { AddWidgetDialog } from "@/management/widget/dialogs/add-dialog";
 
 export type RootProps = {
 	surfaceId: string;
@@ -114,7 +114,7 @@ export function Root({ surfaceId }: RootProps): ReactNode {
 		case "dialog-widget-selector":
 			return <DeferredDialogBody body={() => <AddWidgetDialog />} />;
 		default: {
-			// Surfaces registered in `routes.tsx` (preset / notification / import flows)
+			// Surfaces registered in `routing/routes.tsx` (preset / notification / import flows)
 			const fnDialog = resolveFunctionDialog(surfaceId);
 			if (fnDialog) {
 				return fnDialog();

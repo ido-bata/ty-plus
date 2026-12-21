@@ -3,7 +3,7 @@
 **状態:** Active
 
 本ディレクトリは widget 単位で正典仕様を保持する。各ページは「最終状態」を
-記述する。実装日誌・撤回した案はここに書かず、ADR（[`docs/decisions/`](../decisions/)）
+記述する。実装日誌・撤回した案はここに書かず、ADR（[`docs/decisions/`](../../decisions/)）
 側に置く。
 
 ## 個別 widget

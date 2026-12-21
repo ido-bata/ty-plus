@@ -34,8 +34,8 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import type { JSX, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AfterEffectsFilesGatewayProvider } from "@/management/ae/files/gateway-context";
-import type { AfterEffectsFilesRuntimeGateway } from "@/management/ae/files/runtime-gateway-impl";
-import type { FileBrowserEntry } from "@/management/storage/file-browser-service";
+import type { AfterEffectsFilesRuntimeGateway } from "@/management/ae/files/runtimeGatewayImpl";
+import type { FileBrowserEntry } from "@/management/storage/services/fileBrowserService";
 import {
 	__resetThumbnailStateForTests,
 	__seedThumbnailUrlCacheForTests,
@@ -91,7 +91,7 @@ function makeGatewayMock(
 		scanPluginEffects: vi.fn(async () => ({ rows: [], warnings: [] })),
 		getHostContext: vi.fn(async () => ({
 			app_root: "/Applications/Adobe After Effects 2024",
-			support_root: "/Users/test/Library/Application Support",
+			support_root: "/testbed/test/Library/Application Support",
 			ae_version: "24.0.0",
 			session_id: "session-1",
 		})),

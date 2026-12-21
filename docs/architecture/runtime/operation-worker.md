@@ -198,7 +198,7 @@ attempt とする。scheduler job の中の実行は最大2回（policy が許�
 
 `logicalOperationId` は **scheduler 内部で発行される job id** であり、user intent の
 id ではない。`CloudGateway` / `RuntimeRequestPort` /
-`composition-runtime-dispatcher` / preset action のいずれにも、click 単位の intent id
+`compositionRuntimeDispatcher` / preset action のいずれにも、click 単位の intent id
 は存在せず、`scheduler.enqueue()` も id を受け取る引数を持たない（#158 調査）。
 wire の `RequestMetadata` にも置き場がない。
 

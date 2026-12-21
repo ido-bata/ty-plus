@@ -35,7 +35,7 @@ import {
 import type { WidgetType } from "@/function/widget";
 import { useTranslation } from "@/management/i18n/Context";
 import { i18n } from "@/management/i18n/index";
-import { resolveCatalogDescriptionKey } from "@/management/widget/description-key";
+import { resolveCatalogDescriptionKey } from "@/management/widget/meta/description-key";
 import { registry } from "@/management/widget/registry";
 import { css } from "@/styled-system/css";
 

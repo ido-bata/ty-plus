@@ -4,12 +4,12 @@ import type { JSX, MouseEvent as ReactMouseEvent, ReactNode } from "react";
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { CTX_MENU_IDS } from "@/management/dialog/unified-context-menu-constants";
+import { CTX_MENU_IDS } from '@/management/dialog/popup/unifiedContextMenuConstants';
 import type { SurfaceState } from "@/management/workspace/core/state";
-import type { Layout } from "@/management/workspace/layout/grid-document";
+import type { Layout } from '@/management/workspace/layout/document/gridModel';
 import { catalogRefsForSurfaceIds } from "@/management/workspace/placement/resolve";
 import { ATTR_WIDGET_INSTANCE_ID } from "@/management/workspace/placement/types";
-import { DATA_OPENER_WORKSPACE_PANEL } from "@/management/workspace/surface/opener-panel-id";
+import { DATA_OPENER_WORKSPACE_PANEL } from "@/management/workspace/surface/openerPanelId";
 import { css } from "@/styled-system/css";
 
 type Item = { action: string; label: string };

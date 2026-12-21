@@ -28,7 +28,7 @@ import {
 	__resetPersistenceGatewayForTests,
 	initPersistenceGateway,
 } from "@/management/storage/persistence/io";
-import type { PersistenceGateway } from "@/management/storage/runtime-gateway-port";
+import type { PersistenceGateway } from "@/management/storage/services/runtimeGatewayPort";
 import {
 	__resetDataServicesForTests,
 	initCloudGateway,

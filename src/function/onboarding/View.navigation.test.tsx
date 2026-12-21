@@ -23,13 +23,13 @@ vi.mock("@/function/onboarding/ui/Animation", () => ({
 	Animation: () => null,
 }));
 
-vi.mock("@/function/onboarding/useMenu", () => ({
+vi.mock("@/function/onboarding/hooks/useMenu.ts", () => ({
 	useMenu: () => undefined,
 }));
 
-vi.mock("@/function/onboarding/usePaths", async (importOriginal) => {
+vi.mock("@/function/onboarding/hooks/usePaths.ts", async (importOriginal) => {
 	const actual =
-		await importOriginal<typeof import("@/function/onboarding/usePaths")>();
+		await importOriginal<typeof import("@/function/onboarding/hooks/usePaths")>();
 	return {
 		...actual,
 		isPathAeAppFolder: () => Promise.resolve(true),
@@ -44,14 +44,14 @@ vi.mock("@/management/i18n/Context", () => ({
 	useI18n: () => ({ locale: "en", setLocale: vi.fn() }),
 }));
 
-vi.mock("@/management/setting/onboarding/initialization", () => ({
-	completeInitialization: vi.fn(),
-	isInitializationComplete: () => ({ completed: true }),
+vi.mock("@/management/setting/onboarding/init", () => ({
+	completeInit: vi.fn(),
+	isInitComplete: () => ({ completed: true }),
 	mergeOnboardingSettings: vi.fn(),
-	readInitializationState: () =>
+	readInitState: () =>
 		Promise.resolve({ supportRoot: "C:/Ae", updatedAt: new Date(0) }),
 	readSupportRootFromSettingsJson: () => null,
-	resolveInitializationAppRoot: () => Promise.resolve("C:/Ae"),
+	resolveInitAppRoot: () => Promise.resolve("C:/Ae"),
 }));
 
 vi.mock("@/management/storage", () => ({
@@ -98,7 +98,7 @@ vi.mock("@/management/preset/onboarding/directory", () => ({
 	},
 }));
 
-vi.mock("@/management/storage/file-browser-service", () => ({
+vi.mock("@/management/storage/services/fileBrowserService.ts", () => ({
 	canUseCepNodeFileBrowser: () => true,
 	createCepNodeFileBrowserService: () => ({
 		getDefaultDirectory: () => "C:/Ae",

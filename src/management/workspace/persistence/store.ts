@@ -22,7 +22,7 @@ import type { SurfaceState } from "@/management/workspace/core/state";
 import type {
 	Layout,
 	PresetLayout,
-} from "@/management/workspace/layout/grid-document";
+} from '@/management/workspace/layout/document/gridModel';
 
 const WORKSPACE_PANEL_STATE_STORAGE_KEY_PREFIX = "ty-plus-workspace-state-v1:";
 

@@ -30,7 +30,7 @@ fn thumbnail_dir_is_cache_root_thumbnails() {
 fn source_dir_uses_cache_key_as_subdirectory() {
     let cache_root = Path::new("/host/managed");
     let td = thumbnail_dir(cache_root);
-    let normalized = "/Users/Foo/Bar.PNG";
+    let normalized = "/testbed/Foo/Bar.PNG";
     let sd = source_dir(&td, normalized);
     let expected_key = cache_key(normalized);
     assert_eq!(sd, td.join(&expected_key));
@@ -39,7 +39,7 @@ fn source_dir_uses_cache_key_as_subdirectory() {
 
 #[test]
 fn cache_key_is_lowercase_8hex_of_sha256() {
-    let k = cache_key("/Users/Foo/Bar.PNG");
+    let k = cache_key("/testbed/Foo/Bar.PNG");
     assert_eq!(k.len(), 8);
     assert!(k
         .chars()
@@ -48,14 +48,14 @@ fn cache_key_is_lowercase_8hex_of_sha256() {
 
 #[test]
 fn cache_key_is_stable_across_calls() {
-    let a = cache_key("/Users/Foo/Bar.PNG");
-    let b = cache_key("/Users/Foo/Bar.PNG");
+    let a = cache_key("/testbed/Foo/Bar.PNG");
+    let b = cache_key("/testbed/Foo/Bar.PNG");
     assert_eq!(a, b);
 }
 
 #[test]
 fn cache_key_differs_for_different_inputs() {
-    let a = cache_key("/Users/Foo/Bar.PNG");
-    let b = cache_key("/Users/Foo/Bar.png");
+    let a = cache_key("/testbed/Foo/Bar.PNG");
+    let b = cache_key("/testbed/Foo/Bar.png");
     assert_ne!(a, b);
 }

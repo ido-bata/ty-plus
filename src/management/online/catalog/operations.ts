@@ -17,12 +17,12 @@ type SystemPaths = {
 	cepCommonExtensionsRoot?: string;
 };
 
-import { evalScript } from "@/management/ae/cep/eval";
+import { evalScript } from "@/management/ae/cep/bridge/eval";
 import { i18n } from "@/management/i18n/index";
 import {
 	mapCategoryToType,
 	resolveDownloadFileLayout,
-} from "@/management/online/catalog/download-detection";
+} from '@/management/online/catalog/download/detection';
 import { sanitizeOnlineErrorMessage } from "@/management/online/catalog/sanitize-error";
 import { inferPresetTypeFromFilePath } from "@/management/preset/authoring/request";
 import type { PresetType } from "@/management/preset/contract";
@@ -58,12 +58,12 @@ export const importPreset = async (
 	presetId: string,
 	onProgress?: DownloadProgressCallback,
 ): Promise<boolean> => {
-	const { presetRepository } = getDataServices();
+	const { presetRepo } = getDataServices();
 
 	// Check if already downloaded locally: a row whose `data.sourceCatalogId`
 	// points at the same cloud preset id. UUIDs are opaque, so we cannot
 	// derive a deterministic id from `presetId`; scan the local store.
-	if (findLocalBySourceCatalogId(presetRepository, presetId)) {
+	if (findLocalBySourceCatalogId(presetRepo, presetId)) {
 		return true;
 	}
 
@@ -119,7 +119,7 @@ export const downloadAndInstallPreset = async (
 		throw new Error(i18n.t("online:catalog.downloadCancelled"));
 	}
 
-	const { gateway, presetRepository, resolveSystemPaths } = getDataServices();
+	const { gateway, presetRepo, resolveSystemPaths } = getDataServices();
 	if (!gateway.downloadPreset) {
 		throw new Error(i18n.t("online:catalog.downloadUnavailable"));
 	}
@@ -205,7 +205,7 @@ export const downloadAndInstallPreset = async (
 			: {}),
 	};
 
-	await presetRepository.upsertLocalPreset(preset);
+	await presetRepo.upsertLocalPreset(preset);
 
 	// Show completion alert
 	const alertMessage =
@@ -224,8 +224,8 @@ export const downloadAndInstallPreset = async (
 export const isPresetDownloadedLocally = async (
 	presetId: string,
 ): Promise<boolean> => {
-	const { presetRepository } = getDataServices();
-	return Boolean(findLocalBySourceCatalogId(presetRepository, presetId));
+	const { presetRepo } = getDataServices();
+	return Boolean(findLocalBySourceCatalogId(presetRepo, presetId));
 };
 
 /**
@@ -235,12 +235,12 @@ export const isPresetDownloadedLocally = async (
  * local copy of a downloaded catalog preset.
  */
 const findLocalBySourceCatalogId = (
-	presetRepository: {
+	presetRepo: {
 		listLocalPresets(): Preset[];
 	},
 	presetId: string,
 ): Preset | null => {
-	const locals = presetRepository.listLocalPresets();
+	const locals = presetRepo.listLocalPresets();
 	return locals.find((row) => row.data?.sourceCatalogId === presetId) ?? null;
 };
 

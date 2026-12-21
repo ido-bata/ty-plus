@@ -24,7 +24,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { readCepOpenParams } from "@/management/ae/cep/transport";
-import { installReplayResponderWith } from "@/management/debug/console/interceptor";
+import { installReplayResponderWith } from '@/management/debug/console/middleware/interceptor';
 import {
 	readOpenParamsFromWindow,
 	toOpenParams,
@@ -37,7 +37,7 @@ import {
 	setClearedAt,
 	subscribeSharedLogs,
 	writeSharedLogs,
-} from "@/management/debug/console/shared-bridge";
+} from "@/management/debug/console/store/shared-bridge";
 import { _resetBusForTests, createLogger } from "@/management/debug/logger";
 import * as cepStorage from "@/management/storage/cep";
 import {

@@ -36,7 +36,7 @@ export default defineConfig({
 			// nondeterministic subset of files (Issue #817).
 			"docs/verification/**",
 			"scripts/check/**",
-			"src/management/ae/cep/vendor/CSInterface.js",
+			"src/management/ae/cep/bridge/CSInterface.js",
 			"supabase/functions/typlus/**",
 			// Standalone CLI verification script (not part of React app)
 			"tools/check/widget-registry.ts",

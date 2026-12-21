@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { expectFirstImageLoaded } from "@/storybook/await-image";
 import { css } from "@/styled-system/css";
 
-import { createArchiveIconDraft } from "../archive-icon";
+import { createArchiveIconDraft } from '../archive/icon';
 import { PathDialogIconSection } from "./IconSection";
 
 type Args = {
@@ -19,7 +19,7 @@ const decoratorBoxClass = css({
 });
 
 const meta = {
-	title: "Preset/CatalogAdd/PathDialog/IconSection",
+	title: "Preset/CatalogAdd/Picker/IconSection",
 	args: baseArgs,
 	argTypes: {
 		iconType: {

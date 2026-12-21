@@ -98,8 +98,8 @@ const FORBIDDEN_APIS = ["localStorage", "sessionStorage"];
 const ALLOWED_LEGACY_STORE_FILES = new Set([
 	"workspace-layout-store.ts",
 	"catalog-files-store.ts",
-	"settings-files-store.ts",
-	"widget-state-store.ts",
+	"settingsFilesStore.ts",
+	"widgetStateStore.ts",
 	"snapshot-store.ts",
 	"cache-store.ts",
 	"storage-migration.ts",

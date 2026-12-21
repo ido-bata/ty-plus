@@ -35,7 +35,7 @@
  * (`src/management/debug/logger.ts`, source `"preset-execution"`) added
  * by #129.
  */
-import { createCepHostExecutor } from "@/management/ae/cep/host-executor";
+import { createCepHostExecutor } from '@/management/ae/cep/gateway/host-executor';
 import { createLogger } from "@/management/debug/logger";
 import type { Preset } from "@/management/preset/contract";
 import {

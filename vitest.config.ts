@@ -77,8 +77,8 @@ export default defineConfig({
 			"src/**/*.test.tsx",
 			"packages/**/*.test.ts",
 			"packages/**/*.test.tsx",
-			"apps/**/*.test.ts",
-			"apps/**/*.test.tsx",
+			"web/**/*.test.ts",
+			"web/**/*.test.tsx",
 			"services/**/*.test.ts",
 			"tools/**/*.test.ts",
 			"scripts/**/*.test.ts",
@@ -114,8 +114,8 @@ export default defineConfig({
 			// untested files kept out of the include list do not impact the
 			// gate at all.
 			include: [
-				"src/management/online/catalog/composition-runtime-dispatcher.ts",
-				"src/management/panel/cloud-gateway-boot.ts",
+				"src/management/online/catalog/runtime/compositionDispatcher.ts",
+				"src/management/panel/startup/cloudGatewayBoot.ts",
 			],
 			exclude: [
 				"node_modules/**",

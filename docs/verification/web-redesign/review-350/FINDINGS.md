@@ -1,12 +1,14 @@
 # review-350: PresetStage 受入指摘2件の修正検証
 
+> **証跡ライフサイクル注記（#1049）**: 本書が参照する生の実行 artifact（`run.json`、スクリーンショット PNG、session dump、ae-diagnostics bundle 等の ephemeral 証跡）は #1049 で tracked tree から削除済み。削除前の内容は commit `35559378` の同パスで `git show 35559378:<path>` により参照できる。PASS/FAIL/BLOCKED の判定と観測値の正本は本書の記述である。
+
 対象 Issue: #350（release-0-12-0 最終受入レビューの P1/P2）
 
 ## 対象と再現条件
 
 - 対象 branch: `350`（`origin/release-0-12-0` = `3eb3a5b7` から分岐）
 - 修正 commit: `13a85037ed1b99caaf14264c5e001741c8c3809f`
-- worktree: `/Users/rebui/work/ty-plus-wt/350`
+- worktree: `/Users/example/work/ty-plus-wt/350`
 - ビルド: `apps/web` で panda codegen/cssgen 後 `bun run build`、`bun run preview`（workerd、`http://localhost:42565`）
 - 撮影: `apps/web/scripts/capture-preset-stage.ts`、Playwright chromium。`capture-meta.json` に SHA・clean tree（`dirty: false`）・viewport・`data-mode`/`aria-pressed`/apply 注記を記録
 - ビルドは commit 前の同一内容の tree から生成（commit は内容を変えない）

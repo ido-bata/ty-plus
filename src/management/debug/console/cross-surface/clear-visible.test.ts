@@ -130,7 +130,7 @@ vi.mock("@/management/ae/cep/transport", () => ({
 	readCepOpenParams: () => null,
 }));
 
-vi.mock("@/management/debug/console/interceptor", () => ({
+vi.mock("@/management/debug/console/middleware/interceptor.ts", () => ({
 	subscribe: localInterceptorHandlersSpy,
 	subscribeDebugLogEvents: debugEventHandlersSpy,
 	// Issue #151 round-7: the dialog-root no longer drives `clearLogs`
@@ -168,7 +168,7 @@ vi.mock("@/management/debug/console/interceptor", () => ({
 	}),
 }));
 
-vi.mock("@/management/debug/console/shared-bridge", () => ({
+vi.mock("@/management/debug/console/store/shared-bridge.ts", () => ({
 	subscribeSharedLogs: sharedLogsHandlersSpy,
 	readSharedLogs: async () => [],
 	writeSharedLogs: async () => {},
@@ -254,7 +254,7 @@ afterEach(() => {
 describe("DialogRoot — Clear visible behavior (#151 round-3)", () => {
 	it("after Clear, UI shows 0 entries (not pre-existing localMessages)", async () => {
 		const { DebugDialogRoot } = await import(
-			"@/management/debug/console/ui/dialog-root"
+			"@/management/debug/console/ui/overlays/dialog-root"
 		);
 		const { createLogger } = await import("@/management/debug/logger");
 		render(createElement(DebugDialogRoot));
@@ -287,7 +287,7 @@ describe("DialogRoot — Clear visible behavior (#151 round-3)", () => {
 
 	it("after Clear + 1 new log, UI shows exactly 1 (no resurrection of old)", async () => {
 		const { DebugDialogRoot } = await import(
-			"@/management/debug/console/ui/dialog-root"
+			"@/management/debug/console/ui/overlays/dialog-root"
 		);
 		const { createLogger } = await import("@/management/debug/logger");
 		render(createElement(DebugDialogRoot));
@@ -316,7 +316,7 @@ describe("DialogRoot — Clear visible behavior (#151 round-3)", () => {
 
 	it("after Clear + reopen, no old logs from retention", async () => {
 		const { DebugDialogRoot } = await import(
-			"@/management/debug/console/ui/dialog-root"
+			"@/management/debug/console/ui/overlays/dialog-root"
 		);
 		const { createLogger } = await import("@/management/debug/logger");
 		const view = render(createElement(DebugDialogRoot));

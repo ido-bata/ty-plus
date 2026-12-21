@@ -8,16 +8,16 @@ import {
 	createMemoryAssetStore,
 	createR2AssetStore,
 } from "@ty-plus/catalog/adapters/asset-store";
-import { SqlCatalogRepository } from "@ty-plus/catalog/adapters/catalog-repository";
+import { SqlCatalogRepo } from "@ty-plus/catalog/adapters/catalog-repo";
 import {
 	type PackageRow,
-	SqlPackageRepository,
-} from "@ty-plus/catalog/adapters/package-repository";
+	SqlPackageRepo,
+} from "@ty-plus/catalog/adapters/package-repo";
 import type { SqlExecutor, SqlStatement } from "@ty-plus/catalog/adapters/sql";
 import { createInMemoryCatalogDb } from "@ty-plus/catalog/adapters/sqlite";
 import { describe, expect, it } from "vitest";
 import { createAuthHandler } from "./auth/handler";
-import { createMemoryAuthStore } from "./auth/memory-store";
+import { createMemoryAuthStore } from "./auth/oauth/memory-store";
 import { hmacSha256Hex, sha256Hex } from "./crypto";
 import {
 	createPublisherHandler,
@@ -135,8 +135,8 @@ interface EnvOptions {
 function makeEnv(options: EnvOptions = {}) {
 	const { executor: baseExecutor } = createInMemoryCatalogDb(MIGRATION_SQL);
 	const executor = options.wrapSql?.(baseExecutor) ?? baseExecutor;
-	const packages = new SqlPackageRepository(executor);
-	const catalog = new SqlCatalogRepository(executor);
+	const packages = new SqlPackageRepo(executor);
+	const catalog = new SqlCatalogRepo(executor);
 	const assets = options.assets ?? createMemoryAssetStore();
 	const github: FakeGitHub = {
 		userId: 12345,

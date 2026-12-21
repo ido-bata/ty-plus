@@ -149,8 +149,13 @@ jobs:
           mkdir -p services/catalog/.cloudflare/output
           cp -a build-output/v1 services/catalog/.cloudflare/output/v1
           cp build-output/digests.json services/catalog/.cloudflare/output/digests.json
-          hidden=$(find services/catalog/.cloudflare/output/v1 -name '.*' -not -name '.' | head -5 || true)
+          # Collect every match first: piping find into head can kill find
+          # with SIGPIPE once head exits, which pipefail would misreport as a
+          # scan failure. A real find error fails the step honestly via
+          # `set -e`; truncation for the message happens afterwards.
+          hidden=$(find services/catalog/.cloudflare/output/v1 -name '.*' -not -name '.')
           if [[ -n "$hidden" ]]; then
+            hidden=$(printf '%s\n' "$hidden" | head -5)
             echo "::error::hidden files appeared in the restored Build Output: $hidden"
             exit 1
           fi

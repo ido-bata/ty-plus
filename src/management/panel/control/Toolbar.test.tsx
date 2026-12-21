@@ -2,7 +2,7 @@
 
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { CTX_MENU_IDS } from "@/management/dialog/unified-context-menu-constants";
+import { CTX_MENU_IDS } from '@/management/dialog/popup/unifiedContextMenuConstants';
 import { initCpStateCache } from "@/management/panel/control/state";
 import { Toolbar } from "@/management/panel/control/Toolbar";
 

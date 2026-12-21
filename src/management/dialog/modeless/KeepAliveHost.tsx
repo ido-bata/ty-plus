@@ -7,8 +7,8 @@ import {
 	setCepOpenParamsOverride,
 } from "@/management/ae/cep/transport";
 import { NotificationContainer } from "@/management/online/notification/Container";
-import { ErrorBoundary } from "@/management/panel/ErrorBoundary";
-import { resolveOpenerWorkspacePanelId } from "@/management/workspace/surface/opener-panel-id";
+import { ErrorBoundary } from "@/management/panel/boundaries/ErrorBoundary";
+import { resolveOpenerWorkspacePanelId } from "@/management/workspace/surface/openerPanelId";
 
 type KeepAliveHostProps = {
 	win: Window;

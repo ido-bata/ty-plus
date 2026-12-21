@@ -9,7 +9,6 @@ artifacts/
 .rnd
 .worktrees/
 ty-plus-worktrees/
-.tmp/
 *.zxp
 .mise/
 
@@ -46,10 +45,20 @@ node_modules
 # Per-worktree port/env file written by scripts/worktree/setup.sh
 .worktree.env
 
+# Agent Skills adapter copies written by `bunx skills add|update`.
+# Canonical vendored copies live in `.agents/skills/` and are verified by
+# `bun run check:skills`; `.claude/skills/` is a local install artifact.
+.claude/skills/
+
 # Wrangler local state (workerd dev/preview artifacts).
 .wrangler/
-apps/web/.wrangler/
+web/.wrangler/
 
 # Cloudflare CLI v1 Build Output and generated types.
 .cloudflare/
-apps/web/.cloudflare/
+web/.cloudflare/
+
+# Temporary artifacts. Keep this entry after every `!` re-include above:
+# guard's AG-TMP-001 check resolves the effective ignore by the last
+# matching rule, and a trailing negation would otherwise mask it.
+.tmp/

@@ -23,7 +23,7 @@ export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
  * Each namespace corresponds to a feature area
  */
 export const NAMESPACES = [
-	"common",
+	"shared",
 	"contextMenu",
 	"onboarding",
 	"presets",

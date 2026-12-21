@@ -22,7 +22,7 @@
  * whenever the panel is offline (the regression this whole surface
  * exists to prevent).
  *
- * Module-shape mirrors `runtime-gateway-health.ts` so non-React
+ * Module-shape mirrors `runtimeGatewayHealth.ts` so non-React
  * publishers (lazy verification) can publish without owning a React
  * tree.
  *

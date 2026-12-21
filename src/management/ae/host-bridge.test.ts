@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import type { AfterEffectsHostApi, HostFunctionCaller } from "./host/contract";
+import type { AfterEffectsHostApi, HostFunctionCaller } from "./host-contract";
 import { createAdapter } from "./host-bridge";
 
 describe("After Effects host bridge", () => {

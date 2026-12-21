@@ -45,7 +45,7 @@ const hostState = vi.hoisted(() => {
 	return state;
 });
 
-vi.mock("@/management/ae/cep/host-executor", () => ({
+vi.mock("@/management/ae/cep/gateway/host-executor.ts", () => ({
 	createCepHostExecutor:
 		() => async (method: string, args: readonly unknown[]) => {
 			const caller = hostState.caller;

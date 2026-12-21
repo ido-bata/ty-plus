@@ -15,11 +15,11 @@ const storageModule = vi.hoisted(() => ({
 	readPresetsJson: vi.fn(),
 	writePresetsJson: vi.fn(),
 }));
-const sharedPresetRepositoryModule = vi.hoisted(() => ({
-	createSharedPresetRepository: vi.fn(),
+const sharedPresetRepoModule = vi.hoisted(() => ({
+	createSharedPresetRepo: vi.fn(),
 }));
-const presetRepositoryModule = vi.hoisted(() => ({
-	createPresetRepository: vi.fn(),
+const presetRepoModule = vi.hoisted(() => ({
+	createPresetRepo: vi.fn(),
 }));
 const cloudSyncModule = vi.hoisted(() => ({
 	createCloudSyncService: vi.fn(),
@@ -34,11 +34,11 @@ vi.mock("@/management/ae/cep/runtime", () => ({
 	normalizeCepSystemPath: vi.fn(),
 }));
 
-vi.mock("@/management/online/catalog/repository", () => ({
-	createPresetRepository: presetRepositoryModule.createPresetRepository,
+vi.mock("@/management/online/catalog/repo", () => ({
+	createPresetRepo: presetRepoModule.createPresetRepo,
 }));
 
-vi.mock("@/management/online/catalog/runtime-cloud-gateway", () => ({
+vi.mock("@/management/online/catalog/runtime/cloudGateway.ts", () => ({
 	createFixtureCloudGateway: fixModule.createFixtureCloudGateway,
 	createRuntimeCloudGateway: runtimeGatewayModule.createRuntimeCloudGateway,
 }));
@@ -47,7 +47,7 @@ vi.mock("@/management/online/catalog/sync", () => ({
 	createCloudSyncService: cloudSyncModule.createCloudSyncService,
 }));
 
-vi.mock("@/management/online/runtime-gateway-health", () => ({
+vi.mock("@/management/online/runtimeGatewayHealth", () => ({
 	markGatewayNotBooted: vi.fn(() => {
 		healthStoreRef.markGatewayNotBootedCalls += 1;
 	}),
@@ -59,9 +59,9 @@ vi.mock("@/management/online/runtime-gateway-health", () => ({
 	subscribeGatewayHealth: vi.fn(() => () => {}),
 }));
 
-vi.mock("@/management/preset/repository/shared", () => ({
-	createSharedPresetRepository:
-		sharedPresetRepositoryModule.createSharedPresetRepository,
+vi.mock("@/management/preset/repo/shared", () => ({
+	createSharedPresetRepo:
+		sharedPresetRepoModule.createSharedPresetRepo,
 }));
 
 vi.mock("@/management/storage", () => ({
@@ -105,8 +105,8 @@ const resetAll = () => {
 		cepRuntimeModule.resolveCepFileSystemGateway,
 		storageModule.readPresetsJson,
 		storageModule.writePresetsJson,
-		sharedPresetRepositoryModule.createSharedPresetRepository,
-		presetRepositoryModule.createPresetRepository,
+		sharedPresetRepoModule.createSharedPresetRepo,
+		presetRepoModule.createPresetRepo,
 		cloudSyncModule.createCloudSyncService,
 	]) {
 		mock.mockReset();
@@ -114,10 +114,10 @@ const resetAll = () => {
 	healthStoreRef.markGatewayNotBootedCalls = 0;
 	storageModule.readPresetsJson.mockResolvedValue("[]");
 	cepRuntimeModule.resolveCepFileSystemGateway.mockReturnValue(null);
-	sharedPresetRepositoryModule.createSharedPresetRepository.mockImplementation(
+	sharedPresetRepoModule.createSharedPresetRepo.mockImplementation(
 		(base: unknown) => base,
 	);
-	presetRepositoryModule.createPresetRepository.mockReturnValue({
+	presetRepoModule.createPresetRepo.mockReturnValue({
 		list: vi.fn(async () => []),
 	});
 	cloudSyncModule.createCloudSyncService.mockReturnValue({

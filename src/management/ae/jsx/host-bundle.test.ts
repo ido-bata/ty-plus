@@ -10,8 +10,8 @@ import { runInNewContext } from "node:vm";
 import { transformSync } from "@babel/core";
 import { build } from "esbuild";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { createOperationWorkerContextProvider } from "@/management/ipc/operation-worker/context";
-import { ALLOWED_HOST_METHODS } from "../cep/host-executor";
+import { createOperationWorkerContextProvider } from "@/management/ipc/operation-worker/runtime/context";
+import { ALLOWED_HOST_METHODS } from '../cep/gateway/host-executor';
 
 const source = readFileSync(
 	new URL("./host-bundle.ext.ts", import.meta.url),
@@ -292,7 +292,7 @@ describe("ExtendScript host bundle command wrappers", () => {
 		// so it belongs to the CEP storage write boundary where a
 		// permission failure can escalate (Issue #160). The recursive
 		// `ensureFolder` walk that used to live here moved to
-		// `src/management/storage/write/authoring-write.ts`.
+		// `src/management/storage/write/authoring.ts`.
 		expect(source).not.toContain("const ensureFolder =");
 		expect(source).not.toContain("f.create();");
 	});
@@ -493,7 +493,7 @@ describe("ExtendScript host bundle command wrappers", () => {
 			// UAC, and a silently dropped write let the Issue #130 persist
 			// step commit a record pointing at nothing. The write plus
 			// read-back verification now live in
-			// `src/management/storage/write/authoring-write.ts`, which runs
+			// `src/management/storage/write/authoring.ts`, which runs
 			// before `assertPresetAssetPresent` allows any catalog record.
 			expect(source).not.toContain('file.open("w")');
 			expect(source).not.toContain("PRESET_WRITE_FAILED:");
@@ -640,18 +640,18 @@ describe("ExtendScript host bundle command wrappers", () => {
 	test("evaluates the generated host bundle through the provider without path fallback or AE version identity", async () => {
 		const fixture = createGeneratedBundleWindow(
 			"C:/Program Files/Adobe/After Effects 日本語",
-			"C:/Users/Example User/AppData/Roaming/Ty Plus",
+			"C:/opt/Example User/AppData/Roaming/Ty Plus",
 		);
 		const context = await createOperationWorkerContextProvider(fixture.win)();
 
 		expect(context).toEqual({
 			appRoot: "C:/Program Files/Adobe/After Effects 日本語",
-			supportRoot: "C:/Users/Example User/AppData/Roaming/Ty Plus",
+			supportRoot: "C:/opt/Example User/AppData/Roaming/Ty Plus",
 			sessionId: expect.stringMatching(/^ae-\d+$/u),
 		});
 		expect(fixture.payloads[0]).toEqual({
 			appRoot: "C:/Program Files/Adobe/After Effects 日本語",
-			supportRoot: "C:/Users/Example User/AppData/Roaming/Ty Plus",
+			supportRoot: "C:/opt/Example User/AppData/Roaming/Ty Plus",
 			sessionId: expect.stringMatching(/^ae-\d+$/u),
 		});
 		expect(context).not.toHaveProperty("aeVersion");
@@ -670,7 +670,7 @@ describe("ExtendScript host bundle command wrappers", () => {
 	test("evaluates a macOS-shaped Folder.appPackage path without AE version identity", async () => {
 		const fixture = createGeneratedBundleWindow(
 			"/Applications/Adobe After Effects 2026/Adobe After Effects.app/Contents",
-			"/Users/example/Library/Application Support/Ty Plus",
+			"/testbed/example/Library/Application Support/Ty Plus",
 		);
 		const context = await createOperationWorkerContextProvider(fixture.win)();
 
@@ -683,7 +683,7 @@ describe("ExtendScript host bundle command wrappers", () => {
 	test("resolves macOS appRoot to the .app parent so worker scan roots resolve", async () => {
 		const fixture = createGeneratedBundleWindow(
 			"/Applications/Adobe After Effects 2026/Adobe After Effects 2026.app",
-			"/Users/example/Library/Application Support/Ty Plus",
+			"/testbed/example/Library/Application Support/Ty Plus",
 			{
 				os: "Mac OS",
 				appPackageParent: {
@@ -704,7 +704,7 @@ describe("ExtendScript host bundle command wrappers", () => {
 	])("rejects a %s Folder.appPackage root", async (_label, appRoot) => {
 		const fixture = createGeneratedBundleWindow(
 			appRoot,
-			"C:/Users/Example User/AppData/Roaming/Ty Plus",
+			"C:/opt/Example User/AppData/Roaming/Ty Plus",
 		);
 
 		await expect(
@@ -714,7 +714,7 @@ describe("ExtendScript host bundle command wrappers", () => {
 			message: "Host context is invalid",
 		});
 		expect(fixture.payloads[0]).toMatchObject({
-			supportRoot: "C:/Users/Example User/AppData/Roaming/Ty Plus",
+			supportRoot: "C:/opt/Example User/AppData/Roaming/Ty Plus",
 			sessionId: expect.stringMatching(/^ae-\d+$/u),
 		});
 		if (typeof appRoot === "string") {
@@ -764,7 +764,7 @@ describe("ExtendScript host bundle command wrappers", () => {
 				},
 				Folder: {
 					...(folderChain === undefined ? {} : { appPackage: folderChain }),
-					userData: makeFolderChain("C:/Users/Example User/AppData/Roaming"),
+					userData: makeFolderChain("C:/opt/Example User/AppData/Roaming"),
 				},
 				File: function MockFile(this: Record<string, unknown>, p: string) {
 					this.fsName = p;
@@ -832,7 +832,7 @@ describe("ExtendScript host bundle command wrappers", () => {
 			expect(
 				host.runScriptFile(
 					JSON.stringify([
-						"C:/Users/Example User/AppData/Roaming/preset.ffx",
+						"C:/opt/Example User/AppData/Roaming/preset.ffx",
 					]),
 				),
 			).toContain("Script file not found");
@@ -855,7 +855,7 @@ describe("ExtendScript host bundle command wrappers", () => {
 			expect(
 				host.runScriptFile(
 					JSON.stringify([
-						"C:/Users/Example User/AppData/Roaming/preset.ffx",
+						"C:/opt/Example User/AppData/Roaming/preset.ffx",
 					]),
 				),
 			).toContain("Script file not found");
@@ -866,7 +866,7 @@ describe("ExtendScript host bundle command wrappers", () => {
 describe("preset authoring save-root authority (Issue #160)", () => {
 	const SUPPORT_FILES =
 		"D:/4_apps/adobe/Adobe After Effects 2026/Support Files";
-	const USER_DATA = "C:/Users/Example User/AppData/Roaming";
+	const USER_DATA = "C:/opt/Example User/AppData/Roaming";
 	// Mirrors `assertAllowedFilePath`: the extension root is the folder that
 	// contains the running host bundle (`$.fileName`).parent, i.e. the
 	// bundled `jsx/` directory — read, execute, and write must agree.
@@ -1144,7 +1144,7 @@ describe("preset authoring save-root authority (Issue #160)", () => {
 		const host = buildAuthoringHost({
 			appPackageFsName:
 				"/Applications/Adobe After Effects 2026/Adobe After Effects.app",
-			userDataFsName: "/Users/example/Library/Application Support/Ty Plus",
+			userDataFsName: "/testbed/example/Library/Application Support/Ty Plus",
 			osName: "Macintosh",
 		});
 		const accepted = callPrepare(
@@ -1160,7 +1160,7 @@ describe("preset authoring save-root authority (Issue #160)", () => {
 		const rejected = callPrepare(
 			host,
 			"prepareCodePresetScript",
-			layerCompInput("/Users/example/Desktop/my-presets"),
+			layerCompInput("/testbed/example/Desktop/my-presets"),
 		);
 		expect(rejected.ok).toBe(false);
 		expect(rejected.error?.message).toContain("outside allowed roots");

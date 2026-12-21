@@ -11,11 +11,9 @@
  */
 
 // Re-export workspace UI settings store
-export { readUiSettings } from "@/management/setting/persistence/workspace-ui-settings-file";
+export { readUiSettings } from "@/management/setting/persistence/files/workspaceUiSettingsFile";
 // Re-export cache-store (notifications / remote-presets / public-links)
 
-// Re-export id utilities for tests
-export { isOpaqueInstanceId } from "@/management/storage/ids";
 // Re-export text file read
 export { readTextFile } from "@/management/storage/read/text-file";
 // Re-export persistence gateway types
@@ -45,17 +43,17 @@ export {
 	upsertWidgetRecords,
 	writeWidgetRecords,
 } from "@/management/widget/persistence/records-file";
-// Re-export workspace layout storage (panel-json-files)
+// Re-export workspace layout storage (panelJsonFiles)
 export {
 	readBackgroundJson,
 	readNJson,
 	removeNJson,
 	writeBackgroundJson,
 	writeNJson,
-} from "@/management/workspace/layout/panel-json-files";
+} from "@/management/workspace/layout/persistence/panelJsonFiles";
 // Re-export workspace layout persistence
 export {
 	clearLayoutNJson,
 	indexFromPanelId,
-} from "@/management/workspace/layout/persistence";
+} from '@/management/workspace/layout/persistence/store';
 // Re-export group/widget catalog records

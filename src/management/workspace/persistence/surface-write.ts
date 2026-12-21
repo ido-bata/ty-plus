@@ -10,13 +10,13 @@
  */
 
 import { createLogger } from "@/management/debug/logger";
-import { writeUiSettings } from "@/management/setting/persistence/workspace-ui-settings-file";
+import { writeUiSettings } from "@/management/setting/persistence/files/workspaceUiSettingsFile";
 import { upsertWidgetRecords } from "@/management/widget/persistence/records-file";
 import type { WidgetRecord } from "@/management/widget/record/types";
 import {
 	writeBackgroundJson,
 	writeNJson,
-} from "@/management/workspace/layout/panel-json-files";
+} from "@/management/workspace/layout/persistence/panelJsonFiles";
 
 const surfaceWriteLog = createLogger("workspace");
 

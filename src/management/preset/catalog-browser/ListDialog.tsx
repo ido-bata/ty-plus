@@ -33,12 +33,12 @@ import {
 import { detectCepHostCode } from "@/management/ae/cep/runtime";
 import { readGroupJson } from "@/management/catalog/json-files";
 import { DialogShell } from "@/management/dialog";
-import type { CepMenuPayload } from "@/management/dialog/context-menu";
-import { registerCepJsonContextMenuSurface } from "@/management/dialog/context-menu";
+import type { CepMenuPayload } from '@/management/dialog/popup/context-menu';
+import { registerCepJsonContextMenuSurface } from '@/management/dialog/popup/context-menu';
 import type { ShellProps } from "@/management/dialog/shell/Layout";
 import { useDialogClose } from "@/management/dialog/useClose";
 import { i18n } from "@/management/i18n/index";
-import { useGatewayHealth } from "@/management/online/runtime-gateway-health";
+import { useGatewayHealth } from "@/management/online/runtimeGatewayHealth";
 import {
 	ICON_CELL_BASE_REM,
 	ICON_GRID_CLASS,
@@ -50,9 +50,9 @@ import {
 } from "@/management/preset/catalog-browser/layout";
 import { PresetsDialogHeader } from "@/management/preset/catalog-browser/PresetsDialogHeader";
 import { CatalogBrowserShell } from "@/management/preset/catalog-browser/shell";
-import { buildPlacementHints } from "@/management/preset/catalog-browser/workspace-placement-hints";
+import { buildPlacementHints } from "@/management/preset/catalog-browser/workspacePlacementHints";
 import type { Preset } from "@/management/preset/contract";
-import { askHostDeleteConfirm } from "@/management/preset/delete-confirm";
+import { askHostDeleteConfirm } from "@/management/preset/requests/delete-confirm";
 import { traceExecute } from "@/management/preset/execution/lifecycle-trace";
 import type { GroupEntry } from "@/management/preset/group/catalog";
 import {
@@ -65,22 +65,22 @@ import {
 	listPresets,
 	removeLocalPreset,
 } from "@/management/preset/operations";
-import type { SiblingListingEntry } from "@/management/preset/sibling-thumbnail";
-import { PresetGlyphById } from "@/management/preset/workspace/glyph/by-id";
+import type { SiblingListingEntry } from "@/management/preset/images/sibling-thumbnail";
+import { PresetGlyphById } from "@/management/preset/workspace/glyph/preset/by-id";
 import {
 	glyphBoxCompactClass,
 	glyphBoxCompactPadClass,
 	glyphBoxFlushClass,
 	glyphEmojiProminentClass,
-} from "@/management/preset/workspace/glyph/classes";
-import { createSiblingThumbnailLister } from "@/management/storage/file-browser-service";
+} from "@/management/preset/workspace/glyph/canvas/classes";
+import { createSiblingThumbnailLister } from "@/management/storage/services/fileBrowserService";
 import { stripKnownIdPrefixes } from "@/management/storage/ids";
 import { readSettings } from "@/management/storage/workspace/store";
 import { executeWorkspacePresetForWindow } from "@/management/workspace/core/runtime";
-import { openPresetToolSurface } from "@/management/workspace/hooks/dialogs";
-import { openPresetEditSurface } from "@/management/workspace/hooks/preset";
-import { useCatalogViewMode } from "@/shared/util/catalog-view-mode";
-import { useIconGridScale } from "@/shared/util/icon-grid-scale";
+import { openPresetToolSurface } from "@/management/workspace/hooks/surfaces/dialogs";
+import { openPresetEditSurface } from '@/management/workspace/hooks/preset/surfaces';
+import { useCatalogViewMode } from "@/shared/util/catalogViewMode";
+import { useIconGridScale } from "@/shared/util/iconGridScale";
 import { useTileAspect } from "@/shared/util/tile-aspect";
 import { css } from "@/styled-system/css";
 
@@ -732,7 +732,7 @@ function PresetRowActions(props: {
 				variant="default"
 				size="xs"
 				aria-label={i18n.t("presets:listDialog.runPresetAria")}
-				title={i18n.t("common:actions.run")}
+				title={i18n.t("shared:actions.run")}
 				onClick={() => onRun(presetId)}
 			>
 				<Icon icon={Play} size={12} />
@@ -741,7 +741,7 @@ function PresetRowActions(props: {
 				variant="default"
 				size="xs"
 				aria-label={i18n.t("presets:listDialog.editPresetAria")}
-				title={i18n.t("common:actions.edit")}
+				title={i18n.t("shared:actions.edit")}
 				onClick={() => void onEdit(presetId)}
 			>
 				<Icon icon={Pencil} size={12} />
@@ -750,7 +750,7 @@ function PresetRowActions(props: {
 				variant="default"
 				size="xs"
 				aria-label={i18n.t("presets:listDialog.deletePresetAria")}
-				title={i18n.t("common:actions.delete")}
+				title={i18n.t("shared:actions.delete")}
 				onClick={() => void onDelete(presetId)}
 			>
 				<Icon icon={Trash2} size={12} />
@@ -1150,7 +1150,7 @@ function IconPresetCard(props: {
 					<IconButton
 						variant="default"
 						size="xs"
-						aria-label={i18n.t("common:actions.edit")}
+						aria-label={i18n.t("shared:actions.edit")}
 						onClick={(e) => {
 							e.stopPropagation();
 							void onEdit(preset.id);
@@ -1161,7 +1161,7 @@ function IconPresetCard(props: {
 					<IconButton
 						variant="default"
 						size="xs"
-						aria-label={i18n.t("common:actions.delete")}
+						aria-label={i18n.t("shared:actions.delete")}
 						onClick={(e) => {
 							e.stopPropagation();
 							void onDelete(preset.id);

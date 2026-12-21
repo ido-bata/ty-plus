@@ -4,13 +4,13 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/management/preset/editor/textmate", () => ({
+vi.mock("@/management/preset/editor/monaco/textmate.ts", () => ({
 	ensureExtendscriptLanguage: vi.fn(),
 	initTextMate: vi.fn(async () => undefined),
 }));
 
-import { PRESET_ADD_TOOL_POOL_EXTENSION_IDS } from "../preset/add-dialog-pool";
-import { resolveDialogExtensionIdForOpen } from "./ids";
+import { PRESET_ADD_TOOL_POOL_EXTENSION_IDS } from "../preset/requests/addDialogPool";
+import { resolveDialogExtensionIdForOpen } from "./routing/ids";
 import { DialogRoot, type DialogRootProps } from "./Root";
 
 /**
@@ -114,7 +114,7 @@ describe("debug console entry", () => {
 describe("workspace shell tool dialog open plan", () => {
 	it("maps tool kinds to CEP extension ids and surface ids", async () => {
 		const { planWorkspaceShellToolDialogOpen } = await import(
-			"./workspace-shell-tool-open"
+			"./workspaceShellToolOpen"
 		);
 		const cep = planWorkspaceShellToolDialogOpen("presets", true);
 		expect(cep).toEqual({

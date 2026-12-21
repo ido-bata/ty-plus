@@ -13,15 +13,15 @@ import {
 import {
 	publishedAssetFileName,
 	publishedAssetKey,
-	type SqlCatalogRepository,
-} from "@ty-plus/catalog/adapters/catalog-repository";
+	type SqlCatalogRepo,
+} from "@ty-plus/catalog/adapters/catalog-repo";
 import type {
 	PackageRow,
-	SqlPackageRepository,
-} from "@ty-plus/catalog/adapters/package-repository";
+	SqlPackageRepo,
+} from "@ty-plus/catalog/adapters/package-repo";
 import { S3AssetStoreError } from "@ty-plus/catalog/adapters/s3";
 import { resolveSessionPrincipal } from "./auth/handler";
-import type { AuthStore } from "./auth/store";
+import type { AuthStore } from "./auth/oauth/store";
 import { createUnifiedCatalogHandler } from "./catalog-read";
 import {
 	hmacSha256Hex,
@@ -74,8 +74,8 @@ export interface PublisherConfig {
 }
 
 export interface PublisherDeps {
-	packages: SqlPackageRepository;
-	catalog: SqlCatalogRepository;
+	packages: SqlPackageRepo;
+	catalog: SqlCatalogRepo;
 	/**
 	 * Official (Git-managed) catalog read plane — the remote upstream the
 	 * unified `/catalog/v1` face merges with the D1 projection, and the
@@ -902,7 +902,7 @@ async function handleGitHubWebhook(
 	if (webhook.action !== "published" && webhook.action !== "released") {
 		return new Response(null, { status: 204 });
 	}
-	const repo = webhook.repository.full_name;
+	const repo = webhook.repo.full_name;
 	const packages = await deps.packages.findBySourceRepo(repo);
 	const targets = packages.filter((pkg) => pkg.status !== "revoked");
 	if (targets.length === 0) {

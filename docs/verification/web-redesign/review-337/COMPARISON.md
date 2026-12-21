@@ -1,5 +1,7 @@
 # #337 Home 構図比較 — 案A / 案B
 
+> **証跡ライフサイクル注記（#1049）**: 本書が参照する生の実行 artifact（`run.json`、スクリーンショット PNG、session dump、ae-diagnostics bundle 等の ephemeral 証跡）は #1049 で tracked tree から削除済み。削除前の内容は commit `35559378` の同パスで `git show 35559378:<path>` により参照できる。PASS/FAIL/BLOCKED の判定と観測値の正本は本書の記述である。
+
 対象 SHA: `ac797a17`（案A）→ 案B実装コミット（本ディレクトリの `final/` が採用案Bの全ページ証跡）。
 最終ビジュアル受入は未実施。以下は構造比較と採用根拠の記録であり、実画像の最終判定は外部レビューに委ねる。
 

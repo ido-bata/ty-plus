@@ -8,11 +8,11 @@ import {
 	isValidAnchorPosition,
 	runAnchorScript,
 } from "@/function/widget/core/anchor-point";
-import { createCepHostExecutor } from "@/management/ae/cep/host-executor";
+import { createCepHostExecutor } from '@/management/ae/cep/gateway/host-executor';
 import { i18n } from "@/management/i18n/index";
 import type { Preset } from "@/management/preset/contract";
-import { dispatchGroupWorkspaceRequest } from "@/management/preset/group/events";
-import type { FileBrowserService } from "@/management/storage/file-browser-service";
+import { dispatchGroupWorkspaceRequest } from "@/management/preset/group/state/events";
+import type { FileBrowserService } from "@/management/storage/services/fileBrowserService";
 import {
 	addPlacement,
 	clearAll,
@@ -33,9 +33,9 @@ import {
 	getTileRect,
 	snapPosition,
 	snapSpan,
-} from "@/management/workspace/layout/engine";
-import type { LayoutItem } from "@/management/workspace/layout/grid";
-import { resolveLayout } from "@/management/workspace/layout/grid";
+} from "@/management/workspace/layout/document/engine";
+import type { LayoutItem } from "@/management/workspace/layout/document/grid";
+import { resolveLayout } from "@/management/workspace/layout/document/grid";
 import {
 	catalogRef,
 	catalogRefFromNumber,
@@ -57,7 +57,7 @@ import { CommitReconcile } from "@/management/workspace/reconcile-stub";
 import {
 	classifyFromCatalogs,
 	clipSelection,
-} from "@/management/workspace/surface/tiles";
+} from '@/management/workspace/surface/tiles/records';
 
 // ── CEP eval script ───────────────────────────────────────────────────────
 

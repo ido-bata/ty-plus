@@ -1,6 +1,6 @@
 # 公式WebサイトのCloudflare Workersデプロイ
 
-`apps/web`（TanStack Start）の **Cloudflare CLI (`cf`)** による Workers + Static Assets デプロイの正本。方針は [ADR-0007](../../adr/ADR-0007-official-web-platform.md)、費用は [cost-gate.md](../cost-gate.md)、秘密値は [secrets.md](secrets.md) に従う。
+`web`（TanStack Start）の **Cloudflare CLI (`cf`)** による Workers + Static Assets デプロイの正本。方針は [ADR-0007](../../adr/ADR-0007.md)、費用は [cost-gate.md](../process/cost-gate.md)、秘密値は [secrets.md](secrets.md) に従う。
 
 ## 構成
 
@@ -9,8 +9,8 @@
 | Framework | TanStack Start（`@tanstack/react-start`） |
 | Build | Vite 8 + `@cloudflare/vite-plugin` v2 RC（`viteEnvironment.name = "ssr"`） |
 | Deployment CLI | Cloudflare `cf` 1.0 RC。Wrangler deploy は使用しない |
-| Worker config | `apps/web/cloudflare.config.ts`。entrypoint は `@tanstack/react-start/server-entry` |
-| Build Output | `apps/web/.cloudflare/output/v1/`（`cf build` で生成） |
+| Worker config | `web/cloudflare.config.ts`。entrypoint は `@tanstack/react-start/server-entry` |
+| Build Output | `web/.cloudflare/output/v1/`（`cf build` で生成） |
 | Static assets | Vite client build + prerendered HTML。assets directory を config に手動指定しない |
 | Origin | `workers.dev`（account subdomain `rebuild-up-up`）。独自ドメインなし |
 | 公開URL（2026-11-21初回公開） | production: `https://ty-plus-web.rebuild-up-up.workers.dev` / preview: `https://ty-plus-web-preview.rebuild-up-up.workers.dev` |
@@ -37,9 +37,9 @@ repository root で、Node.js のサポート対象LTS版と Bun 1.3.10 を用�
 bun install --frozen-lockfile --ignore-scripts
 bunx panda codegen --silent
 bunx panda cssgen --silent
-bunx panda codegen --config panda.config.ts --cwd apps/web --silent
-bunx panda cssgen --config panda.config.ts --cwd apps/web --silent
-cd apps/web
+bunx panda codegen --config panda.config.ts --cwd web --silent
+bunx panda cssgen --config panda.config.ts --cwd web --silent
+cd web
 npm exec --no -- vite build --mode production
 npm exec --no -- cf deploy --prebuilt --mode production --dry-run
 npm exec --no -- vite build --mode preview
@@ -47,7 +47,7 @@ npm exec --no -- cf deploy --prebuilt --mode preview --dry-run
 bun run preview
 ```
 
-現行 `cf` RC の `cf build --mode` が Vite 8 のモード対応を誤判定する環境があるため、モード指定で Vite build を実行して Build Output v1 を生成し、`cf deploy --prebuilt` で Cloudflare CLI に渡す。生成先 `.cloudflare/output/v1/` と SSR Worker、static assets、6ページのprerenderを確認すること。dry-run はリモートへアップロードせず、公開成功の証拠ではない。旧 `apps/web/wrangler.jsonc` は cf v2 移行で削除済み。設定の正本は `cloudflare.config.ts` のみ。
+現行 `cf` RC の `cf build --mode` が Vite 8 のモード対応を誤判定する環境があるため、モード指定で Vite build を実行して Build Output v1 を生成し、`cf deploy --prebuilt` で Cloudflare CLI に渡す。生成先 `.cloudflare/output/v1/` と SSR Worker、static assets、6ページのprerenderを確認すること。dry-run はリモートへアップロードせず、公開成功の証拠ではない。旧 `web/wrangler.jsonc` は cf v2 移行で削除済み。設定の正本は `cloudflare.config.ts` のみ。
 
 ## Deploy（認証・承認が必要）
 
@@ -67,7 +67,7 @@ Workflowは`vite build --mode <target>`→`cf deploy --prebuilt --mode <target> 
 
 ## 費用・秘密値・観測
 
-- Workers Freeを前提とする。Workerの実行時間・リクエストと配信コストは [cost-gate.md](../cost-gate.md) の停止条件を正本とし、課金プラン変更を自動で行わない。
+- Workers Freeを前提とする。Workerの実行時間・リクエストと配信コストは [cost-gate.md](../process/cost-gate.md) の停止条件を正本とし、課金プラン変更を自動で行わない。
 - GitHub Releases APIは匿名GET。取得失敗時はbundled snapshotへfallbackする。実公開後のChangelogを`live` / fallback両経路で確認する。
 - Cloudflare認証値はGitHub Repository、Issue、PR、ログ、生成物に出さず、Infisicalを正本にする。プレビュー・PRには本番tokenを渡さない。
 - 公開後はsource SHA、Worker Version、workers.dev URL、6 route・sitemap・静的画像・404応答を証跡として残す。

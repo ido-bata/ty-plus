@@ -5,7 +5,7 @@
  */
 
 import { getPresetOperation } from "@/function/preset/operations";
-import type { HostAdapter } from "@/management/ae/host/contract";
+import type { HostAdapter } from "@/management/ae/host-contract";
 import type { Preset } from "@/management/preset/contract";
 
 /**

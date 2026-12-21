@@ -12,7 +12,7 @@ import {
 	type RuntimeRequestDispatcher,
 	type RuntimeRequestPort,
 	scopeRuntimeRequests,
-} from "../ipc/request";
+} from '../ipc/request/method';
 
 declare const onlineRuntimeScopeToken: unique symbol;
 
@@ -165,7 +165,7 @@ const toPackageCompatibility = (
 /**
  * Map a wire DTO row to the domain model (`PresetSearchItem`).
  *
- * The wire shape is the v1 catalog contract (`docs/architecture/catalog/schema/
+ * The wire shape is the v1 catalog contract (`docs/architecture/catalog/schemas/
  * catalog-entry.schema.json`, camelCase); the domain model lives in
  * `online/contract.ts`. Wire DTOs must never reach the UI — this boundary is
  * the only conversion point. Optional wire fields serialize as `null` (serde

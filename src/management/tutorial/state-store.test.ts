@@ -52,7 +52,7 @@ vi.mock("@/management/storage/persistence", () => ({
 	},
 }));
 
-vi.mock("@/management/storage/lock/persistence-lock", () => ({
+vi.mock("@/management/storage/lock/persistence", () => ({
 	withManagedRootPersistenceLock: async (
 		_win: Window,
 		fn: () => Promise<unknown>,

@@ -115,7 +115,7 @@ fn request_envelope_matches_golden_json_and_validates_metadata() {
         .unwrap();
     assert_golden_roundtrip(
         &WireMessage::Request(request),
-        include_str!("fixtures/request.json"),
+        include_str!("fixtures/messages/request.json"),
     );
 }
 
@@ -136,7 +136,7 @@ fn response_envelope_matches_golden_json() {
     };
     assert_golden_roundtrip(
         &WireMessage::Response(response),
-        include_str!("fixtures/response.json"),
+        include_str!("fixtures/messages/response.json"),
     );
 }
 
@@ -153,14 +153,14 @@ fn event_envelope_matches_golden_json() {
     };
     assert_golden_roundtrip(
         &WireMessage::Event(event),
-        include_str!("fixtures/event.json"),
+        include_str!("fixtures/events/event.json"),
     );
 }
 
 #[test]
 fn optional_and_null_fields_accept_the_javascript_safe_integer_boundary() {
     let decoded =
-        WireMessage::decode_json_frame(include_bytes!("fixtures/optional-null-event.json"))
+        WireMessage::decode_json_frame(include_bytes!("fixtures/events/optionalNullEvent.json"))
             .unwrap();
 
     let WireMessage::Event(event) = decoded else {
@@ -179,7 +179,7 @@ fn optional_and_null_fields_accept_the_javascript_safe_integer_boundary() {
 #[test]
 fn rust_preserves_uint64_values_that_javascript_must_reject() {
     let decoded =
-        WireMessage::decode_json_frame(include_bytes!("fixtures/unsafe-integer-event.json"))
+        WireMessage::decode_json_frame(include_bytes!("fixtures/events/unsafeIntegerEvent.json"))
             .unwrap();
 
     let WireMessage::Event(event) = decoded else {
@@ -195,14 +195,14 @@ fn rust_preserves_uint64_values_that_javascript_must_reject() {
 #[test]
 fn unknown_fixture_fields_fail_closed() {
     assert!(
-        WireMessage::decode_json_frame(include_bytes!("fixtures/unknown-field-request.json"),)
+        WireMessage::decode_json_frame(include_bytes!("fixtures/messages/unknownFieldRequest.json"),)
             .is_err()
     );
 }
 
 #[test]
 fn removed_ae_version_field_is_not_accepted_as_a_canonical_request_shape() {
-    let mut stale: Value = serde_json::from_str(include_str!("fixtures/request.json")).unwrap();
+    let mut stale: Value = serde_json::from_str(include_str!("fixtures/messages/request.json")).unwrap();
     stale["message"]["context"]["host_context"]["ae_version"] = Value::String("24.0.0".to_owned());
     let stale_bytes = serde_json::to_vec(&stale).unwrap();
 
@@ -276,14 +276,14 @@ fn canonical_download_policy_rejects_idempotency_key_despite_permissive_fallback
 
 #[test]
 fn lookup_thumbnail_request_matches_schema() {
-    let json = include_str!("fixtures/lookup_thumbnail_request.json");
+    let json = include_str!("fixtures/thumbnails/lookup_thumbnail_request.json");
     let msg: LookupThumbnailRequest = serde_json::from_str(json).unwrap();
     assert_eq!(msg.source_path, "/host/foo.png");
 }
 
 #[test]
 fn generate_thumbnail_response_round_trips() {
-    let json = include_str!("fixtures/generate_thumbnail_response.json");
+    let json = include_str!("fixtures/thumbnails/generate_thumbnail_response.json");
     let msg: GenerateThumbnailResponse = serde_json::from_str(json).unwrap();
     assert!(msg.cache_path.ends_with(".webp"));
 }

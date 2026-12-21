@@ -17,7 +17,7 @@ const decoratorBoxClass = css({
 });
 
 const meta = {
-	title: "Preset/CatalogAdd/PathDialog/NameField",
+	title: "Preset/CatalogAdd/Picker/NameField",
 	args: baseArgs,
 	argTypes: {
 		name: { control: "text" },

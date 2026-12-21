@@ -1,9 +1,15 @@
 #!/usr/bin/env bun
 // Verifies vendored Agent Skills against skills-lock.json.
-// Same hash contract as rebuildup/project-init evals/policy-evaluation/vendored-skills-contract.mts.
+// Same hash contract as rebuildup/aude-skills checks/gates/skill-lock.mts.
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join, resolve } from "node:path";
+import {
+	existsSync,
+	readdirSync,
+	readFileSync,
+	realpathSync,
+	statSync,
+} from "node:fs";
+import { join, resolve, sep } from "node:path";
 
 const root = resolve(import.meta.dirname, "../..");
 
@@ -20,7 +26,9 @@ function walk(directory: string, prefix = ""): string[] {
 	return files;
 }
 
-function folderHash(directory: string): string {
+// skills-lock.json version 1: sha256 over each file's relative path and content,
+// sorted by path case-insensitively, concatenated without separators.
+function folderHashV1(directory: string): string {
 	const files = walk(directory).sort((a, b) => {
 		const left = a.toLowerCase();
 		const right = b.toLowerCase();
@@ -34,8 +42,88 @@ function folderHash(directory: string): string {
 	return sha.digest("hex");
 }
 
-/** Returns skill name -> expected folder hash. */
-function parseLock(raw: string): Map<string, string> {
+// skills-lock.json version 2 (skills CLI >= 1.9): mirrors the CLI's
+// hashSkillFiles — excludes metadata.json and cache dirs, resolves symlinks
+// only inside the skill root, normalizes CRLF, sorts paths byte-wise, and
+// frames each entry as path NUL length NUL content.
+const V2_EXCLUDE_FILES = new Set(["metadata.json"]);
+const V2_EXCLUDE_DIRS = new Set([".git", "__pycache__", "__pypackages__"]);
+
+interface V2File {
+	path: string;
+	content: Buffer;
+}
+
+function v2Excluded(name: string, isDirectory: boolean): boolean {
+	return (
+		V2_EXCLUDE_FILES.has(name) || (isDirectory && V2_EXCLUDE_DIRS.has(name))
+	);
+}
+
+function v2Normalize(content: Buffer): Buffer {
+	if (content.includes(0) || !content.includes("\r\n")) return content;
+	return Buffer.from(
+		content.toString("latin1").replaceAll("\r\n", "\n"),
+		"latin1",
+	);
+}
+
+function v2Collect(
+	dir: string,
+	prefix: string,
+	rootDir: string,
+	out: V2File[],
+): void {
+	for (const entry of readdirSync(join(dir, prefix), { withFileTypes: true })) {
+		if (v2Excluded(entry.name, entry.isDirectory())) continue;
+		const relative = prefix ? `${prefix}/${entry.name}` : entry.name;
+		const full = join(dir, prefix, entry.name);
+		if (entry.isDirectory()) {
+			v2Collect(dir, relative, rootDir, out);
+		} else if (entry.isSymbolicLink()) {
+			try {
+				const target = realpathSync(full);
+				if (target !== rootDir && !target.startsWith(rootDir + sep)) continue;
+				const st = statSync(target);
+				if (st.isDirectory() && v2Excluded(entry.name, true)) continue;
+				if (st.isDirectory()) v2Collect(dir, relative, rootDir, out);
+				else if (st.isFile())
+					out.push({
+						path: relative,
+						content: v2Normalize(readFileSync(target)),
+					});
+			} catch {
+				// dangling symlink: skip like the CLI
+			}
+		} else if (entry.isFile()) {
+			out.push({ path: relative, content: v2Normalize(readFileSync(full)) });
+		}
+	}
+}
+
+function folderHashV2(directory: string): string {
+	const skillRoot = realpathSync(directory);
+	const files: V2File[] = [];
+	v2Collect(directory, "", skillRoot, files);
+	files.sort((a, b) =>
+		Buffer.compare(Buffer.from(a.path, "utf8"), Buffer.from(b.path, "utf8")),
+	);
+	const sha = createHash("sha256");
+	for (const file of files) {
+		sha.update(Buffer.from(file.path, "utf8"));
+		sha.update("\0");
+		sha.update(String(file.content.length));
+		sha.update("\0");
+		sha.update(file.content);
+	}
+	return sha.digest("hex");
+}
+
+/** Returns lock version and skill name -> expected folder hash. */
+function parseLock(raw: string): {
+	version: number;
+	hashes: Map<string, string>;
+} {
 	const parsed: unknown = JSON.parse(raw);
 	if (
 		typeof parsed !== "object" ||
@@ -45,6 +133,10 @@ function parseLock(raw: string): Map<string, string> {
 	) {
 		throw new Error("invalid skills-lock.json");
 	}
+	const version =
+		"version" in parsed && typeof parsed.version === "number"
+			? parsed.version
+			: 1;
 	const skills: unknown = parsed.skills;
 	if (typeof skills !== "object" || skills === null || Array.isArray(skills)) {
 		throw new Error("invalid skills-lock.json");
@@ -64,12 +156,13 @@ function parseLock(raw: string): Map<string, string> {
 		}
 		hashes.set(name, computedHash);
 	}
-	return hashes;
+	return { version, hashes };
 }
 
 function validate(): void {
 	const lockPath = join(root, "skills-lock.json");
-	const hashes = parseLock(readFileSync(lockPath, "utf8"));
+	const { version, hashes } = parseLock(readFileSync(lockPath, "utf8"));
+	const folderHash = version >= 2 ? folderHashV2 : folderHashV1;
 	for (const [name, expected] of hashes) {
 		const dirs = [".claude/skills", ".agents/skills"].map((p) =>
 			join(root, p, name),

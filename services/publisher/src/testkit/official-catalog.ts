@@ -7,7 +7,7 @@ import type {
 import {
 	compareEntries,
 	entryMatches,
-} from "@ty-plus/catalog/adapters/catalog-repository";
+} from "@ty-plus/catalog/adapters/catalog-repo";
 import type { OfficialCatalogUpstream } from "../official/catalog";
 
 /**

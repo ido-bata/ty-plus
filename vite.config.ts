@@ -12,13 +12,13 @@ import {
 	assertCepBundleIdentity,
 	cepDistDirForBuildMode,
 } from "./scripts/cep/bundle-dir.js";
-import { cepManifestPositionPlugin } from "./scripts/utils/vite-plugin-cep-manifest-position.js";
-import { inlineOnigurumaWasmPlugin } from "./scripts/utils/vite-plugin-inline-oniguruma-wasm.js";
+import { cepManifestPositionPlugin } from "./scripts/vite/pluginCepManifestPosition";
+import { inlineOnigurumaWasmPlugin } from "./scripts/vite/pluginInlineOnigurumaWasm";
 import {
 	addDataMainToScriptsPlugin,
 	ensureCepDevRedirectPlugin,
 	stripCepDevRedirectPlugin,
-} from "./scripts/utils/vite-plugin-strip-cep-dev-redirect.js";
+} from "./scripts/vite/pluginStripCepDevRedirect";
 import { LOGGER_MODULE_PATH_SUFFIX } from "./src/management/debug/logger.js";
 
 const __dirname = import.meta.dirname;
@@ -207,8 +207,8 @@ const input: { [key: string]: string } = {};
  * HTML sources live only under `src/management/ae/cep/shell/…` (AE boundary).
  */
 const CEP_SHELL_HTML_SOURCE: Record<string, string> = {
-	"./panel/index.html": "./management/ae/cep/shell/panel/index.html",
-	"./modeless/index.html": "./management/ae/cep/shell/modeless/index.html",
+	"./panel/index.html": "./management/ae/cep/shell/panel.html",
+	"./modeless/index.html": "./management/ae/cep/shell/modeless.html",
 };
 
 // Deduplicate HTML inputs: multiple panels can point to the same MainPath (like Motion Tools Pro).
@@ -239,7 +239,7 @@ cepConfig.panels.forEach((panel) => {
 // `assetFileNames` below so the appearance boot can pin the link href.
 const SHELL_CSS_ENTRY = "cep-shell";
 {
-	const shellCssPath = path.resolve(root, "management/panel/styles/app.css");
+	const shellCssPath = path.resolve(root, "management/panel/app.css");
 	if (!seenInputs.has(shellCssPath)) {
 		seenInputs.add(shellCssPath);
 		input[SHELL_CSS_ENTRY] = shellCssPath;

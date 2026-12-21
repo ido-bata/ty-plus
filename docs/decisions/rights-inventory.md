@@ -109,7 +109,7 @@
 
 採用する [配信原本](../../services/catalog/contents/work-area/entry.json) は `work-area`、revision 1、`script`。配信ファイルは [fit-selection.jsx](../../services/catalog/contents/work-area/assets/fit-selection.jsx) の1件、2,541 bytes、SHA-256 は `00bc0603c9d473cbd19e694f10be09c4c7d4341e76bac3b43167e71a762a9e98`。ファイルを差し替える場合は revision を上げ、新しいファイルのサイズと SHA-256 を記録する。
 
-After Effects の ExtendScript を使い、macOS・Windows を想定する。追加プラグイン・フォント・素材・ネットワーク接続は不要。[使い方](../../services/catalog/contents/work-area/assets/README.md) は Git で管理し、カタログには説明文、対応ホスト、作者、ライセンスを載せる。サムネイルと対応 AE バージョンの上下限は未設定。対応バージョンの確定、実機での実行、ワークエリアの変化と取り消しの確認は、最終候補の macOS・Windows の実機検証で行う。
+After Effects の ExtendScript を使い、macOS・Windows を想定する。追加プラグイン・フォント・素材・ネットワーク接続は不要。[使い方](../../services/catalog/contents/work-area/assets/usage.md) は Git で管理し、カタログには説明文、対応ホスト、作者、ライセンスを載せる。サムネイルと対応 AE バージョンの上下限は未設定。対応バージョンの確定、実機での実行、ワークエリアの変化と取り消しの確認は、最終候補の macOS・Windows の実機検証で行う。
 
 ### 配信候補のローカル検証
 

@@ -10,14 +10,14 @@ import {
 	createR2AssetStore,
 	type R2BucketLike,
 } from "@ty-plus/catalog/adapters/asset-store";
-import { SqlCatalogRepository } from "@ty-plus/catalog/adapters/catalog-repository";
-import { SqlPackageRepository } from "@ty-plus/catalog/adapters/package-repository";
+import { SqlCatalogRepo } from "@ty-plus/catalog/adapters/catalog-repo";
+import { SqlPackageRepo } from "@ty-plus/catalog/adapters/package-repo";
 import {
 	createS3AssetStore,
 	type S3AssetStoreConfig,
 } from "@ty-plus/catalog/adapters/s3";
 import { d1Executor, type SqlExecutor } from "@ty-plus/catalog/adapters/sql";
-import { createD1AuthStore, type D1DatabaseLike } from "./auth/d1-store";
+import { createD1AuthStore, type D1DatabaseLike } from './auth/d1/store';
 import {
 	type AuthHandlerFromEnvDeps,
 	type AuthServiceEnv,
@@ -37,14 +37,14 @@ export {
 	canAccessCreatorResource,
 	canMutateAsOwnerOrAdmin,
 	resolveProfileTarget,
-} from "./auth/authorization";
-export { randomToken, sha256Hex } from "./auth/crypto";
+} from "./auth/oauth/authorization";
+export { randomToken, sha256Hex } from "./auth/oauth/crypto";
 export {
 	createD1AuthStore,
 	type D1DatabaseLike,
 	type D1PreparedStatement,
 	type D1Result,
-} from "./auth/d1-store";
+} from './auth/d1/store';
 export {
 	type AuthHandlerFromEnvDeps,
 	type AuthServiceEnv,
@@ -60,7 +60,7 @@ export {
 	SESSION_COOKIE_NAME,
 	sanitizeReturnTo,
 } from "./auth/handler";
-export { createMemoryAuthStore } from "./auth/memory-store";
+export { createMemoryAuthStore } from "./auth/oauth/memory-store";
 export {
 	createGitHubOAuthClient,
 	creatorIdForGithubUser,
@@ -72,14 +72,14 @@ export {
 	OAuthStateError,
 	OAuthUpstreamError,
 	roleForGithubUser,
-} from "./auth/oauth";
+} from './auth/oauth/github';
 export type {
 	AuthStore,
 	CreatorProfile,
 	CreatorProfilePatch,
 	CreatorProfileStatus,
 	OAuthStateRecord,
-} from "./auth/store";
+} from "./auth/oauth/store";
 
 export { createUnifiedCatalogHandler } from "./catalog-read";
 export {
@@ -179,8 +179,8 @@ export function createPublisherHandlerFromEnv(
 	options: PublisherHandlerFromEnvOptions = {},
 ): (request: Request) => Promise<Response> {
 	const sql: SqlExecutor = d1Executor(env.DB);
-	const packages = new SqlPackageRepository(sql);
-	const catalog = new SqlCatalogRepository(sql);
+	const packages = new SqlPackageRepo(sql);
+	const catalog = new SqlCatalogRepo(sql);
 	// R2 binding wins when present; otherwise fall back to the S3-compatible
 	// backend (B2). worker-entry fails closed before reaching this point when
 	// neither is configured, so the fallback config is always complete here.

@@ -3,7 +3,7 @@
 **日付:** 2026-09-10
 **状態:** Accepted
 **関連:** [Widget Boundary](2026-09-10-widget-error-boundary-policy-degradation-matrix.md は別 ADR ではなく本 ADR に統合),
-[`docs/architecture/ui-reconstruction/error-boundary.md`](../architecture/ui-reconstruction/error-boundary.md)
+`../architecture/ui-reconstruction/error-boundary.md`
 
 ## 背景
 
@@ -12,7 +12,7 @@ render が `throw` した場合、その例外が React の default 経路で上
 パネル全体 (workspace 全体 + settings プレビュー + toolbar + status bar) が
 一瞬で白紙化する。これは production tool としては致命的であり、
 現状は settings dialog にのみ `SettingsDialogErrorBoundary` が設置されている
-([`src/management/setting/dialog/Settings.tsx`](../src/management/setting/dialog/Settings.tsx))。
+([`src/management/setting/dialog/Settings.tsx`](../../src/management/setting/dialog/preferences/Settings.tsx))。
 
 ユーザー報告 (Issue #67) はこれを widget / surface 単位に展開することを求め、
 以下の症状を pin point している。
@@ -55,7 +55,7 @@ fail-soft な動作は React コンポーネント境界として実現する (p
 | **widget** | `function/widget/registry.ts` の `renderDescriptorSafe` | 1 widget の render throw を、その tile 内に閉じ込める |
 | **surface** | `src/management/panel/Main.tsx` の `SurfaceErrorBoundary` | workspace-grid / workspace-group-layer / toolbar / status-bar / add-widget-picker 単位の chrome を保護 |
 
-各 surface / widget は **縮退マトリクス** ([`error-boundary.md`](../architecture/ui-reconstruction/error-boundary.md))
+各 surface / widget は **縮退マトリクス** (`../architecture/ui-reconstruction/error-boundary.md`)
 に従って、失敗時に「ユーザー操作を完全に失わない」最低限の UX を返す。
 diagnostic 経路は `componentDidCatch` → `console.error("[ErrorBoundary:<name>] render failed:", error, info)`
 に集約し、将来 notifier / debug 面に差し替え可能にする。
@@ -84,7 +84,7 @@ operation worker への分離は可能だが、以下を満たせない。
   state 同期コストが「1 widget throw あたり」を正当化しない。
 - IPC 経路 (`management/ipc/transport`) の往復 latency が retry UX を破壊する。
 - 既存の Rust operation worker は **persistent cache** と **catalog**
-  所有 ([`2026-08-21-rust-operation-worker`](2026-08-21-rust-operation-worker.md))
+  所有 (`2026-08-21-rust-operation-worker.md`)
   であり、widget render の例外ハンドリングはその責務外。
 
 React component 境界での bulkhead が、現状の制約下では唯一の正解である。
@@ -106,7 +106,7 @@ React component 境界での bulkhead が、現状の制約下では唯一の正
 | 要素 | ルール |
 | --- | --- |
 | 言語 | i18n key (`panel.errorBoundary.*`) 経由で必ず 10 locale から取得 |
-| 色 / spacing | Tailwind v4 token のみ ([`@/shared/style/tokens`](../src/shared/style/tokens)) |
+| 色 / spacing | Tailwind v4 token のみ (`../src/shared/style/tokens`) |
 | role | `role="alert"` + `aria-live="assertive"` (screen reader に必ず通知) |
 | data-attribute | `data-ty-error-boundary-fallback` + `data-ty-error-boundary-name` (host 統合 / E2E 用) |
 | digest | `error.name + error.message` を最大 160 文字に切り出し。PII / componentStack は含めない |
@@ -137,12 +137,12 @@ render → children (subtree そのまま再 mount)
 
 - 新規 module: `src/management/panel/ErrorBoundary.tsx`,
   `src/management/panel/ErrorBoundary.test.tsx`,
-  `src/management/panel/surfaces/SurfaceErrorBoundary.tsx`
+  `src/management/panel/SurfaceErrorBoundary.tsx`
 - 既存 module 編集: `src/management/panel/Main.tsx`,
   `src/function/widget/registry.ts`
 - 新規 i18n key: `panel.errorBoundary.{surface,title,retry,copyError,copied,digest}`
   (10 locale parity)
-- 新規 spec: [`docs/architecture/ui-reconstruction/error-boundary.md`](../architecture/ui-reconstruction/error-boundary.md)
+- 新規 spec: `../architecture/ui-reconstruction/error-boundary.md`
   (縮退マトリクス)
 
 ## 廃止条件

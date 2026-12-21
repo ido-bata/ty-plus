@@ -11,8 +11,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { WidgetType } from "@/function/widget";
 import { isWidgetType } from "@/function/widget/contract";
 import { useCep } from "@/management/ae/cep/contexts/CepContext";
-import { tyPlusExtensionId } from "@/management/ae/cep/extension-id";
-import { createCepHostExecutor } from "@/management/ae/cep/host-executor";
+import { tyPlusExtensionId } from "@/management/ae/cep/bridge/extension-id";
+import { createCepHostExecutor } from '@/management/ae/cep/gateway/host-executor';
 import { detectCepHostCode } from "@/management/ae/cep/runtime";
 import {
 	createCepSurfaceTransport,
@@ -27,14 +27,14 @@ import {
 	initializeLogRetention,
 } from "@/management/debug";
 import { DebugConsole } from "@/management/debug/console/ui";
-import type { ToolDialogKind } from "@/management/dialog/ids";
+import type { ToolDialogKind } from "@/management/dialog/routing/ids";
 import {
 	attachUnifiedWorkspaceContextMenu,
 	CEP_CONTEXT_HEADER_ID_PREFIX,
 	type ContextHit,
 	CTX_MENU_IDS,
 	updateAlignTargetCache,
-} from "@/management/dialog/unified-context-menu";
+} from '@/management/dialog/popup/unifiedContextMenu';
 import { i18n } from "@/management/i18n/index";
 import { notificationStore } from "@/management/online/notification/service";
 import {
@@ -53,8 +53,8 @@ import {
 } from "@/management/panel/persistence/chrome-store";
 import { isPresetAssetMissing } from "@/management/preset/assets/health";
 import type { Preset } from "@/management/preset/contract";
-import { askHostDeleteConfirm } from "@/management/preset/delete-confirm";
-import type { PresetDialogRequest } from "@/management/preset/dialog-request";
+import { askHostDeleteConfirm } from "@/management/preset/requests/delete-confirm";
+import type { PresetDialogRequest } from "@/management/preset/requests/dialog-request";
 import {
 	parseGroupFromText,
 	removeGroupEntry,
@@ -65,7 +65,7 @@ import {
 	dispatchGroupWorkspaceRequest,
 	GROUP_WORKSPACE_EVENT,
 	type GroupWorkspaceRequest,
-} from "@/management/preset/group/events";
+} from "@/management/preset/group/state/events";
 import {
 	releaseDropPlacementFromState,
 	releaseGroupPreset,
@@ -76,13 +76,13 @@ import {
 	listPresets,
 	removeLocalPreset,
 } from "@/management/preset/operations";
-import { writePresetToolHandoff } from "@/management/preset/tool-handoff-file";
-import { PRESET_TOOL_OPEN_BUS_CHANNEL } from "@/management/preset/tool-open-channel";
+import { writePresetToolHandoff } from "@/management/preset/requests/toolHandoffFile";
+import { PRESET_TOOL_OPEN_BUS_CHANNEL } from "@/management/preset/requests/toolOpenChannel";
 import {
 	PRESET_HOVER_EVENT,
 	type WorkspacePresetHoverDetail,
-} from "@/management/preset/workspace/GridCatalogTile";
-import { ensureUiSettingsFile } from "@/management/setting/persistence/workspace-ui-settings-file";
+} from "@/management/preset/workspace/tiles/GridCatalogTile";
+import { ensureUiSettingsFile } from "@/management/setting/persistence/files/workspaceUiSettingsFile";
 import { reconcileSettingsThemeOverridesWithRetry } from "@/management/setting/theme-reconcile";
 import {
 	clearLayoutNJson,
@@ -102,14 +102,14 @@ import { startCandidatesPreload } from "@/management/storage/candidates-cache/ru
 import {
 	canUseCepNodeFileBrowser,
 	createCepNodeFileBrowserService,
-} from "@/management/storage/file-browser-service";
+} from "@/management/storage/services/fileBrowserService";
 import {
 	PersistenceLockTimeoutError,
 	PersistenceLockUnavailableError,
 	resolvePersistenceLockRoot,
 	withPersistenceLock,
-} from "@/management/storage/lock/persistence-lock";
-import { openWidgetAddDialogSurface } from "@/management/widget/open-add-dialog";
+} from "@/management/storage/lock/persistence";
+import { openWidgetAddDialogSurface } from "@/management/widget/dialogs/openAddDialog";
 import { registry } from "@/management/widget/registry";
 import { executeWorkspacePresetForWindow } from "@/management/workspace/core/runtime";
 import { pruneStalePresetRefs } from "@/management/workspace/core/selection";
@@ -119,42 +119,42 @@ import {
 	type stripObsoleteLayouts,
 	withPresetInfoSnapshot,
 } from "@/management/workspace/core/state";
-import { dispatchWorkspaceWsActionClick } from "@/management/workspace/events/dispatch-ws-action-click";
+import { dispatchWorkspaceWsActionClick } from "@/management/workspace/events/dispatchWsActionClick";
 import { setupInteractionEvents } from "@/management/workspace/events/handler";
 import { gridSettingsFromSettingsJson } from "@/management/workspace/grid-settings";
 import {
 	resolveDuplicateHit,
 	runDuplicatePreset,
-} from "@/management/workspace/hooks/duplicate-preset";
+} from '@/management/workspace/hooks/preset/duplicate';
 import {
 	openPresetEditSurface as openPresetEditSurfaceImpl,
 	openPresetToolSurface as openPresetToolSurfaceImpl,
 	setupExternalPresetDialogListener,
-} from "@/management/workspace/hooks/preset";
-import { packTopLeft } from "@/management/workspace/layout/engine";
+} from '@/management/workspace/hooks/preset/surfaces';
+import { packTopLeft } from "@/management/workspace/layout/document/engine";
 import {
 	type PersistedLayoutDocument,
 	parseLayoutDocumentJsonText,
-} from "@/management/workspace/layout/grid-document";
-import { resolveWorkspacePersistenceManagedRoot } from "@/management/workspace/layout/persistence-root";
+} from '@/management/workspace/layout/document/gridModel';
+import { resolveWorkspacePersistenceManagedRoot } from '@/management/workspace/layout/persistence/root';
 import {
 	isLayoutRestoreBlocked,
 	type LayoutRestoreNotice,
 	type LayoutRestorePlan,
 	planLayoutRestoreFromReadError,
 	planLayoutRestoreFromText,
-} from "@/management/workspace/layout/restore-plan";
-import { startWorkspaceLayoutJsonExternalChangeWatch } from "@/management/workspace/layout/sync-watch";
-import { publishShellMessage } from "@/management/workspace/messaging/publish-shell-message";
-import { subscribeWorkspaceGridLive } from "@/management/workspace/messaging/subscribe-grid-live";
-import { subscribeSettingsSaveNotices } from "@/management/workspace/messaging/subscribe-settings-save-notice";
-import { subscribeThemeLive } from "@/management/workspace/messaging/subscribe-theme-live";
+} from "@/management/workspace/layout/document/restore-plan";
+import { startWorkspaceLayoutJsonExternalChangeWatch } from "@/management/workspace/layout/persistence/sync-watch";
+import { publishShellMessage } from "@/management/workspace/messaging/publishShellMessage";
+import { subscribeWorkspaceGridLive } from "@/management/workspace/messaging/subscribeGridLive";
+import { subscribeSettingsSaveNotices } from "@/management/workspace/messaging/subscribeSettingsSaveNotice";
+import { subscribeThemeLive } from "@/management/workspace/messaging/subscribeThemeLive";
 import { logWorkspace } from "@/management/workspace/onboarding/flow-log";
 import {
 	type LayoutReloadPayload,
 	setLayoutReloadHandler,
-} from "@/management/workspace/onboarding/layout-reload-bridge";
-import { mergeOwnerLayoutWithDisk } from "@/management/workspace/persistence/external-layout-merge";
+} from "@/management/workspace/onboarding/layoutReloadBridge";
+import { mergeOwnerLayoutWithDisk } from "@/management/workspace/persistence/layout-merge";
 import {
 	type PersistSurfaceStage,
 	SurfaceWriteError,
@@ -164,14 +164,14 @@ import {
 	adoptLayoutRestore,
 	createWorkspaceWriteGate,
 } from "@/management/workspace/persistence/write-gate";
-import { applyInterPanelMove } from "@/management/workspace/placement/inter-panel-move";
-import { notifyPanelsAfterPresetSave } from "@/management/workspace/placement/notify-panels-after-preset-save";
-import { mergePresetPlacementIntoState as mergePresetPlacementBusPayloadIntoState } from "@/management/workspace/placement/preset-bus";
+import { applyInterPanelMove } from "@/management/workspace/placement/bus/interPanelMove";
+import { notifyPanelsAfterPresetSave } from "@/management/workspace/placement/disk/notifyPanelsAfterPresetSave";
+import { mergePresetPlacementIntoState as mergePresetPlacementBusPayloadIntoState } from '@/management/workspace/placement/bus/preset';
 import {
 	catalogRefsForSurfaceIds,
 	tileIdResolvesAsWidget,
 } from "@/management/workspace/placement/resolve";
-import { mergeWidgetPlacementIntoState } from "@/management/workspace/placement/widget-bus";
+import { mergeWidgetPlacementIntoState } from '@/management/workspace/placement/bus/widget';
 import { CommitReconcile } from "@/management/workspace/reconcile-stub";
 import { normalizeState } from "@/management/workspace/state/normalize";
 import {
@@ -180,7 +180,7 @@ import {
 	type PresetsPayload,
 	SHELL_CHANNELS,
 } from "@/management/workspace/surface/contract";
-import { logWorkspaceGrid } from "@/management/workspace/surface/grid-log";
+import { logWorkspaceGrid } from '@/management/workspace/surface/canvas/grid-log';
 import {
 	clipSelection,
 	layoutsFromSurface,
@@ -189,27 +189,27 @@ import {
 	type Tile,
 	tilesFromDocument,
 	widgetResolutionFromCatalogContext,
-} from "@/management/workspace/surface/tiles";
+} from '@/management/workspace/surface/tiles/records';
 import {
 	createHistoryManager,
 	type Snapshot,
 } from "@/management/workspace/undo/history";
-import { initLayoutUndoCache } from "@/management/workspace/undo/layout-undo-cache";
+import { initLayoutUndoCache } from "@/management/workspace/undo/layoutCache";
 import { css } from "@/styled-system/css";
 import {
 	requestOpenBackgroundPanel,
 	requestOpenWorkspaceShellTool,
-} from "./hooks/dialogs";
-import { importFile } from "./hooks/host-exec";
+} from "./hooks/surfaces/dialogs";
+import { importFile } from "./hooks/surfaces/host-exec";
 import {
 	openDebugConsole,
 	openUrlInDefaultBrowser,
-} from "./hooks/open-surfaces";
+} from './hooks/surfaces/open';
 import {
 	ensurePrimaryPanelWidgets,
 	remapSurfaceSelectionByPreservedTileIds,
 	type WorkspaceUi,
-} from "./hooks/state";
+} from './hooks/state/workspaceUi';
 import { applyWidgets as applyWidgetsFromModule } from "./hooks/widget-mgmt";
 
 /**
@@ -810,7 +810,7 @@ export function useWorkspaceRuntime(root: Element | null): {
 		 * either be skipped as "already saved" or write the panel's current
 		 * (unrestored) view over the file (Issue #182 / #204). The write
 		 * sequence below is deliberately left in place — source-level contracts
-		 * such as `hook-persist-fire-and-forget.test.ts` (Issue #183) read this
+		 * such as `persistFireAndForget.test.ts` (Issue #183) read this
 		 * function's braces, and the guard above is what makes every write in
 		 * them unreachable while the gate is closed.
 		 */
@@ -1651,7 +1651,7 @@ export function useWorkspaceRuntime(root: Element | null): {
 		});
 
 		setLayoutReloadHandler((payload?: LayoutReloadPayload) => {
-			logWorkspace("runtime:layout-reload-bridge", {
+			logWorkspace("runtime:layoutReloadBridge", {
 				panelId: getState().panelId,
 				layoutReadSupportRoot: payload?.layoutReadSupportRoot ?? null,
 			});

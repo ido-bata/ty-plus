@@ -1,6 +1,6 @@
 # Secrets Management
 
-本repoのsecret方針は `docs/architecture/cost-gate.md` のsecret排除契約に従う。クライアント・公開成果物にsecretを含めない。
+本repoのsecret方針は `docs/architecture/process/cost-gate.md` のsecret排除契約に従う。クライアント・公開成果物にsecretを含めない。
 
 ## 現状（2026-11-11時点）
 
@@ -12,7 +12,7 @@
 | Name | 種別 | 必須 | 用途 / consumer |
 | --- | --- | --- | --- |
 | `ZXP_CERT_PASSWORD` | Secret | Optional (#32のみ) | ZXP証明書の署名。`sign-zxp.ts`。Infisical等のsecret managerで管理し、クライアントに配信しない |
-| `GITHUB_TOKEN` | CI managed | workflow内のみ | CIの `contents: read` に最小化済み（`docs/architecture/cost-gate.md`） |
+| `GITHUB_TOKEN` | CI managed | workflow内のみ | CIの `contents: read` に最小化済み（`docs/architecture/process/cost-gate.md`） |
 | `CLOUDFLARE_API_TOKEN` | Secret | Web / catalog deploy時 | catalog では対象 Worker 専用トークンを実行時に注入する。Web では GitHub Environment `web-preview` / `web-production` のSecret。Workers Scripts編集に限定したAPI token。正本はInfisical |
 | `CLOUDFLARE_ACCOUNT_ID` | 非secret識別子 | Web / catalog / publisher deploy時 | Cloudflare アカウント ID。直接 preview のコマンドまたは GitHub Environment の Variable で渡す |
 | `ASSET_S3_ENDPOINT` / `ASSET_S3_REGION` / `ASSET_S3_BUCKET` | 非secret識別子 | Publisher deploy時（`assetBackend: "s3"`） | Backblaze B2 の S3互換 endpoint・region・bucket名。Build Output の `text` binding として焼き込む |

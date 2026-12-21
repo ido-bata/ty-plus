@@ -75,32 +75,6 @@
         "vscode-textmate": "^9.3.2",
       },
     },
-    "apps/web": {
-      "name": "@ty-plus/web",
-      "version": "0.0.0",
-      "dependencies": {
-        "@fontsource-variable/ibm-plex-sans": "^5.3.0",
-        "@fontsource/ibm-plex-mono": "^5.3.0",
-        "@tanstack/react-router": "1.170.46",
-        "@tanstack/react-start": "1.169.5",
-        "i18next": "^25.10.10",
-        "lucide-react": "^1.28.0",
-        "react": "^19.2.8",
-        "react-dom": "^19.2.8",
-        "react-i18next": "^16.6.6",
-      },
-      "devDependencies": {
-        "@cloudflare/vite-plugin": "2.0.0-rc.3",
-        "@ty-plus/publisher": "workspace:*",
-        "@types/node": "^26.1.2",
-        "@types/react": "19.2.17",
-        "@types/react-dom": "19.2.3",
-        "@vitejs/plugin-react": "^6.0.5",
-        "cf": "1.0.0-rc.1",
-        "typescript": "^7.0.2",
-        "vite": "8.0.16",
-      },
-    },
     "packages/ui": {
       "name": "@ty-plus/ui",
       "version": "0.0.0",
@@ -126,6 +100,33 @@
       "version": "0.0.0",
       "dependencies": {
         "@ty-plus/catalog": "workspace:*",
+      },
+    },
+    "web": {
+      "name": "@ty-plus/web",
+      "version": "0.0.0",
+      "dependencies": {
+        "@fontsource-variable/ibm-plex-sans": "^5.3.0",
+        "@fontsource/ibm-plex-mono": "^5.3.0",
+        "@tanstack/react-router": "1.170.46",
+        "@tanstack/react-start": "1.169.5",
+        "i18next": "^25.10.10",
+        "lucide-react": "^1.28.0",
+        "react": "^19.2.8",
+        "react-dom": "^19.2.8",
+        "react-i18next": "^16.6.6",
+      },
+      "devDependencies": {
+        "@cloudflare/vite-plugin": "2.0.0-rc.3",
+        "@ty-plus/catalog": "workspace:*",
+        "@ty-plus/publisher": "workspace:*",
+        "@types/node": "^26.1.2",
+        "@types/react": "19.2.17",
+        "@types/react-dom": "19.2.3",
+        "@vitejs/plugin-react": "^6.0.5",
+        "cf": "1.0.0-rc.1",
+        "typescript": "^7.0.2",
+        "vite": "8.0.16",
       },
     },
   },
@@ -960,7 +961,7 @@
 
     "@ty-plus/ui": ["@ty-plus/ui@workspace:packages/ui"],
 
-    "@ty-plus/web": ["@ty-plus/web@workspace:apps/web"],
+    "@ty-plus/web": ["@ty-plus/web@workspace:web"],
 
     "@tybys/wasm-util": ["@tybys/wasm-util@0.10.3", "", { "dependencies": { "tslib": "^2.4.0" } }, "sha512-F3fo1MYrRJYL3zER0OUOmkutjr1Vp23m7OsSgp7nq4SP6OqX6C/56XFIPAl5bt3zaBRjmW7SGz3u/6LwFpYcOg=="],
 

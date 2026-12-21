@@ -69,7 +69,7 @@ import {
 	removeLocalPreset,
 	upsertLocalPreset,
 } from "@/management/preset/operations";
-import { __resetLocalPresetCatalogForTests } from "@/management/preset/repository/local-catalog";
+import { resetLocalPresetCatalogForTests } from "@/management/preset/repo/local-catalog";
 
 const basePreset: Preset = {
 	id: "src-1",
@@ -90,7 +90,7 @@ const lastWritten = (): { version: number; presets: Preset[] } =>
 	JSON.parse(storage.writePresetsJson.mock.calls.at(-1)?.[1] as string);
 
 beforeEach(() => {
-	__resetLocalPresetCatalogForTests();
+	resetLocalPresetCatalogForTests();
 	storage.readJsonText.mockReset();
 	storage.writePresetsJson.mockReset();
 	storage.writePresetsJson.mockResolvedValue(undefined);

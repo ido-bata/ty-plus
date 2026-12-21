@@ -1,10 +1,12 @@
 # 2026-11-15 device-windows smoke suite 実行記録
 
+> **証跡ライフサイクル注記（#1049）**: 本書が参照する生の実行 artifact（`run.json`、スクリーンショット PNG、session dump、ae-diagnostics bundle 等の ephemeral 証跡）は #1049 で tracked tree から削除済み。削除前の内容は commit `35559378` の同パスで `git show 35559378:<path>` により参照できる。PASS/FAIL/BLOCKED の判定と観測値の正本は本書の記述である。
+
 ## 実行条件
 
 - Host: device-windows（Windows 11 / After Effects 2027 `27.0x78`、project `pv.aep` オープン状態）
 - Build: dev bundle（Extension Id `app.ty-plus.dev.*`、ExtensionBundleVersion `0.10.1`、#104 self-heal 含む 2026-11-15 インストール済みビルド）
-- Extension dir: `C:/Users/rebui/AppData/Roaming/Adobe/CEP/extensions/app.ty-plus`
+- Extension dir: `C:/Users/example/AppData/Roaming/Adobe/CEP/extensions/app.ty-plus`
 - Managed root: `D:/4_apps/adobe/Adobe After Effects 2026/Support Files/ty-plus`（`ty-plus-init.json` の supportRoot 通り。AE 2026/2027 間で共有のユーザー設定領域）
 - Suite: `smoke`（6 cases）、runner: `scripts/verify/e2e/run.ts`
 - Panel 起動方法: ae-mcp bridge（127.0.0.1:7777）経由の `run_jsx` で `app.findMenuCommandId("ty-plus")` → `app.executeCommand(5116)`。手動の Window メニュー操作は不要だった

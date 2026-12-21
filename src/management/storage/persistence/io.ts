@@ -27,7 +27,7 @@ import {
 	unlinkJsonFileText,
 	writeJsonFileText,
 } from "@/management/storage/write/json-file";
-import type { PersistenceGateway } from "../runtime-gateway-port";
+import type { PersistenceGateway } from "../services/runtimeGatewayPort";
 import {
 	resolveReadManagedRoot,
 	resolveWriteManagedRoot,

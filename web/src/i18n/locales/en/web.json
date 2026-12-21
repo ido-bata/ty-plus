@@ -1,0 +1,631 @@
+{
+	"home": {
+		"metaTitle": "{{name}} — {{tagline}}",
+		"metaDescription": "ty-plus is a free, open-source, local-first After Effects extension. Organize presets, scripts, and widgets in a customizable workspace inside After Effects.",
+		"metaOgDescription": "Free, open-source, local-first CEP extension for Adobe After Effects.",
+		"hero": {
+			"introAria": "Introduction",
+			"eyebrow": "Free · Open source",
+			"lead": "ty-plus turns part of your After Effects workspace into a customizable home for reusable presets and everyday tools — without leaving After Effects.",
+			"download": "Download ty-plus",
+			"explore": "Explore features",
+			"license": "MIT License",
+			"noAccount": "No account required",
+			"offline": "Works fully offline",
+			"platforms": "Windows · macOS",
+			"stable": "Stable {{version}}",
+			"demoCaption": "Interactive demo — the same tile and info surfaces as the panel. Hover or tap to inspect, ⌘/Ctrl+click or Shift+click to select; a plain click applies in After Effects, not here."
+		},
+		"surfaces": {
+			"aria": "Panel surfaces",
+			"workspaceAlt": "Utility widgets on the ty-plus workspace — quick actions, easing curve, alignment, and anchor point tools",
+			"workspaceCaption": "The workspace grid — presets and widgets on one surface, captured from the running panel.",
+			"presetsAlt": "The Local Presets browser in ty-plus listing presets from the local catalog",
+			"presetsCaption": "Local Presets — browse, filter, and place catalog presets.",
+			"addWidgetAlt": "The Add Widget selector in ty-plus listing the available widget types",
+			"addWidgetCaption": "Add Widget — extend the workspace with built-in tools.",
+			"offlineNote": "Every surface runs inside After Effects and keeps working with the network unplugged.",
+			"allFeatures": "All features"
+		},
+		"principles": {
+			"aria": "Principles",
+			"title": "Local-first, offline-capable, yours to arrange",
+			"body": "Presets, widgets, and layouts live in local files on your machine. No account, no telemetry, no subscription — the panel works the same unplugged."
+		},
+		"resources": {
+			"aria": "Resources",
+			"download": {
+				"title": "Download",
+				"body": "Free ZXP builds for Windows and macOS from GitHub Releases.",
+				"cta": "Get ty-plus"
+			},
+			"docs": {
+				"title": "Docs",
+				"body": "User guide, installation, workspace, widgets, presets, settings.",
+				"cta": "Read the guide"
+			},
+			"changelog": {
+				"title": "Changelog",
+				"body": "Release notes grouped by Stable, Beta, and Insider channels.",
+				"cta": "See what's new"
+			}
+		}
+	},
+	"features": {
+		"metaTitle": "Features — ty-plus",
+		"metaDescription": "Explore ty-plus features: a customizable workspace of preset tiles and widgets inside Adobe After Effects, with local-first storage and release channels.",
+		"eyebrow": "Inside the panel",
+		"title": "Features",
+		"lead": "ty-plus is a CEP extension panel for Adobe After Effects. It gives you a customizable home for the presets and tools you reach for constantly — all running locally inside After Effects.",
+		"tiles": {
+			"aria": "Preset tiles",
+			"eyebrow": "Preset tiles",
+			"title": "Your catalog, as a shelf of tiles",
+			"body": "Animation presets, code presets, footage, and groups you register become named tiles on the same grid as your widgets — each carrying its own icon and title, all inside After Effects. The stage on the right renders the same tile and info surfaces the panel does."
+		},
+		"interaction": {
+			"aria": "Interaction",
+			"eyebrow": "Interaction",
+			"title": "Inspect, select, apply",
+			"body": "Hover or tap a tile and the info surface shows the preset's name, kind, and source — the same readout the panel's info widget renders. ⌘/Ctrl+click toggles a tile in the selection; Shift+click adds to it. A plain click applies the preset to the active layer in After Effects — a path verified end to end against a real project. The demo records that intent as a note rather than simulating the run. The two captures pair the real info widget before and after a selection.",
+			"beforeAlt": "The ty-plus info widget in its empty state, reading 'No preset selected'",
+			"beforeCaption": "Before — nothing selected: the info widget reads 'No preset selected'.",
+			"afterAlt": "The ty-plus info widget listing the selected preset — its name, preset kind, and selection as the source",
+			"afterCaption": "After — a tile is selected: the widget lists the preset's name, kind, and 'selection' as its source."
+		},
+		"surfaces": {
+			"aria": "Surfaces",
+			"eyebrow": "Workspace",
+			"title": "Widgets and dialogs on the same grid",
+			"easingAlt": "The ty-plus easing widget — a curve editor with Curve, Loop, Bounce, and Elastic modes and an Apply action — beside align and distribute tools",
+			"easingCaption": "The easing curve editor shapes speed curves and applies them to keyframes; align, distribute, and spacing tools sit on the same grid.",
+			"presetsAlt": "The Local Presets browser in ty-plus listing catalog presets with an offline notice",
+			"presetsCaption": "Local Presets — search the catalog and see which workspace holds each preset; browsing keeps working offline.",
+			"addWidgetAlt": "The Add Widget selector in ty-plus listing CORE and UTILITY widget types",
+			"addWidgetCaption": "Add Widget — pick a CORE or UTILITY widget; the dialog states where it lands on the grid.",
+			"widgetsTitle": "Widgets on demand",
+			"widgetsBody": "Easing draws a speed curve you apply to keyframes; Align lines up selected layers and Anchor Point sets the anchor. Directory Browser, Font Viewer, Quick Actions, Menu, Info, and Layout Lock cover the rest. Pick them in Add Widget and they join the same grid as your preset tiles — every widget keeps working with the network unplugged.",
+			"appearanceTitle": "Customizable appearance",
+			"appearanceBody": "Change the workspace background — solid, pattern, or image — from the Menu widget, and tune theme, opacity, and density in Settings. Both are stored in local files on your machine."
+		},
+		"availability": {
+			"aria": "Availability",
+			"title": "Offline by design",
+			"body": "Workspace settings, presets, widget configuration, and appearance live on your machine. The extension checks GitHub Releases for updates, but every core function works without a network connection — and without an account.",
+			"download": "Download",
+			"userGuide": "User guide"
+		}
+	},
+	"download": {
+		"metaTitle": "Download — ty-plus",
+		"metaDescription": "Download ty-plus for Adobe After Effects on Windows or macOS. Free, open-source ZXP builds from GitHub Releases.",
+		"title": "Download",
+		"lead": "ty-plus is distributed as a ZXP extension through GitHub Releases. It is free and open source under the MIT License — pick the build for your OS below.",
+		"latest": {
+			"fallbackTitle": "GitHub Releases",
+			"published": "{{name}} — published {{date}}.",
+			"publishedNoName": "Published {{date}}.",
+			"viewNotes": "View release notes",
+			"none": "The latest stable release is always available on <1>GitHub Releases</1>.",
+			"openReleases": "Open GitHub Releases"
+		},
+		"prereleaseNotice": "Beta and Insider builds are also published — see the <1>changelog</1> for the full list.",
+		"os": {
+			"windows": "Windows",
+			"macos": "macOS",
+			"installerNote": "Install the ZXP with a CEP-compatible installer (for example ZXP Installer or Extension Manager).",
+			"macosNote": "See the installation guide for Gatekeeper notes.",
+			"assetMissing": "No {{os}} asset in this release.",
+			"assetDownload": "Download for {{os}}"
+		},
+		"steps": {
+			"title": "Three steps to the panel",
+			"item1": "Download the ZXP for your OS from the release above (or <1>GitHub Releases</1>).",
+			"item2": "Install the ZXP with a CEP-compatible installer (for example ZXP Installer or Extension Manager).",
+			"item3": "Restart Adobe After Effects and open <1>Window → Extensions → ty-plus</1>."
+		},
+		"signingNotice": "The Windows native worker is not Authenticode-signed and the macOS worker is not notarized. OS security policies may require adjustments — see the <1>installation and troubleshooting guide</1> for details."
+	},
+	"docs": {
+		"metaTitle": "Documentation — ty-plus",
+		"metaDescription": "ty-plus documentation: user guide, installation, workspace, widgets, presets, settings, and troubleshooting — maintained in the GitHub repository.",
+		"title": "Documentation",
+		"lead": "The user guide is maintained in the repository so it always matches the released product. It is currently written in Japanese.",
+		"sectionsTitle": "User guide sections",
+		"sections": {
+			"userGuide": {
+				"title": "User guide",
+				"description": "Start here — overview and core concepts."
+			},
+			"installation": {
+				"title": "Installation & troubleshooting",
+				"description": "ZXP install, CEP hosts, signing and OS security notes."
+			},
+			"mainScreen": {
+				"title": "Main screen & workspace",
+				"description": "Tiles, widgets, and workspace layout."
+			},
+			"presets": {
+				"title": "Presets",
+				"description": "Preset types, groups, and applying presets."
+			},
+			"widgets": {
+				"title": "Widgets",
+				"description": "Built-in widgets and the widget picker."
+			},
+			"settings": {
+				"title": "Settings & appearance",
+				"description": "Panel settings, themes, and update channels."
+			}
+		},
+		"improve": {
+			"title": "Improve the docs",
+			"body": "Documentation improvements are welcome — see <1>CONTRIBUTING.md</1> for how to propose changes.",
+			"cta": "Open user guide"
+		}
+	},
+	"support": {
+		"metaTitle": "Support — ty-plus",
+		"metaDescription": "Get help with ty-plus: report bugs, request features, review the security policy, or contribute to the project on GitHub.",
+		"title": "Support",
+		"lead": "ty-plus is a community open-source project. The fastest way to get help is through GitHub.",
+		"help": {
+			"title": "Documentation & issues",
+			"userGuide": {
+				"term": "User guide",
+				"description": "Installation, workspace, widgets, presets, settings, troubleshooting."
+			},
+			"installation": {
+				"term": "Installation & troubleshooting",
+				"description": "ZXP install and OS security notes."
+			},
+			"issues": {
+				"term": "Existing issues",
+				"description": "Check whether your problem is already reported."
+			}
+		},
+		"report": {
+			"title": "Bugs & feature requests",
+			"body": "Use <1>the issue templates on GitHub</1> to report a bug or request an improvement. Please include your OS, After Effects version, ty-plus version, and steps to reproduce.",
+			"cta": "Open an issue"
+		},
+		"security": {
+			"title": "Responsible disclosure",
+			"body": "Please do not open public issues for security vulnerabilities. See the <1>security policy</1> for responsible disclosure."
+		},
+		"contribute": {
+			"title": "Develop with us",
+			"body": "ty-plus is MIT licensed and developed in the open. See <1>CONTRIBUTING.md</1> to get started, and <2>LICENSE</2> for terms.",
+			"cta": "Source code"
+		}
+	},
+	"changelog": {
+		"metaTitle": "Changelog — ty-plus",
+		"metaDescription": "ty-plus release notes and update information, sourced from GitHub Releases.",
+		"title": "Changelog",
+		"lead": "Release notes are published on GitHub Releases, grouped by update channel — newest first within each channel.",
+		"channels": {
+			"stable": {
+				"label": "Stable",
+				"hint": "Recommended for most users"
+			},
+			"beta": {
+				"label": "Beta",
+				"hint": "Pre-release builds"
+			},
+			"insider": {
+				"label": "Insider",
+				"hint": "Frequent early builds"
+			}
+		},
+		"release": {
+			"fullNotes": "Full release notes",
+			"assets_one": "{{count}} asset",
+			"assets_other": "{{count}} assets"
+		},
+		"empty": "Release data is temporarily unavailable. <1>Browse all releases on GitHub</1>.",
+		"allReleases": "All releases on GitHub",
+		"channelsSection": {
+			"title": "Stable, Beta, Insider",
+			"body": "Choose Stable, Beta, or Insider under <1>Settings → Updates</1> inside the panel. Updates are checked against GitHub Releases; installation stays manual. Channel details are in the <2>user guide</2>."
+		}
+	},
+	"presetStage": {
+		"ariaLabel": "Preset tiles demo",
+		"mode": {
+			"empty": "empty",
+			"selected": "selected",
+			"hover": "hover",
+			"lastSelection": "last selection",
+			"lastSelected": "last selected",
+			"recent": "recent",
+			"selectedCount": "{{count}} selected"
+		},
+		"applyNote": "“{{title}}” — in the panel a plain click applies this preset to the active layer.",
+		"hintFine": "Hover to inspect · ⌘/Ctrl+click toggles selection · Shift+click adds · click applies in the panel",
+		"hintCoarse": "Tap to inspect and select · in the panel a tap would apply the preset to the active layer",
+		"demoNote": "Web demo · selection is local state · runs in the After Effects panel"
+	},
+	"demoPresets": {
+		"fadeIn": {
+			"title": "Fade In",
+			"description": "Ramp layer opacity from 0 to 100 over the first 12 frames."
+		},
+		"popIn": {
+			"title": "Pop In",
+			"description": "Scale the layer up with a soft overshoot, then settle."
+		},
+		"slideIn": {
+			"title": "Slide In",
+			"description": "Slide the layer in from off-screen with a gentle ease-out."
+		},
+		"jumpIn": {
+			"title": "Jump In",
+			"description": "Arc the layer into place with a squash on landing."
+		},
+		"spinIn": {
+			"title": "Spin In",
+			"description": "Rotate the layer a full turn while fading it in."
+		},
+		"fadeOut": {
+			"title": "Fade Out",
+			"description": "Ramp layer opacity down to 0 over the last 12 frames."
+		},
+		"popOut": {
+			"title": "Pop Out",
+			"description": "Scale the layer down with a quick ease-in exit."
+		},
+		"breathe": {
+			"title": "Breathe Loop",
+			"description": "Loop a subtle scale pulse for ambient motion."
+		},
+		"yoyo": {
+			"title": "Yo-yo Loop",
+			"description": "Loop position back and forth along one axis."
+		},
+		"wobble": {
+			"title": "Pop & Wobble",
+			"description": "Overshoot scale, then wobble to rest."
+		},
+		"slideOut": {
+			"title": "Slide Out",
+			"description": "Slide the layer off-screen with a soft ease-in."
+		},
+		"spinOut": {
+			"title": "Spin Out",
+			"description": "Rotate the layer a full turn while fading it out."
+		}
+	},
+	"ui": {
+		"loadingSpinner": {
+			"label": "Loading"
+		},
+		"searchField": {
+			"clearAria": "Clear search",
+			"clearTitle": "Clear"
+		},
+		"regexEditor": {
+			"enterPattern": "Enter a pattern.",
+			"invalidFlags": "Invalid flags: {{flags}}",
+			"plainSource": "Plain regex source",
+			"literalFormat": "Literal regex format",
+			"testString": "Test string",
+			"sourcePlaceholder": "Regex source",
+			"flagsPlaceholder": "flags",
+			"matches": "Matches",
+			"noMatch": "No match",
+			"literalSuffix": "· literal /pattern/flags",
+			"sourceSuffix": "· source only"
+		},
+		"listSelect": {
+			"placeholder": "Select…"
+		}
+	},
+	"catalog": {
+		"aria": "Catalog",
+		"eyebrow": "Community",
+		"title": "Catalog",
+		"lead": "Browse presets, scripts, plugins, and footage shared for ty-plus. No account needed.",
+		"metaTitle": "Catalog — {{name}}",
+		"metaDescription": "Browse public presets, scripts, plugins, and footage for ty-plus.",
+		"filters": {
+			"queryLabel": "Search catalog",
+			"queryPlaceholder": "Search title, description, or tags",
+			"category": "Category",
+			"tag": "Tag",
+			"platform": "Platform",
+			"anyValue": "Any",
+			"submit": "Search",
+			"reset": "Reset"
+		},
+		"results": {
+			"showing": "Showing {{from}}–{{to}} of {{total}}",
+			"emptyTitle": "No results",
+			"emptyBody": "Nothing matches the current search or filters. Try different keywords or clear the filters."
+		},
+		"states": {
+			"invalidTitle": "Search not understood",
+			"invalidBody": "The catalog rejected the search parameters. Adjust the filters and try again.",
+			"unavailableTitle": "Catalog unavailable",
+			"unavailableBody": "The catalog could not be reached right now. Local ty-plus features are unaffected — try again in a moment.",
+			"retry": "Try again"
+		},
+		"pagination": {
+			"aria": "Catalog pages",
+			"position": "Page {{page}} of {{pageCount}}",
+			"previous": "Previous",
+			"next": "Next"
+		},
+		"type": {
+			"preset": "Preset",
+			"script": "Script",
+			"plugin": "Plugin",
+			"footage": "Footage"
+		},
+		"detail": {
+			"eyebrow": "Catalog entry",
+			"backToCatalog": "Back to catalog",
+			"author": "Author",
+			"license": "License",
+			"published": "Published",
+			"revision": "Revision",
+			"compatibility": "Compatibility",
+			"files": "Files",
+			"sha256": "SHA-256",
+			"download": "Download {{fileName}}",
+			"installTitle": "Use it in ty-plus",
+			"installBody": "Install ty-plus to apply this content inside After Effects. Everything runs locally — no account required.",
+			"installCta": "Get ty-plus",
+			"notFoundTitle": "Not found",
+			"notFoundBody": "This catalog entry is not published or is no longer available.",
+			"metaTitle": "{{title}} — {{name}}"
+		}
+	},
+	"dashboard": {
+		"metaTitle": "Developer dashboard — ty-plus",
+		"metaDescription": "Publish and manage free ty-plus plugin, preset, script, and footage packages.",
+		"title": "Developer dashboard",
+		"lead": "Sign in with GitHub to publish free packages to the ty-plus catalog.",
+		"loading": "Checking your session…",
+		"signIn": {
+			"title": "Sign in to publish",
+			"body": "Publishing uses your GitHub account. Sign in to create packages, upload archives, link GitHub Releases, and manage published content.",
+			"button": "Sign in with GitHub",
+			"policyNote": "By signing in you agree to the <1>Terms of service</1> and <2>Privacy policy</2>."
+		},
+		"account": {
+			"signedInAs": "Signed in as {{handle}}",
+			"admin": "Admin",
+			"signOut": "Sign out",
+			"signingOut": "Signing out…"
+		},
+		"errors": {
+			"network": "Network error. Check your connection and try again.",
+			"unauthenticated": "Your session has expired. Sign in again.",
+			"forbidden": "You do not have permission to perform this action.",
+			"notFound": "The package was not found. It may have been removed.",
+			"conflict": "This conflicts with an existing package (for example, a content ID already in use or a non-increasing version).",
+			"invalidPackage": "The package archive was rejected:",
+			"rateLimited": "Too many requests. Wait a moment and try again.",
+			"quotaExceeded": "Your publishing quota has been reached.",
+			"generic": "Something went wrong. Please try again."
+		},
+		"status": {
+			"draft": "Draft",
+			"published": "Published",
+			"revoked": "Revoked"
+		},
+		"packages": {
+			"title": "Your packages",
+			"empty": "No packages yet. Publish your first package below.",
+			"refresh": "Refresh",
+			"refreshing": "Refreshing…",
+			"versionLabel": "v{{version}}",
+			"sourceGitHub": "GitHub: {{repo}}",
+			"sourceZip": "ZIP upload",
+			"updatedAt": "Updated {{date}}"
+		},
+		"actions": {
+			"publish": "Publish",
+			"publishing": "Publishing…"
+		},
+		"github": {
+			"toggle": "Sync & publish from GitHub Releases",
+			"formLabel": "GitHub release source",
+			"hint": "Submitting downloads the selected release now, verifies its ZIP asset and ty-plus.manifest.json, and publishes immediately. Later releases on this repository sync automatically.",
+			"repoLabel": "Repository (owner/name)",
+			"repoInvalid": "Use the owner/name format.",
+			"tagLabel": "Release tag (optional)",
+			"tagLatestHint": "Leave empty to sync the latest release.",
+			"save": "Sync & publish",
+			"saving": "Syncing…",
+			"saved": "GitHub release synced and published."
+		},
+		"revoke": {
+			"open": "Revoke",
+			"cancel": "Cancel",
+			"warning": "Revocation is permanent: the package disappears from the catalog and this package ID cannot be reused.",
+			"attestation": "I confirm I have the rights to this content and agree to revoke it under the terms of service.",
+			"confirm": "Confirm revoke",
+			"confirming": "Revoking…"
+		},
+		"update": {
+			"toggle": "Replace the published archive (ZIP)",
+			"formLabel": "Package archive update",
+			"archiveLabel": "Replacement archive (.zip)",
+			"hint": "The new ZIP is staged first and replaces the live revision only after it is verified and published — the current version stays available until then. The version in its ty-plus.manifest.json must be higher than the published one.",
+			"submit": "Upload & publish update",
+			"submitting": "Publishing update…",
+			"published": "Archive update published."
+		},
+		"cleanup": {
+			"revokedNote": "This package is revoked and no longer listed publicly. Its stored archives are deleted asynchronously; retry the cleanup if an earlier attempt failed.",
+			"retry": "Retry archive cleanup",
+			"retrying": "Retrying…",
+			"complete": "Archive cleanup finished.",
+			"incompleteWarning": "The change was applied, but some stored archive files could not be deleted yet. Cleanup can be retried; if this persists, contact support."
+		},
+		"publishSection": {
+			"title": "Publish a package"
+		},
+		"form": {
+			"formLabel": "Publish package form",
+			"title": "New package",
+			"lead": "Publish a package from a ZIP archive or a GitHub Release. The archive must contain a ty-plus.manifest.json matching these fields.",
+			"sourceLabel": "Source",
+			"sourceZip": "ZIP upload",
+			"sourceGitHub": "GitHub Release",
+			"githubLead": "Publish straight from a GitHub Release — no local ZIP needed. The release's ZIP asset is downloaded, verified against its ty-plus.manifest.json, and published immediately. Leave the tag empty to use the latest release; later releases sync automatically.",
+			"githubSubmit": "Publish from GitHub Release",
+			"githubSubmitting": "Publishing…",
+			"draftRetryHint": "A draft package already exists for this submission. Submitting again retries only the remaining step — no duplicate draft is created.",
+			"contentIdLabel": "Content ID",
+			"versionLabel": "Version",
+			"typeLabel": "Type",
+			"types": {
+				"preset": "Preset",
+				"script": "Script",
+				"plugin": "Plugin",
+				"footage": "Footage"
+			},
+			"titleLabel": "Title",
+			"descriptionLabel": "Description",
+			"categoryLabel": "Category",
+			"tagsLabel": "Tags",
+			"platformsLabel": "Platforms",
+			"licenseIdLabel": "License ID",
+			"licenseNameLabel": "License name",
+			"minAppVersionLabel": "Minimum app version",
+			"maxAppVersionLabel": "Maximum app version",
+			"archiveLabel": "Package archive (.zip)",
+			"archiveHint": "Up to {{max}}. Must contain ty-plus.manifest.json.",
+			"publishNowLabel": "Publish immediately after upload",
+			"submit": "Create & upload",
+			"submitting": "Uploading…",
+			"errors": {
+				"required": "Required",
+				"contentId": "Use lowercase letters, numbers, and hyphens.",
+				"version": "Use semantic versioning (e.g. 1.2.0).",
+				"archiveRequired": "Choose a .zip archive.",
+				"archiveType": "The archive must be a .zip file.",
+				"archiveEmpty": "The archive is empty.",
+				"archiveTooLarge": "The archive exceeds the {{max}} limit.",
+				"agree": "Confirm the distribution rights statement to continue.",
+				"githubReleaseNotFound": "No GitHub release found for that repository and tag."
+			},
+			"agreeLabel": "I have the right to distribute this content",
+			"agreeHint": "By submitting you agree to the <1>Submission policy</1> and <2>Terms of service</2>."
+		}
+	},
+	"policies": {
+		"nav": {
+			"terms": "Terms of service",
+			"privacy": "Privacy policy",
+			"submission": "Submission policy"
+		},
+		"terms": {
+			"metaTitle": "Terms of service — ty-plus",
+			"metaDescription": "Terms for using the ty-plus catalog service: accounts, content licenses, prohibited use, takedown, and availability.",
+			"title": "Terms of service",
+			"lead": "These terms govern your use of the ty-plus catalog service and the content published through it.",
+			"sections": {
+				"service": {
+					"title": "The service",
+					"body": "ty-plus is a free catalog service that distributes After Effects extensions — presets, scripts, plugins, and footage — contributed by the community and the project. The service is provided as-is, without warranties of any kind."
+				},
+				"accounts": {
+					"title": "Accounts",
+					"body": "Publishing and reporting require signing in with a GitHub account. We request only the read:user OAuth scope and store your GitHub user ID and handle — never your email address. You are responsible for activity under your account."
+				},
+				"content": {
+					"title": "Content and licenses",
+					"body": "Submitters keep all rights to their work and declare a license (ID required; name and URL optional) in the package manifest at submission. By submitting, you grant users the rights described by that declaration. The ty-plus project claims no ownership of submitted content."
+				},
+				"prohibited": {
+					"title": "Prohibited use",
+					"body": "Do not publish spam, illegal content, malware, or content that impersonates others. The full rules are described in the <3>Submission policy</3>."
+				},
+				"takedown": {
+					"title": "Reports and takedown",
+					"body": "The operator may revoke published content after a report or policy violation. Revocation removes the content from the catalog and blocks access to the stored archive immediately; physical deletion of stored archives runs as cleanup and may be retried, but instant or complete deletion is not guaranteed. Copies already downloaded by users cannot be recovered. Content distributed through the official Git-managed catalog is handled through the <5>project repository</5> rather than this moderation path."
+				},
+				"availability": {
+					"title": "Availability",
+					"body": "The service runs on a free tier and may be suspended or discontinued. There are no uptime guarantees; keep local copies of anything you depend on."
+				},
+				"contact": {
+					"title": "Contact",
+					"body": "Questions about these terms can be raised in <4>GitHub Issues</4>."
+				}
+			}
+		},
+		"privacy": {
+			"metaTitle": "Privacy policy — ty-plus",
+			"metaDescription": "What the ty-plus catalog service collects, why, where it is stored, and how to ask for deletion.",
+			"title": "Privacy policy",
+			"lead": "This policy explains what data the ty-plus catalog service handles and why.",
+			"sections": {
+				"collect": {
+					"title": "What we collect",
+					"body": "When you sign in we store your GitHub user ID and handle (OAuth scope read:user — no email), plus the profile fields you choose to publish: display name, bio, and website. Publishing stores package metadata, your license declaration, and the uploaded archive."
+				},
+				"notCollected": {
+					"title": "What we do not collect",
+					"body": "We do not collect your email address, After Effects usage data, or analytics profiles. The only local state is your locale preference and the session cookie."
+				},
+				"use": {
+					"title": "How we use it",
+					"body": "We use this data to operate the catalog: authenticate you, publish and serve packages, process reports, and prevent abuse."
+				},
+				"storage": {
+					"title": "Where it is stored",
+					"body": "Account and package records are stored in Cloudflare D1; archives are stored in Backblaze B2 and served through the catalog. Sessions use hashed tokens, and passwords are never stored."
+				},
+				"retention": {
+					"title": "Retention and deletion",
+					"body": "Account data is kept while your account exists; you can withdraw your public profile at any time. Published packages stay until you revoke them or the operator removes them for policy violations. Reports are kept to operate moderation. To request deletion of your data, open a <4>GitHub Issue</4> — please keep sensitive personal information out of the public issue; your GitHub user ID and handle are enough to identify your records."
+				},
+				"contact": {
+					"title": "Contact",
+					"body": "Privacy questions and deletion requests go to <4>GitHub Issues</4>; please keep sensitive personal information out of public issues."
+				}
+			}
+		},
+		"submission": {
+			"metaTitle": "Submission policy — ty-plus",
+			"metaDescription": "Rules for publishing content to the ty-plus catalog: rights declaration, prohibited content, moderation, and removal.",
+			"title": "Submission policy",
+			"lead": "These rules apply to everything published to the ty-plus catalog, whether uploaded as a ZIP or linked from a GitHub Release.",
+			"sections": {
+				"who": {
+					"title": "Who can submit",
+					"body": "Anyone with a GitHub account can submit after signing in on the developer dashboard."
+				},
+				"rights": {
+					"title": "Rights declaration",
+					"body": "You must hold the rights to distribute everything in your package. Declare the license in the manifest — the license ID is required, and a name and URL are optional. The same declaration applies to both upload paths: ZIP archive and GitHub Release. Publishing through either path requires confirming the <1>Terms of service</1> and this policy in the dashboard."
+				},
+				"format": {
+					"title": "Format and review",
+					"body": "ZIP submissions must contain a ty-plus.manifest.json that is consistent with the declared metadata. The server validates the manifest and archive; publication happens immediately after validation — there is no pre-publication review."
+				},
+				"prohibited": {
+					"title": "Prohibited content",
+					"body": "Spam, illegal content, malware, and impersonation are prohibited. Content that violates these rules may be revoked after a report."
+				},
+				"moderation": {
+					"title": "Moderation",
+					"body": "Signed-in users can file a report against published content for spam, illegal content, malware, impersonation, or other reasons through the authenticated publisher API (`POST /publisher/v1/reports`); the catalog UI does not yet provide a report button. Reports enter an admin moderation queue and are handled by the operator. Reports on official Git-managed content are recorded the same way, but removing official content is handled through the project repository, not the community revocation path."
+				},
+				"removal": {
+					"title": "Removal",
+					"body": "You can revoke your own packages from the dashboard at any time; revocation is terminal and blocks public access immediately, while stored archive cleanup follows the service's deletion contract and may complete asynchronously. The operator may also revoke content for policy violations — copies already downloaded by users cannot be recovered. Official Git-managed content is managed through the project repository."
+				}
+			}
+		},
+		"links": {
+			"issues": "GitHub Issues",
+			"repository": "the ty-plus repository"
+		}
+	}
+}

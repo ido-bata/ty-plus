@@ -148,7 +148,7 @@ mod tests {
     fn test_context_windows() -> HostContext {
         HostContext::new(
             "C:\\Program Files\\Adobe\\After Effects 2024",
-            "C:\\Users\\test\\AppData\\Roaming\\Adobe",
+            "C:\\testbed\\test\\AppData\\Roaming\\Adobe",
             "24.0.0",
             "session-1",
         )
@@ -157,7 +157,7 @@ mod tests {
     fn test_context_macos() -> HostContext {
         HostContext::new(
             "/Applications/Adobe After Effects 2024",
-            "/Users/test/Library/Application Support",
+            "/testbed/test/Library/Application Support",
             "24.0.0",
             "session-1",
         )
@@ -235,7 +235,7 @@ mod tests {
         let builder = PathBuilder::new(&test_context_windows());
         assert_eq!(
             builder.user_presets_dir("24.0"),
-            PathBuf::from("C:\\Users\\test\\AppData\\Roaming\\Adobe\\Adobe\\After Effects\\24.0\\Presets\\ty-plus")
+            PathBuf::from("C:\\testbed\\test\\AppData\\Roaming\\Adobe\\Adobe\\After Effects\\24.0\\Presets\\ty-plus")
         );
     }
 

@@ -1,4 +1,4 @@
-import { tyPlusExtensionId } from "@/management/ae/cep/extension-id";
+import { tyPlusExtensionId } from "@/management/ae/cep/bridge/extension-id";
 import { createLogger } from "@/management/debug/logger";
 import {
 	SHELL_CHANNELS,

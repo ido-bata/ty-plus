@@ -8,7 +8,7 @@ ty-plus est une extension CEP libre et gratuite pour organiser les actions réut
 [![License: MIT](https://img.shields.io/github/license/ido-bata/ty-plus)](LICENSE)
 [![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-555)](https://github.com/ido-bata/ty-plus/releases/latest)
 
-**[Télécharger la dernière version Stable](https://github.com/ido-bata/ty-plus/releases/latest)** · [Guide d’installation](docs/user-guide/installation/index.md) · [Signaler un problème](https://github.com/ido-bata/ty-plus/issues/new/choose)
+**[Télécharger la dernière version Stable](https://github.com/ido-bata/ty-plus/releases/latest)** · [Guide d’installation](docs/user-guide/installation.md) · [Signaler un problème](https://github.com/ido-bata/ty-plus/issues/new/choose)
 
 **Langues:** [English](README.md) · [日本語](README.ja.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [简体中文](README.zh.md) · [Español](README.es.md) · [한국어](README.ko.md) · [Português](README.pt.md) · [Italiano](README.it.md) · [Русский](README.ru.md)
 
@@ -21,7 +21,7 @@ Organisez vos presets et scripts sous forme de tuiles, ajoutez des widgets et ad
 - **Priorité au local :** les fonctions principales marchent hors ligne, sans compte ni abonnement.
 - **Canaux de mise à jour :** Stable, Beta et Insider dans Paramètres → Updates ; installation manuelle.
 
-![ty-plus v0.10.1 dans Adobe After Effects 2026 sous macOS](docs/user-guide/assets/screenshots/v0.10.1-hero.png)
+![ty-plus v0.10.1 dans Adobe After Effects 2026 sous macOS](docs/user-guide/screenshots/v0.10.1-hero.webp)
 
 *ty-plus v0.10.1 (Stable) dans Adobe After Effects 2026 sous macOS — la version réellement publiée.*
 
@@ -32,7 +32,7 @@ Organisez vos presets et scripts sous forme de tuiles, ajoutez des widgets et ad
 3. Installez le ZXP avec un installateur compatible CEP, puis redémarrez After Effects.
 4. Ouvrez **Fenêtre → Extensions → ty-plus**.
 
-Des archives ZIP et des manifestes par plateforme sont aussi fournis pour une installation manuelle ou une vérification. Consultez le [guide d’installation](docs/user-guide/installation/index.md) (en japonais).
+Des archives ZIP et des manifestes par plateforme sont aussi fournis pour une installation manuelle ou une vérification. Consultez le [guide d’installation](docs/user-guide/installation.md) (en japonais).
 
 ## Compatibilité et limites connues
 
@@ -56,7 +56,7 @@ La première version Stable constitue une **référence de canal**, pas une gara
 
 ## Aide et contributions
 
-- [Guide utilisateur](docs/user-guide/index.md) (japonais) · [Guide d’installation](docs/user-guide/installation/index.md) (japonais)
+- [Guide utilisateur](docs/user-guide/index.md) (japonais) · [Guide d’installation](docs/user-guide/installation.md) (japonais)
 - [Signaler un bug ou proposer une amélioration](https://github.com/ido-bata/ty-plus/issues/new/choose)
 - [Contribuer](CONTRIBUTING.md) · [Politique de sécurité](SECURITY.md)
 - [État réel de la CI](https://github.com/ido-bata/ty-plus/actions/workflows/ci.yml). Le badge reflète l’état de GitHub Actions, sans prétendre que les tests ont réussi. Les échecs avant démarrage liés à la facturation sont suivis dans [l’issue #59](https://github.com/ido-bata/ty-plus/issues/61).

@@ -17,7 +17,7 @@ import {
 	useState,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { selectFolder } from "@/management/ae/cep/dialog-shim/bolt";
+import { selectFolder } from "@/management/ae/cep/bridge/bolt";
 import { i18n } from "@/management/i18n/index";
 import {
 	AuthoringField,
@@ -28,27 +28,27 @@ import {
 	ToolDialog,
 } from "@/management/preset";
 import { assertPresetAssetPresent } from "@/management/preset/assets/verification";
-import { hostSafeFileName } from "@/management/preset/authoring/host-safe-file-name";
-import { authorCodePresetAsset } from "@/management/preset/authoring/write-preset-asset";
-import { ArchiveDetailsSection } from "@/management/preset/catalog-add/ArchiveDetailsSection";
-import { parseRootPathsFromSettingsJson } from "@/management/preset/catalog-add/parse-root-paths";
+import { hostSafeFileName } from "@/management/preset/authoring/hostSafeFileName";
+import { authorCodePresetAsset } from "@/management/preset/authoring/writePresetAsset";
+import { ArchiveDetailsSection } from '@/management/preset/catalog-add/archive/DetailsSection';
+import { parseRootPathsFromSettingsJson } from '@/management/preset/catalog-add/paths/parseRoot';
 import type { Preset, PresetIcon } from "@/management/preset/contract";
-import { CodeEditor } from "@/management/preset/editor/Code";
+import { CodeEditor } from '@/management/preset/editor/source/Code';
 import { PresetIconEditor } from "@/management/preset/icon/Editor";
 import {
 	createPresetIconDraft,
 	presetIconDraftToPresetIcon,
 } from "@/management/preset/icon/editor-state";
 import { upsertLocalPreset } from "@/management/preset/operations";
-import { glyphBoxFillClass } from "@/management/preset/workspace/glyph/classes";
-import { FramedPresetGlyph } from "@/management/preset/workspace/glyph/WorkspaceGlyph";
+import { glyphBoxFillClass } from "@/management/preset/workspace/glyph/canvas/classes";
+import { FramedPresetGlyph } from '@/management/preset/workspace/glyph/preset/Tile';
 import {
 	canUseCepNodeFileBrowser,
 	createCepNodeFileBrowserService,
-} from "@/management/storage/file-browser-service";
+} from "@/management/storage/services/fileBrowserService";
 import { createInstanceId } from "@/management/storage/ids";
 import { readSettings } from "@/management/workspace/persistence/store";
-import { notifyPanelsAfterPresetSave } from "@/management/workspace/placement/notify-panels-after-preset-save";
+import { notifyPanelsAfterPresetSave } from "@/management/workspace/placement/disk/notifyPanelsAfterPresetSave";
 import { css } from "@/styled-system/css";
 
 type CodeType = "extendscript" | "expression";

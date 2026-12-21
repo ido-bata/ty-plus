@@ -1,7 +1,7 @@
-import { createD1AuthStore, type D1DatabaseLike } from "./d1-store";
+import { createD1AuthStore, type D1DatabaseLike } from './d1/store';
 import { type AuthHandlerOptions, createAuthHandler } from "./handler";
-import type { GitHubOAuthConfig } from "./oauth";
-import type { AuthStore } from "./store";
+import type { GitHubOAuthConfig } from './oauth/github';
+import type { AuthStore } from "./oauth/store";
 
 /**
  * Environment binding for the publisher auth service. Secret values

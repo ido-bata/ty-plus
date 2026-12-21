@@ -12,7 +12,7 @@ import type { Preset } from "@/management/preset/contract";
 import { normalizePresets } from "@/management/preset/icon/normalize";
 import { logWorkspace } from "@/management/workspace/onboarding/flow-log";
 
-export type InitializationInput = {
+export type InitInput = {
 	importedPresets?: readonly Preset[];
 };
 
@@ -22,7 +22,7 @@ export type InitializationInput = {
  */
 export const initializePresetStorage = async (
 	win: Window,
-	input: InitializationInput,
+	input: InitInput,
 ): Promise<void> => {
 	const { importedPresets } = input;
 

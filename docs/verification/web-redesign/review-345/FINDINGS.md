@@ -1,12 +1,14 @@
 # review-345: release-0-12-0 最終ゲート検証
 
+> **証跡ライフサイクル注記（#1049）**: 本書が参照する生の実行 artifact（`run.json`、スクリーンショット PNG、session dump、ae-diagnostics bundle 等の ephemeral 証跡）は #1049 で tracked tree から削除済み。削除前の内容は commit `35559378` の同パスで `git show 35559378:<path>` により参照できる。PASS/FAIL/BLOCKED の判定と観測値の正本は本書の記述である。
+
 対象 Issue: #345
 
 ## 対象と再現条件
 
 - 候補統合 head: `330e2fb7928e1ac0f03d7ec1244435af433ad8dd`（PR #346/#347/#348 統合後）
 - 検証 branch: `345`。ゲート中に Changelog 抜粋の修正 `657ebba0163314d44d0a8216c87e626dc8bc3db7` を追加し、**全証跡はこの SHA の clean tree から取得**
-- worktree: `/Users/rebui/work/ty-plus-wt/gate345`（`mise run worktree:setup` 済み）
+- worktree: `/Users/example/work/ty-plus-wt/gate345`（`mise run worktree:setup` 済み）
 - ビルド: `apps/web` で `panda codegen` / `panda cssgen` 後 `bun run build`（vite build + prerender 6 ページ）
 - 配信: `bun run preview`（`@cloudflare/vite-plugin` 経由、`http://localhost:42565`）。Changelog は live GitHub Releases を取得（snapshot fallback ではない）
 - 撮影: `apps/web/scripts/capture-screens.ts` / `capture-preset-stage.ts`、Playwright chromium 153.0.8010.12

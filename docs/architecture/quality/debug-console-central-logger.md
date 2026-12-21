@@ -43,7 +43,7 @@ module itself, so they cannot drift apart).
   `loggerWhitelistSuffix` so the logger module is never transformed
 - `scripts/check/check-debug-logger-survives-bundle.ts` — build-artifact
   smoke test
-- `src/management/panel/boot.tsx`, `src/management/panel/cloud-gateway-boot.ts`
+- `src/management/panel/boot.tsx`, `src/management/panel/cloudGatewayBoot.ts`
 - `src/management/ae/cep/entry/panel.tsx`,
   `src/management/ae/cep/entry/dialog-bootstrap.tsx`,
   `src/management/ae/cep/host-executor.ts`

@@ -38,7 +38,7 @@ catalog/
 
 ## 拡張（コミュニティ公開・ADR-0009）
 
-R3のクリエイター投稿に伴い、[ADR-0009](../../adr/ADR-0009-creator-publishing-and-auth.md) で動的化・認証・投稿・モデレーションの契約を固定した。`/catalog/v1` の読み取り契約は後方互換を維持し、`catalog-entry` への optional `creatorId` 追加のみを行う。パッケージ宣言（`ty-plus.manifest.json`）、`/auth/v1`、`/publisher/v1`・`/webhooks/github` のwire契約は `schema/` のJSON Schemaと `fixtures/` が正本であり、storage portは `services/catalog/src/ports.ts` を参照する。
+R3のクリエイター投稿に伴い、[ADR-0009](../../adr/ADR-0009.md) で動的化・認証・投稿・モデレーションの契約を固定した。`/catalog/v1` の読み取り契約は後方互換を維持し、`catalog-entry` への optional `creatorId` 追加のみを行う。パッケージ宣言（`ty-plus.manifest.json`）、`/auth/v1`、`/publisher/v1`・`/webhooks/github` のwire契約は `schema/` のJSON Schemaと `fixtures/` が正本であり、storage portは `services/catalog/src/ports.ts` を参照する。
 
 #1023 で公開読み取り面は **publisher Worker の統合 `/catalog/v1`**（公式 Git管理エントリ + コミュニティ D1 published投影のマージ）に一本化した。Web・公開API・CEPは同一の公開集合・判定・download契約を共有する。静的 `services/catalog` Worker は公式planeの正本として存続し、旧static-originクライアントの後方互換を担う。統合規則・binding・deployは [deploy.md](deploy.md) のPublisher Worker節を参照。
 

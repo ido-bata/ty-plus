@@ -14,7 +14,7 @@ import {
 	resolvePresetDownloadPath,
 } from "./operations";
 
-vi.mock("@/management/ae/cep/eval", () => ({
+vi.mock("@/management/ae/cep/bridge/eval.ts", () => ({
 	evalScript: vi.fn(),
 }));
 
@@ -22,7 +22,7 @@ vi.mock("@/management/workspace/core/services", () => ({
 	getDataServices: vi.fn(),
 }));
 
-import { evalScript } from "@/management/ae/cep/eval";
+import { evalScript } from "@/management/ae/cep/bridge/eval";
 import { createCloudSyncService } from "@/management/online/catalog/sync";
 import { isUuidLike } from "@/management/storage/ids";
 import { getDataServices } from "@/management/workspace/core/services";
@@ -30,10 +30,10 @@ import { getDataServices } from "@/management/workspace/core/services";
 const systemPaths = {
 	hostId: "AE",
 	operatingSystem: "win",
-	userSupportRoot: "C:/Users/me/AppData/Roaming/Adobe",
-	hostSupportRoot: "C:/Users/me/AppData/Roaming/Adobe/Common",
-	presetRoot: "C:/Users/me/Documents/Adobe/Presets",
-	scriptRoot: "C:/Users/me/AppData/Roaming/Adobe/CEP/extensions",
+	userSupportRoot: "C:/testbed/me/AppData/Roaming/Adobe",
+	hostSupportRoot: "C:/testbed/me/AppData/Roaming/Adobe/Common",
+	presetRoot: "C:/testbed/me/Documents/Adobe/Presets",
+	scriptRoot: "C:/testbed/me/AppData/Roaming/Adobe/CEP/extensions",
 	pluginRoot: "C:/Program Files/Adobe/Common/Plug-ins/7.0/MediaCore",
 };
 
@@ -55,7 +55,7 @@ describe("resolvePresetDownloadPath", () => {
 	it("routes script presets under the script root", () => {
 		const path = resolvePresetDownloadPath(systemPaths, "helper.jsx", "script");
 		expect(path).toBe(
-			"C:/Users/me/AppData/Roaming/Adobe/CEP/extensions/ty-plus/downloads/helper.jsx",
+			"C:/testbed/me/AppData/Roaming/Adobe/CEP/extensions/ty-plus/downloads/helper.jsx",
 		);
 	});
 
@@ -73,14 +73,14 @@ describe("resolvePresetDownloadPath", () => {
 			"preset",
 		);
 		expect(path).toBe(
-			"C:/Users/me/Documents/Adobe/Presets/ty-plus/downloads/animation.ffx",
+			"C:/testbed/me/Documents/Adobe/Presets/ty-plus/downloads/animation.ffx",
 		);
 	});
 
 	it("routes footage under the host support root", () => {
 		const path = resolvePresetDownloadPath(systemPaths, "clip.ffx", "footage");
 		expect(path).toBe(
-			"C:/Users/me/AppData/Roaming/Adobe/Common/ty-plus/downloads/clip.ffx",
+			"C:/testbed/me/AppData/Roaming/Adobe/Common/ty-plus/downloads/clip.ffx",
 		);
 	});
 
@@ -88,8 +88,8 @@ describe("resolvePresetDownloadPath", () => {
 		const partial = {
 			hostId: "AE",
 			operatingSystem: "mac",
-			userSupportRoot: "/Users/me/Library/Application Support/Adobe",
-			hostSupportRoot: "/Users/me/Library/Application Support/Adobe/Common",
+			userSupportRoot: "/testbed/me/Library/Application Support/Adobe",
+			hostSupportRoot: "/testbed/me/Library/Application Support/Adobe/Common",
 		};
 		const path = resolvePresetDownloadPath(partial, "x.ffx", "preset");
 		expect(path).not.toMatch(/undefined/);
@@ -108,7 +108,7 @@ describe("downloadAndInstallPreset (runtime install)", () => {
 			? [...options.existingLocals]
 			: [];
 		let stored: Preset | null = null;
-		const presetRepository = {
+		const presetRepo = {
 			list: vi.fn(async () => localStore),
 			listLocalPresets: vi.fn(() => localStore),
 			getById: vi.fn(async (id: string) => {
@@ -143,12 +143,12 @@ describe("downloadAndInstallPreset (runtime install)", () => {
 		vi.mocked(getDataServices).mockReturnValue({
 			gateway,
 			cloudSync: createCloudSyncService({ gateway }),
-			presetRepository,
+			presetRepo,
 			resolveSystemPaths: () => systemPaths,
 			bootMode: "live" as const,
 		});
 		return {
-			presetRepository,
+			presetRepo,
 			gateway,
 			getStored: () => stored as UpsertCall["preset"] | null,
 		};
@@ -180,7 +180,7 @@ describe("downloadAndInstallPreset (runtime install)", () => {
 		expect(harness.gateway.downloadPreset).toHaveBeenCalledWith({
 			presetId: cloudPresetId,
 			destination:
-				"C:/Users/me/Documents/Adobe/Presets/ty-plus/downloads/My Preset.ffx",
+				"C:/testbed/me/Documents/Adobe/Presets/ty-plus/downloads/My Preset.ffx",
 			record: expect.objectContaining({
 				id: result.preset.id,
 				type: "preset",
@@ -232,12 +232,12 @@ describe("downloadAndInstallPreset (runtime install)", () => {
 		expect(harness.gateway.downloadPreset).toHaveBeenCalledWith({
 			presetId: cloudPresetId,
 			destination:
-				"C:/Users/me/AppData/Roaming/Adobe/CEP/extensions/ty-plus/downloads/My Preset.jsx",
+				"C:/testbed/me/AppData/Roaming/Adobe/CEP/extensions/ty-plus/downloads/My Preset.jsx",
 			record: expect.objectContaining({
 				type: "script",
 				category: "script",
 				filePath:
-					"C:/Users/me/AppData/Roaming/Adobe/CEP/extensions/ty-plus/downloads/My Preset.jsx",
+					"C:/testbed/me/AppData/Roaming/Adobe/CEP/extensions/ty-plus/downloads/My Preset.jsx",
 				sourceCatalogId: cloudPresetId,
 			}),
 		});
@@ -315,7 +315,7 @@ describe("importPreset / isPresetDownloadedLocally (UUID dedup)", () => {
 
 	const seedLocalWith = (preset: Preset) => {
 		const locals: Preset[] = [preset];
-		const presetRepository = {
+		const presetRepo = {
 			list: vi.fn(async () => locals),
 			listLocalPresets: vi.fn(() => locals),
 			getById: vi.fn(async (id: string) => locals.find((row) => row.id === id)),
@@ -338,7 +338,7 @@ describe("importPreset / isPresetDownloadedLocally (UUID dedup)", () => {
 		vi.mocked(getDataServices).mockReturnValue({
 			gateway,
 			cloudSync: createCloudSyncService({ gateway }),
-			presetRepository,
+			presetRepo,
 			resolveSystemPaths: () => systemPaths,
 			bootMode: "live" as const,
 		});
@@ -350,7 +350,7 @@ describe("importPreset / isPresetDownloadedLocally (UUID dedup)", () => {
 			id: localId,
 			type: "preset",
 			title: "Already downloaded",
-			filePath: "C:/Users/me/Documents/Adobe/Presets/ty-plus/downloads/x.ffx",
+			filePath: "C:/testbed/me/Documents/Adobe/Presets/ty-plus/downloads/x.ffx",
 			data: { sourceCatalogId: cloudPresetId },
 		});
 		const result = await isPresetDownloadedLocally(cloudPresetId);
@@ -362,7 +362,7 @@ describe("importPreset / isPresetDownloadedLocally (UUID dedup)", () => {
 			id: "11111111-2222-4333-8444-555555555555",
 			type: "preset",
 			title: "Unrelated",
-			filePath: "C:/Users/me/Documents/Adobe/Presets/ty-plus/downloads/x.ffx",
+			filePath: "C:/testbed/me/Documents/Adobe/Presets/ty-plus/downloads/x.ffx",
 			data: { sourceCatalogId: "preset.cloud.unrelated" },
 		});
 		const result = await isPresetDownloadedLocally(cloudPresetId);
@@ -375,7 +375,7 @@ describe("importPreset / isPresetDownloadedLocally (UUID dedup)", () => {
 			id: localId,
 			type: "preset",
 			title: "Already downloaded",
-			filePath: "C:/Users/me/Documents/Adobe/Presets/ty-plus/downloads/x.ffx",
+			filePath: "C:/testbed/me/Documents/Adobe/Presets/ty-plus/downloads/x.ffx",
 			data: { sourceCatalogId: cloudPresetId },
 		});
 		// importPreset must not trigger any download side-effects on a hit.

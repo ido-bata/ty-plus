@@ -1,16 +1,29 @@
+#[path = "runtime/cancellation.rs"]
 mod cancellation;
+#[path = "runtime/codec.rs"]
 mod codec;
+#[path = "runtime/context.rs"]
 mod context;
+#[path = "runtime/executor.rs"]
 mod executor;
+#[path = "handlers/host_filesystem_dispatch.rs"]
 mod host_filesystem_dispatch;
+#[path = "handlers/host_filesystem_thumbnail_dispatch.rs"]
 mod host_filesystem_thumbnail_dispatch;
+#[path = "installer/install_lease.rs"]
 pub mod install_lease;
+#[path = "runtime/lifecycle.rs"]
 mod lifecycle;
+#[path = "handlers/online_dispatch.rs"]
 mod online_dispatch;
+#[path = "installer/package_install.rs"]
 mod package_install;
 mod platform;
+#[path = "runtime/product_online_config.rs"]
 mod product_online_config;
+#[path = "handlers/storage_dispatch.rs"]
 mod storage_dispatch;
+#[path = "installer/update_install.rs"]
 pub mod update_install;
 
 pub use cancellation::CancellationToken;

@@ -2,9 +2,9 @@ import { isWidgetType, type WidgetType } from "@/function/widget/contract";
 import { inferWidgetTypeFromLegacyLayoutId } from "@/function/widget/legacy-parse";
 import { createInstanceId, isOpaqueInstanceId } from "@/management/storage/ids";
 import type { SurfaceState } from "@/management/workspace/core/state";
-import type { Layout } from "@/management/workspace/layout/grid-document";
+import type { Layout } from '@/management/workspace/layout/document/gridModel';
 import { tileIdResolvesAsWidget } from "@/management/workspace/placement/resolve";
-import type { Tile } from "@/management/workspace/surface/tiles";
+import type { Tile } from '@/management/workspace/surface/tiles/records';
 
 const resolveLayoutEntry = (w: Layout): Layout => {
 	const rawId = String(w.id ?? w.widgetId ?? "").trim();

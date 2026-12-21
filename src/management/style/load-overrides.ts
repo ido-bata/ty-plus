@@ -5,9 +5,9 @@
  * which is read asynchronously via the CEP host (`loadCepShellThemeFromCss`).
  * Synchronous callers (theme re-injection on boot/resize recovery) read the
  * per-window cache that those async loads keep up to date — see
- * `theme-overrides-cache.ts` and Issue #91.
+ * `themeOverridesCache.ts` and Issue #91.
  */
-import { getThemeOverrideCache } from "@/management/style/theme-overrides-cache";
+import { getThemeOverrideCache } from "@/management/style/themeOverridesCache";
 
 export const loadThemeOverrides = (): Partial<Record<string, string>> =>
 	getThemeOverrideCache();

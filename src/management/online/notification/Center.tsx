@@ -21,7 +21,7 @@ import { useTranslation } from "react-i18next";
 import {
 	type CepMenuPayload,
 	registerCepJsonContextMenuSurface,
-} from "@/management/dialog/context-menu";
+} from '@/management/dialog/popup/context-menu';
 import { i18n } from "@/management/i18n/index";
 import type { NotificationSummary } from "@/management/online/contract";
 import { fetchNotificationFeed } from "@/management/online/notification/feed";
