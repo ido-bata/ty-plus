@@ -170,7 +170,9 @@ await Bun.write(
 		{
 			name: target.worker,
 			compatibilityDate: "2026-11-17",
-			compatibilityFlags: ["nodejs_compat"],
+			// Keep in sync with cloudflare.config.ts — see its comment for
+			// why `global_fetch_strictly_public` is required (Issue #1038).
+			compatibilityFlags: ["nodejs_compat", "global_fetch_strictly_public"],
 			workersDev: true,
 			previewUrls: false,
 			env,
