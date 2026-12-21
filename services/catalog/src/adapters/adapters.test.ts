@@ -8,13 +8,17 @@ import { CompositeCatalogRepository } from "./composite";
 import { type PackageRow, SqlPackageRepository } from "./package-repository";
 import { createInMemoryCatalogDb } from "./sqlite";
 
-const MIGRATION_SQL = readFileSync(
-	new URL(
-		"../../../publisher/migrations/0002_dynamic_catalog.sql",
-		import.meta.url,
-	),
-	"utf8",
-);
+const MIGRATION_SQL = [
+	"0002_dynamic_catalog.sql",
+	"0003_publish_concurrency.sql",
+]
+	.map((file) =>
+		readFileSync(
+			new URL(`../../../publisher/migrations/${file}`, import.meta.url),
+			"utf8",
+		),
+	)
+	.join("\n");
 
 function makeStack() {
 	const { executor: sql } = createInMemoryCatalogDb(MIGRATION_SQL);

@@ -16,7 +16,11 @@ import workerEntry from "./worker-entry";
  * entry reaches the composed handler and fails closed without bindings.
  */
 
-const MIGRATIONS = ["0001_auth.sql", "0002_dynamic_catalog.sql"].map((file) =>
+const MIGRATIONS = [
+	"0001_auth.sql",
+	"0002_dynamic_catalog.sql",
+	"0003_publish_concurrency.sql",
+].map((file) =>
 	readFileSync(new URL(`../migrations/${file}`, import.meta.url), "utf8"),
 );
 

@@ -9,7 +9,7 @@ import {
  * (ADR-0009): `/auth/v1`, `/publisher/v1`, `/webhooks/github`, and the
  * dynamic `/catalog/v1` + `/assets/*` read face on one origin.
  *
- * All state arrives through bindings — `DB` (D1, migrations 0001+0002)
+ * All state arrives through bindings — `DB` (D1, migrations 0001–0003)
  * and archive storage: `ARCHIVES` (R2 binding) when present, otherwise
  * the S3-compatible `ASSET_S3_*` configuration (Backblaze B2 — #1019) —
  * and secrets through `env` (`GITHUB_OAUTH_CLIENT_SECRET`,

@@ -33,9 +33,11 @@ const worker = (await import(bundleUrl.href)).default as {
 const handleFetch = worker.fetch;
 
 const migrationsDir = new URL("../migrations/", import.meta.url);
-const migrationSql = ["0001_auth.sql", "0002_dynamic_catalog.sql"].map((file) =>
-	readFileSync(new URL(file, migrationsDir), "utf8"),
-);
+const migrationSql = [
+	"0001_auth.sql",
+	"0002_dynamic_catalog.sql",
+	"0003_publish_concurrency.sql",
+].map((file) => readFileSync(new URL(file, migrationsDir), "utf8"));
 const { database } = await createSqliteD1Database(migrationSql);
 
 const OFFICIAL_ORIGIN = "https://official-catalog.invalid";
