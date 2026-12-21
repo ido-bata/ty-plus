@@ -18,11 +18,14 @@ import {
  * The shape intentionally mirrors `CatalogRepository` +
  * `CatalogAssetReader` so it satisfies both ports structurally.
  *
- * Failure contract: transport errors, non-2xx statuses (other than the
- * contract 404), and malformed envelopes all raise
+ * Failure contract: transport errors, non-2xx statuses, malformed
+ * envelopes, and — critically for publish reservation — ANY 404 that is
+ * not the contract `{error:{code:"content_not_found"}}` envelope all raise
  * {@link CatalogUnavailableError}, which the read handler maps to
- * `503 service_unavailable`. An unreachable official plane is an explicit
- * outage — never a silent empty result set.
+ * `503 service_unavailable`. An unreachable or misconfigured official
+ * plane is an explicit outage — never a silent empty result set, and
+ * never a confirmed "absent" that would let a community publish claim a
+ * reserved `contentId`.
  */
 export interface OfficialCatalogUpstream {
 	/** Published entry or `null` for unknown ids (draft/revoked invisible). */
@@ -109,6 +112,28 @@ export function createOfficialCatalogUpstream(
 		}
 	};
 
+	/**
+	 * A 404 only proves "absent" when it carries the contract error
+	 * envelope (`{error:{code:"content_not_found"}}`). Bare 404s — wrong
+	 * route, captive portal, HTML error page, a different service on the
+	 * origin — are indistinguishable from an outage and must fail closed.
+	 */
+	const isContractNotFound = async (response: Response): Promise<boolean> => {
+		try {
+			const body: unknown = await response.json();
+			if (typeof body !== "object" || body === null) {
+				return false;
+			}
+			const error = (body as { error?: unknown }).error;
+			if (typeof error !== "object" || error === null) {
+				return false;
+			}
+			return (error as { code?: unknown }).code === "content_not_found";
+		} catch {
+			return false;
+		}
+	};
+
 	const asEntry = (value: unknown, path: string): CatalogEntry => {
 		const entry = value as CatalogEntry | null;
 		if (
@@ -122,30 +147,63 @@ export function createOfficialCatalogUpstream(
 		return entry;
 	};
 
-	return {
-		async getEntry(contentId: string): Promise<CatalogEntry | null> {
-			const body = await fetchJson(
-				`/catalog/v1/contents/${encodeURIComponent(contentId)}`,
+	const fetchEntryDetail = async (
+		contentId: string,
+	): Promise<CatalogEntry | null> => {
+		const base = requireOrigin();
+		const path = `/catalog/v1/contents/${encodeURIComponent(contentId)}`;
+		let response: Response;
+		try {
+			response = await fetchImpl(`${base}${path}`, {
+				headers: { accept: "application/json" },
+				signal: AbortSignal.timeout(timeoutMs),
+				redirect: "manual",
+			});
+		} catch (error) {
+			throw unavailable(
+				`request to ${path} failed: ${error instanceof Error ? error.message : String(error)}`,
 			);
-			if (body === null) {
+		}
+		if (response.status === 404) {
+			if (await isContractNotFound(response)) {
 				return null;
 			}
-			const entry = asEntry(body, "/catalog/v1/contents/{id}");
-			if (entry.contentId !== contentId) {
-				throw unavailable("detail response contentId mismatch");
-			}
-			return entry;
-		},
+			throw unavailable(`${path} answered a non-contract 404`);
+		}
+		if (!response.ok) {
+			throw unavailable(`${path} answered HTTP ${response.status}`);
+		}
+		let body: unknown;
+		try {
+			body = await response.json();
+		} catch {
+			throw unavailable(`${path} returned a non-JSON body`);
+		}
+		// A 200 body is only "absent" via the 404 envelope; JSON `null`,
+		// error envelopes, and malformed entries are all abnormal.
+		const entry = asEntry(body, path);
+		if (entry.contentId !== contentId) {
+			throw unavailable("detail response contentId mismatch");
+		}
+		return entry;
+	};
+
+	return {
+		getEntry: fetchEntryDetail,
 
 		async searchEntries(
 			query: CatalogSearchQuery,
 		): Promise<CatalogSearchResult> {
-			// The upstream caps `limit` at 100, so accumulate pages until the
-			// requested window is covered or the upstream total is reached.
+			// The upstream caps `limit` at 100, so the whole published
+			// projection is accumulated page by page. The result is only
+			// trustworthy when EVERY entry the upstream claims (`total`)
+			// was actually received inside the page safety bound — a
+			// truncated, inconsistent, or oversized projection is an outage
+			// (`CatalogUnavailableError` → 503), never a partial catalog.
 			const collected: CatalogEntry[] = [];
-			let total = 0;
+			const seen = new Set<string>();
+			let total: number | null = null;
 			let upstreamOffset = 0;
-			const needed = query.offset + query.limit;
 			for (let page = 0; page < MAX_PAGES; page += 1) {
 				const params = new URLSearchParams({
 					limit: String(UPSTREAM_PAGE_SIZE),
@@ -165,27 +223,40 @@ export function createOfficialCatalogUpstream(
 					typeof body !== "object" ||
 					body === null ||
 					!Array.isArray(body.items) ||
-					typeof body.total !== "number"
+					!Number.isSafeInteger(body.total) ||
+					body.total < 0 ||
+					body.items.length > UPSTREAM_PAGE_SIZE
 				) {
 					throw unavailable(`${path} returned a malformed search response`);
 				}
-				total = body.total;
+				if (total === null) {
+					total = body.total;
+				} else if (body.total !== total) {
+					throw unavailable(`${path} changed total mid-scan`);
+				}
 				for (const item of body.items) {
-					collected.push(asEntry(item, path));
+					const entry = asEntry(item, path);
+					if (seen.has(entry.contentId)) {
+						throw unavailable(
+							`${path} returned a duplicate contentId "${entry.contentId}"`,
+						);
+					}
+					seen.add(entry.contentId);
+					collected.push(entry);
 				}
 				upstreamOffset += body.items.length;
-				if (
-					body.items.length === 0 ||
-					collected.length >= total ||
-					collected.length >= needed
-				) {
+				if (collected.length >= total || body.items.length === 0) {
 					break;
 				}
 			}
-			if (collected.length < Math.min(needed, total)) {
-				// The requested window lies beyond the page safety bound —
-				// fail rather than silently truncating the unified set.
-				throw unavailable("search window exceeds the page safety bound");
+			if (total === null || collected.length !== total) {
+				// The upstream claims more entries than the page safety
+				// bound can deliver (or stopped serving early): the full
+				// projection was NOT obtained, so the unified read must
+				// fail closed instead of silently truncating.
+				throw unavailable(
+					`official catalog projection is incomplete (${collected.length}/${total ?? "?"} entries within ${MAX_PAGES * UPSTREAM_PAGE_SIZE} page cap)`,
+				);
 			}
 			return {
 				items: collected.slice(query.offset, query.offset + query.limit),

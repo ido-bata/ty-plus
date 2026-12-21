@@ -25,6 +25,8 @@
 
 同一のwire契約は2つのoriginで提供される。**正本の公開集合はpublisher Workerの統合 `/catalog/v1`**（公式 + コミュニティ、Issue #1023）であり、Web・公開API・CEPはこれを参照する。静的catalog Workerの `/catalog/v1` は公式planeのみを返す後方互換面として存続する。いずれの面でも filter・sort・pagination・total・asset URL・sha256検証の契約は同一であり、draft/revoked/未知の `contentId` は区別せず `404`、backend障害は `503 service_unavailable` で明示する。
 
+統合面のreadは、公式planeの公開投影を **毎回全件走査** してコミュニティ投影とマージする（上限: 100ページ×100件=10,000件）。走査がこの上限内に完了しない場合、pagination形状・`total` が不正または途中で変化した場合、entryが不正・contentIdが重複した場合、公式planeへの到達不能・非2xx・契約envelopeでない404の場合は、部分結果を返さず `503 service_unavailable` でfail-closedする。publish の `contentId` 予約確認も同じ判定に従い、予約の有無を確認できない場合は publish を 503 で拒否する（「予約なし」として進めない）。
+
 ## 公開判定
 
 検索・詳細・配布は同一の判定に従う。manifestに存在するエントリのみが全endpointで応答し、manifestに存在しない `contentId` は未知・draft・撤回を区別せず `404` を返す。存在の推測を防ぐため、公開APIは状態の差を漏らさない。

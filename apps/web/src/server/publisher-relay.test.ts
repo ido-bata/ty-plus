@@ -10,12 +10,39 @@ import { createSqliteD1Database } from "@ty-plus/publisher/testkit/d1-sqlite";
 import { createMemoryR2Bucket } from "@ty-plus/publisher/testkit/r2-memory";
 import { packageZip } from "@ty-plus/publisher/testkit/zip-builder";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { getCatalogDetail, searchCatalog } from "./catalog";
 import { relayPublisher } from "./publisher";
 import {
 	type PublisherServiceBinding,
 	publisherUpstreamFromEnv,
 	relayPublisherRequest,
 } from "./publisher-relay";
+
+/**
+ * `createServerFn` normally compiles `.handler()` into a client RPC stub
+ * plus a server-side handler (the Start vite plugin transform, absent
+ * under vitest). Stub it so the exported server functions expose their
+ * REAL handler bodies — the exact code `src/routes/catalog/*` loaders
+ * invoke — while the RPC transport stays out of scope for this test.
+ */
+vi.mock("@tanstack/react-start", async (importOriginal) => {
+	const actual = await importOriginal<typeof import("@tanstack/react-start")>();
+	type ServerFnHandler = (ctx: { data: unknown }) => Promise<unknown>;
+	interface StubBuilder {
+		validator(validate: unknown): StubBuilder;
+		handler(
+			fn: ServerFnHandler,
+		): (opts?: { data?: unknown }) => Promise<unknown>;
+	}
+	const createStubBuilder = (): StubBuilder => {
+		const builder: StubBuilder = {
+			validator: () => builder,
+			handler: (fn) => async (opts) => fn({ data: opts?.data }),
+		};
+		return builder;
+	};
+	return { ...actual, createServerFn: createStubBuilder };
+});
 
 /**
  * Local integration test for the same-origin publisher relay (Issue
@@ -57,6 +84,23 @@ interface FakeGitHub {
  * unified read face merges it with the D1 community projection.
  */
 const OFFICIAL_ORIGIN = "https://official-catalog.test";
+
+/**
+ * The contract 404 envelope the real catalog Worker returns for unknown
+ * content. The publisher's official-plane adapter only treats THIS shape
+ * as "absent" — a bare 404 would fail closed as an outage (Issue #1023
+ * re-audit), so the fake must speak the real contract.
+ */
+const officialNotFound = (): Response =>
+	Response.json(
+		{
+			error: {
+				code: "content_not_found",
+				message: "Requested content is not available.",
+			},
+		},
+		{ status: 404 },
+	);
 
 interface FakeOfficialCatalog {
 	entries: CatalogEntry[];
@@ -121,7 +165,7 @@ function makeUpstreamFetch(
 					(candidate) =>
 						candidate.contentId === decodeURIComponent(detailMatch[1] ?? ""),
 				);
-				if (!entry) return new Response("not found", { status: 404 });
+				if (!entry) return officialNotFound();
 				return Response.json(entry);
 			}
 			const asset = official.assets.get(parsed.pathname.slice(1));
@@ -134,7 +178,7 @@ function makeUpstreamFetch(
 					{ status: 200 },
 				);
 			}
-			return new Response("not found", { status: 404 });
+			return officialNotFound();
 		}
 
 		const tagMatch = /^\/repos\/([^/]+\/[^/]+)\/releases\/tags\/([^/]+)$/.exec(
@@ -496,5 +540,176 @@ describe("publisher relay integration (real publisher handler upstream)", () => 
 		expect(afterBody.total).toBe(1);
 		const detail = await relay(webRequest("/catalog/v1/contents/relay-pack"));
 		expect(detail.status).toBe(404);
+	});
+});
+
+describe("catalog loader server functions (the /catalog page path)", () => {
+	/**
+	 * Issue #1023 re-audit: the relay tests above prove
+	 * `/catalog/v1/*` → publisher handler, but the `/catalog` pages read
+	 * through `searchCatalog` / `getCatalogDetail` in `server/catalog.ts`
+	 * — a DIFFERENT path (catalog origin + `lib/catalog/client.ts`, the
+	 * same contract CEP product builds use). This block runs BOTH paths
+	 * against the same real publisher handler and asserts they return
+	 * the same published set, filter results, and detail/descriptor.
+	 */
+	it("serves the same unified set, filters, and detail as the relay", async () => {
+		const { binding } = await makePublisherUpstream();
+		const relay = (request: Request) => relayPublisherRequest(request, binding);
+
+		// Publish one community package so the unified set has both planes.
+		const create = await relay(
+			webRequest("/publisher/v1/packages", {
+				method: "POST",
+				cookie: true,
+				body: JSON.stringify({
+					contentId: "loader-pack",
+					version: "1.0.0",
+					type: "plugin",
+					title: "Loader pack",
+					description: "Loader path package.",
+					platforms: ["after-effects"],
+					license: { id: "MIT" },
+				}),
+				headers: { "content-type": "application/json" },
+			}),
+		);
+		expect(create.status).toBe(201);
+		const { packageId } = (await create.json()) as { packageId: string };
+		const zip = await packageZip("loader-pack", "1.0.0");
+		const upload = await relay(
+			webRequest(`/publisher/v1/packages/${packageId}/archive`, {
+				method: "PUT",
+				cookie: true,
+				body: zip.buffer.slice(
+					zip.byteOffset,
+					zip.byteOffset + zip.byteLength,
+				) as ArrayBuffer,
+			}),
+		);
+		expect(upload.status).toBe(200);
+		const publish = await relay(
+			webRequest(`/publisher/v1/packages/${packageId}/publish`, {
+				method: "POST",
+				cookie: true,
+			}),
+		);
+		expect(publish.status).toBe(200);
+
+		// The server functions fetch `${catalogOrigin()}/catalog/v1/*`
+		// with the global fetch — route those calls into the same real
+		// publisher handler the relay binding uses.
+		const catalogCalls: string[] = [];
+		vi.stubGlobal("fetch", (async (
+			input: RequestInfo | URL,
+			init?: RequestInit,
+		) => {
+			const url =
+				typeof input === "string"
+					? input
+					: input instanceof URL
+						? input.href
+						: input.url;
+			const parsed = new URL(url);
+			catalogCalls.push(url);
+			if (
+				parsed.pathname.startsWith("/catalog/v1") ||
+				parsed.pathname.startsWith("/assets/")
+			) {
+				return binding.fetch(new Request(url, init));
+			}
+			return new Response(`unmocked fetch: ${url}`, { status: 500 });
+		}) as typeof fetch);
+
+		// --- published set: server fn vs relay -------------------------
+		const fnSearch = await searchCatalog({ data: { page: 1 } });
+		expect(fnSearch.status).toBe("ok");
+		const relaySearch = await relay(webRequest("/catalog/v1/contents"));
+		expect(relaySearch.status).toBe(200);
+		const relayBody = (await relaySearch.json()) as {
+			items: { contentId: string }[];
+			total: number;
+		};
+		expect(fnSearch.status === "ok" && fnSearch.data.total).toBe(
+			relayBody.total,
+		);
+		const fnIds =
+			fnSearch.status === "ok"
+				? fnSearch.data.items.map((item) => item.contentId).sort()
+				: [];
+		expect(fnIds).toEqual(relayBody.items.map((item) => item.contentId).sort());
+		expect(fnIds).toEqual(["loader-pack", "official-pack"]);
+		// Origin resolution went through the real config path.
+		expect(
+			catalogCalls.every((call) =>
+				call.startsWith(
+					"https://ty-plus-publisher-preview.ty-plus-catalog.workers.dev/catalog/v1",
+				),
+			),
+		).toBe(true);
+
+		// --- filter: same query, same result ---------------------------
+		const fnFiltered = await searchCatalog({
+			data: { q: "official", page: 1 },
+		});
+		const relayFiltered = await relay(
+			webRequest("/catalog/v1/contents?q=official"),
+		);
+		const relayFilteredBody = (await relayFiltered.json()) as {
+			total: number;
+			items: { contentId: string }[];
+		};
+		expect(fnFiltered.status).toBe("ok");
+		expect(fnFiltered.status === "ok" ? fnFiltered.data.total : -1).toBe(
+			relayFilteredBody.total,
+		);
+		expect(relayFilteredBody.total).toBe(1);
+		expect(relayFilteredBody.items[0]?.contentId).toBe("official-pack");
+
+		// --- detail + download descriptor ------------------------------
+		const fnDetail = await getCatalogDetail({
+			data: { contentId: "official-pack" },
+		});
+		const relayDetail = await relay(
+			webRequest("/catalog/v1/contents/official-pack"),
+		);
+		expect(relayDetail.status).toBe(200);
+		const relayEntry = (await relayDetail.json()) as {
+			contentId: string;
+			revision: number;
+			files: { name: string; sha256: string; size: number }[];
+		};
+		expect(fnDetail.status).toBe("ok");
+		if (fnDetail.status === "ok") {
+			expect(fnDetail.entry.contentId).toBe(relayEntry.contentId);
+			expect(fnDetail.entry.revision).toBe(relayEntry.revision);
+			expect(fnDetail.entry.files).toEqual(relayEntry.files);
+			// The descriptor resolves the same revision-scoped asset path
+			// (only the origin differs: web origin via relay vs catalog
+			// origin via the server function).
+			expect(fnDetail.download).not.toBeNull();
+			const fnAssetPath = new URL(fnDetail.download?.url ?? "").pathname;
+			const relayDesc = await relay(
+				webRequest("/catalog/v1/contents/official-pack/download"),
+			);
+			const relayDescriptor = (await relayDesc.json()) as {
+				url: string;
+				sha256: string;
+				fileName: string;
+			};
+			expect(new URL(relayDescriptor.url).pathname).toBe(fnAssetPath);
+			expect(fnDetail.download?.sha256).toBe(relayDescriptor.sha256);
+			expect(fnDetail.download?.fileName).toBe(relayDescriptor.fileName);
+		}
+
+		// --- not-found collapses identically ---------------------------
+		const fnMissing = await getCatalogDetail({
+			data: { contentId: "missing-pack" },
+		});
+		expect(fnMissing.status).toBe("not_found");
+		const relayMissing = await relay(
+			webRequest("/catalog/v1/contents/missing-pack"),
+		);
+		expect(relayMissing.status).toBe(404);
 	});
 });
