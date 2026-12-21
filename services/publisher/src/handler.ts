@@ -728,29 +728,30 @@ async function collectRevokedAssets(
 			);
 		}
 	}
-	let incomplete = false;
-	for (const key of keys) {
-		try {
-			await deps.assets.delete(key);
-		} catch (error) {
-			incomplete = true;
-			console.warn(
-				`publisher: archive cleanup failed for ${key}: ${
-					error instanceof Error ? error.message : String(error)
-				}`,
-			);
-			continue;
-		}
-		// Object is gone: release the ownership claim so the registry does
-		// not grow forever. A failed release is harmless — the next sweep
-		// retries an idempotent delete.
-		if (registered.has(key)) {
-			await deps.packages
-				.deletePackageAsset(pkg.packageId, key)
-				.catch(() => {});
-		}
-	}
-	return incomplete ? "incomplete" : "complete";
+	const deletions = await Promise.all(
+		[...keys].map(async (key) => {
+			try {
+				await deps.assets.delete(key);
+			} catch (error) {
+				console.warn(
+					`publisher: archive cleanup failed for ${key}: ${
+						error instanceof Error ? error.message : String(error)
+					}`,
+				);
+				return false;
+			}
+			// Object is gone: release the ownership claim so the registry
+			// does not grow forever. A failed release is harmless — the
+			// next sweep retries an idempotent delete.
+			if (registered.has(key)) {
+				await deps.packages
+					.deletePackageAsset(pkg.packageId, key)
+					.catch(() => {});
+			}
+			return true;
+		}),
+	);
+	return deletions.every(Boolean) ? "complete" : "incomplete";
 }
 
 /**
