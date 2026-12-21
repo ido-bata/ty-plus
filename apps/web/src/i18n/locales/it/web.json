@@ -481,6 +481,22 @@
 			"confirm": "Conferma revoca",
 			"confirming": "Revoca in corso…"
 		},
+		"update": {
+			"toggle": "Sostituisci l'archivio pubblicato (ZIP)",
+			"formLabel": "Aggiornamento dell'archivio del pacchetto",
+			"archiveLabel": "Archivio di sostituzione (.zip)",
+			"hint": "Il nuovo ZIP viene prima preparato e sostituisce la revisione attiva solo dopo essere stato verificato e pubblicato — la versione corrente resta disponibile fino ad allora. La versione nel suo ty-plus.manifest.json deve essere superiore a quella pubblicata.",
+			"submit": "Carica e pubblica aggiornamento",
+			"submitting": "Pubblicazione dell'aggiornamento…",
+			"published": "Aggiornamento dell'archivio pubblicato."
+		},
+		"cleanup": {
+			"revokedNote": "Questo pacchetto è revocato e non è più elencato pubblicamente. I suoi archivi archiviati vengono eliminati in modo asincrono; riprova la pulizia se un tentativo precedente non è riuscito.",
+			"retry": "Riprova pulizia archivio",
+			"retrying": "Nuovo tentativo…",
+			"complete": "Pulizia dell'archivio completata.",
+			"incompleteWarning": "La modifica è stata applicata, ma alcuni file di archivio archiviati non hanno ancora potuto essere eliminati. La pulizia può essere riprovata; se il problema persiste, contatta il supporto."
+		},
 		"publishSection": {
 			"title": "Pubblica un pacchetto"
 		},

@@ -480,6 +480,22 @@
 			"confirm": "确认撤回",
 			"confirming": "正在撤回…"
 		},
+		"update": {
+			"toggle": "替换已发布的压缩包（ZIP）",
+			"formLabel": "包压缩档更新",
+			"archiveLabel": "替换压缩包（.zip）",
+			"hint": "新的 ZIP 会先进入暂存区，验证并发布成功后才会替换线上版本——在此之前当前版本仍可用。其 ty-plus.manifest.json 中的版本必须高于已发布的版本。",
+			"submit": "上传并发布更新",
+			"submitting": "正在发布更新…",
+			"published": "压缩档更新已发布。"
+		},
+		"cleanup": {
+			"revokedNote": "此包已被撤销，不再公开展示。其已存储的压缩档会异步删除；如果之前的删除失败，可在此重试清理。",
+			"retry": "重试压缩档清理",
+			"retrying": "正在重试…",
+			"complete": "压缩档清理已完成。",
+			"incompleteWarning": "更改已应用，但部分已存储的压缩档文件暂时无法删除。可以重试清理；如果问题持续，请联系支持。"
+		},
 		"publishSection": {
 			"title": "发布包"
 		},

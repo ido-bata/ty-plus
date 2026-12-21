@@ -24,7 +24,10 @@ import {
 	formatByteSize,
 	validatePackageZip,
 } from "../../lib/api/package-archive";
-import type { PublisherClient } from "../../lib/api/publisher";
+import type {
+	PackageActionResult,
+	PublisherClient,
+} from "../../lib/api/publisher";
 import { cluster, stack } from "../../styles/layout";
 import * as s from "../../styles/site";
 
@@ -400,6 +403,7 @@ export function PublishForm({
 	const [agree, setAgree] = useState(false);
 	const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 	const [submitError, setSubmitError] = useState<string | null>(null);
+	const [cleanupIncomplete, setCleanupIncomplete] = useState(false);
 	const [pending, setPending] = useState(false);
 	// Draft created by an earlier failed attempt; reused on retry so a
 	// resubmit never creates a meaningless duplicate package.
@@ -471,7 +475,7 @@ export function PublishForm({
 		return created;
 	};
 
-	const submitZipUpload = async (): Promise<PackageRecord> => {
+	const submitZipUpload = async (): Promise<PackageActionResult> => {
 		const archiveFile = archiveRef.current;
 		// validate() rejects a missing archive before submit, so this is
 		// unreachable; keep a slug message to stay out of the prose scan.
@@ -486,7 +490,7 @@ export function PublishForm({
 		return record;
 	};
 
-	const submitGitHubRelease = async (): Promise<PackageRecord> => {
+	const submitGitHubRelease = async (): Promise<PackageActionResult> => {
 		const draft = await ensureDraft();
 		const trimmedTag = githubTag.trim();
 		return publisher.registerGitHubSource(draft.packageId, {
@@ -509,6 +513,7 @@ export function PublishForm({
 		const errors = validate();
 		setFieldErrors(errors);
 		setSubmitError(null);
+		setCleanupIncomplete(false);
 		if (Object.keys(errors).length > 0) return;
 
 		setPending(true);
@@ -518,6 +523,10 @@ export function PublishForm({
 					? await submitGitHubRelease()
 					: await submitZipUpload();
 			onPublished(record);
+			// `archiveCleanup: "incomplete"` means the publish committed but
+			// old archive objects survived deletion — warn, never imply a
+			// fully clean result (Issue #1030 contract).
+			setCleanupIncomplete(record.archiveCleanup === "incomplete");
 			setForm(INITIAL_FORM);
 			archiveRef.current = null;
 			setGitHubRepo("");
@@ -625,6 +634,11 @@ export function PublishForm({
 				{submitError ? (
 					<Notice tone="error" role="alert">
 						{submitError}
+					</Notice>
+				) : null}
+				{cleanupIncomplete ? (
+					<Notice tone="warning" role="status">
+						{t("dashboard.cleanup.incompleteWarning")}
 					</Notice>
 				) : null}
 			</form>

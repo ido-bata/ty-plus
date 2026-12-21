@@ -480,6 +480,22 @@
 			"confirm": "Confirm revoke",
 			"confirming": "Revoking…"
 		},
+		"update": {
+			"toggle": "Replace the published archive (ZIP)",
+			"formLabel": "Package archive update",
+			"archiveLabel": "Replacement archive (.zip)",
+			"hint": "The new ZIP is staged first and replaces the live revision only after it is verified and published — the current version stays available until then. The version in its ty-plus.manifest.json must be higher than the published one.",
+			"submit": "Upload & publish update",
+			"submitting": "Publishing update…",
+			"published": "Archive update published."
+		},
+		"cleanup": {
+			"revokedNote": "This package is revoked and no longer listed publicly. Its stored archives are deleted asynchronously; retry the cleanup if an earlier attempt failed.",
+			"retry": "Retry archive cleanup",
+			"retrying": "Retrying…",
+			"complete": "Archive cleanup finished.",
+			"incompleteWarning": "The change was applied, but some stored archive files could not be deleted yet. Cleanup can be retried; if this persists, contact support."
+		},
 		"publishSection": {
 			"title": "Publish a package"
 		},

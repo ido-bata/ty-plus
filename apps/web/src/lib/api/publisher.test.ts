@@ -139,6 +139,28 @@ describe("publisherClient.publishPackage / revokePackage", () => {
 		expect(url).toBe("/publisher/v1/packages/grain-overlay-pack/revoke");
 		expect(init.method).toBe("POST");
 	});
+
+	it("surfaces archiveCleanup on publish and revoke responses", async () => {
+		const fetchImpl = vi
+			.fn()
+			.mockResolvedValueOnce(
+				jsonResponse(200, {
+					...(packagePublishedFixture as object),
+					archiveCleanup: "incomplete",
+				}),
+			)
+			.mockResolvedValueOnce(
+				jsonResponse(200, {
+					...(packageRevokedFixture as object),
+					archiveCleanup: "complete",
+				}),
+			);
+		const client = createPublisherClient(fetchImpl);
+		const published = await client.publishPackage("grain-overlay-pack");
+		expect(published.archiveCleanup).toBe("incomplete");
+		const revoked = await client.revokePackage("grain-overlay-pack");
+		expect(revoked.archiveCleanup).toBe("complete");
+	});
 });
 
 describe("publisherClient.registerGitHubSource", () => {

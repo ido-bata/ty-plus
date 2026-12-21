@@ -12,6 +12,25 @@ import { type ApiFetch, apiRequest } from "./http";
 
 const PUBLISHER_BASE = "/publisher/v1";
 
+/**
+ * Outcome of the best-effort archive-object cleanup that follows a publish
+ * or revoke commit (ADR-0009 contract, Issue #1030). `"incomplete"` means
+ * the state change succeeded but some stored archive objects could not be
+ * deleted; re-running the same operation retries the collection.
+ */
+export type ArchiveCleanupStatus = "complete" | "incomplete";
+
+/**
+ * Response body of the mutation endpoints that report archive cleanup:
+ * `POST …/publish`, `POST …/revoke`, `POST …/source/github` (and the admin
+ * moderation revoke). It extends `PackageRecord` with `archiveCleanup`;
+ * the field stays optional so the client also tolerates additive or
+ * absent fields from a backend that predates the contract.
+ */
+export interface PackageActionResult extends PackageRecord {
+	archiveCleanup?: ArchiveCleanupStatus;
+}
+
 interface GitHubSourceInput {
 	/** `owner/name` of the GitHub repository publishing Releases. */
 	repo: string;
@@ -27,12 +46,12 @@ export interface PublisherClient {
 	getPackage: (packageId: string) => Promise<PackageRecord>;
 	createPackage: (request: PackageCreateRequest) => Promise<PackageRecord>;
 	uploadArchive: (packageId: string, archive: Blob) => Promise<PackageRecord>;
-	publishPackage: (packageId: string) => Promise<PackageRecord>;
-	revokePackage: (packageId: string) => Promise<PackageRecord>;
+	publishPackage: (packageId: string) => Promise<PackageActionResult>;
+	revokePackage: (packageId: string) => Promise<PackageActionResult>;
 	registerGitHubSource: (
 		packageId: string,
 		source: GitHubSourceInput,
-	) => Promise<PackageRecord>;
+	) => Promise<PackageActionResult>;
 }
 
 export function createPublisherClient(fetchImpl?: ApiFetch): PublisherClient {
@@ -68,19 +87,19 @@ export function createPublisherClient(fetchImpl?: ApiFetch): PublisherClient {
 			);
 		},
 		publishPackage(packageId) {
-			return call<PackageRecord>(
+			return call<PackageActionResult>(
 				`${PUBLISHER_BASE}/packages/${encodeURIComponent(packageId)}/publish`,
 				{ method: "POST" },
 			);
 		},
 		revokePackage(packageId) {
-			return call<PackageRecord>(
+			return call<PackageActionResult>(
 				`${PUBLISHER_BASE}/packages/${encodeURIComponent(packageId)}/revoke`,
 				{ method: "POST" },
 			);
 		},
 		registerGitHubSource(packageId, source) {
-			return call<PackageRecord>(
+			return call<PackageActionResult>(
 				`${PUBLISHER_BASE}/packages/${encodeURIComponent(packageId)}/source/github`,
 				{ method: "POST", body: source },
 			);
