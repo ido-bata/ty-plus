@@ -135,6 +135,237 @@ function buildCreateRequest(form: FormState): PackageCreateRequest {
 	};
 }
 
+interface MetadataFieldsProps {
+	form: FormState;
+	fieldErrors: FieldErrors;
+	setField: (
+		key: FieldKey,
+	) => (
+		event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
+	) => void;
+	onTypeChange: (type: CatalogContentType) => void;
+}
+
+function MetadataFields({
+	form,
+	fieldErrors,
+	setField,
+	onTypeChange,
+}: MetadataFieldsProps) {
+	const { t } = useTranslation("web");
+	return (
+		<>
+			<div className={fieldGrid}>
+				<Input
+					label={t("dashboard.form.contentIdLabel")}
+					name="contentId"
+					value={form.contentId}
+					onChange={setField("contentId")}
+					required
+					error={fieldErrors.contentId}
+					autoComplete="off"
+					spellCheck={false}
+				/>
+				<Input
+					label={t("dashboard.form.versionLabel")}
+					name="version"
+					value={form.version}
+					onChange={setField("version")}
+					required
+					error={fieldErrors.version}
+					autoComplete="off"
+					spellCheck={false}
+				/>
+				<div className={fieldLabel}>
+					<span>{t("dashboard.form.typeLabel")}</span>
+					<ListSelect
+						aria-label={t("dashboard.form.typeLabel")}
+						value={form.type}
+						onChange={(value) => onTypeChange(value as CatalogContentType)}
+						options={CONTENT_TYPES.map((type) => ({
+							value: type,
+							label: t(`dashboard.form.types.${type}`),
+						}))}
+					/>
+				</div>
+				<Input
+					label={t("dashboard.form.titleLabel")}
+					name="title"
+					value={form.title}
+					onChange={setField("title")}
+					required
+					error={fieldErrors.title}
+				/>
+			</div>
+			<div className={fieldLabel}>
+				<label htmlFor="dashboard-form-description">
+					{t("dashboard.form.descriptionLabel")}
+				</label>
+				<Textarea
+					id="dashboard-form-description"
+					name="description"
+					value={form.description}
+					onChange={setField("description")}
+					required
+					rows={3}
+				/>
+				{fieldErrors.description ? (
+					<span className={fieldError}>{fieldErrors.description}</span>
+				) : null}
+			</div>
+			<div className={fieldGrid}>
+				<Input
+					label={t("dashboard.form.categoryLabel")}
+					name="category"
+					value={form.category}
+					onChange={setField("category")}
+					autoComplete="off"
+				/>
+				<Input
+					label={t("dashboard.form.tagsLabel")}
+					name="tags"
+					value={form.tags}
+					onChange={setField("tags")}
+					autoComplete="off"
+					spellCheck={false}
+				/>
+				<Input
+					label={t("dashboard.form.platformsLabel")}
+					name="platforms"
+					value={form.platforms}
+					onChange={setField("platforms")}
+					required
+					error={fieldErrors.platforms}
+					autoComplete="off"
+					spellCheck={false}
+				/>
+				<Input
+					label={t("dashboard.form.licenseIdLabel")}
+					name="licenseId"
+					value={form.licenseId}
+					onChange={setField("licenseId")}
+					required
+					error={fieldErrors.licenseId}
+					autoComplete="off"
+					spellCheck={false}
+				/>
+				<Input
+					label={t("dashboard.form.licenseNameLabel")}
+					name="licenseName"
+					value={form.licenseName}
+					onChange={setField("licenseName")}
+					autoComplete="off"
+				/>
+				<Input
+					label={t("dashboard.form.minAppVersionLabel")}
+					name="minAppVersion"
+					value={form.minAppVersion}
+					onChange={setField("minAppVersion")}
+					autoComplete="off"
+					spellCheck={false}
+				/>
+				<Input
+					label={t("dashboard.form.maxAppVersionLabel")}
+					name="maxAppVersion"
+					value={form.maxAppVersion}
+					onChange={setField("maxAppVersion")}
+					autoComplete="off"
+					spellCheck={false}
+				/>
+			</div>
+		</>
+	);
+}
+
+interface SourceFieldsProps {
+	sourceMode: SourceMode;
+	githubRepo: string;
+	githubTag: string;
+	onGitHubRepo: (value: string) => void;
+	onGitHubTag: (value: string) => void;
+	archiveRef: React.RefObject<File | null>;
+	publishNow: boolean;
+	onPublishNow: (value: boolean) => void;
+	fieldErrors: FieldErrors;
+}
+
+function SourceFields({
+	sourceMode,
+	githubRepo,
+	githubTag,
+	onGitHubRepo,
+	onGitHubTag,
+	archiveRef,
+	publishNow,
+	onPublishNow,
+	fieldErrors,
+}: SourceFieldsProps) {
+	const { t } = useTranslation("web");
+	return (
+		<>
+			{sourceMode === "github" ? (
+				<div className={fieldGrid}>
+					<Input
+						label={t("dashboard.github.repoLabel")}
+						name="githubRepo"
+						value={githubRepo}
+						onChange={(event) => onGitHubRepo(event.target.value)}
+						required
+						pattern={GITHUB_REPO_PATTERN.source}
+						error={fieldErrors.repo}
+						autoComplete="off"
+						spellCheck={false}
+					/>
+					<div className={stack({ gap: 1 })}>
+						<Input
+							label={t("dashboard.github.tagLabel")}
+							name="githubTag"
+							value={githubTag}
+							onChange={(event) => onGitHubTag(event.target.value)}
+							autoComplete="off"
+							spellCheck={false}
+						/>
+						<span className={s.muted}>
+							{t("dashboard.github.tagLatestHint")}
+						</span>
+					</div>
+				</div>
+			) : null}
+			{sourceMode === "zip" ? (
+				<div className={fieldLabel}>
+					<label htmlFor="dashboard-form-archive">
+						{t("dashboard.form.archiveLabel")}
+					</label>
+					<Input
+						id="dashboard-form-archive"
+						type="file"
+						name="archive"
+						accept=".zip,application/zip"
+						onChange={(event) => {
+							archiveRef.current = event.target.files?.[0] ?? null;
+						}}
+					/>
+					<span className={s.muted}>
+						{t("dashboard.form.archiveHint", {
+							max: formatByteSize(50 * 1024 * 1024),
+						})}
+					</span>
+					{fieldErrors.archive ? (
+						<span className={fieldError}>{fieldErrors.archive}</span>
+					) : null}
+				</div>
+			) : null}
+			{sourceMode === "zip" ? (
+				<Checkbox
+					label={t("dashboard.form.publishNowLabel")}
+					checked={publishNow}
+					onChange={(event) => onPublishNow(event.target.checked)}
+				/>
+			) : null}
+		</>
+	);
+}
+
 /**
  * Publish form with two equivalent source entry points (Issue #1029):
  *
@@ -334,188 +565,23 @@ export function PublishForm({
 				{sourceMode === "github" ? (
 					<p className={s.body}>{t("dashboard.form.githubLead")}</p>
 				) : null}
-				<div className={fieldGrid}>
-					<Input
-						label={t("dashboard.form.contentIdLabel")}
-						name="contentId"
-						value={form.contentId}
-						onChange={setField("contentId")}
-						required
-						error={fieldErrors.contentId}
-						autoComplete="off"
-						spellCheck={false}
-					/>
-					<Input
-						label={t("dashboard.form.versionLabel")}
-						name="version"
-						value={form.version}
-						onChange={setField("version")}
-						required
-						error={fieldErrors.version}
-						autoComplete="off"
-						spellCheck={false}
-					/>
-					<div className={fieldLabel}>
-						<span>{t("dashboard.form.typeLabel")}</span>
-						<ListSelect
-							aria-label={t("dashboard.form.typeLabel")}
-							value={form.type}
-							onChange={(value) =>
-								setForm((prev) => ({
-									...prev,
-									type: value as CatalogContentType,
-								}))
-							}
-							options={CONTENT_TYPES.map((type) => ({
-								value: type,
-								label: t(`dashboard.form.types.${type}`),
-							}))}
-						/>
-					</div>
-					<Input
-						label={t("dashboard.form.titleLabel")}
-						name="title"
-						value={form.title}
-						onChange={setField("title")}
-						required
-						error={fieldErrors.title}
-					/>
-				</div>
-				<div className={fieldLabel}>
-					<label htmlFor="dashboard-form-description">
-						{t("dashboard.form.descriptionLabel")}
-					</label>
-					<Textarea
-						id="dashboard-form-description"
-						name="description"
-						value={form.description}
-						onChange={setField("description")}
-						required
-						rows={3}
-					/>
-					{fieldErrors.description ? (
-						<span className={fieldError}>{fieldErrors.description}</span>
-					) : null}
-				</div>
-				<div className={fieldGrid}>
-					<Input
-						label={t("dashboard.form.categoryLabel")}
-						name="category"
-						value={form.category}
-						onChange={setField("category")}
-						autoComplete="off"
-					/>
-					<Input
-						label={t("dashboard.form.tagsLabel")}
-						name="tags"
-						value={form.tags}
-						onChange={setField("tags")}
-						autoComplete="off"
-						spellCheck={false}
-					/>
-					<Input
-						label={t("dashboard.form.platformsLabel")}
-						name="platforms"
-						value={form.platforms}
-						onChange={setField("platforms")}
-						required
-						error={fieldErrors.platforms}
-						autoComplete="off"
-						spellCheck={false}
-					/>
-					<Input
-						label={t("dashboard.form.licenseIdLabel")}
-						name="licenseId"
-						value={form.licenseId}
-						onChange={setField("licenseId")}
-						required
-						error={fieldErrors.licenseId}
-						autoComplete="off"
-						spellCheck={false}
-					/>
-					<Input
-						label={t("dashboard.form.licenseNameLabel")}
-						name="licenseName"
-						value={form.licenseName}
-						onChange={setField("licenseName")}
-						autoComplete="off"
-					/>
-					<Input
-						label={t("dashboard.form.minAppVersionLabel")}
-						name="minAppVersion"
-						value={form.minAppVersion}
-						onChange={setField("minAppVersion")}
-						autoComplete="off"
-						spellCheck={false}
-					/>
-					<Input
-						label={t("dashboard.form.maxAppVersionLabel")}
-						name="maxAppVersion"
-						value={form.maxAppVersion}
-						onChange={setField("maxAppVersion")}
-						autoComplete="off"
-						spellCheck={false}
-					/>
-				</div>
-				{sourceMode === "github" ? (
-					<div className={fieldGrid}>
-						<Input
-							label={t("dashboard.github.repoLabel")}
-							name="githubRepo"
-							value={githubRepo}
-							onChange={(event) => setGitHubRepo(event.target.value)}
-							required
-							pattern={GITHUB_REPO_PATTERN.source}
-							error={fieldErrors.repo}
-							autoComplete="off"
-							spellCheck={false}
-						/>
-						<div className={stack({ gap: 1 })}>
-							<Input
-								label={t("dashboard.github.tagLabel")}
-								name="githubTag"
-								value={githubTag}
-								onChange={(event) => setGitHubTag(event.target.value)}
-								autoComplete="off"
-								spellCheck={false}
-							/>
-							<span className={s.muted}>
-								{t("dashboard.github.tagLatestHint")}
-							</span>
-						</div>
-					</div>
-				) : null}
-				{sourceMode === "zip" ? (
-					<div className={fieldLabel}>
-						<label htmlFor="dashboard-form-archive">
-							{t("dashboard.form.archiveLabel")}
-						</label>
-						<Input
-							id="dashboard-form-archive"
-							type="file"
-							name="archive"
-							accept=".zip,application/zip"
-							onChange={(event) => {
-								archiveRef.current = event.target.files?.[0] ?? null;
-							}}
-						/>
-						<span className={s.muted}>
-							{t("dashboard.form.archiveHint", {
-								max: formatByteSize(50 * 1024 * 1024),
-							})}
-						</span>
-						{fieldErrors.archive ? (
-							<span className={fieldError}>{fieldErrors.archive}</span>
-						) : null}
-					</div>
-				) : null}
-				{sourceMode === "zip" ? (
-					<Checkbox
-						label={t("dashboard.form.publishNowLabel")}
-						checked={publishNow}
-						onChange={(event) => setPublishNow(event.target.checked)}
-					/>
-				) : null}
+				<MetadataFields
+					form={form}
+					fieldErrors={fieldErrors}
+					setField={setField}
+					onTypeChange={(type) => setForm((prev) => ({ ...prev, type }))}
+				/>
+				<SourceFields
+					sourceMode={sourceMode}
+					githubRepo={githubRepo}
+					githubTag={githubTag}
+					onGitHubRepo={setGitHubRepo}
+					onGitHubTag={setGitHubTag}
+					archiveRef={archiveRef}
+					publishNow={publishNow}
+					onPublishNow={setPublishNow}
+					fieldErrors={fieldErrors}
+				/>
 				<div className={stack({ gap: 1 })}>
 					<Checkbox
 						label={t("dashboard.form.agreeLabel")}
