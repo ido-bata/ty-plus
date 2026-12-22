@@ -5,7 +5,7 @@
 import { watch } from "node:fs";
 import path from "node:path";
 
-import { buildCepDevBundle } from "../build/dist/cep-dev";
+import { buildCepDevBundle } from "../build/cep-dev";
 import { validateCepDevWorker } from "./setup/installDev";
 
 const WATCH_ROOTS = [path.resolve("web"), path.resolve("packages")];

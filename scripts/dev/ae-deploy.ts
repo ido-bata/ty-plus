@@ -5,7 +5,7 @@
  * --no-launch uses `bun run host:deploy` instead.
  */
 
-import { buildCepDevBundle } from "../build/dist/cep-dev";
+import { buildCepDevBundle } from "../build/cep-dev";
 import { installCepDevBundle } from "../cep/setup/installDev";
 import { launchAfterEffects } from "../lib/adobe-hosts";
 import { startMediaSurfaceDevServer } from "../lib/mediaSurfaceDevServer";

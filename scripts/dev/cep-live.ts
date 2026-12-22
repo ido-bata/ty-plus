@@ -1,6 +1,6 @@
 import path from "node:path";
 
-import { buildCepDevBundle } from "../build/dist/cep-dev";
+import { buildCepDevBundle } from "../build/cep-dev";
 import { installCepDevBundle } from "../cep/setup/installDev";
 import { launchAfterEffects } from "../lib/adobe-hosts";
 import { startCepLiveServer } from "../lib/cepLiveServer";
