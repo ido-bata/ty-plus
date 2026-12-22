@@ -23,6 +23,6 @@ paths:
 
 waivers:
   - rule_id: "AG-GATE-002"
-    reason: "User-authored Issue #1047 explicitly scopes the CI/workflow gate-surface repairs on this branch (job timeout-minutes, concurrency group honesty, SIGPIPE-safe find scan); the same authorization covers adding this profile declaration itself."
-    issue: "ido-bata/ty-plus#1047"
+    reason: "Issue #1052 records the owner's explicit approval for this bounded gate-surface diff: workflow concurrency corrections in ci.yml/web-deploy.yml/catalog-deploy.yml and the quality-profile.yaml lane declaration added by #1051. Scoped to this change set only; no blanket waiver."
+    issue: "ido-bata/ty-plus#1052"
     expires: "2027-01-31"
