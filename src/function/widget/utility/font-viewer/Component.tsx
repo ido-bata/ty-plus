@@ -28,9 +28,11 @@ import {
 	ICON_GRID_CLASS,
 	ICON_GRID_SCALE_LS_KEY,
 	ICON_TILE_ASPECT_LS_KEY,
+} from "@/management/preset";
+import {
 	type IconTileAspect,
 	iconTileMediaClass,
-} from "@/management/preset";
+} from "@/management/preset/catalog-browser/layout";
 import type { Layout } from "@/management/workspace/core/state";
 import { useCatalogViewMode } from "@/shared/util/catalogViewMode";
 import { useIconGridScale } from "@/shared/util/iconGridScale";

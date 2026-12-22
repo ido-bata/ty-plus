@@ -52,9 +52,8 @@ export const Route = createRootRoute({
 			{ title: SITE.name },
 			{
 				name: "description",
-				content: i18n.t("metaDescription", {
-					ns: "chrome",
-					tagline: i18n.t("tagline", { ns: "chrome" }),
+				content: i18n.t("chrome:metaDescription", {
+					tagline: i18n.t("chrome:tagline"),
 				}),
 			},
 			{ property: "og:site_name", content: SITE.name },

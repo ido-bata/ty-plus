@@ -39,9 +39,21 @@ const EXCLUDED_SEGMENTS = new Set([
 /** Test / story / declaration files are not production code. */
 const EXCLUDED_FILE = /\.(?:test|spec|stories)\.[tj]sx?$|\.d\.ts$/;
 
+/**
+ * Literal modules that were flattened out of single-child `literals/`
+ * directories. They remain the designated owners of raw color literals.
+ */
+const EXCLUDED_LITERAL_FILES = new Set([
+	"src/management/dialog/preThemeColors.ts",
+	"src/management/setting/ui-colors.ts",
+	"src/function/widget/canvas-colors.ts",
+	"packages/ui/src/literals.ts",
+]);
+
 const isExcludedPath = (abs: string): boolean => {
 	const rel = path.relative(process.cwd(), abs);
 	if (EXCLUDED_FILE.test(rel)) return true;
+	if (EXCLUDED_LITERAL_FILES.has(rel.split(path.sep).join("/"))) return true;
 	return rel.split(path.sep).some((seg) => EXCLUDED_SEGMENTS.has(seg));
 };
 

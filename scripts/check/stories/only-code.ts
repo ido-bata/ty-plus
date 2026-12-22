@@ -76,7 +76,13 @@ const SCAN_DIRS = [
 	join(ROOT, "packages", "ui", "src"),
 	join(ROOT, "web", "src"),
 ];
-const ALLOWLIST_PATH = join(ROOT, "scripts", "check", "only-allowlist.json");
+const ALLOWLIST_PATH = join(
+	ROOT,
+	"scripts",
+	"check",
+	"stories",
+	"only-allowlist.json",
+);
 
 export type StoryOnlyFinding = {
 	/** Repo-relative path of the story-only file. */

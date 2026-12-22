@@ -28,7 +28,7 @@ export const Route = createFileRoute("/")({
 				title: i18n.t("home.metaTitle", {
 					ns: "web",
 					name: SITE.name,
-					tagline: i18n.t("tagline", { ns: "chrome" }),
+					tagline: i18n.t("chrome:tagline"),
 				}),
 			},
 			{
@@ -40,7 +40,7 @@ export const Route = createFileRoute("/")({
 				content: i18n.t("home.metaTitle", {
 					ns: "web",
 					name: SITE.name,
-					tagline: i18n.t("tagline", { ns: "chrome" }),
+					tagline: i18n.t("chrome:tagline"),
 				}),
 			},
 			{

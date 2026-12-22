@@ -64,7 +64,13 @@ import { themeVarsToCssBlock } from "../../../packages/ui/src/tokens/theme-css";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, "..", "..", "..");
 const APP_DIR = join(ROOT, "src");
-const ALLOWLIST_PATH = join(ROOT, "scripts", "check", "design-allowlist.json");
+const ALLOWLIST_PATH = join(
+	ROOT,
+	"scripts",
+	"check",
+	"ui",
+	"design-allowlist.json",
+);
 
 export type Violation = {
 	file: string;
