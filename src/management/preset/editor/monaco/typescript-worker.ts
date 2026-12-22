@@ -72,6 +72,14 @@ const COMPILER_OPTIONS = {
 	skipLibCheck: true,
 } as const;
 
+// `@volar/monaco` declares `compilerOptions` as `ts.CompilerOptions` resolved
+// from whatever `typescript` types are visible to it; the hoisted copy can be
+// a typed TS5/6 line depending on the install layout, so pin the value to the
+// parameter type explicitly instead of relying on ambient resolution.
+type WorkerCompilerOptions = Parameters<
+	typeof createTypeScriptWorkerLanguageService
+>[0]["compilerOptions"];
+
 // The `@volar/monaco` worker uses `model.uri.toString() === uri.toString()`
 // (line 47 of `node_modules/@volar/monaco/worker.js`) to find the
 // Monaco model that backs a given URI. The default `asUri`/`asFileName`
@@ -110,7 +118,7 @@ self.onmessage = () => {
 	initialize((ctx: worker.IWorkerContext<Record<string, never>>) => {
 		return createTypeScriptWorkerLanguageService({
 			typescript: ts,
-			compilerOptions: COMPILER_OPTIONS,
+			compilerOptions: COMPILER_OPTIONS as unknown as WorkerCompilerOptions,
 			uriConverter: { asUri, asFileName },
 			workerContext: ctx,
 			env: {
