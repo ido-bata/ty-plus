@@ -24,9 +24,9 @@ import {
 	type StateStack,
 } from "vscode-textmate";
 
-import extendscriptGrammarSource from "./grammars/Extendscript.tmLanguage.json?raw";
-import javascriptGrammarSource from "./grammars/JavaScript.tmLanguage.json?raw";
-import typescriptGrammarSource from "./grammars/TypeScript.tmLanguage.json?raw";
+import extendscriptGrammarSource from "../grammars/Extendscript.tmLanguage.json?raw";
+import javascriptGrammarSource from "../grammars/JavaScript.tmLanguage.json?raw";
+import typescriptGrammarSource from "../grammars/TypeScript.tmLanguage.json?raw";
 
 type SupportedLanguage = "javascript" | "typescript" | "extendscript";
 type MonacoIState = monaco.languages.IState;

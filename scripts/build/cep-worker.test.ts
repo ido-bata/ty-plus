@@ -4,7 +4,7 @@ const buildMock = vi.hoisted(() => ({
 	buildDevelopmentWorker: vi.fn<() => Promise<void>>(async () => undefined),
 }));
 
-vi.mock("../../cep/operationWorkerUpdate", () => ({
+vi.mock("../cep/operationWorkerUpdate", () => ({
 	buildDevelopmentWorker: buildMock.buildDevelopmentWorker,
 }));
 
