@@ -51,6 +51,7 @@ describe("scopeRuntimeRequests", () => {
 		>;
 
 		if (false) {
+			// Reason: compile-time-only assertion; the call must never execute at runtime.
 			// @ts-expect-error An online method cannot be sent through the storage port.
 			void storage.request(onlineMethod, { query: "preset" });
 		}

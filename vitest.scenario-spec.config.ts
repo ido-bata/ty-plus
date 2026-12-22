@@ -28,7 +28,7 @@ export default defineConfig({
 		],
 	},
 	test: {
-		// ast-grep-ignore
+		// ast-grep-ignore: typescript-registered-long-form-token -- Vitest config field name (external contract)
 		environment: "node",
 		include: [
 			"src/shared/scenario/scenario-rule-runner.test.ts",

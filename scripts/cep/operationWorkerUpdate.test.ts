@@ -349,6 +349,7 @@ describe("updateExtension", () => {
 		).resolves.toBeTruthy();
 	});
 
+	// Reason: the native operation-worker binary and lease provider only exist on Windows and macOS.
 	it.skipIf(process.platform !== "win32" && process.platform !== "darwin")(
 		"replaces the bundle after staging and retains the old tree",
 		async () => {
@@ -381,6 +382,7 @@ describe("updateExtension", () => {
 		},
 	);
 
+	// Reason: the native operation-worker binary and lease provider only exist on Windows and macOS.
 	it.skipIf(process.platform !== "win32" && process.platform !== "darwin")(
 		"recovers a fully staged next tree before starting the next replacement",
 		async () => {
@@ -422,6 +424,7 @@ describe("updateExtension", () => {
 		},
 	);
 
+	// Reason: the native operation-worker binary and lease provider only exist on Windows and macOS.
 	it.skipIf(process.platform !== "win32" && process.platform !== "darwin")(
 		"real Rust shared lease blocks native installer exclusive lease and releases after worker exit",
 		async () => {
@@ -448,6 +451,7 @@ describe("updateExtension", () => {
 		},
 	);
 
+	// Reason: the native operation-worker binary and lease provider only exist on Windows and macOS.
 	it.skipIf(process.platform !== "win32" && process.platform !== "darwin")(
 		"real native helper crash releases the exclusive lease automatically",
 		async () => {
@@ -474,6 +478,7 @@ describe("updateExtension", () => {
 		},
 	);
 
+	// Reason: the native operation-worker binary and lease provider only exist on Windows and macOS.
 	it.skipIf(process.platform !== "win32" && process.platform !== "darwin")(
 		"does not signal readiness when the native helper digest is wrong",
 		async () => {

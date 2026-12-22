@@ -47,6 +47,7 @@ import { widgetCases } from "./cases/features/widgets";
 import { workspaceCases } from "./cases/features/workspace";
 import { smokeCases } from "./cases/smoke";
 import { E2EContext } from "./ctx";
+import { resolveEvidenceDir } from "./evidence-dir";
 import type { CaseResult, E2ECase } from "./report";
 import {
 	prepareSandbox,
@@ -239,7 +240,8 @@ const main = async (): Promise<void> => {
 		throw new Error("--extension-dir is required");
 	}
 	const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-	const outDir = path.resolve(option("out") ?? `.tmp/e2e/${stamp}`);
+	const repoRoot = path.resolve(import.meta.dir, "../../..");
+	const outDir = resolveEvidenceDir(repoRoot, option("out"), stamp);
 	await mkdir(outDir, { recursive: true });
 
 	const ctx = new E2EContext({

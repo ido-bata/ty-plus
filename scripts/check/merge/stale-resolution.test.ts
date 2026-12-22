@@ -896,6 +896,7 @@ describe("applyIntentAllowlist", () => {
 	});
 });
 
+// Reason: real-history fixtures need the full git history; shallow clones skip them (Issue #664).
 describe.skipIf(!GIT_HISTORY)(
 	"intent allowlist — real-history fixtures (Issue #664)",
 	() => {

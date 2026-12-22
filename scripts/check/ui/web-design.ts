@@ -238,7 +238,7 @@ function lineOf(sf: ts.SourceFile, node: ts.Node): number {
 
 function propName(name: ts.PropertyName | undefined): string | null {
 	if (!name) return null;
-	// ast-grep-ignore
+	// ast-grep-ignore: typescript-registered-long-form-token -- TypeScript compiler API name (external contract)
 	if (ts.isIdentifier(name) || ts.isStringLiteral(name)) return name.text;
 	return null;
 }

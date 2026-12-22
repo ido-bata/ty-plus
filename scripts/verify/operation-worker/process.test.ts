@@ -28,6 +28,7 @@ describe("operation worker process verification", () => {
 			).rejects.toThrow("requires Windows or macOS");
 		});
 	} else if (skipHeavyProcessTests) {
+		// Reason: heavy distributed-worker verification is opt-in via SKIP_OPERATION_WORKER_VERIFICATION=0.
 		it.skip(
 			"runs the current-platform distributed worker through the production composition",
 		);
@@ -58,6 +59,7 @@ describe("operation worker process verification", () => {
 
 	if (process.platform === "win32" || process.platform === "darwin") {
 		if (skipHeavyProcessTests) {
+			// Reason: same heavy-verification opt-in as above; failure-path coverage runs when enabled.
 			it.skip("removes stale success evidence when verification fails");
 		} else {
 			it("removes stale success evidence when verification fails", async () => {

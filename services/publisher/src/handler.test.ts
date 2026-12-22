@@ -561,8 +561,7 @@ describe("GitHub release sync", () => {
 					},
 				],
 			},
-			// ast-grep-ignore
-			// ast-grep-ignore
+			// ast-grep-ignore: typescript-registered-long-form-token -- GitHub webhook payload field name (external contract)
 			repository: { full_name: repo },
 		};
 	}
@@ -1716,8 +1715,7 @@ describe("archive lifecycle fault injection (Issue #1030)", () => {
 					},
 				],
 			},
-			// ast-grep-ignore
-			// ast-grep-ignore
+			// ast-grep-ignore: typescript-registered-long-form-token -- GitHub webhook payload field name (external contract)
 			repository: { full_name: repo },
 		});
 		const signature = `sha256=${await hmacSha256Hex(WEBHOOK_SECRET, payload)}`;

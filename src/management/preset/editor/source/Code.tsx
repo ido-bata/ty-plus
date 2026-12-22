@@ -180,16 +180,16 @@ const ensureMonacoEnv = () => {
 	if (typeof window === "undefined") return;
 
 	const win = window as Window & {
-		// ast-grep-ignore
+		// ast-grep-ignore: tsx-registered-long-form-token -- Monaco Editor global API name (external contract)
 		MonacoEnvironment?: {
 			getWorker: (moduleId: string, label: string) => Worker;
 		};
 	};
 
-	// ast-grep-ignore
+	// ast-grep-ignore: tsx-registered-long-form-token -- Monaco Editor global API name (external contract)
 	if (win.MonacoEnvironment?.getWorker) return;
 
-	// ast-grep-ignore
+	// ast-grep-ignore: tsx-registered-long-form-token -- Monaco Editor global API name (external contract)
 	win.MonacoEnvironment = {
 		getWorker: (_moduleId, _label) => {
 			// Volar worker (typescript-worker.ts) handles JavaScript/TypeScript
@@ -220,7 +220,7 @@ const ensureVolarWorker = () => {
 // makes ExtendScript and TS behave identically. The preprocessor
 // directives (#target, #include) live at line start and don't need
 // `indentationRules` special-casing.
-// ast-grep-ignore
+// ast-grep-ignore: tsx-registered-long-form-token -- Monaco languages API type name (external contract)
 const EXTENDSCRIPT_LANG_CONFIG: monaco.languages.LanguageConfiguration = {
 	comments: { lineComment: "//", blockComment: ["/*", "*/"] },
 	brackets: [
@@ -265,7 +265,7 @@ const ensureLanguageConfigs = () => {
 	// the double-call a no-op.
 	ensureExtendscriptLanguage();
 	for (const lang of ["javascript", "typescript", "extendscript"] as const) {
-		// ast-grep-ignore
+		// ast-grep-ignore: tsx-registered-long-form-token -- Monaco languages API method name (external contract)
 		monaco.languages.setLanguageConfiguration(lang, EXTENDSCRIPT_LANG_CONFIG);
 	}
 	languageConfigRegistered = true;

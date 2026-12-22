@@ -66,7 +66,8 @@ bun run scripts/verify/acceptance/run.ts \
 
 # 別の場所へインストールした場合は --managed-root / --extension-dir を明示する
 # 証跡は既定で .tmp/e2e/<timestamp>/ へ出力される（ephemeral、commit しない）。
-# --out は別のスクラッチ dir への退避専用で、docs/verification/ 配下を指してはいけない。
+# --out は repo の .tmp/ 配下の別スクラッチ dir への退避専用。
+# runner が作成前に強制する（docs/verification/ 等の tracked path は拒否、#1049）。
 ```
 
 実行結果の要約は `results/` 配下へ `<date>-<host>-<build>.md` として記録し、`use-case-matrix.md` の状態列を更新する。生の JSON/PNG 証跡は ephemeral artifact として tracked tree に残さない（#1049）。

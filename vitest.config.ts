@@ -64,9 +64,9 @@ export default defineConfig({
 		],
 	},
 	test: {
-		// ast-grep-ignore
+		// ast-grep-ignore: typescript-registered-long-form-token -- Vitest config field name (external contract)
 		environment: "node",
-		// ast-grep-ignore
+		// ast-grep-ignore: typescript-registered-long-form-token -- Vitest config field name (external contract)
 		environmentOptions: {
 			jsdom: {
 				html: "<!doctype html><html><body></body></html>",
@@ -191,7 +191,7 @@ export default defineConfig({
 					// The Vitest addon's plugin takes care of the browser
 					// preview setup; we only need to declare the provider,
 					// headless mode, and which browser to launch.
-					// ast-grep-ignore
+					// ast-grep-ignore: typescript-registered-long-form-token -- Vitest config field name (external contract)
 					environment: "happy-dom",
 					browser: {
 						enabled: true,

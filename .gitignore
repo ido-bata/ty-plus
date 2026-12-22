@@ -22,7 +22,7 @@ reference/
 
 src/**/*.d.ts.map
 src/**/*.d.ts
-!src/management/preset/editor/monaco-initialize.d.ts
+!src/management/preset/editor/monaco/initialize.d.ts
 !src/management/preset/editor/vite-env.d.ts
 !src/vite-env.d.ts
 src/management/ae/jsx/*.bundle.js

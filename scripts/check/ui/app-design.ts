@@ -287,7 +287,7 @@ function stringValue(expr: ts.Expression | undefined): string | null {
 
 function propName(name: ts.PropertyName | undefined): string | null {
 	if (!name) return null;
-	// ast-grep-ignore
+	// ast-grep-ignore: typescript-registered-long-form-token -- TypeScript compiler API name (external contract)
 	if (ts.isIdentifier(name) || ts.isStringLiteral(name)) return name.text;
 	return null;
 }
@@ -303,7 +303,7 @@ function collectCssConsts(
 	for (const stmt of sf.statements) {
 		if (!ts.isVariableStatement(stmt)) continue;
 		for (const decl of stmt.declarationList.declarations) {
-			// ast-grep-ignore
+			// ast-grep-ignore: typescript-registered-long-form-token -- TypeScript compiler API name (external contract)
 			if (!ts.isIdentifier(decl.name)) continue;
 			const init = decl.initializer;
 			if (!init || !ts.isCallExpression(init)) continue;
@@ -576,7 +576,7 @@ export function checkAppSource(
 			const arg = expr.arguments[0];
 			return arg && ts.isObjectLiteralExpression(arg) ? arg : null;
 		}
-		// ast-grep-ignore
+		// ast-grep-ignore: typescript-registered-long-form-token -- TypeScript compiler API name (external contract)
 		if (ts.isIdentifier(expr)) {
 			return cssConsts.get(expr.text) ?? null;
 		}

@@ -107,7 +107,7 @@ const loadGrammar = async (
 ): Promise<IGrammar> => {
 	const registry = await getRegistry();
 	const scopeName = SCOPE_FOR_LANGUAGE[languageId];
-	// ast-grep-ignore
+	// ast-grep-ignore: typescript-registered-long-form-token -- vscode-textmate registry API name (external contract)
 	const grammar = await registry.loadGrammarWithConfiguration(
 		scopeName,
 		/* initialLanguage */ 1,
