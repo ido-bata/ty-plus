@@ -371,13 +371,12 @@ fn install_inner<B: PackageBackend>(
             "package does not support {SUPPORTED_HOST_PLATFORM}"
         )));
     }
-    if let Some(app_version) = app_version {
-        if !inspection.manifest.app_version_compatible(app_version) {
+    if let Some(app_version) = app_version
+        && !inspection.manifest.app_version_compatible(app_version) {
             return Err(PackageOpError::Incompatible(format!(
                 "app version {app_version} outside compatibility bounds"
             )));
         }
-    }
 
     let payload_dir = staging.join("payload");
     let files = extract_payload(&archive_path, &inspection, &payload_dir, hooks.cancel)?;

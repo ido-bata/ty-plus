@@ -92,15 +92,12 @@ impl StorageBoundary {
                 | CanonicalMethod::OnlineCatalogCacheClear,
             ) => self.recover_directory("cache/search"),
             Some(CanonicalMethod::OnlineDownload) => {
-                if let Some(destination) = payload.get("destination").and_then(Value::as_str) {
-                    if let Ok(destination) = ty_plus_storage::RegisteredPath::new(destination) {
-                        if let Some(parent) = destination.as_path().parent() {
-                            if !parent.as_os_str().is_empty() {
+                if let Some(destination) = payload.get("destination").and_then(Value::as_str)
+                    && let Ok(destination) = ty_plus_storage::RegisteredPath::new(destination)
+                        && let Some(parent) = destination.as_path().parent()
+                            && !parent.as_os_str().is_empty() {
                                 return self.recover_directory(&parent.to_string_lossy());
                             }
-                        }
-                    }
-                }
                 Ok(())
             }
             Some(CanonicalMethod::HostPluginEffectScan) => Ok(()),
