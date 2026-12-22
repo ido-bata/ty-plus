@@ -194,15 +194,16 @@ fn rust_preserves_uint64_values_that_javascript_must_reject() {
 
 #[test]
 fn unknown_fixture_fields_fail_closed() {
-    assert!(
-        WireMessage::decode_json_frame(include_bytes!("fixtures/messages/unknownFieldRequest.json"),)
-            .is_err()
-    );
+    assert!(WireMessage::decode_json_frame(include_bytes!(
+        "fixtures/messages/unknownFieldRequest.json"
+    ),)
+    .is_err());
 }
 
 #[test]
 fn removed_ae_version_field_is_not_accepted_as_a_canonical_request_shape() {
-    let mut stale: Value = serde_json::from_str(include_str!("fixtures/messages/request.json")).unwrap();
+    let mut stale: Value =
+        serde_json::from_str(include_str!("fixtures/messages/request.json")).unwrap();
     stale["message"]["context"]["host_context"]["ae_version"] = Value::String("24.0.0".to_owned());
     let stale_bytes = serde_json::to_vec(&stale).unwrap();
 

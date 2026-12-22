@@ -87,7 +87,7 @@ adopt npm / pnpm / Yarn.
   the package-local executable in `bun run doctor`. The scan
   ships a baseline gate: `bun run check:react-doctor` runs
   `scripts/check/check-react-doctor-baseline.ts` against the
-  baseline captured in `tools/check/.react-doctor-baseline.json`
+  baseline captured in `tools/check/.reactDoctorBaseline.json`
   (currently 89/100, 25 warnings, 0 errors) and fails on score or
   count regression. Its capture metadata records the same exact
   package version. The script is wired into `bun run ci` and
@@ -244,7 +244,7 @@ interacts with custom server entries.
   Static UI inspection before host verification is delegated
   to `react-doctor`. `bun run check:react-doctor` is the gate:
   it diffs the current run against the JSON baseline captured in
-  `tools/check/.react-doctor-baseline.json` and fails on score
+  `tools/check/.reactDoctorBaseline.json` and fails on score
   or warning-count regression. When the team improves quality,
   update the baseline — never loosen or remove the gate.
 - **Out of scope:** Playwright integration is not adopted as a

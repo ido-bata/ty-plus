@@ -80,7 +80,7 @@ const main = async (): Promise<void> => {
 		return;
 	}
 
-	const projectRoot = path.resolve(__dirname, "..", "..");
+	const projectRoot = path.resolve(__dirname, "..", "..", "..");
 	const loggerPath = path.join(
 		projectRoot,
 		"src",

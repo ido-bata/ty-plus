@@ -36,6 +36,13 @@ export default defineConfig({
 			// nondeterministic subset of files (Issue #817).
 			"docs/verification/**",
 			"scripts/check/**",
+			// `scripts/verify/**` is Node.js CDP/acceptance tooling that drives
+			// the panel from outside — same class as `scripts/check/**`: never
+			// bundled into the CEP panel, and its intentionally sequential
+			// await patterns are correctness requirements, not React issues.
+			"scripts/verify/**",
+			// Wrangler/wrangler-derived build output, never source.
+			".cloudflare/**",
 			"src/management/ae/cep/bridge/CSInterface.js",
 			"supabase/functions/typlus/**",
 			// Standalone CLI verification script (not part of React app)

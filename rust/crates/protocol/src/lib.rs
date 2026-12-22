@@ -46,8 +46,7 @@ pub use message::{
 pub use metadata::{
     CanonicalMethod, CanonicalOperationPolicy, DeadlineUnixMs, DiagnosticId, IdempotencyKey,
     IdempotencyPolicy, MethodName, RequestId, RequestMetadata, RetryClass, SessionId,
-    MAX_DEADLINE_HORIZON_MS, MAX_IDEMPOTENCY_KEY_BYTES, MAX_ID_BYTES,
-    MAX_METHOD_NAME_BYTES,
+    MAX_DEADLINE_HORIZON_MS, MAX_IDEMPOTENCY_KEY_BYTES, MAX_ID_BYTES, MAX_METHOD_NAME_BYTES,
 };
 pub use scan::{
     PluginEffectScanRequest, PluginEffectScanResult, PluginEffectScanRow, MAX_SCAN_ROOTS,
