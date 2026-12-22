@@ -305,6 +305,15 @@ const PERMANENT_BOUNDARIES: readonly PermanentBoundaryEntry[] = [
 		expectedMatches: 2,
 		owner: "managed-root-persistence-lock",
 	},
+	// Spawned by persistence.process.test.ts under `bun` to prove the lock
+	// excludes across OS processes; it writes order.log markers inside the
+	// critical section, so Node fs is the point of the fixture.
+	{
+		file: "src/management/storage/lock/persistence.worker.ts",
+		rule: "node-fs",
+		expectedMatches: 1,
+		owner: "managed-root-persistence-lock",
+	},
 ];
 
 const RULE_LABELS: Record<RuleId, string> = {
