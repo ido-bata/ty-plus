@@ -35,7 +35,7 @@ import {
 	ToolDialog,
 } from "@/management/preset";
 import { saveAnimationPresetAsset } from "@/management/preset/authoring/writePresetAsset";
-import { ArchiveDetailsSection } from "@/management/preset/catalog-add/archive/DetailsSection";
+import { ArchiveDetailsSection } from "@/management/preset/catalog-add/archive-browser/DetailsSection";
 import { parseRootPathsFromSettingsJson } from "@/management/preset/catalog-add/paths/parseRoot";
 import type { Preset } from "@/management/preset/contract";
 import { PresetIconEditor } from "@/management/preset/icon/Editor";

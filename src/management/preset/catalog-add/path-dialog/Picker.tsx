@@ -16,19 +16,19 @@ import { DialogShell } from "@/management/dialog";
 import { useDialogClose } from "@/management/dialog/useClose";
 import { i18n } from "@/management/i18n/index";
 import { createPresetFromFile } from "@/management/preset/authoring/request";
-import { ArchiveDetailsSection } from "@/management/preset/catalog-add/archive/DetailsSection";
-import { FolderTabs } from "@/management/preset/catalog-add/archive/FolderTabs";
+import { ArchiveDetailsSection } from "@/management/preset/catalog-add/archive-browser/DetailsSection";
+import { FolderTabs } from "@/management/preset/catalog-add/archive-browser/FolderTabs";
 import {
 	createArchiveIconDraft,
 	iconDraftToPresetIcon,
-} from "@/management/preset/catalog-add/archive/icon";
-import type { ArchiveListRow } from "@/management/preset/catalog-add/archive/loadEntries";
-import { loadArchiveRows } from "@/management/preset/catalog-add/archive/loadEntries";
+} from "@/management/preset/catalog-add/archive-browser/icon";
+import type { ArchiveListRow } from "@/management/preset/catalog-add/archive-browser/loadEntries";
+import { loadArchiveRows } from "@/management/preset/catalog-add/archive-browser/loadEntries";
 import {
 	normalizeFsPath,
 	PRESET_ADD_DRIVES_PATH,
 	type PresetAddFolderType,
-} from "@/management/preset/catalog-add/archive/types";
+} from "@/management/preset/catalog-add/archive-browser/types";
 import { PathDialogPathFieldRow } from "@/management/preset/catalog-add/path-dialog/FieldRow";
 import { PathDialogFooterActions } from "@/management/preset/catalog-add/path-dialog/FooterActions";
 import { PathDialogIconSection } from "@/management/preset/catalog-add/path-dialog/IconSection";

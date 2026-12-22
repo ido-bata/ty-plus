@@ -1,5 +1,5 @@
 import type { JSX } from "react";
-import { ArchiveDetailsSection } from "@/management/preset/catalog-add/archive/DetailsSection";
+import { ArchiveDetailsSection } from "@/management/preset/catalog-add/archive-browser/DetailsSection";
 import { css } from "@/styled-system/css";
 
 const areaClass = css({ minWidth: "0" });

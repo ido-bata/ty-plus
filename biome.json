@@ -81,7 +81,7 @@
 		},
 		{
 			"includes": [
-				"**/src/management/preset/catalog-add/archive/DetailsSection.tsx"
+				"**/src/management/preset/catalog-add/archive-browser/DetailsSection.tsx"
 			],
 			"linter": {
 				"rules": {

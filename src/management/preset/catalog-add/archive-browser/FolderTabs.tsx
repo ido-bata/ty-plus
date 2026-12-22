@@ -1,7 +1,7 @@
 import { SegmentedControl } from "@ty-plus/ui";
 import type { JSX } from "react";
 import { i18n } from "@/management/i18n/index";
-import type { PresetAddFolderType } from '@/management/preset/catalog-add/archive/types';
+import type { PresetAddFolderType } from "@/management/preset/catalog-add/archive-browser/types";
 
 const FOLDER_TABS: { id: PresetAddFolderType; labelKey: string }[] = [
 	{ id: "presets", labelKey: "widgets:folderDirectoryPicker.tab.presets" },

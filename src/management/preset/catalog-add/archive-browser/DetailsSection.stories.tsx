@@ -6,7 +6,7 @@ import { css } from "@/styled-system/css";
 import {
 	ArchiveDetailsSection,
 	type ArchiveDetailsSectionHandle,
-} from './DetailsSection';
+} from "./DetailsSection";
 
 type Args = {
 	description: string;

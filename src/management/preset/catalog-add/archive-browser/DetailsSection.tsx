@@ -3,7 +3,7 @@ import { ChevronDown, FileSearch, ImageOff } from "lucide-react";
 import { forwardRef, type JSX, useImperativeHandle, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { selectFile } from "@/management/ae/cep/bridge/bolt";
-import { MarkdownLiveEditor } from '@/management/preset/markdown/compose/LiveEditor';
+import { MarkdownLiveEditor } from "@/management/preset/markdown/compose/LiveEditor";
 import { css, cx } from "@/styled-system/css";
 
 export type ArchiveDetailsSectionProps = {

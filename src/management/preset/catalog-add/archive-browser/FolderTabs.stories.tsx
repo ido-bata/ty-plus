@@ -1,8 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { css } from "@/styled-system/css";
-
-import type { PresetAddFolderType } from './types';
 import { FolderTabs } from "./FolderTabs";
+import type { PresetAddFolderType } from "./types";
 
 type Args = {
 	activeTab: PresetAddFolderType;

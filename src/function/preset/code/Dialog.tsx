@@ -30,7 +30,7 @@ import {
 import { assertPresetAssetPresent } from "@/management/preset/assets/verification";
 import { hostSafeFileName } from "@/management/preset/authoring/hostSafeFileName";
 import { authorCodePresetAsset } from "@/management/preset/authoring/writePresetAsset";
-import { ArchiveDetailsSection } from "@/management/preset/catalog-add/archive/DetailsSection";
+import { ArchiveDetailsSection } from "@/management/preset/catalog-add/archive-browser/DetailsSection";
 import { parseRootPathsFromSettingsJson } from "@/management/preset/catalog-add/paths/parseRoot";
 import type { Preset, PresetIcon } from "@/management/preset/contract";
 import { CodeEditor } from "@/management/preset/editor/source/Code";

@@ -150,7 +150,7 @@
 			"web/scripts/audit-layout.ts",
 			"web/scripts/capturePresetStage.ts",
 			"web/scripts/capture-screens.ts",
-			"scripts/build/installCepBundles.ts",
+			"scripts/cep/setup/installCepBundles.ts",
 			"scripts/build/prebuild-clean.ts",
 			"scripts/cep/createBundles.ts",
 			"scripts/cep/setup/installSingle.ts",

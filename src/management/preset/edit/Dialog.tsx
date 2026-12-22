@@ -34,7 +34,7 @@ import {
 import {
 	ArchiveDetailsSection,
 	type ArchiveDetailsSectionHandle,
-} from "@/management/preset/catalog-add/archive/DetailsSection";
+} from "@/management/preset/catalog-add/archive-browser/DetailsSection";
 import type { Preset, PresetIcon } from "@/management/preset/contract";
 import type { CodeEditorValue } from "@/management/preset/editor/source/Code";
 import { Editor } from "@/management/preset/editor/View";
