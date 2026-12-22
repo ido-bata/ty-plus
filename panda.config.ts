@@ -2,12 +2,12 @@
  * PandaCSS config — CEP panel / shared-package build.
  *
  * Token values come from `panda.tokens.ts` (shared with the official web
- * build at `apps/web/panda.config.ts`). The CEP panel is a fixed-size
+ * build at `web/panda.config.ts`). The CEP panel is a fixed-size
  * surface: responsive breakpoints are pinned to 0rem so breakpoint
  * conditions can never emit media queries inside the panel. Web layout
  * conditions live exclusively in the web config — do not use
  * `base:`/`sm:`/`md:`/`lg:`/`xl:`/`2xl:` responsive keys in `src/` or
- * `packages/` (enforced by scripts/check/web-design.ts).
+ * `packages/` (enforced by scripts/check/ui/web-design.ts).
  */
 import { defineConfig } from "@pandacss/dev";
 import {

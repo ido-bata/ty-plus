@@ -12,7 +12,7 @@
  */
 
 import { resolve } from "node:path";
-import type { Finding } from "./types.ts";
+import type { Finding } from "./types";
 
 // Sensor order must match H1–H5 from the task catalog
 const SENSORS: Array<{ name: string; path: string }> = [

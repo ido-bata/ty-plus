@@ -26,12 +26,12 @@ import {
 	type Settings,
 	type SettingsPatch,
 } from "@/management/setting/models/settings";
-import { mergeSettingsPathsFromDisk } from "@/management/setting/persistence/merge-settings-paths";
+import { mergeSettingsPathsFromDisk } from "@/management/setting/persistence/locations/mergeSettingsPaths";
 import {
 	readSettings,
 	writeSettings,
 } from "@/management/storage/workspace/store";
-import { publishShellMessage } from "@/management/workspace/messaging/publish-shell-message";
+import { publishShellMessage } from "@/management/workspace/messaging/publishShellMessage";
 import { SHELL_CHANNELS } from "@/management/workspace/surface/contract";
 
 type UpdateSettingsOptions = {
@@ -272,7 +272,7 @@ async function saveSettingsToStorage(settings: Settings): Promise<boolean> {
 		// must hold the same lock or a concurrent workspace write can be
 		// lost. The per-window queue above only serializes THIS context.
 		const { withManagedRootPersistenceLock } = await import(
-			"@/management/storage/lock/persistence-lock"
+			"@/management/storage/lock/persistence"
 		);
 		return await withManagedRootPersistenceLock(window, async () => {
 			const raw = await readSettings(window);

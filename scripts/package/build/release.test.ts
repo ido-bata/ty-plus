@@ -21,7 +21,7 @@ const mocks = vi.hoisted(() => ({
 	}),
 }));
 
-vi.mock("../../cep/operation-worker-update", () => ({
+vi.mock("../../cep/operationWorkerUpdate", () => ({
 	buildReleaseWorker: mocks.buildReleaseWorker,
 }));
 

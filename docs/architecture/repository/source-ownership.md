@@ -192,7 +192,7 @@ debug は製品導線ではなく、管理系・機能系を観測する独立�
 - `host-scripts` — 旧 ExtendScript 配置
 - `command-dispatch` — 旧コマンド dispatch 系
 - `src/js` — 旧 CEP Panel runtime
-- `rust/apps/` 直下の `apps/` は Rust workspace 内の現行配置であり、repo 直下 `apps/` (Web app) とは別物である
+- `rust/apps/` 直下の `web/` は Rust workspace 内の現行配置であり、repo 直下 `web/` (Web app) とは別物である
 - `cep-shell` (as a layer) — 旧配布・実行上の容器名
 - `functions/` — 旧 source path (Supabase edge function は `supabase/functions/`)
 
@@ -204,20 +204,20 @@ debug は製品導線ではなく、管理系・機能系を観測する独立�
 
 ## Rust source ownership
 
-Rust は [`rust/`](../../../rust/) を正規 product source root とする。
+Rust は [`rust/`](../../../rust) を正規 product source root とする。
 crate は技術一般の `core` や `native` に集約せず、次の product 責務で分ける。
 
 | 配置 | 所有する責務 | 所有しないもの |
 | --- | --- | --- |
-| [`crates/protocol`](../../../rust/crates/protocol/) | versioned IPC contract と boundary validation | domain behavior、transport lifecycle |
-| [`crates/storage`](../../../rust/crates/storage/) | managed storage、persistent cache、operation history | AE installation discovery、product network |
-| [`crates/online`](../../../rust/crates/online/) | product HTTP、catalog、sync、download | license policy、persistent storage |
-| [`crates/licensing`](../../../rust/crates/licensing/) | aescripts license policy と state | 一般の product network、offline feature behavior |
-| [`crates/host-filesystem`](../../../rust/crates/host-filesystem/) | active AE session から渡された root に scope した filesystem operation | `appRoot` discovery、managed storage policy |
+| [`crates/protocol`](../../../rust/crates/protocol) | versioned IPC contract と boundary validation | domain behavior、transport lifecycle |
+| [`crates/storage`](../../../rust/crates/storage) | managed storage、persistent cache、operation history | AE installation discovery、product network |
+| [`crates/online`](../../../rust/crates/online) | product HTTP、catalog、sync、download | license policy、persistent storage |
+| `../../../rust/crates/licensing/` | aescripts license policy と state | 一般の product network、offline feature behavior |
+| [`crates/host-filesystem`](../../../rust/crates/host-filesystem) | active AE session から渡された root に scope した filesystem operation | `appRoot` discovery、managed storage policy |
 | `apps/operation-worker` | 1 invocation の operation worker の lifecycle と上記 crate の composition | 各責務の domain implementation、常駐 daemon |
 
 この表は source ownership だけを定める。型・JSON shape・未実装の挙動はここで
-再定義せず、[`crates/protocol/src`](../../../rust/crates/protocol/src/) の定義とその使用元を追う。
+再定義せず、[`crates/protocol/src`](../../../rust/crates/protocol/src) の定義とその使用元を追う。
 
 ### composition と依存の原則
 
@@ -225,7 +225,7 @@ crate は技術一般の `core` や `native` に集約せず、次の product �
   composition root であり、汎用の aggregate core や常駐 daemon にしない。
 - `protocol` は wire contract の所有者であり、storage / online / licensing /
   host-filesystem の business logic を吸収しない。
-- React / CEP 側は [`src/management/ipc`](../../../src/management/ipc/) の transport
+- React / CEP 側は [`src/management/ipc`](../../../src/management/ipc) の transport
   boundary から Rust operation worker へ接続する。ExtendScript は AE context を供給する
  だけである。Rust の責務を `src/shared`
   の汎用 API として再公開しない。
@@ -249,9 +249,9 @@ Windows と macOS で分岐する実装は、その操作を所有する責務�
 `scripts/` は product behavior ではなく、build / dev / generate / check の実行経路を
 所有する。Rust operation worker に関して現在実装済みの正規導線は次の通り。
 
-- generate: [`scripts/generate/generate-rust-protocol-schema.ts`](../../../scripts/generate/generate-rust-protocol-schema.ts)
-- check: [`scripts/check/check-rust-workspace.ts`](../../../scripts/check/check-rust-workspace.ts),
-  [`scripts/check/check-rust-runtime-boundaries.ts`](../../../scripts/check/check-rust-runtime-boundaries.ts)
+- generate: [`scripts/generate/rustProtocolSchema.ts`](../../../scripts/generate/rustProtocolSchema.ts)
+- check: [`scripts/check/rust/workspace.ts`](../../../scripts/check/rust/workspace.ts),
+  [`scripts/check/rust/runtime-boundaries.ts`](../../../scripts/check/rust/runtime-boundaries.ts)
 
 Rust operation worker の build / dev launcher は未実装であり、旧 CLI WIP や CEP deploy scriptを
 正規導線として扱わない。

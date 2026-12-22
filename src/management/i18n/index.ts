@@ -60,8 +60,8 @@ export async function initializeI18n(win: Window): Promise<typeof i18n> {
 			fallbackLng: DEFAULT_LOCALE,
 			supportedLngs: Object.keys(BUNDLED_I18N_RESOURCES),
 			ns: [...NAMESPACES],
-			defaultNS: "common",
-			fallbackNS: "common",
+			defaultNS: "shared",
+			fallbackNS: "shared",
 
 			interpolation: {
 				escapeValue: false,

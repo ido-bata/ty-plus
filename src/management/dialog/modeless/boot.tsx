@@ -12,21 +12,16 @@ import {
 	enableInterceptor,
 	flushOnAEPanelClose,
 	initializeLogRetention,
-} from "@/management/debug/console/interceptor";
+} from "@/management/debug/console/middleware/interceptor";
 import { buildDebugConsoleContextMenu } from "@/management/debug/console/ui/context-menu";
 import {
 	getCurrentFilterLevel,
 	getCurrentMessageCount,
 	setLastCtxMessageId,
 } from "@/management/debug/console/ui/ctx-state";
-import { DebugDialogRoot } from "@/management/debug/console/ui/dialog-root";
-import { installGlobalErrorReporting } from "@/management/debug/global-error-reporter";
+import { DebugDialogRoot } from "@/management/debug/console/ui/overlays/dialog-root";
+import { installGlobalErrorReporting } from "@/management/debug/globalErrorReporter";
 import { createLogger } from "@/management/debug/logger";
-import {
-	installCepJsonContextMenuRewrite,
-	registerCepJsonContextMenuSurface,
-} from "@/management/dialog/context-menu";
-import { applyCepModelessShellLayoutGuards } from "@/management/dialog/layout";
 import { ModelessKeepAliveHost } from "@/management/dialog/modeless/KeepAliveHost";
 import { isKeepAliveModelessExtensionId } from "@/management/dialog/modeless/keep-alive";
 import { ModelessDialogRoot } from "@/management/dialog/modeless/Root";
@@ -34,16 +29,21 @@ import {
 	readPhysicalExtensionId,
 	resolveDialogSurfaceIdForBoot,
 } from "@/management/dialog/modeless/surface-id";
+import {
+	installCepJsonContextMenuRewrite,
+	registerCepJsonContextMenuSurface,
+} from "@/management/dialog/popup/context-menu";
+import { applyCepModelessShellLayoutGuards } from "@/management/dialog/routing/layout";
 import { initializeI18n } from "@/management/i18n";
 import { NotificationContainer } from "@/management/online/notification/Container";
-import { ErrorBoundary } from "@/management/panel/ErrorBoundary";
+import { ErrorBoundary } from "@/management/panel/boundaries/ErrorBoundary";
 import {
 	bootstrapCepShellThemeHydration,
 	installCepShellStyleRecoveryOnResize,
 } from "@/management/panel/inject-styles";
-import { isPresetAddPoolExtensionId } from "@/management/preset/add-dialog-pool";
 import { ToolHost } from "@/management/preset/modeless/ToolHost";
-import { resolveOpenerWorkspacePanelId } from "@/management/workspace/surface/opener-panel-id";
+import { isPresetAddPoolExtensionId } from "@/management/preset/requests/addDialogPool";
+import { resolveOpenerWorkspacePanelId } from "@/management/workspace/surface/openerPanelId";
 
 const modelessLog = createLogger("modeless");
 

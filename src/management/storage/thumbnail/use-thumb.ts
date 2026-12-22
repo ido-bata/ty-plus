@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useAfterEffectsFilesGateway } from "@/management/ae/files/gateway-context";
 import type { BatchThumbnailResponse } from "@/management/ae/files/runtime-gateway";
-import type { FileBrowserEntry } from "@/management/storage/file-browser-service";
+import type { FileBrowserEntry } from "@/management/storage/services/fileBrowserService";
 
 type Status = "idle" | "loading" | "ready" | "error";
 
@@ -270,17 +270,17 @@ export function useThumbnail(
  *
  * Not part of the panel-side API. Do not call from feature code.
  */
-export const __resetThumbnailStateForTests = (): void => {
+export const resetThumbnailStateForTests = (): void => {
 	urlCache.clear();
 	pending.clear();
 	scheduledFlush = null;
 };
 
 /** Test-only: current number of cached thumbnail URL entries. */
-export const __thumbnailUrlCacheSizeForTests = (): number => urlCache.size;
+export const thumbnailUrlCacheSizeForTests = (): number => urlCache.size;
 
 /** Test-only: pre-seed the URL cache through the same eviction path. */
-export const __seedThumbnailUrlCacheForTests = (
+export const seedThumbnailUrlCacheForTests = (
 	entries: ReadonlyArray<readonly [string, ResolvedUrls]>,
 ): void => {
 	for (const [key, value] of entries) {

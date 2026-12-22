@@ -10,7 +10,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
-	__resetTransportSubscriberDiagnosticsForTest,
 	announceSurfaceClosing,
 	announceSurfaceReady,
 	claimParkedSurfaceExtensionId,
@@ -20,6 +19,7 @@ import {
 	isSurfaceMessageEnvelope,
 	openCepDialogSurface,
 	readCepOpenParams,
+	resetTransportSubscriberDiagnosticsForTest,
 	scheduleSurfaceReadyAnnounces,
 	subscribeSurfaceReady,
 } from "@/management/ae/cep/transport/index";
@@ -287,7 +287,7 @@ describe("createCepSurfaceTransport — subscriber failure diagnostics (Issue #7
 
 	beforeEach(() => {
 		_resetBusForTests();
-		__resetTransportSubscriberDiagnosticsForTest();
+		resetTransportSubscriberDiagnosticsForTest();
 	});
 
 	it("records a bounded diagnostic naming channel and thrown value, then rethrows", () => {

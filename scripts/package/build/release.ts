@@ -27,7 +27,7 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { CEP_RELEASE_DIR } from "../../cep/bundle-dir";
-import { buildReleaseWorker } from "../../cep/operation-worker-update";
+import { buildReleaseWorker } from "../../cep/operationWorkerUpdate";
 import { assertNoSecrets } from "../release/secret-scan";
 import { extractSignatureEvidence } from "../sign/signature-evidence";
 import {

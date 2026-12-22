@@ -1,10 +1,10 @@
 import { i18n } from "@/management/i18n/index";
-import type { WorkspaceSnapshot } from "@/management/storage/snapshot-store";
-import type { Layout } from "@/management/workspace/layout/grid-document";
-import { parseLayoutDocument } from "@/management/workspace/layout/grid-document";
-import { indexFromPanelId } from "@/management/workspace/layout/persistence";
+import type { WorkspaceSnapshot } from "@/management/storage/stores/snapshot-store";
+import type { Layout } from "@/management/workspace/layout/document/gridModel";
+import { parseLayoutDocument } from "@/management/workspace/layout/document/gridModel";
+import { indexFromPanelId } from "@/management/workspace/layout/persistence/store";
 import { LayoutUndoStack } from "./cache-stack";
-import { loadLayoutUndoStack, saveLayoutUndoStack } from "./layout-undo-cache";
+import { loadLayoutUndoStack, saveLayoutUndoStack } from "./layoutCache";
 
 export type Snapshot = {
 	id: string;
@@ -127,7 +127,7 @@ export const createHistoryManager = (panelIdArg: string, win: Window) => {
 
 			// Use the same persistence root resolution as the rest of the workspace
 			const managedRoot = await (
-				await import("@/management/workspace/layout/persistence-root")
+				await import("@/management/workspace/layout/persistence/root")
 			).resolveWorkspacePersistenceManagedRoot(win);
 
 			// readNJson reads from supportRoot (browse root), not managed root.
@@ -142,7 +142,7 @@ export const createHistoryManager = (panelIdArg: string, win: Window) => {
 				}
 			} else {
 				const { readNJson } = await import(
-					"@/management/workspace/layout/panel-json-files"
+					"@/management/workspace/layout/persistence/panelJsonFiles"
 				);
 				const raws = await Promise.all(
 					PANEL_IDS.map((pid) => readNJson(win, indexFromPanelId(pid))),
@@ -166,10 +166,10 @@ export const createHistoryManager = (panelIdArg: string, win: Window) => {
 			// lock so two panels saving at once cannot lose each other's
 			// snapshot.
 			const { readSnapshots, writeSnapshots } = await import(
-				"../../storage/snapshot-store"
+				"../../storage/stores/snapshot-store"
 			);
 			const { resolvePersistenceLockRoot, withPersistenceLock } = await import(
-				"@/management/storage/lock/persistence-lock"
+				"@/management/storage/lock/persistence"
 			);
 			const lockRoot = await resolvePersistenceLockRoot(win);
 			if (!lockRoot) {
@@ -191,7 +191,9 @@ export const createHistoryManager = (panelIdArg: string, win: Window) => {
 		},
 
 		async listSnapshots(): Promise<Snapshot[]> {
-			const { readSnapshots } = await import("../../storage/snapshot-store");
+			const { readSnapshots } = await import(
+				"../../storage/stores/snapshot-store"
+			);
 			const snaps = await readSnapshots(win, panelIdArg);
 			return snaps.map((s) => ({
 				id: s.id,
@@ -211,10 +213,10 @@ export const createHistoryManager = (panelIdArg: string, win: Window) => {
 
 		async deleteSnapshot(id: string): Promise<void> {
 			const { readSnapshots, writeSnapshots } = await import(
-				"../../storage/snapshot-store"
+				"../../storage/stores/snapshot-store"
 			);
 			const { resolvePersistenceLockRoot, withPersistenceLock } = await import(
-				"@/management/storage/lock/persistence-lock"
+				"@/management/storage/lock/persistence"
 			);
 			const lockRoot = await resolvePersistenceLockRoot(win);
 			if (!lockRoot) {

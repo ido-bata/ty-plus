@@ -2,7 +2,7 @@
 //!
 //! This module is the HTTP client for the online catalog contract defined in
 //! `docs/architecture/catalog/api-contract.md`. The JSON Schemas under
-//! `docs/architecture/catalog/schema/` are the machine-readable source of
+//! `docs/architecture/catalog/schemas/` are the machine-readable source of
 //! truth; the DTOs here mirror them (camelCase wire fields, unknown fields
 //! ignored for v1 forward compatibility). Mapping to the local domain model
 //! belongs to the TypeScript gateway mapper (`NET-005`).
@@ -779,7 +779,7 @@ mod tests {
     fn http_error_maps_wire_error_envelope() {
         let transport = FakeTransport::with(CatalogResponse {
             status: 404,
-            body: fixture("error.content-not-found"),
+            body: fixture("error.contentNotFound"),
         });
         let client = CatalogClient::with_transport(test_config(), transport);
 
@@ -795,7 +795,7 @@ mod tests {
 
     #[test]
     fn missing_paging_fields_reject_invalid_response_fixture() {
-        let transport = FakeTransport::with(ok(fixture("invalid-response.missing-total")));
+        let transport = FakeTransport::with(ok(fixture("invalidResponse.missingTotal")));
         let client = CatalogClient::with_transport(test_config(), transport);
 
         let error = client.search(&CatalogQuery::default()).unwrap_err();
@@ -804,7 +804,7 @@ mod tests {
 
     #[test]
     fn bad_sha256_rejects_invalid_entry_fixture() {
-        let transport = FakeTransport::with(ok(fixture("invalid-entry.bad-sha256")));
+        let transport = FakeTransport::with(ok(fixture("invalidEntry.badSha256")));
         let client = CatalogClient::with_transport(test_config(), transport);
 
         let error = client.search(&CatalogQuery::default()).unwrap_err();
@@ -813,10 +813,10 @@ mod tests {
 
     #[test]
     fn unknown_fields_are_tolerated_per_v1_forward_compatibility() {
-        // `invalid-entry.unknown-field.json` fails JSON Schema validation
+        // `invalidEntry.unknownField.json` fails JSON Schema validation
         // (schema governs the server side), but clients may ignore v1-internal
         // additions, so the client mapper accepts the entry.
-        let entry = fixture("invalid-entry.unknown-field");
+        let entry = fixture("invalidEntry.unknownField");
         let body = format!("{{\"items\": [{entry}], \"total\": 1, \"limit\": 50, \"offset\": 0}}");
         let transport = FakeTransport::with(ok(body));
         let client = CatalogClient::with_transport(test_config(), transport);

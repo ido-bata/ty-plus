@@ -1,14 +1,14 @@
-import { parseRootPathsFromSettingsJson } from "@/management/preset/catalog-add/parse-root-paths";
+import { parseRootPathsFromSettingsJson } from "@/management/preset/catalog-add/paths/parseRoot";
 import type { Preset } from "@/management/preset/contract";
 import {
 	readCandidates,
 	writeCandidates,
-} from "@/management/storage/candidates-cache/candidates";
+} from "@/management/storage/candidates-cache/store";
 import {
 	canUseCepNodeFileBrowser,
 	createCepNodeFileBrowserService,
 	type QuickActionDirectorySignature,
-} from "@/management/storage/file-browser-service";
+} from "@/management/storage/services/fileBrowserService";
 import { readSettings } from "@/management/workspace/persistence/store";
 
 const CANDIDATES_PRELOAD_DELAY_MS = 3500;

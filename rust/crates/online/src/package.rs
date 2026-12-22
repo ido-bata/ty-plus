@@ -2,10 +2,10 @@
 //! installed-package bookkeeping.
 //!
 //! Contract sources (SSOT):
-//! - `docs/adr/ADR-0009-creator-publishing-and-auth.md` (package declaration,
+//! - `docs/adr/ADR-0009.md` (package declaration,
 //!   size/entry limits, install `rootPath` rules)
-//! - `docs/architecture/catalog/schema/ty-plus-manifest.schema.json`
-//! - `docs/architecture/catalog/schema/download-descriptor.schema.json`
+//! - `docs/architecture/catalog/schemas/tyPlusManifest.schema.json`
+//! - `docs/architecture/catalog/schemas/download-descriptor.schema.json`
 //!
 //! The module is transport- and filesystem-free: callers supply archive
 //! bytes and receive a validated [`PackageInspection`] plus the payload
@@ -173,7 +173,7 @@ pub struct PackageInspection {
 }
 
 impl TyPlusManifest {
-    /// Validates the declaration against `ty-plus-manifest.schema.json`.
+    /// Validates the declaration against `tyPlusManifest.schema.json`.
     ///
     /// Serde already enforces shape (`deny_unknown_fields`, required
     /// fields); this applies the pattern/length/enum constraints the schema
@@ -717,7 +717,7 @@ fn compare_prerelease(left: &[PrereleaseId], right: &[PrereleaseId]) -> Ordering
 pub fn parse_semver(input: &str) -> Option<SemVer> {
     let (without_build, _build) = match input.split_once('+') {
         Some((core, build)) => {
-            if build.is_empty() || !build.split('.').all(is_build_identifier) {
+            if build.is_empty() || !build.split('.').all(is_build_id) {
                 return None;
             }
             (core, build)
@@ -741,23 +741,20 @@ pub fn parse_semver(input: &str) -> Option<SemVer> {
                 return None;
             }
             let mut ids = Vec::new();
-            for identifier in pre.split('.') {
-                if identifier.is_empty() || identifier.len() > 64 {
+            for id in pre.split('.') {
+                if id.is_empty() || id.len() > 64 {
                     return None;
                 }
-                if !identifier
-                    .bytes()
-                    .all(|b| b.is_ascii_alphanumeric() || b == b'-')
-                {
+                if !id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') {
                     return None;
                 }
-                if identifier.bytes().all(|b| b.is_ascii_digit()) {
-                    if identifier.len() > 1 && identifier.starts_with('0') {
+                if id.bytes().all(|b| b.is_ascii_digit()) {
+                    if id.len() > 1 && id.starts_with('0') {
                         return None;
                     }
-                    ids.push(PrereleaseId::Numeric(identifier.parse().ok()?));
+                    ids.push(PrereleaseId::Numeric(id.parse().ok()?));
                 } else {
-                    ids.push(PrereleaseId::Alphanumeric(identifier.to_owned()));
+                    ids.push(PrereleaseId::Alphanumeric(id.to_owned()));
                 }
             }
             ids
@@ -782,12 +779,8 @@ fn parse_core_number(part: &str) -> Option<u64> {
     part.parse().ok()
 }
 
-fn is_build_identifier(identifier: &str) -> bool {
-    !identifier.is_empty()
-        && identifier.len() <= 64
-        && identifier
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b == b'-')
+fn is_build_id(id: &str) -> bool {
+    !id.is_empty() && id.len() <= 64 && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
 }
 
 #[cfg(test)]
@@ -838,7 +831,7 @@ mod tests {
     #[test]
     fn invalid_install_root_path_fixture_rejected() {
         let manifest: TyPlusManifest = serde_json::from_str(include_str!(
-            "../../../../docs/architecture/catalog/fixtures/package/manifest.invalid-install-path.json"
+            "../../../../docs/architecture/catalog/fixtures/package/manifest.invalidInstallPath.json"
         ))
         .expect("fixture must deserialize");
         assert!(matches!(

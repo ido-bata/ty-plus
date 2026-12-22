@@ -57,21 +57,29 @@ const parseArgs = (): Args => {
 		const i = argv.indexOf(flag);
 		if (i < 0) return null;
 		const value = argv[i + 1];
-		if (value == null || value.startsWith("--")) usage();
+		if (value === null || value === undefined || value.startsWith("--"))
+			usage();
 		return value;
 	};
 	const positive = (
 		raw: string | null,
 		fallback: number | null,
 	): number | null => {
-		if (raw == null) return fallback;
+		if (raw === null || raw === undefined) return fallback;
 		const n = Number(raw);
 		if (!Number.isFinite(n) || n <= 0) usage();
 		return n;
 	};
 	const host = get("--host");
 	const out = get("--out");
-	if (host == null || host.length === 0 || out == null || out.length === 0) {
+	if (
+		host === null ||
+		host === undefined ||
+		host.length === 0 ||
+		out === null ||
+		out === undefined ||
+		out.length === 0
+	) {
 		usage();
 	}
 	return {
@@ -225,7 +233,7 @@ const main = async (): Promise<void> => {
 	process.on("SIGINT", () => finish(0));
 	process.on("SIGTERM", () => finish(0));
 
-	if (args.durationSec != null) {
+	if (args.durationSec !== null && args.durationSec !== undefined) {
 		durationTimer = setTimeout(() => finish(0), args.durationSec * 1000);
 	}
 	console.error(

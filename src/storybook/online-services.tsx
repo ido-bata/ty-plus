@@ -25,13 +25,13 @@ import { type JSX, type ReactNode, useLayoutEffect, useState } from "react";
 import type { CloudGateway } from "@/management/online/contract";
 import { notificationStore } from "@/management/online/notification/service";
 import {
-	__resetPersistenceGatewayForTests,
 	initPersistenceGateway,
+	resetPersistenceGatewayForTests,
 } from "@/management/storage/persistence/io";
-import type { PersistenceGateway } from "@/management/storage/runtime-gateway-port";
+import type { PersistenceGateway } from "@/management/storage/services/runtimeGatewayPort";
 import {
-	__resetDataServicesForTests,
 	initCloudGateway,
+	resetDataServicesForTests,
 } from "@/management/workspace/core/services";
 
 // ── In-memory persistence gateway ────────────────────────────────────────────
@@ -86,7 +86,7 @@ export type OnlineServicesBoundaryProps = {
  * mount, before children render) rather than in an effect: the story's own
  * `useEffect`s run before a parent's, so an effect-time install would race
  * the component's first data load. The assignment itself is idempotent —
- * `__resetDataServicesForTests` clears the cached singleton so
+ * `resetDataServicesForTests` clears the cached singleton so
  * `getDataServices()` rebuilds it around the new gateway on first use.
  */
 export function OnlineServicesBoundary({
@@ -95,8 +95,8 @@ export function OnlineServicesBoundary({
 	children,
 }: OnlineServicesBoundaryProps): JSX.Element {
 	useState(() => {
-		__resetDataServicesForTests();
-		__resetPersistenceGatewayForTests();
+		resetDataServicesForTests();
+		resetPersistenceGatewayForTests();
 		if (cloudGateway) {
 			initCloudGateway(cloudGateway);
 		}
@@ -105,8 +105,8 @@ export function OnlineServicesBoundary({
 	});
 	useLayoutEffect(
 		() => () => {
-			__resetDataServicesForTests();
-			__resetPersistenceGatewayForTests();
+			resetDataServicesForTests();
+			resetPersistenceGatewayForTests();
 		},
 		[],
 	);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isOpaqueInstanceId } from "../../storage";
+import { isOpaqueInstanceId } from "../../storage/ids";
 import type { SurfaceState } from "../core/state";
 import { createInitialSurfaceState } from "../core/state";
 import { normalizeState } from "./normalize";

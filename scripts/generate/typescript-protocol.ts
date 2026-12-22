@@ -110,7 +110,7 @@ const parseCatalog = (): ProtocolCatalog => {
 		throw new Error("catalog.canonicalMethods must be a non-empty array");
 	}
 	for (const [index, method] of canonicalMethods.entries()) {
-		expectIdentifier(
+		expectId(
 			expectString(method, `catalog.canonicalMethods[${index}]`),
 			`catalog.canonicalMethods[${index}]`,
 		);
@@ -126,7 +126,7 @@ const parseCatalog = (): ProtocolCatalog => {
 	return catalog as ProtocolCatalog;
 };
 
-const expectIdentifier = (value: string, location: string): string => {
+const expectId = (value: string, location: string): string => {
 	if (!/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(value)) {
 		throw new Error(`${location} is not a TypeScript identifier: ${value}`);
 	}
@@ -145,14 +145,14 @@ const compareText = (left: string, right: string): number => {
 
 const typeNameForDocument = (name: string, schema: JsonObject): string => {
 	if (typeof schema.title === "string") {
-		return expectIdentifier(schema.title, `documents.${name}.title`);
+		return expectId(schema.title, `documents.${name}.title`);
 	}
 	const converted = name
 		.split(/[^A-Za-z0-9_$]+/)
 		.filter(Boolean)
 		.map((part) => `${part[0]?.toUpperCase() ?? ""}${part.slice(1)}`)
 		.join("");
-	return expectIdentifier(converted, `documents.${name}`);
+	return expectId(converted, `documents.${name}`);
 };
 
 const literalType = (value: JsonValue, location: string): string => {
@@ -512,7 +512,7 @@ const renderConstObject = (
 
 const renderCanonicalPolicies = (catalog: ProtocolCatalog): string => {
 	const methods = catalog.canonicalMethods.map((value, index) =>
-		expectIdentifier(
+		expectId(
 			expectString(value, `catalog.canonicalMethods[${index}]`),
 			`catalog.canonicalMethods[${index}]`,
 		),
@@ -564,7 +564,7 @@ export const collectDeclarations = (
 		schema: JsonValue,
 		location: string,
 	): void => {
-		expectIdentifier(name, location);
+		expectId(name, location);
 		const existing = declarations.get(name);
 		if (existing !== undefined && !schemasMatch(existing, schema)) {
 			throw new Error(

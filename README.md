@@ -8,7 +8,7 @@ A free, open-source, local-first CEP extension for organizing reusable actions a
 [![License: MIT](https://img.shields.io/github/license/ido-bata/ty-plus)](LICENSE)
 [![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-555)](https://github.com/ido-bata/ty-plus/releases/latest)
 
-**[Get the latest Stable release](https://github.com/ido-bata/ty-plus/releases/latest)** · [Installation guide](docs/user-guide/installation/index.md) · [Report a bug](https://github.com/ido-bata/ty-plus/issues/new/choose)
+**[Get the latest Stable release](https://github.com/ido-bata/ty-plus/releases/latest)** · [Installation guide](docs/user-guide/installation.md) · [Report a bug](https://github.com/ido-bata/ty-plus/issues/new/choose)
 
 **Languages:** [English](README.md) · [日本語](README.ja.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [简体中文](README.zh.md) · [Español](README.es.md) · [한국어](README.ko.md) · [Português](README.pt.md) · [Italiano](README.it.md) · [Русский](README.ru.md)
 
@@ -21,7 +21,7 @@ ty-plus turns part of your After Effects workspace into a customizable home for 
 - **Local-first:** core functions work offline, without signing in or paying a subscription.
 - **Release channels:** opt into Stable, Beta or Insider updates from **Settings → Updates**. Installation remains manual.
 
-![ty-plus v0.10.1 running inside Adobe After Effects 2026 on macOS](docs/user-guide/assets/screenshots/v0.10.1-hero.png)
+![ty-plus v0.10.1 running inside Adobe After Effects 2026 on macOS](docs/user-guide/screenshots/v0.10.1-hero.webp)
 
 *ty-plus v0.10.1 (Stable) in Adobe After Effects 2026 (macOS) — the real, released build.*
 
@@ -32,7 +32,7 @@ ty-plus turns part of your After Effects workspace into a customizable home for 
 3. Install the ZXP using a CEP-compatible ZXP installer, then restart Adobe After Effects.
 4. Open **Window → Extensions → ty-plus**.
 
-If you are installing manually, ZIP archives and platform-specific release manifests are also attached to each GitHub Release. See the [installation guide](docs/user-guide/installation/index.md) for details and troubleshooting.
+If you are installing manually, ZIP archives and platform-specific release manifests are also attached to each GitHub Release. See the [installation guide](docs/user-guide/installation.md) for details and troubleshooting.
 
 ## Compatibility and known limitations
 
@@ -56,7 +56,7 @@ This is the first public Stable-*channel* baseline of an actively developed open
 
 ## Help and contribute
 
-- [User guide](docs/user-guide/index.md) (Japanese) · [Installation and troubleshooting](docs/user-guide/installation/index.md) (Japanese)
+- [User guide](docs/user-guide/index.md) (Japanese) · [Installation and troubleshooting](docs/user-guide/installation.md) (Japanese)
 - [Report a bug or request an improvement](https://github.com/ido-bata/ty-plus/issues/new/choose)
 - [Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md)
 - [CI workflow and actual status](https://github.com/ido-bata/ty-plus/actions/workflows/ci.yml). The badge reports GitHub Actions state, not a claim of passing tests; the recorded billing-related job-start failures are tracked in [#59](https://github.com/ido-bata/ty-plus/issues/61).

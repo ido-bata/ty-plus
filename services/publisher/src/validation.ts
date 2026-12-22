@@ -8,8 +8,8 @@ import {
 
 /**
  * Request-body validators for `/publisher/v1/*`, mirroring
- * `docs/architecture/catalog/schema/package-create-request.schema.json`,
- * `report-create-request.schema.json` and the GitHub source body. Hand-
+ * `docs/architecture/catalog/schemas/packageCreateRequest.schema.json`,
+ * `reportCreateRequest.schema.json` and the GitHub source body. Hand-
  * rolled like the manifest validator: the JSON Schemas are the contract,
  * and `additionalProperties: false` is enforced via allowed-key sets.
  */

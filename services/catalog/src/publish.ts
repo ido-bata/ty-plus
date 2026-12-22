@@ -8,13 +8,13 @@ import {
 	writeFile,
 } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
-import { loadContractValidators } from "./contract";
+import { loadContractValidators } from "./contract/api";
 import {
 	CATALOG_CONTENT_ID_PATTERN,
 	type CatalogEntry,
 	type CatalogEntryFile,
 	type CatalogManifest,
-} from "./types";
+} from "./contract/types";
 
 /**
  * Publish pipeline for the Git-managed catalog manifest (ADR-0008).

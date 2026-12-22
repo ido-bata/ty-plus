@@ -17,7 +17,7 @@
  * covered by `services/catalog/src/adapters/s3.test.ts`.
  *
  * Deep behavior (ZIP ingest, GitHub release sync, publish/revoke, session
- * auth) is covered by `src/handler.test.ts` and the apps/web relay
+ * auth) is covered by `src/handler.test.ts` and the web relay
  * integration test; this smoke proves only that the bundled entry reaches
  * the composed handler with real binding shapes. Exits non-zero on the
  * first mismatch.

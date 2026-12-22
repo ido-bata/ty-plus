@@ -31,11 +31,11 @@ import { defineConfig } from "vitest/config";
  * at the top of .storybook/main.ts for the full blacklist.
  */
 export default defineConfig({
-	// The panel reads its own version through __APP_VERSION__ (sourced from
+	// The panel reads its own version through TY_PLUS_APP_VERSION (sourced from
 	// package.json in vite.config.ts). Vitest does not inherit vite's `define`,
 	// so re-declare it here for the same value.
 	define: {
-		__APP_VERSION__: JSON.stringify(
+		TY_PLUS_APP_VERSION: JSON.stringify(
 			JSON.parse(readFileSync("package.json", "utf8")).version,
 		),
 	},
@@ -64,7 +64,9 @@ export default defineConfig({
 		],
 	},
 	test: {
+		// ast-grep-ignore: typescript-registered-long-form-token -- Vitest config field name (external contract)
 		environment: "node",
+		// ast-grep-ignore: typescript-registered-long-form-token -- Vitest config field name (external contract)
 		environmentOptions: {
 			jsdom: {
 				html: "<!doctype html><html><body></body></html>",
@@ -77,8 +79,8 @@ export default defineConfig({
 			"src/**/*.test.tsx",
 			"packages/**/*.test.ts",
 			"packages/**/*.test.tsx",
-			"apps/**/*.test.ts",
-			"apps/**/*.test.tsx",
+			"web/**/*.test.ts",
+			"web/**/*.test.tsx",
 			"services/**/*.test.ts",
 			"tools/**/*.test.ts",
 			"scripts/**/*.test.ts",
@@ -114,8 +116,8 @@ export default defineConfig({
 			// untested files kept out of the include list do not impact the
 			// gate at all.
 			include: [
-				"src/management/online/catalog/composition-runtime-dispatcher.ts",
-				"src/management/panel/cloud-gateway-boot.ts",
+				"src/management/online/catalog/runtime/compositionDispatcher.ts",
+				"src/management/panel/startup/cloudGatewayBoot.ts",
 			],
 			exclude: [
 				"node_modules/**",
@@ -167,7 +169,7 @@ export default defineConfig({
 				// vite config through the addon's viteFinal and does not
 				// inherit the root define (same value as the root block).
 				define: {
-					__APP_VERSION__: JSON.stringify(
+					TY_PLUS_APP_VERSION: JSON.stringify(
 						JSON.parse(readFileSync("package.json", "utf8")).version,
 					),
 				},
@@ -189,6 +191,7 @@ export default defineConfig({
 					// The Vitest addon's plugin takes care of the browser
 					// preview setup; we only need to declare the provider,
 					// headless mode, and which browser to launch.
+					// ast-grep-ignore: typescript-registered-long-form-token -- Vitest config field name (external contract)
 					environment: "happy-dom",
 					browser: {
 						enabled: true,

@@ -1,5 +1,5 @@
-import { createCatalogHandler } from "../src/handler";
-import type { CatalogManifest } from "../src/types";
+import type { CatalogManifest } from "../src/contract/types";
+import { createCatalogHandler } from "../src/handler/router";
 
 /**
  * Cloudflare Workers entry for the catalog delivery face (ADR-0008).

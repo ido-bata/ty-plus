@@ -73,7 +73,7 @@ CEP パネルは単一 CEF プロセスで動く。React component 境界 (= Err
 
 boundary を通らない失敗（event handler / async / CEP callback 由来の uncaught
 error と unhandled rejection）は `installGlobalErrorReporting`
-（`src/management/debug/global-error-reporter.ts`、Issue #140）が `window` の
+（`src/management/debug/globalErrorReporter.ts`、Issue #140）が `window` の
 `error` / `unhandledrejection` を捕捉し、`global:error` /
 `global:unhandledrejection` action 付きで debug log bus へ流す。panel /
 modeless dialog の boot で install 済み。

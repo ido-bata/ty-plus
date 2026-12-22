@@ -1,5 +1,7 @@
 # Release candidate 記録: v0.13.1 (stable)
 
+> **証跡ライフサイクル注記（#1049）**: 本書が参照する生の実行 artifact（`run.json`、スクリーンショット PNG、session dump、ae-diagnostics bundle 等の ephemeral 証跡）は #1049 で tracked tree から削除済み。削除前の内容は commit `35559378` の同パスで `git show 35559378:<path>` により参照できる。PASS/FAIL/BLOCKED の判定と観測値の正本は本書の記述である。
+
 Issue #591（PR #430 merge による UI/UX ロールバック）の収束作業における release candidate 記録。
 
 ## 対象

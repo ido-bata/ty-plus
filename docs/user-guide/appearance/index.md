@@ -4,11 +4,11 @@
 
 背景設定パネルから、ワークスペースの背景を変更します。単色、パターン、画像を用途に合わせて選びます。
 
-![背景ダイアログ](screenshots/appearance-01-background-dialog-visible.png)
+![背景ダイアログ](screenshots/appearance01BackgroundDialogVisible.webp)
 
 検証では Menu ウィジェットの `背景...` から `背景レイヤー - パネル 1` を開き、初期の単色レイヤー `#1e1e1e` を保存できました。保存後は `workspaces/background/background-1.json` に反映されます。
 
-![背景保存後](screenshots/appearance-02-background-saved.png)
+![背景保存後](screenshots/appearance02BackgroundSaved.webp)
 
 ## パターンを使う
 

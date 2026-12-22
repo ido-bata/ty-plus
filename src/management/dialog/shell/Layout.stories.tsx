@@ -3,8 +3,8 @@ import { Button } from "@ty-plus/ui";
 import { expect } from "storybook/test";
 import { expectCanvasLayout } from "@/storybook/quality/layout";
 import { css } from "@/styled-system/css";
-import { DialogFooterActions } from "./Footer";
 import { Shell } from "./Layout";
+import { DialogFooterActions } from "./statusbar/Footer";
 
 /*
  * Modifier demo (issue #450): the legacy `wsd-root--*` names never had a

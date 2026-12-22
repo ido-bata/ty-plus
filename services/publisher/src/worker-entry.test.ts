@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { sha256Hex } from "./auth/crypto";
-import { createD1AuthStore } from "./auth/d1-store";
+import { createD1AuthStore } from "./auth/d1/store";
 import { SESSION_COOKIE_NAME } from "./auth/handler";
+import { sha256Hex } from "./auth/oauth/crypto";
 import type { PublisherWorkerEnv } from "./index";
 import { createSqliteD1Database } from "./testkit/d1-sqlite";
 import { createMemoryR2Bucket } from "./testkit/r2-memory";

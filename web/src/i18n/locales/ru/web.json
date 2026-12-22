@@ -1,0 +1,633 @@
+{
+	"home": {
+		"metaTitle": "{{name}} — {{tagline}}",
+		"metaDescription": "ty-plus — бесплатное расширение с открытым исходным кодом для After Effects с локальным хранением данных. Организуйте пресеты, скрипты и виджеты в настраиваемой рабочей области внутри After Effects.",
+		"metaOgDescription": "Бесплатное расширение CEP с открытым исходным кодом для Adobe After Effects с локальным хранением данных.",
+		"hero": {
+			"introAria": "Введение",
+			"eyebrow": "Бесплатно · Открытый исходный код",
+			"lead": "ty-plus превращает часть рабочей области After Effects в настраиваемый «дом» для повторно используемых пресетов и повседневных инструментов — не выходя из After Effects.",
+			"download": "Скачать ty-plus",
+			"explore": "Смотреть возможности",
+			"license": "Лицензия MIT",
+			"noAccount": "Аккаунт не требуется",
+			"offline": "Полностью работает офлайн",
+			"platforms": "Windows · macOS",
+			"stable": "Стабильная {{version}}",
+			"demoCaption": "Интерактивное демо — те же плитки и информационные поверхности, что и в панели. Наведите курсор или коснитесь, чтобы просмотреть; ⌘/Ctrl+клик или Shift+клик — для выбора; обычный клик применяет пресет в After Effects, а не здесь."
+		},
+		"surfaces": {
+			"aria": "Поверхности панели",
+			"workspaceAlt": "Служебные виджеты на рабочей области ty-plus — Quick actions, кривая Easing, выравнивание и Anchor point",
+			"workspaceCaption": "Сетка рабочей области — пресеты и виджеты на одной поверхности, снято с работающей панели.",
+			"presetsAlt": "Браузер локальных пресетов в ty-plus со списком пресетов из локального каталога",
+			"presetsCaption": "Локальные пресеты — просматривайте, фильтруйте и размещайте пресеты из каталога.",
+			"addWidgetAlt": "Селектор «Добавить виджет» в ty-plus со списком доступных типов виджетов",
+			"addWidgetCaption": "«Добавить виджет» — расширьте рабочую область встроенными инструментами.",
+			"offlineNote": "Каждая поверхность работает внутри After Effects и продолжает работать без сети.",
+			"allFeatures": "Все возможности"
+		},
+		"principles": {
+			"aria": "Принципы",
+			"title": "Сначала локально, работает офлайн, компоновка — за вами",
+			"body": "Пресеты, виджеты и макеты хранятся в локальных файлах на вашем компьютере. Без аккаунта, без телеметрии, без подписки — панель работает так же и без сети."
+		},
+		"resources": {
+			"aria": "Ресурсы",
+			"download": {
+				"title": "Скачать",
+				"body": "Бесплатные сборки ZXP для Windows и macOS — на GitHub Releases.",
+				"cta": "Получить ty-plus"
+			},
+			"docs": {
+				"title": "Документация",
+				"body": "Руководство пользователя, установка, рабочая область, виджеты, пресеты, настройки.",
+				"cta": "Читать руководство"
+			},
+			"changelog": {
+				"title": "Журнал изменений",
+				"body": "Заметки о релизах, сгруппированные по каналам Stable, Beta и Insider.",
+				"cta": "Что нового"
+			}
+		}
+	},
+	"features": {
+		"metaTitle": "Возможности — ty-plus",
+		"metaDescription": "Возможности ty-plus: настраиваемая рабочая область из плиток пресетов и виджетов внутри Adobe After Effects, с локальным хранением и каналами релизов.",
+		"eyebrow": "Внутри панели",
+		"title": "Возможности",
+		"lead": "ty-plus — панель расширения CEP для Adobe After Effects. Она даёт вам настраиваемый «дом» для пресетов и инструментов, к которым вы обращаетесь постоянно, — всё работает локально внутри After Effects.",
+		"tiles": {
+			"aria": "Плитки пресетов",
+			"eyebrow": "Плитки пресетов",
+			"title": "Ваш каталог — полка из плиток",
+			"body": "Анимационные пресеты, пресеты кода, Footage и группы, которые вы регистрируете, становятся именованными плитками на той же сетке, что и ваши виджеты, — у каждой своя иконка и название, всё внутри After Effects. Сцена справа отрисовывает те же плитки и информационные поверхности, что и панель."
+		},
+		"interaction": {
+			"aria": "Взаимодействие",
+			"eyebrow": "Взаимодействие",
+			"title": "Просмотр, выбор, применение",
+			"body": "Наведите курсор или коснитесь плитки — информационная поверхность покажет название, тип и источник пресета, тот же вывод, что отрисовывает виджет Info в панели. ⌘/Ctrl+клик переключает выбор плитки; Shift+клик добавляет её в выбор. Обычный клик применяет пресет к активному слою в After Effects — этот путь проверен end-to-end на реальном проекте. Демо фиксирует намерение как заметку, а не симулирует запуск. Два снимка показывают реальный виджет Info до и после выбора.",
+			"beforeAlt": "Виджет Info в ty-plus в пустом состоянии: «Пресет не выбран»",
+			"beforeCaption": "До — ничего не выбрано: виджет Info показывает «Пресет не выбран».",
+			"afterAlt": "Виджет Info в ty-plus со списком выбранного пресета — его название, тип пресета и «выделение» как источник",
+			"afterCaption": "После — плитка выбрана: виджет показывает название и тип пресета, а источником указан «выделение»."
+		},
+		"surfaces": {
+			"aria": "Поверхности",
+			"eyebrow": "Workspace",
+			"title": "Виджеты и диалоги на одной сетке",
+			"easingAlt": "Виджет Easing в ty-plus — редактор кривых с режимами Curve, Loop, Bounce и Elastic и действием Apply — рядом с инструментами выравнивания и распределения",
+			"easingCaption": "Редактор кривых Easing формирует кривые скорости и применяет их к Keyframe; инструменты выравнивания, распределения и отступов находятся на той же сетке.",
+			"presetsAlt": "Браузер локальных пресетов в ty-plus со списком пресетов каталога и уведомлением об офлайн-режиме",
+			"presetsCaption": "Локальные пресеты — ищите по каталогу и смотрите, в какой рабочей области находится каждый пресет; просмотр продолжает работать офлайн.",
+			"addWidgetAlt": "Селектор «Добавить виджет» в ty-plus со списком типов виджетов CORE и UTILITY",
+			"addWidgetCaption": "«Добавить виджет» — выберите виджет CORE или UTILITY; диалог показывает, где он окажется на сетке.",
+			"widgetsTitle": "Виджеты по требованию",
+			"widgetsBody": "Easing рисует кривую скорости, которую вы применяете к Keyframe; Align выравнивает выбранные слои, а Anchor point задаёт якорную точку. Directory browser, Font viewer, Quick actions, Menu, Info и Layout lock закрывают остальное. Выберите их в «Добавить виджет», и они присоединятся к той же сетке, что и ваши плитки пресетов, — каждый виджет продолжает работать без сети.",
+			"appearanceTitle": "Настраиваемый внешний вид",
+			"appearanceBody": "Меняйте фон рабочей области — сплошной, узор или изображение — через виджет Menu, а тему, прозрачность и плотность настраивайте в разделе «Настройки». Всё хранится в локальных файлах на вашем компьютере."
+		},
+		"availability": {
+			"aria": "Доступность",
+			"title": "Офлайн по замыслу",
+			"body": "Настройки рабочей области, пресеты, конфигурация виджетов и внешний вид хранятся на вашем компьютере. Расширение проверяет GitHub Releases на наличие обновлений, но все основные функции работают без сети — и без аккаунта.",
+			"download": "Скачать",
+			"userGuide": "Руководство пользователя"
+		}
+	},
+	"download": {
+		"metaTitle": "Скачать — ty-plus",
+		"metaDescription": "Скачайте ty-plus для Adobe After Effects на Windows или macOS. Бесплатные сборки ZXP с открытым исходным кодом — на GitHub Releases.",
+		"title": "Скачать",
+		"lead": "ty-plus распространяется как расширение ZXP через GitHub Releases. Оно бесплатное и с открытым исходным кодом под лицензией MIT — выберите сборку для вашей ОС ниже.",
+		"latest": {
+			"fallbackTitle": "GitHub Releases",
+			"published": "{{name}} — опубликовано {{date}}.",
+			"publishedNoName": "Опубликовано {{date}}.",
+			"viewNotes": "Смотреть заметки о релизе",
+			"none": "Последний стабильный релиз всегда доступен на <1>GitHub Releases</1>.",
+			"openReleases": "Открыть GitHub Releases"
+		},
+		"prereleaseNotice": "Также публикуются сборки Beta и Insider — полный список см. в <1>журнале изменений</1>.",
+		"os": {
+			"windows": "Windows",
+			"macos": "macOS",
+			"installerNote": "Установите ZXP с помощью установщика, совместимого с CEP (например, ZXP Installer или Extension Manager).",
+			"macosNote": "Замечания по Gatekeeper смотрите в руководстве по установке.",
+			"assetMissing": "В этом релизе нет сборки для {{os}}.",
+			"assetDownload": "Скачать для {{os}}"
+		},
+		"steps": {
+			"title": "Три шага до панели",
+			"item1": "Скачайте ZXP для вашей ОС из релиза выше (или с <1>GitHub Releases</1>).",
+			"item2": "Установите ZXP с помощью установщика, совместимого с CEP (например, ZXP Installer или Extension Manager).",
+			"item3": "Перезапустите Adobe After Effects и откройте <1>Window → Extensions → ty-plus</1>."
+		},
+		"signingNotice": "Нативный worker для Windows не подписан Authenticode, а worker для macOS не прошёл нотаризацию. Политики безопасности ОС могут потребовать настроек — подробности в <1>руководстве по установке и устранению неполадок</1>."
+	},
+	"docs": {
+		"metaTitle": "Документация — ty-plus",
+		"metaDescription": "Документация ty-plus: руководство пользователя, установка, рабочая область, виджеты, пресеты, настройки и устранение неполадок — ведётся в репозитории на GitHub.",
+		"title": "Документация",
+		"lead": "Руководство пользователя ведётся в репозитории, чтобы всегда соответствовать выпущенному продукту. Сейчас оно написано на японском.",
+		"sectionsTitle": "Разделы руководства",
+		"sections": {
+			"userGuide": {
+				"title": "Руководство пользователя",
+				"description": "Начните здесь — обзор и основные понятия."
+			},
+			"installation": {
+				"title": "Установка и устранение неполадок",
+				"description": "Установка ZXP, хосты CEP, подпись и замечания по безопасности ОС."
+			},
+			"mainScreen": {
+				"title": "Главный экран и рабочая область",
+				"description": "Плитки, виджеты и макет рабочей области."
+			},
+			"presets": {
+				"title": "Пресеты",
+				"description": "Типы пресетов, группы и применение пресетов."
+			},
+			"widgets": {
+				"title": "Виджеты",
+				"description": "Встроенные виджеты и выбор виджета."
+			},
+			"settings": {
+				"title": "Настройки и внешний вид",
+				"description": "Настройки панели, темы и каналы обновлений."
+			}
+		},
+		"improve": {
+			"title": "Улучшить документацию",
+			"body": "Улучшения документации приветствуются — как предложить изменения, см. в <1>CONTRIBUTING.md</1>.",
+			"cta": "Открыть руководство пользователя"
+		}
+	},
+	"support": {
+		"metaTitle": "Поддержка — ty-plus",
+		"metaDescription": "Помощь по ty-plus: сообщайте об ошибках, запрашивайте функции, смотрите политику безопасности или участвуйте в проекте на GitHub.",
+		"title": "Поддержка",
+		"lead": "ty-plus — общественный проект с открытым исходным кодом. Самый быстрый способ получить помощь — через GitHub.",
+		"help": {
+			"title": "Документация и issues",
+			"userGuide": {
+				"term": "Руководство пользователя",
+				"description": "Установка, рабочая область, виджеты, пресеты, настройки, устранение неполадок."
+			},
+			"installation": {
+				"term": "Установка и устранение неполадок",
+				"description": "Установка ZXP и замечания по безопасности ОС."
+			},
+			"issues": {
+				"term": "Существующие issues",
+				"description": "Проверьте, не сообщалось ли уже о вашей проблеме."
+			}
+		},
+		"report": {
+			"title": "Ошибки и запросы функций",
+			"body": "Используйте <1>шаблоны issues на GitHub</1>, чтобы сообщить об ошибке или запросить улучшение. Укажите вашу ОС, версию After Effects, версию ty-plus и шаги воспроизведения.",
+			"cta": "Создать issue"
+		},
+		"security": {
+			"title": "Ответственное раскрытие",
+			"body": "Пожалуйста, не открывайте публичные issues для уязвимостей безопасности. О порядке ответственного раскрытия см. в <1>политике безопасности</1>."
+		},
+		"contribute": {
+			"title": "Разработка вместе с нами",
+			"body": "ty-plus распространяется по лицензии MIT и разрабатывается открыто. Начните с <1>CONTRIBUTING.md</1>, условия — в <2>LICENSE</2>.",
+			"cta": "Исходный код"
+		}
+	},
+	"changelog": {
+		"metaTitle": "Журнал изменений — ty-plus",
+		"metaDescription": "Заметки о релизах ty-plus и информация об обновлениях из GitHub Releases.",
+		"title": "Журнал изменений",
+		"lead": "Заметки о релизах публикуются на GitHub Releases и группируются по каналам обновлений — внутри каждого канала новейшие сверху.",
+		"channels": {
+			"stable": {
+				"label": "Stable",
+				"hint": "Рекомендуется большинству пользователей"
+			},
+			"beta": {
+				"label": "Beta",
+				"hint": "Предрелизные сборки"
+			},
+			"insider": {
+				"label": "Insider",
+				"hint": "Частые ранние сборки"
+			}
+		},
+		"release": {
+			"fullNotes": "Полные заметки о релизе",
+			"assets_one": "{{count}} файл",
+			"assets_other": "{{count}} файлов",
+			"assets_few": "{{count}} файла",
+			"assets_many": "{{count}} файлов"
+		},
+		"empty": "Данные о релизах временно недоступны. <1>Смотрите все релизы на GitHub</1>.",
+		"allReleases": "Все релизы на GitHub",
+		"channelsSection": {
+			"title": "Stable, Beta, Insider",
+			"body": "Выберите Stable, Beta или Insider в разделе <1>Настройки → Обновления</1> внутри панели. Обновления проверяются по GitHub Releases; установка остаётся ручной. Подробности о каналах — в <2>руководстве пользователя</2>."
+		}
+	},
+	"presetStage": {
+		"ariaLabel": "Демо плиток пресетов",
+		"mode": {
+			"empty": "пусто",
+			"selected": "выбрано",
+			"hover": "наведение",
+			"lastSelection": "последний выбор",
+			"lastSelected": "последний выбранный",
+			"recent": "недавние",
+			"selectedCount": "Выбрано: {{count}}"
+		},
+		"applyNote": "«{{title}}» — в панели обычный клик применяет этот пресет к активному слою.",
+		"hintFine": "Наведите курсор для просмотра · ⌘/Ctrl+клик — выбор · Shift+клик — добавить · клик применяет в панели",
+		"hintCoarse": "Коснитесь для просмотра и выбора · в панели касание применило бы пресет к активному слою",
+		"demoNote": "Веб-демо · выбор — локальное состояние · работает в панели After Effects"
+	},
+	"demoPresets": {
+		"fadeIn": {
+			"title": "Плавное появление",
+			"description": "Плавно меняет непрозрачность слоя от 0 до 100 за первые 12 кадров."
+		},
+		"popIn": {
+			"title": "Выскок",
+			"description": "Масштабирует слой вверх с мягким перелётом, затем успокаивается."
+		},
+		"slideIn": {
+			"title": "Въезд сбоку",
+			"description": "Сдвигает слой на экран с мягким ease-out."
+		},
+		"jumpIn": {
+			"title": "Прыжок на место",
+			"description": "Заносит слой по дуге на место со сжатием при приземлении."
+		},
+		"spinIn": {
+			"title": "Вращение при появлении",
+			"description": "Поворачивает слой на полный оборот, одновременно проявляя его."
+		},
+		"fadeOut": {
+			"title": "Плавное исчезновение",
+			"description": "Плавно меняет непрозрачность слоя до 0 за последние 12 кадров."
+		},
+		"popOut": {
+			"title": "Уход с выскоком",
+			"description": "Уменьшает масштаб слоя с быстрым ease-in уходом."
+		},
+		"breathe": {
+			"title": "Цикл «Дыхание»",
+			"description": "Зацикливает лёгкую пульсацию масштаба для фонового движения."
+		},
+		"yoyo": {
+			"title": "Цикл «Йо-йо»",
+			"description": "Зацикливает движение туда-обратно по одной оси."
+		},
+		"wobble": {
+			"title": "Выскок и дрожание",
+			"description": "Перелёт масштаба, затем дрожание до остановки."
+		},
+		"slideOut": {
+			"title": "Съезд за экран",
+			"description": "Сдвигает слой за экран с мягким ease-in."
+		},
+		"spinOut": {
+			"title": "Вращение при исчезновении",
+			"description": "Поворачивает слой на полный оборот, одновременно скрывая его."
+		}
+	},
+	"ui": {
+		"loadingSpinner": {
+			"label": "Загрузка"
+		},
+		"searchField": {
+			"clearAria": "Очистить поиск",
+			"clearTitle": "Очистить"
+		},
+		"regexEditor": {
+			"enterPattern": "Введите шаблон.",
+			"invalidFlags": "Недопустимые флаги: {{flags}}",
+			"plainSource": "Простой regex-шаблон",
+			"literalFormat": "Литеральный формат regex",
+			"testString": "Тестовая строка",
+			"sourcePlaceholder": "Шаблон regex",
+			"flagsPlaceholder": "флаги",
+			"matches": "Совпадения",
+			"noMatch": "Нет совпадений",
+			"literalSuffix": "· литерал /pattern/flags",
+			"sourceSuffix": "· только исходник"
+		},
+		"listSelect": {
+			"placeholder": "Выбрать…"
+		}
+	},
+	"catalog": {
+		"aria": "Каталог",
+		"eyebrow": "Сообщество",
+		"title": "Каталог",
+		"lead": "Просматривайте пресеты, скрипты, плагины и футажи, опубликованные для ty-plus. Аккаунт не нужен.",
+		"metaTitle": "Каталог — {{name}}",
+		"metaDescription": "Публичные пресеты, скрипты, плагины и футажи для ty-plus.",
+		"filters": {
+			"queryLabel": "Поиск по каталогу",
+			"queryPlaceholder": "Поиск по названию, описанию или тегам",
+			"category": "Категория",
+			"tag": "Тег",
+			"platform": "Платформа",
+			"anyValue": "Все",
+			"submit": "Найти",
+			"reset": "Сбросить"
+		},
+		"results": {
+			"showing": "Показано {{from}}–{{to}} из {{total}}",
+			"emptyTitle": "Ничего не найдено",
+			"emptyBody": "Ничего не соответствует текущему поиску или фильтрам. Попробуйте другие ключевые слова или сбросьте фильтры."
+		},
+		"states": {
+			"invalidTitle": "Поиск не распознан",
+			"invalidBody": "Каталог отклонил параметры поиска. Измените фильтры и повторите попытку.",
+			"unavailableTitle": "Каталог недоступен",
+			"unavailableBody": "Каталог сейчас недоступен. Локальные функции ty-plus не затронуты — повторите попытку чуть позже.",
+			"retry": "Повторить"
+		},
+		"pagination": {
+			"aria": "Страницы каталога",
+			"position": "Страница {{page}} из {{pageCount}}",
+			"previous": "Назад",
+			"next": "Вперёд"
+		},
+		"type": {
+			"preset": "Пресет",
+			"script": "Скрипт",
+			"plugin": "Плагин",
+			"footage": "Футаж"
+		},
+		"detail": {
+			"eyebrow": "Запись каталога",
+			"backToCatalog": "Назад к каталогу",
+			"author": "Автор",
+			"license": "Лицензия",
+			"published": "Опубликовано",
+			"revision": "Ревизия",
+			"compatibility": "Совместимость",
+			"files": "Файлы",
+			"sha256": "SHA-256",
+			"download": "Скачать {{fileName}}",
+			"installTitle": "Использовать в ty-plus",
+			"installBody": "Установите ty-plus, чтобы применять этот контент в After Effects. Всё работает локально — аккаунт не нужен.",
+			"installCta": "Получить ty-plus",
+			"notFoundTitle": "Не найдено",
+			"notFoundBody": "Эта запись каталога не опубликована или больше недоступна.",
+			"metaTitle": "{{title}} — {{name}}"
+		}
+	},
+	"dashboard": {
+		"metaTitle": "Панель разработчика — ty-plus",
+		"metaDescription": "Публикуйте и управляйте бесплатными пакетами плагинов, пресетов, скриптов и футажей ty-plus.",
+		"title": "Панель разработчика",
+		"lead": "Войдите через GitHub, чтобы публиковать бесплатные пакеты в каталоге ty-plus.",
+		"loading": "Проверка сессии…",
+		"signIn": {
+			"title": "Войдите для публикации",
+			"body": "Для публикации используется ваша учётная запись GitHub. Войдите, чтобы создавать пакеты, загружать архивы, привязывать GitHub Releases и управлять опубликованным контентом.",
+			"button": "Войти через GitHub",
+			"policyNote": "By signing in you agree to the <1>Terms of service</1> and <2>Privacy policy</2>."
+		},
+		"account": {
+			"signedInAs": "Вы вошли как {{handle}}",
+			"admin": "Администратор",
+			"signOut": "Выйти",
+			"signingOut": "Выход…"
+		},
+		"errors": {
+			"network": "Сетевая ошибка. Проверьте подключение и повторите попытку.",
+			"unauthenticated": "Сессия истекла. Войдите снова.",
+			"forbidden": "У вас нет разрешения на это действие.",
+			"notFound": "Пакет не найден. Возможно, он был удалён.",
+			"conflict": "Конфликт с существующим пакетом (например, content ID уже используется или версия не увеличивается).",
+			"invalidPackage": "Архив пакета отклонён:",
+			"rateLimited": "Слишком много запросов. Подождите немного и повторите.",
+			"quotaExceeded": "Достигнута квота публикаций.",
+			"generic": "Что-то пошло не так. Попробуйте ещё раз."
+		},
+		"status": {
+			"draft": "Черновик",
+			"published": "Опубликован",
+			"revoked": "Отозван"
+		},
+		"packages": {
+			"title": "Ваши пакеты",
+			"empty": "Пакетов пока нет. Опубликуйте первый пакет ниже.",
+			"refresh": "Обновить",
+			"refreshing": "Обновление…",
+			"versionLabel": "v{{version}}",
+			"sourceGitHub": "GitHub: {{repo}}",
+			"sourceZip": "ZIP-загрузка",
+			"updatedAt": "Обновлено {{date}}"
+		},
+		"actions": {
+			"publish": "Опубликовать",
+			"publishing": "Публикация…"
+		},
+		"github": {
+			"toggle": "Sync & publish from GitHub Releases",
+			"formLabel": "Источник релизов GitHub",
+			"hint": "Submitting downloads the selected release now, verifies its ZIP asset and ty-plus.manifest.json, and publishes immediately. Later releases on this repository sync automatically.",
+			"repoLabel": "Репозиторий (owner/name)",
+			"repoInvalid": "Используйте формат owner/name.",
+			"tagLabel": "Тег релиза (необязательно)",
+			"save": "Sync & publish",
+			"saving": "Syncing…",
+			"saved": "GitHub release synced and published.",
+			"tagLatestHint": "Leave empty to sync the latest release."
+		},
+		"revoke": {
+			"open": "Отозвать",
+			"cancel": "Отмена",
+			"warning": "Отзыв необратим: пакет исчезнет из каталога, и этот ID пакета нельзя будет использовать повторно.",
+			"attestation": "Подтверждаю, что拥有 права на этот контент, и согласен отозвать его в соответствии с условиями использования.",
+			"confirm": "Подтвердить отзыв",
+			"confirming": "Отзыв…"
+		},
+		"update": {
+			"toggle": "Заменить опубликованный архив (ZIP)",
+			"formLabel": "Обновление архива пакета",
+			"archiveLabel": "Архив для замены (.zip)",
+			"hint": "Новый ZIP сначала загружается в staging и заменяет текущую ревизию только после проверки и публикации — до этого текущая версия остаётся доступной. Версия в его ty-plus.manifest.json должна быть выше опубликованной.",
+			"submit": "Загрузить и опубликовать обновление",
+			"submitting": "Публикация обновления…",
+			"published": "Обновление архива опубликовано."
+		},
+		"cleanup": {
+			"revokedNote": "Этот пакет отозван и больше не отображается публично. Его сохранённые архивы удаляются асинхронно; повторите очистку, если прежняя попытка не удалась.",
+			"retry": "Повторить очистку архива",
+			"retrying": "Повторная попытка…",
+			"complete": "Очистка архива завершена.",
+			"incompleteWarning": "Изменение применено, но некоторые сохранённые файлы архива пока не удалось удалить. Очистку можно повторить; если проблема сохраняется, обратитесь в поддержку."
+		},
+		"publishSection": {
+			"title": "Опубликовать пакет"
+		},
+		"form": {
+			"formLabel": "Форма публикации пакета",
+			"title": "Новый пакет",
+			"lead": "Publish a package from a ZIP archive or a GitHub Release. The archive must contain a ty-plus.manifest.json matching these fields.",
+			"sourceLabel": "Source",
+			"sourceZip": "ZIP upload",
+			"sourceGitHub": "GitHub Release",
+			"githubLead": "Publish straight from a GitHub Release — no local ZIP needed. The release's ZIP asset is downloaded, verified against its ty-plus.manifest.json, and published immediately. Leave the tag empty to use the latest release; later releases sync automatically.",
+			"githubSubmit": "Publish from GitHub Release",
+			"githubSubmitting": "Publishing…",
+			"draftRetryHint": "A draft package already exists for this submission. Submitting again retries only the remaining step — no duplicate draft is created.",
+			"contentIdLabel": "ID контента",
+			"versionLabel": "Версия",
+			"typeLabel": "Тип",
+			"types": {
+				"preset": "Пресет",
+				"script": "Скрипт",
+				"plugin": "Плагин",
+				"footage": "Футаж"
+			},
+			"titleLabel": "Название",
+			"descriptionLabel": "Описание",
+			"categoryLabel": "Категория",
+			"tagsLabel": "Теги",
+			"platformsLabel": "Платформы",
+			"licenseIdLabel": "ID лицензии",
+			"licenseNameLabel": "Название лицензии",
+			"minAppVersionLabel": "Минимальная версия приложения",
+			"maxAppVersionLabel": "Максимальная версия приложения",
+			"archiveLabel": "Архив пакета (.zip)",
+			"archiveHint": "До {{max}}. Должен содержать ty-plus.manifest.json.",
+			"publishNowLabel": "Опубликовать сразу после загрузки",
+			"submit": "Создать и загрузить",
+			"submitting": "Загрузка…",
+			"errors": {
+				"required": "Обязательное поле",
+				"contentId": "Используйте строчные буквы, цифры и дефисы.",
+				"version": "Используйте семантическое версионирование (напр. 1.2.0).",
+				"archiveRequired": "Выберите архив .zip.",
+				"archiveType": "Архив должен быть файлом .zip.",
+				"archiveEmpty": "Архив пуст.",
+				"archiveTooLarge": "Архив превышает лимит {{max}}.",
+				"agree": "Confirm the distribution rights statement to continue.",
+				"githubReleaseNotFound": "No GitHub release found for that repository and tag."
+			},
+			"agreeLabel": "I have the right to distribute this content",
+			"agreeHint": "By submitting you agree to the <1>Submission policy</1> and <2>Terms of service</2>."
+		}
+	},
+	"policies": {
+		"nav": {
+			"terms": "Terms of service",
+			"privacy": "Privacy policy",
+			"submission": "Submission policy"
+		},
+		"terms": {
+			"metaTitle": "Terms of service — ty-plus",
+			"metaDescription": "Terms for using the ty-plus catalog service: accounts, content licenses, prohibited use, takedown, and availability.",
+			"title": "Terms of service",
+			"lead": "These terms govern your use of the ty-plus catalog service and the content published through it.",
+			"sections": {
+				"service": {
+					"title": "The service",
+					"body": "ty-plus is a free catalog service that distributes After Effects extensions — presets, scripts, plugins, and footage — contributed by the community and the project. The service is provided as-is, without warranties of any kind."
+				},
+				"accounts": {
+					"title": "Accounts",
+					"body": "Publishing and reporting require signing in with a GitHub account. We request only the read:user OAuth scope and store your GitHub user ID and handle — never your email address. You are responsible for activity under your account."
+				},
+				"content": {
+					"title": "Content and licenses",
+					"body": "Submitters keep all rights to their work and declare a license (ID required; name and URL optional) in the package manifest at submission. By submitting, you grant users the rights described by that declaration. The ty-plus project claims no ownership of submitted content."
+				},
+				"prohibited": {
+					"title": "Prohibited use",
+					"body": "Do not publish spam, illegal content, malware, or content that impersonates others. The full rules are described in the <3>Submission policy</3>."
+				},
+				"takedown": {
+					"title": "Reports and takedown",
+					"body": "The operator may revoke published content after a report or policy violation. Revocation removes the content from the catalog and blocks access to the stored archive immediately; physical deletion of stored archives runs as cleanup and may be retried, but instant or complete deletion is not guaranteed. Copies already downloaded by users cannot be recovered. Content distributed through the official Git-managed catalog is handled through the <5>project repository</5> rather than this moderation path."
+				},
+				"availability": {
+					"title": "Availability",
+					"body": "The service runs on a free tier and may be suspended or discontinued. There are no uptime guarantees; keep local copies of anything you depend on."
+				},
+				"contact": {
+					"title": "Contact",
+					"body": "Questions about these terms can be raised in <4>GitHub Issues</4>."
+				}
+			}
+		},
+		"privacy": {
+			"metaTitle": "Privacy policy — ty-plus",
+			"metaDescription": "What the ty-plus catalog service collects, why, where it is stored, and how to ask for deletion.",
+			"title": "Privacy policy",
+			"lead": "This policy explains what data the ty-plus catalog service handles and why.",
+			"sections": {
+				"collect": {
+					"title": "What we collect",
+					"body": "When you sign in we store your GitHub user ID and handle (OAuth scope read:user — no email), plus the profile fields you choose to publish: display name, bio, and website. Publishing stores package metadata, your license declaration, and the uploaded archive."
+				},
+				"notCollected": {
+					"title": "What we do not collect",
+					"body": "We do not collect your email address, After Effects usage data, or analytics profiles. The only local state is your locale preference and the session cookie."
+				},
+				"use": {
+					"title": "How we use it",
+					"body": "We use this data to operate the catalog: authenticate you, publish and serve packages, process reports, and prevent abuse."
+				},
+				"storage": {
+					"title": "Where it is stored",
+					"body": "Account and package records are stored in Cloudflare D1; archives are stored in Backblaze B2 and served through the catalog. Sessions use hashed tokens, and passwords are never stored."
+				},
+				"retention": {
+					"title": "Retention and deletion",
+					"body": "Account data is kept while your account exists; you can withdraw your public profile at any time. Published packages stay until you revoke them or the operator removes them for policy violations. Reports are kept to operate moderation. To request deletion of your data, open a <4>GitHub Issue</4> — please keep sensitive personal information out of the public issue; your GitHub user ID and handle are enough to identify your records."
+				},
+				"contact": {
+					"title": "Contact",
+					"body": "Privacy questions and deletion requests go to <4>GitHub Issues</4>; please keep sensitive personal information out of public issues."
+				}
+			}
+		},
+		"submission": {
+			"metaTitle": "Submission policy — ty-plus",
+			"metaDescription": "Rules for publishing content to the ty-plus catalog: rights declaration, prohibited content, moderation, and removal.",
+			"title": "Submission policy",
+			"lead": "These rules apply to everything published to the ty-plus catalog, whether uploaded as a ZIP or linked from a GitHub Release.",
+			"sections": {
+				"who": {
+					"title": "Who can submit",
+					"body": "Anyone with a GitHub account can submit after signing in on the developer dashboard."
+				},
+				"rights": {
+					"title": "Rights declaration",
+					"body": "You must hold the rights to distribute everything in your package. Declare the license in the manifest — the license ID is required, and a name and URL are optional. The same declaration applies to both upload paths: ZIP archive and GitHub Release. Publishing through either path requires confirming the <1>Terms of service</1> and this policy in the dashboard."
+				},
+				"format": {
+					"title": "Format and review",
+					"body": "ZIP submissions must contain a ty-plus.manifest.json that is consistent with the declared metadata. The server validates the manifest and archive; publication happens immediately after validation — there is no pre-publication review."
+				},
+				"prohibited": {
+					"title": "Prohibited content",
+					"body": "Spam, illegal content, malware, and impersonation are prohibited. Content that violates these rules may be revoked after a report."
+				},
+				"moderation": {
+					"title": "Moderation",
+					"body": "Signed-in users can file a report against published content for spam, illegal content, malware, impersonation, or other reasons through the authenticated publisher API (`POST /publisher/v1/reports`); the catalog UI does not yet provide a report button. Reports enter an admin moderation queue and are handled by the operator. Reports on official Git-managed content are recorded the same way, but removing official content is handled through the project repository, not the community revocation path."
+				},
+				"removal": {
+					"title": "Removal",
+					"body": "You can revoke your own packages from the dashboard at any time; revocation is terminal and blocks public access immediately, while stored archive cleanup follows the service's deletion contract and may complete asynchronously. The operator may also revoke content for policy violations — copies already downloaded by users cannot be recovered. Official Git-managed content is managed through the project repository."
+				}
+			}
+		},
+		"links": {
+			"issues": "GitHub Issues",
+			"repository": "the ty-plus repository"
+		}
+	}
+}

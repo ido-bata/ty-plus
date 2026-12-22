@@ -1,11 +1,11 @@
 import type { JSX } from "react";
 import { i18n } from "@/management/i18n/index";
-import type { ArchiveIconDraft } from "@/management/preset/catalog-add/archive-icon";
-import { iconDraftToPresetIcon } from "@/management/preset/catalog-add/archive-icon";
+import type { ArchiveIconDraft } from "@/management/preset/catalog-add/archive-browser/icon";
+import { iconDraftToPresetIcon } from "@/management/preset/catalog-add/archive-browser/icon";
 import type { Preset } from "@/management/preset/contract";
 import { PresetIconEditor } from "@/management/preset/icon/Editor";
-import { glyphBoxFillClass } from "@/management/preset/workspace/glyph/classes";
-import { FramedPresetGlyph } from "@/management/preset/workspace/glyph/WorkspaceGlyph";
+import { glyphBoxFillClass } from "@/management/preset/workspace/glyph/canvas/classes";
+import { FramedPresetGlyph } from "@/management/preset/workspace/glyph/preset/Tile";
 
 export function PathDialogIconSection(props: {
 	draft: ArchiveIconDraft;

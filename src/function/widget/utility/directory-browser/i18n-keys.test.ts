@@ -27,11 +27,11 @@ const indexSrc = readFileSync(indexPath, "utf8");
 // chrome and the preset rows it renders). Their `t()` calls are part of the
 // same use-side surface, so they are covered by the same key check.
 const extractedSrcs: readonly { file: string; src: string }[] = [
-	"toolbar.tsx",
-	"filter-panel.tsx",
+	"sidebar/toolbar.tsx",
+	"sidebar/filter-panel.tsx",
 	"../../../../management/preset/components/PresetListRow.tsx",
 	"../../../../management/preset/components/PresetIconTile.tsx",
-	"CollapsibleGroupHeader.tsx",
+	"entries/CollapsibleGroupHeader.tsx",
 ].map((file) => ({ file, src: readFileSync(resolve(here, file), "utf8") }));
 
 const resolveKey = (root: Json, key: string): Json => {

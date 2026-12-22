@@ -2,7 +2,7 @@
  * Read a text file from the filesystem using ExtendScript.
  */
 
-import { evalScript } from "@/management/ae/cep/eval";
+import { evalScript } from "@/management/ae/cep/bridge/eval";
 
 const normalizePathForExtendScript = (path: string): string =>
 	path.replace(/\\/g, "/");

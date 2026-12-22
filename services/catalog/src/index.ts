@@ -4,18 +4,16 @@
  * bundling the handler never pulls filesystem code into a Worker.
  */
 
-export type { CatalogAssetSource } from "./handler";
-export { CatalogUnavailableError, createCatalogHandler } from "./handler";
 export type {
 	AssetObject,
 	AssetObjectMeta,
 	CatalogAssetReader,
 	CatalogAssetStore,
-	CatalogRepository,
+	CatalogRepo,
 	CatalogSearchQuery,
 	CatalogSearchResult,
-	PackageRepository,
-} from "./ports";
+	PackageRepo,
+} from "./contract/ports";
 export {
 	type AuthError,
 	type AuthErrorCode,
@@ -54,4 +52,9 @@ export {
 	type ReportStatus,
 	type TyPlusManifest,
 	type TyPlusManifestInstall,
-} from "./types";
+} from "./contract/types";
+export type { CatalogAssetSource } from "./handler/router";
+export {
+	CatalogUnavailableError,
+	createCatalogHandler,
+} from "./handler/router";

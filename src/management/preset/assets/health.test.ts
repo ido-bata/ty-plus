@@ -15,17 +15,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
-	__resetPresetAssetHealthForTests,
 	isPresetAssetMissing,
 	isPresetAssetUnverifiable,
 	publishPresetAssetHealth,
 	readPresetAssetHealth,
+	resetPresetAssetHealthForTests,
 	subscribePresetAssetHealth,
 } from "@/management/preset/assets/health";
 
 describe("preset asset-health store — Issue #131", () => {
 	beforeEach(() => {
-		__resetPresetAssetHealthForTests();
+		resetPresetAssetHealthForTests();
 	});
 
 	it("starts in the idle state", () => {

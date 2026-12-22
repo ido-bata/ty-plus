@@ -1,0 +1,33 @@
+{
+	"tagline": "Tus preajustes y herramientas, justo dentro de Adobe After Effects.",
+	"metaDescription": "{{tagline}} Gratis, código abierto y local-first.",
+	"skipToContent": "Saltar al contenido",
+	"languageLabel": "Idioma",
+	"nav": {
+		"primary": "Principal",
+		"menu": "Menú",
+		"download": "Descargar"
+	},
+	"navLinks": {
+		"features": "Funciones",
+		"download": "Descargar",
+		"docs": "Documentación",
+		"changelog": "Registro de cambios",
+		"support": "Soporte",
+		"catalog": "Catálogo"
+	},
+	"footer": {
+		"description": "Extensión gratuita y de código abierto (MIT) para After Effects, con enfoque local. No requiere cuenta.",
+		"product": "Producto",
+		"resources": "Recursos",
+		"releases": "GitHub Releases",
+		"source": "Código fuente",
+		"userGuide": "Guía de usuario",
+		"copyright": "© colaboradores de ty-plus",
+		"bottom": "Licencia MIT · Funciona sin conexión · Panel CEP",
+		"legal": "Legal"
+	},
+	"notices": {
+		"stale": "Los datos de la versión no están disponibles temporalmente; se muestra la última instantánea publicada. Consulta <1>GitHub Releases</1> para las compilaciones más recientes."
+	}
+}

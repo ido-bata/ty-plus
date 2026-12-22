@@ -7,7 +7,7 @@ import { DEFAULT_THEME } from "@/management/style/default-values";
 import {
 	getThemeOverrideCacheRevision,
 	setThemeOverrideCache,
-} from "@/management/style/theme-overrides-cache";
+} from "@/management/style/themeOverridesCache";
 
 const allowedKeys = new Set(Object.keys(DEFAULT_THEME));
 

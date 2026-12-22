@@ -1,0 +1,50 @@
+{
+	"extends": "../tsconfig.base.json",
+	"compilerOptions": {
+		"lib": ["ES2022", "DOM", "DOM.Iterable"],
+		"types": ["node", "vite/client"],
+		"jsx": "react-jsx",
+		"paths": {
+			// Test-only: the publisher testkit is reached via package subpath
+			// exports whose targets are extensionless; map them explicitly.
+			"@ty-plus/publisher/*": ["../services/publisher/src/*"],
+			"@/*": ["../src/*"],
+			"@/styled-system/*": ["../styled-system/*"],
+			"@styled-system/*": ["../styled-system/*"],
+			"@ty-plus/shared": ["../src/shared/index.ts"],
+			"@ty-plus/ui": ["../packages/ui/src/index.ts"],
+			"@ty-plus/ui/*": ["../packages/ui/src/*"],
+			"@ty-plus/workspace": ["../src/management/workspace/index.ts"],
+			"@ty-plus/management/workspaces": [
+				"../src/management/workspace/index.ts"
+			],
+			"@ty-plus/management/preset/registry": [
+				"../src/management/preset/registry.ts"
+			],
+			"@ty-plus/management/ae/cep/runtime": [
+				"../src/management/ae/cep/runtime.ts"
+			],
+			"@/management/ae/cep/host/host-executor.ts": [
+				"../src/management/ae/cep/gateway/host-executor.ts"
+			],
+			"@ty-plus/management/ae/cep/transport/transport": [
+				"../src/management/ae/cep/transport/transport.ts"
+			],
+			"@ty-plus/management/ae/cep/shared-storage": [
+				"../src/management/ae/cep/shared-storage.ts"
+			],
+			"@ty-plus/cep-shell": ["../src/management/ae/cep/entry/panel.tsx"],
+			"@ty-plus/management/online/licensing": [
+				"../src/management/online/licensing/index.ts"
+			],
+			"@ty-plus/licensing": ["../src/management/online/licensing/index.ts"],
+			"@ty-plus/product/*": ["../src/*"]
+		}
+	},
+	"include": [
+		"src/**/*.ts",
+		"src/**/*.tsx",
+		"scripts/**/*.ts",
+		"vite.config.ts"
+	]
+}

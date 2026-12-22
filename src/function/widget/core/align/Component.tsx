@@ -20,7 +20,7 @@ import {
 import {
 	AlignIcon,
 	TargetIcon,
-} from "@/management/workspace/surface/widget-grid-icons";
+} from "@/management/workspace/surface/tiles/widgetGridIcons";
 import { css } from "@/styled-system/css";
 
 type Action =

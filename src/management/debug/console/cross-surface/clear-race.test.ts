@@ -24,20 +24,20 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { readCepOpenParams } from "@/management/ae/cep/transport";
-import { installReplayResponderWith } from "@/management/debug/console/interceptor";
+import { installReplayResponderWith } from "@/management/debug/console/middleware/interceptor";
 import {
 	readOpenParamsFromWindow,
 	toOpenParams,
 } from "@/management/debug/console/open-params";
 import {
-	__resetClearedAtForTest,
 	clearSharedLogs,
 	getClearedAt,
 	readSharedLogs,
+	resetClearedAtForTest,
 	setClearedAt,
 	subscribeSharedLogs,
 	writeSharedLogs,
-} from "@/management/debug/console/shared-bridge";
+} from "@/management/debug/console/store/shared-bridge";
 import { _resetBusForTests, createLogger } from "@/management/debug/logger";
 import * as cepStorage from "@/management/storage/cep";
 import {
@@ -83,7 +83,7 @@ const flushMicrotasks = async (): Promise<void> => {
 beforeEach(async () => {
 	_resetBusForTests();
 	resetCepSharedDataForTest();
-	await __resetClearedAtForTest(window);
+	await resetClearedAtForTest(window);
 	await cepStorage.deleteCepSharedData(window, "ty_plus_debug_logs_v1");
 });
 

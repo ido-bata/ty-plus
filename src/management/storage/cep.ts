@@ -326,7 +326,9 @@ const runAtomicMax = async (
 				? existing
 				: null;
 		const updated =
-			existingNum == null ? incoming : Math.max(existingNum, incoming);
+			existingNum === null || existingNum === undefined
+				? incoming
+				: Math.max(existingNum, incoming);
 		sharedMemoryStore.set(key, updated);
 		return updated;
 	});
@@ -338,15 +340,13 @@ const runAtomicMax = async (
 	return next;
 };
 
-const __resetCepSharedDataForTest = (): void => {
-	sharedMemoryStore.clear();
-	_atomicMaxTail = Promise.resolve();
-};
-
 /**
  * Issue #151 round-5: exported so the round-5 race tests can reset the
  * in-memory `sharedMemoryStore` between scenarios. The test-only
- * helper is gated behind a clear name (`__reset…ForTest`) so
+ * helper is gated behind a clear name (`reset…ForTest`) so
  * production code cannot accidentally call it.
  */
-export const resetCepSharedDataForTest = __resetCepSharedDataForTest;
+export const resetCepSharedDataForTest = (): void => {
+	sharedMemoryStore.clear();
+	_atomicMaxTail = Promise.resolve();
+};

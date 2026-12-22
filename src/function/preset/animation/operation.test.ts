@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { getPresetOperation } from "@/function/preset/operations";
-import type { HostAdapter } from "@/management/ae/host/contract";
+import type { HostAdapter } from "@/management/ae/host-contract";
 
 describe("preset operation", () => {
 	it("calls host.applyPreset with the preset filePath", async () => {

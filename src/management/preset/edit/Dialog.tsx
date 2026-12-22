@@ -20,10 +20,10 @@ import {
 	useState,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { selectFile } from "@/management/ae/cep/dialog-shim/bolt";
+import { selectFile } from "@/management/ae/cep/bridge/bolt";
 import { readGroupJson } from "@/management/catalog/json-files";
 import { DialogShell } from "@/management/dialog";
-import { DialogFooterActions } from "@/management/dialog/shell/Footer";
+import { DialogFooterActions } from "@/management/dialog/shell/statusbar/Footer";
 import { useDialogClose } from "@/management/dialog/useClose";
 import {
 	coercePersistedPresetIcon,
@@ -34,10 +34,9 @@ import {
 import {
 	ArchiveDetailsSection,
 	type ArchiveDetailsSectionHandle,
-} from "@/management/preset/catalog-add/ArchiveDetailsSection";
+} from "@/management/preset/catalog-add/archive-browser/DetailsSection";
 import type { Preset, PresetIcon } from "@/management/preset/contract";
-import { askHostDeleteConfirm } from "@/management/preset/delete-confirm";
-import type { CodeEditorValue } from "@/management/preset/editor/Code";
+import type { CodeEditorValue } from "@/management/preset/editor/source/Code";
 import { Editor } from "@/management/preset/editor/View";
 import { traceExecute } from "@/management/preset/execution/lifecycle-trace";
 import {
@@ -45,11 +44,11 @@ import {
 	removeGroupEntry,
 	upsertGroupEntry,
 } from "@/management/preset/group/catalog";
-import { findGroupEntry } from "@/management/preset/group/catalog-helpers";
+import { findGroupEntry } from "@/management/preset/group/state/entries";
 import {
 	isGroupCatalogPreset,
 	synthesizeGroupPresetForTile,
-} from "@/management/preset/group/synthesize";
+} from "@/management/preset/group/state/synthesize";
 import { PresetIconEditor } from "@/management/preset/icon/Editor";
 import {
 	createPresetIconDraft,
@@ -60,15 +59,16 @@ import {
 	PRESET_ICON_DEFAULT_BG_COLOR,
 	PRESET_ICON_DEFAULT_FG_COLOR,
 } from "@/management/preset/literals/icon-colors";
+import { askHostDeleteConfirm } from "@/management/preset/requests/delete-confirm";
 import {
 	glyphBoxCompactPadClass,
 	glyphBoxFillClass,
-} from "@/management/preset/workspace/glyph/classes";
-import { FramedPresetGlyph } from "@/management/preset/workspace/glyph/WorkspaceGlyph";
+} from "@/management/preset/workspace/glyph/canvas/classes";
+import { FramedPresetGlyph } from "@/management/preset/workspace/glyph/preset/Tile";
 import { readTextFile } from "@/management/storage";
 import { executeWorkspacePresetForWindow } from "@/management/workspace/core/runtime";
-import { openPresetEditSurface } from "@/management/workspace/hooks/preset";
-import { notifyPanelsAfterPresetSave } from "@/management/workspace/placement/notify-panels-after-preset-save";
+import { openPresetEditSurface } from "@/management/workspace/hooks/preset/surfaces";
+import { notifyPanelsAfterPresetSave } from "@/management/workspace/placement/disk/notifyPanelsAfterPresetSave";
 import { css } from "@/styled-system/css";
 
 export type PresetEditDialogProps = {
@@ -545,7 +545,7 @@ const GroupMemberItem = ({
 					aria-label={t("edit.memberRun", {
 						name: member.title || member.id,
 					})}
-					title={t("common:actions.run")}
+					title={t("shared:actions.run")}
 					onClick={() => onRun(member.id)}
 				>
 					<Icon icon={Play} size={12} />
@@ -557,7 +557,7 @@ const GroupMemberItem = ({
 					aria-label={t("edit.memberEdit", {
 						name: member.title || member.id,
 					})}
-					title={t("common:actions.edit")}
+					title={t("shared:actions.edit")}
 					onClick={() => onEdit(member.id)}
 				>
 					<Icon icon={Pencil} size={12} />
@@ -569,7 +569,7 @@ const GroupMemberItem = ({
 					aria-label={t("edit.memberDelete", {
 						name: member.title || member.id,
 					})}
-					title={t("common:actions.delete")}
+					title={t("shared:actions.delete")}
 					onClick={() => onDelete(member.id)}
 				>
 					<Icon icon={Trash2} size={12} />
@@ -958,7 +958,7 @@ const EditDialogFooter = ({
 				onClick={onCancel}
 				disabled={isBusy}
 			>
-				{t("common:buttons.cancel")}
+				{t("shared:buttons.cancel")}
 			</Button>
 			{showMutatingActions ? (
 				<Button
@@ -1030,7 +1030,7 @@ export function PresetEditDialog(props: PresetEditDialogProps): JSX.Element {
 					codeContent = await readTextFile(window, p.filePath);
 				} catch {
 					const data = p.data;
-					if (data != null) {
+					if (data !== null && data !== undefined) {
 						if (typeof data.code === "string") codeContent = data.code;
 					}
 				}
@@ -1039,13 +1039,13 @@ export function PresetEditDialog(props: PresetEditDialogProps): JSX.Element {
 					codeContent = await readTextFile(window, p.filePath);
 				} catch {
 					const data = p.data;
-					if (data != null) {
+					if (data !== null && data !== undefined) {
 						if (typeof data.code === "string") codeContent = data.code;
 					}
 				}
 			} else {
 				const data = p.data;
-				if (data != null) {
+				if (data !== null && data !== undefined) {
 					if (typeof data.code === "string") codeContent = data.code;
 				}
 			}

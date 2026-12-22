@@ -46,7 +46,7 @@ type Registration = {
 	onMenuSelect?: (menuId: string) => void;
 };
 
-vi.mock("@/management/dialog/context-menu", () => ({
+vi.mock("@/management/dialog/popup/context-menu.ts", () => ({
 	registerCepJsonContextMenuSurface: (
 		surfaceId: string,
 		registration: Registration,
@@ -63,7 +63,7 @@ vi.mock("@/management/i18n/Context", () => ({
 	}),
 }));
 
-vi.mock("@/management/online/public-link/usePublicLink", () => ({
+vi.mock("@/management/online/public-link/useDocUrl", () => ({
 	usePublicLink: () => ({
 		open: mocks.openManualMock,
 		status: "ready",
@@ -71,7 +71,7 @@ vi.mock("@/management/online/public-link/usePublicLink", () => ({
 	}),
 }));
 
-vi.mock("@/shared", () => ({
+vi.mock("@ty-plus/ui", () => ({
 	Button: ({
 		children,
 		variant: _variant,
@@ -97,6 +97,8 @@ vi.mock("@/shared", () => ({
 			{children}
 		</button>
 	),
+	heading1Class: "heading1",
+	mutedBodyTextClass: "muted-body",
 }));
 
 vi.mock("@/management/ae/cep/contexts/CepContext", () => ({
@@ -180,7 +182,7 @@ describe("SetupRequired", () => {
 		});
 		expect(payload?.menu[1]).toEqual({
 			id: "ty.ctx.setup-required.refresh",
-			label: i18n.t("common:actions.refresh"),
+			label: i18n.t("shared:actions.refresh"),
 		});
 	});
 

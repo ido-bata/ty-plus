@@ -10,7 +10,7 @@ vi.mock("@/management/preset/execution/pipeline", () => ({
 		pipelineState.executePresetOnHost(host, preset),
 }));
 
-vi.mock("@/management/ae/cep/host-executor", () => ({
+vi.mock("@/management/ae/cep/gateway/host-executor.ts", () => ({
 	createCepHostExecutor: vi.fn(() => ({})),
 }));
 

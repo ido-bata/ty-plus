@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
-import type { AfterEffectsHostApi, HostFunctionCaller } from "./host/contract";
 import { createAdapter } from "./host-bridge";
+import type { AfterEffectsHostApi, HostFunctionCaller } from "./host-contract";
 
 describe("After Effects host bridge", () => {
 	test("propagates a getHostContext failure without manufacturing a fallback", async () => {

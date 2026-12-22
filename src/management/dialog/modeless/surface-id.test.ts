@@ -23,7 +23,7 @@ describe("resolveDialogSurfaceId", () => {
 	});
 
 	test("resolves surface ids for dev-prefixed physical extension ids", async () => {
-		vi.stubGlobal("__TY_PLUS_EXTENSION_BUNDLE_ID__", "app.ty-plus.dev");
+		vi.stubGlobal("TY_PLUS_EXTENSION_BUNDLE_ID", "app.ty-plus.dev");
 		vi.resetModules();
 		const { resolveDialogSurfaceId: resolveDev } = await import("./surface-id");
 		vi.stubGlobal("window", {

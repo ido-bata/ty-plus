@@ -2,18 +2,18 @@ import { resolveCepFileSystemGateway } from "@/management/ae/cep/runtime";
 import type {
 	UpdateInstallRequestDTO,
 	UpdateInstallResultDTO,
-} from "@/management/ipc/operation-worker/composition";
-import { createPresetRepository } from "@/management/online/catalog/repository";
-import { createFixtureCloudGateway } from "@/management/online/catalog/runtime-cloud-gateway";
+} from "@/management/ipc/operation-worker/runtime/composition";
+import { createPresetRepo } from "@/management/online/catalog/repo";
+import { createFixtureCloudGateway } from "@/management/online/catalog/runtime/cloudGateway";
 import { createCloudSyncService } from "@/management/online/catalog/sync";
 import type { CloudGateway } from "@/management/online/contract";
-import { markGatewayNotBooted } from "@/management/online/runtime-gateway-health";
+import { markGatewayNotBooted } from "@/management/online/runtimeGatewayHealth";
 import type { Preset } from "@/management/preset/contract";
 import {
 	parsePresetCatalogJsonTextStrict,
 	serializePresetCatalogJsonText,
-} from "@/management/preset/repository/json-text";
-import { createSharedPresetRepository } from "@/management/preset/repository/shared";
+} from "@/management/preset/repo/json-text";
+import { createSharedPresetRepo } from "@/management/preset/repo/shared";
 import { readPresetsJsonText, writePresetsJson } from "@/management/storage";
 import { catalogJsonMayContainLegacyIdPrefixes } from "@/management/storage/ids";
 
@@ -49,7 +49,7 @@ export type DataServicesBootMode = "live" | "fixture";
 export type DataServices = {
 	gateway: CloudGateway;
 	cloudSync: ReturnType<typeof createCloudSyncService>;
-	presetRepository: ReturnType<typeof createPresetRepository>;
+	presetRepo: ReturnType<typeof createPresetRepo>;
 	resolveSystemPaths: () => SystemPaths | null;
 	readonly bootMode: DataServicesBootMode;
 };
@@ -67,7 +67,7 @@ export class GatewayBootRequiredError extends Error {
 }
 
 let singleton: DataServices | null = null;
-let singletonUsesSharedPresetRepository = false;
+let singletonUsesSharedPresetRepo = false;
 let bootMode: DataServicesBootMode = "live";
 
 /**
@@ -132,14 +132,14 @@ export const tryGetDataServices = (): DataServices | null => {
  * clear `bootMode` — tests are expected to set it explicitly with
  * `setDataServicesBootMode`.
  */
-export const __resetDataServicesForTests = (): void => {
+export const resetDataServicesForTests = (): void => {
 	singleton = null;
-	singletonUsesSharedPresetRepository = false;
+	singletonUsesSharedPresetRepo = false;
 	cloudGateway = null;
 	updateInstaller = null;
 };
 
-const shouldUseSharedPresetRepository = (): boolean => {
+const shouldUseSharedPresetRepo = (): boolean => {
 	if (typeof window === "undefined") {
 		return false;
 	}
@@ -172,10 +172,10 @@ export const readLocalPresetCatalog = async (
 	return rows;
 };
 
-const wrapFilePresetRepository = (
-	base: ReturnType<typeof createPresetRepository>,
-): ReturnType<typeof createPresetRepository> =>
-	createSharedPresetRepository(
+const wrapFilePresetRepo = (
+	base: ReturnType<typeof createPresetRepo>,
+): ReturnType<typeof createPresetRepo> =>
+	createSharedPresetRepo(
 		base,
 		{
 			async read() {
@@ -188,7 +188,7 @@ const wrapFilePresetRepository = (
 		{
 			// ADR-0006: presets.json RMW inside the managed-root lock.
 			withLock: (fn) =>
-				import("@/management/storage/lock/persistence-lock").then(
+				import("@/management/storage/lock/persistence").then(
 					({ withManagedRootPersistenceLock }) =>
 						withManagedRootPersistenceLock(window, fn),
 				),
@@ -211,18 +211,15 @@ const wrapFilePresetRepository = (
  */
 export const getDataServices = (): DataServices => {
 	if (singleton) {
-		if (
-			!singletonUsesSharedPresetRepository &&
-			shouldUseSharedPresetRepository()
-		) {
-			const basePresetRepository = createPresetRepository({
+		if (!singletonUsesSharedPresetRepo && shouldUseSharedPresetRepo()) {
+			const basePresetRepo = createPresetRepo({
 				cloud: singleton.gateway,
 			});
 			singleton = {
 				...singleton,
-				presetRepository: wrapFilePresetRepository(basePresetRepository),
+				presetRepo: wrapFilePresetRepo(basePresetRepo),
 			};
-			singletonUsesSharedPresetRepository = true;
+			singletonUsesSharedPresetRepo = true;
 		}
 		return singleton;
 	}
@@ -244,14 +241,14 @@ export const getDataServices = (): DataServices => {
 		throw new GatewayBootRequiredError();
 	}
 
-	const _useCepFilePresetStore = shouldUseSharedPresetRepository();
-	const presetRepository = createPresetRepository({
+	const _useCepFilePresetStore = shouldUseSharedPresetRepo();
+	const presetRepo = createPresetRepo({
 		cloud: gateway,
 	});
-	singletonUsesSharedPresetRepository = shouldUseSharedPresetRepository();
-	const sharedPresetRepository = singletonUsesSharedPresetRepository
-		? wrapFilePresetRepository(presetRepository)
-		: presetRepository;
+	singletonUsesSharedPresetRepo = shouldUseSharedPresetRepo();
+	const sharedPresetRepo = singletonUsesSharedPresetRepo
+		? wrapFilePresetRepo(presetRepo)
+		: presetRepo;
 
 	const cloudSync = createCloudSyncService({ gateway });
 
@@ -268,7 +265,7 @@ export const getDataServices = (): DataServices => {
 
 	singleton = {
 		gateway,
-		presetRepository: sharedPresetRepository,
+		presetRepo: sharedPresetRepo,
 		cloudSync,
 		resolveSystemPaths: cachedSystemPaths,
 		bootMode: effectiveBootMode,

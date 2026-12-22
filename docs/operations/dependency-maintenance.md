@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-11-11
-- 正本: 本doc。関連: #46 / #32（release-trustビルド）/ `docs/operations/release-runbook.md`（リリース手順）/ `docs/architecture/cost-gate.md`（secret排除）
+- 正本: 本doc。関連: #46 / #32（release-trustビルド）/ `docs/operations/release-runbook.md`（リリース手順）/ `docs/architecture/process/cost-gate.md`（secret排除）
 - 受入条件: advisory取り込みから影響判定、次版への反映までの経路が文書化されていること。新しいセッションから同じ手順でメンテナンス作業を再現できること。
 
 ## 経路の概観

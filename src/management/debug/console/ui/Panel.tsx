@@ -12,8 +12,8 @@ import {
 import type React from "react";
 import type { JSX } from "react";
 import { useCallback, useMemo, useState } from "react";
-import { currentSessionStartedAt } from "@/management/debug/console/interceptor";
-import type { LogMessage } from "@/management/debug/console/types";
+import { currentSessionStartedAt } from "@/management/debug/console/middleware/interceptor";
+import type { LogMessage } from "@/management/debug/console/store/types";
 import { i18n } from "@/management/i18n/index";
 import { css } from "@/styled-system/css";
 
@@ -34,27 +34,27 @@ const FILTERS: {
 }[] = [
 	{
 		value: "all",
-		labelKey: "common:debugConsole.levels.all",
+		labelKey: "shared:debugConsole.levels.all",
 		labelFallback: "All",
 	},
 	{
 		value: "log",
-		labelKey: "common:debugConsole.levels.log",
+		labelKey: "shared:debugConsole.levels.log",
 		labelFallback: "Log",
 	},
 	{
 		value: "info",
-		labelKey: "common:debugConsole.levels.info",
+		labelKey: "shared:debugConsole.levels.info",
 		labelFallback: "Info",
 	},
 	{
 		value: "warn",
-		labelKey: "common:debugConsole.levels.warn",
+		labelKey: "shared:debugConsole.levels.warn",
 		labelFallback: "Warn",
 	},
 	{
 		value: "error",
-		labelKey: "common:debugConsole.levels.error",
+		labelKey: "shared:debugConsole.levels.error",
 		labelFallback: "Error",
 	},
 ];
@@ -71,57 +71,57 @@ const SOURCE_FILTERS: {
 }[] = [
 	{
 		value: "all",
-		labelKey: "common:debugConsole.sources.all",
+		labelKey: "shared:debugConsole.sources.all",
 		labelFallback: "All sources",
 	},
 	{
 		value: "panel",
-		labelKey: "common:debugConsole.sources.panel",
+		labelKey: "shared:debugConsole.sources.panel",
 		labelFallback: "Panel",
 	},
 	{
 		value: "modeless",
-		labelKey: "common:debugConsole.sources.modeless",
+		labelKey: "shared:debugConsole.sources.modeless",
 		labelFallback: "Modeless",
 	},
 	{
 		value: "host-bridge",
-		labelKey: "common:debugConsole.sources.hostBridge",
+		labelKey: "shared:debugConsole.sources.hostBridge",
 		labelFallback: "Host bridge",
 	},
 	{
 		value: "online-runtime",
-		labelKey: "common:debugConsole.sources.online",
+		labelKey: "shared:debugConsole.sources.online",
 		labelFallback: "Online",
 	},
 	{
 		value: "preset-execution",
-		labelKey: "common:debugConsole.sources.preset",
+		labelKey: "shared:debugConsole.sources.preset",
 		labelFallback: "Preset",
 	},
 	{
 		value: "operation-worker",
-		labelKey: "common:debugConsole.sources.opWorker",
+		labelKey: "shared:debugConsole.sources.opWorker",
 		labelFallback: "Op worker",
 	},
 	{
 		value: "workspace",
-		labelKey: "common:debugConsole.sources.workspace",
+		labelKey: "shared:debugConsole.sources.workspace",
 		labelFallback: "Workspace",
 	},
 	{
 		value: "boot",
-		labelKey: "common:debugConsole.sources.boot",
+		labelKey: "shared:debugConsole.sources.boot",
 		labelFallback: "Boot",
 	},
 	{
 		value: "debug-console",
-		labelKey: "common:debugConsole.sources.debugConsole",
+		labelKey: "shared:debugConsole.sources.debugConsole",
 		labelFallback: "Debug console",
 	},
 	{
 		value: "console-interceptor",
-		labelKey: "common:debugConsole.sources.console",
+		labelKey: "shared:debugConsole.sources.console",
 		labelFallback: "Console",
 	},
 ];
@@ -290,7 +290,7 @@ function MessageRow({ msg, onContextMenu }: MessageRowProps): JSX.Element {
 		<div
 			className={cx(rowBaseStyle, rowBg)}
 			data-debug-msg-id={msg.id}
-			title={i18n.t("common:debugConsole.rowContextHint", {
+			title={i18n.t("shared:debugConsole.rowContextHint", {
 				defaultValue: "Right-click to copy",
 			})}
 			onContextMenu={handleContextMenu}
@@ -370,7 +370,7 @@ function FilterTabs({ filter, onChange }: FilterTabsProps): JSX.Element {
 	return (
 		<div className={filterRowStyle}>
 			<span className={filterGroupLabelStyle}>
-				{i18n.t("common:debugConsole.filterLevelLabel", {
+				{i18n.t("shared:debugConsole.filterLevelLabel", {
 					defaultValue: "Level",
 				})}
 			</span>
@@ -382,7 +382,7 @@ function FilterTabs({ filter, onChange }: FilterTabsProps): JSX.Element {
 				}))}
 				value={filter}
 				onChange={(v) => onChange(v as FilterLevel)}
-				aria-label={i18n.t("common:debugConsole.filterLevelAria", {
+				aria-label={i18n.t("shared:debugConsole.filterLevelAria", {
 					defaultValue: "Filter console messages",
 				})}
 			/>
@@ -402,7 +402,7 @@ function SourceFilterTabs({
 	return (
 		<div className={filterRowStyle}>
 			<span className={filterGroupLabelStyle}>
-				{i18n.t("common:debugConsole.filterSourceLabel", {
+				{i18n.t("shared:debugConsole.filterSourceLabel", {
 					defaultValue: "Source",
 				})}
 			</span>
@@ -422,7 +422,7 @@ function SourceFilterTabs({
 				}))}
 				value={sourceFilter}
 				onChange={(v) => onChange(v as FilterSource)}
-				aria-label={i18n.t("common:debugConsole.filterSourceAria", {
+				aria-label={i18n.t("shared:debugConsole.filterSourceAria", {
 					defaultValue: "Filter console messages by source",
 				})}
 			/>
@@ -449,12 +449,12 @@ const SCOPES: {
 }[] = [
 	{
 		value: "all",
-		labelKey: "common:debugConsole.scopes.allHistory",
+		labelKey: "shared:debugConsole.scopes.allHistory",
 		labelFallback: "All history",
 	},
 	{
 		value: "session",
-		labelKey: "common:debugConsole.scopes.thisSession",
+		labelKey: "shared:debugConsole.scopes.thisSession",
 		labelFallback: "This session",
 	},
 ];
@@ -471,7 +471,7 @@ function ScopeFilterTabs({
 	return (
 		<div className={filterRowStyle}>
 			<span className={filterGroupLabelStyle}>
-				{i18n.t("common:debugConsole.filterScopeLabel", {
+				{i18n.t("shared:debugConsole.filterScopeLabel", {
 					defaultValue: "Scope",
 				})}
 			</span>
@@ -487,7 +487,7 @@ function ScopeFilterTabs({
 				}))}
 				value={scope}
 				onChange={(v) => onChange(v as FilterScope)}
-				aria-label={i18n.t("common:debugConsole.filterScopeAria", {
+				aria-label={i18n.t("shared:debugConsole.filterScopeAria", {
 					defaultValue: "Filter console messages by session scope",
 				})}
 			/>
@@ -590,7 +590,9 @@ export function Panel({
 	const [scope, setScope] = useState<FilterScope>("all");
 	const filtered = useMemo(() => {
 		const scoped =
-			scope === "session" && sessionStartedAt != null
+			scope === "session" &&
+			sessionStartedAt !== null &&
+			sessionStartedAt !== undefined
 				? messages.filter((m) => m.timestamp.getTime() >= sessionStartedAt)
 				: messages;
 		const byLevel =
@@ -644,10 +646,10 @@ export function Panel({
 			{/* Header */}
 			<div className={headerStyle}>
 				<span className={titleStyle}>
-					{i18n.t("common:debugConsole.title", { defaultValue: "Console" })}
+					{i18n.t("shared:debugConsole.title", { defaultValue: "Console" })}
 				</span>
 				<Button variant="ghost" uiSize="sm" onClick={onClear}>
-					{i18n.t("common:debugConsole.clear", { defaultValue: "Clear" })}
+					{i18n.t("shared:debugConsole.clear", { defaultValue: "Clear" })}
 				</Button>
 				<IconButton
 					size="sm"
@@ -659,8 +661,8 @@ export function Panel({
 					onClick={() => onAutoScrollChange(!autoScroll)}
 					aria-label={i18n.t(
 						autoScroll
-							? "common:debugConsole.contextMenu.disableAutoScroll"
-							: "common:debugConsole.contextMenu.enableAutoScroll",
+							? "shared:debugConsole.contextMenu.disableAutoScroll"
+							: "shared:debugConsole.contextMenu.enableAutoScroll",
 						{
 							defaultValue: autoScroll
 								? "Disable auto-scroll"
@@ -702,7 +704,7 @@ export function Panel({
 					// show a muted placeholder so the console state is
 					// explicit (also covers "filters match nothing").
 					<div className={emptyStateStyle} data-debug-empty>
-						{i18n.t("common:debugConsole.empty", {
+						{i18n.t("shared:debugConsole.empty", {
 							defaultValue: "No messages",
 						})}
 					</div>
@@ -718,10 +720,10 @@ export function Panel({
 					className={inputStyle}
 					type="text"
 					uiSize="sm"
-					aria-label={i18n.t("common:debugConsole.evaluateAria", {
+					aria-label={i18n.t("shared:debugConsole.evaluateAria", {
 						defaultValue: "Evaluate JavaScript",
 					})}
-					placeholder={i18n.t("common:debugConsole.evaluatePlaceholder", {
+					placeholder={i18n.t("shared:debugConsole.evaluatePlaceholder", {
 						defaultValue: "Evaluate JavaScript...",
 					})}
 					autoComplete="off"

@@ -1,4 +1,4 @@
-import "../src/management/panel/styles/app.css";
+import "../src/management/panel/app.css";
 import "../src/storybook/decorators";
 
 import type { Preview } from "@storybook/react";

@@ -30,7 +30,7 @@ export function parseSemver(version: string): ParsedSemver | null {
 	};
 }
 
-function compareIdentifier(a: string, b: string): number {
+function compareId(a: string, b: string): number {
 	const aNum = /^\d+$/.test(a);
 	const bNum = /^\d+$/.test(b);
 	if (aNum && bNum) {
@@ -73,7 +73,7 @@ export function compareSemver(a: string, b: string): number {
 	}
 	const length = Math.min(pa.prerelease.length, pb.prerelease.length);
 	for (let i = 0; i < length; i++) {
-		const cmp = compareIdentifier(pa.prerelease[i], pb.prerelease[i]);
+		const cmp = compareId(pa.prerelease[i], pb.prerelease[i]);
 		if (cmp !== 0) {
 			return cmp;
 		}

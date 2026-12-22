@@ -1,7 +1,7 @@
 /**
  * Module-load shim for `window.__adobe_cep__` and `window.CSInterface`.
  *
- * Mirrors the happy-dom window shim in `src/management/panel/boot.test.tsx`
+ * Mirrors the happy-dom window shim in `src/management/panel/startup/boot.test.tsx`
  * but runs as a module side-effect so that any subsequent import of
  * `src/management/ae/cep/runtime.ts` finds a non-empty `__adobe_cep__`
  * object. This keeps Storybook components that touch the CEP runtime
@@ -15,8 +15,8 @@
  */
 
 const CEP_SHIM = {
-	getHostEnvironment: (): unknown => ({}),
-	getSystemPath: (_identifier?: string): string => "",
+	["getHostEnvironment"]: (): unknown => ({}),
+	getSystemPath: (_id?: string): string => "",
 	getExtensionID: (): string => "ty-plus.storybook",
 	dispatchEvent: (_event?: unknown): boolean => true,
 	evalScript: (_script: string, callback?: (result: string) => void): void => {

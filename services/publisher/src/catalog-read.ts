@@ -4,7 +4,7 @@ import {
 	type CatalogManifest,
 	createCatalogHandler,
 } from "@ty-plus/catalog";
-import type { SqlCatalogRepository } from "@ty-plus/catalog/adapters/catalog-repository";
+import type { SqlCatalogRepo } from "@ty-plus/catalog/adapters/catalog-repo";
 import type { OfficialCatalogUpstream } from "./official/catalog";
 
 /**
@@ -32,7 +32,7 @@ import type { OfficialCatalogUpstream } from "./official/catalog";
  *   smaller result set.
  */
 export function createUnifiedCatalogHandler(deps: {
-	catalog: SqlCatalogRepository;
+	catalog: SqlCatalogRepo;
 	official: OfficialCatalogUpstream;
 	assets: CatalogAssetStore;
 	now: () => Date;

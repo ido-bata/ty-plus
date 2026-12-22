@@ -1,12 +1,13 @@
 import "@testing-library/jest-dom/vitest";
 import i18next from "i18next";
 import { initReactI18next } from "react-i18next";
-import enCommon from "./src/management/i18n/locales/en/common.json";
 import enContextMenu from "./src/management/i18n/locales/en/contextMenu.json";
 import enDialogs from "./src/management/i18n/locales/en/dialogs.json";
 import enOnboarding from "./src/management/i18n/locales/en/onboarding.json";
+import enOnline from "./src/management/i18n/locales/en/online.json";
 import enPresets from "./src/management/i18n/locales/en/presets.json";
 import enSettings from "./src/management/i18n/locales/en/settings.json";
+import enShared from "./src/management/i18n/locales/en/shared.json";
 import enWidgets from "./src/management/i18n/locales/en/widgets.json";
 import enWorkspace from "./src/management/i18n/locales/en/workspace.json";
 
@@ -16,24 +17,26 @@ void i18next.use(initReactI18next).init({
 	defaultNS: "presets",
 	ns: [
 		"presets",
-		"common",
+		"shared",
 		"widgets",
 		"dialogs",
 		"contextMenu",
 		"onboarding",
 		"settings",
 		"workspace",
+		"online",
 	],
 	resources: {
 		en: {
 			presets: enPresets,
-			common: enCommon,
+			shared: enShared,
 			widgets: enWidgets,
 			dialogs: enDialogs,
 			contextMenu: enContextMenu,
 			onboarding: enOnboarding,
 			settings: enSettings,
 			workspace: enWorkspace,
+			online: enOnline,
 		},
 	},
 	interpolation: { escapeValue: false },

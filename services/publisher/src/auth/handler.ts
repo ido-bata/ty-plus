@@ -4,8 +4,8 @@ import type {
 	CreatorPrincipal,
 } from "@ty-plus/catalog";
 
-import { canAccessCreatorResource } from "./authorization";
-import { randomToken, sha256Hex } from "./crypto";
+import { canAccessCreatorResource } from "./oauth/authorization";
+import { randomToken, sha256Hex } from "./oauth/crypto";
 import {
 	createGitHubOAuthClient,
 	DEFAULT_SESSION_TTL_MS,
@@ -14,8 +14,12 @@ import {
 	OAuthAuthenticationError,
 	OAuthStateError,
 	OAuthUpstreamError,
-} from "./oauth";
-import type { AuthStore, CreatorProfile, CreatorProfilePatch } from "./store";
+} from "./oauth/github";
+import type {
+	AuthStore,
+	CreatorProfile,
+	CreatorProfilePatch,
+} from "./oauth/store";
 
 /**
  * Fetch-style router for the `/auth/v1/*` surface (ADR-0009 contract 3,

@@ -44,7 +44,7 @@ export const defaultPresetIconForKind = (
 export const tryParsePresetIconValue = (
 	icon: Preset["icon"] | undefined,
 ): PresetIcon | null => {
-	if (icon == null) {
+	if (icon === null || icon === undefined) {
 		return null;
 	}
 	return coercePresetCatalogIcon(icon);

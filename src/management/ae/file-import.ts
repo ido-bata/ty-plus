@@ -7,7 +7,7 @@
  */
 
 import { i18n } from "@/management/i18n/index";
-import { resolveEffectMatchName } from "@/management/storage/candidates-cache/plugin-match-name";
+import { resolveEffectMatchName } from "@/management/storage/candidates-cache/pluginMatchName";
 import { getCandidatesSnapshot } from "@/management/storage/candidates-cache/runtime";
 
 const fileNameFromPath = (value: string): string =>
@@ -21,7 +21,7 @@ export const importFile = async (
 		| null,
 ): Promise<string> => {
 	if (hostCode !== "AEFT" || !hostExecutor) {
-		throw new Error(i18n.t("common:errors.fileImportAeOnly"));
+		throw new Error(i18n.t("shared:errors.fileImportAeOnly"));
 	}
 	const lowerPath = filePath.toLowerCase();
 	const fileName = fileNameFromPath(filePath);

@@ -55,7 +55,7 @@ bun scripts/package/release-manifest.ts --trust-mode=development-unsigned --arti
 bun run release:candidate --channel=insider --release-version=0.10.1-insider.1
 ```
 
-このコマンドは `build-release.ts` → `verify-release-artifacts.ts` → `prepare-github-release.ts` を順に実行する。途中で失敗したらそこで停止し、`dist/github-release/` は完成しない。channelとtagの不一致、数値コアの不一致、非対応hostは**ビルド開始前**に拒否される。tag・channel・asset名の定義は `scripts/package/release-version.ts` が唯一の正本であり、runbookへ文法を写さない。
+このコマンドは `build-release.ts` → `verify-release-artifacts.ts` → `prepareGithub.ts` を順に実行する。途中で失敗したらそこで停止し、`dist/github-release/` は完成しない。channelとtagの不一致、数値コアの不一致、非対応hostは**ビルド開始前**に拒否される。tag・channel・asset名の定義は `scripts/package/release-version.ts` が唯一の正本であり、runbookへ文法を写さない。
 
 Stable/Betaも同じコマンドで`--channel`と`--release-version`を指定する。WindowsではAuthenticode不要、macOSでは既存Developer ID署名が必要（公証profileは任意。`TY_PLUS_NOTARY_PROFILE` があれば公証経路が有効になる）。ZXPは継続利用できる署名用証明書（`TY_PLUS_ZXP_CERT_PATH` / `TY_PLUS_ZXP_CERT_PASSWORD`）を明示する。このコマンドは**ビルド・検証・ローカル準備のみ**で、GitHubへのuploadや公開は行わない。
 

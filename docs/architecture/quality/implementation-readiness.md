@@ -74,7 +74,7 @@ required.
 GitHub Actions の `ubuntu-latest` でも同じ2点で止まり、どちらも code regression ではない。
 
 - **`verify:online-gateway:package` は linux で必ず exit 2。**
-  [`scripts/verify/verify-online-gateway-package.ts`](../../../scripts/verify/verify-online-gateway-package.ts)
+  [`scripts/verify/onlineGatewayPackage.ts`](../../../scripts/verify/onlineGatewayPackage.ts)
   は `process.platform === "linux"` を検知すると platform 判定 probe を `ok: false` で積んで
   返す（CEP operation-worker は Windows / macOS 専用ビルドのため）。この script は `ci`
   script の第3項で、`574560e2`（Issue #128, 2026-09-21）で接続された。以降 ubuntu 上の
@@ -102,7 +102,7 @@ project のみで、root の `test.include` が独立 project にならない）
   ため、許可を足すには code 側の解決が要る。ただし同モジュールは `*.test.ts` からのみ参照され、
   production には依存されない。
 - **`bun run check:react-doctor`** — score 86 / 30 warnings が baseline 90 / 21
-  （[`tools/check/.react-doctor-baseline.json`](../../../tools/check/.react-doctor-baseline.json),
+  （[`tools/check/.reactDoctorBaseline.json`](../../../tools/check/.reactDoctorBaseline.json),
   captured 2026-09-21）を下回る。warning の大半は `no-giant-component`。
 - **storybook project の unhandled error** — story は 123/123 files・474/474 tests とも pass
   するが、browser 側で `Cannot read properties of undefined (reading 'Semantic')`

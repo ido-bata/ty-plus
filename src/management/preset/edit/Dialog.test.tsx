@@ -45,7 +45,7 @@ vi.mock("../../../management/preset", () => ({
 	coercePersistedPresetIcon: mockCoercePersistedPresetIcon,
 }));
 
-vi.mock("@/management/preset/delete-confirm", () => ({
+vi.mock("@/management/preset/requests/delete-confirm.ts", () => ({
 	askHostDeleteConfirm: mockAskHostDeleteConfirm,
 }));
 
@@ -74,12 +74,9 @@ vi.mock("@emoji-mart/react", () => ({
 
 import { PresetEditDialog } from "./Dialog";
 
-vi.mock(
-	"../../../management/workspace/placement/notify-panels-after-preset-save",
-	() => ({
-		notifyPanelsAfterPresetSave: vi.fn().mockResolvedValue(undefined),
-	}),
-);
+vi.mock("../../workspace/placement/disk/notifyPanelsAfterPresetSave", () => ({
+	notifyPanelsAfterPresetSave: vi.fn().mockResolvedValue(undefined),
+}));
 
 vi.mock("../../dialog/useDialogClose", () => ({
 	useDialogClose: () => ({ close: vi.fn(), hasUnsavedChanges: vi.fn() }),
@@ -118,7 +115,7 @@ vi.mock("@/management/preset/editor/View", () => ({
 	),
 }));
 
-import { notifyPanelsAfterPresetSave } from "../../../management/workspace/placement/notify-panels-after-preset-save";
+import { notifyPanelsAfterPresetSave } from "../../workspace/placement/disk/notifyPanelsAfterPresetSave";
 
 const mockPreset = {
 	id: "preset-123",

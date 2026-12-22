@@ -6,9 +6,9 @@ ControlPanel または Menu ウィジェットから Preset Library を開きま
 
 検証では修正 ZXP 適用前に modeless ウィンドウが黒く表示されました。`/Users/samuido/Desktop/ty-plus-modeless-fixed.zxp` を ZXP Installer で入れ直した後は、Online Preset Library が表示されました。
 
-![修正前の黒い modeless ウィンドウ](screenshots/online-presets-01-floating-window-black.png)
+![修正前の黒い modeless ウィンドウ](screenshots/onlinePresets01FloatingWindowBlack.webp)
 
-![Online Preset Library](screenshots/online-presets-02-library-visible.png)
+![Online Preset Library](screenshots/onlinePresets02LibraryVisible.webp)
 
 ## 検索する
 
@@ -27,7 +27,7 @@ ControlPanel または Menu ウィジェットから Preset Library を開きま
 
 現時点の検証では、`Download complete.` が表示されても実ファイルが保存されない不具合を確認しています。`presets.json` への登録だけが増えるため、修正されるまではオンラインプリセットのダウンロード結果を必ずファイル実体まで確認してください。
 
-![ダウンロード完了アラート](screenshots/online-presets-03-download-complete-alert.png)
+![ダウンロード完了アラート](screenshots/onlinePresets03DownloadCompleteAlert.webp)
 
 ## スクリーンショット
 

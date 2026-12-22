@@ -1,0 +1,33 @@
+{
+	"tagline": "프리셋과 도구를 Adobe After Effects 안에서 바로.",
+	"metaDescription": "{{tagline}} 무료 오픈소스, 로컬 우선 설계.",
+	"skipToContent": "본문으로 건너뛰기",
+	"languageLabel": "언어",
+	"nav": {
+		"primary": "기본",
+		"menu": "메뉴",
+		"download": "다운로드"
+	},
+	"navLinks": {
+		"features": "기능",
+		"download": "다운로드",
+		"docs": "문서",
+		"changelog": "변경 로그",
+		"support": "지원",
+		"catalog": "카탈로그"
+	},
+	"footer": {
+		"description": "무료 오픈 소스(MIT) 로컬 우선 After Effects 확장입니다. 계정이 필요 없습니다.",
+		"product": "제품",
+		"resources": "리소스",
+		"releases": "GitHub Releases",
+		"source": "소스 코드",
+		"userGuide": "사용자 가이드",
+		"copyright": "© ty-plus 기여자들",
+		"bottom": "MIT License · 오프라인에서 작동 · CEP 패널",
+		"legal": "Legal"
+	},
+	"notices": {
+		"stale": "릴리스 데이터를 일시적으로 사용할 수 없어 마지막으로 게시된 스냅샷을 표시하고 있습니다. 최신 빌드는 <1>GitHub Releases</1>에서 확인하세요."
+	}
+}

@@ -9,7 +9,7 @@
 //!
 //! - [`app_root`] — find the AE install folder. Replaces the ExtendScript
 //!   `Folder.appPackage.parent.absoluteURI` call at
-//!   `src/management/setting/onboarding/initialization.ts:39-65`.
+//!   `src/management/setting/onboarding/init.ts:39-65`.
 //! - [`preset_root`], [`script_root`], [`plugin_root`] — derived from
 //!   `appRoot`. Same names as the standard AE layout.
 //!

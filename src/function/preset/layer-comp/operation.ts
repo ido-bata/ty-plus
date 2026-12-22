@@ -4,7 +4,7 @@
  * Owns the host call for plugin type.
  * Archive behavior applies the file-stem effect id directly.
  *
- * Read from: management/ae/host/contract.ts (HostAdapter)
+ * Read from: management/ae/host-contract.ts (HostAdapter)
  * Owns: src/function/preset/layer-comp/operation.ts
  */
 

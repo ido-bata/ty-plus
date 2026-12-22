@@ -21,14 +21,14 @@ const targets = [
 	"x86_64-apple-darwin",
 ] as const;
 
-const temporaryDirectories: string[] = [];
+const tempDirectories: string[] = [];
 const observedCommands: BuildCommand[] = [];
 
-const makeTemporaryDirectory = async (label: string): Promise<string> => {
+const makeTempDirectory = async (label: string): Promise<string> => {
 	const root = path.resolve(".tmp", "ow-dist-001");
 	await fileSystem.mkdir(root, { recursive: true });
 	const directory = await fileSystem.mkdtemp(path.join(root, `${label}-`));
-	temporaryDirectories.push(directory);
+	tempDirectories.push(directory);
 	return directory;
 };
 
@@ -62,14 +62,14 @@ const fileSha256 = async (filePath: string): Promise<string> =>
 
 afterEach(async () => {
 	observedCommands.splice(0);
-	for (const directory of temporaryDirectories.splice(0)) {
+	for (const directory of tempDirectories.splice(0)) {
 		await fileSystem.rm(directory, { recursive: true, force: true });
 	}
 });
 
 describe("buildOperationWorkerArtifacts", () => {
 	it("stages paired Windows and universal macOS workers without release fields", async () => {
-		const root = await makeTemporaryDirectory("paired");
+		const root = await makeTempDirectory("paired");
 		const catalogOrigin = "https://catalog.example.com";
 		const staging = await buildOperationWorkerArtifacts(targets, {
 			buildRoot: root,
@@ -163,7 +163,7 @@ describe("buildOperationWorkerArtifacts", () => {
 	});
 
 	it("rejects metadata that differs from the canonical protocol during staging", async () => {
-		const root = await makeTemporaryDirectory("metadata-mismatch");
+		const root = await makeTempDirectory("metadata-mismatch");
 		await expect(
 			buildOperationWorkerArtifacts(targets, {
 				buildRoot: root,
@@ -186,7 +186,7 @@ describe("buildOperationWorkerArtifacts", () => {
 	});
 
 	it("fails hard when a requested native artifact is missing", async () => {
-		const root = await makeTemporaryDirectory("missing");
+		const root = await makeTempDirectory("missing");
 		await expect(
 			buildOperationWorkerArtifacts(targets, {
 				buildRoot: root,
@@ -229,7 +229,7 @@ describe("buildOperationWorkerArtifacts", () => {
 	});
 
 	it("rejects empty, duplicate, and partial macOS staging target sets", async () => {
-		const root = await makeTemporaryDirectory("partial-targets");
+		const root = await makeTempDirectory("partial-targets");
 		const options = {
 			buildRoot: root,
 			stagingRoot: path.join(root, "staging"),

@@ -1,8 +1,8 @@
 import {
 	EASING_CURVE_COLOR_DEFAULTS,
 	EASING_CURVE_COLOR_ROWS,
-} from "./literals/easing-color-catalog";
-import { DEFAULT_EASING_LABEL_PREFERENCES_JSON } from "./literals/easing-label-preferences";
+} from "./literals/easingColorCatalog";
+import { DEFAULT_EASING_LABEL_PREFERENCES_JSON } from "./literals/easingLabelPreferences";
 
 type WorkspaceLabelPreference = {
 	val: string;

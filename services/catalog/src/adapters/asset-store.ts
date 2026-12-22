@@ -1,4 +1,8 @@
-import type { AssetObject, AssetObjectMeta, CatalogAssetStore } from "../ports";
+import type {
+	AssetObject,
+	AssetObjectMeta,
+	CatalogAssetStore,
+} from "../contract/ports";
 
 /**
  * {@link CatalogAssetStore} over a Cloudflare R2 bucket binding.

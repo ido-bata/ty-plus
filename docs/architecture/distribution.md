@@ -2,7 +2,7 @@
 
 - Status: Accepted（fail-closed配線は実装済み — release-trust実行は証明書確定まで保留、下記参照）
 - Date: 2026-11-11
-- 正本: `rebuildup/ty-plus#222`（旧正本）/ 本repo #6 / 製品charter `docs/architecture/project.md`
+- 正本: `rebuildup/ty-plus#222`（旧正本）/ 本repo #6 / 製品charter `docs/architecture/process/project.md`
 - 実行手順（build → verify → package → 公開）は `docs/operations/release-runbook.md`。本docは契約とtrust modelの定義。
 
 ## trust model
@@ -47,7 +47,7 @@ bun scripts/package/release/manifest.ts --worker-root=dist/cep-dev --trust-mode=
 
 ### fail-closed配線
 
-1. **worker manifestのrelease署名block writer**: `buildReleaseWorker`（`scripts/cep/operation-worker-update.ts`）が、macOSではstaged binaryをOS署名した後に証拠をbinaryから読み戻し、`trust: { mode: "release", signature }` を書く。証拠なしでrelease manifestを生成しない。**Windowsでは未署名のまま `trust: { mode: "release" }` を書く**（ADR-0003の正当な形 — 整合性はsha256 pinが担保）。
+1. **worker manifestのrelease署名block writer**: `buildReleaseWorker`（`scripts/cep/operationWorkerUpdate.ts`）が、macOSではstaged binaryをOS署名した後に証拠をbinaryから読み戻し、`trust: { mode: "release", signature }` を書く。証拠なしでrelease manifestを生成しない。**Windowsでは未署名のまま `trust: { mode: "release" }` を書く**（ADR-0003の正当な形 — 整合性はsha256 pinが担保）。
 2. **secret混入検査はパッケージ化の前**: `scripts/package/secret-scan.ts` が `dist/cep-release`（zipの中身の素）を走査してからzip / ZXPを生成する。事後監査は `scripts/verify/verify-release-artifacts.ts`（manifestのsha256再計算 + HEAD一致 + pack走査）。
 3. **ZXP署名は自己署名にfallbackしない**: `resolveReleaseSignZxpConfig` は実在する明示的証明書（`TY_PLUS_ZXP_CERT_PATH` / `TY_PLUS_ZXP_CERT_PASSWORD`）のみを受け入れ、証明書を自動生成しない。開発用の自己署名自動生成（`signZxp` の既定動作）はrelease-trustでは無効化する。
 4. **CI**: `.github/workflows/release.yml` の `release-trust-gate-refusal` jobが、macOSで署名設定なしのrelease-trustビルドが拒否されることを検証する（未充足をPASSにしない）。`release-trust-windows-candidate` jobが、WindowsでAuthenticodeなしの配布候補が生成・検証されることを実証する。

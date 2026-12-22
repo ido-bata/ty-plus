@@ -98,8 +98,8 @@ const FORBIDDEN_APIS = ["localStorage", "sessionStorage"];
 const ALLOWED_LEGACY_STORE_FILES = new Set([
 	"workspace-layout-store.ts",
 	"catalog-files-store.ts",
-	"settings-files-store.ts",
-	"widget-state-store.ts",
+	"settingsFilesStore.ts",
+	"widgetStateStore.ts",
 	"snapshot-store.ts",
 	"cache-store.ts",
 	"storage-migration.ts",
@@ -342,10 +342,6 @@ const DIALOG_ROOT_GLOB = [
 	resolve("src", "management", "dialog"),
 	resolve("src", "management", "ae", "cep", "entry"),
 ];
-
-// Pattern to detect: export const DialogRoot = (...) => { ... return null; }
-// where null is the only return (unconditional stub)
-const _DIALOG_NULL_PATTERN = /return\s+null\s*;?\s*\}\s*$/;
 
 function scanDialogRoots(filePath: string, content: string) {
 	const violations: Record<string, unknown>[] = [];

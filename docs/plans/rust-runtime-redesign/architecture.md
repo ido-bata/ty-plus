@@ -4,7 +4,7 @@
 >
 > この文書は大幅設計変更の判断材料と実行順を固定する作業計画である。合意後に、確定した知識だけを `docs/architecture/` の各正規文書へ反映する。この文書自体を実装仕様の参照元にはしない。
 
-実装時はこの文書から直接作業を選ばず、[`README.md`](README.md) と [`status.md`](status.md) を入口にして固定 ID の task を一つずつ実行する。
+実装時はこの文書から直接作業を選ばず、[`README.md`](../../../README.md) と `status.md` を入口にして固定 ID の task を一つずつ実行する。
 
 ## 1. 結論
 
@@ -31,7 +31,7 @@ Rust 側は、現行 WIP の都度起動 CLI 方式から、複数 CEP surface �
 - PowerShell / AppleScript による昇格処理
 - ストレージごとの個別 read / write / fallback
 
-調査時点で、ファイル操作に関係する TS / ExtendScript source は広範囲に存在し、権限処理は `src/management/storage/write/elevation-service.ts`、初期化は `src/management/setting/onboarding/initialization.ts`、AE 側ファイル処理は `src/management/storage/extendscript/` などへ分散している。ネットワークは主に `src/management/online/` にあるが、ダウンロード後の保存が再び ExtendScript / CEP 側へ戻るため、失敗境界と進捗境界が一致していない。
+調査時点で、ファイル操作に関係する TS / ExtendScript source は広範囲に存在し、権限処理は `src/management/storage/write/elevation-service.ts`、初期化は `src/management/setting/onboarding/init.ts`、AE 側ファイル処理は `src/management/storage/extendscript/` などへ分散している。ネットワークは主に `src/management/online/` にあるが、ダウンロード後の保存が再び ExtendScript / CEP 側へ戻るため、失敗境界と進捗境界が一致していない。
 
 この状態では、次の問題が構造的に残る。
 
@@ -615,7 +615,7 @@ AE session / selection / undo の所有者が曖昧になる。AE 操作は Type
 
 確定後、少なくとも次を cohesive な単位で更新する。
 
-- `docs/architecture/project.md`: 三実行領域と固定スコープ
+- `docs/architecture/process/project.md`: 三実行領域と固定スコープ
 - `docs/architecture/repository/index.md`: `rust/` を product source に追加
 - `docs/architecture/repository/source-ownership.md`: TS / Rust ownership
 - `docs/architecture/runtime/host-boundary.md`: HostClient / domain gateways / companion runtime / appRoot
