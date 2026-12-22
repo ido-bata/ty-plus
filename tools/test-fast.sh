@@ -67,6 +67,12 @@ PATTERNS=(
   "tools/sign-zxp.test.ts"
 )
 
+# An empty plan would make vitest run unfiltered; refuse before launching.
+if [ "${#PATTERNS[@]}" -eq 0 ]; then
+  echo "test-fast: empty test plan; refusing to run unfiltered vitest."
+  exit 1
+fi
+
 MISSING=0
 for pattern in "${PATTERNS[@]}"; do
   if [ ! -f "$pattern" ]; then

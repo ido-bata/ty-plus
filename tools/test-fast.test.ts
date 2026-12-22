@@ -71,6 +71,19 @@ describe("tools/test-fast.sh failure contract", () => {
 		expect(output).toContain("vitest exit: 1");
 	});
 
+	it("refuses an empty test plan instead of running unfiltered vitest", () => {
+		const script = stage((src) =>
+			src.replace(")\n\n# An empty plan", ")\nPATTERNS=()\n\n# An empty plan"),
+		);
+		const bunDir = fakeBin("bun", "echo 'vitest was invoked' >&2; exit 0");
+		const { status, output } = run(script, {
+			PATH: `${bunDir}:${process.env.PATH}`,
+		});
+		expect(status).toBe(1);
+		expect(output).toContain("empty test plan");
+		expect(output).not.toContain("vitest was invoked");
+	});
+
 	it("rejects a hung run via the timeout bound", () => {
 		const timeoutDir = fakeBin("timeout", "exit 124");
 		const script = stage();

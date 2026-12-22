@@ -60,10 +60,13 @@ permissions:
 
 # Cancel superseded runs in the same group so a newer push or PR update
 # does not waste CI minutes on a soon-stale result. The group key carries
-# the event name so a push never cancels an in-progress workflow_dispatch
-# (the RC freeze path) or pull_request run on the same ref.
+# the event name so a push never shares a group with a pull_request or
+# workflow_dispatch run on the same ref. For workflow_dispatch the ref
+# segment is replaced by the unique run id: each dispatch (the RC freeze
+# gate) gets its own group and can never be cancelled by a later dispatch,
+# while `cancel-in-progress` still supersedes stale PR/push runs.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
