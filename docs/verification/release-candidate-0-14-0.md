@@ -169,13 +169,13 @@ PR #960 merge（biome format 修正 + 本記録）で head が `883a64e7 → ae9
 | 3 | Windows 実機 e2e（AE2027） | 最新実機証跡は `cd0d0c5a` degraded（dialog 系は CEPHtmlEngine crash = #892 の保証境界）。AE2027 再 install 待ち | devnode 復旧後、配布物 install → smoke 最小セット + 可能範囲で全 suite。dialog 系は ae-a8n#483 系 crash の保証境界として記録（原因未確定のまま degraded を PASS 化しない） |
 | 4 | 署名済み候補の install 経路 | v0.13.1 で zip / ZXP install・起動・旧版更新検出を実機実証済み。0.14.0 配布物では未実施 | 両 OS で zip / ZXP から実 install・起動・既存ユーザーデータ保持を確認（#10 の device gate 相当） |
 | 5 | UC-J02 再検証 | #972 harness 修正の live 再実行は未取得（第4ラウンド時点の残件） | macOS 静穏 window で `journeys --case UC-J02` を実行し matrix 更新 |
-| 6 | 受入 matrix 収束（#878 / #879） | matrix の状態列は `6ac4db15` dev-0140 証跡基準。RC 第2〜4ラウンドの修正結果（#961 / #966 / #968 / #970 / #972）は matrix 行へ未反映。`results/run.json` は harness 既定出力で上書きされるため、第2/3ラウンドの dialog suite 証跡の恒久保存は未実施（現存ファイルは 2026-12-02 の settings 実行） | 項目2・3・5の実行後、matrix 状態列と `results/` を `ec5507b2` 証跡で更新。証跡は `results/<date>-<host>-0140-<suite>/` 形式の専用 directory に保存し（`results/run.json` 直接出力を避ける）、各 run.json に SHA を記録 |
+| 6 | 受入 matrix 収束（#878 / #879） | matrix の状態列は `6ac4db15` dev-0140 証跡基準。RC 第2〜4ラウンドの修正結果（#961 / #966 / #968 / #970 / #972）は matrix 行へ未反映。`results/run.json` は harness 既定出力で上書きされるため、第2/3ラウンドの dialog suite 証跡の恒久保存は未実施（現存ファイルは 2026-12-02 の settings 実行） | 項目2・3・5の実行後、matrix 状態列を `ec5507b2` 証跡で更新し、本書へ結果を記録する。生の実行 artifact（run.json・スクリーンショット等）は #1049 の証跡ライフサイクルに従い `.tmp/` 配下の scratch に置き commit しない。追跡対象の正本は matrix 状態列と本書の Markdown summary で、SHA・PASS/FAIL・観測値は summary に記録する |
 
 ### 残存課題の照合（#888 指定分）
 
 | Issue | 現状 | 公開承認への影響 |
 | --- | --- | --- |
-| #878 / #879 | OPEN。RC doc 第2〜4ラウンドで修正・実機再検証の記録は済み。matrix 状態列・`results/` の最終候補 SHA 収束が残る（上表6） | blocker（実機検証後に収束） |
+| #878 / #879 | OPEN。RC doc 第2〜4ラウンドで修正・実機再検証の記録は済み。matrix 状態列と本書 summary の最終候補 SHA 収束が残る（上表6） | blocker（実機検証後に収束） |
 | #10 | OPEN。実機 / 回帰 / 公開 gate。v0.13.1 で install 経路は実証済み、0.14.0 配布物は未実施（上表4） | blocker（実機検証で充足） |
 | #32 | OPEN。macOS notarization 未設定。Developer ID 署名・ZXP 署名は実証済み。notarization は ADR-0003 Amendment 1 の許容範囲 | blocker ではない。公開時に制約として明示 |
 | #665 / #725 | OPEN（UI 品質継続 program）。0.14.0 RC 向け修正（#885 等）は反映済み。残 finding は公開承認判断時に照合 | blocker ではない。既知残 finding を承認材料に列挙 |
@@ -191,5 +191,5 @@ PR #960 merge（biome format 修正 + 本記録）で head が `883a64e7 → ae9
 ### 2026-12-13 時点の最終状態
 
 - 本サイクルでは実機 gate（上表1〜5）を**未実施のまま**とする（実行計画なし）。項目1〜5 は NOT_RUN。
-- 受入規則（#888・本体系 README）どおり、未検証を実機合格扱いにしないため、**最終判定は NO-GO を維持する**: v0.14.0 stable の正式公開承認には、最終候補 SHA での署名済み配布物・両 OS 実機 e2e・install 経路の証跡が必要。実施する場合は上表の手順と証跡保存要件（`results/<date>-<host>-0140-<suite>/`、run.json へ SHA 記録）に従い、本節を更新する。
+- 受入規則（#888・本体系 README）どおり、未検証を実機合格扱いにしないため、**最終判定は NO-GO を維持する**: v0.14.0 stable の正式公開承認には、最終候補 SHA での署名済み配布物・両 OS 実機 e2e・install 経路の証跡が必要。実施する場合は上表の手順に従い、証跡は #1049 のライフサイクル契約（生 artifact は `.tmp/` scratch に置き commit しない。tracked 記録は matrix 状態列と本書の Markdown summary、SHA は summary に記録）で本節を更新する。
 - catalog 配信面（R1 readiness）は `catalog-free.md` 記録どおり GO。判定のブロッカーは CEP 拡張本体の実機 gate に限定される。
