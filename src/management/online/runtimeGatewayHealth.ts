@@ -185,7 +185,7 @@ export const subscribeGatewayHealth = (listener: Listener): (() => void) => {
 };
 
 /** Test-only: replace internal state without firing listeners. */
-export const __resetGatewayHealthForTests = (): void => {
+export const resetGatewayHealthForTests = (): void => {
 	_current = { state: "offline", reason: OFFLINE_REASON_NO_BOOT };
 	_listeners.clear();
 	_hostPublisher = null;

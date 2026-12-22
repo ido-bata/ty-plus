@@ -1,4 +1,5 @@
 import {
+	Button,
 	IconButton,
 	isIMEComposing,
 	ListSelect,
@@ -96,7 +97,6 @@ import {
 	layoutsFromSurface,
 	widgetResolutionFromCatalogContext,
 } from "@/management/workspace/surface/tiles/records";
-import { Button } from "@/shared";
 import { css } from "@/styled-system/css";
 
 const errorBannerClass = css({

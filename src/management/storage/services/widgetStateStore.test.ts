@@ -22,7 +22,7 @@ type WriteJson = (
 let mockReadJson: Mock<ReadJson>;
 let mockWriteJson: Mock<WriteJson>;
 
-vi.mock("@/management/storage/persistence", () => ({
+vi.mock("@/management/storage/persistence/io", () => ({
 	readJsonText: vi.fn(async () => null),
 	get readJson() {
 		return mockReadJson;

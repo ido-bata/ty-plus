@@ -1323,7 +1323,7 @@ export function EasingWidget({ layout }: { layout: Layout }): JSX.Element {
 				}
 				return;
 			}
-		} catch (_err) {
+		} catch {
 			// If the host call itself fails, fall through and let the
 			// existing apply path surface the error. We never silently
 			// swallow a real failure.

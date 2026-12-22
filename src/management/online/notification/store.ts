@@ -57,7 +57,7 @@ export const loadNotificationsStore = async (
 	win: Window,
 ): Promise<NotificationStore> => {
 	const raw = await readNotifications(win);
-	if (raw == null) return EMPTY_STORE();
+	if (raw === null || raw === undefined) return EMPTY_STORE();
 	return toStore(raw);
 };
 

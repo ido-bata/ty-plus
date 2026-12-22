@@ -41,7 +41,7 @@ let mockWriteJson: Mock<
 >;
 let mockReadSettings: Mock<(win: Window) => Promise<string | null>>;
 
-vi.mock("@/management/storage/persistence", () => ({
+vi.mock("@/management/storage/persistence/io", () => ({
 	get readJsonText() {
 		return mockReadJsonText;
 	},

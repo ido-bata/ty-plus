@@ -80,18 +80,28 @@ const parseArgs = () => {
 	const argv = process.argv.slice(2);
 	const get = (flag: string): string | null => {
 		const eq = argv.find((a) => a.startsWith(`${flag}=`));
-		if (eq != null) return eq.slice(flag.length + 1);
+		if (eq !== null && eq !== undefined) return eq.slice(flag.length + 1);
 		const i = argv.indexOf(flag);
 		if (i < 0) return null;
 		const value = argv[i + 1];
-		if (value == null || value.startsWith("--")) usage();
+		if (value === null || value === undefined || value.startsWith("--"))
+			usage();
 		return value;
 	};
 	const samples = get("--samples");
 	const profile = get("--profile");
-	if (samples == null || profile == null) usage();
+	if (
+		samples === null ||
+		samples === undefined ||
+		profile === null ||
+		profile === undefined
+	)
+		usage();
 	const steadyAfterRaw = get("--steady-after");
-	const steadyAfterSec = steadyAfterRaw == null ? 0 : Number(steadyAfterRaw);
+	const steadyAfterSec =
+		steadyAfterRaw === null || steadyAfterRaw === undefined
+			? 0
+			: Number(steadyAfterRaw);
 	if (!Number.isFinite(steadyAfterSec) || steadyAfterSec < 0) usage();
 	return {
 		samples: samples as string,
@@ -183,7 +193,7 @@ const computeMetrics = (
 			metrics[name] = m;
 			m.intervals += 1;
 			let series = countSeries[name];
-			if (series == null) {
+			if (series === null || series === undefined) {
 				series = [];
 				countSeries[name] = series;
 			}
@@ -210,10 +220,10 @@ const evaluate = (
 			continue;
 		}
 		const maxCount = budget.maxCount;
-		if (maxCount != null) {
+		if (maxCount !== null && maxCount !== undefined) {
 			const series = countSeries[name] ?? [];
 			const allowedPct = budget.maxCountExceedancePct;
-			if (allowedPct == null) {
+			if (allowedPct === null || allowedPct === undefined) {
 				if (m.maxCount > maxCount) {
 					violations.push(
 						`${name}.count max=${m.maxCount} exceeds budget ${maxCount}`,
@@ -229,13 +239,21 @@ const evaluate = (
 				}
 			}
 		}
-		if (budget.maxWsMB != null && m.maxWsMB > budget.maxWsMB) {
+		if (
+			budget.maxWsMB !== null &&
+			budget.maxWsMB !== undefined &&
+			m.maxWsMB > budget.maxWsMB
+		) {
 			violations.push(
 				`${name}.wsMB max=${m.maxWsMB.toFixed(0)} exceeds budget ${budget.maxWsMB}`,
 			);
 		}
 	}
-	if (profile.totalMaxWsMB != null && maxTotalWsMB > profile.totalMaxWsMB) {
+	if (
+		profile.totalMaxWsMB !== null &&
+		profile.totalMaxWsMB !== undefined &&
+		maxTotalWsMB > profile.totalMaxWsMB
+	) {
 		violations.push(
 			`total.wsMB max=${maxTotalWsMB.toFixed(0)} exceeds budget ${profile.totalMaxWsMB}`,
 		);

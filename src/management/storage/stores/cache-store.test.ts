@@ -21,7 +21,7 @@ let mockWriteJson: Mock<
 	(win: Window, key: string, ...args: unknown[]) => Promise<void>
 >;
 
-vi.mock("@/management/storage/persistence", () => ({
+vi.mock("@/management/storage/persistence/io", () => ({
 	get readJson() {
 		return mockReadJson;
 	},

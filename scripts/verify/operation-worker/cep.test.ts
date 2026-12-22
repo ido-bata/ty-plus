@@ -212,10 +212,10 @@ describe("CEP operation-worker verification", () => {
 		const outputPath = path.resolve(
 			".tmp/operation-worker-verification/cep-stale.json",
 		);
-		const temporaryPath = `${outputPath}.${process.pid}.tmp`;
+		const tempPath = `${outputPath}.${process.pid}.tmp`;
 		await fileSystem.mkdir(path.dirname(outputPath), { recursive: true });
 		await fileSystem.writeFile(outputPath, '{"stale":true}\n', "utf8");
-		await fileSystem.writeFile(temporaryPath, '{"stale":true}\n', "utf8");
+		await fileSystem.writeFile(tempPath, '{"stale":true}\n', "utf8");
 		try {
 			await expect(
 				verifyCepOperationWorker({
@@ -226,10 +226,10 @@ describe("CEP operation-worker verification", () => {
 				}),
 			).rejects.toThrow("cep_target_missing");
 			await expect(fileSystem.access(outputPath)).rejects.toThrow();
-			await expect(fileSystem.access(temporaryPath)).rejects.toThrow();
+			await expect(fileSystem.access(tempPath)).rejects.toThrow();
 		} finally {
 			await fileSystem.rm(outputPath, { force: true });
-			await fileSystem.rm(temporaryPath, { force: true });
+			await fileSystem.rm(tempPath, { force: true });
 		}
 	});
 });

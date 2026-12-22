@@ -211,7 +211,7 @@ export function isUiPath(path: string): boolean {
 	);
 }
 
-const IDENTIFIER_RE = /[A-Za-z_$][A-Za-z0-9_$]*/g;
+const ID_RE = /[A-Za-z_$][A-Za-z0-9_$]*/g;
 
 /**
  * Words that are syntax or prose, not identifiers. Kept deliberately small:
@@ -315,9 +315,9 @@ const STOP_TOKENS = new Set([
  * prose words and short keywords out while retaining camelCase names,
  * snake_case keys, i18n key fragments, and long lowercase identifiers.
  */
-export function extractIdentifiers(content: string): Set<string> {
+export function extractIds(content: string): Set<string> {
 	const out = new Set<string>();
-	for (const match of content.matchAll(IDENTIFIER_RE)) {
+	for (const match of content.matchAll(ID_RE)) {
 		const token = match[0];
 		if (token.length < 4 || STOP_TOKENS.has(token)) continue;
 		const hasSignal = /[A-Z_$]/.test(token);
@@ -346,8 +346,8 @@ function contentOnSide(
 	return side === "target" ? file.target : file.incoming;
 }
 
-function baseIdentifiers(file: MergeFileSnapshot): Set<string> {
-	return file.base === null ? new Set<string>() : extractIdentifiers(file.base);
+function baseIds(file: MergeFileSnapshot): Set<string> {
+	return file.base === null ? new Set<string>() : extractIds(file.base);
 }
 
 /**
@@ -406,12 +406,12 @@ export function wholesaleTakeMissing(
 		return { lostSide, missing: [`<${takenSide}-side deletion>`] };
 	}
 
-	const baseIds = baseIdentifiers(file);
-	const lostIds = extractIdentifiers(lost);
-	const resultIds = extractIdentifiers(file.result ?? "");
+	const baseIdSet = baseIds(file);
+	const lostIds = extractIds(lost);
+	const resultIds = extractIds(file.result ?? "");
 
 	const missing = [...lostIds]
-		.filter((token) => !baseIds.has(token) && !resultIds.has(token))
+		.filter((token) => !baseIdSet.has(token) && !resultIds.has(token))
 		.sort();
 	return missing.length > 0 ? { lostSide, missing } : null;
 }
@@ -421,9 +421,7 @@ export function wholesaleTakeMissing(
  * the wholesale-take check (null when the file is not a stale wholesale
  * take).
  */
-export function staleMissingIdentifiers(
-	file: MergeFileSnapshot,
-): string[] | null {
+export function staleMissingIds(file: MergeFileSnapshot): string[] | null {
 	return wholesaleTakeMissing(file)?.missing ?? null;
 }
 
@@ -477,16 +475,13 @@ export function isSemanticCandidate(path: string): boolean {
 
 /** Identifiers `side` added relative to the merge base; empty when the
  * side did not change the file or deleted it. */
-function sideAddedIdentifiers(
-	file: MergeFileSnapshot,
-	side: MergeSide,
-): Set<string> {
+function sideAddedIds(file: MergeFileSnapshot, side: MergeSide): Set<string> {
 	const content = contentOnSide(file, side);
 	if (content === null || content === file.base) return new Set<string>();
-	const baseIds = baseIdentifiers(file);
+	const baseIdSet = baseIds(file);
 	const added = new Set<string>();
-	for (const token of extractIdentifiers(content)) {
-		if (!baseIds.has(token)) added.add(token);
+	for (const token of extractIds(content)) {
+		if (!baseIdSet.has(token)) added.add(token);
 	}
 	return added;
 }
@@ -511,12 +506,12 @@ export function semanticLoss(
 	}
 
 	const resultIds =
-		file.result === null ? new Set<string>() : extractIdentifiers(file.result);
+		file.result === null ? new Set<string>() : extractIds(file.result);
 	const flagged: MergeSide[] = [];
 	const missing = new Set<string>();
 
 	for (const side of ["target", "incoming"] as const) {
-		const added = sideAddedIdentifiers(file, side);
+		const added = sideAddedIds(file, side);
 		if (added.size === 0) continue;
 		const sideMissing = [...added].filter((t) => !resultIds.has(t));
 		if (

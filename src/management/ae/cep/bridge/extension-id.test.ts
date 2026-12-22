@@ -20,7 +20,7 @@ describe("tyPlusExtensionBundleId", () => {
 	});
 
 	it("uses the injected dev bundle id", async () => {
-		vi.stubGlobal("__TY_PLUS_EXTENSION_BUNDLE_ID__", "app.ty-plus.dev");
+		vi.stubGlobal("TY_PLUS_EXTENSION_BUNDLE_ID", "app.ty-plus.dev");
 		const { tyPlusExtensionBundleId, tyPlusExtensionId } = await loadModule();
 		expect(tyPlusExtensionBundleId).toBe("app.ty-plus.dev");
 		expect(tyPlusExtensionId("panel1")).toBe("app.ty-plus.dev.panel1");

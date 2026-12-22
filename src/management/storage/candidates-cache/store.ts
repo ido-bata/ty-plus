@@ -3,7 +3,7 @@ import {
 	coercePersistedPresetIcon,
 	normalizeRecordCatalogIds,
 } from "@/management/preset/icon/normalize";
-import { readJson, writeJson } from "@/management/storage/persistence";
+import { readJson, writeJson } from "@/management/storage/persistence/io";
 
 const MAX_ROOT_FILES_PER_CHUNK = 400;
 const MAX_DIRECTORY_SIGNATURES_PER_CHUNK = 400;
@@ -664,7 +664,7 @@ export const writeCandidates = async (
 	await writeJson(win, "candidates", manifest);
 };
 
-export const __testCandidatesChunking = {
+export const testCandidatesChunking = {
 	buildCandidatesChunks,
 	makeDirectorySignatureChunks,
 	makePluginEffectChunks,

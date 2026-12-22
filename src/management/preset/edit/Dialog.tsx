@@ -1030,7 +1030,7 @@ export function PresetEditDialog(props: PresetEditDialogProps): JSX.Element {
 					codeContent = await readTextFile(window, p.filePath);
 				} catch {
 					const data = p.data;
-					if (data != null) {
+					if (data !== null && data !== undefined) {
 						if (typeof data.code === "string") codeContent = data.code;
 					}
 				}
@@ -1039,13 +1039,13 @@ export function PresetEditDialog(props: PresetEditDialogProps): JSX.Element {
 					codeContent = await readTextFile(window, p.filePath);
 				} catch {
 					const data = p.data;
-					if (data != null) {
+					if (data !== null && data !== undefined) {
 						if (typeof data.code === "string") codeContent = data.code;
 					}
 				}
 			} else {
 				const data = p.data;
-				if (data != null) {
+				if (data !== null && data !== undefined) {
 					if (typeof data.code === "string") codeContent = data.code;
 				}
 			}

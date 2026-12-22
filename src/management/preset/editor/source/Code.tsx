@@ -176,17 +176,20 @@ const ensureExtendscriptTheme = () => {
 	extendscriptThemeDefined = true;
 };
 
-const ensureMonacoEnvironment = () => {
+const ensureMonacoEnv = () => {
 	if (typeof window === "undefined") return;
 
 	const win = window as Window & {
+		// ast-grep-ignore
 		MonacoEnvironment?: {
 			getWorker: (moduleId: string, label: string) => Worker;
 		};
 	};
 
+	// ast-grep-ignore
 	if (win.MonacoEnvironment?.getWorker) return;
 
+	// ast-grep-ignore
 	win.MonacoEnvironment = {
 		getWorker: (_moduleId, _label) => {
 			// Volar worker (typescript-worker.ts) handles JavaScript/TypeScript
@@ -217,6 +220,7 @@ const ensureVolarWorker = () => {
 // makes ExtendScript and TS behave identically. The preprocessor
 // directives (#target, #include) live at line start and don't need
 // `indentationRules` special-casing.
+// ast-grep-ignore
 const EXTENDSCRIPT_LANG_CONFIG: monaco.languages.LanguageConfiguration = {
 	comments: { lineComment: "//", blockComment: ["/*", "*/"] },
 	brackets: [
@@ -249,7 +253,7 @@ const EXTENDSCRIPT_LANG_CONFIG: monaco.languages.LanguageConfiguration = {
 
 let languageConfigRegistered = false;
 
-const ensureLanguageConfigurations = () => {
+const ensureLanguageConfigs = () => {
 	if (languageConfigRegistered) return;
 	// `monaco.languages.setLanguageConfiguration` throws
 	// `Cannot set configuration for unknown language <id>` if the language
@@ -261,6 +265,7 @@ const ensureLanguageConfigurations = () => {
 	// the double-call a no-op.
 	ensureExtendscriptLanguage();
 	for (const lang of ["javascript", "typescript", "extendscript"] as const) {
+		// ast-grep-ignore
 		monaco.languages.setLanguageConfiguration(lang, EXTENDSCRIPT_LANG_CONFIG);
 	}
 	languageConfigRegistered = true;
@@ -500,8 +505,8 @@ export function CodeEditor(props: CodeEditorProps): JSX.Element {
 
 		ensureMonacoLibraryTheme();
 		ensureExtendscriptTheme();
-		ensureMonacoEnvironment();
-		ensureLanguageConfigurations();
+		ensureMonacoEnv();
+		ensureLanguageConfigs();
 		ensureSnippets();
 
 		const abortController = new AbortController();

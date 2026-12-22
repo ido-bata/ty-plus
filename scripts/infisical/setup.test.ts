@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import {
 	ENDPOINT,
-	ENVIRONMENT,
+	ENV,
 	findInfisicalCli,
 	installCommandFor,
 	looksAuthenticated,
@@ -15,7 +15,7 @@ import {
 
 const VALID_BINDING = {
 	workspaceId: PROJECT_ID,
-	defaultEnvironment: ENVIRONMENT,
+	defaultEnv: ENV,
 	domain: ENDPOINT,
 };
 
@@ -34,7 +34,7 @@ function writeBinding(overrides: Partial<typeof VALID_BINDING> = {}): string {
 }
 
 describe("verifyBinding", () => {
-	it("accepts a binding that matches project, environment, and endpoint", () => {
+	it("accepts a binding that matches project, env, and endpoint", () => {
 		const bindingPath = writeBinding();
 		expect(() => verifyBinding({ bindingPath })).not.toThrow();
 	});
@@ -63,10 +63,10 @@ describe("verifyBinding", () => {
 		);
 	});
 
-	it("throws when defaultEnvironment does not match", () => {
-		const filePath = writeBinding({ defaultEnvironment: "production" });
+	it("throws when defaultEnv does not match", () => {
+		const filePath = writeBinding({ defaultEnv: "production" });
 		expect(() => verifyBinding({ bindingPath: filePath })).toThrow(
-			/defaultEnvironment/,
+			/defaultEnv/,
 		);
 	});
 

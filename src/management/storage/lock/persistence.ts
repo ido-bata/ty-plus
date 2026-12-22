@@ -524,7 +524,7 @@ export const withPersistenceLock = async <T>(
 };
 
 /** Test hook: reset the cached ALS so tests can swap implementations. */
-export const __resetPersistenceLockForTests = (): void => {
+export const resetPersistenceLockForTests = (): void => {
 	alsPromise = null;
 };
 

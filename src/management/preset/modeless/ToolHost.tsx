@@ -319,14 +319,15 @@ export function ToolHost({
 		// mount the wrong preset tool — e.g. a layer-comp open landing on a
 		// surface parked from an animation-preset dialog. Reopens must
 		// resolve from this open's handoff file / bus hint instead.
-		const isReopen = surfaceIdRef.current != null;
+		const isReopen =
+			surfaceIdRef.current !== null && surfaceIdRef.current !== undefined;
 
 		const apply = (sid: string): void => {
 			if (cancelled || resolvedRef.current) {
 				return;
 			}
 			resolvedRef.current = true;
-			if (timerId != null) {
+			if (timerId !== null && timerId !== undefined) {
 				window.clearTimeout(timerId);
 				timerId = null;
 			}
@@ -503,7 +504,7 @@ export function ToolHost({
 			unsubBus();
 			window.removeEventListener("focus", onWake);
 			document.removeEventListener("visibilitychange", onWake);
-			if (timerId != null) {
+			if (timerId !== null && timerId !== undefined) {
 				window.clearTimeout(timerId);
 			}
 		};

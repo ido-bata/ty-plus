@@ -2,7 +2,7 @@
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { __resetDropGuardForTests, installDropGuard } from "./drop-guard";
+import { installDropGuard, resetDropGuardForTests } from "./drop-guard";
 
 const dispatchCancelable = (target: EventTarget, type: string): Event => {
 	const event = new Event(type, { bubbles: true, cancelable: true });
@@ -11,7 +11,7 @@ const dispatchCancelable = (target: EventTarget, type: string): Event => {
 };
 
 afterEach(() => {
-	__resetDropGuardForTests();
+	resetDropGuardForTests();
 });
 
 describe("installDropGuard (issue 139)", () => {

@@ -266,8 +266,3 @@ export const runUnderBootWorkloadBudget = async <T>(
 		throw error;
 	}
 };
-
-/** Test-only: reset the shared logger sink between tests. */
-const __resetBootWorkloadLogForTests = (): void => {
-	bootBudgetLog.info("__reset__", {});
-};

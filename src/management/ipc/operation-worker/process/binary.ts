@@ -58,12 +58,12 @@ export interface ResolveWorkerBinaryInput {
  * keeps unit-test modules importable outside Vite; production composition
  * always receives the required policy explicitly.
  */
-declare const __TY_PLUS_OPERATION_WORKER_EXPECTED_TRUST_MODE__: unknown;
+declare const TY_PLUS_OPERATION_WORKER_EXPECTED_TRUST_MODE: unknown;
 export const compiledOperationWorkerTrustMode: ArtifactTrust["mode"] =
-	typeof __TY_PLUS_OPERATION_WORKER_EXPECTED_TRUST_MODE__ === "string" &&
-	(__TY_PLUS_OPERATION_WORKER_EXPECTED_TRUST_MODE__ === "release" ||
-		__TY_PLUS_OPERATION_WORKER_EXPECTED_TRUST_MODE__ === "development-unsigned")
-		? __TY_PLUS_OPERATION_WORKER_EXPECTED_TRUST_MODE__
+	typeof TY_PLUS_OPERATION_WORKER_EXPECTED_TRUST_MODE === "string" &&
+	(TY_PLUS_OPERATION_WORKER_EXPECTED_TRUST_MODE === "release" ||
+		TY_PLUS_OPERATION_WORKER_EXPECTED_TRUST_MODE === "development-unsigned")
+		? TY_PLUS_OPERATION_WORKER_EXPECTED_TRUST_MODE
 		: "development-unsigned";
 
 export interface ResolvedWorkerBinary {

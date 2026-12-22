@@ -717,7 +717,7 @@ fn compare_prerelease(left: &[PrereleaseId], right: &[PrereleaseId]) -> Ordering
 pub fn parse_semver(input: &str) -> Option<SemVer> {
     let (without_build, _build) = match input.split_once('+') {
         Some((core, build)) => {
-            if build.is_empty() || !build.split('.').all(is_build_identifier) {
+            if build.is_empty() || !build.split('.').all(is_build_id) {
                 return None;
             }
             (core, build)
@@ -741,23 +741,20 @@ pub fn parse_semver(input: &str) -> Option<SemVer> {
                 return None;
             }
             let mut ids = Vec::new();
-            for identifier in pre.split('.') {
-                if identifier.is_empty() || identifier.len() > 64 {
+            for id in pre.split('.') {
+                if id.is_empty() || id.len() > 64 {
                     return None;
                 }
-                if !identifier
-                    .bytes()
-                    .all(|b| b.is_ascii_alphanumeric() || b == b'-')
-                {
+                if !id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') {
                     return None;
                 }
-                if identifier.bytes().all(|b| b.is_ascii_digit()) {
-                    if identifier.len() > 1 && identifier.starts_with('0') {
+                if id.bytes().all(|b| b.is_ascii_digit()) {
+                    if id.len() > 1 && id.starts_with('0') {
                         return None;
                     }
-                    ids.push(PrereleaseId::Numeric(identifier.parse().ok()?));
+                    ids.push(PrereleaseId::Numeric(id.parse().ok()?));
                 } else {
-                    ids.push(PrereleaseId::Alphanumeric(identifier.to_owned()));
+                    ids.push(PrereleaseId::Alphanumeric(id.to_owned()));
                 }
             }
             ids
@@ -782,10 +779,10 @@ fn parse_core_number(part: &str) -> Option<u64> {
     part.parse().ok()
 }
 
-fn is_build_identifier(identifier: &str) -> bool {
-    !identifier.is_empty()
-        && identifier.len() <= 64
-        && identifier
+fn is_build_id(id: &str) -> bool {
+    !id.is_empty()
+        && id.len() <= 64
+        && id
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || b == b'-')
 }

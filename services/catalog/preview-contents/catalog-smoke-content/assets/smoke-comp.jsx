@@ -2,6 +2,7 @@
 // R1 catalog delivery pipeline (#984/#989). Creates a minimal composition
 // so a deploy's end-to-end fetch can verify real, hash-pinned bytes.
 // Original work, MIT licensed, safe to publish on the preview Worker.
+/* oxlint-disable no-var -- ExtendScript uses ECMAScript 3. */
 
 (function createSmokeComp() {
 	var comp = app.project.items.addComp(

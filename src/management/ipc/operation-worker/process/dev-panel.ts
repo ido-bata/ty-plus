@@ -23,7 +23,7 @@ import {
 	type OperationWorkerPlatform,
 } from "./binary";
 
-declare const __APP_VERSION__: string;
+declare const TY_PLUS_APP_VERSION: string;
 
 const verifyLog = createLogger("operation-worker");
 
@@ -277,8 +277,9 @@ const installOperationWorkerDevPanelInternal = (
 					runtime,
 					extensionRoot,
 					platform,
-					expectedProductVersion: options.appVersion ?? __APP_VERSION__,
-					expectedExtensionVersion: options.extensionVersion ?? __APP_VERSION__,
+					expectedProductVersion: options.appVersion ?? TY_PLUS_APP_VERSION,
+					expectedExtensionVersion:
+						options.extensionVersion ?? TY_PLUS_APP_VERSION,
 					expectedTrustMode: trustMode,
 					hostContextProvider:
 						options.hostContextProvider ??
@@ -382,8 +383,8 @@ const installOperationWorkerDevPanelInternal = (
 export const installOperationWorkerDevPanel = (win: Window): void => {
 	installOperationWorkerDevPanelInternal(win, {
 		trustMode: compiledOperationWorkerTrustMode,
-		appVersion: __APP_VERSION__,
-		extensionVersion: __APP_VERSION__,
+		appVersion: TY_PLUS_APP_VERSION,
+		extensionVersion: TY_PLUS_APP_VERSION,
 	});
 };
 

@@ -192,11 +192,11 @@ export const verifyCepOperationWorker = async (options: {
 		options.outputPath === undefined
 			? undefined
 			: assertEvidencePath(options.outputPath);
-	const temporaryPath =
+	const tempPath =
 		outputPath === undefined ? undefined : `${outputPath}.${process.pid}.tmp`;
 	if (outputPath !== undefined) {
 		await rm(outputPath, { force: true });
-		await rm(temporaryPath as string, { force: true });
+		await rm(tempPath as string, { force: true });
 	}
 	let succeeded = false;
 	let cdp: CdpConnection | undefined;
@@ -215,14 +215,14 @@ export const verifyCepOperationWorker = async (options: {
 		);
 		const result = assertSafeResult(value);
 		const evidence: CepEvidence = { ok: true, port: options.port, result };
-		if (outputPath !== undefined && temporaryPath !== undefined) {
+		if (outputPath !== undefined && tempPath !== undefined) {
 			await mkdir(path.dirname(outputPath), { recursive: true });
 			await writeFile(
-				temporaryPath,
+				tempPath,
 				`${JSON.stringify(evidence, null, 2)}\n`,
 				"utf8",
 			);
-			await rename(temporaryPath, outputPath);
+			await rename(tempPath, outputPath);
 		}
 		succeeded = true;
 		return evidence;
@@ -231,8 +231,8 @@ export const verifyCepOperationWorker = async (options: {
 		if (!succeeded && outputPath !== undefined) {
 			await rm(outputPath, { force: true });
 		}
-		if (temporaryPath !== undefined) {
-			await rm(temporaryPath, { force: true });
+		if (tempPath !== undefined) {
+			await rm(tempPath, { force: true });
 		}
 	}
 };

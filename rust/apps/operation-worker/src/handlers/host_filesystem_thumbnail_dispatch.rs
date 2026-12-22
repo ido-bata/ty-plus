@@ -59,8 +59,8 @@ pub fn dispatch_thumbnail_lookup_for_request(
     let stem = stem_of(&validated.source_path);
     let sdir = source_dir(&thumbnail_dir(&cache_root), &validated.source_path);
     let meta = read_meta(&sdir, &stem).map_err(HostFilesystemThumbnailError::Meta)?;
-    if let Some(meta) = meta
-        && meta.source_mtime_ms == validated.mtime_ms
+    if let Some(meta) = meta {
+        if meta.source_mtime_ms == validated.mtime_ms
             && meta.source_size_bytes == validated.size_bytes
         {
             return Ok(LookupThumbnailResponse {
@@ -68,6 +68,7 @@ pub fn dispatch_thumbnail_lookup_for_request(
                 animated_source_path: animated_source(&validated).as_deref().map(path_to_string),
             });
         }
+    }
     Ok(LookupThumbnailResponse {
         cache_path: None,
         animated_source_path: None,

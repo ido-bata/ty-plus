@@ -37,9 +37,9 @@ import { AfterEffectsFilesGatewayProvider } from "@/management/ae/files/gateway-
 import type { AfterEffectsFilesRuntimeGateway } from "@/management/ae/files/runtimeGatewayImpl";
 import type { FileBrowserEntry } from "@/management/storage/services/fileBrowserService";
 import {
-	__resetThumbnailStateForTests,
-	__seedThumbnailUrlCacheForTests,
-	__thumbnailUrlCacheSizeForTests,
+	resetThumbnailStateForTests,
+	seedThumbnailUrlCacheForTests,
+	thumbnailUrlCacheSizeForTests,
 	useThumbnail,
 } from "./use-thumb";
 
@@ -145,7 +145,7 @@ const successfulBatch = (
 
 describe("useThumbnail", () => {
 	beforeEach(() => {
-		__resetThumbnailStateForTests();
+		resetThumbnailStateForTests();
 	});
 	afterEach(() => {
 		cleanup();
@@ -420,15 +420,15 @@ describe("useThumbnail", () => {
 				{ staticUrl: `file:///seed-${i}.webp`, animatedUrl: null },
 			] as const;
 		});
-		__seedThumbnailUrlCacheForTests(seeds);
-		expect(__thumbnailUrlCacheSizeForTests()).toBe(500);
+		seedThumbnailUrlCacheForTests(seeds);
+		expect(thumbnailUrlCacheSizeForTests()).toBe(500);
 
 		// A fresh entry resolves through IPC and must evict the oldest seed.
 		const fresh = renderHook(() => useThumbnail(makeEntry("fresh.png")), {
 			wrapper,
 		});
 		await waitFor(() => expect(fresh.result.current.status).toBe("ready"));
-		expect(__thumbnailUrlCacheSizeForTests()).toBe(500);
+		expect(thumbnailUrlCacheSizeForTests()).toBe(500);
 		expect(batchSpy).toHaveBeenCalledTimes(1);
 
 		// The evicted oldest seed is a cache miss again: re-mounting its

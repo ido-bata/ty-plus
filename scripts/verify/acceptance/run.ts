@@ -9,8 +9,12 @@
  *   bun run scripts/verify/acceptance/run.ts \
  *     --extension-dir "$HOME/Library/Application Support/Adobe/CEP/extensions/app.ty-plus.dev" \
  *     --managed-root "/Applications/Adobe After Effects 2026/ty-plus" \
- *     --suite smoke \
- *     --out docs/verification/e2e-acceptance/results
+ *     --suite smoke
+ *
+ * Evidence is written under `.tmp/e2e/<timestamp>/` by default (ephemeral,
+ * never committed). Pass --out only to redirect it to another scratch dir;
+ * do not point it into docs/verification/ — raw artifacts are not tracked
+ * (#1049). Summarize outcomes into results/<date>-<host>-<build>.md instead.
  *
  * Options:
  *   --ensure-panels  When no panel surface is live, attach to the running

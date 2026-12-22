@@ -172,7 +172,7 @@ export function SearchField({
 			: ""
 		: typeof value === "string"
 			? value
-			: value == null
+			: value === null || value === undefined
 				? ""
 				: String(value);
 	// A disabled field must not offer a clear action.

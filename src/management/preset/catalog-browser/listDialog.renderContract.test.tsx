@@ -51,7 +51,7 @@ vi.mock("@/management/storage", () => ({
 	writePresetsJson: storage.writePresetsJson,
 }));
 
-vi.mock("@/management/storage/persistence", () => ({
+vi.mock("@/management/storage/persistence/io", () => ({
 	readJsonText: storage.readJsonText,
 }));
 
@@ -208,8 +208,8 @@ vi.mock("@/management/preset/execution/lifecycle-trace", () => ({
 /* ── Real modules under test ──────────────────────────────────────────────── */
 
 import {
-	__resetGatewayHealthForTests,
 	publishGatewayHealth,
+	resetGatewayHealthForTests,
 } from "@/management/online/runtimeGatewayHealth";
 import { PresetsDialog } from "@/management/preset/catalog-browser/ListDialog";
 import { resetLocalPresetCatalogForTests } from "@/management/preset/repo/local-catalog";
@@ -242,7 +242,7 @@ const renderDialog = async (): Promise<void> => {
 
 beforeEach(() => {
 	resetLocalPresetCatalogForTests();
-	__resetGatewayHealthForTests();
+	resetGatewayHealthForTests();
 	storage.readJsonText.mockReset();
 	storage.writePresetsJson.mockReset();
 	storage.writePresetsJson.mockResolvedValue(undefined);

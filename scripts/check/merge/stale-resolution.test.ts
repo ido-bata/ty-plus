@@ -8,7 +8,7 @@ import {
 	analyzeSemanticStaleness,
 	applyIntentAllowlist,
 	createGitIntentResolver,
-	extractIdentifiers,
+	extractIds,
 	INTENT_ALLOWLIST_REPO_PATH,
 	type IntentAllowlistEntry,
 	type IntentEvidenceResolver,
@@ -20,7 +20,7 @@ import {
 	SEMANTIC_MISSING_RATIO,
 	type StaleFinding,
 	semanticLoss,
-	staleMissingIdentifiers,
+	staleMissingIds,
 	validateIntentAllowlist,
 	wholesaleTakeMissing,
 } from "./stale-resolution";
@@ -67,9 +67,9 @@ function snap(partial: Partial<MergeFileSnapshot>): MergeFileSnapshot {
 	};
 }
 
-describe("extractIdentifiers", () => {
+describe("extractIds", () => {
 	it("keeps identifier-like tokens and drops keywords and prose", () => {
-		const ids = extractIdentifiers(
+		const ids = extractIds(
 			`export function FileEntryList() { return "old"; } // the quick fox`,
 		);
 		expect(ids.has("FileEntryList")).toBe(true);
@@ -110,9 +110,9 @@ describe("isSemanticCandidate", () => {
 	});
 });
 
-describe("staleMissingIdentifiers / wholesaleTakeMissing", () => {
+describe("staleMissingIds / wholesaleTakeMissing", () => {
 	it("flags the PR #430 pattern: result took the incoming side wholesale", () => {
-		const missing = staleMissingIdentifiers(
+		const missing = staleMissingIds(
 			snap({
 				base: BASE_TS,
 				target: TARGET_TS,
@@ -174,7 +174,7 @@ export const RELEASE_ONLY_I18N = "release.only.key";
 	it("does not flag a merge that preserved the target-side identifiers", () => {
 		const merged = `${TARGET_TS}\n// resolved\n`;
 		expect(
-			staleMissingIdentifiers(
+			staleMissingIds(
 				snap({
 					base: BASE_TS,
 					target: TARGET_TS,
@@ -188,7 +188,7 @@ export const RELEASE_ONLY_I18N = "release.only.key";
 	it("does not flag files only one side changed", () => {
 		// Incoming identical to base: nothing to take wholesale.
 		expect(
-			staleMissingIdentifiers(
+			staleMissingIds(
 				snap({
 					base: BASE_TS,
 					target: TARGET_TS,
@@ -199,7 +199,7 @@ export const RELEASE_ONLY_I18N = "release.only.key";
 		).toBeNull();
 		// Target identical to base: no target work to lose.
 		expect(
-			staleMissingIdentifiers(
+			staleMissingIds(
 				snap({
 					base: BASE_TS,
 					target: BASE_TS,
@@ -214,7 +214,7 @@ export const RELEASE_ONLY_I18N = "release.only.key";
 		// Incoming rebased onto the target's additions: result == incoming
 		// but nothing target-side is missing.
 		expect(
-			staleMissingIdentifiers(
+			staleMissingIds(
 				snap({
 					base: BASE_TS,
 					target: TARGET_TS,
@@ -227,7 +227,7 @@ export const RELEASE_ONLY_I18N = "release.only.key";
 
 	it("does not flag when both parents agree and the result matches them", () => {
 		expect(
-			staleMissingIdentifiers(
+			staleMissingIds(
 				snap({
 					base: BASE_TS,
 					target: TARGET_TS,
@@ -239,7 +239,7 @@ export const RELEASE_ONLY_I18N = "release.only.key";
 	});
 
 	it("flags a target-side deletion resurrected by the incoming copy", () => {
-		const missing = staleMissingIdentifiers(
+		const missing = staleMissingIds(
 			snap({
 				base: BASE_TS,
 				target: null, // target deleted the file
@@ -251,7 +251,7 @@ export const RELEASE_ONLY_I18N = "release.only.key";
 	});
 
 	it("flags an incoming-side deletion that dropped target edits", () => {
-		const missing = staleMissingIdentifiers(
+		const missing = staleMissingIds(
 			snap({
 				base: BASE_TS,
 				target: TARGET_TS,

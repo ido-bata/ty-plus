@@ -73,10 +73,10 @@ vi.mock("@/management/storage/ids", () => ({
 }));
 
 import {
-	__resetDataServicesForTests,
 	GatewayBootRequiredError,
 	getDataServices,
 	initCloudGateway,
+	resetDataServicesForTests,
 	setDataServicesBootMode,
 	tryGetDataServices,
 } from "./services";
@@ -128,7 +128,7 @@ const resetAll = () => {
 	);
 	(globalThis as { window?: Window }).window = buildWindow();
 	// Default every test to the live boot path; the fixture-mode test
-	// sets it explicitly. `__resetDataServicesForTests` intentionally
+	// sets it explicitly. `resetDataServicesForTests` intentionally
 	// does NOT touch the boot mode (per Issue #128 contract), so the
 	// test harness restores it here.
 	setDataServicesBootMode("live");
@@ -136,12 +136,12 @@ const resetAll = () => {
 
 describe("services.getDataServices — Issue #128 silent-fallback removal", () => {
 	beforeEach(() => {
-		__resetDataServicesForTests();
+		resetDataServicesForTests();
 		resetAll();
 	});
 
 	afterEach(() => {
-		__resetDataServicesForTests();
+		resetDataServicesForTests();
 	});
 
 	it("returns the runtime gateway when one was registered via initCloudGateway", () => {
@@ -196,7 +196,7 @@ describe("services.getDataServices — Issue #128 silent-fallback removal", () =
 		// the existing live singleton.
 		try {
 			setDataServicesBootMode("live");
-			__resetDataServicesForTests();
+			resetDataServicesForTests();
 			initCloudGateway(runtimeGateway);
 		} catch {
 			/* not expected */

@@ -140,7 +140,7 @@ export function GenericPresetCreateDialog(): JSX.Element {
 			try {
 				const raw = await readSettings(window);
 				let rawArg: string | undefined;
-				if (raw != null) rawArg = raw;
+				if (raw !== null && raw !== undefined) rawArg = raw;
 				const roots = parseRootPathsFromSettingsJson(rawArg);
 				if (roots.scriptRoot) {
 					setScriptRoot(roots.scriptRoot);

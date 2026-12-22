@@ -12,9 +12,9 @@ import { fileURLToPath } from "node:url";
 import prettifyXml from "prettify-xml";
 import { CEP_BUNDLE_DIRS } from "../cep/bundle-dir";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const repoRoot = path.resolve(__dirname, "..", "..");
-const biomeConfig = path.join(__dirname, "biome.artifacts.json");
+const scriptDir = path.dirname(fileURLToPath(import.meta.url));
+const repoRoot = path.resolve(scriptDir, "..", "..");
+const biomeConfig = path.join(scriptDir, "biome.artifacts.json");
 
 const bundleDirs = CEP_BUNDLE_DIRS.map((dir) =>
 	path.join(repoRoot, "dist", dir),

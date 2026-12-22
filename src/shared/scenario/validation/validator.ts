@@ -26,7 +26,7 @@
  *         `reload` / `persists` without declaring dual oracles.
  *   E007  Invalid evidence level (must be one of the allowed set).
  *   E008  Missing evidence section (every scenario must carry one).
- *   E009  Missing environment spec (every scenario must declare OS, AE
+ *   E009  Missing env spec (every scenario must declare OS, AE
  *         version range, and panel state).
  *   E010  Missing stop conditions (every scenario must declare at least
  *         one stop condition so the runner knows when to abort).
@@ -57,7 +57,7 @@
  *         enforce it.  Round-6 lands the runtime check so a
  *         mis-authored spec fails at validation rather than at the
  *         runner.
- *   E016  Missing AE fixture: a scenario whose `environment.aeRequired
+ *   E016  Missing AE fixture: a scenario whose `env.aeRequired
  *         === true` (round-3 Blocker 4) MUST declare at least one
  *         FixtureSpec with a non-empty `projectPath` so the runner
  *         has a real `.aep` to open.  Without it the runner cannot
@@ -71,14 +71,14 @@
  *         needs-fix 1).
  *   E019  hostVersionRange semver (round-5 Blocker C; tightened in
  *         round-6 needs-fix 1): a scenario's
- *         `environment.hostVersionRange` MUST parse as a real
+ *         `env.hostVersionRange` MUST parse as a real
  *         semver range expression (e.g. `">=26.5.0 <27.0.0"`).
  *         The validator delegates to Node's `semver` package — no
  *         hand-rolled regex.  AE host versions are reported as
  *         `26.5.x`; the runner normalises AE's `x`-patch format
  *         (`26.5x89` → `26.5.89`) via `normalizeAeHostVersion` so the
  *         range expression can use the canonical `X.Y.Z` shape.
- *         When the legacy `environment.aeVersionRange` field is
+ *         When the legacy `env.aeVersionRange` field is
  *         present without `hostVersionRange`, E019 fires with a
  *         clear migration message.
  *   E018  Scenario Outline with no Examples rows: a scenario that
@@ -200,7 +200,7 @@ const forbiddenWordError = (
  * identifiers yields false positives such as the substring `works` inside
  * `workspace`.
  */
-const IDENTIFIER_FIELD_NAMES = new Set([
+const ID_FIELD_NAMES = new Set([
 	"id",
 	"selector",
 	"scope",
@@ -237,11 +237,11 @@ const findForbiddenWordsIn = (
 	stepId: string | undefined,
 	out: ValidationError[],
 ): void => {
-	if (value == null) return;
+	if (value === null || value === undefined) return;
 	if (typeof value === "string") {
 		const lastDot = path.lastIndexOf(".");
 		const fieldName = lastDot >= 0 ? path.slice(lastDot + 1) : path;
-		if (IDENTIFIER_FIELD_NAMES.has(fieldName)) return;
+		if (ID_FIELD_NAMES.has(fieldName)) return;
 		const word = hasForbiddenWord(value);
 		if (word !== null) {
 			out.push(forbiddenWordError(path, stepId, word));
@@ -666,16 +666,16 @@ const checkExecutionContract = (
 	spec: ScenarioSpec,
 	errors: ValidationError[],
 ): void => {
-	const env = spec.environment;
+	const env = spec.env;
 	if (!env || typeof env.os !== "string" || env.os.length === 0) {
 		errors.push({
 			code: "E009_MISSING_ENVIRONMENT",
-			message: `Scenario "${spec.id}" is missing environment.os.`,
+			message: `Scenario "${spec.id}" is missing env.os.`,
 		});
 	} else if (env.os !== "macos" && env.os !== "windows" && env.os !== "linux") {
 		errors.push({
 			code: "E009_MISSING_ENVIRONMENT",
-			message: `Scenario "${spec.id}" environment.os "${env.os}" is not one of macos / windows / linux.`,
+			message: `Scenario "${spec.id}" env.os "${env.os}" is not one of macos / windows / linux.`,
 		});
 	}
 	if (
@@ -685,7 +685,7 @@ const checkExecutionContract = (
 	) {
 		errors.push({
 			code: "E009_MISSING_ENVIRONMENT",
-			message: `Scenario "${spec.id}" is missing environment.hostVersionRange. Use semver range syntax (e.g. ">=26.5.0").`,
+			message: `Scenario "${spec.id}" is missing env.hostVersionRange. Use semver range syntax (e.g. ">=26.5.0").`,
 		});
 	}
 	if (
@@ -695,7 +695,7 @@ const checkExecutionContract = (
 	) {
 		errors.push({
 			code: "E009_MISSING_ENVIRONMENT",
-			message: `Scenario "${spec.id}" is missing environment.panelState.`,
+			message: `Scenario "${spec.id}" is missing env.panelState.`,
 		});
 	}
 
@@ -830,7 +830,7 @@ const checkHostVersionRange = (
 	spec: ScenarioSpec,
 	errors: ValidationError[],
 ): void => {
-	const env = spec.environment;
+	const env = spec.env;
 	if (!env) return;
 
 	const host = env.hostVersionRange;
@@ -840,12 +840,12 @@ const checkHostVersionRange = (
 		if (!isSemverRange(host)) {
 			errors.push({
 				code: "E019_INVALID_HOST_VERSION_RANGE",
-				message: `Scenario "${spec.id}" environment.hostVersionRange "${host}" is not a valid semver range expression (semver.validRange() returned null). Examples of accepted ranges: ">=26.5.0", ">=26.5.0 <27.0.0", "^26.5.0", "~26.5.0", "26.5.x". Marketing-year strings like ">=2026.0.0" are not accepted because real AE host versions are reported as 26.5.x.`,
+				message: `Scenario "${spec.id}" env.hostVersionRange "${host}" is not a valid semver range expression (semver.validRange() returned null). Examples of accepted ranges: ">=26.5.0", ">=26.5.0 <27.0.0", "^26.5.0", "~26.5.0", "26.5.x". Marketing-year strings like ">=2026.0.0" are not accepted because real AE host versions are reported as 26.5.x.`,
 			});
 		} else if (hasMarketingYearMajor(host)) {
 			errors.push({
 				code: "E019_INVALID_HOST_VERSION_RANGE",
-				message: `Scenario "${spec.id}" environment.hostVersionRange "${host}" parses as semver but its MAJOR part is >= 100 — this looks like a marketing-year string (e.g. "2026.0.0") rather than the real AE host version. AE's app.version reports the host as \`26.5.x\` (MAJOR < 100). Use a real host-version range (e.g. ">=26.5.0").`,
+				message: `Scenario "${spec.id}" env.hostVersionRange "${host}" parses as semver but its MAJOR part is >= 100 — this looks like a marketing-year string (e.g. "2026.0.0") rather than the real AE host version. AE's app.version reports the host as \`26.5.x\` (MAJOR < 100). Use a real host-version range (e.g. ">=26.5.0").`,
 			});
 		}
 		// hostVersionRange wins; legacy field is silently ignored.
@@ -858,7 +858,7 @@ const checkHostVersionRange = (
 		// field rather than guessing the host version.
 		errors.push({
 			code: "E019_INVALID_HOST_VERSION_RANGE",
-			message: `Scenario "${spec.id}" declares environment.aeVersionRange "${legacy}" but no environment.hostVersionRange. The round-5 Blocker C rename replaces the marketing-year string (e.g. ">=2026.0.0") with the real host-version semver (e.g. ">=26.5.0"). Rename the field in the binding or scenario JSON; do NOT derive the host version from the marketing year.`,
+			message: `Scenario "${spec.id}" declares env.aeVersionRange "${legacy}" but no env.hostVersionRange. The round-5 Blocker C rename replaces the marketing-year string (e.g. ">=2026.0.0") with the real host-version semver (e.g. ">=26.5.0"). Rename the field in the binding or scenario JSON; do NOT derive the host version from the marketing year.`,
 		});
 	}
 	// hostVersionRange === "" is handled by E009_MISSING_ENVIRONMENT above.
@@ -993,7 +993,7 @@ export function validateScenarioSpec(
 }
 
 /**
- * E016 — when `environment.aeRequired === true`, the scenario depends
+ * E016 — when `env.aeRequired === true`, the scenario depends
  * on a real `.aep` file the runner opens via the host bridge.  At
  * least one FixtureSpec MUST declare a non-empty `projectPath` so the
  * runner has a real fixture to materialise.  Scenarios that do not
@@ -1004,15 +1004,15 @@ const checkRequiredFixtureForAeRequired = (
 	spec: ScenarioSpec,
 	errors: ValidationError[],
 ): void => {
-	if (!spec.environment) return;
-	if (spec.environment.aeRequired !== true) return;
+	if (!spec.env) return;
+	if (spec.env.aeRequired !== true) return;
 	const hasProjectPath = spec.fixtures.some(
 		(f) => typeof f.projectPath === "string" && f.projectPath.trim().length > 0,
 	);
 	if (!hasProjectPath) {
 		errors.push({
 			code: "E016_MISSING_AE_FIXTURE",
-			message: `Scenario "${spec.id}" declares environment.aeRequired = true but no FixtureSpec carries a non-empty projectPath. Add a fixture entry with projectPath pointing at the validation host's .aep (or run a host that materialises the path from the runner's aep_root convention — see docs/architecture/quality/aep-fixture-strategy.md).`,
+			message: `Scenario "${spec.id}" declares env.aeRequired = true but no FixtureSpec carries a non-empty projectPath. Add a fixture entry with projectPath pointing at the validation host's .aep (or run a host that materialises the path from the runner's aep_root convention — see docs/architecture/quality/aep-fixture-strategy.md).`,
 		});
 	}
 };

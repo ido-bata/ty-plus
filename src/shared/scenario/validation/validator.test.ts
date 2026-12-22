@@ -116,7 +116,7 @@ const makeSpec = (overrides: Partial<ScenarioSpec> = {}): ScenarioSpec => {
 				checkpoint: false,
 			},
 		],
-		environment: {
+		env: {
 			os: "macos",
 			hostVersionRange: ">=23.0.0",
 			panelState: "post-onboarding",
@@ -295,11 +295,11 @@ describe("scenario validator", () => {
 		expect(codes).toContain("E008_MISSING_EVIDENCE");
 	});
 
-	it("E009: missing environment → E009_MISSING_ENVIRONMENT", () => {
+	it("E009: missing env → E009_MISSING_ENVIRONMENT", () => {
 		const base = makeSpec();
 		const spec: ScenarioSpec = {
 			...base,
-			environment: {
+			env: {
 				os: "macos",
 				hostVersionRange: "",
 				panelState: "post-onboarding",
@@ -519,7 +519,7 @@ describe("scenario validator", () => {
 
 	it("round-3 Blocker 4: E016 — aeRequired scenario without projectPath → E016_MISSING_AE_FIXTURE", () => {
 		const spec = makeSpec({
-			environment: {
+			env: {
 				os: "windows",
 				hostVersionRange: ">=26.5.0",
 				aeRequired: true,
@@ -529,7 +529,6 @@ describe("scenario validator", () => {
 				{
 					id: "preset:X",
 					kind: "preset",
-					identifier: "preset:X",
 					initialState: null,
 				},
 			],
@@ -541,7 +540,7 @@ describe("scenario validator", () => {
 
 	it("round-3 Blocker 4: E016 (PASS) — aeRequired scenario WITH projectPath passes", () => {
 		const spec = makeSpec({
-			environment: {
+			env: {
 				os: "windows",
 				hostVersionRange: ">=26.5.0",
 				aeRequired: true,
@@ -551,7 +550,6 @@ describe("scenario validator", () => {
 				{
 					id: "project:SCN-X",
 					kind: "settings",
-					identifier: "project:SCN-X",
 					initialState: null,
 					projectPath: "validation.host.aep_root/SCN-X.aep",
 				},
@@ -565,7 +563,7 @@ describe("scenario validator", () => {
 
 	it("round-3 Blocker 4: E016 (PASS) — non-AE scenario without projectPath is allowed", () => {
 		const spec = makeSpec({
-			environment: {
+			env: {
 				os: "macos",
 				hostVersionRange: ">=26.5.0",
 				aeRequired: false,
@@ -575,7 +573,6 @@ describe("scenario validator", () => {
 				{
 					id: "preset:X",
 					kind: "preset",
-					identifier: "preset:X",
 					initialState: null,
 				},
 			],
@@ -665,7 +662,7 @@ describe("scenario validator", () => {
 
 	it("round-3 Blocker 5: env→OS pairing — Windows + AE 2026 is acceptable", () => {
 		const spec = makeSpec({
-			environment: {
+			env: {
 				os: "windows",
 				hostVersionRange: ">=26.5.0",
 				aeRequired: true,
@@ -749,7 +746,7 @@ describe("scenario validator", () => {
 	// Round-5 Blocker C — hostVersionRange semver (E019).
 	it('round-5 Blocker C: E019 — marketing-year hostVersionRange ">=2026.0.0" is rejected', () => {
 		const spec = makeSpec({
-			environment: {
+			env: {
 				os: "windows",
 				hostVersionRange: ">=2026.0.0",
 				panelState: "post-onboarding",
@@ -763,7 +760,7 @@ describe("scenario validator", () => {
 		const base = makeSpec();
 		const spec: ScenarioSpec = {
 			...base,
-			environment: {
+			env: {
 				os: "windows",
 				hostVersionRange: "",
 				aeVersionRange: ">=2026.0.0",
@@ -776,7 +773,7 @@ describe("scenario validator", () => {
 
 	it('round-5 Blocker C: E019 (PASS) — canonical semver hostVersionRange ">=26.5.0" is accepted', () => {
 		const spec = makeSpec({
-			environment: {
+			env: {
 				os: "windows",
 				hostVersionRange: ">=26.5.0",
 				panelState: "post-onboarding",
@@ -797,7 +794,7 @@ describe("scenario validator", () => {
 			"26.5.0",
 		]) {
 			const spec = makeSpec({
-				environment: {
+				env: {
 					os: "windows",
 					hostVersionRange: range,
 					panelState: "post-onboarding",
@@ -1071,7 +1068,7 @@ describe("scenario validator", () => {
 	// Round-6 needs-fix 1 — hostVersionRange real semver range grammar.
 	it("round-6 needs-fix 1: E019 — multi-comparator range '>=26.5.0 <27.0.0' is accepted", () => {
 		const spec = makeSpec({
-			environment: {
+			env: {
 				os: "windows",
 				hostVersionRange: ">=26.5.0 <27.0.0",
 				panelState: "post-onboarding",
@@ -1083,7 +1080,7 @@ describe("scenario validator", () => {
 
 	it("round-6 needs-fix 1: E019 — comparator-chain range '>26.5.0 <=27.0.0 || 28.0.0' is accepted", () => {
 		const spec = makeSpec({
-			environment: {
+			env: {
 				os: "windows",
 				hostVersionRange: ">26.5.0 <=27.0.0 || 28.0.0",
 				panelState: "post-onboarding",
@@ -1095,7 +1092,7 @@ describe("scenario validator", () => {
 
 	it("round-6 needs-fix 1: E019 — dot-dot range '26.5.0..27.0.0' is rejected (not valid semver range syntax)", () => {
 		const spec = makeSpec({
-			environment: {
+			env: {
 				os: "windows",
 				hostVersionRange: "26.5.0..27.0.0",
 				panelState: "post-onboarding",
@@ -1107,7 +1104,7 @@ describe("scenario validator", () => {
 
 	it("round-6 needs-fix 1: E019 — marketing-year major '>=2026.0.0' is still rejected after the semver delegation", () => {
 		const spec = makeSpec({
-			environment: {
+			env: {
 				os: "windows",
 				hostVersionRange: ">=2026.0.0",
 				panelState: "post-onboarding",

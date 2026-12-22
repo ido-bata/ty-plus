@@ -1512,7 +1512,10 @@ export function PresetsDialog(): JSX.Element {
 	useEffect(() => {
 		void loadEverything();
 		return () => {
-			if (streamTimerRef.current != null) {
+			if (
+				streamTimerRef.current !== null &&
+				streamTimerRef.current !== undefined
+			) {
 				window.cancelAnimationFrame(streamTimerRef.current);
 			}
 		};

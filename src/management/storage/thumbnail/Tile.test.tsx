@@ -46,7 +46,7 @@ import { AfterEffectsFilesGatewayProvider } from "@/management/ae/files/gateway-
 import type { AfterEffectsFilesRuntimeGateway } from "@/management/ae/files/runtimeGatewayImpl";
 import type { FileBrowserEntry } from "@/management/storage/services/fileBrowserService";
 import { ThumbnailTile } from "./Tile";
-import { __resetThumbnailStateForTests } from "./use-thumb";
+import { resetThumbnailStateForTests } from "./use-thumb";
 
 // ----- IntersectionObserver mock (from useIntersectionVisible.test.tsx) -----
 
@@ -239,13 +239,13 @@ describe("ThumbnailTile accessibility (PR #74 review)", () => {
 		originalObserver = (globalThis as { IntersectionObserver?: unknown })
 			.IntersectionObserver;
 		io = createIntersectionObserverMock();
-		__resetThumbnailStateForTests();
+		resetThumbnailStateForTests();
 	});
 
 	afterEach(() => {
 		cleanup();
 		restoreIntersectionObserver(originalObserver);
-		__resetThumbnailStateForTests();
+		resetThumbnailStateForTests();
 	});
 
 	function fireIntersection(target: Element, isIntersecting: boolean): void {

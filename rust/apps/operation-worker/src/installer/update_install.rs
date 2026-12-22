@@ -318,12 +318,13 @@ fn download_asset(
             "asset download returned HTTP {status}"
         )));
     }
-    if let Some(len) = response.content_length()
-        && len > MAX_ASSET_BYTES {
+    if let Some(len) = response.content_length() {
+        if len > MAX_ASSET_BYTES {
             return Err(UpdateInstallError::Download(format!(
                 "asset exceeds {MAX_ASSET_BYTES} byte limit"
             )));
         }
+    }
     let mut file = fs::File::create(dest)?;
     let mut written = 0_u64;
     let mut reader = response;

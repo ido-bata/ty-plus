@@ -6,222 +6,222 @@
 
 import type { Resource } from "i18next";
 
-import de_contextMenu from "@/management/i18n/locales/de/contextMenu.json";
-import de_dialogs from "@/management/i18n/locales/de/dialogs.json";
-import de_localeNames from "@/management/i18n/locales/de/locale-names.json";
-import de_onboarding from "@/management/i18n/locales/de/onboarding.json";
-import de_online from "@/management/i18n/locales/de/online.json";
-import de_presets from "@/management/i18n/locales/de/presets.json";
-import de_settings from "@/management/i18n/locales/de/settings.json";
-import de_widgets from "@/management/i18n/locales/de/widgets.json";
-import de_workspace from "@/management/i18n/locales/de/workspace.json";
-import en_contextMenu from "@/management/i18n/locales/en/contextMenu.json";
-import en_dialogs from "@/management/i18n/locales/en/dialogs.json";
-import en_localeNames from "@/management/i18n/locales/en/locale-names.json";
-import en_onboarding from "@/management/i18n/locales/en/onboarding.json";
-import en_online from "@/management/i18n/locales/en/online.json";
-import en_presets from "@/management/i18n/locales/en/presets.json";
-import en_settings from "@/management/i18n/locales/en/settings.json";
+import deContextMenu from "@/management/i18n/locales/de/contextMenu.json";
+import deDialogs from "@/management/i18n/locales/de/dialogs.json";
+import deLocaleNames from "@/management/i18n/locales/de/locale-names.json";
+import deOnboarding from "@/management/i18n/locales/de/onboarding.json";
+import deOnline from "@/management/i18n/locales/de/online.json";
+import dePresets from "@/management/i18n/locales/de/presets.json";
+import deSettings from "@/management/i18n/locales/de/settings.json";
+import deWidgets from "@/management/i18n/locales/de/widgets.json";
+import deWorkspace from "@/management/i18n/locales/de/workspace.json";
+import enContextMenu from "@/management/i18n/locales/en/contextMenu.json";
+import enDialogs from "@/management/i18n/locales/en/dialogs.json";
+import enLocaleNames from "@/management/i18n/locales/en/locale-names.json";
+import enOnboarding from "@/management/i18n/locales/en/onboarding.json";
+import enOnline from "@/management/i18n/locales/en/online.json";
+import enPresets from "@/management/i18n/locales/en/presets.json";
+import enSettings from "@/management/i18n/locales/en/settings.json";
 import enShared from "@/management/i18n/locales/en/shared.json";
-import en_widgets from "@/management/i18n/locales/en/widgets.json";
-import en_workspace from "@/management/i18n/locales/en/workspace.json";
-import es_contextMenu from "@/management/i18n/locales/es/contextMenu.json";
-import es_dialogs from "@/management/i18n/locales/es/dialogs.json";
-import es_localeNames from "@/management/i18n/locales/es/locale-names.json";
-import es_onboarding from "@/management/i18n/locales/es/onboarding.json";
-import es_online from "@/management/i18n/locales/es/online.json";
-import es_presets from "@/management/i18n/locales/es/presets.json";
-import es_settings from "@/management/i18n/locales/es/settings.json";
-import es_widgets from "@/management/i18n/locales/es/widgets.json";
-import es_workspace from "@/management/i18n/locales/es/workspace.json";
-import fr_contextMenu from "@/management/i18n/locales/fr/contextMenu.json";
-import fr_dialogs from "@/management/i18n/locales/fr/dialogs.json";
-import fr_localeNames from "@/management/i18n/locales/fr/locale-names.json";
-import fr_onboarding from "@/management/i18n/locales/fr/onboarding.json";
-import fr_online from "@/management/i18n/locales/fr/online.json";
-import fr_presets from "@/management/i18n/locales/fr/presets.json";
-import fr_settings from "@/management/i18n/locales/fr/settings.json";
-import fr_widgets from "@/management/i18n/locales/fr/widgets.json";
-import fr_workspace from "@/management/i18n/locales/fr/workspace.json";
-import it_contextMenu from "@/management/i18n/locales/it/contextMenu.json";
-import it_dialogs from "@/management/i18n/locales/it/dialogs.json";
-import it_localeNames from "@/management/i18n/locales/it/locale-names.json";
-import it_onboarding from "@/management/i18n/locales/it/onboarding.json";
-import it_online from "@/management/i18n/locales/it/online.json";
-import it_presets from "@/management/i18n/locales/it/presets.json";
-import it_settings from "@/management/i18n/locales/it/settings.json";
-import it_widgets from "@/management/i18n/locales/it/widgets.json";
-import it_workspace from "@/management/i18n/locales/it/workspace.json";
-import ja_contextMenu from "@/management/i18n/locales/ja/contextMenu.json";
-import ja_dialogs from "@/management/i18n/locales/ja/dialogs.json";
-import ja_localeNames from "@/management/i18n/locales/ja/locale-names.json";
-import ja_onboarding from "@/management/i18n/locales/ja/onboarding.json";
-import ja_online from "@/management/i18n/locales/ja/online.json";
-import ja_presets from "@/management/i18n/locales/ja/presets.json";
-import ja_settings from "@/management/i18n/locales/ja/settings.json";
+import enWidgets from "@/management/i18n/locales/en/widgets.json";
+import enWorkspace from "@/management/i18n/locales/en/workspace.json";
+import esContextMenu from "@/management/i18n/locales/es/contextMenu.json";
+import esDialogs from "@/management/i18n/locales/es/dialogs.json";
+import esLocaleNames from "@/management/i18n/locales/es/locale-names.json";
+import esOnboarding from "@/management/i18n/locales/es/onboarding.json";
+import esOnline from "@/management/i18n/locales/es/online.json";
+import esPresets from "@/management/i18n/locales/es/presets.json";
+import esSettings from "@/management/i18n/locales/es/settings.json";
+import esWidgets from "@/management/i18n/locales/es/widgets.json";
+import esWorkspace from "@/management/i18n/locales/es/workspace.json";
+import frContextMenu from "@/management/i18n/locales/fr/contextMenu.json";
+import frDialogs from "@/management/i18n/locales/fr/dialogs.json";
+import frLocaleNames from "@/management/i18n/locales/fr/locale-names.json";
+import frOnboarding from "@/management/i18n/locales/fr/onboarding.json";
+import frOnline from "@/management/i18n/locales/fr/online.json";
+import frPresets from "@/management/i18n/locales/fr/presets.json";
+import frSettings from "@/management/i18n/locales/fr/settings.json";
+import frWidgets from "@/management/i18n/locales/fr/widgets.json";
+import frWorkspace from "@/management/i18n/locales/fr/workspace.json";
+import itContextMenu from "@/management/i18n/locales/it/contextMenu.json";
+import itDialogs from "@/management/i18n/locales/it/dialogs.json";
+import itLocaleNames from "@/management/i18n/locales/it/locale-names.json";
+import itOnboarding from "@/management/i18n/locales/it/onboarding.json";
+import itOnline from "@/management/i18n/locales/it/online.json";
+import itPresets from "@/management/i18n/locales/it/presets.json";
+import itSettings from "@/management/i18n/locales/it/settings.json";
+import itWidgets from "@/management/i18n/locales/it/widgets.json";
+import itWorkspace from "@/management/i18n/locales/it/workspace.json";
+import jaContextMenu from "@/management/i18n/locales/ja/contextMenu.json";
+import jaDialogs from "@/management/i18n/locales/ja/dialogs.json";
+import jaLocaleNames from "@/management/i18n/locales/ja/locale-names.json";
+import jaOnboarding from "@/management/i18n/locales/ja/onboarding.json";
+import jaOnline from "@/management/i18n/locales/ja/online.json";
+import jaPresets from "@/management/i18n/locales/ja/presets.json";
+import jaSettings from "@/management/i18n/locales/ja/settings.json";
 import jaShared from "@/management/i18n/locales/ja/shared.json";
-import ja_widgets from "@/management/i18n/locales/ja/widgets.json";
-import ja_workspace from "@/management/i18n/locales/ja/workspace.json";
-import ko_contextMenu from "@/management/i18n/locales/ko/contextMenu.json";
-import ko_dialogs from "@/management/i18n/locales/ko/dialogs.json";
-import ko_localeNames from "@/management/i18n/locales/ko/locale-names.json";
-import ko_onboarding from "@/management/i18n/locales/ko/onboarding.json";
-import ko_online from "@/management/i18n/locales/ko/online.json";
-import ko_presets from "@/management/i18n/locales/ko/presets.json";
-import ko_settings from "@/management/i18n/locales/ko/settings.json";
-import ko_widgets from "@/management/i18n/locales/ko/widgets.json";
-import ko_workspace from "@/management/i18n/locales/ko/workspace.json";
-import pt_contextMenu from "@/management/i18n/locales/pt/contextMenu.json";
-import pt_dialogs from "@/management/i18n/locales/pt/dialogs.json";
-import pt_localeNames from "@/management/i18n/locales/pt/locale-names.json";
-import pt_onboarding from "@/management/i18n/locales/pt/onboarding.json";
-import pt_online from "@/management/i18n/locales/pt/online.json";
-import pt_presets from "@/management/i18n/locales/pt/presets.json";
-import pt_settings from "@/management/i18n/locales/pt/settings.json";
-import pt_widgets from "@/management/i18n/locales/pt/widgets.json";
-import pt_workspace from "@/management/i18n/locales/pt/workspace.json";
-import ru_contextMenu from "@/management/i18n/locales/ru/contextMenu.json";
-import ru_dialogs from "@/management/i18n/locales/ru/dialogs.json";
-import ru_localeNames from "@/management/i18n/locales/ru/locale-names.json";
-import ru_onboarding from "@/management/i18n/locales/ru/onboarding.json";
-import ru_online from "@/management/i18n/locales/ru/online.json";
-import ru_presets from "@/management/i18n/locales/ru/presets.json";
-import ru_settings from "@/management/i18n/locales/ru/settings.json";
-import ru_widgets from "@/management/i18n/locales/ru/widgets.json";
-import ru_workspace from "@/management/i18n/locales/ru/workspace.json";
-import zh_contextMenu from "@/management/i18n/locales/zh/contextMenu.json";
-import zh_dialogs from "@/management/i18n/locales/zh/dialogs.json";
-import zh_localeNames from "@/management/i18n/locales/zh/locale-names.json";
-import zh_onboarding from "@/management/i18n/locales/zh/onboarding.json";
-import zh_online from "@/management/i18n/locales/zh/online.json";
-import zh_presets from "@/management/i18n/locales/zh/presets.json";
-import zh_settings from "@/management/i18n/locales/zh/settings.json";
-import zh_widgets from "@/management/i18n/locales/zh/widgets.json";
-import zh_workspace from "@/management/i18n/locales/zh/workspace.json";
+import jaWidgets from "@/management/i18n/locales/ja/widgets.json";
+import jaWorkspace from "@/management/i18n/locales/ja/workspace.json";
+import koContextMenu from "@/management/i18n/locales/ko/contextMenu.json";
+import koDialogs from "@/management/i18n/locales/ko/dialogs.json";
+import koLocaleNames from "@/management/i18n/locales/ko/locale-names.json";
+import koOnboarding from "@/management/i18n/locales/ko/onboarding.json";
+import koOnline from "@/management/i18n/locales/ko/online.json";
+import koPresets from "@/management/i18n/locales/ko/presets.json";
+import koSettings from "@/management/i18n/locales/ko/settings.json";
+import koWidgets from "@/management/i18n/locales/ko/widgets.json";
+import koWorkspace from "@/management/i18n/locales/ko/workspace.json";
+import ptContextMenu from "@/management/i18n/locales/pt/contextMenu.json";
+import ptDialogs from "@/management/i18n/locales/pt/dialogs.json";
+import ptLocaleNames from "@/management/i18n/locales/pt/locale-names.json";
+import ptOnboarding from "@/management/i18n/locales/pt/onboarding.json";
+import ptOnline from "@/management/i18n/locales/pt/online.json";
+import ptPresets from "@/management/i18n/locales/pt/presets.json";
+import ptSettings from "@/management/i18n/locales/pt/settings.json";
+import ptWidgets from "@/management/i18n/locales/pt/widgets.json";
+import ptWorkspace from "@/management/i18n/locales/pt/workspace.json";
+import ruContextMenu from "@/management/i18n/locales/ru/contextMenu.json";
+import ruDialogs from "@/management/i18n/locales/ru/dialogs.json";
+import ruLocaleNames from "@/management/i18n/locales/ru/locale-names.json";
+import ruOnboarding from "@/management/i18n/locales/ru/onboarding.json";
+import ruOnline from "@/management/i18n/locales/ru/online.json";
+import ruPresets from "@/management/i18n/locales/ru/presets.json";
+import ruSettings from "@/management/i18n/locales/ru/settings.json";
+import ruWidgets from "@/management/i18n/locales/ru/widgets.json";
+import ruWorkspace from "@/management/i18n/locales/ru/workspace.json";
+import zhContextMenu from "@/management/i18n/locales/zh/contextMenu.json";
+import zhDialogs from "@/management/i18n/locales/zh/dialogs.json";
+import zhLocaleNames from "@/management/i18n/locales/zh/locale-names.json";
+import zhOnboarding from "@/management/i18n/locales/zh/onboarding.json";
+import zhOnline from "@/management/i18n/locales/zh/online.json";
+import zhPresets from "@/management/i18n/locales/zh/presets.json";
+import zhSettings from "@/management/i18n/locales/zh/settings.json";
+import zhWidgets from "@/management/i18n/locales/zh/widgets.json";
+import zhWorkspace from "@/management/i18n/locales/zh/workspace.json";
 
 /** Locale display names indexed by locale code, for each UI locale */
 export const BUNDLED_LOCALE_NAMES: Record<string, Record<string, string>> = {
-	en: en_localeNames,
-	ja: ja_localeNames,
-	de: de_localeNames,
-	fr: fr_localeNames,
-	es: es_localeNames,
-	it: it_localeNames,
-	ko: ko_localeNames,
-	pt: pt_localeNames,
-	ru: ru_localeNames,
-	zh: zh_localeNames,
+	en: enLocaleNames,
+	ja: jaLocaleNames,
+	de: deLocaleNames,
+	fr: frLocaleNames,
+	es: esLocaleNames,
+	it: itLocaleNames,
+	ko: koLocaleNames,
+	pt: ptLocaleNames,
+	ru: ruLocaleNames,
+	zh: zhLocaleNames,
 };
 
 export const BUNDLED_I18N_RESOURCES: Resource = {
 	en: {
 		shared: enShared,
-		contextMenu: en_contextMenu,
-		onboarding: en_onboarding,
-		presets: en_presets,
-		workspace: en_workspace,
-		settings: en_settings,
-		widgets: en_widgets,
-		dialogs: en_dialogs,
-		online: en_online,
+		contextMenu: enContextMenu,
+		onboarding: enOnboarding,
+		presets: enPresets,
+		workspace: enWorkspace,
+		settings: enSettings,
+		widgets: enWidgets,
+		dialogs: enDialogs,
+		online: enOnline,
 	},
 	ja: {
 		shared: jaShared,
-		contextMenu: ja_contextMenu,
-		onboarding: ja_onboarding,
-		presets: ja_presets,
-		workspace: ja_workspace,
-		settings: ja_settings,
-		widgets: ja_widgets,
-		dialogs: ja_dialogs,
-		online: ja_online,
+		contextMenu: jaContextMenu,
+		onboarding: jaOnboarding,
+		presets: jaPresets,
+		workspace: jaWorkspace,
+		settings: jaSettings,
+		widgets: jaWidgets,
+		dialogs: jaDialogs,
+		online: jaOnline,
 	},
 	de: {
 		shared: enShared,
-		contextMenu: de_contextMenu,
-		onboarding: de_onboarding,
-		presets: de_presets,
-		workspace: de_workspace,
-		settings: de_settings,
-		widgets: de_widgets,
-		dialogs: de_dialogs,
-		online: de_online,
+		contextMenu: deContextMenu,
+		onboarding: deOnboarding,
+		presets: dePresets,
+		workspace: deWorkspace,
+		settings: deSettings,
+		widgets: deWidgets,
+		dialogs: deDialogs,
+		online: deOnline,
 	},
 	fr: {
 		shared: enShared,
-		contextMenu: fr_contextMenu,
-		onboarding: fr_onboarding,
-		presets: fr_presets,
-		workspace: fr_workspace,
-		settings: fr_settings,
-		widgets: fr_widgets,
-		dialogs: fr_dialogs,
-		online: fr_online,
+		contextMenu: frContextMenu,
+		onboarding: frOnboarding,
+		presets: frPresets,
+		workspace: frWorkspace,
+		settings: frSettings,
+		widgets: frWidgets,
+		dialogs: frDialogs,
+		online: frOnline,
 	},
 	zh: {
 		shared: enShared,
-		contextMenu: zh_contextMenu,
-		onboarding: zh_onboarding,
-		presets: zh_presets,
-		workspace: zh_workspace,
-		settings: zh_settings,
-		widgets: zh_widgets,
-		dialogs: zh_dialogs,
-		online: zh_online,
+		contextMenu: zhContextMenu,
+		onboarding: zhOnboarding,
+		presets: zhPresets,
+		workspace: zhWorkspace,
+		settings: zhSettings,
+		widgets: zhWidgets,
+		dialogs: zhDialogs,
+		online: zhOnline,
 	},
 	es: {
 		shared: enShared,
-		contextMenu: es_contextMenu,
-		onboarding: es_onboarding,
-		presets: es_presets,
-		workspace: es_workspace,
-		settings: es_settings,
-		widgets: es_widgets,
-		dialogs: es_dialogs,
-		online: es_online,
+		contextMenu: esContextMenu,
+		onboarding: esOnboarding,
+		presets: esPresets,
+		workspace: esWorkspace,
+		settings: esSettings,
+		widgets: esWidgets,
+		dialogs: esDialogs,
+		online: esOnline,
 	},
 	ko: {
 		shared: enShared,
-		contextMenu: ko_contextMenu,
-		onboarding: ko_onboarding,
-		presets: ko_presets,
-		workspace: ko_workspace,
-		settings: ko_settings,
-		widgets: ko_widgets,
-		dialogs: ko_dialogs,
-		online: ko_online,
+		contextMenu: koContextMenu,
+		onboarding: koOnboarding,
+		presets: koPresets,
+		workspace: koWorkspace,
+		settings: koSettings,
+		widgets: koWidgets,
+		dialogs: koDialogs,
+		online: koOnline,
 	},
 	pt: {
 		shared: enShared,
-		contextMenu: pt_contextMenu,
-		onboarding: pt_onboarding,
-		presets: pt_presets,
-		workspace: pt_workspace,
-		settings: pt_settings,
-		widgets: pt_widgets,
-		dialogs: pt_dialogs,
-		online: pt_online,
+		contextMenu: ptContextMenu,
+		onboarding: ptOnboarding,
+		presets: ptPresets,
+		workspace: ptWorkspace,
+		settings: ptSettings,
+		widgets: ptWidgets,
+		dialogs: ptDialogs,
+		online: ptOnline,
 	},
 	it: {
 		shared: enShared,
-		contextMenu: it_contextMenu,
-		onboarding: it_onboarding,
-		presets: it_presets,
-		workspace: it_workspace,
-		settings: it_settings,
-		widgets: it_widgets,
-		dialogs: it_dialogs,
-		online: it_online,
+		contextMenu: itContextMenu,
+		onboarding: itOnboarding,
+		presets: itPresets,
+		workspace: itWorkspace,
+		settings: itSettings,
+		widgets: itWidgets,
+		dialogs: itDialogs,
+		online: itOnline,
 	},
 	ru: {
 		shared: enShared,
-		contextMenu: ru_contextMenu,
-		onboarding: ru_onboarding,
-		presets: ru_presets,
-		workspace: ru_workspace,
-		settings: ru_settings,
-		widgets: ru_widgets,
-		dialogs: ru_dialogs,
-		online: ru_online,
+		contextMenu: ruContextMenu,
+		onboarding: ruOnboarding,
+		presets: ruPresets,
+		workspace: ruWorkspace,
+		settings: ruSettings,
+		widgets: ruWidgets,
+		dialogs: ruDialogs,
+		online: ruOnline,
 	},
 };

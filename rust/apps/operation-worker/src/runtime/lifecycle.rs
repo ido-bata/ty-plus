@@ -153,14 +153,16 @@ impl<W: Write> OutputCoordinator<W> {
         let EventPayload::Progress(progress) = &event.payload else {
             return self.protocol_failure();
         };
-        if self.state.cancel_accepted
-            && let Some(stage) = self.state.cancel_stage
-                && stage != ProgressStage::Committing
+        if self.state.cancel_accepted {
+            if let Some(stage) = self.state.cancel_stage {
+                if stage != ProgressStage::Committing
                     && stage != ProgressStage::Finished
                     && progress.stage == ProgressStage::Committing
                 {
                     return self.protocol_failure();
                 }
+            }
+        }
         let next = match self.state.progress.take() {
             None => ProgressState::start(progress.clone()),
             Some(mut previous) => previous.advance(progress.clone()).map(|()| previous),

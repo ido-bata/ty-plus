@@ -54,24 +54,6 @@ if [ "$hook_name" = "pre-commit" ]; then
     guard_out="$(mktemp "${TMPDIR:-/tmp}/ty-plus-guard.XXXXXX")" || exit 1
     GUARD_INVOCATION_SOURCE=pre-commit-hook "$GUARD_BIN" check >"$guard_out" 2>&1 || guard_status=$?
     cat "$guard_out"
-    if [ "$guard_status" -ne 0 ]; then
-        # guard's own baseline only covers external adapter findings; built-in
-        # violations are filtered against the committed .guard/builtin-baseline.txt
-        # ledger under a shrink-only ratchet (#1015, debt tracked under #980).
-        # The filter re-verifies exit status, the terminal summary line, and
-        # summary/block count agreement, and rejects ledger expansion, so
-        # interrupted or partial guard output fails closed.
-        if command -v bun >/dev/null 2>&1; then
-            if bun scripts/git-hooks/builtin-baseline.ts filter "$guard_status" <"$guard_out"; then
-                guard_status=0
-            else
-                guard_status=1
-            fi
-        else
-            echo "guard: bun not on PATH; cannot evaluate builtin baseline, failing closed." >&2
-            guard_status=1
-        fi
-    fi
     rm -f "$guard_out"
 fi
 

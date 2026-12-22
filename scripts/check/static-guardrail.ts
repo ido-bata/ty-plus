@@ -343,10 +343,6 @@ const DIALOG_ROOT_GLOB = [
 	resolve("src", "management", "ae", "cep", "entry"),
 ];
 
-// Pattern to detect: export const DialogRoot = (...) => { ... return null; }
-// where null is the only return (unconditional stub)
-const _DIALOG_NULL_PATTERN = /return\s+null\s*;?\s*\}\s*$/;
-
 function scanDialogRoots(filePath: string, content: string) {
 	const violations: Record<string, unknown>[] = [];
 

@@ -356,7 +356,7 @@ interface EvidenceSection {
  * `hostVersionRange` the validator emits E019 with the deprecated
  * field name so the curator can fix it without a separate trip.
  */
-interface EnvironmentSpec {
+interface EnvSpec {
 	readonly os: "macos" | "windows" | "linux";
 	readonly hostVersionRange: string;
 	/** @deprecated round-5 Blocker C — use `hostVersionRange` (semver). */
@@ -389,7 +389,6 @@ interface FixtureSpec {
 		| "group"
 		| "settings"
 		| "online-state";
-	readonly identifier: string;
 	readonly initialState: unknown;
 	readonly projectPath?: string;
 }
@@ -478,7 +477,7 @@ export interface ScenarioSpec {
 	readonly isScenarioOutline?: boolean;
 
 	// Computer Use execution contract (Issue #147).
-	readonly environment: EnvironmentSpec;
+	readonly env: EnvSpec;
 	readonly fixtures: readonly FixtureSpec[];
 	readonly requirementRefs: readonly RequirementRef[];
 	readonly stopConditions: readonly StopCondition[];
@@ -502,10 +501,10 @@ export interface ScenarioSpec {
 
 /**
  * Real OS / AE version / panel state / locale as captured at run
- * start.  Distinct from `EnvironmentSpec` (the declared contract) so
+ * start.  Distinct from `EnvSpec` (the declared contract) so
  * the audit can spot drift between declared and observed.
  */
-interface ResolvedEnvironment {
+interface ResolvedEnv {
 	readonly os: "macos" | "windows" | "linux";
 	readonly osVersion: string;
 	readonly aeVersion: string;
@@ -600,7 +599,7 @@ export interface RunResult {
 	readonly verdict: Verdict;
 	readonly startedAt: string;
 	readonly endedAt: string;
-	readonly resolvedEnvironment: ResolvedEnvironment;
+	readonly resolvedEnv: ResolvedEnv;
 	readonly stepResults: readonly StepResult[];
 	readonly artifactList: readonly CapturedArtifact[];
 	readonly requiredEvidenceSatisfied: boolean;

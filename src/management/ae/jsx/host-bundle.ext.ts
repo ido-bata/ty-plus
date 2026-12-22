@@ -327,7 +327,7 @@ const aeSupportFilesRoot = (): string => {
 		}
 		const baseFs = normalizedPathText(String(base.fsName || ""));
 		return baseFs ? `${baseFs}/support files` : "";
-	} catch (_supportRootError) {
+	} catch {
 		return "";
 	}
 };
@@ -380,7 +380,7 @@ const aeWorkerAppRoot = (): string => {
 			return `${baseFs}/support files`;
 		}
 		return fallback;
-	} catch (_appRootError) {
+	} catch {
 		return "";
 	}
 };
@@ -603,7 +603,7 @@ const addFootageFile = (
 			options.sequence = true;
 			try {
 				options.forceAlphabetical = true;
-			} catch (_forceAlphabetical) {}
+			} catch {}
 		}
 		const imported = app.project.importFile(options);
 		const comp = app.project.activeItem as unknown as {
@@ -643,7 +643,7 @@ const verifyPresetAsset = (filePath: string) => {
 	let exists = false;
 	try {
 		exists = Boolean(file.exists);
-	} catch (_readError) {
+	} catch {
 		exists = false;
 	}
 	return { exists, path: canonical };
@@ -1511,7 +1511,7 @@ const alignLayers = (input: {
 			]);
 			dpX = targetPosLocal[0] - value[0];
 			dpY = targetPosLocal[1] - value[1];
-		} catch (_error) {}
+		} catch {}
 		const next =
 			value.length === 3
 				? [value[0] + dpX, value[1] + dpY, value[2]]
@@ -1622,18 +1622,6 @@ const clampEasingNumber = (value: unknown, fallback: number): number => {
 	return n;
 };
 
-const easingAverageSlope = (
-	axisA: number,
-	valueA: number,
-	axisB: number,
-	valueB: number,
-	fallback: number,
-): number => {
-	const dx = axisB - axisA;
-	if (Math.abs(dx) < 0.000001) return fallback;
-	return (valueB - valueA) / dx;
-};
-
 const easingInfluence = (axisA: number, axisB: number): number => {
 	const amount = Math.abs(axisB - axisA) * 100;
 	if (amount < 0.1) return 0.1;
@@ -1650,7 +1638,7 @@ const selectedKeyframePairs = (prop: any): number[][] => {
 		if (raw && raw.length) {
 			for (let i = 0; i < raw.length; i += 1) selected.push(Number(raw[i]));
 		}
-	} catch (_error) {}
+	} catch {}
 	if (selected.length >= 2) {
 		selected.sort((a, b) => a - b);
 		for (let j = 0; j < selected.length - 1; j += 1) {
@@ -1706,7 +1694,7 @@ const easingPropertyFollowers = (prop: any): any[] => {
 		if (prop && prop.canSeparateDimensions && !prop.dimensionsSeparated) {
 			prop.dimensionsSeparated = true;
 		}
-	} catch (_separate) {}
+	} catch {}
 	try {
 		if (prop && prop.dimensionsSeparated && prop.getSeparationFollower) {
 			const value = prop.value;
@@ -1720,7 +1708,7 @@ const easingPropertyFollowers = (prop: any): any[] => {
 			}
 			if (out.length > 0) return out;
 		}
-	} catch (_followers) {}
+	} catch {}
 	return [prop];
 };
 
@@ -1752,7 +1740,7 @@ const getEasingSelectionCount = () => {
 					selectedKeys.push(Number(raw[k]));
 				}
 			}
-		} catch (_e) {
+		} catch {
 			selectedKeys = [];
 		}
 		if (selectedKeys.length >= 2) {
@@ -1818,7 +1806,7 @@ const easingLabelColor = (value: unknown): number => {
 
 const setEasingLabelAtKey = (prop: any, key: number, labelColor: number): void => {
 	if (labelColor < 0) return;
-	try { prop.setLabelAtKey(key, labelColor); } catch (_label) {}
+	try { prop.setLabelAtKey(key, labelColor); } catch {}
 };
 
 // Read AE's user-defined label color names (Edit > Preferences > Labels) so
@@ -1863,7 +1851,7 @@ const readLabelColorNames = (): { names: Record<string, string> } => {
 					resolved = trimStr(value);
 					break;
 				}
-			} catch (_pref) {
+			} catch {
 				// Ignore individual read failures and try the next shape.
 			}
 		}
@@ -1947,7 +1935,7 @@ const applyInterpolationTypeForKeyPair = (
 			);
 		}
 		// For bezier and easeInOut, keep the default BEZIER interpolation.
-	} catch (_e) {}
+	} catch {}
 };
 
 const applyEasing = (payload: Record<string, unknown>) => {
@@ -2094,12 +2082,12 @@ const applyEasing = (payload: Record<string, unknown>) => {
 					existingIn1 = prop.keyInTemporalEase(k1);
 					existingOut2 = prop.keyOutTemporalEase(k2);
 					dims = existingIn1.length || existingOut2.length || 1;
-				} catch (_error) {}
+				} catch {}
 				const outArr = [];
 				const inArr = [];
 				for (let d = 0; d < dims; d += 1) {
 					let avgSpeed = (easingValueDim(v2, d) - easingValueDim(v1, d)) / dt;
-					try { if (prop.isSpatial) avgSpeed = Math.abs(avgSpeed); } catch (_spatial) {}
+					try { if (prop.isSpatial) avgSpeed = Math.abs(avgSpeed); } catch {}
 					outArr.push(new KeyframeEase(clampEasingSpeed(avgSpeed * outSlope), outInfluence));
 					inArr.push(new KeyframeEase(clampEasingSpeed(avgSpeed * inSlope), inInfluence));
 				}
@@ -2112,14 +2100,14 @@ const applyEasing = (payload: Record<string, unknown>) => {
 					// auto-bezier / interpolation-type writes are gated
 					// alongside so the "untouched" side keeps its existing flags.
 					if (targeting !== "in") {
-						try { prop.setTemporalAutoBezierAtKey(k1, false); } catch (_a) {}
-						try { prop.setInterpolationTypeAtKey(k1, KeyframeInterpolationType.BEZIER, KeyframeInterpolationType.BEZIER); } catch (_c) {}
-						try { prop.setTemporalEaseAtKey(k1, existingIn1, outArr); } catch (_d) {}
+						try { prop.setTemporalAutoBezierAtKey(k1, false); } catch {}
+						try { prop.setInterpolationTypeAtKey(k1, KeyframeInterpolationType.BEZIER, KeyframeInterpolationType.BEZIER); } catch {}
+						try { prop.setTemporalEaseAtKey(k1, existingIn1, outArr); } catch {}
 					}
 					if (targeting !== "out") {
-						try { prop.setTemporalAutoBezierAtKey(k2, false); } catch (_b) {}
-						try { prop.setInterpolationTypeAtKey(k2, KeyframeInterpolationType.BEZIER, KeyframeInterpolationType.BEZIER); } catch (_cb) {}
-						try { prop.setTemporalEaseAtKey(k2, inArr, existingOut2); } catch (_e) {}
+						try { prop.setTemporalAutoBezierAtKey(k2, false); } catch {}
+						try { prop.setInterpolationTypeAtKey(k2, KeyframeInterpolationType.BEZIER, KeyframeInterpolationType.BEZIER); } catch {}
+						try { prop.setTemporalEaseAtKey(k2, inArr, existingOut2); } catch {}
 					}
 				}
 				setEasingLabelAtKey(prop, k1, labelColor);
@@ -2261,7 +2249,7 @@ const easingPropertyId = (prop: any): string => {
 		const parent = prop.parentProperty;
 		const layerName = parent && parent.name ? parent.name : "";
 		return layerName + "." + prop.matchName;
-	} catch (_e) {
+	} catch {
 		return "";
 	}
 };
@@ -2280,14 +2268,14 @@ const snapshotEasingKeyframes = (prop: any, start: number, end: number): any[] =
 			const outs = prop.keyOutTemporalEase(i);
 			for (let d = 0; d < outs.length; d += 1)
 				outEase.push({ speed: outs[d].speed, influence: outs[d].influence });
-		} catch (_e) {
+		} catch {
 			inEase = [];
 			outEase = [];
 		}
 		let interpolationType = 6612;
 		try {
 			interpolationType = prop.keyInterpolationType(i);
-		} catch (_e) {
+		} catch {
 			interpolationType = 6612;
 		}
 		out.push({
@@ -2352,7 +2340,7 @@ const restoreEasingKeyframes = (prop: any, snapshot: any[]): number => {
 		if (time < start - 0.001 || time > end + 0.001) continue;
 		try {
 			prop.removeKey(i);
-		} catch (_e) {
+		} catch {
 		}
 	}
 	for (let i = 0; i < snapshot.length; i += 1) {
@@ -2361,7 +2349,7 @@ const restoreEasingKeyframes = (prop: any, snapshot: any[]): number => {
 		try {
 			index = prop.addKey(frame.time);
 			prop.setValueAtKey(index, frame.value);
-		} catch (_e) {
+		} catch {
 			continue;
 		}
 		try {
@@ -2373,7 +2361,7 @@ const restoreEasingKeyframes = (prop: any, snapshot: any[]): number => {
 				outArr.push(new KeyframeEase(frame.outEase[d].speed, frame.outEase[d].influence));
 			prop.setTemporalEaseAtKey(index, inArr, outArr);
 			prop.setInterpolationTypeAtKey(index, frame.interpolationType, frame.interpolationType);
-		} catch (_e) {
+		} catch {
 		}
 	}
 	return snapshot.length;
@@ -2437,7 +2425,7 @@ const easingSelectionRange = (prop: any): { start: number; end: number } => {
 		if (raw && raw.length) {
 			for (let k = 0; k < raw.length; k += 1) keys.push(Number(raw[k]));
 		}
-	} catch (_e) {
+	} catch {
 		keys = [];
 	}
 	if (keys.length < 2) {
@@ -2447,7 +2435,7 @@ const easingSelectionRange = (prop: any): { start: number; end: number } => {
 		let time = 0;
 		try {
 			time = Number(prop.keyTime(keys[i]));
-		} catch (_e) {
+		} catch {
 			continue;
 		}
 		if (time < start) start = time;
@@ -2589,7 +2577,7 @@ const captureEasingCurve = (input?: { messages?: unknown }) => {
 					const outInf = outEase && outEase.length ? Number(outEase[0].influence) / 100 : 0;
 					hIn = { x: -inInf * (prevDt / dt), y: 0 };
 					hOut = { x: outInf * (nextDt / dt), y: 0 };
-				} catch (_ease) {}
+				} catch {}
 				points.push({ x, y, hIn, hOut });
 			}
 			return { cubic: [0.33, 0, 0.67, 1], points };
@@ -2604,7 +2592,7 @@ const captureEasingCurve = (input?: { messages?: unknown }) => {
 			const x1 = clampEasingNumber(outInf / 100, 0.33);
 			const x2 = clampEasingNumber(1 - inInf / 100, 0.67);
 			return { cubic: [x1, 1, x2, 1] };
-		} catch (_error) {}
+		} catch {}
 	}
 	throw new Error(
 		payloadMessage(
@@ -2631,7 +2619,7 @@ const captureKeyframeValues = (input?: { messages?: unknown }) => {
 				} else {
 					out.values.push([0]);
 				}
-			} catch (_e) {
+			} catch {
 				out.values.push([0]);
 			}
 		}

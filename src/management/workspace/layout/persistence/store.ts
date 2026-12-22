@@ -3,7 +3,7 @@
  * and orchestrate reads/writes via the unified persistence API.
  */
 
-import { readJson, writeJson } from "@/management/storage/persistence";
+import { readJson, writeJson } from "@/management/storage/persistence/io";
 import type {
 	LayoutItem,
 	PersistedLayoutDocument,
@@ -80,7 +80,7 @@ export const ensureLayoutFiles = async (win: Window): Promise<void> => {
 	);
 	await Promise.all(
 		indices.map((i, idx) =>
-			existingByIndex[idx] != null
+			existingByIndex[idx] !== null && existingByIndex[idx] !== undefined
 				? Promise.resolve()
 				: writeLayoutDocument(win, i, { gridCells: [] }),
 		),

@@ -53,7 +53,7 @@
 //   2. Mount `<DebugDialogRoot />` — its effect registers
 //      `subscribe()` against the interceptor, and the bridge fires
 //      the listener with the current buffer (`[]`).
-//   3. Reset state: `await __resetClearedAtForTest(window)`,
+//   3. Reset state: `await resetClearedAtForTest(window)`,
 //      `await resetCepSharedDataForTest(window)`, `_resetBusForTests()`.
 //   4. `createLogger('boot').info('pre-clear-bus-row')` — bus pushes
 //      `[pre-Clear]`, bridge sets `_messages = [pre-Clear]`,
@@ -89,7 +89,7 @@ import {
 import { createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { enableInterceptor } from "@/management/debug/console/middleware/interceptor";
-import { __resetClearedAtForTest } from "@/management/debug/console/store/shared-bridge";
+import { resetClearedAtForTest } from "@/management/debug/console/store/shared-bridge";
 import {
 	_resetBusForTests,
 	createLogger,
@@ -159,7 +159,7 @@ const waitForNoRow = async (id: string): Promise<void> => {
 beforeEach(async () => {
 	_resetBusForTests();
 	resetCepSharedDataForTest();
-	await __resetClearedAtForTest(window);
+	await resetClearedAtForTest(window);
 	// Issue #151 round-8: enable the real interceptor so the
 	// canonical-bus → `_messages` bridge is wired. Without this,
 	// `_messages` stays `[]` and `notify()` is never called,

@@ -4,7 +4,7 @@
  * Writes only to the new shared history file via the unified persistence API.
  */
 
-import { readJsonText, writeJson } from "@/management/storage/persistence";
+import { readJsonText, writeJson } from "@/management/storage/persistence/io";
 import { parseJsonObject } from "@/management/storage/read/json-file";
 import {
 	normalizeWorkspacePanelSettingsKey,

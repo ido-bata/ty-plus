@@ -50,8 +50,8 @@ import { cleanup, render, waitFor } from "@testing-library/react";
 import { createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-	__resetClearedAtForTest,
 	getClearedAt,
+	resetClearedAtForTest,
 	setClearedAt,
 } from "@/management/debug/console/store/shared-bridge";
 import { _resetBusForTests } from "@/management/debug/logger";
@@ -192,7 +192,7 @@ const waitForNoPreClearRow = async (id: string): Promise<void> => {
 beforeEach(async () => {
 	_resetBusForTests();
 	resetCepSharedDataForTest();
-	await __resetClearedAtForTest(window);
+	await resetClearedAtForTest(window);
 	localInterceptorHandlers.length = 0;
 	debugEventHandlers.length = 0;
 	transportSubscribers.clear();

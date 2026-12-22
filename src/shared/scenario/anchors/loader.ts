@@ -247,7 +247,7 @@ interface ScenarioBindingsFile {
 		readonly oracles: ScenarioSpec["oracles"];
 		readonly evidence: ScenarioSpec["evidence"];
 		readonly cleanup?: ScenarioSpec["cleanup"];
-		readonly environment: ScenarioSpec["environment"];
+		readonly env: ScenarioSpec["env"];
 		readonly fixtures: ScenarioSpec["fixtures"];
 		readonly requirementRefs: ScenarioSpec["requirementRefs"];
 		readonly stopConditions: ScenarioSpec["stopConditions"];
@@ -380,7 +380,7 @@ const buildScenarioSpec = (
 		// Round-4 Blocker D — flag Scenario Outline entries so the
 		// loader's caller (validator + runner) can treat them differently.
 		isScenarioOutline: binding.isScenarioOutline === true ? true : undefined,
-		environment: binding.environment,
+		env: binding.env,
 		fixtures: binding.fixtures,
 		requirementRefs: binding.requirementRefs,
 		stopConditions: binding.stopConditions,

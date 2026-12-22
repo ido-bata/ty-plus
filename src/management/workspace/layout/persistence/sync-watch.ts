@@ -113,7 +113,12 @@ export const startWorkspaceLayoutJsonExternalChangeWatch = (
 				watchers.push(
 					fs.watch(dir, { persistent: false }, (_ev, name) => {
 						if (disposed || input.isLocalWriteSuppressed()) return;
-						if (name != null && !watchedFileNames.has(String(name))) return;
+						if (
+							name !== null &&
+							name !== undefined &&
+							!watchedFileNames.has(String(name))
+						)
+							return;
 						schedule();
 					}),
 				);

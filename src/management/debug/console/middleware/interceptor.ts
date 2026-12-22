@@ -494,7 +494,10 @@ export const enableInterceptor = (): void => {
 	_enabled = true;
 	// First call in this JS context anchors the session start. Subsequent
 	// calls (mount-once effects re-running) do not move the boundary.
-	if (_currentSessionStartedAt == null) {
+	if (
+		_currentSessionStartedAt === null ||
+		_currentSessionStartedAt === undefined
+	) {
 		_currentSessionStartedAt = Date.now();
 	}
 
@@ -1125,7 +1128,7 @@ const reportTransportFailure = (stage: string, error: unknown): void => {
  * recorded. Production code MUST NOT call this — the budget is the
  * anti-flood mechanism.
  */
-export const __resetTransportDiagnosticsForTest = (): void => {
+export const resetTransportDiagnosticsForTest = (): void => {
 	_transportFailureCount = 0;
 	_inTransportDiagnostic = false;
 };

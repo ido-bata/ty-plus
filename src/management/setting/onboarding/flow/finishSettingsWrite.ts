@@ -228,7 +228,7 @@ const buildWriteRejectedError = (params: {
 }): OnboardingFinishError => {
 	const { path, platform, canElevate, elevatedResult } = params;
 	const innerDetail =
-		elevatedResult == null
+		elevatedResult === null || elevatedResult === undefined
 			? "The standard write was rejected and no elevation path was available."
 			: describeElevationFailure(elevatedResult);
 	const reasonDetail = `Settings write could not land the file at ${path}. ${innerDetail}`;

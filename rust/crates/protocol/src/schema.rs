@@ -63,7 +63,7 @@ pub fn generate_schema_catalog() -> Value {
             "maxDeadlineHorizonMs": MAX_DEADLINE_HORIZON_MS,
             "maxFrameBytes": MAX_FRAME_BYTES,
             "maxIdempotencyKeyBytes": MAX_IDEMPOTENCY_KEY_BYTES,
-            "maxIdentifierBytes": MAX_ID_BYTES,
+            "maxIdBytes": MAX_ID_BYTES,
             "maxJsonDepth": MAX_JSON_DEPTH,
             "maxMethodNameBytes": MAX_METHOD_NAME_BYTES,
             "maxPendingRequests": MAX_PENDING_REQUESTS,

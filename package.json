@@ -158,7 +158,6 @@
 			"scripts/cep/validateBuiltSyntax.ts",
 			"scripts/security/install-hooks.ts",
 			"scripts/git-hooks/install.ts",
-			"scripts/git-hooks/builtin-baseline.ts",
 			"scripts/verify/cdpDumpPanels.ts",
 			"scripts/verify/device-smoke.ts",
 			"scripts/verify/acceptance/run.ts",
@@ -167,7 +166,11 @@
 			"scripts/verify/webProductCapture.ts",
 			"scripts/security/preCommitCheck.ts",
 			"services/catalog/scripts/build-output.ts",
-			"services/catalog/scripts/remote-smoke.ts"
+			"services/catalog/scripts/remote-smoke.ts",
+			"src/storybook/decorators/index.ts",
+			"**/*.test.ts",
+			"**/*.test.tsx",
+			"**/*.stories.tsx"
 		],
 		"project": [
 			"src/**/*.{ts,tsx}",
@@ -222,9 +225,6 @@
 			],
 			"services/catalog/contents/work-area/assets/fit-selection.jsx": [
 				"files"
-			],
-			"scripts/git-hooks/builtin-baseline.test.ts": [
-				"binaries"
 			]
 		},
 		"ignoreDependencies": [
@@ -243,7 +243,10 @@
 		},
 		"vitest": {
 			"config": "vitest.config.ts"
-		}
+		},
+		"tags": [
+			"-@testonly"
+		]
 	},
 	"devDependencies": {
 		"@babel/core": "^8.0.1",

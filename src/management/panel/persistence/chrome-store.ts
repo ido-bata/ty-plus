@@ -9,7 +9,7 @@ import type {
 	CpPosition,
 } from "@/management/panel/control/types";
 import { resolveTyPlusManagedRootForPersistence } from "@/management/setting/persistence/roots/tyPlusManagedRoot";
-import { readJson, writeJson } from "@/management/storage/persistence";
+import { readJson, writeJson } from "@/management/storage/persistence/io";
 import { readSettings } from "@/management/storage/workspace/store";
 
 const PANEL_CHROME_FILE_VERSION = 1 as const;

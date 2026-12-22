@@ -1,4 +1,4 @@
-import { heading1Class, mutedBodyTextClass } from "@ty-plus/ui";
+import { Button, heading1Class, mutedBodyTextClass } from "@ty-plus/ui";
 import { type JSX, useCallback, useEffect } from "react";
 import { Animation } from "@/function/onboarding/ui/Animation";
 import { useCep } from "@/management/ae/cep/contexts/CepContext";
@@ -6,7 +6,6 @@ import { registerCepJsonContextMenuSurface } from "@/management/dialog/popup/con
 import { useTranslation } from "@/management/i18n/Context";
 import { i18n } from "@/management/i18n/index";
 import { usePublicLink } from "@/management/online/public-link/useDocUrl";
-import { Button } from "@/shared";
 import { css } from "@/styled-system/css";
 
 declare global {
@@ -65,7 +64,7 @@ export function SetupRequired(): JSX.Element {
 	// The manual action is only live once a URL resolved — while the link is
 	// loading, errored, or unresolved the button must read as unavailable
 	// (disabled), not as an active action that silently no-ops on click.
-	const manualDisabled = manualUrl == null;
+	const manualDisabled = manualUrl === null || manualUrl === undefined;
 
 	// Surface for the SetupRequired view provides a ty-plus-controlled right
 	// click with the actions that matter in this state: open the manual
@@ -80,7 +79,7 @@ export function SetupRequired(): JSX.Element {
 					{
 						id: "ty.ctx.setup-required.open-manual",
 						label: i18n.t("onboarding:actions.openManual"),
-						enabled: manualUrl != null,
+						enabled: manualUrl !== null && manualUrl !== undefined,
 					},
 					{
 						id: "ty.ctx.setup-required.refresh",

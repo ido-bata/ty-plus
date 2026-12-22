@@ -142,7 +142,7 @@ export const filterLogsByClearedAt = (
 	logs: readonly LogMessage[],
 	clearedAt: number | null,
 ): LogMessage[] => {
-	if (clearedAt == null) return logs.slice();
+	if (clearedAt === null || clearedAt === undefined) return logs.slice();
 	const threshold = clearedAt;
 	return logs.filter((m) => m.timestamp.getTime() >= threshold);
 };
@@ -157,7 +157,7 @@ export const filterWireByClearedAt = (
 	wire: readonly WirePayload[],
 	clearedAt: number | null,
 ): WirePayload[] => {
-	if (clearedAt == null) return wire.slice();
+	if (clearedAt === null || clearedAt === undefined) return wire.slice();
 	const threshold = clearedAt;
 	return wire.filter((w) => {
 		const ms = Date.parse(w.timestamp);
@@ -334,7 +334,7 @@ export const snapshotClearedAt = async (win: Window): Promise<number | null> =>
  * cross-surface boundary, so dropping it from a UI handler would
  * let stale entries resurrect on the next mount.
  */
-export const __resetClearedAtForTest = async (win: Window): Promise<void> => {
+export const resetClearedAtForTest = async (win: Window): Promise<void> => {
 	try {
 		await deleteCepSharedData(win, CLEARED_AT_KEY);
 	} catch {

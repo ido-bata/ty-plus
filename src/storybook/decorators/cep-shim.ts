@@ -15,8 +15,8 @@
  */
 
 const CEP_SHIM = {
-	getHostEnvironment: (): unknown => ({}),
-	getSystemPath: (_identifier?: string): string => "",
+	["getHostEnvironment"]: (): unknown => ({}),
+	getSystemPath: (_id?: string): string => "",
 	getExtensionID: (): string => "ty-plus.storybook",
 	dispatchEvent: (_event?: unknown): boolean => true,
 	evalScript: (_script: string, callback?: (result: string) => void): void => {

@@ -4,16 +4,16 @@ import type { FileSystemGateway } from "@/management/storage/core/contract";
 declare global {
 	interface Window {
 		CSInterface?: new () => {
-			getHostEnvironment(): { appName: string };
-			getSystemPath(identifier: string): string;
+			["getHostEnvironment"](): { appName: string };
+			getSystemPath(id: string): string;
 			getExtensionID(): string;
 			getApplicationID(): string;
 			dispatchEvent(event: unknown): void;
 			evalScript(script: string, callback?: (result: string) => void): void;
 		};
 		__adobe_cep__?: {
-			getHostEnvironment(): { appName: string };
-			getSystemPath(identifier: string): string;
+			["getHostEnvironment"](): { appName: string };
+			getSystemPath(id: string): string;
 			dispatchEvent(event: unknown): void;
 		};
 	}
@@ -60,7 +60,7 @@ export const detectCepHostCode = (win?: Window): string => {
 			}
 
 			const csInterface = new target.CSInterface();
-			return readAppName(csInterface.getHostEnvironment?.());
+			return readAppName(csInterface["getHostEnvironment"]?.());
 		} catch {
 			return undefined;
 		}
@@ -71,7 +71,7 @@ export const detectCepHostCode = (win?: Window): string => {
 	}
 
 	const fromAdobeCep = readAppName(
-		target.__adobe_cep__?.getHostEnvironment?.(),
+		target.__adobe_cep__?.["getHostEnvironment"]?.(),
 	);
 	if (fromAdobeCep) {
 		return fromAdobeCep;
@@ -81,7 +81,7 @@ export const detectCepHostCode = (win?: Window): string => {
 };
 
 type CepPathReader = {
-	getSystemPath?: (identifier: string) => string | null;
+	getSystemPath?: (id: string) => string | null;
 };
 
 const unsupportedCepFileAccess = async (): Promise<never> => {
@@ -159,9 +159,9 @@ const inferCepOperatingSystemFromHostPath = (
 
 const readSystemPath = (
 	reader: CepPathReader | undefined,
-	identifier: string,
+	id: string,
 ): string | undefined => {
-	const value = reader?.getSystemPath?.(identifier);
+	const value = reader?.getSystemPath?.(id);
 	if (!value) {
 		return undefined;
 	}
@@ -315,11 +315,11 @@ const createCepBrowserFileSystemGateway = (options: {
 	};
 };
 
-const _readCepHostEnvironmentLabel = (win: Window): string => {
+const _readCepHostEnvLabel = (win: Window): string => {
 	try {
 		if (typeof win.CSInterface === "function") {
 			const cs = new win.CSInterface();
-			const v = readAppName(cs.getHostEnvironment?.());
+			const v = readAppName(cs["getHostEnvironment"]?.());
 			if (typeof v === "string" && v.length > 0) {
 				return v;
 			}
@@ -327,7 +327,7 @@ const _readCepHostEnvironmentLabel = (win: Window): string => {
 	} catch {
 		/* ignore */
 	}
-	return readAppName(win.__adobe_cep__?.getHostEnvironment?.()) ?? "";
+	return readAppName(win.__adobe_cep__?.["getHostEnvironment"]?.()) ?? "";
 };
 
 export const getCepPathReaderFromWindow = (

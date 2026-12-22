@@ -2,8 +2,6 @@ import { applyCepShellTheme } from "@/management/panel/inject-styles";
 import { sanitizeCepShellThemeOverrides } from "@/management/panel/theme/storage";
 import { mergeThemeOverrideCache } from "@/management/style/themeOverridesCache";
 
-/** Key on ExtendScript `$__TYPLUS_BRIDGE_V1` (shared by all extensions within the host) */
-const _THEME_LIVE_SHARED_KEY = "ty-plus.theme-live.v1";
 let latestThemeLivePayload: ThemeLiveSharedPayload | null = null;
 
 type ThemeLiveSharedPayload = {

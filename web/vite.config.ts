@@ -50,6 +50,7 @@ export default defineConfig({
 		// Cloudflare plugin must come first; it provides the workerd
 		// environment that `vite dev` / `vite preview` and `cf deploy`
 		// build on. See cloudflare.config.ts.
+		// ast-grep-ignore
 		cloudflare({ viteEnvironment: { name: "ssr" } }),
 		tanstackStart({
 			// Public pages are static: prerender every route and emit a sitemap.

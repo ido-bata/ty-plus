@@ -53,7 +53,7 @@
 					}
 				]
 			},
-			"environment": {
+			"env": {
 				"os": "windows",
 				"hostVersionRange": ">=26.5.0 <27.0.0",
 				"aeRequired": true,
@@ -63,20 +63,17 @@
 				{
 					"id": "project:SCN-LIFECYCLE-01",
 					"kind": "settings",
-					"identifier": "project:SCN-LIFECYCLE-01",
 					"initialState": null,
 					"projectPath": "validation.host.aep_root/SCN-LIFECYCLE-01.aep"
 				},
 				{
 					"id": "preset:HappyPathPreset",
 					"kind": "preset",
-					"identifier": "preset:HappyPathPreset",
 					"initialState": null
 				},
 				{
 					"id": "layout:panel-1",
 					"kind": "workspace-layout",
-					"identifier": "layout:panel-1",
 					"initialState": {
 						"version": 0,
 						"surfaceTiles": []
@@ -85,7 +82,6 @@
 				{
 					"id": "layout:panel-2",
 					"kind": "workspace-layout",
-					"identifier": "layout:panel-2",
 					"initialState": {
 						"version": 0,
 						"surfaceTiles": []
@@ -207,7 +203,7 @@
 					}
 				]
 			},
-			"environment": {
+			"env": {
 				"os": "windows",
 				"hostVersionRange": ">=26.5.0 <27.0.0",
 				"aeRequired": true,
@@ -218,20 +214,17 @@
 				{
 					"id": "project:SCN-LIFECYCLE-02",
 					"kind": "settings",
-					"identifier": "project:SCN-LIFECYCLE-02",
 					"initialState": null,
 					"projectPath": "validation.host.aep_root/SCN-LIFECYCLE-02.aep"
 				},
 				{
 					"id": "preset:OfflinePreset",
 					"kind": "preset",
-					"identifier": "preset:OfflinePreset",
 					"initialState": null
 				},
 				{
 					"id": "online-state",
 					"kind": "online-state",
-					"identifier": "online-state",
 					"initialState": {
 						"dataServices": null
 					}
@@ -239,7 +232,6 @@
 				{
 					"id": "layout:panel-1",
 					"kind": "workspace-layout",
-					"identifier": "layout:panel-1",
 					"initialState": {
 						"version": 0,
 						"surfaceTiles": []
@@ -248,7 +240,6 @@
 				{
 					"id": "layout:panel-2",
 					"kind": "workspace-layout",
-					"identifier": "layout:panel-2",
 					"initialState": {
 						"version": 0,
 						"surfaceTiles": []
@@ -356,7 +347,7 @@
 					}
 				]
 			},
-			"environment": {
+			"env": {
 				"os": "windows",
 				"hostVersionRange": ">=26.5.0 <27.0.0",
 				"aeRequired": true,
@@ -367,20 +358,17 @@
 				{
 					"id": "project:SCN-FAILURE-01",
 					"kind": "settings",
-					"identifier": "project:SCN-FAILURE-01",
 					"initialState": null,
 					"projectPath": "validation.host.aep_root/SCN-FAILURE-01.aep"
 				},
 				{
 					"id": "preset:FailurePreset",
 					"kind": "preset",
-					"identifier": "preset:FailurePreset",
 					"initialState": null
 				},
 				{
 					"id": "layout:panel-1",
 					"kind": "workspace-layout",
-					"identifier": "layout:panel-1",
 					"initialState": {
 						"version": 0,
 						"surfaceTiles": []
@@ -389,7 +377,6 @@
 				{
 					"id": "layout:panel-2",
 					"kind": "workspace-layout",
-					"identifier": "layout:panel-2",
 					"initialState": {
 						"version": 0,
 						"surfaceTiles": []
@@ -475,7 +462,7 @@
 				"persistedStateDumps": ["storage:onboarding"],
 				"logAssertions": []
 			},
-			"environment": {
+			"env": {
 				"os": "windows",
 				"hostVersionRange": ">=26.5.0 <27.0.0",
 				"aeRequired": true,
@@ -485,14 +472,12 @@
 				{
 					"id": "project:SCN-BOOT-01",
 					"kind": "settings",
-					"identifier": "project:SCN-BOOT-01",
 					"initialState": null,
 					"projectPath": "validation.host.aep_root/SCN-BOOT-01.aep"
 				},
 				{
 					"id": "storage:onboarding",
 					"kind": "settings",
-					"identifier": "storage:onboarding",
 					"initialState": null
 				}
 			],
@@ -559,7 +544,7 @@
 				"persistedStateDumps": ["storage:catalog-list"],
 				"logAssertions": []
 			},
-			"environment": {
+			"env": {
 				"os": "windows",
 				"hostVersionRange": ">=26.5.0 <27.0.0",
 				"aeRequired": true,
@@ -569,14 +554,12 @@
 				{
 					"id": "project:SCN-CATALOG-01",
 					"kind": "settings",
-					"identifier": "project:SCN-CATALOG-01",
 					"initialState": null,
 					"projectPath": "validation.host.aep_root/SCN-CATALOG-01.aep"
 				},
 				{
 					"id": "storage:catalog-list",
 					"kind": "catalog-entry",
-					"identifier": "storage:catalog-list",
 					"initialState": []
 				}
 			],
@@ -646,7 +629,7 @@
 				"persistedStateDumps": ["preset:QuickPreset", "asset:QuickPreset"],
 				"logAssertions": []
 			},
-			"environment": {
+			"env": {
 				"os": "windows",
 				"hostVersionRange": ">=26.5.0 <27.0.0",
 				"aeRequired": true,
@@ -656,20 +639,17 @@
 				{
 					"id": "project:SCN-PRESET-CRUD-01",
 					"kind": "settings",
-					"identifier": "project:SCN-PRESET-CRUD-01",
 					"initialState": null,
 					"projectPath": "validation.host.aep_root/SCN-PRESET-CRUD-01.aep"
 				},
 				{
 					"id": "preset:QuickPreset",
 					"kind": "preset",
-					"identifier": "preset:QuickPreset",
 					"initialState": null
 				},
 				{
 					"id": "asset:QuickPreset",
 					"kind": "preset",
-					"identifier": "asset:QuickPreset",
 					"initialState": null
 				}
 			],
@@ -744,7 +724,7 @@
 				"persistedStateDumps": ["storage:catalog-list"],
 				"logAssertions": []
 			},
-			"environment": {
+			"env": {
 				"os": "windows",
 				"hostVersionRange": ">=26.5.0 <27.0.0",
 				"aeRequired": true,
@@ -754,14 +734,12 @@
 				{
 					"id": "project:SCN-GROUPS-01",
 					"kind": "settings",
-					"identifier": "project:SCN-GROUPS-01",
 					"initialState": null,
 					"projectPath": "validation.host.aep_root/SCN-GROUPS-01.aep"
 				},
 				{
 					"id": "preset:PresetA",
 					"kind": "preset",
-					"identifier": "preset:PresetA",
 					"initialState": {
 						"id": "PresetA",
 						"source": "local",
@@ -771,7 +749,6 @@
 				{
 					"id": "preset:PresetB",
 					"kind": "preset",
-					"identifier": "preset:PresetB",
 					"initialState": {
 						"id": "PresetB",
 						"source": "local",
@@ -854,7 +831,7 @@
 					}
 				]
 			},
-			"environment": {
+			"env": {
 				"os": "windows",
 				"hostVersionRange": ">=26.5.0 <27.0.0",
 				"aeRequired": true,
@@ -864,14 +841,12 @@
 				{
 					"id": "project:SCN-HOST-01",
 					"kind": "settings",
-					"identifier": "project:SCN-HOST-01",
 					"initialState": null,
 					"projectPath": "validation.host.aep_root/SCN-HOST-01.aep"
 				},
 				{
 					"id": "host-bridge",
 					"kind": "settings",
-					"identifier": "host-bridge",
 					"initialState": {
 						"method": null
 					}
@@ -945,7 +920,7 @@
 				"persistedStateDumps": ["storage:settings"],
 				"logAssertions": []
 			},
-			"environment": {
+			"env": {
 				"os": "windows",
 				"hostVersionRange": ">=26.5.0 <27.0.0",
 				"aeRequired": true,
@@ -955,14 +930,12 @@
 				{
 					"id": "project:SCN-SETTINGS-01",
 					"kind": "settings",
-					"identifier": "project:SCN-SETTINGS-01",
 					"initialState": null,
 					"projectPath": "validation.host.aep_root/SCN-SETTINGS-01.aep"
 				},
 				{
 					"id": "storage:settings",
 					"kind": "settings",
-					"identifier": "storage:settings",
 					"initialState": {
 						"autoVerify": null
 					}
@@ -1041,7 +1014,7 @@
 					}
 				]
 			},
-			"environment": {
+			"env": {
 				"os": "windows",
 				"hostVersionRange": ">=26.5.0 <27.0.0",
 				"aeRequired": true,
@@ -1052,20 +1025,17 @@
 				{
 					"id": "project:SCN-DEGRADED-01",
 					"kind": "settings",
-					"identifier": "project:SCN-DEGRADED-01",
 					"initialState": null,
 					"projectPath": "validation.host.aep_root/SCN-DEGRADED-01.aep"
 				},
 				{
 					"id": "preset:FallbackPreset",
 					"kind": "preset",
-					"identifier": "preset:FallbackPreset",
 					"initialState": null
 				},
 				{
 					"id": "online-state",
 					"kind": "online-state",
-					"identifier": "online-state",
 					"initialState": {
 						"dataServices": "reachable"
 					}
@@ -1138,7 +1108,7 @@
 				"persistedStateDumps": ["storage:diagnostics"],
 				"logAssertions": []
 			},
-			"environment": {
+			"env": {
 				"os": "windows",
 				"hostVersionRange": ">=26.5.0 <27.0.0",
 				"aeRequired": true,
@@ -1148,14 +1118,12 @@
 				{
 					"id": "project:SCN-DIAGNOSTICS-01",
 					"kind": "settings",
-					"identifier": "project:SCN-DIAGNOSTICS-01",
 					"initialState": null,
 					"projectPath": "validation.host.aep_root/SCN-DIAGNOSTICS-01.aep"
 				},
 				{
 					"id": "storage:diagnostics",
 					"kind": "settings",
-					"identifier": "storage:diagnostics",
 					"initialState": null
 				}
 			],
@@ -1247,7 +1215,7 @@
 					}
 				]
 			},
-			"environment": {
+			"env": {
 				"os": "windows",
 				"hostVersionRange": ">=26.5.0 <27.0.0",
 				"aeRequired": true,
@@ -1257,14 +1225,12 @@
 				{
 					"id": "project:SCN-RUNTIME-01",
 					"kind": "settings",
-					"identifier": "project:SCN-RUNTIME-01",
 					"initialState": null,
 					"projectPath": "validation.host.aep_root/SCN-RUNTIME-01.aep"
 				},
 				{
 					"id": "storage:diagnostics",
 					"kind": "settings",
-					"identifier": "storage:diagnostics",
 					"initialState": null
 				}
 			],
@@ -1344,7 +1310,7 @@
 					}
 				]
 			},
-			"environment": {
+			"env": {
 				"os": "windows",
 				"hostVersionRange": ">=26.5.0 <27.0.0",
 				"aeRequired": true,
@@ -1354,20 +1320,17 @@
 				{
 					"id": "project:SCN-AUTHOR-01",
 					"kind": "settings",
-					"identifier": "project:SCN-AUTHOR-01",
 					"initialState": null,
 					"projectPath": "validation.host.aep_root/SCN-AUTHOR-01.aep"
 				},
 				{
 					"id": "preset:AuthoredPreset",
 					"kind": "preset",
-					"identifier": "preset:AuthoredPreset",
 					"initialState": null
 				},
 				{
 					"id": "asset:AuthoredPreset",
 					"kind": "preset",
-					"identifier": "asset:AuthoredPreset",
 					"initialState": null
 				}
 			],

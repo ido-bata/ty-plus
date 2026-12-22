@@ -97,11 +97,11 @@ const acceptedFrame = (requestId: string, sessionId: string): WireMessage => ({
 	message: {
 		payload: {
 			event: "accepted",
-			data: { request_id: requestId, session_id: sessionId },
+			data: { ["request_id"]: requestId, ["session_id"]: sessionId },
 		},
 		protocol_version: { major: 1, minor: 0 },
-		request_id: requestId,
-		session_id: sessionId,
+		["request_id"]: requestId,
+		["session_id"]: sessionId,
 	},
 });
 
@@ -125,8 +125,8 @@ const outcomeFrame = (
 						},
 					},
 		protocol_version: { major: 1, minor: 0 },
-		request_id: requestId,
-		session_id: sessionId,
+		["request_id"]: requestId,
+		["session_id"]: sessionId,
 	},
 });
 
@@ -157,9 +157,10 @@ const respondingChild = (
 		const parsed = JSON.parse(
 			Buffer.from(chunk.subarray(4)).toString("utf8"),
 		) as {
-			message: { metadata: { request_id: string; session_id: string } };
+			message: { metadata: { ["request_id"]: string; ["session_id"]: string } };
 		};
-		const { request_id, session_id } = parsed.message.metadata;
+		const { request_id: requestId, session_id: sessionId } =
+			parsed.message.metadata;
 		const outcome: "success" | "retryable-failure" =
 			script.failFirstSpawn === true && spawnIndex === 1
 				? "retryable-failure"
@@ -167,15 +168,13 @@ const respondingChild = (
 		queueMicrotask(() => {
 			stdout.emit(
 				"data",
-				encodeOperationWorkerFrame(acceptedFrame(request_id, session_id)),
+				encodeOperationWorkerFrame(acceptedFrame(requestId, sessionId)),
 			);
 			if (script.stderr !== undefined)
 				stderr.emit("data", Buffer.from(script.stderr, "utf8"));
 			stdout.emit(
 				"data",
-				encodeOperationWorkerFrame(
-					outcomeFrame(request_id, session_id, outcome),
-				),
+				encodeOperationWorkerFrame(outcomeFrame(requestId, sessionId, outcome)),
 			);
 			stderr.emit("end");
 			stdout.emit("end");

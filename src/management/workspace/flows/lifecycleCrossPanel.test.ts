@@ -113,7 +113,7 @@ vi.mock("@/management/workspace/surface/openerPanelId", () => ({
  * `readJsonText` / `readJson` / `writeJson` for the `app` (settings),
  * `workspace` (per-panel layout) and `widgetRecords` keys.
  */
-vi.mock("@/management/storage/persistence", () => ({
+vi.mock("@/management/storage/persistence/io", () => ({
 	readJsonText: async (_win: Window, key: string, ...args: string[]) => {
 		const k = diskKey(key, args);
 		return disk.get(k) ?? null;

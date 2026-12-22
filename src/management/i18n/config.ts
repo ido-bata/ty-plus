@@ -35,15 +35,6 @@ export const NAMESPACES = [
 ] as const;
 
 /**
- * runtime storage keys for locale persistence
- * Archive compatibility: 'i18n-language' is primary
- */
-const _LOCALE_STORAGE_KEYS = {
-	primary: "i18n-language",
-	secondary: "ty-plus.locale.v1",
-} as const;
-
-/**
  * Default locale fallback chain
  */
 export const DEFAULT_LOCALE: SupportedLocale = "en";

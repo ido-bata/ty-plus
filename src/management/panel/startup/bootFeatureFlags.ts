@@ -80,10 +80,3 @@ export const readBootProbeFlag = (): BootProbeFlag => {
  * decide whether to fire post-boot probes.
  */
 export const isBootProbeEnabled = (): boolean => readBootProbeFlag() === "on";
-
-/** Test-only: function is a pure read of `process.env`. Cache-state
- *  reset not needed. Kept as a named export for symmetry with other
- *  test-only contracts. */
-const __resetBootProbeFlagForTests = (): void => {
-	/* no module-level cache */
-};

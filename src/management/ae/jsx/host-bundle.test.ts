@@ -19,17 +19,17 @@ const source = readFileSync(
 );
 
 let generatedBundle = "";
-let temporaryDirectory = "";
+let tempDirectory = "";
 
 beforeAll(async () => {
-	temporaryDirectory = mkdtempSync(join(tmpdir(), "ty-plus-host-bundle-"));
-	const temporaryEs5Path = join(temporaryDirectory, "ty-plus-host.es5.jsx");
+	tempDirectory = mkdtempSync(join(tmpdir(), "ty-plus-host-bundle-"));
+	const tempEs5Path = join(tempDirectory, "ty-plus-host.es5.jsx");
 	const hostEntry = fileURLToPath(
 		new URL("./host-bundle.ext.ts", import.meta.url),
 	);
 	await build({
 		entryPoints: [hostEntry],
-		outfile: temporaryEs5Path,
+		outfile: tempEs5Path,
 		format: "iife",
 		globalName: "__TY_PLUS_HOST__",
 		banner: {
@@ -40,7 +40,7 @@ beforeAll(async () => {
 		sourcemap: false,
 		logLevel: "silent",
 	});
-	const babelResult = transformSync(readFileSync(temporaryEs5Path, "utf8"), {
+	const babelResult = transformSync(readFileSync(tempEs5Path, "utf8"), {
 		filename: "ty-plus-host.jsx",
 		presets: [
 			[
@@ -84,8 +84,8 @@ beforeAll(async () => {
 });
 
 afterAll(() => {
-	if (temporaryDirectory)
-		rmSync(temporaryDirectory, { recursive: true, force: true });
+	if (tempDirectory)
+		rmSync(tempDirectory, { recursive: true, force: true });
 });
 
 const createGeneratedBundleWindow = (
@@ -947,7 +947,7 @@ describe("preset authoring save-root authority (Issue #160)", () => {
 			app: {
 				project: {
 					file:
-						projectFilePath == null ? null : { fsName: projectFilePath },
+						(projectFilePath === null || projectFilePath === undefined) ? null : { fsName: projectFilePath },
 					activeItem: {
 						selectedLayers: new Array(options.selectedLayers ?? 1).fill({}),
 					},

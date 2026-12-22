@@ -92,7 +92,7 @@ for (const pkgFile of packageJsonFiles) {
 				// Warning only, not blocking
 			}
 		}
-	} catch (_err) {
+	} catch {
 		// Ignore parse errors
 	}
 }
@@ -129,7 +129,7 @@ for (const jsFile of jsFiles) {
 			error("This file may contain malicious code.");
 			hasErrors = true;
 		}
-	} catch (_err) {
+	} catch {
 		// Ignore read errors
 	}
 }

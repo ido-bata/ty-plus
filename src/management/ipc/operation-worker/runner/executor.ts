@@ -247,7 +247,7 @@ export class OperationWorkerAttemptError extends OperationWorkerError {
 
 const MAX_STDERR_BYTES = 4096;
 const MAX_DIAGNOSTIC_BYTES = 1024;
-const safeEnvironment = (
+const safeEnv = (
 	sha256: string,
 ): Readonly<Record<"TY_PLUS_WORKER_ARTIFACT_SHA256", string>> => ({
 	TY_PLUS_WORKER_ARTIFACT_SHA256: sha256,
@@ -780,7 +780,7 @@ export const createOperationWorkerRunner = (
 						windowsHide: construction.platform === "windows",
 						cwd: construction.extensionRoot,
 						stdio: ["pipe", "pipe", "pipe"],
-						env: safeEnvironment(binary.sha256),
+						env: safeEnv(binary.sha256),
 					},
 					options?.correlation,
 				);

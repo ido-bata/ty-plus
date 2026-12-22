@@ -45,7 +45,7 @@ import {
 import { createSharedPresetRepo } from "@/management/preset/repo/shared";
 import { writePresetsJson } from "@/management/storage";
 import { catalogJsonMayContainLegacyIdPrefixes } from "@/management/storage/ids";
-import { readJsonText } from "@/management/storage/persistence";
+import { readJsonText } from "@/management/storage/persistence/io";
 
 /**
  * Local preset repository. Structurally the repository shape returned by

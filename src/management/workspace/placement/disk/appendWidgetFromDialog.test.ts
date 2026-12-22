@@ -98,7 +98,7 @@ vi.mock(
 	},
 );
 
-vi.mock("@/management/storage/persistence", () => ({
+vi.mock("@/management/storage/persistence/io", () => ({
 	readJson: readJsonMock,
 	readJsonText: readJsonTextMock,
 	writeJson: vi.fn(),

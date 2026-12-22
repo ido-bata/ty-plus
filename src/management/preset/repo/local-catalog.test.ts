@@ -21,7 +21,7 @@ const storageModule = vi.hoisted(() => ({
 	writePresetsJson: vi.fn(),
 }));
 
-vi.mock("@/management/storage/persistence", () => ({
+vi.mock("@/management/storage/persistence/io", () => ({
 	readJson: storageModule.readJson,
 	readJsonText: storageModule.readJsonText,
 }));

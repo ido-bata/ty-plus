@@ -132,7 +132,7 @@ export const tryGetDataServices = (): DataServices | null => {
  * clear `bootMode` — tests are expected to set it explicitly with
  * `setDataServicesBootMode`.
  */
-export const __resetDataServicesForTests = (): void => {
+export const resetDataServicesForTests = (): void => {
 	singleton = null;
 	singletonUsesSharedPresetRepo = false;
 	cloudGateway = null;

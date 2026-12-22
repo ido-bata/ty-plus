@@ -7,7 +7,7 @@ import {
 	readJsonText,
 	removeJson,
 	writeJson,
-} from "@/management/storage/persistence";
+} from "@/management/storage/persistence/io";
 
 export const readNJson = async (
 	win: Window,

@@ -56,19 +56,20 @@ shared-log retention の書き込みは timeout 延長ではなく収束まで r
 
 ## 実行方法
 
-自動化ハーネスは `scripts/verify/e2e/` にある。前提: 対象ビルドが CEP extensions にインストール済みで、After Effects が起動していること。パネルが開いていない場合でも `--ensure-panels` を付けると、ハーネスが ae-a8n の in-AE dispatcher 経由で AE へ attach し、Window メニューコマンド（先頭パネル）と `requestOpenExtension`（残り）でパネルを自律的に開く。dispatcher の導入は `ae-a8n dispatcher prepare` + `ae-a8n startup install`（`a8n-dispatcher.jsx` が `<AE>/Scripts/Startup` に置かれ、AE 起動時に自己活性化。heartbeat は `~/.ae-a8n/dispatcher`）。Windows ではこの dispatcher 経路が唯一の attach 手段である。フラグなしでは従来どおり live surface が無ければ即座に失敗する。
+自動化ハーネスは `scripts/verify/acceptance/` にある。前提: 対象ビルドが CEP extensions にインストール済みで、After Effects が起動していること。パネルが開いていない場合でも `--ensure-panels` を付けると、ハーネスが ae-a8n の in-AE dispatcher 経由で AE へ attach し、Window メニューコマンド（先頭パネル）と `requestOpenExtension`（残り）でパネルを自律的に開く。dispatcher の導入は `ae-a8n dispatcher prepare` + `ae-a8n startup install`（`a8n-dispatcher.jsx` が `<AE>/Scripts/Startup` に置かれ、AE 起動時に自己活性化。heartbeat は `~/.ae-a8n/dispatcher`）。Windows ではこの dispatcher 経路が唯一の attach 手段である。フラグなしでは従来どおり live surface が無ければ即座に失敗する。
 
 ```sh
 # dev build の例。managed root は AE インストール内の ty-plus-init.json から自動検出する
-bun run scripts/verify/e2e/run.ts \
+bun run scripts/verify/acceptance/run.ts \
   --extension-dir "$HOME/Library/Application Support/Adobe/CEP/extensions/app.ty-plus.dev" \
-  --suite smoke \
-  --out docs/verification/e2e-acceptance/results
+  --suite smoke
 
 # 別の場所へインストールした場合は --managed-root / --extension-dir を明示する
+# 証跡は既定で .tmp/e2e/<timestamp>/ へ出力される（ephemeral、commit しない）。
+# --out は別のスクラッチ dir への退避専用で、docs/verification/ 配下を指してはいけない。
 ```
 
-実行結果は `results/` 配下へ記録し、`use-case-matrix.md` の状態列を更新する。生の JSON/PNG 証跡は ephemeral artifact として tracked tree に残さない（#1049）。
+実行結果の要約は `results/` 配下へ `<date>-<host>-<build>.md` として記録し、`use-case-matrix.md` の状態列を更新する。生の JSON/PNG 証跡は ephemeral artifact として tracked tree に残さない（#1049）。
 
 ### データ隔離（sandbox モード・既定）
 

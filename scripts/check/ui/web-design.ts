@@ -35,7 +35,6 @@ import * as pandaTokens from "../../../panda.tokens";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, "..", "..", "..");
 const WEB_DIR = join(ROOT, "web", "src");
-const _SHARED_UI_DIR = join(ROOT, "packages", "ui", "src");
 const ALLOWLIST_PATH = join(ROOT, "web", "design-lint-allowlist.json");
 
 export type Violation = {
@@ -239,6 +238,7 @@ function lineOf(sf: ts.SourceFile, node: ts.Node): number {
 
 function propName(name: ts.PropertyName | undefined): string | null {
 	if (!name) return null;
+	// ast-grep-ignore
 	if (ts.isIdentifier(name) || ts.isStringLiteral(name)) return name.text;
 	return null;
 }

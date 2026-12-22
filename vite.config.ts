@@ -21,7 +21,7 @@ import {
 } from "./scripts/vite/pluginStripCepDevRedirect";
 import { LOGGER_MODULE_PATH_SUFFIX } from "./src/management/debug/logger.js";
 
-const __dirname = import.meta.dirname;
+const repoRoot = import.meta.dirname;
 
 /**
  * Strip `console.log` / `console.info` call statements from production bundles.
@@ -107,8 +107,8 @@ const devDist = "dist";
  */
 const cepDist = cepDistDirForBuildMode();
 
-const root = path.resolve(__dirname, "src");
-const outDir = path.resolve(__dirname, "dist", cepDist);
+const root = path.resolve(repoRoot, "src");
+const outDir = path.resolve(repoRoot, "dist", cepDist);
 
 const debugReact = process.env.DEBUG_REACT === "true";
 const isProduction = process.env.NODE_ENV === "production";
@@ -124,12 +124,12 @@ const enableCepsManifestPosition = /^(1|true|yes)$/i.test(
 );
 
 // Load root `.env` for `__TY_PLUS_DEV_ENV__` injection.
-// `loadEnv` searches `envDir` (set to `__dirname` = repo root) and respects `mode`.
+// `loadEnv` searches `envDir` (set to `repoRoot` = repo root) and respects `mode`.
 // For production builds, `process.env.NODE_ENV === "production"` means `mode = production`,
 // so `.env.production` / `.env.production.local` take priority over `.env`.
 const loadedEnv = loadEnv(
 	isProduction ? "production" : "development",
-	__dirname,
+	repoRoot,
 	"",
 );
 
@@ -153,13 +153,13 @@ const makeDefines = (): Record<string, string> => {
 	};
 
 	return {
-		__APP_VERSION__: JSON.stringify(APP_VERSION),
+		TY_PLUS_APP_VERSION: JSON.stringify(APP_VERSION),
 		// Numeric CEP version stays independent of the SemVer GitHub tag.
 		// Both release defines are derived here, once, from the same inputs:
 		// taking the channel straight from its own env var would let a
 		// misconfigured prerelease build silently ship as `stable`.
-		__TY_PLUS_RELEASE_VERSION__: JSON.stringify(releaseVersion),
-		__TY_PLUS_RELEASE_CHANNEL__: JSON.stringify(releaseChannel),
+		TY_PLUS_RELEASE_VERSION: JSON.stringify(releaseVersion),
+		TY_PLUS_RELEASE_CHANNEL: JSON.stringify(releaseChannel),
 		__TY_PLUS_DEV_ENV__: JSON.stringify(cepDevEnv),
 		// Inline `process.env.NODE_ENV` so the existing production guards
 		// (`if (process.env.NODE_ENV === "production") return;`) get folded
@@ -168,12 +168,12 @@ const makeDefines = (): Record<string, string> => {
 		"process.env.NODE_ENV": JSON.stringify(
 			isProduction ? "production" : "development",
 		),
-		__TY_PLUS_OPERATION_WORKER_EXPECTED_TRUST_MODE__: JSON.stringify(
+		TY_PLUS_OPERATION_WORKER_EXPECTED_TRUST_MODE: JSON.stringify(
 			OPERATION_WORKER_EXPECTED_TRUST_MODE,
 		),
 		// Matches `cepConfig.id`: dev bundles ship `app.ty-plus.dev.*` Extension
 		// Ids so they can coexist with a release install (#86).
-		__TY_PLUS_EXTENSION_BUNDLE_ID__: JSON.stringify(cepConfig.id),
+		TY_PLUS_EXTENSION_BUNDLE_ID: JSON.stringify(cepConfig.id),
 	};
 };
 
@@ -188,7 +188,7 @@ const assertCepBundleIdentityPlugin = (): Plugin => ({
 	name: "ty-plus:assert-cep-bundle-identity",
 	apply: "build",
 	closeBundle() {
-		assertCepBundleIdentity(path.resolve(__dirname, "dist", cepDist));
+		assertCepBundleIdentity(path.resolve(repoRoot, "dist", cepDist));
 	},
 });
 
@@ -253,10 +253,10 @@ const config: CepOptions = {
 	isMetaPackage,
 	isServe,
 	debugReact,
-	dir: `${__dirname}/${devDist}`,
+	dir: `${repoRoot}/${devDist}`,
 	cepDist: cepDist,
-	zxpOutput: `${__dirname}/${devDist}/zxp/${cepConfig.id}`,
-	zipOutput: `${__dirname}/${devDist}/zip/${cepConfig.displayName}_${cepConfig.version}`,
+	zxpOutput: `${repoRoot}/${devDist}/zxp/${cepConfig.id}`,
+	zipOutput: `${repoRoot}/${devDist}/zip/${cepConfig.displayName}_${cepConfig.version}`,
 	packages: cepConfig.installModules || [],
 };
 
@@ -284,7 +284,7 @@ export default defineConfig({
 		...(isPackage ? [stripCepDevRedirectPlugin({ cepDist })] : []),
 		...(enableCepsManifestPosition ? [cepManifestPositionPlugin()] : []),
 	],
-	envDir: __dirname,
+	envDir: repoRoot,
 	logLevel: "error",
 	define: makeDefines(),
 	resolve: {
@@ -292,32 +292,32 @@ export default defineConfig({
 		alias: [
 			{
 				find: /^@\/styled-system\/(.*)$/,
-				replacement: `${path.resolve(__dirname, "styled-system")}/$1`,
+				replacement: `${path.resolve(repoRoot, "styled-system")}/$1`,
 			},
 			{
 				find: /^@styled-system\/(.*)$/,
-				replacement: `${path.resolve(__dirname, "styled-system")}/$1`,
+				replacement: `${path.resolve(repoRoot, "styled-system")}/$1`,
 			},
 			{
 				find: /^@ty-plus\/ui\/(.*)$/,
-				replacement: `${path.resolve(__dirname, "packages/ui/src")}/$1`,
+				replacement: `${path.resolve(repoRoot, "packages/ui/src")}/$1`,
 			},
 			{
 				find: "@ty-plus/ui",
-				replacement: path.resolve(__dirname, "packages/ui/src/index.ts"),
+				replacement: path.resolve(repoRoot, "packages/ui/src/index.ts"),
 			},
-			{ find: "@", replacement: path.resolve(__dirname, "src") },
-			{ find: "@esTypes", replacement: path.resolve(__dirname, "src") },
-			{ find: "@ui", replacement: path.resolve(__dirname, "src/js/ui") },
+			{ find: "@", replacement: path.resolve(repoRoot, "src") },
+			{ find: "@esTypes", replacement: path.resolve(repoRoot, "src") },
+			{ find: "@ui", replacement: path.resolve(repoRoot, "src/js/ui") },
 			{
 				find: "@system",
-				replacement: path.resolve(__dirname, "src/js/system"),
+				replacement: path.resolve(repoRoot, "src/js/system"),
 			},
-			{ find: "@infra", replacement: path.resolve(__dirname, "src/js/infra") },
+			{ find: "@infra", replacement: path.resolve(repoRoot, "src/js/infra") },
 		],
 	},
 	root,
-	publicDir: path.resolve(__dirname, "public"),
+	publicDir: path.resolve(repoRoot, "public"),
 	clearScreen: false,
 	server: {
 		port: cepConfig.port,

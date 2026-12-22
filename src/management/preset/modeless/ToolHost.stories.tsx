@@ -52,7 +52,7 @@ const buildHandoffSeed = (): Record<string, unknown> => ({
 type FakeCsInterface = new () => {
 	getArguments: () => string | null;
 	getExtensionID: () => string;
-	getHostEnvironment: () => { appName: string };
+	["getHostEnvironment"]: () => { appName: string };
 	getSystemPath: (key: string) => string;
 	dispatchEvent: (event: unknown) => boolean;
 	evalScript: (script: string, callback?: (result: string) => void) => void;
@@ -63,7 +63,7 @@ const createFakeCsInterface = (): FakeCsInterface =>
 	function FakeCSInterface(this: Record<string, unknown>) {
 		this.getArguments = () => null;
 		this.getExtensionID = () => ADD_DIALOG_EXTENSION_ID;
-		this.getHostEnvironment = () => ({ appName: "AEFT" });
+		this["getHostEnvironment"] = () => ({ appName: "AEFT" });
 		this.getSystemPath = () => "";
 		this.dispatchEvent = () => true;
 		this.evalScript = (_script: string, callback?: (r: string) => void) =>

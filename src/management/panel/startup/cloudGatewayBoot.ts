@@ -57,7 +57,7 @@ import {
 	initUpdateInstaller,
 } from "@/management/workspace/core/services";
 
-declare const __APP_VERSION__: string;
+declare const TY_PLUS_APP_VERSION: string;
 
 const cloudGatewayLog = createLogger("online-runtime");
 const operationWorkerLog = createLogger("operation-worker");
@@ -584,8 +584,8 @@ export const tryBuildCloudGateway = (
 			runtime,
 			extensionRoot,
 			platform,
-			expectedProductVersion: __APP_VERSION__,
-			expectedExtensionVersion: __APP_VERSION__,
+			expectedProductVersion: TY_PLUS_APP_VERSION,
+			expectedExtensionVersion: TY_PLUS_APP_VERSION,
 			expectedTrustMode: trustMode,
 			hostContextProvider: createOperationWorkerContextProvider(win),
 			lifecycleObserver,

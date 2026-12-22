@@ -71,7 +71,7 @@ vi.mock("@/management/online/public-link/useDocUrl", () => ({
 	}),
 }));
 
-vi.mock("@/shared", () => ({
+vi.mock("@ty-plus/ui", () => ({
 	Button: ({
 		children,
 		variant: _variant,
@@ -97,6 +97,8 @@ vi.mock("@/shared", () => ({
 			{children}
 		</button>
 	),
+	heading1Class: "heading1",
+	mutedBodyTextClass: "muted-body",
 }));
 
 vi.mock("@/management/ae/cep/contexts/CepContext", () => ({

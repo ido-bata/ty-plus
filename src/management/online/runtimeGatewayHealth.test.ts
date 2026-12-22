@@ -3,22 +3,22 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
-	__resetGatewayHealthForTests,
 	markGatewayNotBooted,
 	publishGatewayHealth,
 	readGatewayHealth,
 	readHostOnlineState,
+	resetGatewayHealthForTests,
 	setHostOnlineStatePublisher,
 	subscribeGatewayHealth,
 } from "./runtimeGatewayHealth";
 
 describe("runtimeGatewayHealth store", () => {
 	beforeEach(() => {
-		__resetGatewayHealthForTests();
+		resetGatewayHealthForTests();
 	});
 
 	afterEach(() => {
-		__resetGatewayHealthForTests();
+		resetGatewayHealthForTests();
 	});
 
 	it("starts in the offline state with the documented reason", () => {

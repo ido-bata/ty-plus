@@ -1,4 +1,4 @@
-import { readJson, writeJson } from "@/management/storage/persistence";
+import { readJson, writeJson } from "@/management/storage/persistence/io";
 import type {
 	ClipboardFile,
 	EasingClipboard,

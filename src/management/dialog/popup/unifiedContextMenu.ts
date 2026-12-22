@@ -169,7 +169,7 @@ function catalogPresetIdsForWorkspaceBulk(
  * If so, `instanceof Element` is false and hit test becomes "outside".
  */
 function contextMenuTargetElement(target: EventTarget | null): Element | null {
-	if (target == null) return null;
+	if (target === null || target === undefined) return null;
 	if (target instanceof Element) return target;
 	if (typeof Node !== "undefined" && target instanceof Node) {
 		return target.parentElement;
@@ -679,7 +679,7 @@ try {
 		}
 	}
 	bundledLabelNamesCache = out;
-} catch (_e) {
+} catch {
 	bundledLabelNamesCache = {};
 }
 
@@ -2475,7 +2475,7 @@ export function attachUnifiedWorkspaceContextMenu(
 
 	let pickDedup: { id: string; t: number } = { id: "", t: 0 };
 	const forwardCepMenuPick = (menuId: string | null): void => {
-		if (menuId == null || menuId === "") return;
+		if (menuId === null || menuId === undefined || menuId === "") return;
 		if (menuId.startsWith(CEP_CONTEXT_HEADER_ID_PREFIX)) return;
 		const now = Date.now();
 		if (pickDedup.id === menuId && now - pickDedup.t < 200) return;

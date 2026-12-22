@@ -78,7 +78,9 @@ const POLL_INITIAL_STATE_INTERVAL_MS = 2_000;
 
 async function checkInitCompletedFromState(win: Window): Promise<boolean> {
 	const state = await readInitStateFromApp(win);
-	return state != null && isInitComplete(state).completed;
+	return (
+		state !== null && state !== undefined && isInitComplete(state).completed
+	);
 }
 
 function PanelApp({

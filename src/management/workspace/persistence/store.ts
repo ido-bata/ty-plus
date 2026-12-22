@@ -7,12 +7,11 @@ import type {
 	CpPosition,
 } from "@/management/panel/control/types";
 import { resolveStylesThemeCssPath } from "@/management/storage/file";
+import { readJsonText, writeJson } from "@/management/storage/persistence/io";
 import {
-	readJsonText,
 	resolveReadManagedRoot,
 	resolveWriteManagedRoot,
-	writeJson,
-} from "@/management/storage/persistence";
+} from "@/management/storage/persistence/managed-root";
 import {
 	readJsonFileText,
 	readJsonFileTextStrict,

@@ -53,7 +53,7 @@ type CepCsInstance = {
 	getArguments?: () => string | null;
 	requestOpenExtension?: (extensionId: string, params: string) => void;
 	/** CSInterface: returns parsed host environment (includes appId). */
-	getHostEnvironment?: () => unknown;
+	["getHostEnvironment"]?: () => unknown;
 	getApplicationID?: () => string;
 	getExtensionID?: () => string;
 };
@@ -100,6 +100,7 @@ const SURFACE_ID_PATTERN =
  * that `SHELL_CHANNELS.debug` is in the accepted channel set (Issue
  * #129 regression).
  */
+/** @public */
 export const isSurfaceMessageEnvelope = (
 	value: unknown,
 ): value is SurfaceMessageEnvelope => {
@@ -184,11 +185,12 @@ const reportSubscriberFailure = (
 
 /**
  * Test-only reset for the subscriber-failure budget, mirroring
- * `__resetTransportDiagnosticsForTest` in the console interceptor.
+ * `resetTransportDiagnosticsForTest` in the console interceptor.
  * Production code MUST NOT call this — the budget is the anti-flood
  * mechanism.
  */
-export const __resetTransportSubscriberDiagnosticsForTest = (): void => {
+/** @testonly */
+export const resetTransportSubscriberDiagnosticsForTest = (): void => {
 	_transportSubscriberFailureCount = 0;
 	_inTransportSubscriberDiagnostic = false;
 };
@@ -355,6 +357,7 @@ const publishSurfaceLifecycle = (
 	}
 };
 
+/** @public */
 export const announceSurfaceReady = (
 	win: Window,
 	ids: { extensionId: string; surfaceId: string },
@@ -367,6 +370,7 @@ export const announceSurfaceReady = (
  * `installSurfaceClosingAnnounce`, which fires while the surface is still
  * able to dispatch (CEP drops publishes during unload).
  */
+/** @public */
 export const announceSurfaceClosing = (
 	win: Window,
 	ids: { extensionId: string; surfaceId: string },
@@ -1221,7 +1225,7 @@ const readOpenParams = <T extends Record<string, unknown>>(
 	})();
 
 	const raw = fromAdobe ?? fromCs ?? null;
-	if (raw == null) {
+	if (raw === null || raw === undefined) {
 		return null;
 	}
 	if (typeof raw === "object" && !Array.isArray(raw)) {

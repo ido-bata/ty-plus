@@ -6,8 +6,8 @@
 
 import { beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 import {
-	__testCandidatesChunking,
 	readCandidates,
+	testCandidatesChunking,
 	writeCandidates,
 } from "./store";
 
@@ -21,7 +21,7 @@ let mockWriteJson: Mock<
 	(win: Window, key: string, ...args: unknown[]) => Promise<void>
 >;
 
-vi.mock("@/management/storage/persistence", () => ({
+vi.mock("@/management/storage/persistence/io", () => ({
 	get readJson() {
 		return mockReadJson;
 	},
@@ -170,7 +170,7 @@ describe("candidates cache", () => {
 	});
 
 	it("builds stable path-based chunks before falling back to count slices", () => {
-		const chunks = __testCandidatesChunking.buildCandidatesChunks(
+		const chunks = testCandidatesChunking.buildCandidatesChunks(
 			[...makeRows(410, "A"), ...makeRows(410, "B")],
 			[{ path: "C:/Presets", rootKind: "preset" }],
 		);

@@ -28,6 +28,7 @@ export default defineConfig({
 		],
 	},
 	test: {
+		// ast-grep-ignore
 		environment: "node",
 		include: [
 			"src/shared/scenario/scenario-rule-runner.test.ts",

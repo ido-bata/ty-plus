@@ -4,7 +4,7 @@
  * Phase 4 will inline these and remove the file.
  */
 
-import { readJson, writeJson } from "@/management/storage/persistence";
+import { readJson, writeJson } from "@/management/storage/persistence/io";
 
 export const readSettingsAppJson = (win: Window) => readJson(win, "app");
 

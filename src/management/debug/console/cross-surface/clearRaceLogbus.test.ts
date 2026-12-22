@@ -49,7 +49,7 @@
 // `getEntries` are the genuine implementations. The
 // `@/management/debug/console/store/shared-bridge.ts` module is also NOT
 // mocked — `setClearedAt`, `getClearedAt`, `clearSharedLogs`, and
-// `__resetClearedAtForTest` all run their real implementations
+// `resetClearedAtForTest` all run their real implementations
 // against the in-memory CEP shared-storage layer.
 //
 // File placement: sibling of `clearRaceMessageArrival.test.ts`.
@@ -64,8 +64,8 @@ import {
 import { createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-	__resetClearedAtForTest,
 	getClearedAt,
+	resetClearedAtForTest,
 } from "@/management/debug/console/store/shared-bridge";
 import {
 	_resetBusForTests,
@@ -174,10 +174,10 @@ beforeEach(async () => {
 	// store here — the only path that touches it during this test
 	// is the round-7 Clear sequence itself (and the assertion below
 	// just checks the resulting tombstone). The
-	// `__resetClearedAtForTest` helper drops any prior tombstone
+	// `resetClearedAtForTest` helper drops any prior tombstone
 	// from a previous test so `getClearedAt(window)` starts at
 	// `null` here.
-	await __resetClearedAtForTest(window);
+	await resetClearedAtForTest(window);
 });
 
 afterEach(() => {

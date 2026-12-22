@@ -8,8 +8,8 @@ const makeWindow = (platform = "win32"): Window => {
 	const target = {
 		cep_node: { process: { platform } },
 		CSInterface: class {
-			getSystemPath(identifier: string): string {
-				if (identifier !== "extension") throw new Error("unexpected path");
+			getSystemPath(id: string): string {
+				if (id !== "extension") throw new Error("unexpected path");
 				return "file:///C:/CEP/ty-plus";
 			}
 		},
@@ -20,7 +20,7 @@ const makeWindow = (platform = "win32"): Window => {
 describe("operation worker dev panel probe", () => {
 	beforeEach(() => {
 		vi.restoreAllMocks();
-		vi.stubGlobal("__APP_VERSION__", "0.10.0");
+		vi.stubGlobal("TY_PLUS_APP_VERSION", "0.10.0");
 	});
 
 	it("registers the dev global with compiled defaults", () => {

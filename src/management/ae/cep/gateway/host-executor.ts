@@ -169,7 +169,7 @@ const notifyHostExecutionFailure = (message: string) => {
 				duration: 8000,
 			},
 		);
-	} catch (_notifyError) {
+	} catch {
 		// Notification delivery must never mask the original failure.
 	}
 };
@@ -181,7 +181,7 @@ const parseHostJsonResult = <T>(result: string, stage: string): T => {
 	}
 	try {
 		return JSON.parse(normalized) as T;
-	} catch (_error) {
+	} catch {
 		// // i18n-exempt: internal diagnostic — not rendered as UI copy
 		throw new Error(
 			// i18n-exempt: internal diagnostic — not rendered as UI copy

@@ -137,7 +137,7 @@ export const isPresetAssetUnverifiable = (presetId: string): boolean => {
 };
 
 /** Test-only: replace internal state without firing listeners. */
-export const __resetPresetAssetHealthForTests = (): void => {
+export const resetPresetAssetHealthForTests = (): void => {
 	_current = IDLE;
 	_listeners.clear();
 };

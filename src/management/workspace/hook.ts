@@ -698,7 +698,7 @@ export function useWorkspaceRuntime(root: Element | null): {
 			const wsIndex = indexFromPanelId(getState().panelId);
 			const rawDisk = await readNJson(window, wsIndex);
 			let diskCells: PersistedLayoutDocument["gridCells"] = [];
-			if (rawDisk != null && rawDisk.trim() !== "") {
+			if (rawDisk !== null && rawDisk !== undefined && rawDisk.trim() !== "") {
 				try {
 					diskCells = parseLayoutDocumentJsonText(rawDisk).gridCells;
 				} catch (error) {
@@ -762,7 +762,9 @@ export function useWorkspaceRuntime(root: Element | null): {
 				},
 				persistenceRootArg,
 				backgroundJsonText:
-					latest.bg != null ? `${JSON.stringify(latest.bg, null, 2)}\n` : null,
+					latest.bg !== null && latest.bg !== undefined
+						? `${JSON.stringify(latest.bg, null, 2)}\n`
+						: null,
 				backgroundFatal,
 				onLayoutCommitted: () => {
 					// The layout file is durable NOW — advance the baseline
@@ -1397,7 +1399,7 @@ export function useWorkspaceRuntime(root: Element | null): {
 					// Load background from file
 					void readBackgroundJson(window, wsIndex)
 						.then((bgJson) => {
-							if (bgJson == null) return;
+							if (bgJson === null || bgJson === undefined) return;
 							let bg: unknown;
 							try {
 								bg = JSON.parse(bgJson);
@@ -1511,7 +1513,11 @@ export function useWorkspaceRuntime(root: Element | null): {
 			}
 			const idx = indexFromPanelId(getState().panelId);
 			const key = `${root.toLowerCase()}|${idx}`;
-			if (key === lastLayoutSyncWatchKey && layoutSyncWatchDisposer != null) {
+			if (
+				key === lastLayoutSyncWatchKey &&
+				layoutSyncWatchDisposer !== null &&
+				layoutSyncWatchDisposer !== undefined
+			) {
 				return;
 			}
 			layoutSyncWatchDisposer?.();
@@ -2222,7 +2228,7 @@ export function useWorkspaceRuntime(root: Element | null): {
 			id: string | null,
 			hit: ContextHit,
 		): void => {
-			if (id == null) return;
+			if (id === null || id === undefined) return;
 			if (id.startsWith(CEP_CONTEXT_HEADER_ID_PREFIX)) return;
 
 			// Easing per-curve-category label color choice (e.g.
@@ -3622,7 +3628,8 @@ export function useWorkspaceRuntime(root: Element | null): {
 					nextWidgetsSnapshot = JSON.stringify(nextW);
 				}
 				const widgetsChanged =
-					nextWidgetsSnapshot != null &&
+					nextWidgetsSnapshot !== null &&
+					nextWidgetsSnapshot !== undefined &&
 					nextWidgetsSnapshot !== lastWidgetsSnapshot;
 				commit(next);
 				persistSurfaceState();
@@ -3632,7 +3639,10 @@ export function useWorkspaceRuntime(root: Element | null): {
 					// generation instead of a stale snapshot (Issue #882).
 					history.rebaseCurrent(prevW);
 					history.push(nextW);
-					if (nextWidgetsSnapshot != null) {
+					if (
+						nextWidgetsSnapshot !== null &&
+						nextWidgetsSnapshot !== undefined
+					) {
 						lastWidgetsSnapshot = nextWidgetsSnapshot;
 					}
 				}

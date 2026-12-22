@@ -44,7 +44,7 @@ beforeAll(() => {
 	// before the Debug Console renders, which anchors the session.
 	enableInterceptor();
 	const anchored = currentSessionStartedAt();
-	if (anchored == null) {
+	if (anchored === null || anchored === undefined) {
 		throw new Error(
 			"expected the session to be anchored by enableInterceptor()",
 		);

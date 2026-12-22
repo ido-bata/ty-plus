@@ -79,8 +79,6 @@ const checkSteps: readonly CheckStep[] = [
 	{ label: "test", args: buildCheckArgs("test") },
 ];
 
-const _FMT_STEP_LABEL = "format";
-
 const parsePinnedToolchain = (contents: string): string => {
 	const channel = contents.match(/^\s*channel\s*=\s*"([^"]+)"\s*$/m)?.[1];
 	if (!channel || !/^\d+\.\d+\.\d+(?:-[A-Za-z0-9._-]+)?$/.test(channel)) {

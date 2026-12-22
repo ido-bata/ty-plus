@@ -554,7 +554,8 @@ export function AddWidgetCatalogPanel({
 		if (userHasSelectedRef.current) return selectedType;
 		if (linearItems.length === 0) return null;
 		if (
-			selectedType != null &&
+			selectedType !== null &&
+			selectedType !== undefined &&
 			linearItems.some((r) => r.type === selectedType)
 		) {
 			return selectedType;

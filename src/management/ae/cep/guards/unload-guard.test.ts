@@ -3,10 +3,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
-	__resetUnloadGuardForTests,
 	installUnloadGuard,
 	isSurfaceUnloading,
 	onSurfaceUnload,
+	resetUnloadGuardForTests,
 } from "./unload-guard";
 
 type FakeWindow = {
@@ -64,7 +64,7 @@ const makeWindow = (): FakeWindow => {
 };
 
 afterEach(() => {
-	__resetUnloadGuardForTests();
+	resetUnloadGuardForTests();
 	vi.useRealTimers();
 });
 

@@ -8,7 +8,7 @@
 
 import { resolveTyPlusManagedRootForPersistence } from "@/management/setting/persistence/roots/tyPlusManagedRoot";
 import { resolveWidgetStateJsonPath } from "@/management/storage/file";
-import { readJson, writeJson } from "@/management/storage/persistence";
+import { readJson, writeJson } from "@/management/storage/persistence/io";
 import {
 	parseJsonObject,
 	readJsonFileText,
@@ -79,7 +79,10 @@ const readWidgetState = async (
 
 	if (name === "directory-browser") {
 		const primary = await load("directory-browser");
-		if (primary.instances.length > 0 || primary.legacyFlat != null) {
+		if (
+			primary.instances.length > 0 ||
+			(primary.legacyFlat !== null && primary.legacyFlat !== undefined)
+		) {
 			return primary;
 		}
 		return await load("file-browser");

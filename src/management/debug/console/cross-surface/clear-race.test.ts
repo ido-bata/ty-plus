@@ -30,10 +30,10 @@ import {
 	toOpenParams,
 } from "@/management/debug/console/open-params";
 import {
-	__resetClearedAtForTest,
 	clearSharedLogs,
 	getClearedAt,
 	readSharedLogs,
+	resetClearedAtForTest,
 	setClearedAt,
 	subscribeSharedLogs,
 	writeSharedLogs,
@@ -83,7 +83,7 @@ const flushMicrotasks = async (): Promise<void> => {
 beforeEach(async () => {
 	_resetBusForTests();
 	resetCepSharedDataForTest();
-	await __resetClearedAtForTest(window);
+	await resetClearedAtForTest(window);
 	await cepStorage.deleteCepSharedData(window, "ty_plus_debug_logs_v1");
 });
 

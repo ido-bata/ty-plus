@@ -317,7 +317,12 @@ await withManagedRootSnapshot(ctx, "webProductCapture", async () => {
 	let iconFixes = 0;
 	const fixedPresets = (presetsDoc?.presets ?? []).map((p) => {
 		if (!demoIds.has(p.id)) return p;
-		if (p.icon != null && !isDegenerateCanvasIcon(p.icon)) return p;
+		if (
+			p.icon !== null &&
+			p.icon !== undefined &&
+			!isDegenerateCanvasIcon(p.icon)
+		)
+			return p;
 		iconFixes += 1;
 		return { ...p, icon: iconCanvasFor(p.title) };
 	});

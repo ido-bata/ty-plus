@@ -236,7 +236,7 @@ export const installUnloadGuard = (win: Window): void => {
 };
 
 /** Test-only: restore the pre-install state in the current realm. */
-export const __resetUnloadGuardForTests = (): void => {
+export const resetUnloadGuardForTests = (): void => {
 	installed = false;
 	unloading = false;
 	pendingTimeouts.clear();

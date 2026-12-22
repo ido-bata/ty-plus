@@ -37,7 +37,7 @@ describe("operation worker dev panel production wiring", () => {
 	it.each(["win32", "darwin"] as const)(
 		"uses CEP extension root, compiled metadata, and ExtendScript app.path context for %s",
 		async (cepPlatform) => {
-			vi.stubGlobal("__APP_VERSION__", "0.10.0");
+			vi.stubGlobal("TY_PLUS_APP_VERSION", "0.10.0");
 			const scripts: string[] = [];
 			const win = {
 				cep_node: {
@@ -89,8 +89,8 @@ describe("operation worker dev panel production wiring", () => {
 					},
 				},
 				__adobe_cep__: {
-					getSystemPath: (identifier: string) => {
-						if (identifier !== "extension") throw new Error("unexpected path");
+					getSystemPath: (id: string) => {
+						if (id !== "extension") throw new Error("unexpected path");
 						return "C:/CEP/ty-plus";
 					},
 					evalScript: (script: string, callback: (result: string) => void) => {

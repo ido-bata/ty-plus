@@ -118,8 +118,7 @@ import {
 	tryBuildCloudGateway,
 } from "./cloudGatewayBoot";
 
-declare const __APP_VERSION__: string;
-(globalThis as Record<string, unknown>).__APP_VERSION__ = "0.10.0";
+(globalThis as Record<string, unknown>).TY_PLUS_APP_VERSION = "0.10.0";
 
 // ── Window fixture ───────────────────────────────────────────────────────────
 

@@ -82,7 +82,7 @@ export const readOpenParamsFromWindow = async (
 	// race window one statement narrower (no `wire.map(...)` work
 	// happens between the await and the return).
 	const clearedAt = await getClearedAt(win);
-	if (clearedAt == null) return decoded;
+	if (clearedAt === null || clearedAt === undefined) return decoded;
 	const wire = decoded.map<WirePayload>(toLogWirePayload);
 	return filterWireByClearedAt(wire, clearedAt).map(wirePayloadToLogMessage);
 };

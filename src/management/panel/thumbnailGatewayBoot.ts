@@ -29,7 +29,7 @@ import {
 import { createOperationWorkerComposition } from "@/management/ipc/operation-worker/runtime/composition";
 import { createOperationWorkerContextProvider } from "@/management/ipc/operation-worker/runtime/context";
 
-declare const __APP_VERSION__: string;
+declare const TY_PLUS_APP_VERSION: string;
 
 const readPlatformForComposition = (
 	win: Window,
@@ -73,8 +73,8 @@ export const tryBuildThumbnailGateway = (
 			runtime,
 			extensionRoot,
 			platform,
-			expectedProductVersion: __APP_VERSION__,
-			expectedExtensionVersion: __APP_VERSION__,
+			expectedProductVersion: TY_PLUS_APP_VERSION,
+			expectedExtensionVersion: TY_PLUS_APP_VERSION,
 			expectedTrustMode: trustMode,
 			hostContextProvider: createOperationWorkerContextProvider(win),
 		});

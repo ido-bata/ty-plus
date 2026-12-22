@@ -54,9 +54,9 @@ export const initPersistenceGateway = (gateway: PersistenceGateway): void => {
 /**
  * Test/storybook-only reset hook. Clears the cached gateway so each suite
  * (or story decorator) starts from the local-fs fallback path. Mirrors
- * `__resetDataServicesForTests` in `management/workspace/core/services`.
+ * `resetDataServicesForTests` in `management/workspace/core/services`.
  */
-export const __resetPersistenceGatewayForTests = (): void => {
+export const resetPersistenceGatewayForTests = (): void => {
 	persistenceGateway = null;
 };
 

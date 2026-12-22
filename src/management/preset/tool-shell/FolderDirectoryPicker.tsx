@@ -115,7 +115,7 @@ export function FolderDirectoryPicker({
 				const raw = await readSettings(window);
 				if (cancelled) return;
 				let rawArg: string | undefined;
-				if (raw != null) rawArg = raw;
+				if (raw !== null && raw !== undefined) rawArg = raw;
 				const parsed = parseRootPathsFromSettingsJson(rawArg);
 				rootsRef.current = parsed;
 				const presetRootVal = parsed.presetRoot;

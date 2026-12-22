@@ -60,7 +60,7 @@ const PROSE_FIELD_NAMES = new Set([
 ]);
 
 const walkForbiddenWords = (value: unknown): string | null => {
-	if (value == null) return null;
+	if (value === null || value === undefined) return null;
 	if (typeof value === "string") return hasForbiddenWord(value);
 	if (Array.isArray(value)) {
 		for (const item of value) {
@@ -155,21 +155,21 @@ describe("scenario-spec rule runner", () => {
 		}
 	});
 
-	it("E009 — every scenario declares environment (os / hostVersionRange / panelState)", () => {
+	it("E009 — every scenario declares env (os / hostVersionRange / panelState)", () => {
 		for (const spec of specs) {
-			expect(spec.environment).toBeDefined();
-			expect(typeof spec.environment.os).toBe("string");
-			expect(["macos", "windows", "linux"]).toContain(spec.environment.os);
-			expect(typeof spec.environment.hostVersionRange).toBe("string");
-			expect(spec.environment.hostVersionRange.length).toBeGreaterThan(0);
-			expect(typeof spec.environment.panelState).toBe("string");
-			expect(spec.environment.panelState.length).toBeGreaterThan(0);
+			expect(spec.env).toBeDefined();
+			expect(typeof spec.env.os).toBe("string");
+			expect(["macos", "windows", "linux"]).toContain(spec.env.os);
+			expect(typeof spec.env.hostVersionRange).toBe("string");
+			expect(spec.env.hostVersionRange.length).toBeGreaterThan(0);
+			expect(typeof spec.env.panelState).toBe("string");
+			expect(spec.env.panelState.length).toBeGreaterThan(0);
 		}
 	});
 
 	it("E019 — every hostVersionRange parses as a semver range (round-5 Blocker C; round-6 needs-fix 1 delegates to semver.validRange)", () => {
 		for (const spec of specs) {
-			const range = spec.environment.hostVersionRange;
+			const range = spec.env.hostVersionRange;
 			// Round-6 needs-fix 1 — the validator no longer uses the
 			// hand-rolled regex; it delegates to Node's semver package.
 			// This rule-check runner mirrors that delegation so both
@@ -188,7 +188,7 @@ describe("scenario-spec rule runner", () => {
 		// (e.g. `">=27.0.0 <28.0.0"` for AE 2027) — they just must
 		// not be unbounded.
 		for (const spec of specs) {
-			const range = spec.environment.hostVersionRange;
+			const range = spec.env.hostVersionRange;
 			// An unbounded lower bound like `>=26.5.0` is fine only
 			// when paired with an explicit upper bound.  We assert
 			// that the range either (a) contains a `<` comparator
@@ -334,10 +334,10 @@ describe("scenario-spec rule runner", () => {
 		expect(codes).toContain("E012_GHERKIN_REF_NOT_FOUND");
 	});
 
-	it("E009 negative-control: a scenario with no environment is rejected", () => {
+	it("E009 negative-control: a scenario with no env is rejected", () => {
 		const base = makeFixtureSpec();
 		const bad = { ...base } as unknown as ScenarioSpec;
-		(bad as { environment: unknown }).environment = undefined;
+		(bad as { env: unknown }).env = undefined;
 		const result = validateScenarioSpecCollection([bad]);
 		const codes = result.errors.map((e) => e.code);
 		expect(codes).toContain("E009_MISSING_ENVIRONMENT");
@@ -453,7 +453,7 @@ const makeFixtureSpec = (): ScenarioSpec => ({
 			checkpoint: false,
 		},
 	],
-	environment: {
+	env: {
 		os: "macos",
 		hostVersionRange: ">=23.0.0",
 		panelState: "post-onboarding",

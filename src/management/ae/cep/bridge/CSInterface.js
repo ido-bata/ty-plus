@@ -358,7 +358,7 @@ function _AppSkinInfo(
  *
  * @return A new \c HostEnvironment object.
  */
-function _HostEnvironment(
+function _HostEnv(
 	appName,
 	appVersion,
 	appLocale,
@@ -482,7 +482,7 @@ function CSInterface() {}
  * function OnAppThemeColorChanged(event)
  * {
  *    // Should get a latest HostEnvironment object from application.
- *    var skinInfo = JSON.parse(window.__adobe_cep__.getHostEnvironment()).appSkinInfo;
+ *    var skinInfo = JSON.parse(window.__adobe_cep__["getHostEnvironment"]()).appSkinInfo;
  *    // Gets the style information such as color info from the skinInfo,
  *    // and redraw all UI controls of your extension according to the style info.
  * }
@@ -491,8 +491,8 @@ CSInterface.THEME_COLOR_CHANGED_EVENT =
 	"com.adobe.csxs.events.ThemeColorChanged";
 
 /** The host environment data object. */
-CSInterface.prototype.hostEnvironment = window.__adobe_cep__
-	? JSON.parse(window.__adobe_cep__.getHostEnvironment())
+CSInterface.prototype["hostEnvironment"] = window.__adobe_cep__
+	? JSON.parse(window.__adobe_cep__["getHostEnvironment"]())
 	: null;
 
 /** Retrieves information about the host environment in which the
@@ -500,9 +500,9 @@ CSInterface.prototype.hostEnvironment = window.__adobe_cep__
  *
  *   @return A \c #HostEnvironment object.
  */
-CSInterface.prototype.getHostEnvironment = function () {
-	this.hostEnvironment = JSON.parse(window.__adobe_cep__.getHostEnvironment());
-	return this.hostEnvironment;
+CSInterface.prototype["getHostEnvironment"] = function () {
+	this["hostEnvironment"] = JSON.parse(window.__adobe_cep__["getHostEnvironment"]());
+	return this["hostEnvironment"];
 };
 
 /** Loads binary file created which is located at url asynchronously
@@ -617,7 +617,7 @@ CSInterface.prototype.evalScript = (script, callback) => {
  * @return The unique ID string.
  */
 CSInterface.prototype.getApplicationID = function () {
-	const appId = this.hostEnvironment.appId;
+	const appId = this["hostEnvironment"].appId;
 	return appId;
 };
 

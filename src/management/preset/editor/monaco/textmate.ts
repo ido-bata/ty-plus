@@ -107,6 +107,7 @@ const loadGrammar = async (
 ): Promise<IGrammar> => {
 	const registry = await getRegistry();
 	const scopeName = SCOPE_FOR_LANGUAGE[languageId];
+	// ast-grep-ignore
 	const grammar = await registry.loadGrammarWithConfiguration(
 		scopeName,
 		/* initialLanguage */ 1,

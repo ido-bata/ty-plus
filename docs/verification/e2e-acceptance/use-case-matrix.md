@@ -4,7 +4,7 @@
 
 機能単位ではなく「ユーザーが達成したい一連の作業」単位で定義する。各 UC の確認対象は、画面表示ではなく成果物・AE 状態・永続化データを原則とする。状態の値と判定ルールは `index.md` を参照。
 
-凡例: 自動化 = `auto`（`scripts/verify/e2e` で実行可能）/ `semi`（CDP 操作 + 一部手動）/ `manual`（実機手動）。OS = `mac`/`win`/`both`。状態は `未実施` を初期値とし、実行記録（`results/`）と同期して更新する。
+凡例: 自動化 = `auto`（`scripts/verify/acceptance` で実行可能）/ `semi`（CDP 操作 + 一部手動）/ `manual`（実機手動）。OS = `mac`/`win`/`both`。状態は `未実施` を初期値とし、実行記録（`results/`）と同期して更新する。
 
 ## A. 起動・初期化
 

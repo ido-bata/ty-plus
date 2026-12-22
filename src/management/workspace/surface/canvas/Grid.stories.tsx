@@ -5,8 +5,8 @@ import { expect } from "storybook/test";
 import { type Preset, presetIconText } from "@/management/preset/contract";
 import { GridCatalogTile } from "@/management/preset/workspace/tiles/GridCatalogTile";
 import {
-	__resetPersistenceGatewayForTests,
 	initPersistenceGateway,
+	resetPersistenceGatewayForTests,
 } from "@/management/storage/persistence/io";
 import type { PersistenceGateway } from "@/management/storage/services/runtimeGatewayPort";
 import {
@@ -64,7 +64,7 @@ const WithSeenTutorials: Decorator = (Story) => {
 	// The cleanup resets the module-level gateway so sibling stories keep
 	// the empty-state default.
 	initPersistenceGateway(tutorialSeenGateway);
-	useEffect(() => () => __resetPersistenceGatewayForTests(), []);
+	useEffect(() => () => resetPersistenceGatewayForTests(), []);
 	return <Story />;
 };
 

@@ -31,14 +31,14 @@ let installedWindow: Window | null = null;
  */
 export const installDropGuard = (win: Window): void => {
 	if (typeof win === "undefined" || installedWindow === win) return;
-	__resetDropGuardForTests();
+	resetDropGuardForTests();
 	installedWindow = win;
 	win.addEventListener("dragover", onWindowDragOver);
 	win.addEventListener("drop", onWindowDrop);
 };
 
 /** Test-only: detach the listeners and restore the pre-install state. */
-export const __resetDropGuardForTests = (): void => {
+export const resetDropGuardForTests = (): void => {
 	if (installedWindow) {
 		installedWindow.removeEventListener("dragover", onWindowDragOver);
 		installedWindow.removeEventListener("drop", onWindowDrop);

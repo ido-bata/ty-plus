@@ -31,11 +31,11 @@ import { defineConfig } from "vitest/config";
  * at the top of .storybook/main.ts for the full blacklist.
  */
 export default defineConfig({
-	// The panel reads its own version through __APP_VERSION__ (sourced from
+	// The panel reads its own version through TY_PLUS_APP_VERSION (sourced from
 	// package.json in vite.config.ts). Vitest does not inherit vite's `define`,
 	// so re-declare it here for the same value.
 	define: {
-		__APP_VERSION__: JSON.stringify(
+		TY_PLUS_APP_VERSION: JSON.stringify(
 			JSON.parse(readFileSync("package.json", "utf8")).version,
 		),
 	},
@@ -64,7 +64,9 @@ export default defineConfig({
 		],
 	},
 	test: {
+		// ast-grep-ignore
 		environment: "node",
+		// ast-grep-ignore
 		environmentOptions: {
 			jsdom: {
 				html: "<!doctype html><html><body></body></html>",
@@ -167,7 +169,7 @@ export default defineConfig({
 				// vite config through the addon's viteFinal and does not
 				// inherit the root define (same value as the root block).
 				define: {
-					__APP_VERSION__: JSON.stringify(
+					TY_PLUS_APP_VERSION: JSON.stringify(
 						JSON.parse(readFileSync("package.json", "utf8")).version,
 					),
 				},
@@ -189,6 +191,7 @@ export default defineConfig({
 					// The Vitest addon's plugin takes care of the browser
 					// preview setup; we only need to declare the provider,
 					// headless mode, and which browser to launch.
+					// ast-grep-ignore
 					environment: "happy-dom",
 					browser: {
 						enabled: true,

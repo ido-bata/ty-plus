@@ -220,7 +220,7 @@ const BINDINGS_BASE = {
 				persistedStateDumps: ["storage:k"],
 				logAssertions: [],
 			},
-			environment: {
+			env: {
 				os: "macos",
 				hostVersionRange: ">=23.0.0",
 				panelState: "post-onboarding",
@@ -535,7 +535,7 @@ describe("loader — round-2", () => {
 			verdict: "PASS",
 			startedAt: "2026-09-22T12:00:00.000Z",
 			endedAt: "2026-09-22T12:01:00.000Z",
-			resolvedEnvironment: {
+			resolvedEnv: {
 				os: "macos",
 				osVersion: "14.5",
 				aeVersion: "23.0.0",
@@ -584,9 +584,7 @@ describe("loader — round-2", () => {
 		// durability hop from runner to auditor.
 		const roundTrip = serializeThroughDurabilityHop(sample);
 		expect(roundTrip.runId).toBe(sample.runId);
-		expect(roundTrip.resolvedEnvironment.aeVersion).toBe(
-			sample.resolvedEnvironment.aeVersion,
-		);
+		expect(roundTrip.resolvedEnv.aeVersion).toBe(sample.resolvedEnv.aeVersion);
 		expect(roundTrip.stepResults[0].status).toBe("PASS");
 		expect(roundTrip.artifactList[0].kind).toBe("screenshot");
 		expect(roundTrip.requiredEvidenceSatisfied).toBe(true);
@@ -610,7 +608,7 @@ describe("loader — round-2", () => {
 			verdict: "FAIL",
 			startedAt: "2026-09-22T12:00:00.000Z",
 			endedAt: "2026-09-22T12:00:01.000Z",
-			resolvedEnvironment: {
+			resolvedEnv: {
 				os: "macos",
 				osVersion: "14",
 				aeVersion: "23",

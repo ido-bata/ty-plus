@@ -173,9 +173,9 @@ describe("dirnameOf", () => {
 
 describe("writeAuthoredTextAsset — normal path", () => {
 	it("writes, verifies existence and content, and never asks for elevation", async () => {
-		const temporary = mkdtempSync(join(tmpdir(), "ty-plus-authoring-"));
+		const tempDir = mkdtempSync(join(tmpdir(), "ty-plus-authoring-"));
 		try {
-			const targetPath = join(temporary, "nested", "Demo.jsx");
+			const targetPath = join(tempDir, "nested", "Demo.jsx");
 			const result = await writeAuthoredTextAsset(
 				baseInput({
 					win: makeWin(nodeFs),
@@ -196,7 +196,7 @@ describe("writeAuthoredTextAsset — normal path", () => {
 			expect(readFileSync(targetPath, "utf8")).toBe("// layer preset\n");
 			expect(mockWriteFileWithElevation).not.toHaveBeenCalled();
 		} finally {
-			rmSync(temporary, { recursive: true, force: true });
+			rmSync(tempDir, { recursive: true, force: true });
 		}
 	});
 

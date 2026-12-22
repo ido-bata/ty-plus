@@ -1,5 +1,5 @@
 import { isPresetToolDialogSurfaceId } from "@/management/preset/registry";
-import { readJson, writeJson } from "@/management/storage/persistence";
+import { readJson, writeJson } from "@/management/storage/persistence/io";
 
 type CepNodeRequire = (id: string) => unknown;
 
@@ -41,8 +41,12 @@ export const getCachedPresetToolHandoffPayload = (): Record<
 export const primePresetToolHandoffPayloadCache = (
 	payload: Record<string, unknown>,
 ): void => {
-	const { targetExtensionId, writtenAt, presetToolSurfaceId, ...rest } =
-		payload;
+	const {
+		targetExtensionId: _targetExtensionId,
+		writtenAt: _writtenAt,
+		presetToolSurfaceId: _presetToolSurfaceId,
+		...rest
+	} = payload;
 	lastConsumedPayload = rest;
 };
 
@@ -170,8 +174,12 @@ export async function tryConsumePresetToolHandoff(
 
 		// Cache the full payload before deleting
 		try {
-			const { targetExtensionId, writtenAt, presetToolSurfaceId, ...rest } =
-				parsed;
+			const {
+				targetExtensionId: _targetExtensionId,
+				writtenAt: _writtenAt,
+				presetToolSurfaceId: _presetToolSurfaceId,
+				...rest
+			} = parsed;
 			lastConsumedPayload = rest;
 		} catch {
 			/* ignore parsing for cache */
@@ -234,8 +242,12 @@ export async function tryConsumePresetToolHandoff(
 		try {
 			const parsed = JSON.parse(raw);
 			if (parsed && typeof parsed === "object") {
-				const { targetExtensionId, writtenAt, presetToolSurfaceId, ...rest } =
-					parsed;
+				const {
+					targetExtensionId: _targetExtensionId,
+					writtenAt: _writtenAt,
+					presetToolSurfaceId: _presetToolSurfaceId,
+					...rest
+				} = parsed;
 				lastConsumedPayload = rest;
 			}
 		} catch {

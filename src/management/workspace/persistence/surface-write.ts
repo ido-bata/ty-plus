@@ -156,7 +156,10 @@ export const writeSurfaceState = async (
 			request.persistenceRootArg,
 		);
 
-		if (request.backgroundJsonText != null) {
+		if (
+			request.backgroundJsonText !== null &&
+			request.backgroundJsonText !== undefined
+		) {
 			stage = "write-background";
 			await deps
 				.writeBackgroundJson(win, wsIndex, request.backgroundJsonText)

@@ -26,7 +26,7 @@
  *
  * `--product-version` is the *expected* version and must be supplied by the
  * caller. The script deliberately does not fall back to `package.json`:
- * `vite.config.ts` derives `__APP_VERSION__`, the CEP manifest and the worker
+ * `vite.config.ts` derives `TY_PLUS_APP_VERSION`, the CEP manifest and the worker
  * metadata from `package.json`, so reading the expectation back out of
  * `package.json` compares the artifact against itself and passes even when a
  * version bump was forgotten. Without the flag the version probe reports

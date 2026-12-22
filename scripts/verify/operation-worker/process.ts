@@ -234,9 +234,9 @@ export const verifyOperationWorkerProcess = async (
 		verificationRoot,
 		operationWorkerEvidenceFileName(currentPlatform),
 	);
-	const temporaryEvidencePath = `${evidencePath}.${process.pid}.tmp`;
+	const tempEvidencePath = `${evidencePath}.${process.pid}.tmp`;
 	await fileSystem.rm(evidencePath, { force: true });
-	await fileSystem.rm(temporaryEvidencePath, { force: true });
+	await fileSystem.rm(tempEvidencePath, { force: true });
 	const fixtureRoot = path.join(verificationRoot, "fixture");
 	await fileSystem.rm(fixtureRoot, { force: true, recursive: true });
 	let resolveClose!: (code: number | null) => void;
@@ -312,15 +312,15 @@ export const verifyOperationWorkerProcess = async (
 		};
 		await fileSystem.mkdir(verificationRoot, { recursive: true });
 		await fileSystem.writeFile(
-			temporaryEvidencePath,
+			tempEvidencePath,
 			`${JSON.stringify(evidence, null, 2)}\n`,
 			"utf8",
 		);
-		await fileSystem.rename(temporaryEvidencePath, evidencePath);
+		await fileSystem.rename(tempEvidencePath, evidencePath);
 		return evidence;
 	} finally {
 		await fileSystem.rm(fixtureRoot, { force: true, recursive: true });
-		await fileSystem.rm(temporaryEvidencePath, { force: true });
+		await fileSystem.rm(tempEvidencePath, { force: true });
 	}
 };
 

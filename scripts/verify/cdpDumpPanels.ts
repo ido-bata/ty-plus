@@ -192,7 +192,7 @@ for (const port of ports) {
 				"(() => { try { return (typeof CSInterface === 'function') ? new CSInterface().getExtensionID() : null; } catch (e) { return `ERR:${e && e.message ? e.message : e}`; } })()",
 			),
 			hostEnv: await evalExpr(
-				"(() => { try { return (typeof CSInterface === 'function') ? new CSInterface().getHostEnvironment() : null; } catch { return null; } })()",
+				"(() => { try { return (typeof CSInterface === 'function') ? new CSInterface().getHostEnv() : null; } catch { return null; } })()",
 			),
 			cepNodePresent: await evalExpr("typeof cep_node !== 'undefined'"),
 			adobeCepPresent: await evalExpr("typeof __adobe_cep__ !== 'undefined'"),

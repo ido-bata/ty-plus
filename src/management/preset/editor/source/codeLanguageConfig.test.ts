@@ -56,12 +56,12 @@ describe("CodeEditor registers a language configuration", () => {
 		expect(body).toMatch(/brackets\s*:/);
 	});
 
-	it("ensureLanguageConfigurations registers the config for both javascript and typescript", () => {
+	it("ensureLanguageConfigs registers the config for both javascript and typescript", () => {
 		// Both languages must receive the same configuration object so a
 		// future dialog that opens with `language="typescript"` behaves
 		// identically to the JS path.
 		const helperMatch = codeSource.match(
-			/const\s+ensureLanguageConfigurations\s*=\s*\(\)\s*=>\s*\{([\s\S]*?)\n\s*\};/,
+			/const\s+ensureLanguageConfigs\s*=\s*\(\)\s*=>\s*\{([\s\S]*?)\n\s*\};/,
 		);
 		expect(helperMatch).not.toBeNull();
 		const body = helperMatch?.[1] ?? "";
@@ -70,11 +70,11 @@ describe("CodeEditor registers a language configuration", () => {
 		expect(body).toMatch(/setLanguageConfiguration/);
 	});
 
-	it("wires ensureLanguageConfigurations into the editor mount effect", () => {
+	it("wires ensureLanguageConfigs into the editor mount effect", () => {
 		// The helper must be called from the same useEffect that creates
 		// the Monaco editor instance.
 		expect(codeSource).toMatch(
-			/ensureMonacoEnvironment\(\);[\s\S]{0,80}?ensureLanguageConfigurations\(\)/,
+			/ensureMonacoEnv\(\);[\s\S]{0,80}?ensureLanguageConfigs\(\)/,
 		);
 	});
 
@@ -83,7 +83,7 @@ describe("CodeEditor registers a language configuration", () => {
 		// throws `Cannot set configuration for unknown language extendscript`
 		// unless the language is registered first. The registration lives
 		// in textmate.ts and must be imported here so we can call it from
-		// the synchronous `ensureLanguageConfigurations` helper (the
+		// the synchronous `ensureLanguageConfigs` helper (the
 		// `initTextMate` call is async and runs AFTER the config is set,
 		// so it cannot gate this path).
 		expect(codeSource).toMatch(
@@ -91,7 +91,7 @@ describe("CodeEditor registers a language configuration", () => {
 		);
 	});
 
-	it("ensureLanguageConfigurations registers extendscript before calling setLanguageConfiguration", () => {
+	it("ensureLanguageConfigs registers extendscript before calling setLanguageConfiguration", () => {
 		// Order matters: `monaco.languages.setLanguageConfiguration` throws
 		// on an unregistered language id. The fix for the editor-open
 		// crash is to call `ensureExtendscriptLanguage()` from the same
@@ -101,7 +101,7 @@ describe("CodeEditor registers a language configuration", () => {
 		// Search for `setLanguageConfiguration(` (with the open paren) so
 		// the substring inside the explanatory comment is skipped.
 		const helperMatch = codeSource.match(
-			/const\s+ensureLanguageConfigurations\s*=\s*\(\)\s*=>\s*\{([\s\S]*?)\n\s*\};/,
+			/const\s+ensureLanguageConfigs\s*=\s*\(\)\s*=>\s*\{([\s\S]*?)\n\s*\};/,
 		);
 		expect(helperMatch).not.toBeNull();
 		const body = helperMatch?.[1] ?? "";

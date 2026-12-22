@@ -33,7 +33,7 @@ vi.mock("@/management/storage", () => ({
 	writePresetsJson: storage.writePresetsJson,
 }));
 
-vi.mock("@/management/storage/persistence", () => ({
+vi.mock("@/management/storage/persistence/io", () => ({
 	readJsonText: storage.readJsonText,
 }));
 

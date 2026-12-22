@@ -590,7 +590,9 @@ export function Panel({
 	const [scope, setScope] = useState<FilterScope>("all");
 	const filtered = useMemo(() => {
 		const scoped =
-			scope === "session" && sessionStartedAt != null
+			scope === "session" &&
+			sessionStartedAt !== null &&
+			sessionStartedAt !== undefined
 				? messages.filter((m) => m.timestamp.getTime() >= sessionStartedAt)
 				: messages;
 		const byLevel =

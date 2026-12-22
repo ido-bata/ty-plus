@@ -19,7 +19,7 @@ import {
 	readJson,
 	removeJson,
 	writeJson,
-} from "@/management/storage/persistence";
+} from "@/management/storage/persistence/io";
 
 const TUTORIAL_STATE_VERSION = 1 as const;
 
