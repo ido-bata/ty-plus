@@ -2,9 +2,13 @@
 
 > **証跡ライフサイクル注記（#1049）**: 本書が参照する生の実行 artifact（`run.json`、スクリーンショット PNG、session dump、ae-diagnostics bundle 等の ephemeral 証跡）は #1049 で tracked tree から削除済み。削除前の内容は commit `35559378` の同パスで `git show 35559378:<path>` により参照できる。PASS/FAIL/BLOCKED の判定と観測値の正本は本書の記述である。
 
-- Status: 候補確定・配布物監査済み。両OSの実機E2E証跡あり。**Windows は dialog-* surface の CEPHtmlEngine クラッシュ（既知 ae-a8n#483 系）により degraded** — dialog 非依存ケースは全 PASS、dialog 依存ケースは FAIL/BLOCKED。公開は未実施・本人承認待ち。
-- **最新（2026-12-13）: 最終候補を R1 catalog 統合後の release-0-14-0 HEAD `ec5507b2` へ更新。同 SHA での署名済み配布物・実機 e2e は未実施。現状と残項目は文末「最終候補の確定（第5ラウンド）」参照。以下の第1〜4ラウンドの記録は旧候補 SHA の実績として保持する。**
-- sourceCommit: `cd0d0c5afb89eb9d5924ee3dda6e9439f886d73d`（`release-0-14-0` HEAD、package.json `0.14.0`）
+**現行受入の開始点は `41c4db41475841d43178db28883a642830fca09f` です。** 公開判定は [#1057](https://github.com/ido-bata/ty-plus/issues/1057) で追跡します。Stable `0.14.0` の最終候補ごとに、配布物の source SHA、両 OS の署名監査、配布物からの導入・起動・v0.13.1 からの更新、既存データ保持、主要操作とカタログ取得を照合します。
+
+以下は以前の候補の記録です。各結果は記載された SHA と実行環境に適用します。Windows の CEPHtmlEngine クラッシュは既知の制約として追跡し、未再現の場合も修正済みとは判定しません。[既知の問題 #892](https://github.com/ido-bata/ty-plus/issues/892)
+
+## 旧候補の配布物と実機記録
+
+- sourceCommit: `cd0d0c5afb89eb9d5924ee3dda6e9439f886d73d`
 - channel: `stable` / trustMode: `release`
 
 ## 配布物（`ty-plus.665/dist/github-release-all/` に両platform併置）
