@@ -20,7 +20,7 @@ import type { LiveSurface } from "../../ui/surfaces";
 
 const LOCALES_DIR = path.resolve(
 	import.meta.dir,
-	"../../../../src/management/i18n/locales",
+	"../../../../../src/management/i18n/locales",
 );
 
 const SUPPORTED = new Set([
