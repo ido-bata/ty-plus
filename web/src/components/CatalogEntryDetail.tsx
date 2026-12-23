@@ -79,6 +79,16 @@ function compatibilityLabel(entry: CatalogEntry): string | null {
 	return null;
 }
 
+function catalogDownloadHref(url: string): string {
+	try {
+		const { pathname, search } = new URL(url);
+		// Catalog assets are also served by the site's same-origin relay.
+		return pathname.startsWith("/assets/") ? `${pathname}${search}` : url;
+	} catch {
+		return url;
+	}
+}
+
 function MetaItem({ label, children }: { label: string; children: ReactNode }) {
 	return (
 		<div className={metaItem}>
@@ -180,7 +190,8 @@ export function CatalogEntryDetail({
 					<div className={ctaPanel}>
 						<Button
 							as="a"
-							href={download.url}
+							href={catalogDownloadHref(download.url)}
+							download={download.fileName}
 							variant="primary"
 							uiSize="md"
 							rel="noopener noreferrer"
