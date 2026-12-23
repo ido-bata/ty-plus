@@ -330,6 +330,16 @@ export type HostDialogDismissal = {
 };
 
 /**
+ * The confirm() evalScript queues on the shared ExtendScript engine,
+ * which stays busy for a while after a sandbox activate reloads every
+ * surface (observed >20s on the Windows devnode). The host-side timeout
+ * is 10min, so the dismissal window must cover engine backlog drain —
+ * a shorter poll reports "no dialog" while the modal simply has not
+ * been dispatched yet, and teardown then cancels the pending evalScript.
+ */
+const HOST_DIALOG_APPEAR_TIMEOUT_MS = 120_000;
+
+/**
  * Dismiss a pending native host `confirm()` dialog on the AE instance that
  * hosts the E2E panels. `accept: false` answers Cancel/No (non-destructive
  * gate stays intact); `accept: true` answers OK/Yes.
@@ -339,9 +349,9 @@ export const dismissHostConfirmDialog = async (
 	{ accept = false }: { accept?: boolean } = {},
 ): Promise<HostDialogDismissal> => {
 	if (process.platform === "win32") {
-		// The confirm() modal can take several seconds to appear after the
-		// destructive action; poll for it instead of checking once.
-		const deadline = Date.now() + 20_000;
+		// The confirm() evalScript queues on the shared ExtendScript
+		// engine; poll until the modal actually appears.
+		const deadline = Date.now() + HOST_DIALOG_APPEAR_TIMEOUT_MS;
 		const buttonNames = accept ? OK_BUTTONS : CANCEL_BUTTONS;
 		let lastError = "no matching dialog button found";
 		let lastDiagnostics: string | undefined;
@@ -383,9 +393,10 @@ export const dismissHostConfirmDialog = async (
 	if (!pid) {
 		return { dismissed: false, reason: `no running process for ${appPath}` };
 	}
-	// The confirm() modal can take several seconds to appear after the
-	// destructive action; poll for it instead of checking once.
-	const deadline = Date.now() + 20_000;
+	// The confirm() modal can take a while to appear after the
+	// destructive action (shared ExtendScript engine backlog); poll for
+	// it instead of checking once.
+	const deadline = Date.now() + HOST_DIALOG_APPEAR_TIMEOUT_MS;
 	const buttonNames = accept ? OK_BUTTONS : CANCEL_BUTTONS;
 	let lastError = "no matching dialog button found";
 	while (Date.now() < deadline) {
