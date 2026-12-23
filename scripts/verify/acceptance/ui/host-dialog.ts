@@ -9,12 +9,16 @@
  * CDP cannot reach it.
  *
  * macOS dismisses through System Events; Windows walks the AE process's
- * top-level windows with UI Automation and invokes the matching button.
+ * top-level windows with Win32 `SendMessage(BM_CLICK)` — executed inside
+ * the interactive session via a scheduled task, because an ssh-launched
+ * runner sits in session 0 where `EnumWindows` cannot see session-1
+ * windows at all.
  * On other platforms the helper reports `dismissed: false` and callers
  * keep the documented manual step.
  */
 import { execFile } from "node:child_process";
-import { readdir } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 
@@ -122,6 +126,101 @@ const clickDialogButton = async (
  * children whose text may carry a `&` accelerator prefix; `BM_CLICK`
  * dismisses them without needing focus.
  */
+/**
+ * Windows session isolation: the E2E runner typically executes over ssh,
+ * which lands in session 0 — `EnumWindows` there cannot see the interactive
+ * session's AE dialogs at all (verified on the devnode: the same script
+ * finds 0 windows over ssh and 23 via a session-1 scheduled task). The
+ * dismissal script therefore runs through a scheduled task registered with
+ * `InteractiveToken` logon, which executes in the user's session. A fixed
+ * wrapper reads a per-call request file so the task action never changes.
+ */
+const HOST_DIALOG_TASK = "ty-plus-e2e-host-dialog";
+const HOST_DIALOG_DIR = path.join(os.tmpdir(), "ty-plus-e2e-host-dialog");
+
+const HOST_DIALOG_WRAPPER_PS1 = `
+$ErrorActionPreference = "SilentlyContinue"
+$req = Get-Content '${HOST_DIALOG_DIR}\\request.json' -Raw | ConvertFrom-Json
+if (-not $req -or -not $req.script -or -not $req.out) { exit 3 }
+& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $req.script 2>&1 | Out-File -FilePath "$($req.out)" -Encoding utf8
+"done" | Out-File ($req.out + ".done") -Encoding ascii
+`;
+
+let hostDialogTaskReady: Promise<void> | null = null;
+
+const ensureHostDialogTask = async (): Promise<void> => {
+	if (hostDialogTaskReady) return hostDialogTaskReady;
+	hostDialogTaskReady = (async () => {
+		await mkdir(HOST_DIALOG_DIR, { recursive: true });
+		const wrapperPath = path.join(HOST_DIALOG_DIR, "wrapper.ps1");
+		await writeFile(wrapperPath, HOST_DIALOG_WRAPPER_PS1);
+		const registerPs = `
+$action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument '-NoProfile -ExecutionPolicy Bypass -File "${wrapperPath}"'
+$principal = New-ScheduledTaskPrincipal -UserId "$env:USERNAME" -LogonType Interactive -RunLevel Limited
+Register-ScheduledTask -TaskName '${HOST_DIALOG_TASK}' -Action $action -Principal $principal -Force | Out-Null
+`;
+		await execFileAsync(
+			"powershell.exe",
+			["-NoProfile", "-Command", registerPs],
+			{ timeout: 30_000 },
+		);
+	})();
+	try {
+		await hostDialogTaskReady;
+	} catch (error) {
+		hostDialogTaskReady = null;
+		throw error;
+	}
+};
+
+let hostDialogCallSeq = 0;
+
+const runHostDialogScriptInSession = async (
+	script: string,
+): Promise<{ stdout: string; stderr: string }> => {
+	await ensureHostDialogTask();
+	const seq = ++hostDialogCallSeq;
+	const scriptPath = path.join(
+		HOST_DIALOG_DIR,
+		`dlg-${process.pid}-${seq}.ps1`,
+	);
+	const outPath = path.join(HOST_DIALOG_DIR, `dlg-${process.pid}-${seq}.out`);
+	await writeFile(scriptPath, script);
+	await writeFile(
+		path.join(HOST_DIALOG_DIR, "request.json"),
+		JSON.stringify({ script: scriptPath, out: outPath }),
+	);
+	await rm(`${outPath}.done`, { force: true });
+	await execFileAsync("schtasks.exe", ["/run", "/tn", HOST_DIALOG_TASK], {
+		timeout: 15_000,
+	});
+	const deadline = Date.now() + 20_000;
+	for (;;) {
+		try {
+			await readFile(`${outPath}.done`, "utf8");
+			break;
+		} catch {
+			if (Date.now() > deadline) {
+				throw new Error("host-dialog task did not produce output in time");
+			}
+			await new Promise((resolve) => setTimeout(resolve, 250));
+		}
+	}
+	const text = await readFile(outPath, "utf8");
+	// stdout and stderr are merged by the wrapper; protocol lines carry
+	// prefixes (`BUTTON:` / `DIAG `) so stray PS error text can never be
+	// mistaken for a clicked label.
+	const lines = text.split(/\r?\n/);
+	const buttonLine = lines.find((line) => line.startsWith("BUTTON:"));
+	const diagnostics = lines
+		.filter((line) => line.startsWith("DIAG "))
+		.join(" ; ");
+	return {
+		stdout: buttonLine ? buttonLine.slice("BUTTON:".length).trim() : "",
+		stderr: diagnostics,
+	};
+};
+
 const clickDialogButtonWindows = async (
 	buttonNames: string[],
 ): Promise<{ button?: string; diagnostics?: string }> => {
@@ -187,7 +286,7 @@ foreach ($dlg in $ordered) {
     $label = ([W32Dlg]::Text($btn) -replace '&', '')
     if ($names -contains $label) {
       [W32Dlg]::SendMessage($btn, $BM_CLICK, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
-      Write-Output $label
+      Write-Output "BUTTON:$label"
       exit 0
     }
   }
@@ -204,30 +303,19 @@ foreach ($h in [W32Dlg]::TopLevel()) {
   foreach ($ch in [W32Dlg]::Children($h)) {
     if ([W32Dlg]::Cls($ch) -eq 'Button') { $btns += ([W32Dlg]::Text($ch) -replace '&', '') }
   }
-  [Console]::Error.WriteLine("DIAG win cls=$cls title=$ttl buttons=$($btns -join '|')")
+  Write-Output "DIAG win cls=$cls title=$ttl buttons=$($btns -join '|')"
 }
 exit 2
 `;
 	try {
-		const { stdout } = await execFileAsync(
-			"powershell.exe",
-			["-NoProfile", "-NonInteractive", "-Command", script],
-			{ timeout: 25_000 },
-		);
+		const { stdout, stderr } = await runHostDialogScriptInSession(script);
 		const name = stdout.trim();
-		return { button: name === "" ? undefined : name };
+		return {
+			button: name === "" ? undefined : name,
+			diagnostics: stderr || undefined,
+		};
 	} catch (error) {
-		// execFile rejects on the script's `exit 2`; the DIAG dump rides on
-		// stderr so a miss still reports what windows were actually present.
-		const stderr =
-			typeof error === "object" && error !== null && "stderr" in error
-				? String((error as { stderr?: unknown }).stderr ?? "")
-				: "";
-		const diagnostics = stderr
-			.split("\n")
-			.filter((line) => line.startsWith("DIAG "))
-			.join(" ; ");
-		return { diagnostics: diagnostics || undefined };
+		return { diagnostics: `task-error: ${String(error)}` };
 	}
 };
 
