@@ -93,6 +93,7 @@ const bottom = css({
 
 const PRODUCT_LINKS = [
 	{ to: "/features", labelKey: "chrome:navLinks.features" },
+	{ to: "/catalog", labelKey: "chrome:navLinks.catalog" },
 	{ to: "/download", labelKey: "chrome:navLinks.download" },
 	{ to: "/docs", labelKey: "chrome:navLinks.docs" },
 	{ to: "/changelog", labelKey: "chrome:navLinks.changelog" },

@@ -1,4 +1,4 @@
-import type { PackageRecord } from "@ty-plus/catalog";
+import { PACKAGE_SEMVER_PATTERN, type PackageRecord } from "@ty-plus/catalog";
 import { Button, Checkbox, Input, Notice } from "@ty-plus/ui";
 import { useId, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
@@ -6,8 +6,13 @@ import { css } from "@/styled-system/css";
 import { describeApiError } from "../../lib/api/error-message";
 import {
 	formatByteSize,
+	MAX_PACKAGE_ZIP_BYTES,
 	validatePackageZip,
-} from "../../lib/api/package-archive";
+} from "../../lib/api/package/archive";
+import {
+	PackageZipError,
+	updateManifestVersionInZip,
+} from "../../lib/api/package/zip";
 import type {
 	PackageActionResult,
 	PublisherClient,
@@ -346,6 +351,18 @@ function RevokeButton({
 }
 
 /**
+ * Suggest the next patch version for an update (`1.2.3` → `1.2.4`),
+ * dropping any prerelease/build suffix. Falls back to "1.0.0" when the
+ * recorded version does not parse — the server still enforces the
+ * greater-than-current rule.
+ */
+function suggestNextVersion(version: string): string {
+	const match = /^(\d+)\.(\d+)\.(\d+)/.exec(version);
+	if (!match) return "1.0.0";
+	return `${match[1]}.${match[2]}.${Number(match[3]) + 1}`;
+}
+
+/**
  * Replacement-archive flow for a published ZIP package (Issue #1037).
  * `PUT …/archive` stages the new bytes as a candidate — the live revision
  * keeps serving until `POST …/publish` commits the swap, so a failed
@@ -366,11 +383,13 @@ function UpdateArchiveForm({
 	const { t } = useTranslation("web");
 	const formId = useId();
 	const archiveRef = useRef<File | null>(null);
+	const [version, setVersion] = useState(() => suggestNextVersion(pkg.version));
 	// One state object keeps submit-time updates on a single setter.
 	const [state, setState] = useState({
 		agree: false,
 		agreeError: null as string | null,
 		archiveError: null as string | null,
+		versionError: null as string | null,
 		pending: false,
 		error: null as string | null,
 		notice: null as string | null,
@@ -385,17 +404,39 @@ function UpdateArchiveForm({
 		if (issue === "empty") return t("dashboard.form.errors.archiveEmpty");
 		if (issue === "too_large")
 			return t("dashboard.form.errors.archiveTooLarge", {
-				max: formatByteSize(50 * 1024 * 1024),
+				max: formatByteSize(MAX_PACKAGE_ZIP_BYTES),
 			});
 		return null;
+	};
+
+	const describeUpdateError = (cause: unknown): string => {
+		if (cause instanceof PackageZipError) {
+			if (cause.reason === "manifest_missing")
+				return t("dashboard.form.errors.manifestMissing");
+			if (cause.reason === "manifest_invalid")
+				return t("dashboard.form.errors.manifestInvalid");
+			if (cause.reason === "too_large")
+				return t("dashboard.form.errors.archiveTooLarge", {
+					max: formatByteSize(MAX_PACKAGE_ZIP_BYTES),
+				});
+			return t("dashboard.form.errors.archiveInvalid");
+		}
+		return describeApiError(t, cause);
 	};
 
 	const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		const archiveMessage = archiveIssue(archiveRef.current);
-		if (archiveMessage || !state.agree) {
+		const trimmedVersion = version.trim();
+		const versionMessage =
+			trimmedVersion.length === 0 ||
+			!PACKAGE_SEMVER_PATTERN.test(trimmedVersion)
+				? t("dashboard.form.errors.version")
+				: null;
+		if (archiveMessage || versionMessage || !state.agree) {
 			patch({
 				archiveError: archiveMessage,
+				versionError: versionMessage,
 				agreeError: state.agree ? null : t("dashboard.form.errors.agree"),
 			});
 			return;
@@ -404,7 +445,22 @@ function UpdateArchiveForm({
 		if (!archiveFile) return;
 		patch({ pending: true, error: null, notice: null, agreeError: null });
 		try {
-			await publisher.uploadArchive(pkg.packageId, archiveFile);
+			// The manifest inside the ZIP is the metadata source; the UI
+			// only rewrites `version` (Issue #1062) so posters never edit
+			// JSON by hand.
+			const original = new Uint8Array(await archiveFile.arrayBuffer());
+			const repacked = await updateManifestVersionInZip(
+				original,
+				trimmedVersion,
+			);
+			if (repacked.byteLength > MAX_PACKAGE_ZIP_BYTES) {
+				throw new PackageZipError(
+					"Archive exceeds the size limit.",
+					"too_large",
+				);
+			}
+			const archive = new Blob([repacked], { type: "application/zip" });
+			await publisher.uploadArchive(pkg.packageId, archive);
 			const record = await publisher.publishPackage(pkg.packageId);
 			onChanged(record);
 			// Incomplete archive cleanup is reported by the parent-level
@@ -415,7 +471,7 @@ function UpdateArchiveForm({
 			});
 			archiveRef.current = null;
 		} catch (cause) {
-			patch({ error: describeApiError(t, cause) });
+			patch({ error: describeUpdateError(cause) });
 			// The upload may have staged a candidate before the publish
 			// failed; refetch so the row reflects the real server state.
 			const fresh = await publisher.getPackage(pkg.packageId).catch(() => null);
@@ -437,6 +493,22 @@ function UpdateArchiveForm({
 				<p className={s.body}>{t("dashboard.update.hint")}</p>
 				<div className={stack({ gap: 1 })}>
 					<Input
+						label={t("dashboard.form.versionLabel")}
+						name="version"
+						value={version}
+						onChange={(event) => {
+							setVersion(event.target.value);
+							if (state.versionError) patch({ versionError: null });
+						}}
+						required
+						error={state.versionError ?? undefined}
+						autoComplete="off"
+						spellCheck={false}
+					/>
+					<span className={s.muted}>{t("dashboard.update.versionHint")}</span>
+				</div>
+				<div className={stack({ gap: 1 })}>
+					<Input
 						label={t("dashboard.update.archiveLabel")}
 						id={`${formId}-archive`}
 						type="file"
@@ -450,7 +522,7 @@ function UpdateArchiveForm({
 					/>
 					<span className={s.muted}>
 						{t("dashboard.form.archiveHint", {
-							max: formatByteSize(50 * 1024 * 1024),
+							max: formatByteSize(MAX_PACKAGE_ZIP_BYTES),
 						})}
 					</span>
 				</div>

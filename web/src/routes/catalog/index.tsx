@@ -65,9 +65,9 @@ function CatalogPage() {
 						<span className={eyebrow}>{t("catalog.eyebrow")}</span>
 						<h1 className={s.h1}>{t("catalog.title")}</h1>
 						<p className={s.lead}>{t("catalog.lead")}</p>
-						<p>
+						<p className={s.muted}>
 							<Link className={s.link} to="/dashboard">
-								{t("dashboard.title")}
+								{t("catalog.publishLink")}
 							</Link>
 						</p>
 					</div>

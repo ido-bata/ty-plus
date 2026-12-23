@@ -44,6 +44,11 @@
 				"body": "Guia do usuário, instalação, área de trabalho, widgets, predefinições, configurações.",
 				"cta": "Ler o guia"
 			},
+			"catalog": {
+				"title": "Catálogo",
+				"body": "Explore presets, scripts, plugins e footage partilhados para o ty-plus. Não é preciso conta.",
+				"cta": "Ver o catálogo"
+			},
 			"changelog": {
 				"title": "Changelog",
 				"body": "Notas de release agrupadas pelos canais Stable, Beta e Insider.",
@@ -380,7 +385,8 @@
 			"notFoundTitle": "Não encontrado",
 			"notFoundBody": "Esta entrada do catálogo não está publicada ou já não está disponível.",
 			"metaTitle": "{{title}} — {{name}}"
-		}
+		},
+		"publishLink": "Publique ou gerencie seu próprio conteúdo"
 	},
 	"dashboard": {
 		"metaTitle": "Painel do desenvolvedor — ty-plus",
@@ -465,7 +471,8 @@
 			"hint": "O novo ZIP é preparado primeiro e só substitui a revisão ativa depois de verificado e publicado — a versão atual continua disponível até lá. A versão no ty-plus.manifest.json deve ser superior à publicada.",
 			"submit": "Enviar e publicar atualização",
 			"submitting": "Publicando atualização…",
-			"published": "Atualização do arquivo publicada."
+			"published": "Atualização do arquivo publicada.",
+			"versionHint": "A versão no manifesto dentro do ZIP é definida como este valor."
 		},
 		"cleanup": {
 			"revokedNote": "Este pacote está revogado e não aparece mais publicamente. Seus arquivos armazenados são excluídos de forma assíncrona; tente a limpeza novamente se uma tentativa anterior falhou.",
@@ -480,7 +487,7 @@
 		"form": {
 			"formLabel": "Formulário de publicação de pacote",
 			"title": "Novo pacote",
-			"lead": "Publish a package from a ZIP archive or a GitHub Release. The archive must contain a ty-plus.manifest.json matching these fields.",
+			"lead": "Publique um pacote a partir de um arquivo ZIP ou de um GitHub Release. Nos envios ZIP, o manifesto é gerado automaticamente a partir destes campos — sem editar JSON.",
 			"sourceLabel": "Source",
 			"sourceZip": "ZIP upload",
 			"sourceGitHub": "GitHub Release",
@@ -507,7 +514,7 @@
 			"minAppVersionLabel": "Versão mínima do app",
 			"maxAppVersionLabel": "Versão máxima do app",
 			"archiveLabel": "Arquivo do pacote (.zip)",
-			"archiveHint": "Até {{max}}. Deve conter ty-plus.manifest.json.",
+			"archiveHint": "Até {{max}}. Um ZIP simples dos seus arquivos serve; ty-plus.manifest.json é adicionado para você.",
 			"publishNowLabel": "Publicar imediatamente após o envio",
 			"submit": "Criar e enviar",
 			"submitting": "Enviando…",
@@ -520,10 +527,20 @@
 				"archiveEmpty": "O arquivo está vazio.",
 				"archiveTooLarge": "O arquivo excede o limite de {{max}}.",
 				"agree": "Confirm the distribution rights statement to continue.",
-				"githubReleaseNotFound": "No GitHub release found for that repository and tag."
+				"githubReleaseNotFound": "No GitHub release found for that repository and tag.",
+				"contentIdRequired": "Informe um ID de conteúdo ou um título do qual ele possa ser derivado.",
+				"rootPath": "Use um caminho de pasta relativo como preset-name (sem '..' nem '/' inicial).",
+				"archiveInvalid": "Não foi possível ler este arquivo como um arquivo ZIP. Compacte a pasta novamente e tente de novo.",
+				"manifestMissing": "O ZIP deve conter ty-plus.manifest.json. Baixe novamente o arquivo publicado ou inclua o manifesto.",
+				"manifestInvalid": "ty-plus.manifest.json não é JSON válido. Corrija o arquivo e tente novamente."
 			},
 			"agreeLabel": "I have the right to distribute this content",
-			"agreeHint": "By submitting you agree to the <1>Submission policy</1> and <2>Terms of service</2>."
+			"agreeHint": "By submitting you agree to the <1>Submission policy</1> and <2>Terms of service</2>.",
+			"manifestNote": "Se o ZIP já contiver ty-plus.manifest.json, ele será substituído pelos valores informados aqui.",
+			"contentIdHint": "Opcional. Deixe em branco para derivar do título (minúsculas, dígitos e hífens).",
+			"licenseUrlLabel": "URL da licença",
+			"rootPathLabel": "Pasta dentro do ZIP",
+			"rootPathHint": "Opcional. Informe quando os arquivos estiverem dentro de uma única pasta principal do arquivo."
 		}
 	},
 	"policies": {

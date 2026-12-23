@@ -145,6 +145,24 @@ const ALLOWLIST: { file: string; marker: string; reason: string }[] = [
 		reason:
 			"Server-side API error envelope message (wire contract field). Same class as services/* handler messages, which are outside the UI scan scope; clients localize by error.code.",
 	},
+	{
+		file: "web/src/lib/api/package/zip.ts",
+		marker: "",
+		reason:
+			"Internal ZIP/manifest diagnostics. UI never renders these strings: callers map PackageZipError.reason to localized keys (dashboard.form.errors.*).",
+	},
+	{
+		file: "web/src/components/publisher/PackageActions.tsx",
+		marker: "Archive exceeds the size limit.",
+		reason:
+			"Internal diagnostic for a PackageZipError whose reason ('too_large') is localized via dashboard.form.errors.archiveTooLarge at the catch site.",
+	},
+	{
+		file: "web/src/components/publisher/PublishForm.tsx",
+		marker: "Archive exceeds the size limit.",
+		reason:
+			"Internal diagnostic for a PackageZipError whose reason ('too_large') is localized via dashboard.form.errors.archiveTooLarge in describeSubmitError.",
+	},
 ];
 
 interface Finding {

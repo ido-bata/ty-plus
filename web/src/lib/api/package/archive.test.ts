@@ -3,7 +3,7 @@ import {
 	formatByteSize,
 	MAX_PACKAGE_ZIP_BYTES,
 	validatePackageZip,
-} from "./package-archive";
+} from "./archive";
 
 describe("validatePackageZip", () => {
 	it("accepts a normal .zip file", () => {

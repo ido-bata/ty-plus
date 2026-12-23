@@ -44,6 +44,11 @@
 				"body": "ユーザーガイド、インストール、ワークスペース、ウィジェット、プリセット、設定。",
 				"cta": "ガイドを読む"
 			},
+			"catalog": {
+				"title": "カタログ",
+				"body": "ty-plus 向けに共有されたプリセット、スクリプト、プラグイン、フッテージを閲覧できます。アカウントは不要です。",
+				"cta": "カタログを見る"
+			},
 			"changelog": {
 				"title": "変更履歴",
 				"body": "リリースノートを Stable、Beta、Insider の各チャンネル別にまとめています。",
@@ -379,7 +384,8 @@
 			"notFoundTitle": "見つかりません",
 			"notFoundBody": "このカタログ項目は公開されていないか、現在は利用できません。",
 			"metaTitle": "{{title}} — {{name}}"
-		}
+		},
+		"publishLink": "自分のコンテンツを投稿・管理する"
 	},
 	"dashboard": {
 		"metaTitle": "開発者ダッシュボード — ty-plus",
@@ -464,7 +470,8 @@
 			"hint": "新しいZIPはまずステージングされ、検証と公開が完了した時点でのみ公開中のリビジョンを置き換えます。それまでは現在のバージョンが利用可能なままです。アーカイブ内の ty-plus.manifest.json のバージョンは公開済みのものより高い必要があります。",
 			"submit": "アップロードして更新を公開",
 			"submitting": "更新を公開中…",
-			"published": "アーカイブの更新を公開しました。"
+			"published": "アーカイブの更新を公開しました。",
+			"versionHint": "ZIP内のmanifestのバージョンがこの値に更新されます。"
 		},
 		"cleanup": {
 			"revokedNote": "このパッケージは取り消され、公開カタログには表示されません。保存済みアーカイブは非同期で削除されます。以前の削除に失敗した場合は、ここから再試行できます。",
@@ -479,7 +486,7 @@
 		"form": {
 			"formLabel": "パッケージ公開フォーム",
 			"title": "新規パッケージ",
-			"lead": "ZIPアーカイブまたはGitHub Releaseからパッケージを公開します。アーカイブにはこれらのフィールドと一致するty-plus.manifest.jsonが必要です。",
+			"lead": "ZIPアーカイブまたはGitHub Releaseからパッケージを公開します。ZIPアップロードでは、このフォームの内容からmanifestが自動で作成されるため、JSONを手で書く必要はありません。",
 			"sourceLabel": "ソース",
 			"sourceZip": "ZIPアップロード",
 			"sourceGitHub": "GitHub Release",
@@ -506,7 +513,7 @@
 			"minAppVersionLabel": "最小アプリバージョン",
 			"maxAppVersionLabel": "最大アプリバージョン",
 			"archiveLabel": "パッケージアーカイブ（.zip）",
-			"archiveHint": "最大{{max}}。ty-plus.manifest.jsonを含む必要があります。",
+			"archiveHint": "最大{{max}}。ファイルをまとめたZIPでそのまま使えます。ty-plus.manifest.jsonは自動で追加されます。",
 			"publishNowLabel": "アップロード後すぐに公開",
 			"submit": "作成してアップロード",
 			"submitting": "アップロードしています…",
@@ -519,10 +526,20 @@
 				"archiveEmpty": "アーカイブが空です。",
 				"archiveTooLarge": "アーカイブが上限（{{max}}）を超えています。",
 				"agree": "配布権限に関する確認にチェックを入れてください。",
-				"githubReleaseNotFound": "指定したリポジトリとタグのGitHubリリースが見つかりません。"
+				"githubReleaseNotFound": "指定したリポジトリとタグのGitHubリリースが見つかりません。",
+				"contentIdRequired": "コンテンツIDを入力するか、そこから作成できるタイトルを入力してください。",
+				"rootPath": "preset-name のような相対フォルダパスを指定してください（'..'や先頭の'/'は使えません）。",
+				"archiveInvalid": "ZIPアーカイブとして読み取れませんでした。フォルダを再度圧縮してお試しください。",
+				"manifestMissing": "ZIPにty-plus.manifest.jsonが必要です。公開済みアーカイブを再ダウンロードするか、manifestを含めてください。",
+				"manifestInvalid": "ty-plus.manifest.jsonが正しいJSONではありません。修正してもう一度お試しください。"
 			},
 			"agreeLabel": "このコンテンツを配布する権利を持っていることを確認しました",
-			"agreeHint": "投稿することで、<1>投稿ポリシー</1>と<2>利用規約</2>に同意したものとみなされます。"
+			"agreeHint": "投稿することで、<1>投稿ポリシー</1>と<2>利用規約</2>に同意したものとみなされます。",
+			"manifestNote": "ZIP内にすでにty-plus.manifest.jsonがある場合は、ここで入力した内容で上書きされます。",
+			"contentIdHint": "任意。空欄の場合はタイトルから自動で作成します（英小文字・数字・ハイフン）。",
+			"licenseUrlLabel": "ライセンスURL",
+			"rootPathLabel": "ZIP内のフォルダ",
+			"rootPathHint": "任意。ファイルがアーカイブ内の1つのフォルダにまとまっている場合に指定します。"
 		}
 	},
 	"policies": {

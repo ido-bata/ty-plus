@@ -28,6 +28,18 @@ const cardTitle = css({
 	margin: 0,
 });
 
+const cardThumb = css({
+	inlineSize: "100%",
+	blockSize: "auto",
+	aspectRatio: "16 / 9",
+	objectFit: "cover",
+	borderRadius: "surface-card",
+	borderWidth: "hairline",
+	borderStyle: "solid",
+	borderColor: "border.subtle",
+	backgroundColor: "surface.raised",
+});
+
 const description = css({
 	fontSize: "sm",
 	color: "text.muted",
@@ -61,6 +73,14 @@ export function CatalogCard({ entry }: { entry: CatalogEntry }) {
 		>
 			<Surface variant="default" padding="md">
 				<div className={cardBody}>
+					{entry.thumbnailUrl ? (
+						<img
+							className={cardThumb}
+							src={entry.thumbnailUrl}
+							alt=""
+							loading="lazy"
+						/>
+					) : null}
 					<div className={metaRow}>
 						<Badge tone={TYPE_TONE[entry.type]}>
 							{t(`catalog.type.${entry.type}`)}

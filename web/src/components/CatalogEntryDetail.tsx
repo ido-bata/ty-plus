@@ -62,6 +62,18 @@ const badgeRow = css({
 	flexWrap: "wrap",
 });
 
+const detailThumb = css({
+	inlineSize: "100%",
+	blockSize: "auto",
+	aspectRatio: "16 / 9",
+	objectFit: "cover",
+	borderRadius: "surface-card",
+	borderWidth: "hairline",
+	borderStyle: "solid",
+	borderColor: "border.subtle",
+	backgroundColor: "surface.raised",
+});
+
 const ctaPanel = css({ marginBlockStart: "0.5rem" });
 
 const externalLink = css({
@@ -128,6 +140,13 @@ export function CatalogEntryDetail({
 			</div>
 			<h1 className={s.h1}>{entry.title}</h1>
 			{entry.description ? <p className={s.lead}>{entry.description}</p> : null}
+			{entry.thumbnailUrl ? (
+				<img
+					className={detailThumb}
+					src={entry.thumbnailUrl}
+					alt={entry.title}
+				/>
+			) : null}
 
 			<Surface variant="default" padding="lg">
 				<div className={metaGrid}>

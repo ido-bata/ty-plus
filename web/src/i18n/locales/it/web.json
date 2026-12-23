@@ -44,6 +44,11 @@
 				"body": "Guida utente, installazione, Workspace, widget, preset, impostazioni.",
 				"cta": "Leggi la guida"
 			},
+			"catalog": {
+				"title": "Catalogo",
+				"body": "Sfoglia preset, script, plugin e footage condivisi per ty-plus. Nessun account necessario.",
+				"cta": "Sfoglia il catalogo"
+			},
 			"changelog": {
 				"title": "Changelog",
 				"body": "Note di rilascio raggruppate per canali Stable, Beta e Insider.",
@@ -380,7 +385,8 @@
 			"notFoundTitle": "Non trovato",
 			"notFoundBody": "Questa voce del catalogo non è pubblicata o non è più disponibile.",
 			"metaTitle": "{{title}} — {{name}}"
-		}
+		},
+		"publishLink": "Pubblica o gestisci i tuoi contenuti"
 	},
 	"dashboard": {
 		"metaTitle": "Dashboard sviluppatore — ty-plus",
@@ -465,7 +471,8 @@
 			"hint": "Il nuovo ZIP viene prima preparato e sostituisce la revisione attiva solo dopo essere stato verificato e pubblicato — la versione corrente resta disponibile fino ad allora. La versione nel suo ty-plus.manifest.json deve essere superiore a quella pubblicata.",
 			"submit": "Carica e pubblica aggiornamento",
 			"submitting": "Pubblicazione dell'aggiornamento…",
-			"published": "Aggiornamento dell'archivio pubblicato."
+			"published": "Aggiornamento dell'archivio pubblicato.",
+			"versionHint": "La versione nel manifest dello ZIP viene impostata su questo valore."
 		},
 		"cleanup": {
 			"revokedNote": "Questo pacchetto è revocato e non è più elencato pubblicamente. I suoi archivi archiviati vengono eliminati in modo asincrono; riprova la pulizia se un tentativo precedente non è riuscito.",
@@ -480,7 +487,7 @@
 		"form": {
 			"formLabel": "Modulo di pubblicazione pacchetto",
 			"title": "Nuovo pacchetto",
-			"lead": "Publish a package from a ZIP archive or a GitHub Release. The archive must contain a ty-plus.manifest.json matching these fields.",
+			"lead": "Pubblica un pacchetto da un archivio ZIP o da una GitHub Release. Per i caricamenti ZIP il manifest viene generato automaticamente da questi campi: niente JSON da scrivere.",
 			"sourceLabel": "Source",
 			"sourceZip": "ZIP upload",
 			"sourceGitHub": "GitHub Release",
@@ -507,7 +514,7 @@
 			"minAppVersionLabel": "Versione minima app",
 			"maxAppVersionLabel": "Versione massima app",
 			"archiveLabel": "Archivio pacchetto (.zip)",
-			"archiveHint": "Fino a {{max}}. Deve contenere ty-plus.manifest.json.",
+			"archiveHint": "Fino a {{max}}. Va bene un semplice ZIP dei tuoi file; ty-plus.manifest.json viene aggiunto per te.",
 			"publishNowLabel": "Pubblica immediatamente dopo il caricamento",
 			"submit": "Crea e carica",
 			"submitting": "Caricamento…",
@@ -520,10 +527,20 @@
 				"archiveEmpty": "L'archivio è vuoto.",
 				"archiveTooLarge": "L'archivio supera il limite di {{max}}.",
 				"agree": "Confirm the distribution rights statement to continue.",
-				"githubReleaseNotFound": "No GitHub release found for that repository and tag."
+				"githubReleaseNotFound": "No GitHub release found for that repository and tag.",
+				"contentIdRequired": "Inserisci un ID contenuto o un titolo da cui derivarlo.",
+				"rootPath": "Usa un percorso di cartella relativo come preset-name (niente '..' né '/' iniziale).",
+				"archiveInvalid": "Impossibile leggere questo file come archivio ZIP. Ricomprimi la cartella e riprova.",
+				"manifestMissing": "Lo ZIP deve contenere ty-plus.manifest.json. Riscarica l'archivio pubblicato o includi il manifest.",
+				"manifestInvalid": "ty-plus.manifest.json non è JSON valido. Correggi il file e riprova."
 			},
 			"agreeLabel": "I have the right to distribute this content",
-			"agreeHint": "By submitting you agree to the <1>Submission policy</1> and <2>Terms of service</2>."
+			"agreeHint": "By submitting you agree to the <1>Submission policy</1> and <2>Terms of service</2>.",
+			"manifestNote": "Se lo ZIP contiene già ty-plus.manifest.json, viene sostituito dai valori inseriti qui.",
+			"contentIdHint": "Facoltativo. Lascia vuoto per derivarlo dal titolo (minuscole, cifre e trattini).",
+			"licenseUrlLabel": "URL della licenza",
+			"rootPathLabel": "Cartella nello ZIP",
+			"rootPathHint": "Facoltativo. Indicala se i tuoi file si trovano in un'unica cartella principale dell'archivio."
 		}
 	},
 	"policies": {

@@ -44,6 +44,11 @@
 				"body": "Руководство пользователя, установка, рабочая область, виджеты, пресеты, настройки.",
 				"cta": "Читать руководство"
 			},
+			"catalog": {
+				"title": "Каталог",
+				"body": "Просматривайте пресеты, скрипты, плагины и футажи, опубликованные для ty-plus. Аккаунт не нужен.",
+				"cta": "Открыть каталог"
+			},
 			"changelog": {
 				"title": "Журнал изменений",
 				"body": "Заметки о релизах, сгруппированные по каналам Stable, Beta и Insider.",
@@ -381,7 +386,8 @@
 			"notFoundTitle": "Не найдено",
 			"notFoundBody": "Эта запись каталога не опубликована или больше недоступна.",
 			"metaTitle": "{{title}} — {{name}}"
-		}
+		},
+		"publishLink": "Публиковать или управлять своим контентом"
 	},
 	"dashboard": {
 		"metaTitle": "Панель разработчика — ty-plus",
@@ -466,7 +472,8 @@
 			"hint": "Новый ZIP сначала загружается в staging и заменяет текущую ревизию только после проверки и публикации — до этого текущая версия остаётся доступной. Версия в его ty-plus.manifest.json должна быть выше опубликованной.",
 			"submit": "Загрузить и опубликовать обновление",
 			"submitting": "Публикация обновления…",
-			"published": "Обновление архива опубликовано."
+			"published": "Обновление архива опубликовано.",
+			"versionHint": "Версия в манифесте внутри ZIP будет установлена в это значение."
 		},
 		"cleanup": {
 			"revokedNote": "Этот пакет отозван и больше не отображается публично. Его сохранённые архивы удаляются асинхронно; повторите очистку, если прежняя попытка не удалась.",
@@ -481,7 +488,7 @@
 		"form": {
 			"formLabel": "Форма публикации пакета",
 			"title": "Новый пакет",
-			"lead": "Publish a package from a ZIP archive or a GitHub Release. The archive must contain a ty-plus.manifest.json matching these fields.",
+			"lead": "Опубликуйте пакет из ZIP-архива или GitHub Release. При загрузке ZIP манифест создаётся автоматически из этих полей — редактировать JSON не нужно.",
 			"sourceLabel": "Source",
 			"sourceZip": "ZIP upload",
 			"sourceGitHub": "GitHub Release",
@@ -508,7 +515,7 @@
 			"minAppVersionLabel": "Минимальная версия приложения",
 			"maxAppVersionLabel": "Максимальная версия приложения",
 			"archiveLabel": "Архив пакета (.zip)",
-			"archiveHint": "До {{max}}. Должен содержать ty-plus.manifest.json.",
+			"archiveHint": "До {{max}}. Подойдёт обычный ZIP с вашими файлами; ty-plus.manifest.json будет добавлен автоматически.",
 			"publishNowLabel": "Опубликовать сразу после загрузки",
 			"submit": "Создать и загрузить",
 			"submitting": "Загрузка…",
@@ -520,11 +527,21 @@
 				"archiveType": "Архив должен быть файлом .zip.",
 				"archiveEmpty": "Архив пуст.",
 				"archiveTooLarge": "Архив превышает лимит {{max}}.",
-				"agree": "Confirm the distribution rights statement to continue.",
-				"githubReleaseNotFound": "No GitHub release found for that repository and tag."
+				"agree": "Подтвердите права на распространение контента, чтобы продолжить.",
+				"githubReleaseNotFound": "Релиз GitHub для этого репозитория и тега не найден.",
+				"contentIdRequired": "Введите ID контента или название, из которого его можно создать.",
+				"rootPath": "Используйте относительный путь к папке, например preset-name (без '..' и начального '/').",
+				"archiveInvalid": "Не удалось прочитать файл как ZIP-архив. Упакуйте папку заново и попробуйте ещё раз.",
+				"manifestMissing": "ZIP должен содержать ty-plus.manifest.json. Скачайте опубликованный архив заново или включите манифест.",
+				"manifestInvalid": "ty-plus.manifest.json не является корректным JSON. Исправьте файл и попробуйте снова."
 			},
 			"agreeLabel": "I have the right to distribute this content",
-			"agreeHint": "By submitting you agree to the <1>Submission policy</1> and <2>Terms of service</2>."
+			"agreeHint": "By submitting you agree to the <1>Submission policy</1> and <2>Terms of service</2>.",
+			"manifestNote": "Если в ZIP уже есть ty-plus.manifest.json, он будет заменён значениями, указанными здесь.",
+			"contentIdHint": "Необязательно. Оставьте пустым, чтобы создать ID из названия (строчные буквы, цифры и дефисы).",
+			"licenseUrlLabel": "URL лицензии",
+			"rootPathLabel": "Папка внутри ZIP",
+			"rootPathHint": "Необязательно. Укажите, если файлы находятся в одной верхней папке архива."
 		}
 	},
 	"policies": {

@@ -1,6 +1,7 @@
 import {
 	CATALOG_CONTENT_ID_PATTERN,
 	type CatalogContentType,
+	PACKAGE_INSTALL_ROOT_PATH_PATTERN,
 	PACKAGE_SEMVER_PATTERN,
 	type PackageCreateRequest,
 	type PackageRecord,
@@ -22,8 +23,14 @@ import { describeApiError } from "../../lib/api/error-message";
 import { isApiError } from "../../lib/api/http";
 import {
 	formatByteSize,
+	MAX_PACKAGE_ZIP_BYTES,
 	validatePackageZip,
-} from "../../lib/api/package-archive";
+} from "../../lib/api/package/archive";
+import { buildManifestJson } from "../../lib/api/package/manifest";
+import {
+	injectManifestIntoZip,
+	PackageZipError,
+} from "../../lib/api/package/zip";
 import type {
 	PackageActionResult,
 	PublisherClient,
@@ -77,21 +84,25 @@ interface FormState {
 	platforms: string;
 	licenseId: string;
 	licenseName: string;
+	licenseUrl: string;
+	rootPath: string;
 	minAppVersion: string;
 	maxAppVersion: string;
 }
 
 const INITIAL_FORM: FormState = {
 	contentId: "",
-	version: "",
-	type: "plugin",
+	version: "1.0.0",
+	type: "script",
 	title: "",
 	description: "",
 	category: "",
 	tags: "",
-	platforms: "",
+	platforms: "after-effects",
 	licenseId: "",
 	licenseName: "",
+	licenseUrl: "",
+	rootPath: "",
 	minAppVersion: "",
 	maxAppVersion: "",
 };
@@ -139,14 +150,44 @@ function splitList(value: string): string[] {
 		.filter((item) => item.length > 0);
 }
 
-function buildCreateRequest(form: FormState): PackageCreateRequest {
+/**
+ * Derive a contract-valid contentId slug from a title when the poster
+ * left the field blank (Issue #1062). Only ASCII letters/digits survive;
+ * everything else collapses into `-`. Returns "" when nothing usable
+ * remains (e.g. a Japanese-only title), so the caller can ask for an
+ * explicit ID instead of inventing one.
+ */
+export function suggestContentId(title: string): string {
+	return title
+		.toLowerCase()
+		.replace(/[^a-z0-9]+/g, "-")
+		.replace(/^-+|-+$/g, "")
+		.slice(0, 64)
+		.replace(/-+$/g, "");
+}
+
+function resolveContentId(form: FormState): string {
+	const explicit = form.contentId.trim();
+	return explicit.length > 0 ? explicit : suggestContentId(form.title);
+}
+
+function buildLicense(form: FormState) {
 	const licenseName = form.licenseName.trim();
+	const licenseUrl = form.licenseUrl.trim();
+	return {
+		id: form.licenseId.trim(),
+		...(licenseName.length > 0 ? { name: licenseName } : {}),
+		...(licenseUrl.length > 0 ? { url: licenseUrl } : {}),
+	};
+}
+
+function buildCreateRequest(form: FormState): PackageCreateRequest {
 	const minAppVersion = form.minAppVersion.trim();
 	const maxAppVersion = form.maxAppVersion.trim();
 	const category = form.category.trim();
 	const tags = splitList(form.tags);
 	return {
-		contentId: form.contentId.trim(),
+		contentId: resolveContentId(form),
 		version: form.version.trim(),
 		type: form.type,
 		title: form.title.trim(),
@@ -162,10 +203,26 @@ function buildCreateRequest(form: FormState): PackageCreateRequest {
 					},
 				}
 			: {}),
-		license: {
-			id: form.licenseId.trim(),
-			...(licenseName.length > 0 ? { name: licenseName } : {}),
-		},
+		license: buildLicense(form),
+	};
+}
+
+/** Manifest input mirrors the create request plus ZIP placement. */
+function buildManifestInput(form: FormState) {
+	const request = buildCreateRequest(form);
+	const rootPath = form.rootPath.trim();
+	return {
+		contentId: request.contentId,
+		version: request.version,
+		type: request.type,
+		title: request.title,
+		description: request.description,
+		...(request.category ? { category: request.category } : {}),
+		...(request.tags ? { tags: request.tags } : {}),
+		platforms: request.platforms,
+		...(request.compatibility ? { compatibility: request.compatibility } : {}),
+		license: request.license,
+		install: rootPath.length > 0 ? { rootPath } : {},
 	};
 }
 
@@ -195,11 +252,11 @@ function MetadataFields({
 					name="contentId"
 					value={form.contentId}
 					onChange={setField("contentId")}
-					required
 					error={fieldErrors.contentId}
 					autoComplete="off"
 					spellCheck={false}
 				/>
+				<span className={s.muted}>{t("dashboard.form.contentIdHint")}</span>
 				<Input
 					label={t("dashboard.form.versionLabel")}
 					name="version"
@@ -291,6 +348,24 @@ function MetadataFields({
 					autoComplete="off"
 				/>
 				<Input
+					label={t("dashboard.form.licenseUrlLabel")}
+					name="licenseUrl"
+					value={form.licenseUrl}
+					onChange={setField("licenseUrl")}
+					autoComplete="off"
+					spellCheck={false}
+				/>
+				<Input
+					label={t("dashboard.form.rootPathLabel")}
+					name="rootPath"
+					value={form.rootPath}
+					onChange={setField("rootPath")}
+					error={fieldErrors.rootPath}
+					autoComplete="off"
+					spellCheck={false}
+				/>
+				<span className={s.muted}>{t("dashboard.form.rootPathHint")}</span>
+				<Input
 					label={t("dashboard.form.minAppVersionLabel")}
 					name="minAppVersion"
 					value={form.minAppVersion}
@@ -381,9 +456,10 @@ function SourceFields({
 					/>
 					<span className={s.muted}>
 						{t("dashboard.form.archiveHint", {
-							max: formatByteSize(50 * 1024 * 1024),
+							max: formatByteSize(MAX_PACKAGE_ZIP_BYTES),
 						})}
 					</span>
+					<span className={s.muted}>{t("dashboard.form.manifestNote")}</span>
 					{fieldErrors.archive ? (
 						<span className={fieldError}>{fieldErrors.archive}</span>
 					) : null}
@@ -443,9 +519,10 @@ export function PublishForm({
 
 	const validate = (): FieldErrors => {
 		const errors: FieldErrors = {};
-		if (form.contentId.trim().length === 0)
-			errors.contentId = t("dashboard.form.errors.required");
-		else if (!CATALOG_CONTENT_ID_PATTERN.test(form.contentId.trim()))
+		const contentId = resolveContentId(form);
+		if (contentId.length === 0)
+			errors.contentId = t("dashboard.form.errors.contentIdRequired");
+		else if (!CATALOG_CONTENT_ID_PATTERN.test(contentId))
 			errors.contentId = t("dashboard.form.errors.contentId");
 		if (form.version.trim().length === 0)
 			errors.version = t("dashboard.form.errors.required");
@@ -459,6 +536,12 @@ export function PublishForm({
 			errors.platforms = t("dashboard.form.errors.required");
 		if (form.licenseId.trim().length === 0)
 			errors.licenseId = t("dashboard.form.errors.required");
+		const rootPath = form.rootPath.trim();
+		if (
+			rootPath.length > 0 &&
+			!PACKAGE_INSTALL_ROOT_PATH_PATTERN.test(rootPath)
+		)
+			errors.rootPath = t("dashboard.form.errors.rootPath");
 		if (ui.sourceMode === "github") {
 			if (ui.githubRepo.trim().length === 0)
 				errors.repo = t("dashboard.form.errors.required");
@@ -509,7 +592,18 @@ export function PublishForm({
 			throw new Error("archive_file_missing");
 		}
 		const draft = await ensureDraft();
-		let record = await publisher.uploadArchive(draft.packageId, archiveFile);
+		// The manifest is generated from the same form fields as the
+		// package record and injected into the archive, so a plain ZIP of
+		// payload files is publishable without hand-written JSON
+		// (Issue #1062). An existing root manifest is replaced.
+		const manifestJson = buildManifestJson(buildManifestInput(form));
+		const original = new Uint8Array(await archiveFile.arrayBuffer());
+		const repacked = injectManifestIntoZip(original, manifestJson);
+		if (repacked.byteLength > MAX_PACKAGE_ZIP_BYTES) {
+			throw new PackageZipError("Archive exceeds the size limit.", "too_large");
+		}
+		const archive = new Blob([repacked], { type: "application/zip" });
+		let record = await publisher.uploadArchive(draft.packageId, archive);
 		if (ui.publishNow) {
 			record = await publisher.publishPackage(draft.packageId);
 		}
@@ -526,6 +620,13 @@ export function PublishForm({
 	};
 
 	const describeSubmitError = (cause: unknown): string => {
+		if (cause instanceof PackageZipError) {
+			return cause.reason === "too_large"
+				? t("dashboard.form.errors.archiveTooLarge", {
+						max: formatByteSize(MAX_PACKAGE_ZIP_BYTES),
+					})
+				: t("dashboard.form.errors.archiveInvalid");
+		}
 		// A 404 on the GitHub path means the release lookup failed; the
 		// generic package-not-found copy would be misleading here.
 		if (
