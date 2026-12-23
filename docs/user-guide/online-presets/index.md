@@ -1,34 +1,23 @@
-# オンラインプリセット
+# オンラインカタログと投稿
 
-## ライブラリを開く
+Web で公式・コミュニティのプリセットやスクリプトを探し、作者、ライセンス、配布ファイルを確認できます。閲覧とダウンロードにサインインは不要です。[オンラインカタログ](https://ty-plus-web.rebuild-up-up.workers.dev/catalog)
 
-ControlPanel または Menu ウィジェットから Preset Library を開きます。
+## After Effects で使う
 
-検証では修正 ZXP 適用前に modeless ウィンドウが黒く表示されました。`/Users/samuido/Desktop/ty-plus-modeless-fixed.zxp` を ZXP Installer で入れ直した後は、Online Preset Library が表示されました。
+1. ty-plus の Control Panel または Menu ウィジェットから Preset Library を開き、オンラインカタログで名前や用途を検索します。
+2. 項目を開いて配布ファイルを確認し、ダウンロードします。
+3. ローカルプリセットで取得した項目を選び、ワークスペースに置いて実行します。
 
-![修正前の黒い modeless ウィンドウ](screenshots/onlinePresets01FloatingWindowBlack.webp)
+「Work Area from Selection」は、選択したレイヤーに合わせてコンポジションのワークエリアを調整する公式スクリプトです。利用前に対象レイヤーを選択してください。[スクリプトの使い方](../../../services/catalog/contents/work-area/assets/usage.md)
 
-![Online Preset Library](screenshots/onlinePresets02LibraryVisible.webp)
+## 自分のパッケージを公開する
 
-## 検索する
+1. カタログから投稿ダッシュボードを開き、GitHub でサインインします。[投稿ダッシュボード](https://ty-plus-web.rebuild-up-up.workers.dev/dashboard)
+2. 配布権限とライセンスを確認し、ZIP をアップロードするか、公開 GitHub Release を指定します。
+3. ダッシュボードで内容を確認して公開します。更新や撤回も同じダッシュボードから行います。
 
-検索欄にキーワードを入力します。用途、カテゴリ、名前で探します。
+公開前に、投稿できる内容と撤回後の扱いを確認してください。[投稿ポリシー](https://ty-plus-web.rebuild-up-up.workers.dev/submission) · [利用規約](https://ty-plus-web.rebuild-up-up.workers.dev/terms) · [プライバシーポリシー](https://ty-plus-web.rebuild-up-up.workers.dev/privacy)
 
-## 表示を切り替える
+## 問い合わせ
 
-ギャラリー表示、カード表示、リスト表示を切り替えて、探しやすい表示を選びます。
-
-## ダウンロードして登録する
-
-1. 使いたいプリセットを選びます。
-2. Download を押します。
-3. ローカルプリセットとして登録されたことを確認します。
-4. ワークスペースへ配置して実行します。
-
-現時点の検証では、`Download complete.` が表示されても実ファイルが保存されない不具合を確認しています。`presets.json` への登録だけが増えるため、修正されるまではオンラインプリセットのダウンロード結果を必ずファイル実体まで確認してください。
-
-![ダウンロード完了アラート](screenshots/onlinePresets03DownloadCompleteAlert.webp)
-
-## スクリーンショット
-
-オンラインプリセットの画像は、この章の `screenshots/` に保存します。
+使い方や公開済みコンテンツについては、公開できる範囲で対象ページの URL と状況を添えて問い合わせてください。公開フォームに個人情報や認証情報を記載しないでください。[公式サポート](https://ty-plus-web.rebuild-up-up.workers.dev/support) · [投稿ポリシーの通報手順](https://ty-plus-web.rebuild-up-up.workers.dev/submission)

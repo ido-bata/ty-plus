@@ -1,19 +1,18 @@
 # インストール・更新・アンインストール
 
 **公開中のStable版:** [ty-plus GitHub Releases](https://github.com/ido-bata/ty-plus/releases/latest)  
-ty-plusは無料・アカウント不要で、ローカルの主要機能をオフラインで利用できます。
+ty-plus は無料です。主要な編集機能はアカウント登録なしでオフラインで使えます。Web への投稿には GitHub アカウントが必要です。
 
 ## 動作環境と注意事項
 
 | 項目 | 状態 |
 | --- | --- |
 | ホスト | Adobe After Effects（CEP拡張） |
-| 配布OS | Windows x64 / macOS |
-| 初期動作確認 | AE 2026の開発ビルドでスモーク検証。公開済み`v0.10.1`のZXP実機E2Eは[Issue #10](https://github.com/ido-bata/ty-plus/issues/10)で継続 |
+| 配布ビルド | Windows x64 / macOS。v0.14.0 の実機確認範囲は[検証記録](../verification/release-candidate-0-14-0.md)を参照 |
 | Windows | native workerはAuthenticode未署名。**Smart App Controlが有効な環境では起動がブロックされます** |
-| macOS | Developer IDでworkerを署名済みですが、`v0.10.1`は**未公証**です。隔離属性やmacOSポリシーによって起動できない場合があります |
+| macOS | ワーカーは Developer ID で署名し、**公証は未実施**です。隔離属性や macOS の設定によって起動できない場合があります |
 | ZXP | 継続利用する自己署名のCEP証明書で署名。macOS workerの公証とは独立 |
-| ネットワーク | 更新確認時のみ必要。オフラインで主要機能を利用可能 |
+| ネットワーク | 更新の確認・取得、オンラインカタログ、投稿に必要 |
 
 インストールのためにWindowsやmacOSの保護機能を無効化しないでください。ブロックされる場合は、OS・AEのバージョンと状況を[Issues](https://github.com/ido-bata/ty-plus/issues/new/choose)へ報告してください。
 
@@ -45,7 +44,7 @@ Settings → Updatesで更新チャンネルを変更できます。
 | Beta | StableとBeta |
 | Insider | Stable、Beta、Insiderのすべて |
 
-アプリは公開GitHub Releasesの最新版を読み取り、リリースページを開きます。**自動ダウンロードや自動インストールは行いません**。チャンネルを変更しても自動的に旧版へ戻しません。
+アプリは GitHub Releases で更新を確認します。設定の更新画面で内容を確認してインストールを開始できます。手動導入の案内が表示されたら、対応する ZXP を GitHub Releases から取得して入れ直してください。チャンネルを変更しても、すでに導入したバージョンは自動で切り替わりません。
 
 ## アンインストールとデータ
 
