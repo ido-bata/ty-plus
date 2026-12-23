@@ -370,7 +370,10 @@ describe("auth", () => {
 		const replay = await handler(
 			new Request(`${ORIGIN}/auth/v1/github/callback?code=c&state=${state}`),
 		);
-		expect(replay.status).toBe(400);
+		expect(replay.status).toBe(302);
+		expect(replay.headers.get("location")).toBe(
+			"/dashboard?auth_error=invalid_state",
+		);
 	});
 });
 

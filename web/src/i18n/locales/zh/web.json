@@ -385,13 +385,21 @@
 		"metaTitle": "开发者仪表板 — ty-plus",
 		"metaDescription": "通过 GitHub 登录发布和管理免费的 ty-plus 插件、预设、脚本和素材包。",
 		"title": "开发者仪表板",
-		"lead": "使用 GitHub 账号登录，将免费包发布到 ty-plus 目录。",
+		"lead": "使用 Google 或 GitHub 登录，将免费包发布到 ty-plus 目录。",
 		"loading": "正在检查会话…",
 		"signIn": {
 			"title": "登录以发布",
-			"body": "发布使用您的 GitHub 账号。登录后即可创建包、上传压缩包、关联 GitHub Releases 并管理已发布内容。",
-			"button": "使用 GitHub 登录",
-			"policyNote": "By signing in you agree to the <1>Terms of service</1> and <2>Privacy policy</2>."
+			"body": "发布使用您的 Google 或 GitHub 账号。登录后即可创建包、上传压缩包、关联 GitHub Releases 并管理已发布内容。",
+			"policyNote": "By signing in you agree to the <1>Terms of service</1> and <2>Privacy policy</2>.",
+			"buttonGoogle": "使用 Google 登录",
+			"buttonGithub": "使用 GitHub 登录",
+			"authError": {
+				"cancelled": "登录已取消。",
+				"invalidState": "登录链接已过期或已被使用。请重试。",
+				"unauthenticated": "身份提供方拒绝了登录。请重试。",
+				"serviceUnavailable": "登录暂时不可用。请稍后重试。",
+				"failed": "登录失败。请重试。"
+			}
 		},
 		"account": {
 			"signedInAs": "已登录：{{handle}}",

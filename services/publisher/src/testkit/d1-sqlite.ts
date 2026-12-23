@@ -107,7 +107,7 @@ async function openSqlite(): Promise<SqliteDatabaseLike> {
  * Open an in-memory D1-shaped database with the given migration SQL applied
  * in order. Pass every production migration file the environment needs
  * (publisher: `0001_auth.sql` then `0002_dynamic_catalog.sql` then
- * `0003_publish_concurrency.sql`).
+ * `0003_publish_concurrency.sql` then `0004_provider_identities.sql`).
  */
 export async function createSqliteD1Database(migrationSql: string[]): Promise<{
 	db: SqliteDatabaseLike;

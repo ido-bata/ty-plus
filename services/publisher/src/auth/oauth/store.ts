@@ -1,4 +1,8 @@
-import type { CreatorPrincipal, CreatorRole } from "@ty-plus/catalog";
+import type {
+	CreatorAuthProvider,
+	CreatorPrincipal,
+	CreatorRole,
+} from "@ty-plus/catalog";
 
 /**
  * Persistence port for the auth plane (ADR-0009 contract 3, Issue #1003).
@@ -40,14 +44,27 @@ export interface CreatorProfilePatch {
 export interface OAuthStateRecord {
 	returnTo: string;
 	expiresAt: string;
+	/**
+	 * Provider the flow was started for. `null` only for rows written
+	 * before the provider column existed (Issue #1060 migration); those
+	 * short-lived states are accepted by the GitHub flow only.
+	 */
+	provider: CreatorAuthProvider | null;
+	/** SHA-256 hex of the OIDC `nonce` (Google flow); null otherwise. */
+	nonceHash: string | null;
+	/** PKCE code verifier (Google flow); null otherwise. */
+	codeVerifier: string | null;
 }
 
 export interface AuthStore {
 	/* OAuth state (one-time, expiring) */
 	createOAuthState(input: {
 		stateHash: string;
+		provider: CreatorAuthProvider;
 		returnTo: string;
 		expiresAt: string;
+		nonceHash?: string;
+		codeVerifier?: string;
 	}): Promise<void>;
 	/**
 	 * Atomically consume a state value: returns the record only when it
@@ -61,13 +78,18 @@ export interface AuthStore {
 
 	/* Creator accounts */
 	/**
-	 * Insert or refresh the account derived from a GitHub login. `role` is
-	 * recomputed from the server-side admin allowlist on every login, so
-	 * removing an id from the allowlist revokes admin on next sign-in.
+	 * Insert or refresh the account for a `(provider, subject)` identity.
+	 * `creatorId` is the candidate id used only when the identity is new;
+	 * an existing identity always resolves to its stored creatorId, so
+	 * re-login can never mint a second account or move ownership.
+	 * `role` is recomputed from the server-side admin allowlist on every
+	 * login, so removing an id from the allowlist revokes admin on next
+	 * sign-in.
 	 */
 	upsertCreator(input: {
 		creatorId: string;
-		githubUserId: number;
+		provider: CreatorAuthProvider;
+		subject: string;
 		handle: string;
 		role: CreatorRole;
 		nowIso: string;

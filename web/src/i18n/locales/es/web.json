@@ -386,13 +386,21 @@
 		"metaTitle": "Panel de desarrollador — ty-plus",
 		"metaDescription": "Publica y gestiona paquetes gratuitos de plugins, presets, scripts y footage de ty-plus.",
 		"title": "Panel de desarrollador",
-		"lead": "Inicia sesión con GitHub para publicar paquetes gratuitos en el catálogo de ty-plus.",
+		"lead": "Inicia sesión con Google o GitHub para publicar paquetes gratuitos en el catálogo de ty-plus.",
 		"loading": "Comprobando tu sesión…",
 		"signIn": {
 			"title": "Inicia sesión para publicar",
-			"body": "La publicación usa tu cuenta de GitHub. Inicia sesión para crear paquetes, subir archivos, vincular GitHub Releases y gestionar el contenido publicado.",
-			"button": "Iniciar sesión con GitHub",
-			"policyNote": "By signing in you agree to the <1>Terms of service</1> and <2>Privacy policy</2>."
+			"body": "La publicación usa tu cuenta de Google o GitHub. Inicia sesión para crear paquetes, subir archivos, vincular GitHub Releases y gestionar el contenido publicado.",
+			"policyNote": "By signing in you agree to the <1>Terms of service</1> and <2>Privacy policy</2>.",
+			"buttonGoogle": "Iniciar sesión con Google",
+			"buttonGithub": "Iniciar sesión con GitHub",
+			"authError": {
+				"cancelled": "El inicio de sesión se canceló.",
+				"invalidState": "El enlace de inicio de sesión caducó o ya se usó. Inténtalo de nuevo.",
+				"unauthenticated": "El proveedor de identidad rechazó el inicio de sesión. Inténtalo de nuevo.",
+				"serviceUnavailable": "El inicio de sesión no está disponible temporalmente. Inténtalo más tarde.",
+				"failed": "El inicio de sesión falló. Inténtalo de nuevo."
+			}
 		},
 		"account": {
 			"signedInAs": "Sesión iniciada como {{handle}}",

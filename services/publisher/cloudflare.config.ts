@@ -71,6 +71,7 @@ export default defineConfig(({ mode }) => {
 				OFFICIAL_CATALOG_ORIGIN: bindings.text(catalogDeployment[mode].origin),
 				GITHUB_WEBHOOK_SECRET: bindings.secret(),
 				GITHUB_OAUTH_CLIENT_SECRET: bindings.secret(),
+				GOOGLE_OAUTH_CLIENT_SECRET: bindings.secret(),
 			},
 		},
 	};

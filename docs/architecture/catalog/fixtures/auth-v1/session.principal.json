@@ -1,8 +1,10 @@
 {
 	"principal": {
 		"creatorId": "grain-studio",
-		"githubUserId": 12345678,
 		"handle": "grain-studio",
-		"role": "creator"
+		"role": "creator",
+		"provider": "github",
+		"subject": "12345678",
+		"githubUserId": 12345678
 	}
 }

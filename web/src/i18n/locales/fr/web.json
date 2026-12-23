@@ -386,13 +386,21 @@
 		"metaTitle": "Tableau de bord développeur — ty-plus",
 		"metaDescription": "Publiez et gérez des plugins, presets, scripts et contenus ty-plus gratuits.",
 		"title": "Tableau de bord développeur",
-		"lead": "Connectez-vous avec GitHub pour publier des packages gratuits dans le catalogue ty-plus.",
+		"lead": "Connectez-vous avec Google ou GitHub pour publier des packages gratuits dans le catalogue ty-plus.",
 		"loading": "Vérification de votre session…",
 		"signIn": {
 			"title": "Connectez-vous pour publier",
-			"body": "La publication utilise votre compte GitHub. Connectez-vous pour créer des packages, téléverser des archives, lier des GitHub Releases et gérer les contenus publiés.",
-			"button": "Se connecter avec GitHub",
-			"policyNote": "By signing in you agree to the <1>Terms of service</1> and <2>Privacy policy</2>."
+			"body": "La publication utilise votre compte Google ou GitHub. Connectez-vous pour créer des packages, téléverser des archives, lier des GitHub Releases et gérer les contenus publiés.",
+			"policyNote": "By signing in you agree to the <1>Terms of service</1> and <2>Privacy policy</2>.",
+			"buttonGoogle": "Se connecter avec Google",
+			"buttonGithub": "Se connecter avec GitHub",
+			"authError": {
+				"cancelled": "La connexion a été annulée.",
+				"invalidState": "Le lien de connexion a expiré ou a déjà été utilisé. Veuillez réessayer.",
+				"unauthenticated": "Le fournisseur d'identité a refusé la connexion. Veuillez réessayer.",
+				"serviceUnavailable": "La connexion est temporairement indisponible. Veuillez réessayer plus tard.",
+				"failed": "La connexion a échoué. Veuillez réessayer."
+			}
 		},
 		"account": {
 			"signedInAs": "Connecté en tant que {{handle}}",

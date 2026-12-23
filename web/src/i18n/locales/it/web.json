@@ -386,13 +386,21 @@
 		"metaTitle": "Dashboard sviluppatore — ty-plus",
 		"metaDescription": "Pubblica e gestisci pacchetti gratuiti di plugin, preset, script e footage ty-plus.",
 		"title": "Dashboard sviluppatore",
-		"lead": "Accedi con GitHub per pubblicare pacchetti gratuiti nel catalogo ty-plus.",
+		"lead": "Accedi con Google o GitHub per pubblicare pacchetti gratuiti nel catalogo ty-plus.",
 		"loading": "Verifica della sessione…",
 		"signIn": {
 			"title": "Accedi per pubblicare",
-			"body": "La pubblicazione usa il tuo account GitHub. Accedi per creare pacchetti, caricare archivi, collegare GitHub Releases e gestire i contenuti pubblicati.",
-			"button": "Accedi con GitHub",
-			"policyNote": "By signing in you agree to the <1>Terms of service</1> and <2>Privacy policy</2>."
+			"body": "La pubblicazione usa il tuo account Google o GitHub. Accedi per creare pacchetti, caricare archivi, collegare GitHub Releases e gestire i contenuti pubblicati.",
+			"policyNote": "By signing in you agree to the <1>Terms of service</1> and <2>Privacy policy</2>.",
+			"buttonGoogle": "Accedi con Google",
+			"buttonGithub": "Accedi con GitHub",
+			"authError": {
+				"cancelled": "Accesso annullato.",
+				"invalidState": "Il link di accesso è scaduto o è già stato usato. Riprova.",
+				"unauthenticated": "Il provider di identità ha rifiutato l'accesso. Riprova.",
+				"serviceUnavailable": "L'accesso non è temporaneamente disponibile. Riprova più tardi.",
+				"failed": "Accesso non riuscito. Riprova."
+			}
 		},
 		"account": {
 			"signedInAs": "Accesso come {{handle}}",

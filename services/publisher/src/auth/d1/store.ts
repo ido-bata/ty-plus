@@ -1,10 +1,13 @@
-import type { CreatorPrincipal, CreatorRole } from "@ty-plus/catalog";
+import type {
+	CreatorAuthProvider,
+	CreatorPrincipal,
+	CreatorRole,
+} from "@ty-plus/catalog";
 
 import type {
 	AuthStore,
 	CreatorProfile,
 	CreatorProfilePatch,
-	OAuthStateRecord,
 } from "../oauth/store";
 
 /**
@@ -31,7 +34,8 @@ export interface D1DatabaseLike {
 
 interface CreatorRow {
 	creator_id: string;
-	github_user_id: number;
+	provider: CreatorAuthProvider;
+	subject: string;
 	handle: string;
 	role: CreatorRole;
 }
@@ -50,12 +54,22 @@ interface ProfileRow {
 }
 
 function toPrincipal(row: CreatorRow): CreatorPrincipal {
-	return {
+	const principal: CreatorPrincipal = {
 		creatorId: row.creator_id,
-		githubUserId: row.github_user_id,
 		handle: row.handle,
 		role: row.role,
+		provider: row.provider,
+		subject: row.subject,
 	};
+	if (row.provider === "github") {
+		// Wire compat (Issue #1060): GitHub-linked accounts keep the numeric
+		// githubUserId field; `subject` stores the same id as text.
+		const githubUserId = Number(row.subject);
+		if (Number.isInteger(githubUserId) && githubUserId >= 1) {
+			principal.githubUserId = githubUserId;
+		}
+	}
+	return principal;
 }
 
 function toProfile(row: ProfileRow): CreatorProfile {
@@ -82,13 +96,28 @@ function toProfile(row: ProfileRow): CreatorProfile {
  */
 export function createD1AuthStore(db: D1DatabaseLike): AuthStore {
 	return {
-		async createOAuthState({ stateHash, returnTo, expiresAt }) {
+		async createOAuthState({
+			stateHash,
+			provider,
+			returnTo,
+			expiresAt,
+			nonceHash,
+			codeVerifier,
+		}) {
 			await db
 				.prepare(
-					`INSERT INTO auth_oauth_states (state_hash, return_to, expires_at)
-					 VALUES (?, ?, ?)`,
+					`INSERT INTO auth_oauth_states
+						(state_hash, provider, return_to, expires_at, nonce_hash, code_verifier)
+					 VALUES (?, ?, ?, ?, ?, ?)`,
 				)
-				.bind(stateHash, returnTo, expiresAt)
+				.bind(
+					stateHash,
+					provider,
+					returnTo,
+					expiresAt,
+					nonceHash ?? null,
+					codeVerifier ?? null,
+				)
 				.run();
 		},
 
@@ -97,31 +126,49 @@ export function createD1AuthStore(db: D1DatabaseLike): AuthStore {
 				.prepare(
 					`DELETE FROM auth_oauth_states
 					 WHERE state_hash = ? AND expires_at > ?
-					 RETURNING return_to, expires_at`,
+					 RETURNING return_to, expires_at, provider, nonce_hash, code_verifier`,
 				)
 				.bind(stateHash, nowIso)
-				.first<{ return_to: string; expires_at: string }>();
+				.first<{
+					return_to: string;
+					expires_at: string;
+					provider: CreatorAuthProvider | null;
+					nonce_hash: string | null;
+					code_verifier: string | null;
+				}>();
 			if (!row) return null;
-			const record: OAuthStateRecord = {
+			return {
 				returnTo: row.return_to,
 				expiresAt: row.expires_at,
+				provider: row.provider,
+				nonceHash: row.nonce_hash,
+				codeVerifier: row.code_verifier,
 			};
-			return record;
 		},
 
-		async upsertCreator({ creatorId, githubUserId, handle, role, nowIso }) {
+		async upsertCreator({
+			creatorId,
+			provider,
+			subject,
+			handle,
+			role,
+			nowIso,
+		}) {
+			// Identity is the (provider, subject) pair: an existing identity
+			// resolves to its stored creator_id, so a fresh login can never
+			// mint a duplicate account or move ownership (Issue #1060).
 			const row = await db
 				.prepare(
 					`INSERT INTO auth_creators
-						(creator_id, github_user_id, handle, role, created_at, updated_at)
-					 VALUES (?, ?, ?, ?, ?, ?)
-					 ON CONFLICT (github_user_id) DO UPDATE SET
+						(creator_id, provider, subject, handle, role, created_at, updated_at)
+					 VALUES (?, ?, ?, ?, ?, ?, ?)
+					 ON CONFLICT (provider, subject) DO UPDATE SET
 						handle = excluded.handle,
 						role = excluded.role,
 						updated_at = excluded.updated_at
-					 RETURNING creator_id, github_user_id, handle, role`,
+					 RETURNING creator_id, provider, subject, handle, role`,
 				)
-				.bind(creatorId, githubUserId, handle, role, nowIso, nowIso)
+				.bind(creatorId, provider, subject, handle, role, nowIso, nowIso)
 				.first<CreatorRow>();
 			if (!row) {
 				throw new Error("auth_creators upsert returned no row.");
@@ -132,7 +179,7 @@ export function createD1AuthStore(db: D1DatabaseLike): AuthStore {
 		async getCreator(creatorId) {
 			const row = await db
 				.prepare(
-					`SELECT creator_id, github_user_id, handle, role
+					`SELECT creator_id, provider, subject, handle, role
 					 FROM auth_creators WHERE creator_id = ?`,
 				)
 				.bind(creatorId)
@@ -154,7 +201,7 @@ export function createD1AuthStore(db: D1DatabaseLike): AuthStore {
 		async getSessionPrincipal(tokenHash, nowIso) {
 			const row = await db
 				.prepare(
-					`SELECT c.creator_id, c.github_user_id, c.handle, c.role
+					`SELECT c.creator_id, c.provider, c.subject, c.handle, c.role
 					 FROM auth_sessions s
 					 JOIN auth_creators c ON c.creator_id = s.creator_id
 					 WHERE s.token_hash = ?

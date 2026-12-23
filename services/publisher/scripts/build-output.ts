@@ -42,9 +42,13 @@
  *   TY_PLUS_PUBLISHER_OAUTH_CLIENT_ID       -> GITHUB_OAUTH_CLIENT_ID
  *   TY_PLUS_PUBLISHER_OAUTH_REDIRECT_URI    -> GITHUB_OAUTH_REDIRECT_URI
  *   TY_PLUS_PUBLISHER_ADMIN_GITHUB_USER_IDS -> TY_PLUS_AUTH_ADMIN_GITHUB_USER_IDS
- * Secret values (`GITHUB_OAUTH_CLIENT_SECRET`, `GITHUB_WEBHOOK_SECRET`) are
- * declared as `secret` bindings and set on the Worker through the secret
- * manager / `cf` secret flow — never baked into the Build Output.
+ *   TY_PLUS_PUBLISHER_GOOGLE_CLIENT_ID      -> GOOGLE_OAUTH_CLIENT_ID
+ *   TY_PLUS_PUBLISHER_GOOGLE_REDIRECT_URI   -> GOOGLE_OAUTH_REDIRECT_URI
+ *   TY_PLUS_PUBLISHER_ADMIN_GOOGLE_SUBJECTS -> TY_PLUS_AUTH_ADMIN_GOOGLE_SUBJECTS
+ * Secret values (`GITHUB_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_CLIENT_SECRET`,
+ * `GITHUB_WEBHOOK_SECRET`) are declared as `secret` bindings and set on the
+ * Worker through the secret manager / `cf` secret flow — never baked into
+ * the Build Output.
  */
 import { rm } from "node:fs/promises";
 import { parseArgs } from "node:util";
@@ -96,6 +100,7 @@ const env: Record<string, unknown> = {
 	},
 	GITHUB_WEBHOOK_SECRET: { type: "secret" },
 	GITHUB_OAUTH_CLIENT_SECRET: { type: "secret" },
+	GOOGLE_OAUTH_CLIENT_SECRET: { type: "secret" },
 };
 
 // Archive backend: `r2` keeps the R2 binding; `s3` (Backblaze B2) drops it
@@ -149,6 +154,12 @@ const optionalVars: Array<[string, string]> = [
 	[
 		"TY_PLUS_AUTH_ADMIN_GITHUB_USER_IDS",
 		"TY_PLUS_PUBLISHER_ADMIN_GITHUB_USER_IDS",
+	],
+	["GOOGLE_OAUTH_CLIENT_ID", "TY_PLUS_PUBLISHER_GOOGLE_CLIENT_ID"],
+	["GOOGLE_OAUTH_REDIRECT_URI", "TY_PLUS_PUBLISHER_GOOGLE_REDIRECT_URI"],
+	[
+		"TY_PLUS_AUTH_ADMIN_GOOGLE_SUBJECTS",
+		"TY_PLUS_PUBLISHER_ADMIN_GOOGLE_SUBJECTS",
 	],
 ];
 for (const [binding, buildEnv] of optionalVars) {
