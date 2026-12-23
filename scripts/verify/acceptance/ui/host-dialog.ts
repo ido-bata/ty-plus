@@ -185,7 +185,11 @@ const runHostDialogScriptInSession = async (
 		`dlg-${process.pid}-${seq}.ps1`,
 	);
 	const outPath = path.join(HOST_DIALOG_DIR, `dlg-${process.pid}-${seq}.out`);
-	await writeFile(scriptPath, script);
+	// Windows PowerShell 5.1 decodes .ps1 files without a BOM using the
+	// system ANSI codepage, which mangles the localized button labels
+	// ("キャンセル"/"いいえ") into invalid syntax and kills the script
+	// before it can click anything. The BOM forces UTF-8 decoding.
+	await writeFile(scriptPath, `\uFEFF${script}`);
 	await writeFile(
 		path.join(HOST_DIALOG_DIR, "request.json"),
 		JSON.stringify({ script: scriptPath, out: outPath }),
