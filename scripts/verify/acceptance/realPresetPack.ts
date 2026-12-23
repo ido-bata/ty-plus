@@ -60,7 +60,13 @@ const scanPack = async (root: string): Promise<PackScan> => {
 			const full = path.join(dir, e.name);
 			if (e.isDirectory()) {
 				if (await walk(full)) hasPreset = true;
-			} else if (e.name.toLowerCase().endsWith(".ffx")) {
+			} else if (
+				// Skip macOS AppleDouble sidecars (`._name.ffx`): packs copied
+				// through archive/exFAT transports carry them and they are
+				// never valid presets.
+				!e.name.startsWith("._") &&
+				e.name.toLowerCase().endsWith(".ffx")
+			) {
 				presetPaths.push(full);
 				hasPreset = true;
 			}

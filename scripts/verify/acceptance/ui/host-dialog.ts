@@ -124,7 +124,7 @@ const clickDialogButton = async (
  */
 const clickDialogButtonWindows = async (
 	buttonNames: string[],
-): Promise<string | undefined> => {
+): Promise<{ button?: string; diagnostics?: string }> => {
 	const namesJson = JSON.stringify(buttonNames);
 	const script = `
 $ErrorActionPreference = "SilentlyContinue"
@@ -192,6 +192,20 @@ foreach ($dlg in $ordered) {
     }
   }
 }
+# Miss: dump every visible top-level window owned by an AfterFX process so
+# the failure reason shows what the modal actually looked like (class,
+# title, button labels). stderr survives the non-zero exit via execFile.
+foreach ($h in [W32Dlg]::TopLevel()) {
+  if (-not $pids.ContainsKey([int][W32Dlg]::Pid($h))) { continue }
+  if (-not [W32Dlg]::IsWindowVisible($h)) { continue }
+  $cls = [W32Dlg]::Cls($h)
+  $ttl = [W32Dlg]::Text($h)
+  $btns = @()
+  foreach ($ch in [W32Dlg]::Children($h)) {
+    if ([W32Dlg]::Cls($ch) -eq 'Button') { $btns += ([W32Dlg]::Text($ch) -replace '&', '') }
+  }
+  [Console]::Error.WriteLine("DIAG win cls=$cls title=$ttl buttons=$($btns -join '|')")
+}
 exit 2
 `;
 	try {
@@ -201,9 +215,19 @@ exit 2
 			{ timeout: 25_000 },
 		);
 		const name = stdout.trim();
-		return name === "" ? undefined : name;
-	} catch {
-		return undefined;
+		return { button: name === "" ? undefined : name };
+	} catch (error) {
+		// execFile rejects on the script's `exit 2`; the DIAG dump rides on
+		// stderr so a miss still reports what windows were actually present.
+		const stderr =
+			typeof error === "object" && error !== null && "stderr" in error
+				? String((error as { stderr?: unknown }).stderr ?? "")
+				: "";
+		const diagnostics = stderr
+			.split("\n")
+			.filter((line) => line.startsWith("DIAG "))
+			.join(" ; ");
+		return { diagnostics: diagnostics || undefined };
 	}
 };
 
@@ -228,17 +252,26 @@ export const dismissHostConfirmDialog = async (
 		const deadline = Date.now() + 20_000;
 		const buttonNames = accept ? OK_BUTTONS : CANCEL_BUTTONS;
 		let lastError = "no matching dialog button found";
+		let lastDiagnostics: string | undefined;
 		while (Date.now() < deadline) {
-			const button = await clickDialogButtonWindows(buttonNames).catch(
+			const result = await clickDialogButtonWindows(buttonNames).catch(
 				(error: unknown) => {
 					lastError = String(error);
-					return undefined;
+					return {};
 				},
 			);
-			if (button) return { dismissed: true, button };
+			if (result.button) {
+				return { dismissed: true, button: result.button };
+			}
+			if (result.diagnostics) lastDiagnostics = result.diagnostics;
 			await new Promise((resolve) => setTimeout(resolve, 1_000));
 		}
-		return { dismissed: false, reason: lastError };
+		return {
+			dismissed: false,
+			reason: lastDiagnostics
+				? `${lastError} [${lastDiagnostics}]`
+				: lastError,
+		};
 	}
 	if (process.platform !== "darwin") {
 		return {

@@ -809,7 +809,26 @@ export const widgetCases: E2ECase[] = [
 						String(mounted).slice(0, 80),
 					),
 				);
-				if (!mounted) return;
+				if (!mounted) {
+					const dump = await ctx
+						.evalJs(
+							panel,
+							`(() => {
+								const tiles = [...document.querySelectorAll('[data-widget-instance-id]')].map((t) => t.getAttribute('data-widget-instance-id'));
+								const tile = document.querySelector(${JSON.stringify(tileSel)});
+								return JSON.stringify({
+									want: ${JSON.stringify(instanceId)},
+									tiles,
+									tileHtml: tile ? tile.outerHTML.slice(0, 1500) : null,
+									fontViewerAnywhere: document.querySelectorAll('[data-font-viewer-list]').length,
+									bodyText: (document.body.innerText || '').slice(0, 400),
+								});
+							})()`,
+						)
+						.catch((e: unknown) => `eval-error:${String(e)}`);
+					console.log(`UC-D08 debug dump: ${dump}`);
+					return;
+				}
 
 				// Wait for the catalog to settle: rows, empty state, or an
 				// error banner — font enumeration via app.fonts can take a
