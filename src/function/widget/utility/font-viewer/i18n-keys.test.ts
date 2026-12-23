@@ -18,7 +18,7 @@ type Json = string | number | boolean | null | Json[] | { [k: string]: Json };
 
 const here = dirname(fileURLToPath(import.meta.url));
 const componentPath = resolve(here, "Component.tsx");
-const descriptorPath = resolve(here, "faces/descriptor.ts");
+const descriptorPath = resolve(here, "descriptor.ts");
 
 const componentSrc = readFileSync(componentPath, "utf8");
 const descriptorSrc = readFileSync(descriptorPath, "utf8");

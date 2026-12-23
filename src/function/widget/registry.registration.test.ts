@@ -81,7 +81,7 @@ import "./core/loop/index";
 import "./core/layout-lock/index";
 import "./core/menu/index";
 import "./utility/directory-browser/index";
-import "./utility/font-viewer/faces/descriptor";
+import "./utility/font-viewer/descriptor";
 import "./utility/info/index";
 import "./utility/quick-actions/index";
 

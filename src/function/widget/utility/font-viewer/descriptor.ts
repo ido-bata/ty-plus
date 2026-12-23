@@ -7,7 +7,7 @@
 import type { ComponentType } from "react";
 import type { WidgetRenderProps } from "@/function/widget/define";
 import { defineWidget } from "@/function/widget/define";
-import { FontViewerWidget } from "../Component";
+import { FontViewerWidget } from "./Component";
 
 defineWidget({
 	type: "font-viewer",
