@@ -120,6 +120,16 @@ jobs:
   deploy:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     needs: build
+    # Deploy serialization is per target, matching catalog-deploy.yml:
+    # same-target dispatches queue instead of running deploys in parallel,
+    # and a running deploy is never cancelled. GitHub keeps at most one
+    # pending run per group (queue: single default): if runs A (running),
+    # B (pending) and C arrive, C replaces B as pending while A finishes —
+    # pending replacement is expected, in-progress cancellation is not.
+    # Different targets use different groups and stay independent.
+    concurrency:
+      group: web-cf-deploy-${{ inputs.target }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: web-${{ inputs.target }}
