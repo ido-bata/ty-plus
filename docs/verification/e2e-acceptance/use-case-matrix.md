@@ -2,6 +2,8 @@
 
 > **証跡ライフサイクル注記（#1049）**: 本書が参照する生の実行 artifact（`run.json`、スクリーンショット PNG、session dump、ae-diagnostics bundle 等の ephemeral 証跡）は #1049 で tracked tree から削除済み。削除前の内容は commit `35559378` の同パスで `git show 35559378:<path>` により参照できる。PASS/FAIL/BLOCKED の判定と観測値の正本は本書の記述である。
 
+v0.14.0 の公開受入は `41c4db41` から開始します。以下の実機結果は各行の実行環境と候補に適用し、署名済み最終候補の実機結果は [v0.14.0 検証記録](../release-candidate-0-14-0.md) と [#1057](https://github.com/ido-bata/ty-plus/issues/1057) で照合します。
+
 機能単位ではなく「ユーザーが達成したい一連の作業」単位で定義する。各 UC の確認対象は、画面表示ではなく成果物・AE 状態・永続化データを原則とする。状態の値と判定ルールは `index.md` を参照。
 
 凡例: 自動化 = `auto`（`scripts/verify/acceptance` で実行可能）/ `semi`（CDP 操作 + 一部手動）/ `manual`（実機手動）。OS = `mac`/`win`/`both`。状態は `未実施` を初期値とし、実行記録（`results/`）と同期して更新する。

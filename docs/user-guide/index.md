@@ -2,7 +2,8 @@
 
 ty-plusはAdobe After Effects向けの無料・オープンソースCEP拡張機能です。プリセットやスクリプトをタイルとして整理し、ウィジェットやパネルを配置してワークスペースをカスタマイズできます。
 
-**公開版の入手先:** [GitHub Releases（最新Stable）](https://github.com/ido-bata/ty-plus/releases/latest)  
+**公開版の入手先** [公式サイト](https://ty-plus-web.rebuild-up-up.workers.dev/) · [GitHub Releases（最新 Stable）](https://github.com/ido-bata/ty-plus/releases/latest)
+
 **サポート:** [不具合報告・改善提案](https://github.com/ido-bata/ty-plus/issues/new/choose) / [セキュリティ報告](https://github.com/ido-bata/ty-plus/security/advisories/new)
 
 ## はじめに
@@ -19,7 +20,7 @@ ty-plusはAdobe After Effects向けの無料・オープンソースCEP拡張機
 
 - [メイン画面](main-screen/index.md)
 - [外観のカスタマイズ](appearance/index.md)
-- [オンラインプリセット](online-presets/index.md)
+- [オンラインカタログと投稿](online-presets/index.md)
 - [メッセージ](messages/index.md)
 - [機能検証チェックリスト](verification-checklist.md)
 
@@ -35,6 +36,6 @@ ty-plusはAdobe After Effects向けの無料・オープンソースCEP拡張機
 
 ## 検証状況と画像
 
-公開初回Stableは`v0.10.1`です。公開済みZXPのWindows/macOS実機E2E検証は継続中です。開発ビルドの動作確認と公開成果物の動作保証を混同しません（[Issue #10](https://github.com/ido-bata/ty-plus/issues/10)）。
+v0.14.0 の実機確認は、使用した配布物と After Effects のバージョンを含めて記録しています。[v0.14.0 検証記録](../verification/release-candidate-0-14-0.md)
 
 [画像フォルダ](screenshots)にあるSVGは画面説明用の**図版**であり、公開版の実スクリーンショットではありません。過去の実機検証で取得した画像は[メイン画面の記録](main-screen/screenshots)を参照してください。公開版と画面が異なる可能性があります。

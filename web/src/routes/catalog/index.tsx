@@ -1,4 +1,4 @@
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { Button, Notice } from "@ty-plus/ui";
 import { useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
@@ -65,6 +65,11 @@ function CatalogPage() {
 						<span className={eyebrow}>{t("catalog.eyebrow")}</span>
 						<h1 className={s.h1}>{t("catalog.title")}</h1>
 						<p className={s.lead}>{t("catalog.lead")}</p>
+						<p>
+							<Link className={s.link} to="/dashboard">
+								{t("dashboard.title")}
+							</Link>
+						</p>
 					</div>
 				</div>
 

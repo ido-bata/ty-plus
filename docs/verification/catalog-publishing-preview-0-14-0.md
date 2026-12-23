@@ -2,14 +2,14 @@
 
 2026-12-21 · [#1025](https://github.com/ido-bata/ty-plus/issues/1025) · 対象 release `release-0-14-0` HEAD [`886aaea3`](https://github.com/ido-bata/ty-plus/commit/886aaea3)
 
-**preview API 面の受入は GO。** OAuth の実 callback・cookie 属性・GitHub Release 同期の実 repo 経路は BLOCKED / NOT_RUN で、判定保留として明示する。production 変更・main 統合・正式公開は未実施。
+**旧候補の preview API 受入は条件付き GO。** ZIP と公開 GitHub Release の投稿・更新・撤回は実 API で確認済みです。GitHub OAuth の実 callback、Cookie 属性、ダッシュボードからの投稿操作は未完了です。現行候補の受入は [#1057](https://github.com/ido-bata/ty-plus/issues/1057) で判定します。
 
 ## 対象環境と source 照合
 
 | 面 | URL | Worker version | source |
 | --- | --- | --- | --- |
 | Web（同一オリジン中継） | https://ty-plus-web-preview.rebuild-up-up.workers.dev | `4872b404-c3b1-42ac-819a-22633d60c7dc` | `886aaea3` |
-| Publisher（auth + publish + 統合 `/catalog/v1`） | https://ty-plus-publisher-preview.ty-plus-catalog.workers.dev | `123a0129-a949-493d-94f3-a3b6ee9c35f1` | `a65d46b9`（publisher tree は `886aaea3` と同一） |
+| Publisher（auth + publish + 統合 `/catalog/v1`） | https://ty-plus-publisher-preview.ty-plus-catalog.workers.dev | `123a0129-a949-493d-94f3-a3b6ee9c35f1`（ZIP 試験）、`5328d87e-f130-4e33-9724-9a2ceaef45fd`（GitHub Release 再試験） | ZIP 試験は `a65d46b9`、GitHub Release 再試験は #1045 の修正取り込み後 |
 | Catalog（公式 read face） | https://ty-plus-catalog-preview.ty-plus-catalog.workers.dev | `2025af1d-3a79-4530-a75c-78c9a6883fd7` | `5e2a73e5` 系（catalog tree は HEAD と同一） |
 
 - D1 preview `9a1ca7d9-a4d5-4338-94ed-cad2c915fa3d`: `0001_auth` / `0002_dynamic_catalog` / `0003_publish_concurrency` を `migrate.ts` で適用済み。適用前に published contentId 重複なしを確認。
@@ -86,4 +86,4 @@ fixture: 公開 repo `ido-bata/ty-plus-e2e-fixture`、release `v0.1.0`（asset `
 
 ## 判定
 
-preview の API・認可・ライフサイクル・撤回・物理削除・並行性・GitHub Release 同期（webhook + 手動）は実環境で確認済み。残る BLOCKED は OAuth 実ログインのみで、**条件付き GO** を維持。production 公開判定には OAuth 実 callback の確認と本人承認が必要。
+旧候補の preview API は **条件付き GO** です。認可、投稿・更新・撤回、アーカイブ回収、GitHub Release の webhook と手動同期を実環境で確認しました。現候補の判定には、実際の GitHub OAuth とダッシュボード操作を含む [#1025](https://github.com/ido-bata/ty-plus/issues/1025) の残項目を確認します。

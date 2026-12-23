@@ -8,7 +8,7 @@ A free, open-source, local-first CEP extension for organizing reusable actions a
 [![License: MIT](https://img.shields.io/github/license/ido-bata/ty-plus)](LICENSE)
 [![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-555)](https://github.com/ido-bata/ty-plus/releases/latest)
 
-**[Get the latest Stable release](https://github.com/ido-bata/ty-plus/releases/latest)** · [Installation guide](docs/user-guide/installation.md) · [Report a bug](https://github.com/ido-bata/ty-plus/issues/new/choose)
+**[Official website](https://ty-plus-web.rebuild-up-up.workers.dev/)** · [Get the latest Stable release](https://github.com/ido-bata/ty-plus/releases/latest) · [Installation guide](docs/user-guide/installation.md)
 
 **Languages:** [English](README.md) · [日本語](README.ja.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [简体中文](README.zh.md) · [Español](README.es.md) · [한국어](README.ko.md) · [Português](README.pt.md) · [Italiano](README.it.md) · [Русский](README.ru.md)
 
@@ -19,11 +19,8 @@ ty-plus turns part of your After Effects workspace into a customizable home for 
 - **Presets and scripts:** organize and launch reusable After Effects items from the workspace.
 - **Customizable workspace:** tiles, widgets, panel layout and appearance settings.
 - **Local-first:** core functions work offline, without signing in or paying a subscription.
-- **Release channels:** opt into Stable, Beta or Insider updates from **Settings → Updates**. Installation remains manual.
-
-![ty-plus v0.10.1 running inside Adobe After Effects 2026 on macOS](docs/user-guide/screenshots/v0.10.1-hero.webp)
-
-*ty-plus v0.10.1 (Stable) in Adobe After Effects 2026 (macOS) — the real, released build.*
+- **Online catalog:** browse official and community packages in the browser or in the After Effects panel. Sign in with GitHub on the website to publish, update, or withdraw your own package. [Catalog and publishing guide](docs/user-guide/online-presets/index.md)
+- **Release channels:** choose Stable, Beta or Insider in **Settings → Updates** and review the available update before installing.
 
 ## Install
 
@@ -36,13 +33,11 @@ If you are installing manually, ZIP archives and platform-specific release manif
 
 ## Compatibility and known limitations
 
-- **Platforms:** Windows x64 and macOS. The published v0.10.1 ZXP has launched on macOS (After Effects 2026, 26.5.3) and the panel opens and renders; end-to-end smoke coverage across operating systems and After Effects versions is still pending. See [verification issue #10](https://github.com/ido-bata/ty-plus/issues/10).
+- **Platforms:** Windows x64 and macOS builds require an Adobe After Effects installation with CEP. The v0.14.0 verification record identifies the builds and device tests that were run. [Verification record](docs/verification/release-candidate-0-14-0.md)
 - **Windows:** the native worker is not Authenticode-signed. Windows Smart App Control can block it; do not disable OS security protections just to install ty-plus.
-- **macOS:** the native worker is Developer ID-signed but **not notarized** in v0.10.1. macOS quarantine or security policies may prevent it from launching.
+- **macOS:** the native worker has a Developer ID signature. It is **not notarized** and macOS security policies may prevent it from launching.
 - **ZXP:** distributions use a persistent self-signed CEP signing certificate. Signing a ZXP is not the same as notarizing a macOS executable.
-- **Updates:** the extension checks GitHub Releases but does not install updates automatically.
-
-This is the first public Stable-*channel* baseline of an actively developed open-source project; the channel name is not a guarantee that every OS/AE combination has been tested.
+- **Windows dialogs:** an intermittent CEPHtmlEngine crash can prevent a separate dialog from opening until After Effects is restarted. [Known issue #892](https://github.com/ido-bata/ty-plus/issues/892)
 
 ## Release channels
 
@@ -52,7 +47,7 @@ This is the first public Stable-*channel* baseline of an actively developed open
 | Beta | Stable and Beta | `vX.Y.Z-beta.N` |
 | Insider | Stable, Beta and Insider | `vX.Y.Z-insider.N` |
 
-[View releases](https://github.com/ido-bata/ty-plus/releases) · [Release notes for v0.10.1](https://github.com/ido-bata/ty-plus/releases/tag/v0.10.1)
+[View releases](https://github.com/ido-bata/ty-plus/releases) · [v0.14.0 release notes](docs/operations/release-notes/0.14.0.md)
 
 ## Help and contribute
 
