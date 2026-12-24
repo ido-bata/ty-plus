@@ -157,12 +157,16 @@ export const openPresetCatalog = async (
 	ctx: E2EContext,
 ): Promise<LiveSurface> => {
 	const panel = await ctx.requireSurface({ surfaceId: "panel-1" });
-	await clickFirst(ctx, panel, '[data-dialog-kind="presets"]');
-	const dialog = await findLive(
-		ctx,
-		(s) => s.surfaceId === "dialog-presets",
-		30_000,
-	);
+	const requestOpen = async (): Promise<LiveSurface | null> => {
+		await clickFirst(ctx, panel, '[data-dialog-kind="presets"]');
+		return findLive(ctx, (s) => s.surfaceId === "dialog-presets", 30_000);
+	};
+	// Pooled keep-alive surfaces intermittently die inside
+	// CEPHtmlEngine→libcef during spawn (ae-a8n#483 family, documented in
+	// docs/verification/release-candidate-0-14-0.md). One retry absorbs
+	// the crash race instead of blocking the whole case.
+	let dialog = await requestOpen();
+	if (!dialog) dialog = await requestOpen();
 	if (!dialog) throw new Error("dialog-presets surface did not open");
 	// dialog-presets is a pooled modeless surface: requestOpenExtension may
 	// just refocus an instance booted before the catalog changed. Reload it
