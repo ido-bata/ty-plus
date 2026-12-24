@@ -35,13 +35,21 @@ import { sanitizeOnlineErrorMessage } from "./sanitize-error";
 const CATALOG_HOST_PLATFORM = "after-effects";
 
 /**
+ * Publisher slug shape, mirroring the wire contract's `contentId` pattern
+ * (`catalog-entry.schema.json`). The worker rejects present-but-invalid
+ * `creatorId` values at the wire boundary; this check keeps the routing
+ * predicate fail-closed if a malformed value ever reaches the UI.
+ */
+const CREATOR_ID_PATTERN = /^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$/;
+
+/**
  * True when the catalog row is an ADR-0009 community package. The v1
  * contract marks community-published entries with `creatorId` and omits
  * it on official Git-managed entries; every community entry distributes
  * a package archive, every official entry a loose file.
  */
 export const isCatalogPackageEntry = (item: PresetSearchItem): boolean =>
-	item.creatorId !== undefined && item.creatorId.length > 0;
+	typeof item.creatorId === "string" && CREATOR_ID_PATTERN.test(item.creatorId);
 
 /**
  * Platform-level compatibility for a catalog row. App-version bounds are

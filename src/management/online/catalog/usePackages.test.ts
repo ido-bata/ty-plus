@@ -100,6 +100,11 @@ describe("isCatalogPackageEntry / isCatalogPackageCompatible", () => {
 		);
 		// An empty creatorId is not a provenance marker.
 		expect(isCatalogPackageEntry({ ...pluginItem, creatorId: "" })).toBe(false);
+		// Non-slug values fail closed: the wire boundary rejects them, and
+		// if one ever reaches the UI it must not route to the package flow.
+		for (const creatorId of ["Creator-1", "creator 1", "-creator", "creator-"]) {
+			expect(isCatalogPackageEntry({ ...pluginItem, creatorId })).toBe(false);
+		}
 	});
 
 	it("requires the after-effects host platform", () => {

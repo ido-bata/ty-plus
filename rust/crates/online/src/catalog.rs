@@ -471,10 +471,35 @@ fn parse_entry(body: &str) -> Result<CatalogEntryDto, CatalogError> {
 }
 
 fn parse_entry_value(value: &serde_json::Value) -> Result<CatalogEntryDto, CatalogError> {
+    validate_creator_id_field(value)?;
     let dto: CatalogEntryDto = serde_json::from_value(value.clone())
         .map_err(|e| CatalogError::InvalidResponse(format!("catalog entry invalid: {e}")))?;
     validate_entry(&dto)?;
     Ok(dto)
+}
+
+/// Validates the `creatorId` field on the raw wire value. The v1 contract
+/// marks the field optional-but-non-null: absent means an official
+/// Git-managed entry, a string carries the publisher slug. Serde's
+/// `Option<String>` cannot tell absent from explicit `null`, so the
+/// presence check must run on the JSON value itself — a present-but-null
+/// or non-string `creatorId` is a contract violation, not an official
+/// entry.
+fn validate_creator_id_field(value: &serde_json::Value) -> Result<(), CatalogError> {
+    let Some(field) = value.get("creatorId") else {
+        return Ok(());
+    };
+    let Some(slug) = field.as_str() else {
+        return Err(CatalogError::InvalidResponse(
+            "entry creatorId must be a non-null string".to_string(),
+        ));
+    };
+    if !is_content_id_shape(slug) {
+        return Err(CatalogError::InvalidResponse(format!(
+            "entry creatorId invalid: {slug}"
+        )));
+    }
+    Ok(())
 }
 
 /// Applies the schema-level value constraints that serde cannot express
@@ -542,6 +567,18 @@ fn validate_entry(entry: &CatalogEntryDto) -> Result<(), CatalogError> {
         return Err(CatalogError::InvalidResponse(
             "entry license id is required".to_string(),
         ));
+    }
+    // Provenance/archive consistency (ADR-0009): a community entry always
+    // distributes exactly one package archive under the deterministic
+    // projection name `{contentId}-r{revision}.zip`; official entries
+    // carry loose files and omit `creatorId`.
+    if entry.creator_id.is_some() {
+        let expected = format!("{}-r{}.zip", entry.content_id, entry.revision);
+        if entry.files.len() != 1 || entry.files[0].name != expected {
+            return Err(CatalogError::InvalidResponse(format!(
+                "community entry must distribute the package archive {expected}"
+            )));
+        }
     }
     Ok(())
 }
@@ -790,6 +827,106 @@ mod tests {
         })
         .unwrap();
         assert!(official.get("creatorId").is_none());
+    }
+
+    /// Community-entry wire counterexamples: `creatorId` is optional but
+    /// non-null, must be a valid publisher slug when present, and a
+    /// community entry must distribute the deterministic package archive.
+    fn community_entry_with_creator(creator: serde_json::Value) -> serde_json::Value {
+        let mut entry = sample_entry_json("grain-overlay");
+        entry["type"] = serde_json::json!("plugin");
+        entry["creatorId"] = creator;
+        entry["files"] = serde_json::json!([
+            {
+                "name": "grain-overlay-r1.zip",
+                "size": 1,
+                "sha256": "0".repeat(64),
+            }
+        ]);
+        entry
+    }
+
+    fn detail_rejects(entry: serde_json::Value) -> CatalogError {
+        let transport = FakeTransport::with(ok(entry.to_string()));
+        let client = CatalogClient::with_transport(test_config(), transport);
+        client.detail("grain-overlay").unwrap_err()
+    }
+
+    #[test]
+    fn detail_rejects_null_creator_id() {
+        // `creatorId: null` is present-invalid, not an official entry.
+        let err = detail_rejects(community_entry_with_creator(serde_json::Value::Null));
+        assert!(matches!(err, CatalogError::InvalidResponse(_)), "{err:?}");
+    }
+
+    #[test]
+    fn detail_rejects_non_string_creator_id() {
+        let err = detail_rejects(community_entry_with_creator(serde_json::json!(42)));
+        assert!(matches!(err, CatalogError::InvalidResponse(_)), "{err:?}");
+    }
+
+    #[test]
+    fn detail_rejects_empty_creator_id() {
+        let err = detail_rejects(community_entry_with_creator(serde_json::json!("")));
+        assert!(matches!(err, CatalogError::InvalidResponse(_)), "{err:?}");
+    }
+
+    #[test]
+    fn detail_rejects_non_slug_creator_id() {
+        for slug in ["Grain-Studio", "grain studio", "-grain", "grain-"] {
+            let err = detail_rejects(community_entry_with_creator(serde_json::json!(slug)));
+            assert!(
+                matches!(err, CatalogError::InvalidResponse(_)),
+                "slug {slug:?} must be rejected: {err:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn detail_rejects_community_entry_without_package_archive() {
+        // A community entry distributing loose files (or a wrongly named
+        // archive) violates the ADR-0009 projection contract.
+        for files in [
+            serde_json::json!([{ "name": "overlay.jsx", "size": 1, "sha256": "0".repeat(64) }]),
+            serde_json::json!([
+                { "name": "grain-overlay.zip", "size": 1, "sha256": "0".repeat(64) },
+                { "name": "grain-overlay-r1.zip", "size": 1, "sha256": "0".repeat(64) }
+            ]),
+            serde_json::json!([{ "name": "grain-overlay-r2.zip", "size": 1, "sha256": "0".repeat(64) }]),
+        ] {
+            let mut entry = community_entry_with_creator(serde_json::json!("grain-studio"));
+            entry["files"] = files;
+            let err = detail_rejects(entry);
+            assert!(matches!(err, CatalogError::InvalidResponse(_)), "{err:?}");
+        }
+    }
+
+    #[test]
+    fn detail_accepts_community_entry_with_package_archive() {
+        let transport = FakeTransport::with(ok(
+            community_entry_with_creator(serde_json::json!("grain-studio")).to_string(),
+        ));
+        let client = CatalogClient::with_transport(test_config(), transport);
+        let entry = client.detail("grain-overlay").unwrap();
+        assert_eq!(entry.creator_id.as_deref(), Some("grain-studio"));
+    }
+
+    #[test]
+    fn detail_accepts_official_entry_with_loose_zip() {
+        // Official entries may carry loose `.zip` preset files, but never
+        // the deterministic community archive name — that shape implies
+        // publisher provenance the entry does not declare.
+        // (The contract does not reject this at the wire: provenance is
+        // declared, not inferred. This test pins that official loose
+        // files — including `.zip` — keep parsing.)
+        let mut entry = sample_entry_json("vintage-film-look");
+        entry["files"] = serde_json::json!([
+            { "name": "vintage-film-look.zip", "size": 1, "sha256": "0".repeat(64) }
+        ]);
+        let transport = FakeTransport::with(ok(entry.to_string()));
+        let client = CatalogClient::with_transport(test_config(), transport);
+        let parsed = client.detail("vintage-film-look").unwrap();
+        assert_eq!(parsed.creator_id, None);
     }
 
     #[test]
