@@ -7,9 +7,10 @@
  * Settings → Updates section.
  *
  * Environment honesty:
- * - UC-F01 download → local catalog needs a live cloud gateway + network;
- *   this case asserts the browse chrome (search, view switch, degraded
- *   empty state) only. The download leg stays manual/semi.
+ * - UC-F01 has two cases: the first asserts browse chrome (search, view
+ *   switch, degraded empty state); the second drives the live
+ *   download → local catalog → AE execution leg and needs a reachable
+ *   catalog gateway.
  * - UC-F02 seeds `cache/notifications.json` inside the managed-root
  *   snapshot so list/detail/read-state round-trips are deterministic and
  *   offline-safe. Remote sync is only asserted to reach a settled state.
@@ -20,16 +21,18 @@
  * - UC-E07 persists `ui.updateChannel` through the same settings write
  *   path the dialog uses; verified at the file level inside a snapshot.
  */
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 
 import type { E2EContext } from "../../ctx";
 import { check, type E2ECase } from "../../report";
+import { dismissHostConfirmDialog } from "../../ui/host-dialog";
 import {
 	type LiveSurface,
 	listLiveSurfaces,
 	SURFACE_VISIBLE_PROBE,
 } from "../../ui/surfaces";
 import { resolveLocaleKey, surfaceLang, templateAffixes } from "../core/i18n";
+import { openPresetCatalog, runPresetFromCatalog } from "../core/journey";
 import { openSettingsDialog } from "../core/settings";
 import {
 	closeLiveSurface,
@@ -571,6 +574,388 @@ export const onlineCases: E2ECase[] = [
 			} finally {
 				await closeDialogBySurfaceId(ctx, "dialog-preset-library");
 			}
+		},
+	},
+	{
+		uc: "UC-F01",
+		title:
+			"preset library: live catalog script download → presets.json → AE work-area run",
+		async run(ctx: E2EContext) {
+			const checks: ReturnType<typeof check>[] = [];
+			const presetsJsonPath = managedFilePath(ctx, "presets", "presets.json");
+			let dialog: LiveSurface | null = null;
+			let presetsDialog: LiveSurface | null = null;
+			try {
+				await withManagedRootSnapshot(
+					ctx,
+					"uc-f01-online-install",
+					async () => {
+						dialog = await openWorkspaceToolDialog(
+							ctx,
+							"presetLibrary",
+							"dialog-preset-library",
+						);
+						checks.push(
+							check(
+								"dialog-preset-library surface opened",
+								Boolean(dialog),
+								dialog ? `port=${dialog.port}` : "not live",
+							),
+						);
+						if (!dialog) return;
+
+						const mounted = await waitForDom(
+							ctx,
+							dialog,
+							`Boolean(document.querySelector('section[data-online-preset-library]'))`,
+							30_000,
+						);
+						checks.push(
+							check(
+								"preset library root mounted",
+								Boolean(mounted),
+								String(mounted).slice(0, 80),
+							),
+						);
+						if (!mounted) return;
+
+						// Cards view renders the category badge (gallery view does
+						// not), which is how the case picks a script row.
+						const libLang = await surfaceLang(ctx, dialog);
+						const viewCardsLabel = await resolveLocaleKey(
+							libLang,
+							"online:catalog.viewCards",
+						);
+						if (viewCardsLabel) {
+							await ctx.evalJs(
+								dialog,
+								`(() => {
+								const btn = [...document.querySelectorAll(
+									'[data-online-preset-library] fieldset button[aria-pressed]')]
+									.find((b) => b.getAttribute('aria-label') === ${JSON.stringify(viewCardsLabel)});
+								if (btn) btn.click();
+								return Boolean(btn);
+							})()`,
+							);
+							await waitForDom(
+								ctx,
+								dialog,
+								`(() => {
+								const btn = [...document.querySelectorAll(
+									'[data-online-preset-library] fieldset button[aria-pressed]')]
+									.find((b) => b.getAttribute('aria-label') === ${JSON.stringify(viewCardsLabel)});
+								return btn && btn.getAttribute('aria-pressed') === 'true';
+							})()`,
+								10_000,
+							);
+						}
+
+						// Wait for catalog items or the degraded empty state.
+						const itemsState = (await waitForDom(
+							ctx,
+							dialog,
+							`(() => {
+							const root = document.querySelector('[data-online-preset-library]');
+							if (!root) return null;
+							const empty = root.querySelector('[data-online-preset-empty]');
+							const cards = root.querySelectorAll('[data-ws-preset-card]').length;
+							if (!empty && cards === 0) return null;
+							return {
+								empty: Boolean(empty),
+								reason: empty?.getAttribute('data-gateway-boot-reason') ?? null,
+								cards,
+							};
+						})()`,
+							60_000,
+						)) as {
+							empty?: boolean;
+							reason?: string | null;
+							cards?: number;
+						} | null;
+						checks.push(
+							check(
+								"live catalog items rendered",
+								Boolean(itemsState) && (itemsState?.cards ?? 0) > 0,
+								JSON.stringify(itemsState ?? "no results region"),
+							),
+						);
+						if (!itemsState || (itemsState.cards ?? 0) === 0) return;
+
+						// Pick a loose-file script row. Package rows render
+						// PackageActions (localized titles); loose-file rows render
+						// DownloadProgressIconButton whose title is the hardcoded
+						// English "Download". The category badge only exists in
+						// cards/list view and sits as the SPAN sibling of the card
+						// title's H3.
+						type CatalogCardProbe = {
+							id: string;
+							badge: string | null;
+							downloadTitle: string | null;
+						};
+						const cards = (await ctx.evalJs(
+							dialog,
+							`(() => {
+							return [...document.querySelectorAll('[data-ws-preset-card]')].map((card) => {
+								const h3 = card.querySelector('h3');
+								const header = h3 ? h3.parentElement : null;
+								const badge = header
+									? ([...header.children].find((el) => el.tagName === 'SPAN')?.textContent ?? '').trim() || null
+									: null;
+								const btn = [...card.querySelectorAll('button')]
+									.find((b) => b.title === 'Download' || b.title === 'Already downloaded');
+								return {
+									id: card.getAttribute('data-ws-preset-card'),
+									badge,
+									downloadTitle: btn ? btn.getAttribute('title') : null,
+								};
+							});
+						})()`,
+						)) as CatalogCardProbe[];
+						const scriptCard = cards.find(
+							(c) => c.badge === "script" && c.downloadTitle === "Download",
+						);
+						checks.push(
+							check(
+								"catalog exposes a downloadable script-category entry",
+								Boolean(scriptCard),
+								`cards=${cards.length} script=${scriptCard?.id ?? "none"}`,
+							),
+						);
+						if (!scriptCard) return;
+						const presetId = scriptCard.id;
+
+						const clicked = await ctx.evalJs(
+							dialog,
+							`(() => {
+							const card = document.querySelector(
+								${JSON.stringify(`[data-ws-preset-card="${presetId}"]`)});
+							if (!card) return "missing-card";
+							const btn = [...card.querySelectorAll("button")]
+								.find((b) => b.title === "Download");
+							if (!btn) return "missing-download";
+							btn.click();
+							return "clicked";
+						})()`,
+						);
+						checks.push(
+							check(
+								"download action clicked",
+								clicked === "clicked",
+								`presetId=${presetId} result=${String(clicked)}`,
+							),
+						);
+						if (clicked !== "clicked") return;
+
+						// downloadAndInstallPreset opens with a host confirm()
+						// (#32770 modal); accept it, then the completion alert()
+						// follows once the Rust download + register commits.
+						const confirmResult = await dismissHostConfirmDialog(ctx, {
+							accept: true,
+						});
+						checks.push(
+							check(
+								"host download confirm accepted",
+								confirmResult.dismissed,
+								JSON.stringify(confirmResult),
+							),
+						);
+						if (!confirmResult.dismissed) return;
+
+						type PresetRow = {
+							id?: string;
+							type?: string;
+							title?: string;
+							filePath?: string;
+							data?: Record<string, unknown>;
+						};
+						const waitRow = async (
+							timeoutMs: number,
+						): Promise<PresetRow | null> => {
+							const deadline = Date.now() + timeoutMs;
+							while (Date.now() < deadline) {
+								const doc = await ctx.readManagedJson<{
+									presets?: PresetRow[];
+								}>("presets", "presets.json");
+								const rows = (doc?.presets ?? []).filter(
+									(p) => p.data?.sourceCatalogId === presetId,
+								);
+								const row = rows[rows.length - 1];
+								if (row?.id && row.filePath) return row;
+								await sleep(700);
+							}
+							return null;
+						};
+						const row = await waitRow(60_000);
+						checks.push(
+							check(
+								"presets.json registered downloaded preset",
+								Boolean(row),
+								row
+									? `id=${row.id} type=${row.type} file=${row.filePath}`
+									: `no row with sourceCatalogId=${presetId}`,
+							),
+						);
+
+						// The completion alert() is a second #32770 modal; it is
+						// raised after the presets.json commit, so poll for the
+						// row first, then clear the dialog.
+						const alertResult = await dismissHostConfirmDialog(ctx, {
+							accept: true,
+						});
+						checks.push(
+							check(
+								"host completion alert dismissed",
+								alertResult.dismissed,
+								JSON.stringify(alertResult),
+							),
+						);
+						if (!row) return;
+
+						// The downloaded bytes must exist at the registered path.
+						let fileSize = -1;
+						try {
+							fileSize = (await readFile(row.filePath as string)).length;
+						} catch {
+							fileSize = -1;
+						}
+						checks.push(
+							check(
+								"downloaded script file exists at registered path",
+								fileSize > 0,
+								`${row.filePath} bytes=${fileSize}`,
+							),
+						);
+						if (fileSize <= 0 || row.type !== "script" || !row.id) return;
+
+						// AE side: comp + selected layer whose in/out points define
+						// the expected work area (2.0s–6.0s of a 10s comp).
+						const setup = await ctx.evalScriptOnPanel1(`(function(){
+						var p = app.project;
+						if (!p) return "no-project";
+						for (var i = p.numItems - 1; i >= 0; i--) {
+							var it = p.item(i);
+							if (it instanceof CompItem && it.name === "TYPlus E2E WorkArea") it.remove();
+						}
+						var comp = p.items.addComp("TYPlus E2E WorkArea", 160, 90, 1, 10, 30);
+						var solid = comp.layers.addSolid([0.2,0.4,0.8], "E2E Solid", comp.width, comp.height, 1, 10);
+						solid.inPoint = 2;
+						solid.outPoint = 6;
+						solid.selected = true;
+						try { comp.openInViewer(); } catch (e) {}
+						return JSON.stringify({
+							comp: comp.name,
+							selected: comp.selectedLayers.length,
+							ws: comp.workAreaStart,
+							wd: comp.workAreaDuration,
+						});
+					})()`);
+						let setupState: {
+							selected?: number;
+							ws?: number;
+							wd?: number;
+						} = {};
+						try {
+							setupState = JSON.parse(String(setup)) as typeof setupState;
+						} catch {
+							setupState = {};
+						}
+						checks.push(
+							check(
+								"AE comp + selected layer ready for work-area run",
+								setupState.selected === 1,
+								String(setup).slice(0, 200),
+							),
+						);
+						if (setupState.selected !== 1) return;
+
+						// Run the downloaded preset through the local catalog
+						// browser — the same path a user takes after install.
+						presetsDialog = await openPresetCatalog(ctx);
+						const rowSeen = await waitForDom(
+							ctx,
+							presetsDialog,
+							`Boolean(document.querySelector('[data-preset-id="${row.id}"]'))`,
+							30_000,
+						);
+						checks.push(
+							check(
+								"local catalog lists downloaded preset",
+								Boolean(rowSeen),
+								`presetId=${row.id}`,
+							),
+						);
+						if (!rowSeen) return;
+
+						const ran = await runPresetFromCatalog(ctx, presetsDialog, row.id);
+						checks.push(
+							check(
+								"catalog Run button clicked",
+								ran === "clicked",
+								String(ran),
+							),
+						);
+						if (ran !== "clicked") return;
+
+						// fit-selection.jsx sets workAreaStart/workAreaDuration to
+						// the selected layer's in/out range (2s–6s), quantized to
+						// whole frames. Poll until the side effect lands.
+						const workAreaDeadline = Date.now() + 25_000;
+						let workArea: { ws?: number; wd?: number } | null = null;
+						while (Date.now() < workAreaDeadline) {
+							const raw = await ctx.evalScriptOnPanel1(`(function(){
+							var comp = app.project.itemByName("TYPlus E2E WorkArea");
+							if (!(comp instanceof CompItem)) return "";
+							return comp.workAreaStart + "|" + comp.workAreaDuration;
+						})()`);
+							const text = String(raw ?? "").trim();
+							const [ws, wd] = text.split("|").map(Number);
+							if (Number.isFinite(ws) && Number.isFinite(wd)) {
+								workArea = { ws, wd };
+								if (Math.abs(ws - 2) < 0.15 && Math.abs(wd - 4) < 0.15) break;
+							}
+							await sleep(700);
+						}
+						checks.push(
+							check(
+								"AE work area matches selected layer range (≈2s–6s)",
+								Boolean(
+									workArea &&
+										workArea.ws !== undefined &&
+										workArea.wd !== undefined &&
+										Math.abs(workArea.ws - 2) < 0.15 &&
+										Math.abs(workArea.wd - 4) < 0.15,
+								),
+								workArea
+									? `workAreaStart=${workArea.ws} workAreaDuration=${workArea.wd}`
+									: "no work-area reading",
+							),
+						);
+					},
+				);
+			} finally {
+				// Remove the E2E comp so reruns start clean.
+				await ctx
+					.evalScriptOnPanel1(`(function(){
+						var p = app.project;
+						if (!p) return "no-project";
+						for (var i = p.numItems - 1; i >= 0; i--) {
+							var it = p.item(i);
+							if (it instanceof CompItem && it.name === "TYPlus E2E WorkArea") it.remove();
+						}
+						return "cleaned";
+					})()`)
+					.catch(() => undefined);
+				if (presetsDialog) {
+					await closeDialogBySurfaceId(ctx, "dialog-presets");
+				}
+				await closeDialogBySurfaceId(ctx, "dialog-preset-library");
+			}
+			return {
+				detail:
+					"live download → presets.json → dialog-presets Run → AE work-area side effect",
+				checks,
+				evidence: [presetsJsonPath],
+			};
 		},
 	},
 	{
