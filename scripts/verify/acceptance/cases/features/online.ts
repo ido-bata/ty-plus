@@ -61,11 +61,13 @@ const openWorkspaceToolDialog = async (
 	ctx: E2EContext,
 	kind: string,
 	surfaceId: string,
-	timeoutMs = 30_000,
+	timeoutMs = 90_000,
 ): Promise<LiveSurface | null> => {
 	const panel = await ctx.requireSurface({ surfaceId: "panel-1" });
 	const deadline = Date.now() + timeoutMs;
+	let rounds = 0;
 	while (Date.now() < deadline) {
+		rounds += 1;
 		await ctx.evalJs(
 			panel,
 			`(() => {
@@ -77,7 +79,12 @@ const openWorkspaceToolDialog = async (
 				return "clicked";
 			})()`,
 		);
-		const innerDeadline = Date.now() + 6_000;
+		// Pooled-surface spawn is a coin flip on the host (ae-a8n#483
+		// family): a click landing while a spawn is in flight is dropped,
+		// so each round needs a full spawn window before re-clicking —
+		// the previous 6s inner wait produced attempts faster than the
+		// engine could mount and never recovered a dropped open.
+		const innerDeadline = Date.now() + 15_000;
 		while (Date.now() < innerDeadline && Date.now() < deadline) {
 			await sleep(700);
 			const live = await listLiveSurfaces(await ctx.surfaces());
@@ -92,7 +99,12 @@ const openWorkspaceToolDialog = async (
 						(document.body ? document.body.innerHTML.length > 500 : false)`,
 					10_000,
 				);
-				if (mounted) return dialog;
+				if (mounted) {
+					if (rounds > 1) {
+						ctx.noteRescue(`${surfaceId} open needed ${rounds} click rounds`);
+					}
+					return dialog;
+				}
 			}
 		}
 	}
