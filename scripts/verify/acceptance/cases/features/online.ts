@@ -841,6 +841,7 @@ export const onlineCases: E2ECase[] = [
 						await sleep(3_000);
 						const confirmResult = await dismissHostConfirmDialog(ctx, {
 							accept: true,
+							timeoutMs: 150_000,
 						});
 						const clickedSettled = await Promise.race([
 							clickPromise,
@@ -853,8 +854,14 @@ export const onlineCases: E2ECase[] = [
 						checks.push(
 							check(
 								"download action clicked",
+								// The confirm modal only exists because btn.click()
+								// dispatched the download flow — when the evaluate
+								// reply was cut off by the renderer freeze, a
+								// dismissed confirm is the stronger evidence.
 								clicked === "clicked" ||
-									(confirmResult.dismissed && clickedSettled.settled === false),
+									(confirmResult.dismissed &&
+										(clicked.startsWith("error:") ||
+											clickedSettled.settled === false)),
 								`presetId=${presetId} result=${clicked} confirm=${confirmResult.dismissed}`,
 							),
 						);
@@ -867,7 +874,21 @@ export const onlineCases: E2ECase[] = [
 						);
 						if (!confirmResult.dismissed) return;
 
-						const row = await waitRow(60_000);
+						// The completion alert() is a second #32770 modal raised
+						// after the presets.json commit. Both the register and
+						// the alert evalScript queue on the same backlogged
+						// ExtendScript engine (observed ~60s each on macOS), so
+						// run the row wait and the alert dismissal
+						// concurrently — serializing them lets the alert's
+						// appearance window expire while the row is still
+						// queued, and vice versa.
+						const [row, alertResult] = await Promise.all([
+							waitRow(180_000),
+							dismissHostConfirmDialog(ctx, {
+								accept: true,
+								timeoutMs: 190_000,
+							}),
+						]);
 						checks.push(
 							check(
 								"presets.json registered downloaded preset",
@@ -877,13 +898,6 @@ export const onlineCases: E2ECase[] = [
 									: `no row with sourceCatalogId=${presetId}`,
 							),
 						);
-
-						// The completion alert() is a second #32770 modal; it is
-						// raised after the presets.json commit, so poll for the
-						// row first, then clear the dialog.
-						const alertResult = await dismissHostConfirmDialog(ctx, {
-							accept: true,
-						});
 						checks.push(
 							check(
 								"host completion alert dismissed",
