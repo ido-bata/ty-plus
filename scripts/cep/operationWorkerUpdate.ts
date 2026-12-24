@@ -411,10 +411,15 @@ const buildWorker = async (
 export async function buildDevelopmentWorker(
 	distRoot = path.resolve("dist", CEP_DEV_DIR),
 ): Promise<DevelopmentWorkerBuildResult> {
-	return buildWorker(distRoot, () => ({
-		mode: "development-unsigned",
-		buildProfile: "development",
-	}));
+	return buildWorker(
+		distRoot,
+		() => ({
+			mode: "development-unsigned",
+			buildProfile: "development",
+		}),
+		undefined,
+		deployment.preview.origin,
+	);
 }
 
 /**
