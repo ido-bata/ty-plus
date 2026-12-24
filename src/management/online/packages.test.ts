@@ -27,6 +27,7 @@ describe("packageErrorKind", () => {
 		expect(packageErrorKind("not_found")).toBe("not-found");
 		expect(packageErrorKind("incompatible_protocol")).toBe("incompatible");
 		expect(packageErrorKind("integrity_mismatch")).toBe("integrity");
+		expect(packageErrorKind("invalid_package")).toBe("invalid-package");
 		expect(packageErrorKind("path_outside_allowed_scope")).toBe(
 			"unsafe-archive",
 		);
@@ -97,6 +98,22 @@ describe("installCatalogPackage", () => {
 			contentId: "pkg-1",
 		}).catch((e) => e);
 		expect(integrity.kind).toBe("integrity");
+	});
+
+	it("maps a non-package asset onto invalid-package, not remote", async () => {
+		gatewayWith({
+			installPackage: vi
+				.fn()
+				.mockRejectedValue(
+					new OperationWorkerError("invalid_package", "not a zip"),
+				),
+		});
+		const error = await installCatalogPackage({ contentId: "pkg-1" }).catch(
+			(e) => e,
+		);
+		expect(error).toBeInstanceOf(CatalogPackageError);
+		expect(error.kind).toBe("invalid-package");
+		expect(error.retryable).toBe(false);
 	});
 
 	it("throws unavailable when the gateway lacks package install", async () => {

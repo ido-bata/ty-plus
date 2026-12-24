@@ -170,6 +170,7 @@ export type PackageOperationFailure =
 	| "not-found"
 	| "incompatible"
 	| "integrity"
+	| "invalid-package"
 	| "unsafe-archive"
 	| "remote"
 	| "storage"

@@ -96,6 +96,7 @@
 			"failedNotFound": "Questo pacchetto non è più disponibile (revocato o rimosso).",
 			"failedIncompatible": "Questo pacchetto non è compatibile con questo sistema.",
 			"failedIntegrity": "Verifica non riuscita (SHA-256 non corrispondente). Nulla è stato installato.",
+			"failedInvalidPackage": "Il contenuto scaricato non è un pacchetto valido.",
 			"failedUnsafeArchive": "L'archivio del pacchetto è stato rifiutato perché non sicuro.",
 			"failedRemote": "Il server del catalogo ha rifiutato la richiesta.",
 			"failedStorage": "Errore di archiviazione locale. Controlla i permessi e riprova.",

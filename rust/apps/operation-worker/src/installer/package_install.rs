@@ -87,6 +87,11 @@ pub enum PackageOpError {
     Incompatible(String),
     /// Downloaded bytes or declared metadata failed integrity checks.
     Integrity(String),
+    /// The downloaded asset passed integrity verification but is not a
+    /// valid package archive — the published content violates the
+    /// package contract (e.g. a loose file served where an ADR-0009
+    /// archive was expected).
+    InvalidPackage(String),
     /// The archive violates a safety rule (traversal, symlink, encrypted,
     /// limits, duplicate paths, missing/invalid manifest).
     UnsafeArchive(String),
@@ -106,6 +111,7 @@ impl std::fmt::Display for PackageOpError {
             Self::InvalidRequest(detail) => write!(f, "invalid package request: {detail}"),
             Self::Incompatible(detail) => write!(f, "package incompatible: {detail}"),
             Self::Integrity(detail) => write!(f, "package integrity failure: {detail}"),
+            Self::InvalidPackage(detail) => write!(f, "invalid package content: {detail}"),
             Self::UnsafeArchive(detail) => write!(f, "package archive rejected: {detail}"),
             Self::Remote(detail) => write!(f, "catalog request failed: {detail}"),
             Self::Storage(detail) => write!(f, "package storage failed: {detail}"),
@@ -157,6 +163,11 @@ pub fn package_error_wire(error: &PackageOpError) -> (StableErrorCode, bool, Str
             StableErrorCode::IntegrityMismatch,
             false,
             safe_detail(detail, "package failed integrity verification"),
+        ),
+        PackageOpError::InvalidPackage(detail) => (
+            StableErrorCode::InvalidPackage,
+            false,
+            safe_detail(detail, "published asset is not a valid package"),
         ),
         PackageOpError::UnsafeArchive(detail) => (
             StableErrorCode::PathOutsideAllowedScope,
@@ -220,7 +231,7 @@ fn map_package_error(error: PackageError) -> PackageOpError {
             PackageOpError::Integrity(detail)
         }
         PackageError::Incompatible(detail) => PackageOpError::Incompatible(detail),
-        PackageError::Archive(detail) => PackageOpError::Remote(detail),
+        PackageError::Archive(detail) => PackageOpError::InvalidPackage(detail),
         PackageError::UnsafeArchive(detail) => PackageOpError::UnsafeArchive(detail),
         PackageError::EmptyPayload => PackageOpError::Integrity("empty payload".into()),
     }
@@ -1058,6 +1069,43 @@ mod tests {
     }
 
     #[test]
+    fn install_rejects_non_archive_asset_as_invalid_package_not_remote() {
+        let temp = TempDir::new();
+        // The descriptor's sha256/size verify — the published asset is
+        // simply not a ZIP (e.g. a loose catalog file routed to the
+        // package pipeline). This is a content contract violation, not a
+        // remote rejection: the wire code must be `invalid_package`.
+        let asset = b"// loose extendScript, not a package archive".to_vec();
+        let mut backend =
+            FakeBackend::new(asset.clone()).with_descriptor(descriptor_for(&asset, 1));
+        let (managed, lock, id) = test_authority(&temp.0);
+        let auth = authority(&lock, &id);
+        let cancel = CancelFlag::new();
+        let result = install_package(
+            managed.as_path(),
+            &mut backend,
+            "grain-overlay",
+            None,
+            "req-1",
+            &auth,
+            &InstallHooks {
+                cancel: &cancel,
+                on_progress: &|_, _| {},
+                before_commit: &noop_commit,
+            },
+        );
+        let Err(error) = result else {
+            panic!("non-archive asset must fail install");
+        };
+        assert!(matches!(error, PackageOpError::InvalidPackage(_)));
+        let (code, retryable, _) = package_error_wire(&error);
+        assert_eq!(code, StableErrorCode::InvalidPackage);
+        assert!(!retryable);
+        assert_ne!(code, StableErrorCode::RemoteRejected);
+        assert!(!temp.0.join("packages/grain-overlay").exists());
+    }
+
+    #[test]
     fn install_rejects_incompatible_platform() {
         let temp = TempDir::new();
         let manifest = serde_json::json!({
@@ -1308,6 +1356,11 @@ mod tests {
             package_error_wire(&PackageOpError::UnsafeArchive("x".into())).0,
             StableErrorCode::PathOutsideAllowedScope
         );
+        assert_eq!(
+            package_error_wire(&PackageOpError::InvalidPackage("x".into())).0,
+            StableErrorCode::InvalidPackage
+        );
+        assert!(!package_error_wire(&PackageOpError::InvalidPackage("x".into())).1);
         assert!(package_error_wire(&PackageOpError::Offline).1);
     }
 }

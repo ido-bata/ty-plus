@@ -96,6 +96,7 @@
 			"failedNotFound": "このパッケージは利用できなくなりました（撤回または削除済み）。",
 			"failedIncompatible": "このパッケージはこの環境には対応していません。",
 			"failedIntegrity": "検証に失敗しました（SHA-256 不一致）。何も導入されていません。",
+			"failedInvalidPackage": "ダウンロードしたコンテンツは有効なパッケージではありません。",
 			"failedUnsafeArchive": "パッケージアーカイブが安全でないため拒否されました。",
 			"failedRemote": "カタログサーバーがリクエストを拒否しました。",
 			"failedStorage": "ローカルストレージエラーです。権限を確認して再試行してください。",

@@ -96,6 +96,7 @@
 			"failedNotFound": "이 패키지는 더 이상 사용할 수 없습니다(철회 또는 삭제됨).",
 			"failedIncompatible": "이 패키지는 현재 시스템과 호환되지 않습니다.",
 			"failedIntegrity": "검증에 실패했습니다(SHA-256 불일치). 아무것도 설치되지 않았습니다.",
+			"failedInvalidPackage": "다운로드한 콘텐츠가 유효한 패키지가 아닙니다.",
 			"failedUnsafeArchive": "패키지 아카이브가 안전하지 않아 거부되었습니다.",
 			"failedRemote": "카탈로그 서버가 요청을 거부했습니다.",
 			"failedStorage": "로컬 저장소 오류입니다. 권한을 확인하고 다시 시도하세요.",

@@ -104,6 +104,8 @@ const failureMessageForKind = (kind: PackageOperationFailure): string => {
 			return i18n.t("online:catalog.package.failedIncompatible");
 		case "integrity":
 			return i18n.t("online:catalog.package.failedIntegrity");
+		case "invalid-package":
+			return i18n.t("online:catalog.package.failedInvalidPackage");
 		case "unsafe-archive":
 			return i18n.t("online:catalog.package.failedUnsafeArchive");
 		case "remote":

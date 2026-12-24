@@ -96,6 +96,7 @@
 			"failedNotFound": "Dieses Paket ist nicht mehr verfügbar (widerrufen oder entfernt).",
 			"failedIncompatible": "Dieses Paket ist mit diesem System nicht kompatibel.",
 			"failedIntegrity": "Verifizierung fehlgeschlagen (SHA-256-Abweichung). Es wurde nichts installiert.",
+			"failedInvalidPackage": "Der heruntergeladene Inhalt ist kein gültiges Paket.",
 			"failedUnsafeArchive": "Das Paketarchiv wurde als unsicher abgelehnt.",
 			"failedRemote": "Der Katalogserver hat die Anfrage abgelehnt.",
 			"failedStorage": "Lokaler Speicherfehler. Berechtigungen prüfen und erneut versuchen.",

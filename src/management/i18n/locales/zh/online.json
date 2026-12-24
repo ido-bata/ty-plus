@@ -96,6 +96,7 @@
 			"failedNotFound": "此包已不可用（已撤销或删除）。",
 			"failedIncompatible": "此包与当前系统不兼容。",
 			"failedIntegrity": "校验失败（SHA-256 不匹配），未安装任何内容。",
+			"failedInvalidPackage": "下载的内容不是有效的包。",
 			"failedUnsafeArchive": "包归档因不安全被拒绝。",
 			"failedRemote": "目录服务器拒绝了该请求。",
 			"failedStorage": "本地存储错误。请检查权限后重试。",
