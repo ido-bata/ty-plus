@@ -21,7 +21,7 @@ import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
-
+import { type Cdp, connect } from "../cdp";
 import type { E2EContext } from "../ctx";
 
 const execFileAsync = promisify(execFile);
@@ -340,6 +340,68 @@ export type HostDialogDismissal = {
 const HOST_DIALOG_APPEAR_TIMEOUT_MS = 120_000;
 
 /**
+ * In-page probe run over CDP while the host-dialog poll misses. The
+ * delete-confirm path calls ExtendScript `confirm()` through
+ * `__adobe_cep__.evalScript`; when the modal never appears we need to know
+ * which layer failed: a frozen JS thread means the surface is blocked
+ * inside the evalScript call (confirm pending but not rendered as #32770),
+ * a live JS thread with a dead evalScript means the CEP transport/engine
+ * dropped the request, and a live evalScript means the script ran without
+ * producing a window at all.
+ */
+const SURFACE_PROBE_EXPRESSION = `new Promise((resolve) => {
+	const api = window.__adobe_cep__;
+	const hasA = typeof api?.evalScript === "function";
+	const hasC = typeof window.CSInterface === "function";
+	const finish = (evalRes) => resolve(JSON.stringify({
+		hasA, hasC, evalRes,
+		url: String(location.href).slice(0, 120),
+	}));
+	if (!hasA && !hasC) { finish("no-bridge"); return; }
+	const timer = setTimeout(() => finish("evalScript-TIMEOUT-5s"), 5000);
+	try {
+		const fn = hasA
+			? api.evalScript.bind(api)
+			: new CSInterface().evalScript.bind(new CSInterface());
+		fn("1+1", (r) => { clearTimeout(timer); finish("evalScript:" + String(r)); });
+	} catch (e) { clearTimeout(timer); finish("evalScript-threw:" + String(e)); }
+})`;
+
+const probeSurfaceBridge = async (
+	ctx: E2EContext,
+): Promise<string | undefined> => {
+	try {
+		const live = await ctx.refreshLiveSurfaces();
+		// Prefer the dialog surfaces that host destructive confirms; fall
+		// back to any live surface since they share the ExtendScript engine.
+		const candidates = [
+			...live.filter((s) => s.kind === "dialog"),
+			...live.filter((s) => s.kind !== "dialog"),
+		].slice(0, 2);
+		const notes: string[] = [];
+		for (const surface of candidates) {
+			const wsUrl = surface.target.webSocketDebuggerUrl;
+			if (!wsUrl) continue;
+			let conn: Cdp | null = null;
+			try {
+				conn = await connect(wsUrl, 5_000);
+				const raw = await conn.evaluate(SURFACE_PROBE_EXPRESSION, 15_000);
+				notes.push(`${surface.surfaceId}=${String(raw)}`);
+			} catch (error) {
+				notes.push(
+					`${surface.surfaceId}=js-${error instanceof Error ? error.message : String(error)}`,
+				);
+			} finally {
+				conn?.close();
+			}
+		}
+		return notes.length > 0 ? `probe ${notes.join(" ; ")}` : undefined;
+	} catch {
+		return undefined;
+	}
+};
+
+/**
  * Dismiss a pending native host `confirm()` dialog on the AE instance that
  * hosts the E2E panels. `accept: false` answers Cancel/No (non-destructive
  * gate stays intact); `accept: true` answers OK/Yes.
@@ -352,10 +414,19 @@ export const dismissHostConfirmDialog = async (
 		// The confirm() evalScript queues on the shared ExtendScript
 		// engine; poll until the modal actually appears.
 		const deadline = Date.now() + HOST_DIALOG_APPEAR_TIMEOUT_MS;
+		const startedAt = Date.now();
 		const buttonNames = accept ? OK_BUTTONS : CANCEL_BUTTONS;
 		let lastError = "no matching dialog button found";
 		let lastDiagnostics: string | undefined;
+		const probeNotes: string[] = [];
+		const probeMarks = [20_000, 70_000];
 		while (Date.now() < deadline) {
+			const elapsed = Date.now() - startedAt;
+			if (probeMarks.length > 0 && elapsed >= probeMarks[0]) {
+				probeMarks.shift();
+				const note = await probeSurfaceBridge(ctx);
+				if (note) probeNotes.push(note);
+			}
 			const result = await clickDialogButtonWindows(buttonNames).catch(
 				(error: unknown) => {
 					lastError = String(error);
@@ -368,11 +439,11 @@ export const dismissHostConfirmDialog = async (
 			if (result.diagnostics) lastDiagnostics = result.diagnostics;
 			await new Promise((resolve) => setTimeout(resolve, 1_000));
 		}
+		const probeSuffix =
+			probeNotes.length > 0 ? ` ; ${probeNotes.join(" ; ")}` : "";
 		return {
 			dismissed: false,
-			reason: lastDiagnostics
-				? `${lastError} [${lastDiagnostics}]`
-				: lastError,
+			reason: `${lastDiagnostics ?? lastError}${probeSuffix}`,
 		};
 	}
 	if (process.platform !== "darwin") {
