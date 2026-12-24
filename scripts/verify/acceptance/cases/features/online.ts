@@ -21,6 +21,7 @@
  * - UC-E07 persists `ui.updateChannel` through the same settings write
  *   path the dialog uses; verified at the file level inside a snapshot.
  */
+import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 
 import type { E2EContext } from "../../ctx";
@@ -221,6 +222,18 @@ const waitForReadState = async (
 // ---------------------------------------------------------------------------
 // cases
 // ---------------------------------------------------------------------------
+
+/**
+ * UC-F01 pins the exact catalog entry under test — the official
+ * `work-area` script (services/catalog/contents/work-area/entry.json,
+ * revision 1). Selecting "any script row" would let an unrelated entry
+ * satisfy the case; the contentId, revision, byte size, and sha256 below
+ * are the wire contract the download must reproduce exactly.
+ */
+const UC_F01_CATALOG_ID = "work-area";
+const UC_F01_FILE_SIZE = 2541;
+const UC_F01_FILE_SHA256 =
+	"00bc0603c9d473cbd19e694f10be09c4c7d4341e76bac3b43167e71a762a9e98";
 
 export const onlineCases: E2ECase[] = [
 	{
@@ -590,6 +603,25 @@ export const onlineCases: E2ECase[] = [
 					ctx,
 					"uc-f01-online-install",
 					async () => {
+						// Fresh isolated state: the snapshot restores the managed
+						// root after the case, but a pre-existing work-area
+						// registration inside it would let the download leg pass
+						// without exercising anything. Drop any stale row now —
+						// the restore puts the original bytes back regardless.
+						const presetsDoc = await ctx.readManagedJson<{
+							presets?: Array<Record<string, unknown>>;
+						}>("presets", "presets.json");
+						const kept = (presetsDoc?.presets ?? []).filter((p) => {
+							const data = p.data as Record<string, unknown> | undefined;
+							return data?.sourceCatalogId !== UC_F01_CATALOG_ID;
+						});
+						if (kept.length !== (presetsDoc?.presets ?? []).length) {
+							await writeFile(
+								presetsJsonPath,
+								JSON.stringify({ ...presetsDoc, presets: kept }, null, "\t"),
+							);
+						}
+
 						dialog = await openWorkspaceToolDialog(
 							ctx,
 							"presetLibrary",
@@ -711,30 +743,31 @@ export const onlineCases: E2ECase[] = [
 							});
 						})()`,
 						)) as CatalogCardProbe[];
-						// A script row already present in presets.json renders
-						// the download button disabled ("Already downloaded");
-						// prefer a fresh row so the download leg is exercised,
-						// but keep the already-registered path so a dirty
-						// managed root cannot mask the local→AE half.
-						const scriptCard =
-							cards.find(
-								(c) => c.badge === "script" && c.downloadTitle === "Download",
-							) ??
-							cards.find(
-								(c) =>
-									c.badge === "script" &&
-									c.downloadTitle === "Already downloaded",
-							);
+						// Exact entry selection: the card id IS the catalog
+						// contentId (mapCatalogSearchItem sets
+						// presetId = contentId), so `work-area` names the one
+						// official script this case verifies. Fresh state was
+						// enforced above, so the Download state is required —
+						// an "Already downloaded" row means the purge failed.
+						const scriptCard = cards.find((c) => c.id === UC_F01_CATALOG_ID);
 						checks.push(
 							check(
-								"catalog exposes a script-category entry",
+								"catalog exposes the work-area script entry",
 								Boolean(scriptCard),
-								`cards=${cards.length} script=${scriptCard?.id ?? "none"} state=${scriptCard?.downloadTitle ?? "none"}`,
+								`cards=${cards.length} work-area=${scriptCard?.downloadTitle ?? "absent"}`,
 							),
 						);
 						if (!scriptCard) return;
 						const presetId = scriptCard.id;
 						const freshDownload = scriptCard.downloadTitle === "Download";
+						checks.push(
+							check(
+								"work-area offers a fresh Download action",
+								freshDownload,
+								`state=${scriptCard.downloadTitle ?? "none"}`,
+							),
+						);
+						if (!freshDownload) return;
 
 						type PresetRow = {
 							id?: string;
@@ -761,11 +794,9 @@ export const onlineCases: E2ECase[] = [
 							return null;
 						};
 
-						let row: PresetRow | null = null;
-						if (freshDownload) {
-							const clicked = await ctx.evalJs(
-								dialog,
-								`(() => {
+						const clicked = await ctx.evalJs(
+							dialog,
+							`(() => {
 								const card = document.querySelector(
 									${JSON.stringify(`[data-ws-preset-card="${presetId}"]`)});
 								if (!card) return "missing-card";
@@ -775,77 +806,77 @@ export const onlineCases: E2ECase[] = [
 								btn.click();
 								return "clicked";
 							})()`,
-							);
-							checks.push(
-								check(
-									"download action clicked",
-									clicked === "clicked",
-									`presetId=${presetId} result=${String(clicked)}`,
-								),
-							);
-							if (clicked !== "clicked") return;
+						);
+						checks.push(
+							check(
+								"download action clicked",
+								clicked === "clicked",
+								`presetId=${presetId} result=${String(clicked)}`,
+							),
+						);
+						if (clicked !== "clicked") return;
 
-							// downloadAndInstallPreset opens with a host confirm()
-							// (#32770 modal); accept it, then the completion alert()
-							// follows once the Rust download + register commits.
-							const confirmResult = await dismissHostConfirmDialog(ctx, {
-								accept: true,
-							});
-							checks.push(
-								check(
-									"host download confirm accepted",
-									confirmResult.dismissed,
-									JSON.stringify(confirmResult),
-								),
-							);
-							if (!confirmResult.dismissed) return;
+						// downloadAndInstallPreset opens with a host confirm()
+						// (#32770 modal); accept it, then the completion alert()
+						// follows once the Rust download + register commits.
+						const confirmResult = await dismissHostConfirmDialog(ctx, {
+							accept: true,
+						});
+						checks.push(
+							check(
+								"host download confirm accepted",
+								confirmResult.dismissed,
+								JSON.stringify(confirmResult),
+							),
+						);
+						if (!confirmResult.dismissed) return;
 
-							row = await waitRow(60_000);
-							checks.push(
-								check(
-									"presets.json registered downloaded preset",
-									Boolean(row),
-									row
-										? `id=${row.id} type=${row.type} file=${row.filePath}`
-										: `no row with sourceCatalogId=${presetId}`,
-								),
-							);
+						const row = await waitRow(60_000);
+						checks.push(
+							check(
+								"presets.json registered downloaded preset",
+								Boolean(row),
+								row
+									? `id=${row.id} type=${row.type} file=${row.filePath}`
+									: `no row with sourceCatalogId=${presetId}`,
+							),
+						);
 
-							// The completion alert() is a second #32770 modal; it is
-							// raised after the presets.json commit, so poll for the
-							// row first, then clear the dialog.
-							const alertResult = await dismissHostConfirmDialog(ctx, {
-								accept: true,
-							});
-							checks.push(
-								check(
-									"host completion alert dismissed",
-									alertResult.dismissed,
-									JSON.stringify(alertResult),
-								),
-							);
-							if (!row) return;
-						} else {
-							row = await waitRow(10_000);
-							checks.push(
-								check(
-									"preset already registered in presets.json",
-									Boolean(row),
-									row
-										? `id=${row.id} type=${row.type} file=${row.filePath}`
-										: `no row with sourceCatalogId=${presetId}`,
-								),
-							);
-							if (!row) return;
-						}
+						// The completion alert() is a second #32770 modal; it is
+						// raised after the presets.json commit, so poll for the
+						// row first, then clear the dialog.
+						const alertResult = await dismissHostConfirmDialog(ctx, {
+							accept: true,
+						});
+						checks.push(
+							check(
+								"host completion alert dismissed",
+								alertResult.dismissed,
+								JSON.stringify(alertResult),
+							),
+						);
+						if (!row) return;
 
-						// The downloaded bytes must exist at the registered path.
-						let fileSize = -1;
+						// The downloaded bytes must exist at the registered path
+						// AND match the catalog wire contract: the client names
+						// the file from the title (not the catalog filename), so
+						// identity is pinned by extension + byte size + sha256
+						// from entry.json revision 1. A wrong-but-nonempty file
+						// must fail here, not later as a confusing AE-side
+						// script error.
+						let fileBytes: Buffer | null = null;
 						try {
-							fileSize = (await readFile(row.filePath as string)).length;
+							fileBytes = await readFile(row.filePath as string);
 						} catch {
-							fileSize = -1;
+							fileBytes = null;
 						}
+						const fileSize = fileBytes?.length ?? -1;
+						const fileName = row.filePath
+							? String(row.filePath).split(/[\\/]/).pop()
+							: "";
+						const fileSha256 = fileBytes
+							? createHash("sha256").update(fileBytes).digest("hex")
+							: "";
 						checks.push(
 							check(
 								"downloaded script file exists at registered path",
@@ -853,7 +884,22 @@ export const onlineCases: E2ECase[] = [
 								`${row.filePath} bytes=${fileSize}`,
 							),
 						);
-						if (fileSize <= 0 || row.type !== "script" || !row.id) return;
+						checks.push(
+							check(
+								"downloaded bytes match catalog size/sha256 (rev 1)",
+								fileName.endsWith(".jsx") &&
+									fileSize === UC_F01_FILE_SIZE &&
+									fileSha256 === UC_F01_FILE_SHA256,
+								`name=${fileName} bytes=${fileSize} sha256=${fileSha256.slice(0, 12)}…`,
+							),
+						);
+						if (
+							fileSize <= 0 ||
+							fileSha256 !== UC_F01_FILE_SHA256 ||
+							row.type !== "script" ||
+							!row.id
+						)
+							return;
 
 						// AE side: comp + selected layer whose in/out points define
 						// the expected work area (2.0s–6.0s of a 10s comp).

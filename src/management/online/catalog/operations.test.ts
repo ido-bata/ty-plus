@@ -200,6 +200,24 @@ describe("downloadAndInstallPreset (runtime install)", () => {
 		expect(stored?.data?.sourceCatalogId).toBe(cloudPresetId);
 	});
 
+	it("a rejected download (corrupt bytes / hash mismatch) never registers a preset", async () => {
+		const harness = setupDataServices();
+		harness.gateway.downloadPreset.mockRejectedValue(
+			new Error("sha256 mismatch"),
+		);
+		await expect(
+			downloadAndInstallPreset(win, cloudPresetId, undefined, {
+				title: "My Preset",
+			}),
+		).rejects.toThrow("sha256 mismatch");
+		expect(harness.presetRepo.upsertLocalPreset).not.toHaveBeenCalled();
+		// No completion alert either — the user must not see "downloaded".
+		const alertCalls = vi
+			.mocked(evalScript)
+			.mock.calls.filter(([source]) => String(source).includes("alert("));
+		expect(alertCalls).toHaveLength(0);
+	});
+
 	it("two distinct downloads produce two distinct UUIDs", async () => {
 		const _harness = setupDataServices();
 		const first = await downloadAndInstallPreset(
