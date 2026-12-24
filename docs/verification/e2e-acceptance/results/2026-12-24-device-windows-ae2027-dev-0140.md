@@ -78,3 +78,25 @@ macOS lane（内蔵 AE 27.0x78）で dispatcher heartbeat（`~/.ae-a8n/dispatche
 
   適用方法: devnode checkout で `git apply`（上記 diff）→ `bun run build:cep:dev`。恒久化するなら `buildWorker` の引数を option 化して origin を明示注入する形が筋（現状は positional `undefined` 渡し）。
 - **残件**: UC-F01 live leg の実機実行（GUI session 復旧待ち）、UC-F01 の local→Run 分離 case（snapshot-restore 設計上、別 case は自前 registration が必要。download leg 実機 PASS 後に実施判断）、独立修正の ticket PR 分離判断、#1025/#888 の freeze 後受入集約。
+
+## 続報2: macOS lane の実機検証を script-invocation fallback で再開（同日）
+
+dispatcher（ae-a8n#673 の scheduleTask 非発火）を待たず、`attachAeSession` の script-invocation fallback（macOS のみ有効な第2 transport）で E2E を実機実行した。
+
+### 障害の切り分けと解消
+
+- **ExtendScript engine の wedge**: DoScript が全入力に `1` を返し実行しない状態を確認。原因は起動時モーダルの連鎖 —(a) crash recovery dialog「続行」、(b) disk-cache 警告（「表示しない」選択で恒久抑止）、(c) **「他のスクリプト実行中に2つ目のスクリプト」警告** — kill した osascript の DoScriptFile が AE 内で実行中のまま残り、以降の全 script を reject していた。モーダルを CGWindowList+Vision OCR で同定し座標 click/Enter で解除、AE 再起動で engine 復旧（`File.write` marker で実証）。
+- **scripting plug-in 未ロード dialog**: 初回起動時に「スクリプト機能のプラグインがインストールされていません」が出て DoScript が stub 化。crash recovery を「続行」（セーフモードではない）で抜けると解消。
+- **worker の catalog origin**: dev worker は `TY_PLUS_CATALOG_BASE_URL` 未注入で `Unconfigured`（remote ops 無効）。devnode と同じ local patch（`buildDevelopmentWorker` に `deployment.preview.origin` を渡す、未 commit）を適用し worker のみ rebuild（`dist/cep-dev/worker/versions/6ada3f04…`、binary 内に preview URL を確認）。
+
+### 実機結果
+
+- `--ensure-panels`: script-invocation attach 成功（`session.authorization ok`）、panel-1 は menu-command、panel-2〜5 は request-open-extension で全 live（`panel-bringup.json` 証跡）。
+- smoke suite: **5/6 PASS**（UC-A03/H01/A02/B04/E02）。UC-G01（debug-console surface）は surface spawn が応答せず BLOCKED — Windows の dialog-presets と同じ libcef spawn 不安定族（ae-a8n#483 系）。
+- online UC-F01 browse case: **PASS**（124s、catalog items 描画まで）。
+- online UC-F01 live leg（download→presets.json→Run→work-area）: 実行中。surface spawn の断続的 wedge で複数回 timeout しており、完走は環境安定待ち。
+
+### 残る環境リスク
+
+- CEP surface spawn（requestOpenExtension）が macOS/Windows 双方で断続的に失敗。連続 run で悪化し AE restart で回復するパターンは ae-a8n#483 系の既知問題と同族。
+- `Pref_WARN_WHEN_RUNNING_SCRIPTS=01` と disk-cache 警告（Minimum Volume Free Space 10GB 未満のため「表示しない」選択が必須）は launch 毎の modal 源。
