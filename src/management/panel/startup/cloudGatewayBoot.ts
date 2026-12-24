@@ -462,7 +462,54 @@ const reportCloudGatewayFailure = (failure: GatewayBootFailure): void => {
  */
 export const tryBuildCloudGateway = (
 	win: Window,
-	options: { readonly probesEnabled?: boolean } = {},
+	options: {
+		readonly probesEnabled?: boolean;
+		/**
+		 * Whether this realm answers `update.install` bus requests targeted
+		 * at panel surface ids. Only panel realms may execute them: the
+		 * responder resolves its own id via `__TY_PLUS_PANEL_SURFACE_ID__`,
+		 * which modeless surfaces never set, so a modeless responder would
+		 * claim `panel-1` and double-execute installs alongside the real
+		 * panel. Modeless callers pass `false`; the settings dialog still
+		 * gets a local `UpdateInstaller` via `initUpdateInstaller`.
+		 */
+		readonly installUpdateResponder?: boolean;
+		/**
+		 * Whether this realm publishes health transitions to the host-global
+		 * `$.global.tyPlusOnlineState` ExtendScript flag. That flag is shared
+		 * across every ty-plus realm in the AE session and the canonical
+		 * probe reads it last-writer-wins, so only panel realms may write
+		 * it — a transient modeless surface going degraded must not flip
+		 * the host-visible state while panels stay live. Modeless callers
+		 * pass `false`; their realm-local `runtimeGatewayHealth` store
+		 * still updates for their own empty states.
+		 */
+		readonly publishHostOnlineState?: boolean;
+	} = {},
+): GatewayBootResult => {
+	// Once-per-realm contract: panel and modeless boots each run this
+	// exactly once per page load, and every realm is a separate JS context
+	// (separate CEP renderer), so a `WeakMap` keyed on `window` is the
+	// correct scope. A second call returns the first result instead of
+	// building a second composition and leaking its worker child.
+	const cached = gatewayBootResults.get(win);
+	if (cached !== undefined) {
+		return cached;
+	}
+	const result = bootCloudGateway(win, options);
+	gatewayBootResults.set(win, result);
+	return result;
+};
+
+const gatewayBootResults = new WeakMap<Window, GatewayBootResult>();
+
+const bootCloudGateway = (
+	win: Window,
+	options: {
+		readonly probesEnabled?: boolean;
+		readonly installUpdateResponder?: boolean;
+		readonly publishHostOnlineState?: boolean;
+	},
 ): GatewayBootResult => {
 	const probesEnabled = options.probesEnabled ?? isBootProbeEnabled();
 
@@ -471,7 +518,12 @@ export const tryBuildCloudGateway = (
 	// `publishGatewayHealth` actually writes.  The publisher uses the
 	// existing CEP `evalScript` bridge; in Vite preview / tests where
 	// `$.evalScript` is not available the call is silently no-op'd.
-	registerTyPlusHostOnlineStatePublisher(win);
+	// Modeless realms opt out: `$.global.tyPlusOnlineState` is shared
+	// session-wide and last-writer-wins, so a dialog's transient health
+	// must not overwrite the panel's host-visible state.
+	if (options.publishHostOnlineState !== false) {
+		registerTyPlusHostOnlineStatePublisher(win);
+	}
 	// Issue #129: every stage of cloud-gateway boot emits an explicit
 	// event on the canonical bus so the Debug Console can see where the
 	// boot stopped on Windows AE 2026, instead of receiving only the
@@ -608,9 +660,14 @@ export const tryBuildCloudGateway = (
 		});
 		// Issue #243: non-panel surfaces (settings dialog) cannot reach the
 		// worker; relay their install requests to this panel's composition.
-		installUpdateBusResponder(win, (request) =>
-			composition.installUpdate(request),
-		);
+		// Modeless realms opt out via `installUpdateResponder: false` —
+		// they have no panel surface id, so their responder would
+		// false-positive on `panel-1`-targeted requests.
+		if (options.installUpdateResponder !== false) {
+			installUpdateBusResponder(win, (request) =>
+				composition.installUpdate(request),
+			);
+		}
 		cloudGatewayLog.info(
 			"[ty-plus] cloud gateway: initCloudGateway registered",
 			{
