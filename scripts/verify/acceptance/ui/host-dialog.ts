@@ -17,7 +17,14 @@
  * keep the documented manual step.
  */
 import { execFile } from "node:child_process";
-import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import {
+	mkdir,
+	readdir,
+	readFile,
+	rm,
+	stat,
+	writeFile,
+} from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
@@ -134,9 +141,19 @@ const clickDialogButton = async (
  * dismissal script therefore runs through a scheduled task registered with
  * `InteractiveToken` logon, which executes in the user's session. A fixed
  * wrapper reads a per-call request file so the task action never changes.
+ *
+ * Per-run identity: the scheduled task name, work directory, and request
+ * files all carry the runner pid so concurrent or leftover runs can never
+ * share state. `cleanupHostDialogTask` unregisters the task and removes
+ * the directory at suite teardown; the next run's setup also sweeps
+ * stale `ty-plus-e2e-host-dialog-*` tasks/dirs left by killed runners.
  */
-const HOST_DIALOG_TASK = "ty-plus-e2e-host-dialog";
-const HOST_DIALOG_DIR = path.join(os.tmpdir(), "ty-plus-e2e-host-dialog");
+const HOST_DIALOG_TASK = `ty-plus-e2e-host-dialog-${process.pid}`;
+const HOST_DIALOG_DIR = path.join(
+	os.tmpdir(),
+	`ty-plus-e2e-host-dialog-${process.pid}`,
+);
+const HOST_DIALOG_TASK_PREFIX = "ty-plus-e2e-host-dialog-";
 
 const HOST_DIALOG_WRAPPER_PS1 = `
 $ErrorActionPreference = "SilentlyContinue"
@@ -158,12 +175,44 @@ const ensureHostDialogTask = async (): Promise<void> => {
 $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument '-NoProfile -ExecutionPolicy Bypass -File "${wrapperPath}"'
 $principal = New-ScheduledTaskPrincipal -UserId "$env:USERNAME" -LogonType Interactive -RunLevel Limited
 Register-ScheduledTask -TaskName '${HOST_DIALOG_TASK}' -Action $action -Principal $principal -Force | Out-Null
+# Sweep tasks left behind by killed runners (different pid suffix).
+Get-ScheduledTask -TaskName '${HOST_DIALOG_TASK_PREFIX}*' -ErrorAction SilentlyContinue |
+  Where-Object { $_.TaskName -ne '${HOST_DIALOG_TASK}' } |
+  Unregister-ScheduledTask -Confirm:$false -ErrorAction SilentlyContinue
 `;
 		await execFileAsync(
 			"powershell.exe",
 			["-NoProfile", "-Command", registerPs],
 			{ timeout: 30_000 },
 		);
+		// Same sweep for stale per-run directories under the temp root —
+		// only ones idle for over an hour, so a concurrently running
+		// suite's live directory is never removed underneath it.
+		try {
+			const tmp = await readdir(os.tmpdir());
+			const staleBefore = Date.now() - 60 * 60 * 1000;
+			await Promise.all(
+				tmp
+					.filter(
+						(name) =>
+							name.startsWith(HOST_DIALOG_TASK_PREFIX) &&
+							name !== path.basename(HOST_DIALOG_DIR),
+					)
+					.map(async (name) => {
+						const dir = path.join(os.tmpdir(), name);
+						try {
+							const info = await stat(dir);
+							if (info.mtimeMs < staleBefore) {
+								await rm(dir, { recursive: true, force: true });
+							}
+						} catch {
+							// vanished or unreadable — skip
+						}
+					}),
+			);
+		} catch {
+			// best-effort sweep only
+		}
 	})();
 	try {
 		await hostDialogTaskReady;
@@ -171,6 +220,25 @@ Register-ScheduledTask -TaskName '${HOST_DIALOG_TASK}' -Action $action -Principa
 		hostDialogTaskReady = null;
 		throw error;
 	}
+};
+
+/**
+ * Teardown counterpart of `ensureHostDialogTask`: unregister this run's
+ * scheduled task and remove its work directory so no per-run state
+ * outlives the suite. Best-effort — never throws.
+ */
+export const cleanupHostDialogTask = async (): Promise<void> => {
+	if (process.platform !== "win32") return;
+	try {
+		await execFileAsync(
+			"schtasks.exe",
+			["/delete", "/tn", HOST_DIALOG_TASK, "/f"],
+			{ timeout: 15_000 },
+		);
+	} catch {
+		// task may never have been registered
+	}
+	await rm(HOST_DIALOG_DIR, { recursive: true, force: true }).catch(() => {});
 };
 
 let hostDialogCallSeq = 0;
@@ -211,6 +279,13 @@ const runHostDialogScriptInSession = async (
 		}
 	}
 	const text = await readFile(outPath, "utf8");
+	// Per-call artifacts are single-use; do not accumulate dlg-* files in
+	// the run directory (the whole dir is removed at teardown anyway).
+	await Promise.all(
+		[scriptPath, outPath, `${outPath}.done`].map((file) =>
+			rm(file, { force: true }).catch(() => {}),
+		),
+	);
 	// stdout and stderr are merged by the wrapper; protocol lines carry
 	// prefixes (`BUTTON:` / `DIAG `) so stray PS error text can never be
 	// mistaken for a clicked label.
@@ -225,16 +300,89 @@ const runHostDialogScriptInSession = async (
 	};
 };
 
+/**
+ * AE-instance targeting for the Windows dismissal. A native confirm()
+ * belongs to exactly one AfterFX process — the one hosting this run's
+ * panels. Clicking a matching dialog on a *different* AE instance could
+ * confirm a destructive action the run never triggered, so candidates
+ * are narrowed fail-closed:
+ *
+ * 1. `cdpPorts` — this run's live surface debug ports. Each port's
+ *    listener is a CEPHtmlEngine process; walking its parent chain to
+ *    AfterFX.exe names the exact host instance. This is the authoritative
+ *    scope: it follows the surfaces, not process-name guesses.
+ * 2. `installPattern` — the AE install dir name (e.g. "Adobe After
+ *    Effects 2027") derived from the managed root's version directory,
+ *    matched against each AfterFX process image path, used only when no
+ *    CDP port resolves.
+ * 3. Neither: proceed only when exactly one AfterFX process exists;
+ *    multiple candidates refuse rather than guess.
+ */
+const aeInstallPatternForManagedRoot = (
+	realManagedRoot: string | undefined,
+): string | undefined => {
+	if (!realManagedRoot) return undefined;
+	// managedRoot = <supportRoot>/ty-plus; supportRoot's basename is the
+	// AE version directory ("27.0"), major+2000 gives the release year.
+	const versionDir = path.basename(path.dirname(realManagedRoot));
+	const major = Number.parseInt(versionDir, 10);
+	if (!Number.isFinite(major) || major <= 0) return undefined;
+	return `Adobe After Effects ${2000 + major}`;
+};
+
 const clickDialogButtonWindows = async (
 	buttonNames: string[],
+	target: { cdpPorts: number[]; installPattern?: string },
 ): Promise<{ button?: string; diagnostics?: string }> => {
 	const namesJson = JSON.stringify(buttonNames);
+	const portsJson = JSON.stringify(target.cdpPorts);
+	const pattern = (target.installPattern ?? "").replace(/'/g, "''");
 	const script = `
 $ErrorActionPreference = "SilentlyContinue"
 $names = '${namesJson}' | ConvertFrom-Json
+$ports = '${portsJson}' | ConvertFrom-Json
+$pattern = '${pattern}'
+# Resolve the AfterFX pid hosting this run's surfaces: each CDP debug
+# port is served by a CEPHtmlEngine process; its parent chain ends at
+# the AfterFX.exe that owns the panel.
+$hostPids = @{}
+foreach ($port in @($ports)) {
+  $listen = Get-NetTCPConnection -LocalPort ([int]$port) -State Listen -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+  if (-not $listen) { continue }
+  $cur = [int]$listen.OwningProcess
+  for ($depth = 0; $depth -lt 8 -and $cur -gt 0; $depth++) {
+    $proc = Get-CimInstance Win32_Process -Filter "ProcessId=$cur" -ErrorAction SilentlyContinue
+    if (-not $proc) { break }
+    if ($proc.Name -eq 'AfterFX.exe') { $hostPids[[int]$proc.ProcessId] = $true; break }
+    $cur = [int]$proc.ParentProcessId
+  }
+}
+$candidates = New-Object System.Collections.Generic.List[System.Diagnostics.Process]
+if ($hostPids.Count -gt 0) {
+  foreach ($p in @(Get-Process AfterFX -ErrorAction SilentlyContinue)) {
+    if ($hostPids.ContainsKey([int]$p.Id)) { $candidates.Add($p) }
+  }
+} else {
+  foreach ($p in @(Get-Process AfterFX -ErrorAction SilentlyContinue)) {
+    if ($pattern -ne '') {
+      $img = $p.Path
+      if (-not $img -or $img -notlike "*$pattern*") { continue }
+    }
+    $candidates.Add($p)
+  }
+}
+if ($candidates.Count -eq 0) {
+  Write-Output "DIAG no AfterFX candidate (ports=$($ports -join ',') pattern=$pattern)"
+  exit 1
+}
+if ($candidates.Count -gt 1) {
+  $desc = @($candidates | ForEach-Object { "$($_.Id):$($_.Path)" }) -join ' | '
+  Write-Output "DIAG ambiguous AfterFX candidates: $desc"
+  exit 3
+}
 $pids = @{}
-foreach ($p in @(Get-Process AfterFX -ErrorAction SilentlyContinue)) { $pids[[int]$p.Id] = $true }
-if ($pids.Count -eq 0) { exit 1 }
+$pids[[int]$candidates[0].Id] = $true
 Add-Type @"
 using System;
 using System.Text;
@@ -271,10 +419,11 @@ foreach ($h in [W32Dlg]::TopLevel()) {
   if (-not [W32Dlg]::IsWindowVisible($h)) { continue }
   if ([W32Dlg]::Cls($h) -eq '#32770') { $dialogs.Add($h) }
 }
-# Fallback: some hosts may parent the dialog instead of owning it.
-foreach ($proc in @(Get-Process AfterFX -ErrorAction SilentlyContinue)) {
-  $main = $proc.MainWindowHandle
-  if ($main -eq [IntPtr]::Zero) { continue }
+# Fallback: some hosts may parent the dialog instead of owning it. Scope
+# to the single resolved candidate — never enumerate other AfterFX
+# instances.
+$main = $candidates[0].MainWindowHandle
+if ($main -ne [IntPtr]::Zero) {
   foreach ($ch in [W32Dlg]::Children($main)) {
     if ([W32Dlg]::IsWindowVisible($ch) -and [W32Dlg]::Cls($ch) -eq '#32770') { $dialogs.Add($ch) }
   }
@@ -416,6 +565,26 @@ export const dismissHostConfirmDialog = async (
 		const deadline = Date.now() + HOST_DIALOG_APPEAR_TIMEOUT_MS;
 		const startedAt = Date.now();
 		const buttonNames = accept ? OK_BUTTONS : CANCEL_BUTTONS;
+		// Scope dismissal to the AE instance hosting this run's surfaces:
+		// the PS side walks each surface's CDP port owner up to AfterFX.exe.
+		// Re-resolve per poll — surfaces respawn and ports change mid-run.
+		const targetFor = async () => {
+			let cdpPorts: number[] = [];
+			try {
+				cdpPorts = (await ctx.refreshLiveSurfaces())
+					.map((s) => s.port)
+					.filter((p): p is number => typeof p === "number")
+					.slice(0, 4);
+			} catch {
+				// surface enumeration is best-effort; install-path fallback applies
+			}
+			return {
+				cdpPorts,
+				installPattern: aeInstallPatternForManagedRoot(
+					ctx.options.realManagedRoot,
+				),
+			};
+		};
 		let lastError = "no matching dialog button found";
 		let lastDiagnostics: string | undefined;
 		const probeNotes: string[] = [];
@@ -427,12 +596,13 @@ export const dismissHostConfirmDialog = async (
 				const note = await probeSurfaceBridge(ctx);
 				if (note) probeNotes.push(note);
 			}
-			const result = await clickDialogButtonWindows(buttonNames).catch(
-				(error: unknown): { button?: string; diagnostics?: string } => {
-					lastError = String(error);
-					return {};
-				},
-			);
+			const result = await clickDialogButtonWindows(
+				buttonNames,
+				await targetFor(),
+			).catch((error: unknown): { button?: string; diagnostics?: string } => {
+				lastError = String(error);
+				return {};
+			});
 			if (result.button) {
 				return { dismissed: true, button: result.button };
 			}

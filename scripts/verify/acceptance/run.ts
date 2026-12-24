@@ -70,6 +70,7 @@ import {
 	describeAeSession,
 	isAeSessionHandle,
 } from "./sync/ae-session";
+import { cleanupHostDialogTask } from "./ui/host-dialog";
 import {
 	ensureLivePanels,
 	type PanelBringUpEvidence,
@@ -387,6 +388,9 @@ const main = async (): Promise<void> => {
 			panelBringUp,
 		);
 	} finally {
+		// Windows host-dialog helper: unregister this run's scheduled task
+		// and remove its temp dir so no per-run state outlives the suite.
+		await cleanupHostDialogTask();
 		if (aeLock) {
 			releaseAeLock(aeLock.lockDir, aeLock.runId);
 			console.log("ae-lock: released");
