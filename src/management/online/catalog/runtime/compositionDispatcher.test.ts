@@ -90,15 +90,8 @@ describe("createCompositionRuntimeDispatcher", () => {
 	it("routes DownloadMethod to composition.downloadPreset with the payload", async () => {
 		const { composition, downloadPreset } = makeComposition();
 		const request: DownloadRequestDTO = {
-			preset_id: "preset-1",
-			destination: "C:/presets/x.ffx",
-			record: {
-				id: "preset-1",
-				type: "preset",
-				title: "Example",
-				file_path: "C:/presets/x.ffx",
-				source_catalog_id: "ty-plus",
-			},
+			presetId: "preset-1",
+			destination: "downloads/x.ffx",
 		};
 		downloadPreset.mockResolvedValue({
 			bytes_written: 12,
