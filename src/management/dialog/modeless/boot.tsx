@@ -43,6 +43,11 @@ import {
 } from "@/management/panel/inject-styles";
 import { ToolHost } from "@/management/preset/modeless/ToolHost";
 import { isPresetAddPoolExtensionId } from "@/management/preset/requests/addDialogPool";
+import {
+	isDegradedGatewayBootResult,
+	labelOfGatewayBootFailureReason,
+	tryBuildCloudGateway,
+} from "@/management/panel/startup/cloudGatewayBoot";
 import { resolveOpenerWorkspacePanelId } from "@/management/workspace/surface/openerPanelId";
 
 const modelessLog = createLogger("modeless");
@@ -231,6 +236,30 @@ export async function bootTyPlusModelessDialog(): Promise<void> {
 	const panelSurfaceId =
 		isPresetToolPool && extensionId.trim().length > 0 ? extensionId : surfaceId;
 	const openerWorkspacePanelId = resolveOpenerWorkspacePanelId(window);
+
+	// Online surfaces (preset library, notification center, package
+	// install) resolve data services from the per-realm cloud gateway
+	// singleton populated by `tryBuildCloudGateway`. Without this boot
+	// every `getDataServices()` call in a modeless realm throws
+	// `GatewayBootRequiredError`, so the catalog rendered its degraded
+	// empty state permanently. Composition construction is local-only;
+	// the worker child still spawns lazily on the first online op.
+	// Preset-tool pool slots stay excluded: they only author local
+	// presets and would each pay a composition build for nothing.
+	if (!isPresetToolPool) {
+		const cloudGatewayBootResult = tryBuildCloudGateway(window);
+		if (isDegradedGatewayBootResult(cloudGatewayBootResult)) {
+			modelessLog.warn("[modeless] cloud gateway boot degraded", {
+				context: {
+					surfaceId,
+					reason: cloudGatewayBootResult.failure.reason,
+					label: labelOfGatewayBootFailureReason(
+						cloudGatewayBootResult.failure.reason,
+					),
+				},
+			});
+		}
+	}
 
 	modelessLog.debug("[modeless] boot: i18n initialized", {
 		action: "boot:i18n",
