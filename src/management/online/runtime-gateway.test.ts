@@ -117,27 +117,35 @@ describe("online runtime-gateway catalog mapper", () => {
 			license: { id: "MIT" },
 			thumbnailUrl: "https://cdn.example/p1.png",
 			publishedAt: "2026-12-01T00:00:00Z",
-			packageArchive: true,
 		});
 		// Wire DTO keys must never leak into the domain shape.
 		expect(Object.keys(item)).not.toContain("contentId");
 		expect(Object.keys(item)).not.toContain("files");
 	});
 
-	it("marks package-archive rows and leaves loose-file rows unmarked", () => {
-		const pkg = mapCatalogSearchItem({
+	it("carries creatorId only when the wire entry declares it", () => {
+		const community = mapCatalogSearchItem({
 			...WIRE_ENTRY,
 			contentId: "lower-third-pack",
 			type: "plugin",
+			creatorId: "creator-42",
+		});
+		expect(community.creatorId).toBe("creator-42");
+
+		// Official entries omit creatorId — including a legacy preset .zip,
+		// which must NOT be mistaken for an ADR-0009 package archive.
+		const officialZip = mapCatalogSearchItem({
+			...WIRE_ENTRY,
+			contentId: "vintage-film-look",
 			files: [
 				{
-					name: "lower-third-pack-r1.zip",
+					name: "vintage-film-look.zip",
 					size: 4096,
 					sha256: "b".repeat(64),
 				},
 			],
 		});
-		expect(pkg.packageArchive).toBe(true);
+		expect(officialZip.creatorId).toBeUndefined();
 
 		const loose = mapCatalogSearchItem({
 			...WIRE_ENTRY,
@@ -151,7 +159,7 @@ describe("online runtime-gateway catalog mapper", () => {
 				},
 			],
 		});
-		expect(loose.packageArchive).toBeUndefined();
+		expect(loose.creatorId).toBeUndefined();
 	});
 
 	it("drops empty tags instead of emitting an empty array", () => {

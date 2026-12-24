@@ -54,6 +54,13 @@ pub struct CatalogEntryDto {
     pub platforms: Vec<String>,
     /// Optional app version compatibility bounds.
     pub compatibility: Option<CatalogCompatibilityDto>,
+    /// Optional publisher identity (ADR-0009). Present only on
+    /// community-published entries; official Git-managed entries omit it.
+    /// This provenance marker is also the distribution-form signal: every
+    /// community entry distributes an ADR-0009 package archive, while
+    /// official entries serve loose catalog files.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub creator_id: Option<String>,
     /// Author display metadata (required).
     pub author: CatalogAuthorDto,
     /// License metadata (required).
@@ -761,6 +768,28 @@ mod tests {
             entry.tags,
             Some(vec!["film".to_string(), "color".to_string()])
         );
+        // Official Git-managed entries omit the publisher identity.
+        assert_eq!(entry.creator_id, None);
+    }
+
+    #[test]
+    fn detail_accepts_community_fixture_with_creator_id() {
+        let transport = FakeTransport::with(ok(fixture("detail.community")));
+        let client = CatalogClient::with_transport(test_config(), transport);
+
+        let entry = client.detail("grain-overlay").unwrap();
+        assert_eq!(entry.creator_id.as_deref(), Some("grain-studio"));
+        // The provenance marker must survive serialization so the IPC
+        // boundary can route community packages to `online.package.*`.
+        let wire = serde_json::to_value(&entry).unwrap();
+        assert_eq!(wire["creatorId"], "grain-studio");
+        // Official entries serialize without the key at all.
+        let official = serde_json::to_value(CatalogEntryDto {
+            creator_id: None,
+            ..entry.clone()
+        })
+        .unwrap();
+        assert!(official.get("creatorId").is_none());
     }
 
     #[test]

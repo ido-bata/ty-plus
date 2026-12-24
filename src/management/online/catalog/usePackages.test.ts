@@ -39,7 +39,7 @@ const pluginItem: PresetSearchItem = {
 	author: { name: "ty-plus" },
 	license: { id: "MIT" },
 	publishedAt: "2026-12-01T00:00:00Z",
-	packageArchive: true,
+	creatorId: "creator-42",
 };
 
 const presetItem: PresetSearchItem = {
@@ -47,7 +47,7 @@ const presetItem: PresetSearchItem = {
 	presetId: "vintage-film-look",
 	name: "Vintage Film Look",
 	type: "preset",
-	packageArchive: false,
+	creatorId: undefined,
 };
 
 const installedRecord = {
@@ -69,7 +69,7 @@ const gatewayReady = () => {
 };
 
 describe("isCatalogPackageEntry / isCatalogPackageCompatible", () => {
-	it("routes package-archive rows to the package pipeline regardless of type", () => {
+	it("routes community-package rows to the package pipeline regardless of type", () => {
 		expect(isCatalogPackageEntry(pluginItem)).toBe(true);
 		expect(isCatalogPackageEntry(presetItem)).toBe(false);
 		expect(isCatalogPackageEntry({ ...pluginItem, type: undefined })).toBe(
@@ -80,15 +80,14 @@ describe("isCatalogPackageEntry / isCatalogPackageCompatible", () => {
 			true,
 		);
 		// A community `preset`-type package still installs as a package.
-		expect(isCatalogPackageEntry({ ...presetItem, packageArchive: true })).toBe(
-			true,
-		);
+		expect(
+			isCatalogPackageEntry({ ...presetItem, creatorId: "creator-7" }),
+		).toBe(true);
 	});
 
-	it("keeps loose-file catalog rows on the preset download flow", () => {
-		// Official Git-managed entries (e.g. a single .jsx script) carry a
-		// content type but no package archive — they must not hit
-		// `online.package.*`.
+	it("keeps official catalog rows on the preset download flow", () => {
+		// Official Git-managed entries omit creatorId — a loose .jsx script
+		// AND a legacy preset .zip alike must not hit `online.package.*`.
 		const looseScript: PresetSearchItem = {
 			...presetItem,
 			presetId: "work-area",
@@ -96,9 +95,11 @@ describe("isCatalogPackageEntry / isCatalogPackageCompatible", () => {
 			type: "script",
 		};
 		expect(isCatalogPackageEntry(looseScript)).toBe(false);
-		expect(
-			isCatalogPackageEntry({ ...looseScript, packageArchive: false }),
-		).toBe(false);
+		expect(isCatalogPackageEntry({ ...presetItem, type: "plugin" })).toBe(
+			false,
+		);
+		// An empty creatorId is not a provenance marker.
+		expect(isCatalogPackageEntry({ ...pluginItem, creatorId: "" })).toBe(false);
 	});
 
 	it("requires the after-effects host platform", () => {

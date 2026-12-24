@@ -57,13 +57,15 @@ export type PresetSearchItem = {
 	thumbnailUrl?: string;
 	publishedAt: string;
 	/**
-	 * True when the entry distributes an ADR-0009 package archive (a single
-	 * `.zip` asset) rather than a loose catalog file. Package rows install
-	 * via `online.package.*`; file rows keep the `online.download` preset
-	 * flow. Derived from the primary distribution file name — community
-	 * packages always publish `{contentId}-r{revision}.zip`.
+	 * Optional publisher identity (ADR-0009). Present only on
+	 * community-published entries; official Git-managed entries omit it
+	 * (`catalog-entry.schema.json`). This provenance marker is also the
+	 * distribution-form signal: every community entry distributes an
+	 * ADR-0009 package archive installed via `online.package.*`, while
+	 * official entries serve loose catalog files installed via
+	 * `online.download`.
 	 */
-	packageArchive?: boolean;
+	creatorId?: string;
 };
 
 /** Download descriptor for one published revision (`download-descriptor.schema.json`). */

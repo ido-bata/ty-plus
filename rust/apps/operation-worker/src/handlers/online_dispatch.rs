@@ -875,6 +875,7 @@ fn catalog_item_from_dto(
                 max_app_version: compat.max_app_version,
             }
         }),
+        creator_id: item.creator_id,
         author: ty_plus_online::catalog::CatalogAuthorDto {
             name: item.author.name,
             url: item.author.url,

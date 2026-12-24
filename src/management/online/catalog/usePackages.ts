@@ -23,20 +23,25 @@ import { sanitizeOnlineErrorMessage } from "./sanitize-error";
  * projection — which catalog rows are installed, whether an update is
  * available, and the last fail-soft message per row.
  *
- * Scope: catalog entries whose distribution file is an ADR-0009 package
- * archive (`packageArchive`) use `online.package.*` — regardless of the
- * declared content `type`. Entries distributing loose asset files (the
- * official Git-managed plane, e.g. a single `.jsx` script) keep the
- * existing `online.download` preset flow so the preset library keeps
- * working unchanged.
+ * Scope: catalog entries carrying the ADR-0009 publisher identity
+ * (`creatorId`) are community-published packages and use
+ * `online.package.*` — regardless of the declared content `type`.
+ * Official Git-managed entries omit `creatorId` and distribute loose
+ * asset files (a `.jsx` script, a legacy preset `.zip`, …), so they keep
+ * the existing `online.download` preset flow.
  */
 
 /** Host platform string mirrored from the worker (`SUPPORTED_HOST_PLATFORM`). */
 const CATALOG_HOST_PLATFORM = "after-effects";
 
-/** True when the catalog row distributes an ADR-0009 package archive. */
+/**
+ * True when the catalog row is an ADR-0009 community package. The v1
+ * contract marks community-published entries with `creatorId` and omits
+ * it on official Git-managed entries; every community entry distributes
+ * a package archive, every official entry a loose file.
+ */
 export const isCatalogPackageEntry = (item: PresetSearchItem): boolean =>
-	item.packageArchive === true;
+	item.creatorId !== undefined && item.creatorId.length > 0;
 
 /**
  * Platform-level compatibility for a catalog row. App-version bounds are

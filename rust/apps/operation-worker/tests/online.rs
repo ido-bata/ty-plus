@@ -247,6 +247,34 @@ fn search_cache_write_and_read_use_the_invocation_transaction_authority() {
 }
 
 #[test]
+fn search_cache_round_trips_creator_id_provenance() {
+    let invocation = invocation();
+    let resolved = invocation.resolve().unwrap();
+    let mut events = Events;
+    let mut entry = v1_entry_json("grain-overlay");
+    entry["type"] = serde_json::json!("plugin");
+    entry["creatorId"] = serde_json::json!("grain-studio");
+    dispatch_online(
+        &resolved,
+        &MethodName::parse("online.catalog.cache.write").unwrap(),
+        serde_json::json!({
+            "query": {"q": "grain"},
+            "result": {"items": [entry], "total": 1, "limit": 50, "offset": 0}
+        }),
+        &mut events,
+    )
+    .unwrap();
+    let cached = dispatch_online(
+        &resolved,
+        &MethodName::parse("online.catalog.cache.read").unwrap(),
+        serde_json::json!({"q": "grain"}),
+        &mut events,
+    )
+    .unwrap();
+    assert_eq!(cached["items"][0]["creatorId"], "grain-studio");
+}
+
+#[test]
 fn explicit_delete_removes_corrupt_cache_entry_without_deserializing_it() {
     let invocation = invocation();
     let resolved = invocation.resolve().unwrap();
