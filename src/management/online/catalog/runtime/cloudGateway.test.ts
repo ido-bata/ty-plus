@@ -86,17 +86,7 @@ describe("createFixtureCloudGateway", () => {
 describe("createRuntimeCloudGateway", () => {
 	const downloadRequest: PresetDownloadRequest = {
 		presetId: "preset.cloud.example",
-		destination:
-			"C:/testbed/me/Documents/Adobe/Presets/ty-plus/downloads/My Preset.ffx",
-		record: {
-			id: "11111111-2222-4333-8444-555555555555",
-			type: "preset",
-			title: "My Preset",
-			filePath:
-				"C:/testbed/me/Documents/Adobe/Presets/ty-plus/downloads/My Preset.ffx",
-			category: "preset",
-			sourceCatalogId: "preset.cloud.example",
-		},
+		destination: "downloads/My Preset.ffx",
 	};
 
 	it("reports provider supabase", () => {
@@ -176,16 +166,8 @@ describe("createRuntimeCloudGateway", () => {
 		const gateway = createRuntimeCloudGateway(fakePort(request));
 		const result = await gateway.downloadPreset?.(downloadRequest);
 		expect(request).toHaveBeenCalledWith(DownloadMethod, {
-			preset_id: downloadRequest.presetId,
+			presetId: downloadRequest.presetId,
 			destination: downloadRequest.destination,
-			record: {
-				id: downloadRequest.record.id,
-				type: downloadRequest.record.type,
-				title: downloadRequest.record.title,
-				file_path: downloadRequest.record.filePath,
-				category: downloadRequest.record.category,
-				source_catalog_id: downloadRequest.record.sourceCatalogId,
-			},
 		});
 		expect(result).toEqual<PresetDownloadResult>({
 			bytesWritten: 64,

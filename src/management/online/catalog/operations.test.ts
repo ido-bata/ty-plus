@@ -11,7 +11,6 @@ import {
 	downloadAndInstallPreset,
 	importPreset,
 	isPresetDownloadedLocally,
-	resolvePresetDownloadPath,
 } from "./operations";
 
 vi.mock("@/management/ae/cep/bridge/eval.ts", () => ({
@@ -36,66 +35,6 @@ const systemPaths = {
 	scriptRoot: "C:/testbed/me/AppData/Roaming/Adobe/CEP/extensions",
 	pluginRoot: "C:/Program Files/Adobe/Common/Plug-ins/7.0/MediaCore",
 };
-
-describe("resolvePresetDownloadPath", () => {
-	it("does not add a 'ty-plus_' prefix to the file name", () => {
-		// Regression: catalog downloads were previously saved as
-		// `<base>/ty-plus/downloads/ty-plus_<name>.<ext>`, which the user
-		// expected to be a plain file. Strip that prefix entirely.
-		const path = resolvePresetDownloadPath(
-			systemPaths,
-			"MyPreset.ffx",
-			"preset",
-		);
-		const lastSegment = path.split("/").pop() ?? "";
-		expect(lastSegment).toBe("MyPreset.ffx");
-		expect(path).not.toMatch(/ty-plus_/);
-	});
-
-	it("routes script presets under the script root", () => {
-		const path = resolvePresetDownloadPath(systemPaths, "helper.jsx", "script");
-		expect(path).toBe(
-			"C:/testbed/me/AppData/Roaming/Adobe/CEP/extensions/ty-plus/downloads/helper.jsx",
-		);
-	});
-
-	it("routes plugin presets under the plugin root", () => {
-		const path = resolvePresetDownloadPath(systemPaths, "effect.aex", "plugin");
-		expect(path).toBe(
-			"C:/Program Files/Adobe/Common/Plug-ins/7.0/MediaCore/ty-plus/downloads/effect.aex",
-		);
-	});
-
-	it("routes preset (.ffx) under the preset root", () => {
-		const path = resolvePresetDownloadPath(
-			systemPaths,
-			"animation.ffx",
-			"preset",
-		);
-		expect(path).toBe(
-			"C:/testbed/me/Documents/Adobe/Presets/ty-plus/downloads/animation.ffx",
-		);
-	});
-
-	it("routes footage under the host support root", () => {
-		const path = resolvePresetDownloadPath(systemPaths, "clip.ffx", "footage");
-		expect(path).toBe(
-			"C:/testbed/me/AppData/Roaming/Adobe/Common/ty-plus/downloads/clip.ffx",
-		);
-	});
-
-	it("never produces an 'undefined' segment when a root is missing", () => {
-		const partial = {
-			hostId: "AE",
-			operatingSystem: "mac",
-			userSupportRoot: "/testbed/me/Library/Application Support/Adobe",
-			hostSupportRoot: "/testbed/me/Library/Application Support/Adobe/Common",
-		};
-		const path = resolvePresetDownloadPath(partial, "x.ffx", "preset");
-		expect(path).not.toMatch(/undefined/);
-		expect(path.endsWith("/ty-plus/downloads/x.ffx")).toBe(true);
-	});
-});
 
 describe("downloadAndInstallPreset (runtime install)", () => {
 	const win = {} as Window;
@@ -157,7 +96,9 @@ describe("downloadAndInstallPreset (runtime install)", () => {
 	beforeEach(() => {
 		vi.mocked(getDataServices).mockReset();
 		vi.mocked(evalScript).mockReset();
-		vi.mocked(evalScript).mockResolvedValue("true");
+		vi.mocked(evalScript).mockImplementation(async (_win, source) =>
+			String(source).includes("Folder.userData") ? "/testbed/support" : "true",
+		);
 	});
 
 	afterEach(() => {
@@ -179,15 +120,11 @@ describe("downloadAndInstallPreset (runtime install)", () => {
 		expect(result.preset.id).not.toContain(cloudPresetId);
 		expect(harness.gateway.downloadPreset).toHaveBeenCalledWith({
 			presetId: cloudPresetId,
-			destination:
-				"C:/testbed/me/Documents/Adobe/Presets/ty-plus/downloads/My Preset.ffx",
-			record: expect.objectContaining({
-				id: result.preset.id,
-				type: "preset",
-				title: "My Preset",
-				sourceCatalogId: cloudPresetId,
-			}),
+			destination: "downloads/My Preset.ffx",
 		});
+		expect(result.preset.filePath).toBe(
+			"/testbed/support/ty-plus/downloads/My Preset.ffx",
+		);
 	});
 
 	it("persists the source cloud presetId in data.sourceCatalogId", async () => {
@@ -241,7 +178,7 @@ describe("downloadAndInstallPreset (runtime install)", () => {
 		expect(isUuidLike(second.preset.id)).toBe(true);
 	});
 
-	it("routes the destination by catalog category and forwards the record", async () => {
+	it("derives the file extension from the catalog category", async () => {
 		const harness = setupDataServices();
 		await downloadAndInstallPreset(win, cloudPresetId, undefined, {
 			title: "My Preset",
@@ -249,16 +186,14 @@ describe("downloadAndInstallPreset (runtime install)", () => {
 		});
 		expect(harness.gateway.downloadPreset).toHaveBeenCalledWith({
 			presetId: cloudPresetId,
-			destination:
-				"C:/testbed/me/AppData/Roaming/Adobe/CEP/extensions/ty-plus/downloads/My Preset.jsx",
-			record: expect.objectContaining({
-				type: "script",
-				category: "script",
-				filePath:
-					"C:/testbed/me/AppData/Roaming/Adobe/CEP/extensions/ty-plus/downloads/My Preset.jsx",
-				sourceCatalogId: cloudPresetId,
-			}),
+			destination: "downloads/My Preset.jsx",
 		});
+		const stored = harness.getStored();
+		expect(stored?.type).toBe("script");
+		expect(stored?.filePath).toBe(
+			"/testbed/support/ty-plus/downloads/My Preset.jsx",
+		);
+		expect(stored?.data?.sourceCatalogId).toBe(cloudPresetId);
 	});
 
 	it("stores descriptionImage as the gallery URL and prefixed description without fetching the body", async () => {

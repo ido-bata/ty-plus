@@ -295,20 +295,13 @@ describe("online runtime-gateway download", () => {
 		expect(DownloadMethod.name).toBe("online.download");
 	});
 
-	it("DownloadRequestDTO carries preset id, destination, and record", () => {
+	it("DownloadRequestDTO carries presetId and a managed-root-relative destination", () => {
 		const request: DownloadRequestDTO = {
-			preset_id: "cloud-id",
-			destination: "/presets/ty-plus/downloads/Easing.ffx",
-			record: {
-				id: "local-id",
-				type: "preset",
-				title: "Easing Pack",
-				file_path: "/presets/ty-plus/downloads/Easing.ffx",
-				category: "preset",
-				source_catalog_id: "cloud-id",
-			},
+			presetId: "cloud-id",
+			destination: "downloads/Easing.ffx",
 		};
-		expect(request.record.source_catalog_id).toBe("cloud-id");
+		expect(request.presetId).toBe("cloud-id");
+		expect(request.destination).toBe("downloads/Easing.ffx");
 	});
 
 	it("DownloadResponseDTO matches the runtime receipt", () => {

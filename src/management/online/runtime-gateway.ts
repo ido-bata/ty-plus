@@ -219,22 +219,16 @@ export const mapCatalogSearchResult = (
 
 // --- Download ---
 
-/** Wire DTO for a preset record committed after the asset is on disk (mirrors Rust `PresetRecord`). */
-export interface PresetRecordDTO {
-	readonly id: string;
-	readonly type: string;
-	readonly title: string;
-	readonly file_path: string;
-	readonly description?: string;
-	readonly category?: string;
-	readonly source_catalog_id: string;
-}
-
-/** Wire DTO for `online.download` request (mirrors Rust `DownloadRequest`). */
+/**
+ * Wire DTO for `online.download` request (mirrors Rust `OnlineDownloadRequest`,
+ * preset-id variant). `destination` is a managed-root-relative path — the
+ * worker resolves it below `<support_root>/ty-plus` and rejects absolute
+ * paths. The local preset record is committed by the caller after the
+ * runtime reports success; it is not part of this payload.
+ */
 export interface DownloadRequestDTO {
-	readonly preset_id: string;
+	readonly presetId: string;
 	readonly destination: string;
-	readonly record: PresetRecordDTO;
 }
 
 /** Wire DTO for `online.download` response (mirrors Rust `DownloadResponse`). */

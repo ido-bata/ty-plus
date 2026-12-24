@@ -1,22 +1,3 @@
-import type {
-	PresetSearchItem,
-	PresetSearchParams,
-} from "@/management/online/contract";
-import type { Preset } from "@/management/preset/contract";
-
-/** Local alias matching shared/contract HostFileSystemPaths (not exported there). */
-type SystemPaths = {
-	hostId: string;
-	operatingSystem: string;
-	userSupportRoot: string;
-	hostSupportRoot?: string;
-	presetRoot?: string;
-	scriptRoot?: string;
-	pluginRoot?: string;
-	cepUserExtensionsRoot?: string;
-	cepCommonExtensionsRoot?: string;
-};
-
 import { evalScript } from "@/management/ae/cep/bridge/eval";
 import { i18n } from "@/management/i18n/index";
 import {
@@ -24,8 +5,13 @@ import {
 	resolveDownloadFileLayout,
 } from "@/management/online/catalog/download/detection";
 import { sanitizeOnlineErrorMessage } from "@/management/online/catalog/sanitize-error";
+import type {
+	PresetSearchItem,
+	PresetSearchParams,
+} from "@/management/online/contract";
 import { inferPresetTypeFromFilePath } from "@/management/preset/authoring/request";
-import type { PresetType } from "@/management/preset/contract";
+import type { Preset } from "@/management/preset/contract";
+import { joinPath } from "@/management/storage/file";
 import { createLocalPresetCatalogId } from "@/management/storage/ids";
 import { assertOpaqueId } from "@/management/storage/ids.assert";
 import { getDataServices } from "@/management/workspace/core/services";
@@ -95,7 +81,7 @@ export type InstallResult = {
  * Download options sourced from the market search row. The preset body is
  * fetched and installed inside the Rust runtime (`online.download`), so the
  * TS side only supplies the catalog metadata needed to compute the on-disk
- * destination and the record to commit.
+ * file name.
  */
 export type DownloadOptions = {
 	title?: string;
@@ -145,41 +131,37 @@ export const downloadAndInstallPreset = async (
 	});
 	const fileName = `${baseName}${ext}`;
 	const effectiveType = inferPresetTypeFromFilePath(fileName);
-	const fullPath = resolvePresetDownloadPath(
-		systemPaths,
+	// The worker's session managed root is `<support_root>/ty-plus`, where
+	// `support_root` is ExtendScript `Folder.userData.fsName` — the same
+	// value the host bundle reports in `getHostContext`. Resolve it through
+	// evalScript so the recorded filePath always matches where the runtime
+	// actually commits the bytes (locator-relocated trees do not apply to
+	// `online.download`).
+	const supportRoot = String(
+		(await evalScript(win, "Folder.userData.fsName")) ?? "",
+	).trim();
+	if (!supportRoot) {
+		throw new Error(i18n.t("online:catalog.systemPathsUnavailable"));
+	}
+	const { destination, filePath } = resolveCatalogDownloadPaths(
+		supportRoot,
 		fileName,
-		effectiveType,
 	);
-	if (!fullPath || fullPath.includes("undefined")) {
+	if (!filePath || filePath.includes("undefined")) {
 		throw new Error(
-			i18n.t("online:catalog.invalidDownloadPath", { path: fullPath }),
+			i18n.t("online:catalog.invalidDownloadPath", { path: filePath }),
 		);
 	}
 
-	// The local record id is generated here and reused as the wire record id,
-	// so the Rust install commit and the in-memory repository share one row.
+	// The local record id is generated here and reused as the preset id, so
+	// the in-memory repository row and any future record commit share one id.
 	const localId = createLocalPresetCatalogId();
 	assertOpaqueId(localId);
 
 	onProgress?.({ stage: "download", bytesLoaded: 0, bytesTotal: 0 });
 	await gateway.downloadPreset({
 		presetId,
-		destination: fullPath,
-		record: {
-			id: localId,
-			type: effectiveType,
-			title,
-			filePath: fullPath,
-			...(options?.description
-				? {
-						description: i18n.t("online:catalog.downloadedDescription", {
-							description: options.description,
-						}),
-					}
-				: {}),
-			...(category ? { category } : {}),
-			sourceCatalogId: presetId,
-		},
+		destination,
 	});
 
 	onProgress?.({ stage: "register" });
@@ -187,7 +169,7 @@ export const downloadAndInstallPreset = async (
 		id: localId,
 		type: effectiveType,
 		title,
-		filePath: fullPath,
+		filePath,
 		// `sourceCatalogId` is the only cloud data stashed — future dedup
 		// lookups match on it.
 		data: { sourceCatalogId: presetId },
@@ -245,32 +227,24 @@ const findLocalBySourceCatalogId = (
 };
 
 /**
- * Resolves the download path for a preset based on its type. The file name is
- * kept as-is (no `ty-plus_` prefix) so the download matches what the user
- * sees in the browser-style save dialog.
- * - script  → <scriptRoot>/ty-plus/downloads/
- * - plugin  → <pluginRoot>/ty-plus/downloads/
- * - preset  → <presetRoot>/ty-plus/downloads/
- * - footage → <hostSupportRoot>/ty-plus/downloads/
+ * Catalog downloads are committed by the Rust runtime (`online.download`),
+ * which only writes below the session managed root (`<support_root>/
+ * ty-plus`, `support_root` = ExtendScript `Folder.userData`). The wire
+ * `destination` is therefore managed-root-relative; the absolute
+ * `filePath` recorded on the preset row is the same location resolved
+ * client-side. Host install roots (Scripts/Presets/Plug-ins) are outside
+ * the managed root and unreachable from the worker — downloaded assets
+ * stay runnable via `$.evalFile`/preset apply from the managed `downloads/`
+ * directory.
  */
-export const resolvePresetDownloadPath = (
-	systemPaths: SystemPaths,
+const CATALOG_DOWNLOADS_DIR = "downloads";
+
+const resolveCatalogDownloadPaths = (
+	supportRoot: string,
 	fileName: string,
-	type: PresetType,
-): string => {
-	const norm = (p: string | undefined) =>
-		p?.replace(/[\\/]+$/, "").replace(/^[\\/]+/, "") ?? "";
-
-	let baseDir: string;
-	if (type === "script") {
-		baseDir = norm(systemPaths.scriptRoot);
-	} else if (type === "plugin") {
-		baseDir = norm(systemPaths.pluginRoot);
-	} else if (type === "preset") {
-		baseDir = norm(systemPaths.presetRoot);
-	} else {
-		baseDir = norm(systemPaths.hostSupportRoot);
-	}
-
-	return `${baseDir}/ty-plus/downloads/${fileName}`;
+): { destination: string; filePath: string } => {
+	const managedRoot = joinPath(supportRoot, "ty-plus");
+	const destination = `${CATALOG_DOWNLOADS_DIR}/${fileName}`;
+	const filePath = joinPath(managedRoot, CATALOG_DOWNLOADS_DIR, fileName);
+	return { destination, filePath };
 };

@@ -26,7 +26,6 @@ import {
 	PackageInstallMethod,
 	PackageListMethod,
 	PackageUninstallMethod,
-	type PresetRecordDTO,
 } from "@/management/online/runtime-gateway";
 import type { Preset } from "@/management/preset/contract";
 
@@ -87,28 +86,11 @@ const toCatalogSearchRequest = (
 	...(params.offset !== undefined ? { offset: params.offset } : {}),
 });
 
-const toPresetRecordDto = (
-	request: PresetDownloadRequest,
-): PresetRecordDTO => ({
-	id: request.record.id,
-	type: request.record.type,
-	title: request.record.title,
-	file_path: request.record.filePath,
-	...(request.record.description !== undefined
-		? { description: request.record.description }
-		: {}),
-	...(request.record.category !== undefined
-		? { category: request.record.category }
-		: {}),
-	source_catalog_id: request.record.sourceCatalogId,
-});
-
 const toDownloadRequest = (
 	request: PresetDownloadRequest,
 ): DownloadRequestDTO => ({
-	preset_id: request.presetId,
+	presetId: request.presetId,
 	destination: request.destination,
-	record: toPresetRecordDto(request),
 });
 
 /**
