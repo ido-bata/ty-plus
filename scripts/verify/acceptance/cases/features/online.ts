@@ -794,34 +794,58 @@ export const onlineCases: E2ECase[] = [
 							return null;
 						};
 
-						const clicked = await ctx.evalJs(
-							dialog,
-							`(() => {
-								const card = document.querySelector(
-									${JSON.stringify(`[data-ws-preset-card="${presetId}"]`)});
-								if (!card) return "missing-card";
-								const btn = [...card.querySelectorAll("button")]
-									.find((b) => b.title === "Download");
-								if (!btn) return "missing-download";
-								btn.click();
-								return "clicked";
-							})()`,
-						);
-						checks.push(
-							check(
-								"download action clicked",
-								clicked === "clicked",
-								`presetId=${presetId} result=${String(clicked)}`,
-							),
-						);
-						if (clicked !== "clicked") return;
-
-						// downloadAndInstallPreset opens with a host confirm()
-						// (#32770 modal); accept it, then the completion alert()
-						// follows once the Rust download + register commits.
+						// Do NOT await the click evaluate before dismissing the
+						// host modal: downloadAndInstallPreset opens a native
+						// confirm() that freezes this CEF renderer's main
+						// thread, so the evaluate reply can stay pending past
+						// its CDP timeout even though btn.click() already ran
+						// (observed live: orphaned confirm + CDP timeout on
+						// this exact expression). Race the click against the
+						// dismissal instead — the modal only exists because the
+						// click fired.
+						const clickPromise = ctx
+							.evalJs(
+								dialog,
+								`(() => {
+									const card = document.querySelector(
+										${JSON.stringify(`[data-ws-preset-card="${presetId}"]`)});
+									if (!card) return "missing-card";
+									const btn = [...card.querySelectorAll("button")]
+										.find((b) => b.title === "Download");
+									if (!btn) return "missing-download";
+									btn.click();
+									return "clicked";
+								})()`,
+							)
+							.then(
+								(r) => ({ settled: true as const, value: String(r) }),
+								(error: unknown) => ({
+									settled: true as const,
+									value: `error:${error instanceof Error ? error.message : String(error)}`,
+								}),
+							);
+						// Give the click dispatch a moment, then clear the confirm
+						// modal so the renderer can answer the evaluate.
+						await sleep(3_000);
 						const confirmResult = await dismissHostConfirmDialog(ctx, {
 							accept: true,
 						});
+						const clickedSettled = await Promise.race([
+							clickPromise,
+							sleep(15_000).then(() => ({
+								settled: false as const,
+								value: "evaluate pending after confirm dismissal",
+							})),
+						]);
+						const clicked = clickedSettled.value;
+						checks.push(
+							check(
+								"download action clicked",
+								clicked === "clicked" ||
+									(confirmResult.dismissed && clickedSettled.settled === false),
+								`presetId=${presetId} result=${clicked} confirm=${confirmResult.dismissed}`,
+							),
+						);
 						checks.push(
 							check(
 								"host download confirm accepted",
@@ -872,7 +896,7 @@ export const onlineCases: E2ECase[] = [
 						}
 						const fileSize = fileBytes?.length ?? -1;
 						const fileName = row.filePath
-							? String(row.filePath).split(/[\\/]/).pop()
+							? (String(row.filePath).split(/[\\/]/).pop() ?? "")
 							: "";
 						const fileSha256 = fileBytes
 							? createHash("sha256").update(fileBytes).digest("hex")
