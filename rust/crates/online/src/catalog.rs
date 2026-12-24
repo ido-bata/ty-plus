@@ -903,9 +903,10 @@ mod tests {
 
     #[test]
     fn detail_accepts_community_entry_with_package_archive() {
-        let transport = FakeTransport::with(ok(
-            community_entry_with_creator(serde_json::json!("grain-studio")).to_string(),
-        ));
+        let transport = FakeTransport::with(ok(community_entry_with_creator(serde_json::json!(
+            "grain-studio"
+        ))
+        .to_string()));
         let client = CatalogClient::with_transport(test_config(), transport);
         let entry = client.detail("grain-overlay").unwrap();
         assert_eq!(entry.creator_id.as_deref(), Some("grain-studio"));
