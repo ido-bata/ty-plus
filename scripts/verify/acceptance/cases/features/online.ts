@@ -956,7 +956,7 @@ export const onlineCases: E2ECase[] = [
 						const setup = await ctx.evalScriptOnPanel1(`(function(){
 						var p = app.project;
 						if (!p) return "no-project";
-						for (var i = p.numItems - 1; i >= 0; i--) {
+						for (var i = p.numItems; i >= 1; i--) {
 							var it = p.item(i);
 							if (it instanceof CompItem && it.name === "TYPlus E2E WorkArea") it.remove();
 						}
@@ -1027,9 +1027,15 @@ export const onlineCases: E2ECase[] = [
 						let workArea: { ws?: number; wd?: number } | null = null;
 						while (Date.now() < workAreaDeadline) {
 							const raw = await ctx.evalScriptOnPanel1(`(function(){
-							var comp = app.project.itemByName("TYPlus E2E WorkArea");
-							if (!(comp instanceof CompItem)) return "";
-							return comp.workAreaStart + "|" + comp.workAreaDuration;
+							var p = app.project;
+							if (!p) return "";
+							for (var i = 1; i <= p.numItems; i++) {
+								var it = p.item(i);
+								if (it instanceof CompItem && it.name === "TYPlus E2E WorkArea") {
+									return it.workAreaStart + "|" + it.workAreaDuration;
+								}
+							}
+							return "";
 						})()`);
 							const text = String(raw ?? "").trim();
 							const [ws, wd] = text.split("|").map(Number);
@@ -1062,7 +1068,7 @@ export const onlineCases: E2ECase[] = [
 					.evalScriptOnPanel1(`(function(){
 						var p = app.project;
 						if (!p) return "no-project";
-						for (var i = p.numItems - 1; i >= 0; i--) {
+						for (var i = p.numItems; i >= 1; i--) {
 							var it = p.item(i);
 							if (it instanceof CompItem && it.name === "TYPlus E2E WorkArea") it.remove();
 						}
