@@ -214,7 +214,7 @@ export const mapCatalogSearchItem = (
  * primary file name is the routing signal for the install pipeline.
  */
 const isPackageArchiveItem = (item: CatalogSearchItemDTO): boolean =>
-	item.files[0]?.name.toLowerCase().endsWith(".zip") === true;
+	item.files?.[0]?.name.toLowerCase().endsWith(".zip") === true;
 
 /** Map a wire catalog search result to the domain shape used by the UI. */
 export const mapCatalogSearchResult = (
