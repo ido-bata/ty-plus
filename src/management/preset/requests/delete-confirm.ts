@@ -2,8 +2,8 @@
  * Host (ExtendScript) confirm dialog for destructive preset/group operations.
  */
 
-import { i18n } from "@/management/i18n/index";
 import { createLogger } from "@/management/debug/logger";
+import { i18n } from "@/management/i18n/index";
 import {
 	CEP_INTERACTIVE_DIALOG_TIMEOUT_MS,
 	cepEvalScriptAvailable,
