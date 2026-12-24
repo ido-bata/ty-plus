@@ -17,14 +17,7 @@
  * keep the documented manual step.
  */
 import { execFile } from "node:child_process";
-import {
-	mkdir,
-	readdir,
-	readFile,
-	rm,
-	stat,
-	writeFile,
-} from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
@@ -157,16 +150,122 @@ const HOST_DIALOG_TASK_PREFIX = "ty-plus-e2e-host-dialog-";
 
 const HOST_DIALOG_WRAPPER_PS1 = `
 $ErrorActionPreference = "SilentlyContinue"
-$req = Get-Content '${HOST_DIALOG_DIR}\\request.json' -Raw | ConvertFrom-Json
-if (-not $req -or -not $req.script -or -not $req.out) { exit 3 }
-# The request file must only ever point at a script inside this run's own
-# directory — anything else is a stale or foreign request and is refused.
-$dir = '${HOST_DIALOG_DIR}'
-if (-not $req.script.StartsWith($dir) -or -not $req.script.EndsWith('.ps1')) { exit 4 }
-if (-not $req.out.StartsWith($dir)) { exit 4 }
-& powershell.exe -NoProfile -File $req.script 2>&1 | Out-File -FilePath "$($req.out)" -Encoding utf8
-"done" | Out-File ($req.out + ".done") -Encoding ascii
+$dir = [System.IO.Path]::GetFullPath('${HOST_DIALOG_DIR}')
+# Canonical containment: the request must name a script and an output
+# file directly inside THIS run's directory. GetFullPath collapses dot
+# segments, and the parent must equal the run dir exactly — sibling
+# prefixes (host-dialog-123 vs host-dialog-1234) and traversal are
+# both refused.
+function Test-InRunDir([string]$p) {
+  if (-not $p) { return $false }
+  $full = [System.IO.Path]::GetFullPath($p)
+  $parent = [System.IO.Path]::GetDirectoryName($full)
+  return ($parent -eq $dir -and $full.StartsWith($dir + [System.IO.Path]::DirectorySeparatorChar))
+}
+$deadline = (Get-Date).AddSeconds(40)
+while ((Get-Date) -lt $deadline) {
+  $requests = @(Get-ChildItem -Path $dir -Filter 'request-*.json' -File -ErrorAction SilentlyContinue |
+               Sort-Object Name)
+  if ($requests.Count -eq 0) {
+    # Drain window: a request written just after the last scan still gets
+    # picked up while this task instance is alive (bounded by the 45s
+    # ExecutionTimeLimit registered on the task).
+    Start-Sleep -Milliseconds 500
+    continue
+  }
+  foreach ($reqFile in $requests) {
+    # Claim before running so a second task instance can never take the
+    # same request.
+    $running = $reqFile.FullName + '.running'
+    try { Rename-Item -Path $reqFile.FullName -NewName ($reqFile.Name + '.running') -ErrorAction Stop }
+    catch { continue }
+    $req = Get-Content $running -Raw | ConvertFrom-Json
+    if (-not $req -or -not $req.script -or -not $req.out -or
+        -not (Test-InRunDir $req.script) -or -not (Test-InRunDir $req.out) -or
+        -not $req.script.EndsWith('.ps1')) {
+      Remove-Item $running -Force -ErrorAction SilentlyContinue
+      continue
+    }
+    & powershell.exe -NoProfile -File $req.script 2>&1 | Out-File -FilePath "$($req.out)" -Encoding utf8
+    # The done marker carries the child's exit code so the runner can
+    # distinguish a clean dismissal from a crashed/failed script.
+    "$LASTEXITCODE" | Out-File ($req.out + ".done") -Encoding ascii
+    Remove-Item $running -Force -ErrorAction SilentlyContinue
+  }
+}
 `;
+
+/** `kill(pid, 0)` liveness probe — EPERM still means the process exists. */
+const pidAlive = (pid: number): boolean => {
+	try {
+		process.kill(pid, 0);
+		return true;
+	} catch (error) {
+		return (error as NodeJS.ErrnoException).code === "EPERM";
+	}
+};
+
+/**
+ * Removes per-run host-dialog directories whose owning runner pid is no
+ * longer alive. The pid suffix is authoritative: a live runner's
+ * directory is never removed regardless of age (a long suite can sit
+ * idle between dialog calls for over an hour), and a foreign or
+ * malformed directory name is never touched. Pid reuse can only ever
+ * *keep* a stale directory — the safe direction for a temp sweep.
+ */
+export const sweepStaleHostDialogDirs = async (
+	tmpRoot: string,
+	excludeDirName: string,
+): Promise<string[]> => {
+	const removed: string[] = [];
+	let entries: string[];
+	try {
+		entries = await readdir(tmpRoot);
+	} catch {
+		return removed;
+	}
+	await Promise.all(
+		entries
+			.filter((name) => {
+				if (name === excludeDirName) return false;
+				if (!name.startsWith(HOST_DIALOG_TASK_PREFIX)) return false;
+				const suffix = name.slice(HOST_DIALOG_TASK_PREFIX.length);
+				if (!/^\d+$/.test(suffix)) return false;
+				// pid 0 is not a real owner — kill(0, 0) would report the
+				// whole process group as alive and pin the directory.
+				return Number(suffix) > 0;
+			})
+			.map(async (name) => {
+				const ownerPid = Number(name.slice(HOST_DIALOG_TASK_PREFIX.length));
+				if (pidAlive(ownerPid)) return;
+				try {
+					await rm(path.join(tmpRoot, name), {
+						recursive: true,
+						force: true,
+					});
+					removed.push(name);
+				} catch {
+					// vanished or unreadable — skip
+				}
+			}),
+	);
+	return removed;
+};
+
+/**
+ * The wrapper writes the child powershell.exe exit code into the `.done`
+ * marker. Anything but a clean 0 means the dismissal script itself
+ * failed — that is not a "no dialog" answer and must surface as an
+ * error instead of an empty button result.
+ */
+export const assertHostDialogChildExit = (doneContent: string): void => {
+	const code = Number.parseInt(doneContent.trim(), 10);
+	if (!Number.isFinite(code) || code !== 0) {
+		throw new Error(
+			`host-dialog task script exited with code ${doneContent.trim() || "unknown"}`,
+		);
+	}
+};
 
 let hostDialogTaskReady: Promise<void> | null = null;
 
@@ -179,42 +278,32 @@ const ensureHostDialogTask = async (): Promise<void> => {
 		const registerPs = `
 $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument '-NoProfile -File "${wrapperPath}"'
 $principal = New-ScheduledTaskPrincipal -UserId "$env:USERNAME" -LogonType Interactive -RunLevel Limited
-$settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Seconds 45)
+$settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Seconds 45) -MultipleInstances Parallel
 Register-ScheduledTask -TaskName '${HOST_DIALOG_TASK}' -Action $action -Principal $principal -Settings $settings -Force | Out-Null
-# Sweep tasks left behind by killed runners (different pid suffix).
+# Sweep tasks left behind by killed runners. The pid suffix identifies
+# the owning runner — a task whose pid is still alive belongs to a live
+# concurrent run and must never be unregistered.
 Get-ScheduledTask -TaskName '${HOST_DIALOG_TASK_PREFIX}*' -ErrorAction SilentlyContinue |
   Where-Object { $_.TaskName -ne '${HOST_DIALOG_TASK}' } |
-  Unregister-ScheduledTask -Confirm:$false -ErrorAction SilentlyContinue
+  ForEach-Object {
+    $suffix = $_.TaskName.Substring('${HOST_DIALOG_TASK_PREFIX}'.Length)
+    $ownerPid = 0
+    if ([int]::TryParse($suffix, [ref]$ownerPid) -and $ownerPid -gt 0) {
+      if (Get-Process -Id $ownerPid -ErrorAction SilentlyContinue) { return }
+    }
+    Unregister-ScheduledTask -TaskName $_.TaskName -Confirm:$false -ErrorAction SilentlyContinue
+  }
 `;
 		await execFileAsync(
 			"powershell.exe",
 			["-NoProfile", "-Command", registerPs],
 			{ timeout: 30_000 },
 		);
-		// Same sweep for stale per-run directories under the temp root —
-		// only ones idle for over an hour, so a concurrently running
-		// suite's live directory is never removed underneath it.
+		// Same sweep for stale per-run directories under the temp root.
 		try {
-			const tmp = await readdir(os.tmpdir());
-			const staleBefore = Date.now() - 60 * 60 * 1000;
-			await Promise.all(
-				tmp
-					.filter(
-						(name) =>
-							name.startsWith(HOST_DIALOG_TASK_PREFIX) &&
-							name !== path.basename(HOST_DIALOG_DIR),
-					)
-					.map(async (name) => {
-						const dir = path.join(os.tmpdir(), name);
-						try {
-							const info = await stat(dir);
-							if (info.mtimeMs < staleBefore) {
-								await rm(dir, { recursive: true, force: true });
-							}
-						} catch {
-							// vanished or unreadable — skip
-						}
-					}),
+			await sweepStaleHostDialogDirs(
+				os.tmpdir(),
+				path.basename(HOST_DIALOG_DIR),
 			);
 		} catch {
 			// best-effort sweep only
@@ -264,8 +353,14 @@ const runHostDialogScriptInSession = async (
 	// ("キャンセル"/"いいえ") into invalid syntax and kills the script
 	// before it can click anything. The BOM forces UTF-8 decoding.
 	await writeFile(scriptPath, `\uFEFF${script}`);
+	// Per-call request file: concurrent calls in this process never share
+	// a request payload, and the wrapper claims each file atomically.
+	const requestPath = path.join(
+		HOST_DIALOG_DIR,
+		`request-${process.pid}-${seq}.json`,
+	);
 	await writeFile(
-		path.join(HOST_DIALOG_DIR, "request.json"),
+		requestPath,
 		JSON.stringify({ script: scriptPath, out: outPath }),
 	);
 	await rm(`${outPath}.done`, { force: true });
@@ -275,9 +370,10 @@ const runHostDialogScriptInSession = async (
 	// Must outlive the task's 45s ExecutionTimeLimit so a hung script is
 	// reported only after Windows has already killed the task instance.
 	const deadline = Date.now() + 50_000;
+	let doneContent = "";
 	for (;;) {
 		try {
-			await readFile(`${outPath}.done`, "utf8");
+			doneContent = await readFile(`${outPath}.done`, "utf8");
 			break;
 		} catch {
 			if (Date.now() > deadline) {
@@ -287,13 +383,22 @@ const runHostDialogScriptInSession = async (
 		}
 	}
 	const text = await readFile(outPath, "utf8");
-	// Per-call artifacts are single-use; do not accumulate dlg-* files in
-	// the run directory (the whole dir is removed at teardown anyway).
+	// Per-call artifacts are single-use; do not accumulate dlg-*/request-*
+	// files in the run directory (the whole dir is removed at teardown).
 	await Promise.all(
-		[scriptPath, outPath, `${outPath}.done`].map((file) =>
-			rm(file, { force: true }).catch(() => {}),
-		),
+		[
+			scriptPath,
+			outPath,
+			`${outPath}.done`,
+			requestPath,
+			`${requestPath}.running`,
+		].map((file) => rm(file, { force: true }).catch(() => {})),
 	);
+	// The done marker carries the child powershell.exe exit code; a
+	// non-zero exit means the dismissal script itself failed (syntax,
+	// access denied, killed by the task time limit) — that is not a
+	// successful "no dialog" answer and must surface as an error.
+	assertHostDialogChildExit(doneContent);
 	// stdout and stderr are merged by the wrapper; protocol lines carry
 	// prefixes (`BUTTON:` / `DIAG `) so stray PS error text can never be
 	// mistaken for a clicked label.
