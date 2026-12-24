@@ -117,9 +117,41 @@ describe("online runtime-gateway catalog mapper", () => {
 			license: { id: "MIT" },
 			thumbnailUrl: "https://cdn.example/p1.png",
 			publishedAt: "2026-12-01T00:00:00Z",
+			packageArchive: true,
 		});
 		// Wire DTO keys must never leak into the domain shape.
 		expect(Object.keys(item)).not.toContain("contentId");
+		expect(Object.keys(item)).not.toContain("files");
+	});
+
+	it("marks package-archive rows and leaves loose-file rows unmarked", () => {
+		const pkg = mapCatalogSearchItem({
+			...WIRE_ENTRY,
+			contentId: "lower-third-pack",
+			type: "plugin",
+			files: [
+				{
+					name: "lower-third-pack-r1.zip",
+					size: 4096,
+					sha256: "b".repeat(64),
+				},
+			],
+		});
+		expect(pkg.packageArchive).toBe(true);
+
+		const loose = mapCatalogSearchItem({
+			...WIRE_ENTRY,
+			contentId: "work-area",
+			type: "script",
+			files: [
+				{
+					name: "fit-selection.jsx",
+					size: 2541,
+					sha256: "c".repeat(64),
+				},
+			],
+		});
+		expect(loose.packageArchive).toBeUndefined();
 	});
 
 	it("drops empty tags instead of emitting an empty array", () => {
@@ -141,6 +173,7 @@ describe("online runtime-gateway catalog mapper", () => {
 			category: undefined,
 			tags: undefined,
 			thumbnailUrl: undefined,
+			files: [{ name: "bare.jsx", size: 10, sha256: "d".repeat(64) }],
 		});
 		expect(item).toEqual({
 			presetId: "p-3",

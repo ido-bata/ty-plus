@@ -56,6 +56,14 @@ export type PresetSearchItem = {
 	license: { id: string; name?: string; url?: string };
 	thumbnailUrl?: string;
 	publishedAt: string;
+	/**
+	 * True when the entry distributes an ADR-0009 package archive (a single
+	 * `.zip` asset) rather than a loose catalog file. Package rows install
+	 * via `online.package.*`; file rows keep the `online.download` preset
+	 * flow. Derived from the primary distribution file name — community
+	 * packages always publish `{contentId}-r{revision}.zip`.
+	 */
+	packageArchive?: boolean;
 };
 
 /** Download descriptor for one published revision (`download-descriptor.schema.json`). */

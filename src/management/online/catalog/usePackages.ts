@@ -23,18 +23,20 @@ import { sanitizeOnlineErrorMessage } from "./sanitize-error";
  * projection — which catalog rows are installed, whether an update is
  * available, and the last fail-soft message per row.
  *
- * Scope: catalog entries whose `type` is `script` / `plugin` / `footage`
- * are ADR-0009 packages and use `online.package.*`. `preset` entries (and
- * legacy rows without a type) keep the existing `online.download` preset
- * flow so the preset library keeps working unchanged.
+ * Scope: catalog entries whose distribution file is an ADR-0009 package
+ * archive (`packageArchive`) use `online.package.*` — regardless of the
+ * declared content `type`. Entries distributing loose asset files (the
+ * official Git-managed plane, e.g. a single `.jsx` script) keep the
+ * existing `online.download` preset flow so the preset library keeps
+ * working unchanged.
  */
 
 /** Host platform string mirrored from the worker (`SUPPORTED_HOST_PLATFORM`). */
 const CATALOG_HOST_PLATFORM = "after-effects";
 
-/** True when the catalog row is an ADR-0009 package (non-preset content). */
+/** True when the catalog row distributes an ADR-0009 package archive. */
 export const isCatalogPackageEntry = (item: PresetSearchItem): boolean =>
-	item.type !== undefined && item.type !== "preset";
+	item.packageArchive === true;
 
 /**
  * Platform-level compatibility for a catalog row. App-version bounds are

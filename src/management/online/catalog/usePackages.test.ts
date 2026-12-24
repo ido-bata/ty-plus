@@ -39,6 +39,7 @@ const pluginItem: PresetSearchItem = {
 	author: { name: "ty-plus" },
 	license: { id: "MIT" },
 	publishedAt: "2026-12-01T00:00:00Z",
+	packageArchive: true,
 };
 
 const presetItem: PresetSearchItem = {
@@ -46,6 +47,7 @@ const presetItem: PresetSearchItem = {
 	presetId: "vintage-film-look",
 	name: "Vintage Film Look",
 	type: "preset",
+	packageArchive: false,
 };
 
 const installedRecord = {
@@ -67,16 +69,36 @@ const gatewayReady = () => {
 };
 
 describe("isCatalogPackageEntry / isCatalogPackageCompatible", () => {
-	it("treats script/plugin/footage rows as packages and preset rows as legacy", () => {
+	it("routes package-archive rows to the package pipeline regardless of type", () => {
 		expect(isCatalogPackageEntry(pluginItem)).toBe(true);
 		expect(isCatalogPackageEntry(presetItem)).toBe(false);
 		expect(isCatalogPackageEntry({ ...pluginItem, type: undefined })).toBe(
-			false,
+			true,
 		);
 		expect(isCatalogPackageEntry({ ...pluginItem, type: "script" })).toBe(true);
 		expect(isCatalogPackageEntry({ ...pluginItem, type: "footage" })).toBe(
 			true,
 		);
+		// A community `preset`-type package still installs as a package.
+		expect(isCatalogPackageEntry({ ...presetItem, packageArchive: true })).toBe(
+			true,
+		);
+	});
+
+	it("keeps loose-file catalog rows on the preset download flow", () => {
+		// Official Git-managed entries (e.g. a single .jsx script) carry a
+		// content type but no package archive — they must not hit
+		// `online.package.*`.
+		const looseScript: PresetSearchItem = {
+			...presetItem,
+			presetId: "work-area",
+			name: "Work Area from Selection",
+			type: "script",
+		};
+		expect(isCatalogPackageEntry(looseScript)).toBe(false);
+		expect(
+			isCatalogPackageEntry({ ...looseScript, packageArchive: false }),
+		).toBe(false);
 	});
 
 	it("requires the after-effects host platform", () => {

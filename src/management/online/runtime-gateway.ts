@@ -203,7 +203,18 @@ export const mapCatalogSearchItem = (
 		? { thumbnailUrl: item.thumbnailUrl }
 		: {}),
 	publishedAt: item.publishedAt,
+	...(isPackageArchiveItem(item) ? { packageArchive: true } : {}),
 });
+
+/**
+ * The v1 read contract carries no explicit package marker: community
+ * (ADR-0009) entries always distribute one archive named
+ * `{contentId}-r{revision}.zip`, while official Git-managed entries serve
+ * loose asset files. The download descriptor resolves `files[0]`, so the
+ * primary file name is the routing signal for the install pipeline.
+ */
+const isPackageArchiveItem = (item: CatalogSearchItemDTO): boolean =>
+	item.files[0]?.name.toLowerCase().endsWith(".zip") === true;
 
 /** Map a wire catalog search result to the domain shape used by the UI. */
 export const mapCatalogSearchResult = (

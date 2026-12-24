@@ -428,7 +428,7 @@ export const dismissHostConfirmDialog = async (
 				if (note) probeNotes.push(note);
 			}
 			const result = await clickDialogButtonWindows(buttonNames).catch(
-				(error: unknown) => {
+				(error: unknown): { button?: string; diagnostics?: string } => {
 					lastError = String(error);
 					return {};
 				},
