@@ -157,7 +157,7 @@ export const clickButtonByLabels = async (
 	);
 
 /** Per-attempt record for a rescued surface open (Issue #1061). */
-export type SurfaceOpenAttempt = {
+type SurfaceOpenAttempt = {
 	attempt: number;
 	durationMs: number;
 	outcome: "opened" | "timeout";
