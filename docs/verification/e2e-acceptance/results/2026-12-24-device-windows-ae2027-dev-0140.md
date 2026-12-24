@@ -48,3 +48,33 @@ macOS lane（内蔵 AE 27.0x78）で dispatcher heartbeat（`~/.ae-a8n/dispatche
 - **`Pref_SCRIPTING_FILE_NETWORK_SECURITY` が `"0"`** の間、 unattended script context（Scripts/Startup folder、`app.scheduleTask` callback）では `File.write()` が `ReferenceError`（description 空）を投げ、`File.open("w")`/`close()` は成功する。DoScript 同期 context では書き込み可能。環境設定 txt の直接編集は AE2027 に無視され（終了時に `"0"` へ巻き戻る）、**Preferences > スクリプトとエクスプレッション > 「スクリプトによるファイルへの書き込みとネットワークへのアクセスを許可」を UI で ON にする必要がある**。UI 設定後は txt に `"1"` が正しく書き戻され、Startup context の write も回復することを marker file で確認済み。
 - ただし pref=1 復旧後も **`app.scheduleTask` の scheduled task が発火しない**（DoScript/Startup いずずれの context から schedule しても callback が走らず、dispatcher の tick が一度も回らない）。state.json は activation 時の 1 回だけ更新され `lastTick` が凍結する。`ae-a8n@0.6.0`/`0.7.0` いずれも `app.scheduleTask` 方式のため、AE2027 での scheduleTask 非動作は **ae-a8n upstream の対応が必要な互換性問題**と判断。macOS lane の E2E（evalScript 経路）はこれが解消されるまで BLOCKED。
 - AE2027 は quit 時に環境設定 txt を in-memory 値で上書きするため、txt 直編集は必ず巻き戻る。disk cache 警告（dialog）は「表示しない」を選択して抑止済み（`Max Size 3`=1GB も設定済みだが `Minimum Volume Free Space`=10GB 未満のため根本解消にはならない）。
+
+## 続報: re-audit 対応（comment-8024202802）— `f9915b49` / `36d1ead5` / `7018278d`
+
+- **creatorId wire-boundary（`f9915b49`）**: catalog detail の `creatorId` を raw JSON 段階で検査し、absent と present-invalid（null / 非文字列 / 空 / 非 slug）を区別して拒否。community entry は `creatorId` 存在時に `{contentId}-r{revision}.zip` 単一 archive を必須化。反例テスト 7 件追加（`cargo test -p ty-plus-online` 33 件 PASS）。TS 側 `isCatalogPackageEntry` も `typeof string` + slug pattern で fail-closed 化。
+- **host-dialog harness 境界（`36d1ead5`）**: stale task sweep を owner pid 生存判定に変更（live runner の task を unregister しない）。request script/out の包含判定を `GetFullPath` canonical 化 + parent==run dir 完全一致に強化（sibling prefix・`..` traversal を拒否）。request を呼出毎の `request-<pid>-<seq>.json` に分離し atomic claim、task を `-MultipleInstances Parallel` + drain loop 化。`.done` marker に child exit code を載せ非 0 を error 化。run dir sweep も owner pid 生存判定へ（長時間 idle の live suite が dir を失う潜在 bug を同時解消）。局所テスト 6 件追加。
+- **UC-F01 exact contract（`7018278d`）**: 「任意の script row」選択を廃止し contentId=`work-area`（= `services/catalog/contents/work-area/entry.json` rev 1）に pin。snapshot 内で既存 `sourceCatalogId=work-area` row を purge して fresh Download を必須化（Already-downloaded fallback 撤去）。download 済み bytes を size=2541 / sha256=`00bc0603…a9e98`（実 asset と照合済み）で検証。不正 download → `upsertLocalPreset` 非呼出・alert 非表示の corruption→未登録契約テストを `operations.test.ts` に追加（17 件 PASS）。
+- **devnode worker origin patch の再現可能な記録**: `scripts/cep/operationWorkerUpdate.ts` の未 commit local patch（dev worker を preview catalog origin へ向ける引数追加）。`git diff` 出力をそのまま再現可能:
+
+```diff
+ export async function buildDevelopmentWorker(
+ 	distRoot = path.resolve("dist", CEP_DEV_DIR),
+ ): Promise<DevelopmentWorkerBuildResult> {
+-	return buildWorker(distRoot, () => ({
+-		mode: "development-unsigned",
+-		buildProfile: "development",
+-	}));
++	return buildWorker(
++		distRoot,
++		() => ({
++			mode: "development-unsigned",
++			buildProfile: "development",
++		}),
++		undefined,
++		deployment.preview.origin,
++	);
+ }
+```
+
+  適用方法: devnode checkout で `git apply`（上記 diff）→ `bun run build:cep:dev`。恒久化するなら `buildWorker` の引数を option 化して origin を明示注入する形が筋（現状は positional `undefined` 渡し）。
+- **残件**: UC-F01 live leg の実機実行（GUI session 復旧待ち）、UC-F01 の local→Run 分離 case（snapshot-restore 設計上、別 case は自前 registration が必要。download leg 実機 PASS 後に実施判断）、独立修正の ticket PR 分離判断、#1025/#888 の freeze 後受入集約。
