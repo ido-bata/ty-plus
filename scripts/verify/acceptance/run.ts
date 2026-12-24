@@ -70,7 +70,10 @@ import {
 	describeAeSession,
 	isAeSessionHandle,
 } from "./sync/ae-session";
-import { cleanupHostDialogTask } from "./ui/host-dialog";
+import {
+	cleanupHostDialogTask,
+	dismissHostConfirmDialog,
+} from "./ui/host-dialog";
 import {
 	ensureLivePanels,
 	type PanelBringUpEvidence,
@@ -512,6 +515,26 @@ const runSuites = async (
 		for (const c of result.checks.filter((c) => !c.ok)) {
 			console.log(`      FAIL ${c.name}: ${c.detail}`);
 		}
+	}
+
+	// Orphaned host confirms: a case that dies between the destructive
+	// click and the dismissal leaves a native confirm() modal pending on
+	// the shared ExtendScript engine. Every later evalScript then queues
+	// behind it — observed wedging the whole next run until manual
+	// dismissal. Cancel any leftover modal here, bounded and best-effort:
+	// teardown must never fail because a sweep could not run.
+	try {
+		const sweep = await dismissHostConfirmDialog(ctx, {
+			accept: false,
+			timeoutMs: 15_000,
+		});
+		if (sweep.dismissed) {
+			console.log(
+				`  host-dialog sweep: cancelled orphaned confirm (${sweep.button ?? "?"})`,
+			);
+		}
+	} catch {
+		// sweep is best-effort
 	}
 
 	// Leave sandbox mode before writing the summary so the integrity

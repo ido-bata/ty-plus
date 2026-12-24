@@ -692,12 +692,15 @@ const probeSurfaceBridge = async (
  */
 export const dismissHostConfirmDialog = async (
 	ctx: E2EContext,
-	{ accept = false }: { accept?: boolean } = {},
+	{
+		accept = false,
+		timeoutMs = HOST_DIALOG_APPEAR_TIMEOUT_MS,
+	}: { accept?: boolean; timeoutMs?: number } = {},
 ): Promise<HostDialogDismissal> => {
 	if (process.platform === "win32") {
 		// The confirm() evalScript queues on the shared ExtendScript
 		// engine; poll until the modal actually appears.
-		const deadline = Date.now() + HOST_DIALOG_APPEAR_TIMEOUT_MS;
+		const deadline = Date.now() + timeoutMs;
 		const startedAt = Date.now();
 		const buttonNames = accept ? OK_BUTTONS : CANCEL_BUTTONS;
 		// Scope dismissal to the AE instance hosting this run's surfaces:
@@ -775,7 +778,7 @@ export const dismissHostConfirmDialog = async (
 	// The confirm() modal can take a while to appear after the
 	// destructive action (shared ExtendScript engine backlog); poll for
 	// it instead of checking once.
-	const deadline = Date.now() + HOST_DIALOG_APPEAR_TIMEOUT_MS;
+	const deadline = Date.now() + timeoutMs;
 	const startedAt = Date.now();
 	const buttonNames = accept ? OK_BUTTONS : CANCEL_BUTTONS;
 	let lastError = "no matching dialog button found";
