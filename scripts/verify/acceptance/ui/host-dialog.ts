@@ -159,7 +159,12 @@ const HOST_DIALOG_WRAPPER_PS1 = `
 $ErrorActionPreference = "SilentlyContinue"
 $req = Get-Content '${HOST_DIALOG_DIR}\\request.json' -Raw | ConvertFrom-Json
 if (-not $req -or -not $req.script -or -not $req.out) { exit 3 }
-& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $req.script 2>&1 | Out-File -FilePath "$($req.out)" -Encoding utf8
+# The request file must only ever point at a script inside this run's own
+# directory — anything else is a stale or foreign request and is refused.
+$dir = '${HOST_DIALOG_DIR}'
+if (-not $req.script.StartsWith($dir) -or -not $req.script.EndsWith('.ps1')) { exit 4 }
+if (-not $req.out.StartsWith($dir)) { exit 4 }
+& powershell.exe -NoProfile -File $req.script 2>&1 | Out-File -FilePath "$($req.out)" -Encoding utf8
 "done" | Out-File ($req.out + ".done") -Encoding ascii
 `;
 
@@ -172,9 +177,10 @@ const ensureHostDialogTask = async (): Promise<void> => {
 		const wrapperPath = path.join(HOST_DIALOG_DIR, "wrapper.ps1");
 		await writeFile(wrapperPath, HOST_DIALOG_WRAPPER_PS1);
 		const registerPs = `
-$action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument '-NoProfile -ExecutionPolicy Bypass -File "${wrapperPath}"'
+$action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument '-NoProfile -File "${wrapperPath}"'
 $principal = New-ScheduledTaskPrincipal -UserId "$env:USERNAME" -LogonType Interactive -RunLevel Limited
-Register-ScheduledTask -TaskName '${HOST_DIALOG_TASK}' -Action $action -Principal $principal -Force | Out-Null
+$settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Seconds 45)
+Register-ScheduledTask -TaskName '${HOST_DIALOG_TASK}' -Action $action -Principal $principal -Settings $settings -Force | Out-Null
 # Sweep tasks left behind by killed runners (different pid suffix).
 Get-ScheduledTask -TaskName '${HOST_DIALOG_TASK_PREFIX}*' -ErrorAction SilentlyContinue |
   Where-Object { $_.TaskName -ne '${HOST_DIALOG_TASK}' } |
@@ -266,7 +272,9 @@ const runHostDialogScriptInSession = async (
 	await execFileAsync("schtasks.exe", ["/run", "/tn", HOST_DIALOG_TASK], {
 		timeout: 15_000,
 	});
-	const deadline = Date.now() + 20_000;
+	// Must outlive the task's 45s ExecutionTimeLimit so a hung script is
+	// reported only after Windows has already killed the task instance.
+	const deadline = Date.now() + 50_000;
 	for (;;) {
 		try {
 			await readFile(`${outPath}.done`, "utf8");
