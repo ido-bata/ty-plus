@@ -40,3 +40,11 @@
 - `uuu-win` の tailnet 表示は offline だが `uuu-win-1`（100.68.136.127）経由で ssh 到達可能。既定 identity は拒否され `id_ed25519_devices` が必要。
 - devnode checkout は `5d424277 → 4e6c7ae3` に fast-forward 済み。`scripts/cep/operationWorkerUpdate.ts` の未 commit local patch（dev worker を preview catalog へ向ける `deployment.preview.origin` 引数）は温存。
 - ae-a8n dispatcher の Startup entry（`a8n-dispatcher.jsx`、AE 2027 per-user Startup folder）を再 install 済み。
+
+## 補足: macOS AE2027 での ae-a8n dispatcher 不通（同日調査）
+
+macOS lane（内蔵 AE 27.0x78）で dispatcher heartbeat（`~/.ae-a8n/dispatcher/state.json`）が 12/13 以降停止している件を切り分けた。判明事項:
+
+- **`Pref_SCRIPTING_FILE_NETWORK_SECURITY` が `"0"`** の間、 unattended script context（Scripts/Startup folder、`app.scheduleTask` callback）では `File.write()` が `ReferenceError`（description 空）を投げ、`File.open("w")`/`close()` は成功する。DoScript 同期 context では書き込み可能。環境設定 txt の直接編集は AE2027 に無視され（終了時に `"0"` へ巻き戻る）、**Preferences > スクリプトとエクスプレッション > 「スクリプトによるファイルへの書き込みとネットワークへのアクセスを許可」を UI で ON にする必要がある**。UI 設定後は txt に `"1"` が正しく書き戻され、Startup context の write も回復することを marker file で確認済み。
+- ただし pref=1 復旧後も **`app.scheduleTask` の scheduled task が発火しない**（DoScript/Startup いずずれの context から schedule しても callback が走らず、dispatcher の tick が一度も回らない）。state.json は activation 時の 1 回だけ更新され `lastTick` が凍結する。`ae-a8n@0.6.0`/`0.7.0` いずれも `app.scheduleTask` 方式のため、AE2027 での scheduleTask 非動作は **ae-a8n upstream の対応が必要な互換性問題**と判断。macOS lane の E2E（evalScript 経路）はこれが解消されるまで BLOCKED。
+- AE2027 は quit 時に環境設定 txt を in-memory 値で上書きするため、txt 直編集は必ず巻き戻る。disk cache 警告（dialog）は「表示しない」を選択して抑止済み（`Max Size 3`=1GB も設定済みだが `Minimum Volume Free Space`=10GB 未満のため根本解消にはならない）。
