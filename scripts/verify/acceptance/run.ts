@@ -48,7 +48,7 @@ import { workspaceCases } from "./cases/features/workspace";
 import { smokeCases } from "./cases/smoke";
 import { E2EContext } from "./ctx";
 import { resolveEvidenceDir } from "./evidence-dir";
-import type { CaseResult, E2ECase } from "./report";
+import type { CaseResult, Check, E2ECase } from "./report";
 import {
 	prepareSandbox,
 	pruneE2eSandboxArtifacts,
@@ -463,23 +463,37 @@ const runSuites = async (
 				};
 			} else {
 				const out = await testCase.run(ctx);
-				const failed = out.checks.filter((c) => !c.ok);
+				const checks: Check[] = [...out.checks];
+				// Issue #1061: a step rescued by retry/re-open is a defect
+				// signal, not a pass — surface it as a failing check so the
+				// flake cannot hide behind a green case.
+				const rescues = ctx.drainRescues();
+				if (rescues.length > 0) {
+					checks.push({
+						name: "no-rescue-retries",
+						ok: false,
+						detail: rescues.join(" || "),
+					});
+				}
 				result = {
 					uc: testCase.uc,
 					title: testCase.title,
-					status: failed.length === 0 ? "PASS" : "FAIL",
+					status: checks.filter((c) => !c.ok).length === 0 ? "PASS" : "FAIL",
 					detail: out.detail ?? "",
-					checks: out.checks,
+					checks,
 					evidence: out.evidence ?? [],
 					durationMs: Date.now() - started,
 				};
 			}
 		} catch (error) {
+			const rescues = ctx.drainRescues();
 			result = {
 				uc: testCase.uc,
 				title: testCase.title,
 				status: "BLOCKED",
-				detail: error instanceof Error ? error.message : String(error),
+				detail:
+					(error instanceof Error ? error.message : String(error)) +
+					(rescues.length > 0 ? ` (rescues: ${rescues.join(" || ")})` : ""),
 				checks: [],
 				evidence: [],
 				durationMs: Date.now() - started,

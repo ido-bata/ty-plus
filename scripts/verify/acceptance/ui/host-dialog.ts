@@ -476,6 +476,28 @@ export type HostDialogDismissal = {
 	dismissed: boolean;
 	button?: string;
 	reason?: string;
+	/** Milliseconds from poll start until the dialog was found/clicked. */
+	elapsedMs?: number;
+};
+
+/**
+ * A host confirm that takes this long to *appear* is ExtendScript-engine
+ * backlog evidence, not a healthy open — report it as a rescue so the
+ * case cannot pass silently on a stalled host.
+ */
+const HOST_DIALOG_SLOW_APPEAR_MS = 30_000;
+
+const noteSlowHostDialog = (
+	ctx: E2EContext,
+	elapsedMs: number,
+	probeNotes: readonly string[],
+): void => {
+	if (elapsedMs <= HOST_DIALOG_SLOW_APPEAR_MS) return;
+	const probeSuffix =
+		probeNotes.length > 0 ? ` (${probeNotes.join(" ; ")})` : "";
+	ctx.noteRescue(
+		`host confirm dialog took ${elapsedMs}ms to appear${probeSuffix}`,
+	);
 };
 
 /**
@@ -604,7 +626,9 @@ export const dismissHostConfirmDialog = async (
 				return {};
 			});
 			if (result.button) {
-				return { dismissed: true, button: result.button };
+				const elapsedMs = Date.now() - startedAt;
+				noteSlowHostDialog(ctx, elapsedMs, probeNotes);
+				return { dismissed: true, button: result.button, elapsedMs };
 			}
 			if (result.diagnostics) lastDiagnostics = result.diagnostics;
 			await new Promise((resolve) => setTimeout(resolve, 1_000));
@@ -613,6 +637,7 @@ export const dismissHostConfirmDialog = async (
 			probeNotes.length > 0 ? ` ; ${probeNotes.join(" ; ")}` : "";
 		return {
 			dismissed: false,
+			elapsedMs: Date.now() - startedAt,
 			reason: `${lastDiagnostics ?? lastError}${probeSuffix}`,
 		};
 	}
@@ -638,6 +663,7 @@ export const dismissHostConfirmDialog = async (
 	// destructive action (shared ExtendScript engine backlog); poll for
 	// it instead of checking once.
 	const deadline = Date.now() + HOST_DIALOG_APPEAR_TIMEOUT_MS;
+	const startedAt = Date.now();
 	const buttonNames = accept ? OK_BUTTONS : CANCEL_BUTTONS;
 	let lastError = "no matching dialog button found";
 	while (Date.now() < deadline) {
@@ -647,8 +673,16 @@ export const dismissHostConfirmDialog = async (
 				return undefined;
 			},
 		);
-		if (button) return { dismissed: true, button };
+		if (button) {
+			const elapsedMs = Date.now() - startedAt;
+			noteSlowHostDialog(ctx, elapsedMs, []);
+			return { dismissed: true, button, elapsedMs };
+		}
 		await new Promise((resolve) => setTimeout(resolve, 1_000));
 	}
-	return { dismissed: false, reason: lastError };
+	return {
+		dismissed: false,
+		elapsedMs: Date.now() - startedAt,
+		reason: lastError,
+	};
 };

@@ -34,9 +34,28 @@ export class E2EContext {
 	private surfaceCache: SurfaceRef[] | null = null;
 	private liveCache: LiveSurface[] | null = null;
 	private connections = new Map<string, Cdp>();
+	/**
+	 * Rescue events recorded during a case (Issue #1061): retries,
+	 * re-opens, and re-polls that let a step succeed after an initial
+	 * failure. `run.ts` drains these into a failing `no-rescue-retries`
+	 * check so a rescued step can never count as a clean PASS — the
+	 * underlying flake is the defect under test.
+	 */
+	private rescues: string[] = [];
 
 	constructor(options: E2EOptions) {
 		this.options = options;
+	}
+
+	noteRescue(message: string): void {
+		this.rescues.push(message);
+	}
+
+	/** Returns and clears the rescue events recorded since the last drain. */
+	drainRescues(): string[] {
+		const drained = this.rescues;
+		this.rescues = [];
+		return drained;
 	}
 
 	async surfaces(): Promise<SurfaceRef[]> {
