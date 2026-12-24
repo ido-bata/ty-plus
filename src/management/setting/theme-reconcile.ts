@@ -108,8 +108,14 @@ const sleep = (ms: number): Promise<void> =>
  * acquisition window after the contenders ahead of it drain, and the
  * delays keep the retries from stampeding the same evalScript queue.
  */
-const BOOT_RECONCILE_MAX_ATTEMPTS = 3;
-const BOOT_RECONCILE_RETRY_DELAYS_MS: readonly number[] = [5_000, 15_000];
+const BOOT_RECONCILE_MAX_ATTEMPTS = 5;
+// Each attempt can itself burn ~20s waiting on the theme-write lock while
+// the shared ExtendScript engine drains its post-reload backlog, so the
+// delays below are on top of that — the horizon must cover a loaded host,
+// not just a single slow round-trip.
+const BOOT_RECONCILE_RETRY_DELAYS_MS: readonly number[] = [
+	5_000, 15_000, 30_000, 60_000,
+];
 
 export const reconcileSettingsThemeOverridesWithRetry = async (
 	win: Window,
