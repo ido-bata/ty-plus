@@ -93,7 +93,7 @@ v0.14.0 の公開受入は `41c4db41` から開始します。以下の実機結
 
 | ID | ユースケース | 主な確認対象 | 自動化 | OS | 状態 | 証跡/Issue |
 | --- | --- | --- | --- | --- | --- | --- |
-| UC-F01 | preset library：検索・view 切替・download → local catalog | catalog DOM、download 完了、presets.json 反映 | semi | both | mac:部分PASS(AE2027 dev-0140@6ac4db15。browse chrome/検索 field/view 切替/degraded empty state。download→catalog leg は live gateway 要で未検証) / win:未実施 | guide既知: 「Download complete」だが file 未保存の報告あり, #784 / results/2026-12-01-device-macos-ae2027-dev-0140/online/run.json |
+| UC-F01 | preset library：検索・view 切替・download → local catalog | catalog DOM、download 完了、presets.json 反映 | semi | both | mac:部分PASS(AE2027 dev-0140@6ac4db15。browse chrome/検索 field/view 切替/degraded empty state。download→catalog leg は live gateway 要) / win:未実施 | guide既知: 「Download complete」だが file 未保存の報告あり, #784 / results/2026-12-01-device-macos-ae2027-dev-0140/online/run.json ; download→install→AE実行 leg は online suite の UC-F01 case で自動化済み(1061@3fd9b059)、live gateway での実施待ち |
 | UC-F02 | notification center：list/detail/既読/sync | cache/notifications.json、DOM | semi | both | mac:自動PASS(AE2027 dev-0140@6ac4db15。seeded list→detail auto-mark read→toggle 永続化) / win:未実施 | #784 / results/2026-12-01-device-macos-ae2027-dev-0140/online/run.json |
 | UC-F03 | offline/degraded → core 機能継続 | gateway なしで workspace/preset が動く | semi | both | 未実施 | #10 D-15, online-degraded.feature |
 | UC-F04 | update feed 確認 | releases API 結果表示 | semi | both | mac:自動PASS(AE2027 dev-0140@6ac4db15。feed check が終端 status に到達) / win:未実施 | #10 D-13, #784 / results/2026-12-01-device-macos-ae2027-dev-0140/online/run.json |

@@ -711,55 +711,30 @@ export const onlineCases: E2ECase[] = [
 							});
 						})()`,
 						)) as CatalogCardProbe[];
-						const scriptCard = cards.find(
-							(c) => c.badge === "script" && c.downloadTitle === "Download",
-						);
+						// A script row already present in presets.json renders
+						// the download button disabled ("Already downloaded");
+						// prefer a fresh row so the download leg is exercised,
+						// but keep the already-registered path so a dirty
+						// managed root cannot mask the local→AE half.
+						const scriptCard =
+							cards.find(
+								(c) => c.badge === "script" && c.downloadTitle === "Download",
+							) ??
+							cards.find(
+								(c) =>
+									c.badge === "script" &&
+									c.downloadTitle === "Already downloaded",
+							);
 						checks.push(
 							check(
-								"catalog exposes a downloadable script-category entry",
+								"catalog exposes a script-category entry",
 								Boolean(scriptCard),
-								`cards=${cards.length} script=${scriptCard?.id ?? "none"}`,
+								`cards=${cards.length} script=${scriptCard?.id ?? "none"} state=${scriptCard?.downloadTitle ?? "none"}`,
 							),
 						);
 						if (!scriptCard) return;
 						const presetId = scriptCard.id;
-
-						const clicked = await ctx.evalJs(
-							dialog,
-							`(() => {
-							const card = document.querySelector(
-								${JSON.stringify(`[data-ws-preset-card="${presetId}"]`)});
-							if (!card) return "missing-card";
-							const btn = [...card.querySelectorAll("button")]
-								.find((b) => b.title === "Download");
-							if (!btn) return "missing-download";
-							btn.click();
-							return "clicked";
-						})()`,
-						);
-						checks.push(
-							check(
-								"download action clicked",
-								clicked === "clicked",
-								`presetId=${presetId} result=${String(clicked)}`,
-							),
-						);
-						if (clicked !== "clicked") return;
-
-						// downloadAndInstallPreset opens with a host confirm()
-						// (#32770 modal); accept it, then the completion alert()
-						// follows once the Rust download + register commits.
-						const confirmResult = await dismissHostConfirmDialog(ctx, {
-							accept: true,
-						});
-						checks.push(
-							check(
-								"host download confirm accepted",
-								confirmResult.dismissed,
-								JSON.stringify(confirmResult),
-							),
-						);
-						if (!confirmResult.dismissed) return;
+						const freshDownload = scriptCard.downloadTitle === "Download";
 
 						type PresetRow = {
 							id?: string;
@@ -785,31 +760,84 @@ export const onlineCases: E2ECase[] = [
 							}
 							return null;
 						};
-						const row = await waitRow(60_000);
-						checks.push(
-							check(
-								"presets.json registered downloaded preset",
-								Boolean(row),
-								row
-									? `id=${row.id} type=${row.type} file=${row.filePath}`
-									: `no row with sourceCatalogId=${presetId}`,
-							),
-						);
 
-						// The completion alert() is a second #32770 modal; it is
-						// raised after the presets.json commit, so poll for the
-						// row first, then clear the dialog.
-						const alertResult = await dismissHostConfirmDialog(ctx, {
-							accept: true,
-						});
-						checks.push(
-							check(
-								"host completion alert dismissed",
-								alertResult.dismissed,
-								JSON.stringify(alertResult),
-							),
-						);
-						if (!row) return;
+						let row: PresetRow | null = null;
+						if (freshDownload) {
+							const clicked = await ctx.evalJs(
+								dialog,
+								`(() => {
+								const card = document.querySelector(
+									${JSON.stringify(`[data-ws-preset-card="${presetId}"]`)});
+								if (!card) return "missing-card";
+								const btn = [...card.querySelectorAll("button")]
+									.find((b) => b.title === "Download");
+								if (!btn) return "missing-download";
+								btn.click();
+								return "clicked";
+							})()`,
+							);
+							checks.push(
+								check(
+									"download action clicked",
+									clicked === "clicked",
+									`presetId=${presetId} result=${String(clicked)}`,
+								),
+							);
+							if (clicked !== "clicked") return;
+
+							// downloadAndInstallPreset opens with a host confirm()
+							// (#32770 modal); accept it, then the completion alert()
+							// follows once the Rust download + register commits.
+							const confirmResult = await dismissHostConfirmDialog(ctx, {
+								accept: true,
+							});
+							checks.push(
+								check(
+									"host download confirm accepted",
+									confirmResult.dismissed,
+									JSON.stringify(confirmResult),
+								),
+							);
+							if (!confirmResult.dismissed) return;
+
+							row = await waitRow(60_000);
+							checks.push(
+								check(
+									"presets.json registered downloaded preset",
+									Boolean(row),
+									row
+										? `id=${row.id} type=${row.type} file=${row.filePath}`
+										: `no row with sourceCatalogId=${presetId}`,
+								),
+							);
+
+							// The completion alert() is a second #32770 modal; it is
+							// raised after the presets.json commit, so poll for the
+							// row first, then clear the dialog.
+							const alertResult = await dismissHostConfirmDialog(ctx, {
+								accept: true,
+							});
+							checks.push(
+								check(
+									"host completion alert dismissed",
+									alertResult.dismissed,
+									JSON.stringify(alertResult),
+								),
+							);
+							if (!row) return;
+						} else {
+							row = await waitRow(10_000);
+							checks.push(
+								check(
+									"preset already registered in presets.json",
+									Boolean(row),
+									row
+										? `id=${row.id} type=${row.type} file=${row.filePath}`
+										: `no row with sourceCatalogId=${presetId}`,
+								),
+							);
+							if (!row) return;
+						}
 
 						// The downloaded bytes must exist at the registered path.
 						let fileSize = -1;
