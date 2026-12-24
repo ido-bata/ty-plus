@@ -163,8 +163,17 @@ export const closeSurfaceSettled = async (
 		}
 		await sleep(700);
 	}
-	if (lastVisibility !== "parked") {
-		const port = last?.port ?? first?.port ?? ref?.port;
+	// The port-free wait only means anything when NO live surface target
+	// remains: that is the zombie-engine signature (engine alive, page
+	// target gone) the Issue #836 guard was built for. A surface that is
+	// still listed — parked, visible, or merely unprobeable ("unknown") —
+	// has a live engine by definition, so its bound port is expected and
+	// waiting for it to free can only produce a false failure. Keep-alive
+	// pooled surfaces (#918/#920) park with the port bound indefinitely,
+	// which made the old `lastVisibility !== "parked"` condition throw on
+	// every cleanup whose final probe read "unknown".
+	if (last === null) {
+		const port = first?.port ?? ref?.port;
 		if (port !== undefined) {
 			await waitForDebugPortFree(port, portReleaseTimeoutMs);
 		}

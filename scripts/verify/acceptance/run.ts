@@ -487,13 +487,19 @@ const runSuites = async (
 			}
 		} catch (error) {
 			const rescues = ctx.drainRescues();
+			const detail =
+				(error instanceof Error ? error.message : String(error)) +
+				(rescues.length > 0 ? ` (rescues: ${rescues.join(" || ")})` : "");
+			// Surface the failure immediately: teardown (sandbox repair,
+			// AE diagnostics) can hang on an unhealthy host and the
+			// results file is only written after it, so a late BLOCKED
+			// detail would otherwise be lost with the process.
+			console.log(`      BLOCKED detail: ${detail}`);
 			result = {
 				uc: testCase.uc,
 				title: testCase.title,
 				status: "BLOCKED",
-				detail:
-					(error instanceof Error ? error.message : String(error)) +
-					(rescues.length > 0 ? ` (rescues: ${rescues.join(" || ")})` : ""),
+				detail,
 				checks: [],
 				evidence: [],
 				durationMs: Date.now() - started,
