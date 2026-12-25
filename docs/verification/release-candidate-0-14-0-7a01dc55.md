@@ -1,6 +1,6 @@
 # ty-plus v0.14.0 候補 7a01dc55 の受入記録
 
-2026-12-25 JST。対象は Stable v0.14.0、`release-0-14-0` の [`7a01dc55b009446617dbccfdf85a688eb81d5141`](https://github.com/ido-bata/ty-plus/commit/7a01dc55b009446617dbccfdf85a688eb81d5141)。
+2026-12-25 JST。対象は Stable v0.14.0 の先行候補 [`7a01dc55b009446617dbccfdf85a688eb81d5141`](https://github.com/ido-bata/ty-plus/commit/7a01dc55b009446617dbccfdf85a688eb81d5141)。[現行候補の受入記録](release-candidate-0-14-0-e3ca84d0.md)
 
 **公開判定は保留。** 認証後の投稿・撤回、両 OS での AE 実機操作、無料運用条件の確認が残る。[公開判定 #1057](https://github.com/ido-bata/ty-plus/issues/1057#issuecomment-8062863518) · [Web 受入 #1025](https://github.com/ido-bata/ty-plus/issues/1025) · [AE 受入 #888](https://github.com/ido-bata/ty-plus/issues/888) · [公開用 Draft PR #1070](https://github.com/ido-bata/ty-plus/pull/1070)
 
