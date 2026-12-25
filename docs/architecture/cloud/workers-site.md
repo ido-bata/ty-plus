@@ -12,9 +12,10 @@
 | Worker config | `web/cloudflare.config.ts`。entrypoint は `@tanstack/react-start/server-entry` |
 | Build Output | `web/.cloudflare/output/v1/`（`cf build` で生成） |
 | Static assets | Vite client build + prerendered HTML。assets directory を config に手動指定しない |
-| Origin | `workers.dev`（account subdomain `rebuild-up-up`）。独自ドメインなし |
-| 公開URL（2026-11-21初回公開） | production: `https://ty-plus-web.rebuild-up-up.workers.dev` / preview: `https://ty-plus-web-preview.rebuild-up-up.workers.dev` |
-| Cloudflare account | `c6ab6651a5d4d6d0d07686bbd3c3d56f`（非secret識別子。`CLOUDFLARE_ACCOUNT_ID` として GitHub Environment variable に設定済み） |
+| Origin | `workers.dev`（Catalog Free の account subdomain `ty-plus-catalog`）。独自ドメインなし |
+| v0.14.0 の配備先 | production: `https://ty-plus-web.ty-plus-catalog.workers.dev` / preview: `https://ty-plus-web-preview.ty-plus-catalog.workers.dev`。[Web 配備設定](../../../web/deployment.json) |
+| Cloudflare account | Publisher と同じ Catalog Free アカウント。GitHub Environment の `CLOUDFLARE_ACCOUNT_ID` は [Catalog 配備設定](../../../services/catalog/deployment.json) と一致させる |
+| Publisher relay | preview と production は同じ環境の Publisher に `PUBLISHER` service binding で接続。ローカル開発は HTTPS 中継を使う |
 | Release permissions | previewは独立Worker。production初回公開・変更は明示的な承認が必要 |
 
 `cf` は **Node.jsランタイム** で実行する。Bunは依存関係導入・Viteビルド用として利用できるが、`bun --bun cf` のようにCLI本体をBunで実行しない。repository内のバージョンを使うため `npm exec --no -- cf ...` とする。
@@ -57,11 +58,11 @@ GitHub Actions `.github/workflows/web-deploy.yml` の `workflow_dispatch` から
 
 - Secret `CLOUDFLARE_API_TOKEN`: 対象アカウントのWorkerデプロイに限定したAPI token（Infisical正本から同期）
 - Variable `CLOUDFLARE_ACCOUNT_ID`: 対象CloudflareアカウントID
-- Workflow input `site_origin`: 発行されるWorkers URLと一致する `https://<worker>.<subdomain>.workers.dev`。previewでは `ty-plus-web-preview`、productionでは `ty-plus-web` を指定する
+- Workflow input `site_origin`: [Web 配備設定](../../../web/deployment.json) の対象環境の `origin` と一致させる
 
-`site_origin` はビルド時に `VITE_TY_PLUS_SITE_ORIGIN` として渡され、`SITE.url` / canonical / sitemap / OG metadata を揃える。既定の `https://ty-plus.app` を workers.dev として誤公開しないこと。
+Vite は build mode に対応する配備設定の `origin` を `SITE.url`、canonical、sitemap、OG metadata に使う。同じ origin の `/auth/v1/{google,github}/callback` を各環境の OAuth クライアントと Publisher に登録する。
 
-Workflowは`vite build --mode <target>`→`cf deploy --prebuilt --mode <target> --dry-run`→承認/環境認証→`cf deploy --prebuilt --mode <target>`→実URLのHTTP smoke順。デプロイが失敗したら公開成功と記録せず、前バージョンのWorker Deploymentへ戻す（`cf workers deployments` のAPI契約に従い、旧version IDと配信比率を確認してから操作する）。
+Workflow は `vite build --mode <target>`、`cf deploy --prebuilt --mode <target> --provision=false --dry-run`、承認・環境認証、同一出力の配備、実 URL の HTTP smoke の順。配備時も `--provision=false` を指定する。障害時は `cf workers deployments` で直前の version ID と配信比率を確認して戻す。
 
 手動時は同じ`cf`を使用できる。`cf auth login` は対話端末用であり、CIでは使わない。CIからは`CLOUDFLARE_API_TOKEN`と`CLOUDFLARE_ACCOUNT_ID`のみを注入する。
 
@@ -79,6 +80,7 @@ Workflowは`vite build --mode <target>`→`cf deploy --prebuilt --mode <target> 
 
 ### 公開実績（2026-11-21、#358）
 
+- 初回公開先は共有アカウントの `ty-plus-web.rebuild-up-up.workers.dev` と `ty-plus-web-preview.rebuild-up-up.workers.dev`。
 - `main` merge commit `af6cf1dc` から `workflow_dispatch` で preview → production の順に実deploy。両job成功。
 - preview: run `44925674425`、production: run `44926155992`（`web-production` Environmentのrequired reviewer承認後にdeploy job実行）。
 - 実URL検証: 両Workerで `/` `/features` `/download` `/docs` `/changelog` `/support` `/sitemap.xml` がHTTP 200（nested routeは末尾`/`へ307 redirect後200）、未知routeは404、`/images/preset-grid.png` 200、`/deploy-info.json` が `sourceSha=af6cf1dc…` `target=<mode>` を返す。canonical / `og:url` / sitemap `<loc>` は各Workerのoriginと一致。
@@ -87,7 +89,7 @@ Workflowは`vite build --mode <target>`→`cf deploy --prebuilt --mode <target> 
 
 ### Rollback / 更新
 
-- 通常更新: `main` へmerge後、`web-deploy.yml` を `workflow_dispatch` で `preview` → 検証 → `production` の順に実行する。`site_origin` には上記の確定URLを指定する。
+- 通常更新: `release-*` から `web-deploy.yml` の `preview` を実行して受入する。本番の承認後に `main` に統合し、`production` を実行する。各配備には対象環境の確定 URL を指定する。
 - 緊急rollback: `cf workers deployments`（または Cloudflare dashboard）で対象Workerの旧versionへtrafficを戻す。version IDと配分を確認してから操作する。Worker script自体の削除は旧version復元ではないため行わない。
 - deploy job失敗時は公開成功と記録しない。前versionのDeploymentがそのまま配信を継続する。
-- アカウントには旧Wrangler時代の `ty-plus` というWorker scriptが残存する（workers.devでは404を返す休眠script）。本構成の `ty-plus-web` / `ty-plus-web-preview` とは別物であり、削除は本人判断。Cloudflare Workers Builds連携がrepo push毎にこの旧Workerのbuildを試行しcheckがfailすることがある（本番deploy経路とは無関係）。
+- 旧共有アカウントには旧 Wrangler 時代の休眠 Worker `ty-plus` が残存する。Cloudflare Workers Builds の連携で、この旧 Worker の build check が失敗することがある。

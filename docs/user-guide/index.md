@@ -2,7 +2,7 @@
 
 ty-plusはAdobe After Effects向けの無料・オープンソースCEP拡張機能です。プリセットやスクリプトをタイルとして整理し、ウィジェットやパネルを配置してワークスペースをカスタマイズできます。
 
-**公開版の入手先** [公式サイト](https://ty-plus-web.rebuild-up-up.workers.dev/) · [GitHub Releases（最新 Stable）](https://github.com/ido-bata/ty-plus/releases/latest)
+**公開版の入手先** [公式サイト](https://ty-plus-web.ty-plus-catalog.workers.dev/) · [GitHub Releases（最新 Stable）](https://github.com/ido-bata/ty-plus/releases/latest)
 
 **サポート:** [不具合報告・改善提案](https://github.com/ido-bata/ty-plus/issues/new/choose) / [セキュリティ報告](https://github.com/ido-bata/ty-plus/security/advisories/new)
 

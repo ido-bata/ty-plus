@@ -8,7 +8,7 @@ A free, open-source, local-first CEP extension for organizing reusable actions a
 [![License: MIT](https://img.shields.io/github/license/ido-bata/ty-plus)](LICENSE)
 [![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-555)](https://github.com/ido-bata/ty-plus/releases/latest)
 
-**[Official website](https://ty-plus-web.rebuild-up-up.workers.dev/)** · [Get the latest Stable release](https://github.com/ido-bata/ty-plus/releases/latest) · [Installation guide](docs/user-guide/installation.md)
+**[Official website](https://ty-plus-web.ty-plus-catalog.workers.dev/)** · [Get the latest Stable release](https://github.com/ido-bata/ty-plus/releases/latest) · [Installation guide](docs/user-guide/installation.md)
 
 **Languages:** [English](README.md) · [日本語](README.ja.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [简体中文](README.zh.md) · [Español](README.es.md) · [한국어](README.ko.md) · [Português](README.pt.md) · [Italiano](README.it.md) · [Русский](README.ru.md)
 
