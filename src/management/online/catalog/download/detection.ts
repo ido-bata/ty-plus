@@ -52,14 +52,14 @@ const isSafePathSegment = (value: string): boolean =>
 	value !== "." &&
 	value !== "..";
 
-export type CatalogAssetRejection =
+type CatalogAssetRejection =
 	| "missing-files"
 	| "multi-file"
 	| "unsafe-file-name"
 	| "unsafe-identity"
 	| "unsupported-type";
 
-export type CatalogAssetLayout = {
+type CatalogAssetLayout = {
 	/** Declared asset file name (sanitized), e.g. `fit-selection.jsx`. */
 	fileName: string;
 	/** Preset type implied by the declared file extension. */
