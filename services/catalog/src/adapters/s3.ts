@@ -1,3 +1,4 @@
+import { SaxesParser } from "saxes";
 import type {
 	AssetObject,
 	AssetObjectMeta,
@@ -103,6 +104,8 @@ interface SignedRequest {
 	method: "GET" | "HEAD" | "PUT" | "DELETE";
 	/** Canonical path: `/bucket/<uri-encoded key>` (path-style). */
 	path: string;
+	/** Canonical query string (sent verbatim on the wire). */
+	query?: string;
 	/** Headers that must appear on the wire (host/x-amz-date are added by the signer). */
 	headers: Record<string, string>;
 	/** Hex sha256 of the payload; EMPTY_PAYLOAD_SHA256 for bodyless verbs. */
@@ -142,7 +145,7 @@ async function signRequest(
 	const canonicalRequest = [
 		request.method,
 		request.path,
-		"", // canonical query string — the adapter never sends query params
+		request.query ?? "",
 		canonicalHeaders,
 		signedHeaders,
 		request.payloadHash,
@@ -179,6 +182,89 @@ function metaFromHeaders(key: string, headers: Headers): AssetObjectMeta {
 	};
 }
 
+function s3Query(params: Record<string, string>): string {
+	return Object.keys(params)
+		.sort()
+		.map((name) => `${uriEncode(name)}=${uriEncode(params[name])}`)
+		.join("&");
+}
+
+function parseVersionPage(xml: string, key: string) {
+	const objectVersions: string[] = [];
+	const deleteMarkers: string[] = [];
+	const page: Record<string, string> = {};
+	const stack: { name: string; text: string }[] = [];
+	const invalidResponse = () =>
+		new S3AssetStoreError("delete", key, 200, "Invalid S3 version listing.");
+	let entry: { key?: string; versionId?: string } = {};
+	const parser = new SaxesParser({ xmlns: true });
+	parser.on("error", () => {
+		throw invalidResponse();
+	});
+	parser.on("doctype", () => {
+		throw invalidResponse();
+	});
+	parser.on("opentag", ({ local: name }) => {
+		if (stack.length === 0 && name !== "ListVersionsResult") {
+			throw invalidResponse();
+		}
+		stack.push({ name, text: "" });
+	});
+	parser.on("text", (text) => {
+		const field = stack.at(-1);
+		if (field) field.text += text;
+	});
+	parser.on("closetag", () => {
+		const field = stack.pop();
+		if (!field) throw invalidResponse();
+		if (
+			stack.length === 2 &&
+			["Version", "DeleteMarker"].includes(stack[1].name)
+		) {
+			if (field.name === "Key") entry.key = field.text;
+			if (field.name === "VersionId") entry.versionId = field.text;
+		}
+		if (stack.length !== 1) return;
+		switch (field.name) {
+			case "Version":
+			case "DeleteMarker": {
+				if (!entry.key || !entry.versionId) throw invalidResponse();
+				if (entry.key === key) {
+					const ids = field.name === "Version" ? objectVersions : deleteMarkers;
+					ids.push(entry.versionId);
+				}
+				entry = {};
+				break;
+			}
+			case "IsTruncated":
+			case "NextKeyMarker":
+			case "NextVersionIdMarker":
+				page[field.name] = field.text;
+		}
+	});
+	parser.write(xml).close();
+	if (page.IsTruncated !== "false" && page.IsTruncated !== "true") {
+		throw invalidResponse();
+	}
+	if (
+		page.IsTruncated === "true" &&
+		(!page.NextKeyMarker || !page.NextVersionIdMarker)
+	) {
+		throw invalidResponse();
+	}
+	return {
+		objectVersions,
+		deleteMarkers,
+		next:
+			page.IsTruncated === "true"
+				? {
+						"key-marker": page.NextKeyMarker,
+						"version-id-marker": page.NextVersionIdMarker,
+					}
+				: undefined,
+	};
+}
+
 export function createS3AssetStore(
 	config: S3AssetStoreConfig,
 ): CatalogAssetStore {
@@ -192,6 +278,7 @@ export function createS3AssetStore(
 	} catch {
 		throw new Error(`createS3AssetStore: ASSET_S3_ENDPOINT is not a valid URL`);
 	}
+	const versionedDeletes = /^s3\.[a-z0-9-]+\.backblazeb2\.com$/.test(host);
 	const objectPath = (key: string): string =>
 		`/${config.bucket}/${key
 			.split("/")
@@ -202,9 +289,11 @@ export function createS3AssetStore(
 		operation: "head" | "get" | "put" | "delete",
 		key: string,
 		request: Omit<SignedRequest, "method" | "path">,
+		target?: Pick<SignedRequest, "method" | "path">,
 	): Promise<Response> {
-		const path = objectPath(key);
-		const method = operation.toUpperCase() as SignedRequest["method"];
+		const path = target?.path ?? objectPath(key);
+		const method =
+			target?.method ?? (operation.toUpperCase() as SignedRequest["method"]);
 		const headers = await signRequest(
 			config,
 			{
@@ -215,7 +304,8 @@ export function createS3AssetStore(
 			host,
 		);
 		try {
-			return await fetchImpl(`${endpoint}${path}`, {
+			const query = request.query ? `?${request.query}` : "";
+			return await fetchImpl(`${endpoint}${path}${query}`, {
 				method,
 				headers,
 				...(request.body ? { body: request.body } : {}),
@@ -247,6 +337,68 @@ export function createS3AssetStore(
 			);
 		}
 		return metaFromHeaders(key, response.headers);
+	}
+
+	async function deleteObject(key: string, versionId?: string): Promise<void> {
+		const response = await send("delete", key, {
+			headers: {},
+			payloadHash: EMPTY_PAYLOAD_SHA256,
+			...(versionId ? { query: s3Query({ versionId }) } : {}),
+		});
+		if (!response.ok && response.status !== 404) {
+			throw new S3AssetStoreError(
+				"delete",
+				key,
+				response.status,
+				`S3 DELETE ${key} -> HTTP ${response.status}`,
+			);
+		}
+	}
+
+	async function deleteB2Versions(key: string): Promise<void> {
+		const objectVersions: string[] = [];
+		const deleteMarkers: string[] = [];
+		const seen = new Set<string>();
+		let page = { prefix: key, versions: "" };
+		while (true) {
+			const query = s3Query(page);
+			if (seen.has(query)) {
+				throw new S3AssetStoreError(
+					"delete",
+					key,
+					200,
+					"S3 version listing did not advance.",
+				);
+			}
+			seen.add(query);
+			const response = await send(
+				"delete",
+				key,
+				{ headers: {}, payloadHash: EMPTY_PAYLOAD_SHA256, query },
+				{ method: "GET", path: `/${config.bucket}/` },
+			);
+			if (!response.ok) {
+				throw new S3AssetStoreError(
+					"delete",
+					key,
+					response.status,
+					`S3 version listing for ${key} -> HTTP ${response.status}`,
+				);
+			}
+			const result = parseVersionPage(await response.text(), key);
+			objectVersions.push(...result.objectVersions);
+			deleteMarkers.push(...result.deleteMarkers);
+			if (!result.next) break;
+			page = { prefix: key, versions: "", ...result.next };
+		}
+		// Remove older bytes first and keep hide markers until the data is gone.
+		// Only delete version IDs observed by the listing, including for staging keys.
+		for (const versionId of [
+			...objectVersions.reverse(),
+			...deleteMarkers.reverse(),
+		]) {
+			await deleteObject(key, versionId);
+		}
 	}
 
 	return {
@@ -310,19 +462,8 @@ export function createS3AssetStore(
 		},
 
 		async delete(key) {
-			const response = await send("delete", key, {
-				headers: {},
-				payloadHash: EMPTY_PAYLOAD_SHA256,
-			});
-			// DELETE is idempotent in S3 semantics: 404 means already gone.
-			if (!response.ok && response.status !== 404) {
-				throw new S3AssetStoreError(
-					"delete",
-					key,
-					response.status,
-					`S3 DELETE ${key} -> HTTP ${response.status}`,
-				);
-			}
+			// B2's unversioned DELETE creates a hide marker and retains the bytes.
+			return versionedDeletes ? deleteB2Versions(key) : deleteObject(key);
 		},
 	};
 }

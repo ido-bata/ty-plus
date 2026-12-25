@@ -59,6 +59,7 @@ publisher Worker が管理する archive object の所有と回収条件。wire�
 | superseded / orphan | 同上の旧revision key、または commit 未確定の新revision key | どのrowからも参照されない残骸 | publish commit後の best-effort削除失敗・D1 commit失敗・revoke sweep で回収。revisionはcontentIdごとの単調sequenceで採番され、失敗したpublishも番号を消費するため一意だが連続とは限らない |
 
 - 公開判定の撤回と物理削除は分離される。`revoked` へのstatus遷移（D1 commit）が公開アクセスを即時遮断し、object削除はその後の best-effort である。削除失敗は `archiveCleanup: "incomplete"` と `console.warn`（object key入り）で報告し、正常完了とは報告しない。
+- B2 は `ListObjectVersions` の `prefix` に回収対象 key を指定する。完全一致する key のデータ版と削除マーカーを `versionId` 付きで削除する。公開 URL や B2 の `HEAD` が 404 でも、データ版が残っている場合がある。
 - 再revokeはstatus遷移をskipして物理削除だけを再試行する（冪等）。これが削除失敗時のretry経路であり、無制限retryや専用sweep基盤は持たない。
 - 公開済みコンテンツの複製（利用者が取得済みのbytes、browser cache）は回収対象外。
 - publish の順序不変条件: 全前提条件（staged bytesの再検査・contentId一意性・公式予約・SemVer単調性）を検証してから新objectをputし、D1 rowを `state_version` を条件とするUPDATEでcommitする。commitまでは旧revisionが公開投影であり続け、失敗時は旧版を保持して未確定revisionを公開しない。
