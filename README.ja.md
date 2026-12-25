@@ -8,7 +8,7 @@ ty-plusは、Adobe After Effects向けの無料・オープンソースのCEP拡
 [![License: MIT](https://img.shields.io/github/license/ido-bata/ty-plus)](LICENSE)
 [![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-555)](https://github.com/ido-bata/ty-plus/releases/latest)
 
-**[公式サイト](https://ty-plus-web.rebuild-up-up.workers.dev/)** · [最新の安定版をダウンロード](https://github.com/ido-bata/ty-plus/releases/latest) · [インストールガイド](docs/user-guide/installation.md)
+**[公式サイト](https://ty-plus-web.ty-plus-catalog.workers.dev/)** · [最新の安定版をダウンロード](https://github.com/ido-bata/ty-plus/releases/latest) · [インストールガイド](docs/user-guide/installation.md)
 
 **言語:** [English](README.md) · [日本語](README.ja.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [简体中文](README.zh.md) · [Español](README.es.md) · [한국어](README.ko.md) · [Português](README.pt.md) · [Italiano](README.it.md) · [Русский](README.ru.md)
 

@@ -1,9 +1,10 @@
 import { inspectZip } from "@ty-plus/publisher";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
 	injectManifestIntoZip,
 	MANIFEST_ENTRY_NAME,
 	PackageZipError,
+	updateManifestVersionInZip,
 } from "./zip";
 
 const textEncoder = new TextEncoder();
@@ -223,4 +224,16 @@ describe("injectManifestIntoZip", () => {
 			PackageZipError,
 		);
 	});
+});
+
+it("rejects invalid replacement manifests without loading published metadata", async () => {
+	const zip = await buildZip([
+		{ name: MANIFEST_ENTRY_NAME, data: textEncoder.encode("{") },
+	]);
+	const loadPublishedManifest = vi.fn();
+
+	await expect(
+		updateManifestVersionInZip(zip, "1.3.0", loadPublishedManifest),
+	).rejects.toMatchObject({ reason: "manifest_invalid" });
+	expect(loadPublishedManifest).not.toHaveBeenCalled();
 });

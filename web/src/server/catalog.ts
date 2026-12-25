@@ -1,14 +1,13 @@
 /**
  * Server functions for the public catalog pages.
  *
- * These are the only bridge between `web` routes and the catalog
- * Worker: routes never call `fetch` directly, so the origin resolution
- * (`VITE_TY_PLUS_CATALOG_ORIGIN` / mode defaults) stays server-side and
- * every failure mode collapses into a small result union the UI maps to
- * its empty / not-found / unavailable states.
+ * Catalog routes use these functions for server-side transport resolution.
+ * The UI maps the resulting union to its empty, not-found and unavailable
+ * states.
  */
 import { createServerFn } from "@tanstack/react-start";
 import {
+	type CatalogFetchOptions,
 	CatalogRequestError,
 	type CatalogSearchParams,
 	fetchCatalogDownload,
@@ -22,6 +21,8 @@ import type {
 	CatalogEntry,
 	CatalogSearchResponse,
 } from "../lib/catalog/types";
+import { SITE } from "../lib/site";
+import { resolvePublisherUpstream } from "./publisher";
 
 export interface CatalogSearchInput extends CatalogSearchParams {
 	/** 1-based page number; converted to `offset` here. */
@@ -42,7 +43,22 @@ export type CatalogDetailResult =
 	| { status: "not_found" }
 	| { status: "unavailable" };
 
-const opts = () => ({ origin: catalogOrigin() });
+async function catalogFetchOptions(): Promise<CatalogFetchOptions> {
+	const origin = catalogOrigin();
+	if (import.meta.env?.VITE_TY_PLUS_CATALOG_ORIGIN?.trim()) {
+		return { origin };
+	}
+
+	// Same-account Worker reads use the binding and carry the public Web origin.
+	const upstream = await resolvePublisherUpstream();
+	if (upstream && typeof upstream !== "string") {
+		return {
+			origin: SITE.url,
+			fetchImpl: (input, init) => upstream.fetch(new Request(input, init)),
+		};
+	}
+	return { origin };
+}
 
 const toSearchResult = (error: unknown): CatalogSearchResult => {
 	if (
@@ -75,7 +91,7 @@ export const searchCatalog = createServerFn({ method: "GET" })
 					limit: CATALOG_PAGE_SIZE,
 					offset: catalogOffsetForPage(page),
 				},
-				opts(),
+				await catalogFetchOptions(),
 			);
 			return { status: "ok", data: result };
 		} catch (error) {
@@ -92,9 +108,10 @@ export const getCatalogDetail = createServerFn({ method: "GET" })
 	.validator((input: { contentId: string }) => input)
 	.handler(async ({ data }): Promise<CatalogDetailResult> => {
 		try {
+			const options = await catalogFetchOptions();
 			const [entry, download] = await Promise.all([
-				fetchCatalogEntry(data.contentId, opts()),
-				fetchCatalogDownload(data.contentId, opts()).catch(() => null),
+				fetchCatalogEntry(data.contentId, options),
+				fetchCatalogDownload(data.contentId, options).catch(() => null),
 			]);
 			return { status: "ok", entry, download };
 		} catch (error) {

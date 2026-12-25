@@ -384,6 +384,38 @@ describe("auth", () => {
 });
 
 describe("ZIP publish -> catalog -> revoke", () => {
+	it("returns the live manifest for an owned ZIP update", async () => {
+		const { handler, github } = makeEnv();
+		const owner = await login(handler, github, 111, "carol");
+		const other = await login(handler, github, 112, "other");
+		const { packageId } = await publishZipFlow(
+			handler,
+			owner,
+			"grain-overlay",
+			"1.0.0",
+		);
+		const base = `/publisher/v1/packages/${packageId}`;
+		const staged = await handler(
+			req(`${base}/archive`, {
+				method: "PUT",
+				cookie: owner,
+				body: await packageZip("grain-overlay", "2.0.0"),
+			}),
+		);
+		expect(staged.status).toBe(200);
+
+		const path = `${base}/archive-manifest`;
+		const response = await handler(req(path, { cookie: owner }));
+		expect(response.status).toBe(200);
+		expect(response.headers.get("cache-control")).toBe("no-store");
+		expect(await response.json()).toMatchObject({
+			contentId: "grain-overlay",
+			version: "1.0.0",
+		});
+		expect((await handler(req(path))).status).toBe(401);
+		expect((await handler(req(path, { cookie: other }))).status).toBe(403);
+	});
+
 	it("publishes a ZIP, serves it via /catalog/v1 with matching sha256, then 404s after revoke", async () => {
 		const { handler, github } = makeEnv();
 		const cookie = await login(handler, github, 111, "carol");

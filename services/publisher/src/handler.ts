@@ -1168,6 +1168,22 @@ async function handlePublisherApi(
 			return jsonResponse(200, toPackageRecord(pkg));
 		}
 
+		if (
+			request.method === "GET" &&
+			segments.length === 5 &&
+			action === "archive-manifest"
+		) {
+			const { pkg } = await getOwnedPackage(deps, request, packageId);
+			if (
+				pkg.status !== "published" ||
+				pkg.source?.kind === "github-release" ||
+				!pkg.manifest
+			) {
+				fail(404, "content_not_found", "Published ZIP manifest not found.");
+			}
+			return jsonResponse(200, pkg.manifest, { "cache-control": "no-store" });
+		}
+
 		// PUT /publisher/v1/packages/{id}/archive
 		if (
 			request.method === "PUT" &&

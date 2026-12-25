@@ -24,13 +24,17 @@ async function cloudflareEnv(): Promise<Record<string, unknown> | undefined> {
 	}
 }
 
+export async function resolvePublisherUpstream() {
+	return publisherUpstreamFromEnv(await cloudflareEnv());
+}
+
 /**
  * Relay an inbound same-origin request to the publisher Worker. Returns a
  * contract-shaped `503 service_unavailable` envelope when no upstream is
  * configured (e.g. local `vite dev` without a publisher deployment).
  */
 export async function relayPublisher(request: Request): Promise<Response> {
-	const upstream = publisherUpstreamFromEnv(await cloudflareEnv());
+	const upstream = await resolvePublisherUpstream();
 	if (!upstream) {
 		return Response.json(
 			{
