@@ -202,7 +202,7 @@ function PresetEditDialogRoute(): ReactNode {
 		};
 	}, []);
 
-	return <PresetEditDialog presetId={presetId} />;
+	return <PresetEditDialog key={presetId} presetId={presetId} />;
 }
 
 function getStoredSupportRoot(): string | undefined {

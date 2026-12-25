@@ -7,6 +7,7 @@
  */
 
 import { cx, isIMEComposing } from "@ty-plus/ui";
+import type { ReactElement } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { WidgetType } from "@/function/widget";
 import { isWidgetType } from "@/function/widget/contract";
@@ -74,7 +75,7 @@ import {
 	listPresets,
 	removeLocalPreset,
 } from "@/management/preset/operations";
-import { askHostDeleteConfirm } from "@/management/preset/requests/delete-confirm";
+import { usePresetDeleteConfirm } from "@/management/preset/requests/delete-confirm";
 import type { PresetDialogRequest } from "@/management/preset/requests/dialog-request";
 import { writePresetToolHandoff } from "@/management/preset/requests/toolHandoffFile";
 import { PRESET_TOOL_OPEN_BUS_CHANNEL } from "@/management/preset/requests/toolOpenChannel";
@@ -321,6 +322,7 @@ export function useWorkspaceRuntime(root: Element | null): {
 	state: SurfaceState | null;
 	ui: WorkspaceUi;
 	addWidgetPickerOpen: boolean;
+	deleteConfirmation: ReactElement | null;
 	closeAddWidgetPicker: () => void;
 	executeWorkspacePreset: (presetId: string) => Promise<void>;
 	executePreset: (preset: Preset) => Promise<void>;
@@ -341,6 +343,7 @@ export function useWorkspaceRuntime(root: Element | null): {
 	// lets the restore banner re-run it without tearing the panel down.
 	const reloadLayoutRef = useRef<(() => void) | null>(null);
 	const [addWidgetPickerOpen, setAddWidgetPickerOpen] = useState(false);
+	const { requestDelete, deleteConfirmation } = usePresetDeleteConfirm();
 	const stateRef = useRef<SurfaceState | null>(null);
 	// Mirror of `ui.snapshots` so the mount-once `useEffect` below can read
 	// the current value when building the context menu (the original `ui`
@@ -2864,36 +2867,23 @@ export function useWorkspaceRuntime(root: Element | null): {
 								?.title ?? "")
 						: (cur.presets.find((p) => p.id === catalogId)?.title ?? "");
 
-					void (async () => {
+					requestDelete(presetTitle, isGroupTile, async () => {
+						if (isGroupTile) {
+							await removeGroupEntry(window, catalogId);
+						} else {
+							await removeLocalPreset(catalogId);
+						}
+
 						try {
-							const confirmed = await askHostDeleteConfirm(
-								window,
-								presetTitle,
-								isGroupTile,
-							);
-							if (!confirmed) return;
-
-							try {
-								if (isGroupTile) {
-									await removeGroupEntry(window, catalogId);
-								} else {
-									await removeLocalPreset(catalogId);
-								}
-							} catch (error) {
-								console.warn("[ty-plus] delete preset/group failed", error);
-								return;
-							}
-
-							// Use unified delete path: updates layout + broadcasts to all panels
 							await notifyPanelsAfterPresetSave(window, {
 								sourceSurfaceId: cur.panelId,
 								catalogRefIds: [catalogId],
 								isDeletion: true,
 							});
 						} catch (error) {
-							console.warn("[ty-plus] preset delete flow failed", error);
+							console.warn("[ty-plus] post-delete refresh failed", error);
 						}
-					})();
+					});
 					return;
 				}
 				case CTX_MENU_IDS.removePresetFromOpenedGroup: {
@@ -4148,7 +4138,7 @@ export function useWorkspaceRuntime(root: Element | null): {
 			window.removeEventListener("unload", unload);
 			unload();
 		};
-	}, [root, panelSurfaceId]);
+	}, [root, panelSurfaceId, requestDelete]);
 
 	const hostCode = detectCepHostCode();
 	const hostCaller =
@@ -4157,6 +4147,7 @@ export function useWorkspaceRuntime(root: Element | null): {
 		state,
 		ui: { ...ui, layoutRestore },
 		addWidgetPickerOpen,
+		deleteConfirmation,
 		closeAddWidgetPicker: () => setAddWidgetPickerOpen(false),
 		executeWorkspacePreset,
 		executePreset,

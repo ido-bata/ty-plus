@@ -26,7 +26,6 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 
 import type { E2EContext } from "../../ctx";
 import { check, type E2ECase } from "../../report";
-import { dismissHostConfirmDialog } from "../../ui/host-dialog";
 import {
 	type LiveSurface,
 	listLiveSurfaces,
@@ -806,99 +805,46 @@ export const onlineCases: E2ECase[] = [
 							return null;
 						};
 
-						// Do NOT await the click evaluate before dismissing the
-						// host modal: downloadAndInstallPreset opens a native
-						// confirm() that freezes this CEF renderer's main
-						// thread, so the evaluate reply can stay pending past
-						// its CDP timeout even though btn.click() already ran
-						// (observed live: orphaned confirm + CDP timeout on
-						// this exact expression). Race the click against the
-						// dismissal instead — the modal only exists because the
-						// click fired.
-						// Register the host-modal expectation BEFORE dispatching
-						// the click: if this case dies between click and
-						// dismissal, teardown may still attribute the orphaned
-						// confirm to this run and cancel it.
-						ctx.expectHostDialog();
-						const clickPromise = ctx
-							.evalJs(
-								dialog,
-								`(() => {
-									const card = document.querySelector(
-										${JSON.stringify(`[data-ws-preset-card="${presetId}"]`)});
-									if (!card) return "missing-card";
-									const btn = [...card.querySelectorAll("button")]
-										.find((b) => b.title === "Download");
-									if (!btn) return "missing-download";
-									btn.click();
-									return "clicked";
-								})()`,
-							)
-							.then(
-								(r) => ({ settled: true as const, value: String(r) }),
-								(error: unknown) => ({
-									settled: true as const,
-									value: `error:${error instanceof Error ? error.message : String(error)}`,
-								}),
-							);
-						// Give the click dispatch a moment, then clear the confirm
-						// modal so the renderer can answer the evaluate.
-						await sleep(3_000);
-						const confirmResult = await dismissHostConfirmDialog(ctx, {
-							accept: true,
-							timeoutMs: 150_000,
-							stage: "download-confirm",
-						});
-						const clickedSettled = await Promise.race([
-							clickPromise,
-							sleep(15_000).then(() => ({
-								settled: false as const,
-								value: "evaluate pending after confirm dismissal",
-							})),
-						]);
-						const clicked = clickedSettled.value;
+						const cardSelector = JSON.stringify(
+							`[data-ws-preset-card="${presetId}"]`,
+						);
+						const clicked = await ctx.evalJs(
+							dialog,
+							`(() => {
+								const card = document.querySelector(${cardSelector});
+								const button = card?.querySelector('button[title="Download"]:not([disabled])');
+								if (!button) return "missing-download";
+								button.click();
+								return "clicked";
+							})()`,
+						);
 						checks.push(
 							check(
 								"download action clicked",
-								// The confirm modal only exists because btn.click()
-								// dispatched the download flow — when the evaluate
-								// reply was cut off by the renderer freeze, a
-								// dismissed confirm is the stronger evidence.
-								clicked === "clicked" ||
-									(confirmResult.dismissed &&
-										(clicked.startsWith("error:") ||
-											clickedSettled.settled === false)),
-								`presetId=${presetId} result=${clicked} confirm=${confirmResult.dismissed}`,
+								clicked === "clicked",
+								String(clicked),
 							),
 						);
-						checks.push(
-							check(
-								"host download confirm accepted",
-								confirmResult.dismissed,
-								JSON.stringify(confirmResult),
-							),
-						);
-						if (!confirmResult.dismissed) return;
+						if (clicked !== "clicked") return;
 
-						// The completion alert() is a second #32770 modal raised
-						// after the presets.json commit. Both the register and
-						// the alert evalScript queue on the same backlogged
-						// ExtendScript engine (observed ~60s each on macOS), so
-						// run the row wait and the alert dismissal
-						// concurrently — serializing them lets the alert's
-						// appearance window expire while the row is still
-						// queued, and vice versa. The completion alert() is a
-						// second host modal this run will raise — register its
-						// expectation up front so a mid-flight death still
-						// leaves teardown able to attribute it.
-						ctx.expectHostDialog();
-						const [row, alertResult] = await Promise.all([
+						const completeText = await resolveLocaleKey(
+							await surfaceLang(ctx, dialog),
+							"online:catalog.downloadComplete",
+						);
+						const [row, completedInPanel] = await Promise.all([
 							waitRow(180_000),
-							dismissHostConfirmDialog(ctx, {
-								accept: true,
-								timeoutMs: 190_000,
-								stage: "completion-alert",
-							}),
+							waitForDom(
+								ctx,
+								dialog,
+								`(() => {
+									const status = document.querySelector('[data-testid="online-catalog-download-status"]');
+									const card = document.querySelector(${cardSelector});
+									return ${JSON.stringify(completeText)} !== null &&
+										status?.textContent.includes(${JSON.stringify(completeText)}) &&
+										Boolean(card?.querySelector('button[title="Already downloaded"][disabled]'));
+								})()`,
+								180_000,
+							),
 						]);
 						checks.push(
 							check(
@@ -908,12 +854,9 @@ export const onlineCases: E2ECase[] = [
 									? `id=${row.id} type=${row.type} file=${row.filePath}`
 									: `no row with sourceCatalogId=${presetId}`,
 							),
-						);
-						checks.push(
 							check(
-								"host completion alert dismissed",
-								alertResult.dismissed,
-								JSON.stringify(alertResult),
+								"download completion posted in the catalog",
+								Boolean(completedInPanel),
 							),
 						);
 						if (!row) return;
