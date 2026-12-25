@@ -19,7 +19,7 @@ ty-plusは、Adobe After Effects向けの無料・オープンソースのCEP拡
 - **プリセットとスクリプト：** よく使うAfter Effectsの操作を整理して呼び出す。
 - **ワークスペース：** タイル、ウィジェット、パネル配置、外観をカスタマイズ。
 - **ローカル優先：** 主要機能はオフラインで利用でき、ログインやサブスクリプションは不要。
-- **オンラインカタログ** 公式・コミュニティのコンテンツを Web と After Effects のパネルから探せます。配布するには Web で GitHub にサインインし、自分の投稿を公開・更新・撤回できます。[カタログと投稿の使い方](docs/user-guide/online-presets/index.md)
+- **オンラインカタログ** 公式・コミュニティのコンテンツを Web と After Effects のパネルから探せます。Web で Google または GitHub を使ってサインインすると、自分の投稿を公開・更新・撤回できます。[カタログと投稿の使い方](docs/user-guide/online-presets/index.md)
 - **更新チャンネル** 設定 → 更新で Stable・Beta・Insider を選び、配布内容を確認してから更新できます。
 
 ## インストール

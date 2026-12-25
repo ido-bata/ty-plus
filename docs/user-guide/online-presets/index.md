@@ -12,8 +12,8 @@ Web で公式・コミュニティのプリセットやスクリプトを探し�
 
 ## 自分のパッケージを公開する
 
-1. カタログから投稿ダッシュボードを開き、GitHub でサインインします。[投稿ダッシュボード](https://ty-plus-web.rebuild-up-up.workers.dev/dashboard)
-2. 配布権限とライセンスを確認し、ZIP をアップロードするか、公開 GitHub Release を指定します。
+1. カタログから投稿ダッシュボードを開き、Google または GitHub でサインインします。既存の投稿を管理するときは、投稿時と同じ方法とアカウントでサインインしてください。[投稿ダッシュボード](https://ty-plus-web.rebuild-up-up.workers.dev/dashboard)
+2. 配布権限とライセンスを確認します。ZIP をアップロードする場合は、ダッシュボードでタイトル、バージョン、ライセンスなどを入力します。配布ファイルを通常の ZIP にまとめれば、投稿に必要な `ty-plus.manifest.json` は入力内容から生成されます。公開済みの GitHub Release を使う場合は、リポジトリを指定します。特定のリリースを使う場合はタグも入力します。
 3. ダッシュボードで内容を確認して公開します。更新や撤回も同じダッシュボードから行います。
 
 公開前に、投稿できる内容と撤回後の扱いを確認してください。[投稿ポリシー](https://ty-plus-web.rebuild-up-up.workers.dev/submission) · [利用規約](https://ty-plus-web.rebuild-up-up.workers.dev/terms) · [プライバシーポリシー](https://ty-plus-web.rebuild-up-up.workers.dev/privacy)
