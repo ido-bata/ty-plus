@@ -37,7 +37,7 @@ const cardThumb = css({
 	borderWidth: "hairline",
 	borderStyle: "solid",
 	borderColor: "border.subtle",
-	backgroundColor: "surface.raised",
+	backgroundColor: "surface.widget",
 });
 
 const description = css({

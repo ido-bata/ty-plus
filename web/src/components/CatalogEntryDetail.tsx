@@ -71,7 +71,7 @@ const detailThumb = css({
 	borderWidth: "hairline",
 	borderStyle: "solid",
 	borderColor: "border.subtle",
-	backgroundColor: "surface.raised",
+	backgroundColor: "surface.widget",
 });
 
 const ctaPanel = css({ marginBlockStart: "0.5rem" });
