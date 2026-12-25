@@ -1,23 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { resolveCatalogAssetLayout, sanitizeFileName } from "./detection";
-
-describe("sanitizeFileName", () => {
-	it("strips filesystem-hostile characters", () => {
-		// The Windows + macOS reserved set: `<>:"/\\|?*` plus a stray newline.
-		expect(sanitizeFileName('a/b\\c:d*e?f"g<h>i|j')).toBe(
-			"a_b_c_d_e_f_g_h_i_j",
-		);
-	});
-
-	it("collapses whitespace and trims", () => {
-		expect(sanitizeFileName("  My   Preset  ")).toBe("My Preset");
-	});
-
-	it("collapses runs of hostile characters to a single underscore", () => {
-		expect(sanitizeFileName("///***")).toBe("_");
-	});
-});
+import { resolveCatalogAssetLayout } from "./detection";
 
 describe("resolveCatalogAssetLayout", () => {
 	const file = (name: string) => ({
@@ -35,7 +18,12 @@ describe("resolveCatalogAssetLayout", () => {
 		expect(result).toEqual({
 			ok: true,
 			layout: {
-				fileName: "fit-selection.jsx",
+				expected: {
+					revision: 1,
+					fileName: "fit-selection.jsx",
+					sizeBytes: 100,
+					sha256: "0".repeat(64),
+				},
 				presetType: "script",
 				destinationDir: "downloads/work-area-r1",
 			},
@@ -123,6 +111,9 @@ describe("resolveCatalogAssetLayout", () => {
 			"../escape.jsx",
 			"dir/look.jsx",
 			"dir\\look.jsx",
+			"dir:look.jsx",
+			"look file.jsx",
+			"look.jsx\n",
 			"..",
 			"",
 		]) {
@@ -145,7 +136,7 @@ describe("resolveCatalogAssetLayout", () => {
 				}).ok,
 			).toBe(false);
 		}
-		for (const revision of [-1, 1.5, Number.NaN]) {
+		for (const revision of [-1, 0, 1.5, Number.NaN, 0x1_0000_0000]) {
 			expect(
 				resolveCatalogAssetLayout({
 					presetId: "entry",

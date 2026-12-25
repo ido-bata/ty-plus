@@ -177,6 +177,29 @@ describe("createRuntimeCloudGateway", () => {
 		});
 	});
 
+	it("forwards the complete selected asset identity to the worker", async () => {
+		const expected = {
+			revision: 2,
+			fileName: "preset.ffx",
+			sizeBytes: 64,
+			sha256: "0".repeat(64),
+		};
+		const selection = {
+			presetId: "preset",
+			destination: "downloads/preset-r2/preset.ffx",
+			expected,
+		};
+		const request = vi.fn().mockResolvedValue({
+			bytes_written: expected.sizeBytes,
+			sha256: expected.sha256,
+			final_url: "https://cdn.example.com/presets/preset.ffx",
+			destination: selection.destination,
+		} as DownloadResponseDTO);
+		const gateway = createRuntimeCloudGateway(fakePort(request));
+		await gateway.downloadPreset?.(selection);
+		expect(request).toHaveBeenCalledExactlyOnceWith(DownloadMethod, selection);
+	});
+
 	it("exposes no fixture notifications so the static feed stays authoritative", async () => {
 		// Issue #82: the runtime gateway must not return FALLBACK_NOTIFICATIONS
 		// — the notification center prefers gateway.listNotifications over the

@@ -94,13 +94,23 @@ type PresetDownload = {
 /**
  * NET-010: install a catalog preset entirely inside the Rust runtime. The
  * signed URL is resolved, the body is downloaded and verified, and the file
- * is committed — all inside `online.download`. The caller supplies only the
- * cloud preset id and the managed-root-relative destination; the local
- * preset record is committed by the caller after the runtime succeeds.
+ * is committed to the managed-root-relative destination inside
+ * `online.download`. The catalog supplies the selected asset identity for
+ * verification before commit. The caller registers the local preset once
+ * the runtime succeeds and the receipt matches. Earlier callers can still
+ * resolve a download by preset id alone.
  */
+export type CatalogAssetSelection = {
+	revision: number;
+	fileName: string;
+	sizeBytes: number;
+	sha256: string;
+};
+
 export type PresetDownloadRequest = {
 	presetId: string;
 	destination: string;
+	expected?: CatalogAssetSelection;
 };
 
 /** Result of a runtime-backed preset install (`online.download` response). */

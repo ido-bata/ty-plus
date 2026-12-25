@@ -295,6 +295,101 @@
       "title": "LookupThumbnailResponse",
       "type": "object"
     },
+    "onlineDownloadRequest": {
+      "$defs": {
+        "OnlineCatalogAssetSelection": {
+          "additionalProperties": false,
+          "properties": {
+            "fileName": {
+              "type": "string"
+            },
+            "revision": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "sha256": {
+              "type": "string"
+            },
+            "sizeBytes": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "revision",
+            "fileName",
+            "sizeBytes",
+            "sha256"
+          ],
+          "type": "object"
+        },
+        "OnlineSignedDownload": {
+          "additionalProperties": false,
+          "properties": {
+            "expiresIn": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "sha256": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "url",
+            "sha256"
+          ],
+          "type": "object"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "destination": {
+          "type": "string"
+        },
+        "expected": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OnlineCatalogAssetSelection"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Immutable selection from a catalog search row, supplied with `presetId`."
+        },
+        "presetId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "signed": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OnlineSignedDownload"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "destination"
+      ],
+      "title": "OnlineDownloadRequest",
+      "type": "object"
+    },
     "pluginEffectScanRequest": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,

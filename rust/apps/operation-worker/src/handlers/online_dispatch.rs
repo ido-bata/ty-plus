@@ -23,8 +23,8 @@ use ty_plus_online::offline::{OfflineCatalogSearch, SearchError, SearchOutcome};
 use ty_plus_online::package::InstalledPackageRecord;
 use ty_plus_online::search_cache::{CacheError, CacheStore, SearchCache};
 use ty_plus_protocol::{
-    CanonicalMethod, MethodName, OnlineCacheWriteRequest, OnlineCatalogQuery,
-    OnlineCatalogSearchItem, OnlineCatalogSearchResult, OnlineDownloadRequest,
+    CanonicalMethod, MethodName, OnlineCacheWriteRequest, OnlineCatalogAssetSelection,
+    OnlineCatalogQuery, OnlineCatalogSearchItem, OnlineCatalogSearchResult, OnlineDownloadRequest,
     OnlinePackageCheckUpdatesRequest, OnlinePackageInstallRequest, OnlinePackageListRequest,
     OnlinePackageUninstallRequest,
 };
@@ -125,8 +125,7 @@ pub(crate) trait OnlineService {
 
     fn download(
         &mut self,
-        signed: Option<&SignedDownload>,
-        preset_id: Option<&str>,
+        source: DownloadSource,
         destination: &RegisteredPath,
         authority: &MutationContext<'_>,
         callbacks: &DownloadCallbacks<'_>,
@@ -262,8 +261,7 @@ where
 
     fn download(
         &mut self,
-        signed: Option<&SignedDownload>,
-        preset_id: Option<&str>,
+        source: DownloadSource,
         destination: &RegisteredPath,
         authority: &MutationContext<'_>,
         callbacks: &DownloadCallbacks<'_>,
@@ -272,23 +270,30 @@ where
         if state != ConnectivityState::Online {
             return Err(OnlineServiceError::NetworkFailure);
         }
-        let resolved = match (signed, preset_id) {
-            (Some(signed), _) => signed.clone(),
-            (None, Some(preset_id)) => {
+        let resolved = match source {
+            DownloadSource::Signed(signed) => signed,
+            DownloadSource::Catalog {
+                preset_id,
+                expected,
+            } => {
                 let descriptor = self
                     .catalog
-                    .download_descriptor(preset_id)
+                    .download_descriptor(&preset_id)
                     .map_err(|error| OnlineServiceError::Catalog(error.to_string()))?;
+                if let Some(expected) = expected {
+                    if expected.revision != descriptor.revision
+                        || expected.file_name != descriptor.file_name
+                        || expected.size_bytes != descriptor.size_bytes
+                        || !expected.sha256.eq_ignore_ascii_case(&descriptor.sha256)
+                    {
+                        return Err(OnlineServiceError::CatalogSelectionChanged);
+                    }
+                }
                 SignedDownload {
                     url: descriptor.url,
                     sha256: descriptor.sha256,
                     expected_size: Some(descriptor.size_bytes),
                 }
-            }
-            (None, None) => {
-                return Err(OnlineServiceError::Catalog(
-                    "signed download or preset_id is required".to_owned(),
-                ));
             }
         };
         let mut transaction = Transaction::prepare(
@@ -406,6 +411,7 @@ pub(crate) enum OnlineServiceError {
     CacheMiss,
     NetworkFailure,
     Catalog(String),
+    CatalogSelectionChanged,
     Cache(String),
     Download(String),
     Storage(String),
@@ -589,13 +595,7 @@ pub fn dispatch_online(
             cancel: &cancel,
             before_commit: &before_commit,
         };
-        let result = service.download(
-            request.signed.as_ref(),
-            request.preset_id.as_deref(),
-            &destination,
-            &authority,
-            &callbacks,
-        );
+        let result = service.download(request.source, &destination, &authority, &callbacks);
         if let Some(error) = progress_error.into_inner() {
             return Err(OperationError::Progress(error));
         }
@@ -627,6 +627,7 @@ pub enum OperationError {
     InvalidPayload(String),
     Cache(String),
     Network(String),
+    CatalogSelectionChanged,
     Download(String),
     Storage(String),
     Progress(String),
@@ -645,6 +646,7 @@ impl std::fmt::Display for OperationError {
             Self::InvalidPayload(detail) => write!(f, "invalid online payload: {detail}"),
             Self::Cache(detail) => write!(f, "online cache failed: {detail}"),
             Self::Network(detail) => write!(f, "online catalog failed: {detail}"),
+            Self::CatalogSelectionChanged => f.write_str("catalog selection changed"),
             Self::Download(detail) => write!(f, "online download failed: {detail}"),
             Self::Storage(detail) => write!(f, "online storage failed: {detail}"),
             Self::Progress(detail) => write!(f, "online progress failed: {detail}"),
@@ -661,6 +663,7 @@ impl From<OnlineServiceError> for OperationError {
             OnlineServiceError::CacheMiss => Self::CacheMiss,
             OnlineServiceError::NetworkFailure => Self::NetworkFailure,
             OnlineServiceError::Catalog(detail) => Self::Network(detail),
+            OnlineServiceError::CatalogSelectionChanged => Self::CatalogSelectionChanged,
             OnlineServiceError::Cache(detail) => Self::Cache(detail),
             OnlineServiceError::Download(detail) => Self::Download(detail),
             OnlineServiceError::Storage(detail) => Self::Storage(detail),
@@ -784,27 +787,23 @@ struct CacheWriteRequest {
 }
 
 struct DownloadRequest {
-    signed: Option<SignedDownload>,
-    preset_id: Option<String>,
+    source: DownloadSource,
     destination: String,
+}
+
+pub(crate) enum DownloadSource {
+    Signed(SignedDownload),
+    Catalog {
+        preset_id: String,
+        expected: Option<OnlineCatalogAssetSelection>,
+    },
 }
 
 fn download_from_payload(payload: Value) -> Result<DownloadRequest, OperationError> {
     let request: OnlineDownloadRequest = serde_json::from_value(payload)
         .map_err(|error| OperationError::InvalidPayload(error.to_string()))?;
-    if request.signed.is_some() && request.preset_id.is_some() {
-        return Err(OperationError::InvalidPayload(
-            "signed download and presetId are mutually exclusive".to_owned(),
-        ));
-    }
-    if request.signed.is_none() && request.preset_id.is_none() {
-        return Err(OperationError::InvalidPayload(
-            "signed download or preset_id is missing".to_owned(),
-        ));
-    }
-    let signed = request
-        .signed
-        .map(|signed| {
+    let source = match (request.signed, request.preset_id, request.expected) {
+        (Some(signed), None, None) => {
             // The wire still validates the legacy `expiresIn` hint, but the
             // v1 descriptor contract has no expiry-in-seconds: integrity is
             // enforced by sha256 (plus the declared size when the download
@@ -814,16 +813,61 @@ fn download_from_payload(payload: Value) -> Result<DownloadRequest, OperationErr
                     OperationError::InvalidPayload("expiresIn exceeds u32".to_owned())
                 })?;
             }
-            Ok::<SignedDownload, OperationError>(SignedDownload {
+            DownloadSource::Signed(SignedDownload {
                 url: signed.url,
                 sha256: signed.sha256,
                 expected_size: None,
             })
-        })
-        .transpose()?;
+        }
+        (None, Some(preset_id), expected) => {
+            if let Some(expected) = &expected {
+                let file_name = &expected.file_name;
+                if expected.revision == 0
+                    || expected.size_bytes == 0
+                    || expected.sha256.len() != 64
+                    || !expected.sha256.bytes().all(|byte| byte.is_ascii_hexdigit())
+                    || file_name.is_empty()
+                    || file_name.len() > 255
+                    || matches!(file_name.as_str(), "." | "..")
+                    || !file_name.bytes().all(|byte| {
+                        byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'-')
+                    })
+                {
+                    return Err(OperationError::InvalidPayload(
+                        "invalid expected catalog asset".to_owned(),
+                    ));
+                }
+                let destination =
+                    format!("downloads/{preset_id}-r{}/{file_name}", expected.revision);
+                if request.destination != destination {
+                    return Err(OperationError::InvalidPayload(
+                        "destination does not match the expected catalog asset".to_owned(),
+                    ));
+                }
+            }
+            DownloadSource::Catalog {
+                preset_id,
+                expected,
+            }
+        }
+        (Some(_), Some(_), _) => {
+            return Err(OperationError::InvalidPayload(
+                "signed download and presetId are mutually exclusive".to_owned(),
+            ));
+        }
+        (Some(_), None, Some(_)) => {
+            return Err(OperationError::InvalidPayload(
+                "expected catalog asset requires presetId".to_owned(),
+            ));
+        }
+        (None, None, _) => {
+            return Err(OperationError::InvalidPayload(
+                "signed download or presetId is required".to_owned(),
+            ));
+        }
+    };
     Ok(DownloadRequest {
-        signed,
-        preset_id: request.preset_id,
+        source,
         destination: request.destination,
     })
 }

@@ -931,6 +931,7 @@ export const createOperationWorkerComposition = (
 					context,
 					manifest.productVersion,
 					manifest.capabilities,
+					false,
 				),
 			),
 		checkConnectivity: (_request, scanOptions) =>

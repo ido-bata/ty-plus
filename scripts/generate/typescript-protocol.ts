@@ -376,10 +376,14 @@ const renderSchema = (schemaValue: JsonValue, location: string): string => {
 			}
 			const separator = keyword === "allOf" ? " & " : " | ";
 			return branches
-				.map(
-					(branch, index) =>
-						`(${renderSchema(branch, `${location}.${keyword}[${index}]`)})`,
-				)
+				.map((branch, index) => {
+					const branchLocation = `${location}.${keyword}[${index}]`;
+					const rendered = renderSchema(branch, branchLocation);
+					return keyword === "allOf" &&
+						topLevelCombination(branch, branchLocation)?.operator === "|"
+						? `(${rendered})`
+						: rendered;
+				})
 				.join(separator);
 		}
 	}
@@ -439,11 +443,16 @@ const topLevelCombination = (
 		if (!Array.isArray(branches) || branches.length === 0) {
 			throw new Error(`${location}.${keyword} must be a non-empty array`);
 		}
+		const operator = keyword === "allOf" ? "&" : "|";
 		return {
-			members: branches.map((branch, index) =>
-				renderSchema(branch, `${location}.${keyword}[${index}]`),
-			),
-			operator: keyword === "allOf" ? "&" : "|",
+			members: branches.flatMap((branch, index) => {
+				const branchLocation = `${location}.${keyword}[${index}]`;
+				const nested = topLevelCombination(branch, branchLocation);
+				return nested?.operator === operator
+					? nested.members
+					: [renderSchema(branch, branchLocation)];
+			}),
+			operator,
 		};
 	}
 	if (Array.isArray(schemaValue.type)) {

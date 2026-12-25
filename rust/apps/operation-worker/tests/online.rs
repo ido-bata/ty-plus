@@ -435,6 +435,109 @@ fn configured_fresh_search_persists_and_restart_offline_serves_cache() {
 }
 
 #[test]
+fn catalog_download_checks_selected_asset_before_replacing_existing_bytes() {
+    let invocation = invocation();
+    let resolved_roots = invocation.resolve().unwrap();
+    let root = resolved_roots.managed_root().managed_root().to_path_buf();
+    drop(resolved_roots);
+
+    let destination = "downloads/preset-r2/preset.ffx";
+    let path = root.join(destination);
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    let digest = "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824";
+    let config = CatalogConfig::new("https://catalog.example.com".to_owned()).unwrap();
+    let method = MethodName::parse("online.download").unwrap();
+    let selected = serde_json::json!({
+        "revision": 2,
+        "fileName": "preset.ffx",
+        "sizeBytes": 5,
+        "sha256": digest
+    });
+    for (field, replacement, pinned) in [
+        ("revision", serde_json::json!(3), true),
+        ("fileName", serde_json::json!("another.ffx"), true),
+        ("sizeBytes", serde_json::json!(6), true),
+        ("sha256", serde_json::json!("0".repeat(64)), true),
+        ("revision", serde_json::json!(2), true),
+        ("revision", serde_json::json!(3), false),
+    ] {
+        std::fs::write(&path, b"previous asset").unwrap();
+        let mut descriptor = selected.clone();
+        descriptor[field] = replacement;
+        descriptor["url"] = serde_json::json!("https://media.example.com/preset.ffx");
+        let online = OnlineBoundary::with_components(
+            &root,
+            ConnectivityChecker::with_probe(config.clone(), OnlineProbe),
+            OfflineCatalogSearch::new(
+                CatalogClient::with_transport(
+                    config.clone(),
+                    ResponseCatalogTransport {
+                        responses: RefCell::new(Vec::new()),
+                    },
+                ),
+                SearchCache::new(PersistentSearchCacheStore::new(&root)),
+            ),
+            CatalogClient::with_transport(
+                config.clone(),
+                ResponseCatalogTransport::new(Ok(CatalogResponse {
+                    status: 200,
+                    body: descriptor.to_string(),
+                })),
+            ),
+            DownloadClient::with_transport(config.clone(), DownloadBodyTransport),
+        );
+        let resolved = resolve_invocation_with_online(&invocation, online).unwrap();
+        let mut request = serde_json::json!({"presetId": "preset", "destination": destination});
+        if pinned {
+            request["expected"] = selected.clone();
+        }
+        let result = dispatch_online(&resolved, &method, request, &mut Events);
+        if !pinned || descriptor[field] == selected[field] {
+            let receipt = result.unwrap();
+            assert_eq!(receipt["bytes_written"], 5);
+            assert_eq!(receipt["sha256"], digest);
+            assert_eq!(receipt["destination"], destination);
+            assert_eq!(std::fs::read(&path).unwrap(), b"hello");
+        } else {
+            assert_eq!(
+                result,
+                Err(OperationError::CatalogSelectionChanged),
+                "{field}"
+            );
+            assert_eq!(std::fs::read(&path).unwrap(), b"previous asset", "{field}");
+        }
+    }
+}
+
+#[test]
+fn selected_catalog_file_requires_a_catalog_source_and_matching_destination() {
+    let invocation = invocation();
+    let resolved = invocation.resolve().unwrap();
+    let method = MethodName::parse("online.download").unwrap();
+    let digest = "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824";
+    let selection = serde_json::json!({
+        "revision": 2, "fileName": "preset.ffx", "sizeBytes": 5, "sha256": digest
+    });
+    for payload in [
+        serde_json::json!({
+            "signed": {"url": "https://media.example.com/preset.ffx", "sha256": digest},
+            "destination": "downloads/preset-r2/preset.ffx",
+            "expected": selection,
+        }),
+        serde_json::json!({
+            "presetId": "preset",
+            "destination": "downloads/preset-r1/preset.ffx",
+            "expected": selection,
+        }),
+    ] {
+        assert!(matches!(
+            dispatch_online(&resolved, &method, payload, &mut Events),
+            Err(OperationError::InvalidPayload(_))
+        ));
+    }
+}
+
+#[test]
 fn download_progress_sink_failure_aborts_transaction_without_commit() {
     let invocation = invocation();
     let resolved_roots = invocation.resolve().unwrap();

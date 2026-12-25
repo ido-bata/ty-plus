@@ -5,6 +5,7 @@ import {
 	heading3Class,
 	Icon,
 	IconButton,
+	Notice,
 	SearchField,
 } from "@ty-plus/ui";
 import {
@@ -29,7 +30,6 @@ import {
 	useState,
 	useSyncExternalStore,
 } from "react";
-import { showExtendScriptAlert } from "@/management/ae/cep/bridge/eval";
 import {
 	type CepMenuPayload,
 	registerCepJsonContextMenuSurface,
@@ -43,6 +43,7 @@ import {
 import { gatewayRetryAffordance } from "@/management/online/catalog/download/gateway-retry";
 import type { DownloadProgress } from "@/management/online/catalog/operations";
 import {
+	CatalogDownloadOutcomeUnknownError,
 	downloadAndInstallPreset,
 	searchCatalog,
 	syncCatalog,
@@ -1366,7 +1367,6 @@ const SURFACE_ID = "dialog-preset-library";
 
 export function PresetLibrary(): JSX.Element {
 	const [catalog, setCatalog] = useState<PresetSearchItem[]>([]);
-	const [_status, setStatus] = useState("");
 	const [loading, setLoading] = useState(true);
 	const [query, setQuery] = useState("");
 	const [selectedCategory, setSelectedCategory] = useState<string>("");
@@ -1375,6 +1375,11 @@ export function PresetLibrary(): JSX.Element {
 	const [scale, setScale] = useState(1);
 	const [showSidePanel, setShowSidePanel] = useState(true);
 	const [downloadingId, setDownloadingId] = useState<string | null>(null);
+	const downloadInProgress = useRef(false);
+	const [downloadNotice, setDownloadNotice] = useState<{
+		tone: "success" | "warning" | "error";
+		message: string;
+	} | null>(null);
 	const [downloadState, setDownloadState] = useState<DownloadProgress | null>(
 		null,
 	);
@@ -1430,12 +1435,10 @@ export function PresetLibrary(): JSX.Element {
 	const loadCatalog = useCallback(async () => {
 		setLoading(true);
 		setIsReloading(true);
-		setStatus("");
 		setCatalogLoadError(null);
 		try {
 			const result = await searchCatalog({ limit: CATALOG_LIMIT });
 			setCatalog(result.items);
-			setStatus("");
 		} catch (err) {
 			setCatalog([]);
 			setCatalogLoadError(
@@ -1569,12 +1572,16 @@ export function PresetLibrary(): JSX.Element {
 
 	const handleDownload = useCallback(
 		async (presetId: string) => {
+			if (downloadInProgress.current || downloadedPresetIds.has(presetId))
+				return;
+			const searchItem = catalog.find((item) => item.presetId === presetId);
+			if (!searchItem) return;
+			downloadInProgress.current = true;
 			setDownloadingId(presetId);
+			setDownloadNotice(null);
 			cumulativeBytesRef.current = 0;
 			lastStageRef.current = null;
 			setDownloadState({ stage: "fetch", bytesLoaded: 0 });
-			const searchItem = catalog.find((i) => i.presetId === presetId);
-			const thumbnailUrl = searchItem?.thumbnailUrl;
 			try {
 				const installed = await downloadAndInstallPreset(
 					window,
@@ -1596,32 +1603,48 @@ export function PresetLibrary(): JSX.Element {
 						});
 					},
 					{
-						title: searchItem?.name,
-						category: searchItem?.category,
-						description: searchItem?.description,
-						thumbnailUrl,
-						files: searchItem?.files,
-						revision: searchItem?.revision,
+						title: searchItem.name,
+						category: searchItem.category,
+						description: searchItem.description,
+						thumbnailUrl: searchItem.thumbnailUrl,
+						files: searchItem.files,
+						revision: searchItem.revision,
 					},
 				);
 				setDownloadedPresetIds((prev) => new Set(prev).add(presetId));
 				setCompletedId(presetId);
-				await notifyPanelsAfterPresetSave(window, {
-					sourceSurfaceId: SURFACE_ID,
-					catalogRefIds: [installed.preset.id],
+				setDownloadNotice({
+					tone: "success",
+					message: i18n.t("online:catalog.downloadComplete"),
 				});
-				await syncCatalog();
+				if (!installed.alreadyInstalled) {
+					void Promise.allSettled([
+						notifyPanelsAfterPresetSave(window, {
+							sourceSurfaceId: SURFACE_ID,
+							catalogRefIds: [installed.preset.id],
+						}),
+						syncCatalog(),
+					]);
+				}
 			} catch (err) {
-				const msg = err instanceof Error ? err.message : String(err);
-				await showExtendScriptAlert(
-					window,
-					i18n.t("online:catalog.downloadFailed", { message: msg }),
+				const message = sanitizeOnlineErrorMessage(
+					err instanceof Error ? err.message : String(err),
 				);
+				setDownloadNotice(
+					err instanceof CatalogDownloadOutcomeUnknownError
+						? { tone: "warning", message }
+						: {
+								tone: "error",
+								message: i18n.t("online:catalog.downloadFailed", { message }),
+							},
+				);
+			} finally {
+				downloadInProgress.current = false;
+				setDownloadingId(null);
+				setDownloadState(null);
 			}
-			setDownloadingId(null);
-			setDownloadState(null);
 		},
-		[catalog],
+		[catalog, downloadedPresetIds],
 	);
 
 	const handleClearQuery = useCallback(() => {
@@ -1993,6 +2016,15 @@ export function PresetLibrary(): JSX.Element {
 
 				{/* Results area */}
 				<div className={resultsAreaClass}>
+					{downloadNotice && (
+						<Notice
+							tone={downloadNotice.tone}
+							role={downloadNotice.tone === "success" ? "status" : "alert"}
+							data-testid="online-catalog-download-status"
+						>
+							{downloadNotice.message}
+						</Notice>
+					)}
 					{emptyState}
 					{filtered.length > 0 ? resultsBody : null}
 				</div>

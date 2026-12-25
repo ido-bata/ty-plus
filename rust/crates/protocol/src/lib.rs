@@ -37,11 +37,12 @@ pub use message::{
     AcceptedEvent, BatchThumbnailRequest, BatchThumbnailResponse, BatchThumbnailResult,
     ConnectivityStatusDto, EventEnvelope, EventPayload, GenerateThumbnailRequest,
     GenerateThumbnailResponse, LookupOrGenerateThumbnailRequest, LookupOrGenerateThumbnailResponse,
-    LookupThumbnailRequest, LookupThumbnailResponse, OnlineCacheWriteRequest, OnlineCatalogQuery,
-    OnlineCatalogSearchItem, OnlineCatalogSearchResult, OnlineDownloadRequest,
-    OnlinePackageCheckUpdatesRequest, OnlinePackageInstallRequest, OnlinePackageListRequest,
-    OnlinePackageUninstallRequest, OnlineSignedDownload, RequestEnvelope, ResponseEnvelope,
-    ResponseOutcome, Warning, WireDecodeError, WireMessage,
+    LookupThumbnailRequest, LookupThumbnailResponse, OnlineCacheWriteRequest,
+    OnlineCatalogAssetSelection, OnlineCatalogQuery, OnlineCatalogSearchItem,
+    OnlineCatalogSearchResult, OnlineDownloadRequest, OnlinePackageCheckUpdatesRequest,
+    OnlinePackageInstallRequest, OnlinePackageListRequest, OnlinePackageUninstallRequest,
+    OnlineSignedDownload, RequestEnvelope, ResponseEnvelope, ResponseOutcome, Warning,
+    WireDecodeError, WireMessage,
 };
 pub use metadata::{
     CanonicalMethod, CanonicalOperationPolicy, DeadlineUnixMs, DiagnosticId, IdempotencyKey,
