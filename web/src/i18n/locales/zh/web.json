@@ -467,11 +467,10 @@
 			"toggle": "替换已发布的压缩包（ZIP）",
 			"formLabel": "包压缩档更新",
 			"archiveLabel": "替换压缩包（.zip）",
-			"hint": "新的 ZIP 会先进入暂存区，验证并发布成功后才会替换线上版本——在此之前当前版本仍可用。其 ty-plus.manifest.json 中的版本必须高于已发布的版本。",
+			"hint": "发布更新之前，当前版本仍可使用。请输入更高的版本号。如果 ZIP 不含清单，ty-plus 会沿用已发布软件包的信息。",
 			"submit": "上传并发布更新",
 			"submitting": "正在发布更新…",
-			"published": "压缩档更新已发布。",
-			"versionHint": "ZIP 内清单中的版本将设置为此值。"
+			"published": "压缩档更新已发布。"
 		},
 		"cleanup": {
 			"revokedNote": "此包已被撤销，不再公开展示。其已存储的压缩档会异步删除；如果之前的删除失败，可在此重试清理。",
@@ -530,7 +529,6 @@
 				"contentIdRequired": "请输入内容 ID，或输入可据此生成 ID 的标题。",
 				"rootPath": "请使用类似 preset-name 的相对文件夹路径（不能包含 '..' 或开头的 '/'）。",
 				"archiveInvalid": "无法将此文件读取为 ZIP 压缩包。请重新压缩文件夹后重试。",
-				"manifestMissing": "ZIP 必须包含 ty-plus.manifest.json。请重新下载已发布的压缩包或包含清单文件。",
 				"manifestInvalid": "ty-plus.manifest.json 不是有效的 JSON。请修正该文件后重试。"
 			},
 			"agreeLabel": "I have the right to distribute this content",

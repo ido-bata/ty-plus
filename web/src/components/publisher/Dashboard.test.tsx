@@ -13,7 +13,9 @@ import type {
 	PackageCreateRequest,
 	PackageListResponse,
 	PackageRecord,
+	TyPlusManifest,
 } from "@ty-plus/catalog";
+import { inspectZip } from "@ty-plus/publisher/ingest/zip";
 import { buildZip, packageZip } from "@ty-plus/publisher/testkit/zip-builder";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import sessionFixture from "../../../../docs/architecture/catalog/fixtures/auth-v1/session.principal.json";
@@ -76,6 +78,13 @@ function makePublisher(
 			(impls.getPackage ??
 				(async () => DRAFT)) as PublisherClient["getPackage"],
 		) as PublisherClient["getPackage"],
+		getArchiveManifest: wrap(
+			"getArchiveManifest",
+			impls.getArchiveManifest ??
+				(async () => {
+					throw new Error("Unexpected request for the published manifest");
+				}),
+		) as PublisherClient["getArchiveManifest"],
 		createPackage: wrap(
 			"createPackage",
 			(impls.createPackage ??
@@ -522,6 +531,72 @@ describe("Dashboard package update & cleanup lifecycle", () => {
 				publisher.calls.some((call) => call.method === "createPackage"),
 			).toBe(false);
 			expect(await screen.findByText("Archive update published.")).toBeTruthy();
+		},
+	);
+
+	itTimed(
+		"updates a published package from a ZIP with no manifest",
+		async () => {
+			const publishedManifest: TyPlusManifest = {
+				manifestVersion: 1,
+				contentId: "grain-overlay",
+				version: "1.2.0",
+				type: "script",
+				title: "Grain Overlay",
+				description: "Published metadata",
+				tags: ["grain"],
+				platforms: ["after-effects"],
+				license: { id: "MIT" },
+				install: { rootPath: "presets" },
+			};
+			const publisher = makePublisher({
+				getArchiveManifest: vi.fn(async () => publishedManifest),
+				uploadArchive: vi.fn(async () => PUBLISHED),
+				publishPackage: vi.fn(async () => ({
+					...PUBLISHED,
+					version: "1.3.0",
+				})),
+			});
+			render(<Dashboard auth={makeAuth()} publisher={publisher} />);
+			await screen.findByText("Grain Overlay");
+
+			const form = updateForm();
+			const payload = "// replacement script\n";
+			const filename = "presets/main.jsx";
+			const bytes = await buildZip([{ name: filename, data: payload }]);
+			const zip = new File([new Uint8Array(bytes)], "replacement.zip", {
+				type: "application/zip",
+			});
+			const input = form.getByLabelText("Replacement archive (.zip)");
+			fireEvent.change(input, { target: { files: [zip] } });
+			fireEvent.change(form.getByRole("textbox", { name: "Version" }), {
+				target: { value: "1.3.0" },
+			});
+			tickUpdateConsent(form);
+			fireEvent.click(
+				form.getByRole("button", { name: "Upload & publish update" }),
+			);
+
+			expect(await screen.findByText("Archive update published.")).toBeTruthy();
+			expect(publisher.calls.map((call) => call.method)).toEqual([
+				"listPackages",
+				"getArchiveManifest",
+				"uploadArchive",
+				"publishPackage",
+			]);
+			expect(publisher.calls[1]?.args).toEqual([PUBLISHED.packageId]);
+			expect(publisher.calls[3]?.args).toEqual([PUBLISHED.packageId]);
+			const archive = publisher.calls[2]?.args[1] as Blob;
+			const inspection = await inspectZip(
+				new Uint8Array(await archive.arrayBuffer()),
+			);
+			const decoder = new TextDecoder();
+			expect(
+				JSON.parse(
+					decoder.decode(await inspection.readFile("ty-plus.manifest.json")),
+				),
+			).toEqual({ ...publishedManifest, version: "1.3.0" });
+			expect(decoder.decode(await inspection.readFile(filename))).toBe(payload);
 		},
 	);
 

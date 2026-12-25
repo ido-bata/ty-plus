@@ -7,6 +7,7 @@ import type {
 	PackageCreateRequest,
 	PackageListResponse,
 	PackageRecord,
+	TyPlusManifest,
 } from "@ty-plus/catalog";
 import { type ApiFetch, apiRequest } from "./http";
 
@@ -44,6 +45,7 @@ export interface PublisherClient {
 		offset?: number;
 	}) => Promise<PackageListResponse>;
 	getPackage: (packageId: string) => Promise<PackageRecord>;
+	getArchiveManifest: (packageId: string) => Promise<TyPlusManifest>;
 	createPackage: (request: PackageCreateRequest) => Promise<PackageRecord>;
 	uploadArchive: (packageId: string, archive: Blob) => Promise<PackageRecord>;
 	publishPackage: (packageId: string) => Promise<PackageActionResult>;
@@ -72,6 +74,11 @@ export function createPublisherClient(fetchImpl?: ApiFetch): PublisherClient {
 		getPackage(packageId) {
 			return call<PackageRecord>(
 				`${PUBLISHER_BASE}/packages/${encodeURIComponent(packageId)}`,
+			);
+		},
+		getArchiveManifest(packageId) {
+			return call<TyPlusManifest>(
+				`${PUBLISHER_BASE}/packages/${encodeURIComponent(packageId)}/archive-manifest`,
 			);
 		},
 		createPackage(request) {

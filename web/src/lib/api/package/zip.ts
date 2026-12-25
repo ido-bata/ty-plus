@@ -19,6 +19,7 @@
  * (ZIP64, multi-disk, corrupt tables) fail fast here with a readable
  * error; entry-level policy checks stay server-side.
  */
+import type { TyPlusManifest } from "@ty-plus/catalog";
 import { inspectZip, ZipValidationError } from "@ty-plus/publisher/ingest/zip";
 
 export class PackageZipError extends Error {
@@ -30,7 +31,6 @@ export class PackageZipError extends Error {
 			| "empty"
 			| "zip64"
 			| "corrupt"
-			| "manifest_missing"
 			| "manifest_invalid"
 			| "too_large" = "corrupt",
 	) {
@@ -341,16 +341,14 @@ export function injectManifestIntoZip(
 
 /**
  * Prepare a replacement archive for a published package (Issue #1062).
- * The update flow has no metadata form — the manifest inside the ZIP is
- * the metadata source — so the only field the UI rewrites is `version`,
- * which the server requires to be a SemVer greater than the published
- * one. The manifest is read with the same inspector the publisher
- * Worker uses, its `version` is replaced, and the archive is repacked
- * through {@link injectManifestIntoZip}.
+ * Use the replacement ZIP's manifest when present. A plain ZIP inherits
+ * the live package manifest. In both cases the version comes from the
+ * update form.
  */
 export async function updateManifestVersionInZip(
 	zipBytes: Uint8Array,
 	version: string,
+	loadPublishedManifest: () => Promise<TyPlusManifest>,
 ): Promise<Uint8Array<ArrayBuffer>> {
 	let inspection: Awaited<ReturnType<typeof inspectZip>>;
 	try {
@@ -361,10 +359,18 @@ export async function updateManifestVersionInZip(
 		}
 		throw error;
 	}
+	if (!inspection.files.some((file) => file.name === MANIFEST_ENTRY_NAME)) {
+		const manifest = await loadPublishedManifest();
+		return injectManifestIntoZip(
+			zipBytes,
+			JSON.stringify({ ...manifest, version }),
+		);
+	}
+
 	let manifestJson: unknown;
 	try {
 		const bytes = await inspection.readFile(MANIFEST_ENTRY_NAME);
-		manifestJson = JSON.parse(new TextDecoder().decode(bytes));
+		manifestJson = JSON.parse(textDecoder.decode(bytes));
 	} catch (error) {
 		if (error instanceof SyntaxError) {
 			throw new PackageZipError(
@@ -372,18 +378,13 @@ export async function updateManifestVersionInZip(
 				"manifest_invalid",
 			);
 		}
-		if (
-			error instanceof ZipValidationError &&
-			error.message.startsWith("Entry not found")
-		) {
-			throw new PackageZipError(
-				"Archive is missing ty-plus.manifest.json.",
-				"manifest_missing",
-			);
-		}
 		throw error;
 	}
-	if (typeof manifestJson !== "object" || manifestJson === null) {
+	if (
+		typeof manifestJson !== "object" ||
+		manifestJson === null ||
+		Array.isArray(manifestJson)
+	) {
 		throw new PackageZipError(
 			"ty-plus.manifest.json is not a JSON object.",
 			"manifest_invalid",

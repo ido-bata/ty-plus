@@ -468,11 +468,10 @@
 			"toggle": "Remplacer l'archive publiée (ZIP)",
 			"formLabel": "Mise à jour de l'archive du package",
 			"archiveLabel": "Archive de remplacement (.zip)",
-			"hint": "Le nouveau ZIP est d'abord préparé et ne remplace la révision en ligne qu'après vérification et publication — la version actuelle reste disponible jusque-là. La version de son ty-plus.manifest.json doit être supérieure à celle publiée.",
+			"hint": "La version actuelle reste disponible jusqu’à la publication de la mise à jour. Saisissez une version supérieure. Si le ZIP ne contient pas de manifeste, ty-plus reprend les informations du paquet publié.",
 			"submit": "Téléverser et publier la mise à jour",
 			"submitting": "Publication de la mise à jour…",
-			"published": "Mise à jour de l'archive publiée.",
-			"versionHint": "La version du manifeste dans le ZIP est définie sur cette valeur."
+			"published": "Mise à jour de l'archive publiée."
 		},
 		"cleanup": {
 			"revokedNote": "Ce package est révoqué et n'est plus listé publiquement. Ses archives stockées sont supprimées de manière asynchrone ; relancez le nettoyage si une tentative précédente a échoué.",
@@ -531,7 +530,6 @@
 				"contentIdRequired": "Saisissez un ID de contenu ou un titre dont il peut être dérivé.",
 				"rootPath": "Utilisez un chemin de dossier relatif comme preset-name (pas de '..' ni de '/' initial).",
 				"archiveInvalid": "Ce fichier n'a pas pu être lu comme archive ZIP. Recompressez le dossier et réessayez.",
-				"manifestMissing": "Le ZIP doit contenir ty-plus.manifest.json. Retéléchargez l'archive publiée ou incluez le manifeste.",
 				"manifestInvalid": "ty-plus.manifest.json n'est pas un JSON valide. Corrigez le fichier et réessayez."
 			},
 			"agreeLabel": "I have the right to distribute this content",
