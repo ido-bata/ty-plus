@@ -2,7 +2,7 @@
 
 2026-12-26 JST。配布物のソースは `9290238a05f5066cf09e3b33743b6695ad5bd86d`。実装差分は B2 のアーカイブ回収とそのテスト。修正 PR のソース `782bfd1e83510be23fc6509956cac7b07811e9be` と候補の Git tree は同一。[正本 #1057](https://github.com/ido-bata/ty-plus/issues/1057#issuecomment-8067220563) · [修正 #1079](https://github.com/ido-bata/ty-plus/pull/1079) · [候補 CI](https://github.com/ido-bata/ty-plus/actions/runs/51863290836)
 
-**公開判定は保留。** 実ブラウザの GitHub 認証と Release 同期、AE パネルでの通常導入・更新と UC-J02・UC-F01 の操作が残る。[Web #1025](https://github.com/ido-bata/ty-plus/issues/1025) · [AE #888](https://github.com/ido-bata/ty-plus/issues/888) · [公開用 Draft #1070](https://github.com/ido-bata/ty-plus/pull/1070)
+**公開判定は保留。** 実ブラウザの GitHub 認証、GitHub 側の本番 callback 設定、AE パネルでの通常導入・更新と UC-J02・UC-F01 の操作が残る。[Web #1025](https://github.com/ido-bata/ty-plus/issues/1025) · [AE #888](https://github.com/ido-bata/ty-plus/issues/888) · [公開用 Draft #1070](https://github.com/ido-bata/ty-plus/pull/1070)
 
 ## 配布物と実機
 
@@ -43,7 +43,20 @@ Web は配備後の `deploy-info.json`、Publisher は配備時の SHA と稼働
 - 匿名の一覧・検索・詳細に反映され、descriptor の revision・サイズ・digest が実バイトと一致した。ZIP 内の `payload/main.jsx` は各入力と同一。生成した manifest はバージョンだけが変わった。更新後に r1、撤回後は Web 詳細・API 詳細・descriptor・両 revision の直接 URL が 404。検索結果からも消えた。
 - 旧版の撤回後は、公開用・staging 用の各範囲にデータ版 2 件、削除マーカー 3 件が残った。修正 PR の preview Publisher `87e12225-7f20-462a-97ab-4308a8dc68d3` で回収を再試行した。ブラウザの完了表示と B2 の版一覧で、両範囲のデータ版・削除マーカーが各 0 件になったことを確認した。D1 の監査行は撤回済みとして残った。
 - 旧試験の `e2e-1025-plugin`、`e2e-1025-race`、`e2e-1025-update`、`e2e-1025-ghrelease` は D1 で撤回済みと照合した。合計 13 件のデータ版を修正版の adapter で回収し、各公開・staging 範囲でデータ版と削除マーカーが 0 件になった。
-- ブラウザでサインアウトし、D1 で有効 0 件・失効済み 1 件、未認証の `/auth/v1/me` が 401 であることを確認した。セッション Cookie 属性と他者の操作拒否は候補の自動契約テストで確認した。GitHub の実コールバックと公開 Release 同期は未実施。
+- ブラウザでサインアウトし、D1 で有効 0 件・失効済み 1 件、未認証の `/auth/v1/me` が 401 であることを確認した。セッション Cookie 属性は候補の自動契約テストで確認した。
+
+### 公開 GitHub Release の同期
+
+08:47–08:51 JST。候補 SHA `9290238a` の preview で Google セッションから試験リポジトリの Release を同期した。コンテンツ ID は `e2e-1025-ghrelease`。ダッシュボードのフォームから v0.1.0 を公開し、同じ投稿を v0.2.0 に更新した。[試験リポジトリ](https://github.com/ido-bata/ty-plus-e2e-fixture/releases)
+
+| タグ | revision | bytes | 匿名取得した ZIP の SHA-256 |
+| --- | --- | --- | --- |
+| v0.1.0 | 3 | 592 | `158ef67286d7365a1a3148910a8c370671b461f3cade6f16ccacea7d42b8a567` |
+| v0.2.0 | 4 | 591 | `0fa2953e44f81c541240ae27dcda289aafa5b646651c6f179106ff87d07f8167` |
+
+- 匿名の一覧・タイトル検索・Web 詳細に反映され、取得した両 ZIP は Release の元アセットおよび descriptor とサイズ・digest が一致した。更新後、r3 の直接 URL は 404 で B2 のデータ版と削除マーカーも各 0 件。r4 は取得できた。
+- ダッシュボードから撤回した後、検索結果に表示されず、Web 詳細・API 詳細・descriptor・r3/r4 の直接 URL が 404。公開用と staging 用の B2 データ版・削除マーカーは各 0 件。D1 の監査行は v0.2.0・revision 4 の撤回済みで残した。公式 `work-area` は 200。
+- Google セッションから、旧試験用 GitHub 所有者の撤回済み投稿を取得すると `forbidden` になった。サインアウト後、同じブラウザの `/auth/v1/me` が `unauthenticated` になり、D1 の有効な Google セッションは 0 件。GitHub アカウントでの実コールバックは引き続き受入対象とする。
 
 ## 無料運用、切り替え、復旧
 
