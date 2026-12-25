@@ -37,7 +37,6 @@ const AUTH_ERROR_MESSAGE_KEYS: Record<string, string> = {
 };
 
 function readAuthError(): string | null {
-	if (typeof window === "undefined") return null;
 	const code = authErrorFromLocation(window.location.search);
 	return code ? (AUTH_ERROR_MESSAGE_KEYS[code] ?? null) : null;
 }
@@ -63,7 +62,7 @@ export function Dashboard({
 	publisher?: PublisherClient;
 } = {}) {
 	const { t } = useTranslation("web");
-	const [authErrorKey] = useState(readAuthError);
+	const [authErrorKey, setAuthErrorKey] = useState<string | null>(null);
 	const [session, setSession] = useState<SessionState>({ kind: "loading" });
 	const [principal, setPrincipal] = useState<CreatorPrincipal | null>(null);
 	const [packages, setPackages] = useState<PackageRecord[]>([]);
@@ -92,6 +91,7 @@ export function Dashboard({
 	}, [publisher, t]);
 
 	useEffect(() => {
+		setAuthErrorKey(readAuthError());
 		let cancelled = false;
 		(async () => {
 			try {
