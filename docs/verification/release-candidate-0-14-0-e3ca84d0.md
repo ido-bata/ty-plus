@@ -45,6 +45,10 @@ Web の source SHA は公開ファイルから照合した。公式カタログ�
 
 ## 正式公開と復旧
 
+2026-12-25 20:28 JST の本番事前確認では、候補 SHA から公式カタログ、Publisher、Web の本番用 Build Output を生成し、3 件とも `cf deploy --prebuilt --mode production --provision=false --dry-run` に合格した。Publisher の GitHub・Google callback は本番 Web に揃っており、認証と B2 の秘密値は secret binding として宣言した。Web と Publisher の稼働中 version は上表のとおり。
+
+本番 D1 は読み取り専用で確認した。適用済みは `0001_auth.sql` と `0002_dynamic_catalog.sql`。作者・プロフィール・セッション・投稿・通報は各 0 件。公開中の重複 contentId と所有者のいない行は 0 件。現行 schema に `github_user_id` があり、`0003` の `state_version` 列は未適用。Time Travel の現時点の復元点を取得できた。実際の切り替え時は書き込みを停止してから復元点を採り直す。
+
 1. preview の GitHub 認証と投稿操作、B2 の費用上限、両 OS での AE 通常導入・更新とローカル操作を確認する。正式公開の承認を求める候補 SHA を固定し、Google 実認証と UC-F01 が本番切り替え直後の受入に残ることを明記する。作業直前に API トークンの権限・期限を確認する。
 2. 承認後に #1070 を `main` にマージし、候補とマージ後のツリーを照合する。タグが指すマージ SHA から両 OS の配布物を生成し、署名と SHA-256 を再監査する。[配布手順](../operations/release-runbook.md)
 3. 本番の書き込み停止後に既存 Worker version と D1 Time Travel の復元点を記録する。公式カタログ、D1 `0003`・`0004`、Publisher、Web の順に切り替える。本番の匿名閲覧、Google と GitHub のログイン、許可済みの投稿・更新・撤回、署名済み候補を使う UC-F01 を確認してから GitHub Release を公開する。公開後に配布物を再取得し、manifest と照合する。[配備・復旧手順](../architecture/catalog/deploy.md)
