@@ -5,6 +5,7 @@ import { css } from "@/styled-system/css";
 import { i18n } from "../i18n";
 import { formatPublishedDate } from "../lib/catalog/format";
 import type { CatalogEntry, CatalogEntryType } from "../lib/catalog/types";
+import { catalogThumb } from "../styles/site";
 
 const cardLink = css({
 	display: "block",
@@ -26,18 +27,6 @@ const cardTitle = css({
 	lineHeight: "snug",
 	color: "text.primary",
 	margin: 0,
-});
-
-const cardThumb = css({
-	inlineSize: "100%",
-	blockSize: "auto",
-	aspectRatio: "16 / 9",
-	objectFit: "cover",
-	borderRadius: "surface-card",
-	borderWidth: "hairline",
-	borderStyle: "solid",
-	borderColor: "border.subtle",
-	backgroundColor: "surface.widget",
 });
 
 const description = css({
@@ -75,7 +64,7 @@ export function CatalogCard({ entry }: { entry: CatalogEntry }) {
 				<div className={cardBody}>
 					{entry.thumbnailUrl ? (
 						<img
-							className={cardThumb}
+							className={catalogThumb}
 							src={entry.thumbnailUrl}
 							alt=""
 							loading="lazy"

@@ -62,18 +62,6 @@ const badgeRow = css({
 	flexWrap: "wrap",
 });
 
-const detailThumb = css({
-	inlineSize: "100%",
-	blockSize: "auto",
-	aspectRatio: "16 / 9",
-	objectFit: "cover",
-	borderRadius: "surface-card",
-	borderWidth: "hairline",
-	borderStyle: "solid",
-	borderColor: "border.subtle",
-	backgroundColor: "surface.widget",
-});
-
 const ctaPanel = css({ marginBlockStart: "0.5rem" });
 
 const externalLink = css({
@@ -142,7 +130,7 @@ export function CatalogEntryDetail({
 			{entry.description ? <p className={s.lead}>{entry.description}</p> : null}
 			{entry.thumbnailUrl ? (
 				<img
-					className={detailThumb}
+					className={s.catalogThumb}
 					src={entry.thumbnailUrl}
 					alt={entry.title}
 				/>
