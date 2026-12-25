@@ -142,7 +142,7 @@ export const downloadAndInstallPreset = async (
 	// actually commits the bytes (locator-relocated trees do not apply to
 	// `online.download`).
 	const supportRoot = String(
-		(await evalScript(win, "Folder.userData.fsName")) ?? "",
+		(await evalScript(win, "Folder.userData.fsName", 10_000)) ?? "",
 	).trim();
 	if (!supportRoot) {
 		throw new Error(i18n.t("online:catalog.systemPathsUnavailable"));

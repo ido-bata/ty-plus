@@ -966,3 +966,26 @@ describe("evalScript result type guard (Issue #71)", () => {
 		});
 	});
 });
+
+describe("host evalScript bounded wait", () => {
+	test("a wedged engine rejects after the host timeout instead of hanging", async () => {
+		vi.useFakeTimers();
+		try {
+			const win = {
+				__adobe_cep__: {
+					// Engine never invokes the callback — pending modal or
+					// dead dispatcher. The wait must be bounded so gateway
+					// callers surface an error rather than hanging forever.
+					evalScript: () => undefined,
+				},
+			} as unknown as Window;
+
+			const probe = probeAfterEffectsEvalScript(win);
+			const assertion = expect(probe).rejects.toThrow(/timed out/);
+			await vi.advanceTimersByTimeAsync(130_000);
+			await assertion;
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+});

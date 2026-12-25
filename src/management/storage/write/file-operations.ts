@@ -28,7 +28,7 @@ export const writeBytesToFile = async (
 	// downloads), throwing "Maximum call stack size exceeded".
 	const base64 = bytesToBase64(bytes);
 	const script = buildWriteBase64FileScript(filePath, base64);
-	const result = await evalScript(win, script);
+	const result = await evalScript(win, script, 60_000);
 	const trimmed = (result ?? "").trim();
 	if (!trimmed) {
 		throw new Error("writeBytesToFile failed: empty result"); // i18n-exempt: internal diagnostic — not rendered as UI copy
