@@ -268,6 +268,26 @@ export type ManagedRootContext =
 			};
 	  };
 
+export type OnlineCatalogAssetSelection = {
+	fileName: string;
+	revision: number;
+	sha256: string;
+	sizeBytes: number;
+};
+
+export type OnlineDownloadRequest = {
+	destination: string;
+	expected?: OnlineCatalogAssetSelection | null;
+	presetId?: string | null;
+	signed?: OnlineSignedDownload | null;
+};
+
+export type OnlineSignedDownload = {
+	expiresIn?: number | null;
+	sha256: string;
+	url: string;
+};
+
 export type PluginEffectScanRequest = {
 	roots: ReadonlyArray<string>;
 };

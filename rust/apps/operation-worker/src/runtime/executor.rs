@@ -10,7 +10,7 @@ use ty_plus_protocol::{
 };
 
 use crate::{
-    CancellationToken, EventSink, Invocation, OnlineBoundary, OperationExecutor,
+    CancellationToken, EventSink, Invocation, OnlineBoundary, OperationError, OperationExecutor,
     ProductOnlineConfig, WorkerError, dispatch_online, dispatch_package_check_updates,
     dispatch_package_install, dispatch_package_list, dispatch_package_uninstall,
     dispatch_plugin_effect_scan_for_request,
@@ -153,14 +153,21 @@ impl OperationExecutor for ProductionOperationExecutor {
                         config.clone(),
                     );
                 }
-                dispatch_online(
+                let result = dispatch_online(
                     &resolved,
                     &request.method,
                     request.payload.clone(),
                     cancellation,
                     events,
-                )
-                .map_err(|error| error.to_string())
+                );
+                if matches!(result, Err(OperationError::CatalogSelectionChanged)) {
+                    return failure(
+                        request,
+                        StableErrorCode::Conflict,
+                        "catalog selection changed",
+                    );
+                }
+                result.map_err(|error| error.to_string())
             }
             CanonicalMethod::HostThumbnailLookup
             | CanonicalMethod::HostThumbnailGenerate

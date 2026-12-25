@@ -91,6 +91,7 @@ const toDownloadRequest = (
 ): DownloadRequestDTO => ({
 	presetId: request.presetId,
 	destination: request.destination,
+	...(request.expected === undefined ? {} : { expected: request.expected }),
 });
 
 /**

@@ -67,6 +67,7 @@ pub struct OnlineCatalogQuery {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema-generation", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct OnlineSignedDownload {
     pub url: String,
@@ -75,11 +76,25 @@ pub struct OnlineSignedDownload {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema-generation", derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct OnlineCatalogAssetSelection {
+    pub revision: u32,
+    pub file_name: String,
+    pub size_bytes: u64,
+    pub sha256: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema-generation", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct OnlineDownloadRequest {
     pub signed: Option<OnlineSignedDownload>,
     pub preset_id: Option<String>,
     pub destination: String,
+    /// Immutable selection from a catalog search row, supplied with `presetId`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expected: Option<OnlineCatalogAssetSelection>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

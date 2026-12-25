@@ -1,3 +1,4 @@
+import type { OnlineCatalogAssetSelection } from "@/management/ipc/generated/wire";
 import {
 	CATALOG_CONTENT_TYPES,
 	type CatalogContentType,
@@ -238,6 +239,7 @@ export const mapCatalogSearchResult = (
 export interface DownloadRequestDTO {
 	readonly presetId: string;
 	readonly destination: string;
+	readonly expected?: OnlineCatalogAssetSelection;
 }
 
 /** Wire DTO for `online.download` response (mirrors Rust `DownloadResponse`). */
@@ -251,8 +253,8 @@ export interface DownloadResponseDTO {
 /**
  * Method for installing a catalog preset entirely inside the Rust runtime:
  * the signed URL is resolved, the body is downloaded and verified into a
- * same-directory transaction, and the record is committed locally. The
- * caller supplies only the cloud preset id, destination path, and record.
+ * same-directory transaction. The caller verifies the receipt before
+ * committing the local record.
  */
 export const DownloadMethod: OnlineRuntimeMethod<
 	DownloadRequestDTO,

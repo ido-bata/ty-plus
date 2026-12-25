@@ -1,9 +1,13 @@
 import { evalScript } from "@/management/ae/cep/bridge/eval";
 import { i18n } from "@/management/i18n/index";
+import {
+	OperationWorkerAttemptError,
+	OperationWorkerError,
+} from "@/management/ipc/operation-worker/runner/executor";
 import { resolveCatalogAssetLayout } from "@/management/online/catalog/download/detection";
-import { sanitizeOnlineErrorMessage } from "@/management/online/catalog/sanitize-error";
 import type {
 	CatalogEntryFile,
+	PresetDownloadResult,
 	PresetSearchItem,
 	PresetSearchParams,
 } from "@/management/online/contract";
@@ -36,43 +40,22 @@ export const searchCatalog = async (
 	return result;
 };
 
-export const importPreset = async (
-	win: Window,
-	presetId: string,
-	onProgress?: DownloadProgressCallback,
-): Promise<boolean> => {
-	const { presetRepo } = getDataServices();
-
-	// Check if already downloaded locally: a row whose `data.sourceCatalogId`
-	// points at the same cloud preset id. UUIDs are opaque, so we cannot
-	// derive a deterministic id from `presetId`; scan the local store.
-	if (findLocalBySourceCatalogId(presetRepo, presetId)) {
-		return true;
-	}
-
-	// If not downloaded yet, download the preset
-	try {
-		await downloadAndInstallPreset(win, presetId, onProgress);
-		return true;
-	} catch (error) {
-		console.error(
-			`Failed to import preset ${presetId}: ${sanitizeOnlineErrorMessage(
-				error instanceof Error ? error.message : String(error),
-			)}`,
-		);
-		return false;
-	}
-};
-
 export const syncCatalog = async () => {
 	const { cloudSync } = getDataServices();
 	return cloudSync.syncPresets();
 };
 
-export type InstallResult = {
+type InstallResult = {
 	preset: Preset;
-	stage?: DownloadProgress;
+	alreadyInstalled: boolean;
 };
+
+export class CatalogDownloadOutcomeUnknownError extends Error {
+	constructor() {
+		super(i18n.t("online:catalog.downloadOutcomeUnknown"));
+		this.name = "CatalogDownloadOutcomeUnknownError";
+	}
+}
 
 /**
  * Download options sourced from the market search row. The preset body is
@@ -97,18 +80,9 @@ export type DownloadOptions = {
 export const downloadAndInstallPreset = async (
 	win: Window,
 	presetId: string,
-	onProgress?: DownloadProgressCallback,
-	options?: DownloadOptions,
+	onProgress: DownloadProgressCallback,
+	options: DownloadOptions,
 ): Promise<InstallResult> => {
-	// Ask confirmation before downloading
-	const confirmed = await evalScript(
-		win,
-		`confirm(${JSON.stringify(i18n.t("online:catalog.downloadConfirm"))})`,
-	);
-	if (String(confirmed).trim() !== "true") {
-		throw new Error(i18n.t("online:catalog.downloadCancelled"));
-	}
-
 	const { gateway, presetRepo, resolveSystemPaths } = getDataServices();
 	if (!gateway.downloadPreset) {
 		throw new Error(i18n.t("online:catalog.downloadUnavailable"));
@@ -121,20 +95,25 @@ export const downloadAndInstallPreset = async (
 
 	onProgress?.({ stage: "fetch" });
 
-	const title = options?.title?.trim() || presetId;
+	const title = options.title?.trim() || presetId;
 	const resolution = resolveCatalogAssetLayout({
 		presetId,
-		revision: options?.revision ?? Number.NaN,
-		files: options?.files,
+		revision: options.revision ?? Number.NaN,
+		files: options.files,
 	});
 	if (!resolution.ok) {
 		throw new Error(i18n.t("online:catalog.downloadUnsupported"));
 	}
 	const {
-		fileName,
+		expected,
 		presetType: effectiveType,
 		destinationDir,
 	} = resolution.layout;
+	const existing = (await presetRepo.list()).find(
+		(row) => row.data?.sourceCatalogId === presetId,
+	);
+	if (existing) return { preset: existing, alreadyInstalled: true };
+
 	// The worker's session managed root is `<support_root>/ty-plus`, where
 	// `support_root` is ExtendScript `Folder.userData.fsName` — the same
 	// value the host bundle reports in `getHostContext`. Resolve it through
@@ -144,13 +123,13 @@ export const downloadAndInstallPreset = async (
 	const supportRoot = String(
 		(await evalScript(win, "Folder.userData.fsName", 10_000)) ?? "",
 	).trim();
-	if (!supportRoot) {
+	if (!/^(?:[a-zA-Z]:[/\\]|\\\\|\/)/.test(supportRoot)) {
 		throw new Error(i18n.t("online:catalog.systemPathsUnavailable"));
 	}
 	const { destination, filePath } = resolveCatalogDownloadPaths(
 		supportRoot,
 		destinationDir,
-		fileName,
+		expected.fileName,
 	);
 	if (!filePath || filePath.includes("undefined")) {
 		throw new Error(
@@ -163,11 +142,38 @@ export const downloadAndInstallPreset = async (
 	const localId = createLocalPresetCatalogId();
 	assertOpaqueId(localId);
 
-	onProgress?.({ stage: "download", bytesLoaded: 0, bytesTotal: 0 });
-	await gateway.downloadPreset({
-		presetId,
-		destination,
+	onProgress?.({
+		stage: "download",
+		bytesLoaded: 0,
+		bytesTotal: expected.sizeBytes,
 	});
+	let receipt: PresetDownloadResult;
+	try {
+		receipt = await gateway.downloadPreset({ presetId, destination, expected });
+	} catch (error) {
+		if (error instanceof OperationWorkerError && error.code === "conflict") {
+			throw new Error(i18n.t("online:catalog.downloadSelectionChanged"));
+		}
+		if (
+			error instanceof OperationWorkerAttemptError &&
+			error.attempt.accepted &&
+			(error.code === "timeout" ||
+				error.code === "worker_crashed" ||
+				error.code === "worker_forced_termination" ||
+				error.code === "protocol_violation")
+		) {
+			throw new CatalogDownloadOutcomeUnknownError();
+		}
+		throw error;
+	}
+	if (
+		receipt.destination !== destination ||
+		receipt.bytesWritten !== expected.sizeBytes ||
+		typeof receipt.sha256 !== "string" ||
+		receipt.sha256.toLowerCase() !== expected.sha256.toLowerCase()
+	) {
+		throw new Error(i18n.t("online:catalog.downloadReceiptMismatch"));
+	}
 
 	onProgress?.({ stage: "register" });
 	const preset: Preset = {
@@ -178,7 +184,7 @@ export const downloadAndInstallPreset = async (
 		// `sourceCatalogId` is the only cloud data stashed — future dedup
 		// lookups match on it.
 		data: { sourceCatalogId: presetId },
-		...(options?.description
+		...(options.description
 			? {
 					description: i18n.t("online:catalog.downloadedDescription", {
 						description: options.description,
@@ -187,47 +193,29 @@ export const downloadAndInstallPreset = async (
 			: {}),
 		// Description image is stored as a URL reference, not a local
 		// download — the gallery already hosts the asset.
-		...(options?.thumbnailUrl
-			? { descriptionImage: options.thumbnailUrl }
-			: {}),
+		...(options.thumbnailUrl ? { descriptionImage: options.thumbnailUrl } : {}),
 	};
 
-	await presetRepo.upsertLocalPreset(preset);
-
-	// Show completion alert
-	await evalScript(
-		win,
-		`alert(${JSON.stringify(i18n.t("online:catalog.downloadComplete"))})`,
-	);
-
-	return { preset };
-};
-
-/**
- * Check if a preset is already downloaded locally.
- * Returns true when a local row has `data.sourceCatalogId === presetId`.
- */
-export const isPresetDownloadedLocally = async (
-	presetId: string,
-): Promise<boolean> => {
-	const { presetRepo } = getDataServices();
-	return Boolean(findLocalBySourceCatalogId(presetRepo, presetId));
-};
-
-/**
- * Scan the local store for a row whose `data.sourceCatalogId` matches the
- * given cloud preset id. UUIDs are opaque so we cannot derive a deterministic
- * id from the cloud preset id; this is the supported way to look up the
- * local copy of a downloaded catalog preset.
- */
-const findLocalBySourceCatalogId = (
-	presetRepo: {
-		listLocalPresets(): Preset[];
-	},
-	presetId: string,
-): Preset | null => {
-	const locals = presetRepo.listLocalPresets();
-	return locals.find((row) => row.data?.sourceCatalogId === presetId) ?? null;
+	try {
+		await presetRepo.upsertLocalPreset(preset);
+	} catch {
+		// The write may have reached disk before the repository reported an error.
+	}
+	let registered: Preset | undefined;
+	try {
+		registered = await presetRepo.getById(localId);
+	} catch {
+		throw new CatalogDownloadOutcomeUnknownError();
+	}
+	if (
+		registered?.id !== localId ||
+		registered.filePath !== preset.filePath ||
+		registered.type !== preset.type ||
+		registered.data?.sourceCatalogId !== presetId
+	) {
+		throw new CatalogDownloadOutcomeUnknownError();
+	}
+	return { preset: registered, alreadyInstalled: false };
 };
 
 /**

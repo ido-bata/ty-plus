@@ -1,4 +1,7 @@
-import type { CatalogEntryFile } from "@/management/online/contract";
+import type {
+	CatalogAssetSelection,
+	CatalogEntryFile,
+} from "@/management/online/contract";
 import type { PresetType } from "@/management/preset/contract";
 
 /**
@@ -10,18 +13,6 @@ import type { PresetType } from "@/management/preset/contract";
  * display title — and the destination is keyed by content id + revision so
  * two different entries can never collide on one managed path.
  */
-
-// ===== Sanitization =====
-
-/**
- * Strip filesystem-hostile characters and collapse whitespace. Mirrors the
- * archive's `sanitizeFileName` so the saved name is valid on Windows/macOS.
- */
-export const sanitizeFileName = (value: string): string =>
-	value
-		.replace(/[\\/:*?"<>|]+/g, "_")
-		.replace(/\s+/g, " ")
-		.trim();
 
 // ===== Supported loose-file assets =====
 
@@ -56,12 +47,12 @@ type CatalogAssetRejection =
 	| "missing-files"
 	| "multi-file"
 	| "unsafe-file-name"
+	| "invalid-file-metadata"
 	| "unsafe-identity"
 	| "unsupported-type";
 
 type CatalogAssetLayout = {
-	/** Declared asset file name (sanitized), e.g. `fit-selection.jsx`. */
-	fileName: string;
+	expected: CatalogAssetSelection;
 	/** Preset type implied by the declared file extension. */
 	presetType: PresetType;
 	/** Managed-root-relative directory, e.g. `downloads/work-area-r1`. */
@@ -96,34 +87,45 @@ export const resolveCatalogAssetLayout = (input: {
 	if (
 		!isSafePathSegment(input.presetId) ||
 		!Number.isInteger(input.revision) ||
-		input.revision < 0
+		input.revision < 1 ||
+		input.revision > 0xffffffff
 	) {
 		return { ok: false, reason: "unsafe-identity" };
 	}
 
-	const declared = files[0]?.name ?? "";
-	// The declared name must already be a plain file name — sanitizing a
-	// path-bearing name would silently change the asset identity.
+	const [file] = files;
 	if (
-		declared.length === 0 ||
-		declared.includes("/") ||
-		declared.includes("\\") ||
-		declared === "." ||
-		declared === ".."
+		!file?.name ||
+		file.name.length > 255 ||
+		/[^a-zA-Z0-9._-]/.test(file.name) ||
+		file.name === "." ||
+		file.name === ".."
 	) {
 		return { ok: false, reason: "unsafe-file-name" };
 	}
+	if (
+		!Number.isSafeInteger(file.size) ||
+		file.size < 1 ||
+		file.sha256.length !== 64 ||
+		/[^a-fA-F0-9]/.test(file.sha256)
+	) {
+		return { ok: false, reason: "invalid-file-metadata" };
+	}
 
-	const fileName = sanitizeFileName(declared);
-	const presetType = SUPPORTED_ASSET_TYPES[lowerExtension(fileName)];
-	if (!presetType || !fileName) {
+	const presetType = SUPPORTED_ASSET_TYPES[lowerExtension(file.name)];
+	if (!presetType) {
 		return { ok: false, reason: "unsupported-type" };
 	}
 
 	return {
 		ok: true,
 		layout: {
-			fileName,
+			expected: {
+				revision: input.revision,
+				fileName: file.name,
+				sizeBytes: file.size,
+				sha256: file.sha256,
+			},
 			presetType,
 			destinationDir: `downloads/${input.presetId}-r${input.revision}`,
 		},
