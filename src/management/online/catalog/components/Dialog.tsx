@@ -1600,6 +1600,8 @@ export function PresetLibrary(): JSX.Element {
 						category: searchItem?.category,
 						description: searchItem?.description,
 						thumbnailUrl,
+						files: searchItem?.files,
+						revision: searchItem?.revision,
 					},
 				);
 				setDownloadedPresetIds((prev) => new Set(prev).add(presetId));

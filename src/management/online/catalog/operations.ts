@@ -1,15 +1,12 @@
 import { evalScript } from "@/management/ae/cep/bridge/eval";
 import { i18n } from "@/management/i18n/index";
-import {
-	mapCategoryToType,
-	resolveDownloadFileLayout,
-} from "@/management/online/catalog/download/detection";
+import { resolveCatalogAssetLayout } from "@/management/online/catalog/download/detection";
 import { sanitizeOnlineErrorMessage } from "@/management/online/catalog/sanitize-error";
 import type {
+	CatalogEntryFile,
 	PresetSearchItem,
 	PresetSearchParams,
 } from "@/management/online/contract";
-import { inferPresetTypeFromFilePath } from "@/management/preset/authoring/request";
 import type { Preset } from "@/management/preset/contract";
 import { joinPath } from "@/management/storage/file";
 import { createLocalPresetCatalogId } from "@/management/storage/ids";
@@ -80,14 +77,21 @@ export type InstallResult = {
 /**
  * Download options sourced from the market search row. The preset body is
  * fetched and installed inside the Rust runtime (`online.download`), so the
- * TS side only supplies the catalog metadata needed to compute the on-disk
- * file name.
+ * TS side only supplies the catalog metadata that determines the managed
+ * destination (declared `files[]` + revision).
  */
 export type DownloadOptions = {
 	title?: string;
 	category?: string;
 	description?: string;
 	thumbnailUrl?: string;
+	/**
+	 * Declared asset files and revision from the catalog entry. The managed
+	 * destination is keyed by content id + revision and named after the
+	 * declared file — display metadata never decides the save identity.
+	 */
+	files?: CatalogEntryFile[];
+	revision?: number;
 };
 
 export const downloadAndInstallPreset = async (
@@ -114,23 +118,23 @@ export const downloadAndInstallPreset = async (
 	if (!systemPaths) {
 		throw new Error(i18n.t("online:catalog.systemPathsUnavailable"));
 	}
-	const isMacOS = systemPaths.operatingSystem === "mac";
 
 	onProgress?.({ stage: "fetch" });
 
 	const title = options?.title?.trim() || presetId;
-	const category = options?.category;
-	const { ext, baseName } = resolveDownloadFileLayout({
-		info: {
-			type: mapCategoryToType(category),
-			title,
-			category,
-		},
+	const resolution = resolveCatalogAssetLayout({
 		presetId,
-		isMacOS,
+		revision: options?.revision ?? Number.NaN,
+		files: options?.files,
 	});
-	const fileName = `${baseName}${ext}`;
-	const effectiveType = inferPresetTypeFromFilePath(fileName);
+	if (!resolution.ok) {
+		throw new Error(i18n.t("online:catalog.downloadUnsupported"));
+	}
+	const {
+		fileName,
+		presetType: effectiveType,
+		destinationDir,
+	} = resolution.layout;
 	// The worker's session managed root is `<support_root>/ty-plus`, where
 	// `support_root` is ExtendScript `Folder.userData.fsName` — the same
 	// value the host bundle reports in `getHostContext`. Resolve it through
@@ -145,6 +149,7 @@ export const downloadAndInstallPreset = async (
 	}
 	const { destination, filePath } = resolveCatalogDownloadPaths(
 		supportRoot,
+		destinationDir,
 		fileName,
 	);
 	if (!filePath || filePath.includes("undefined")) {
@@ -190,11 +195,10 @@ export const downloadAndInstallPreset = async (
 	await presetRepo.upsertLocalPreset(preset);
 
 	// Show completion alert
-	const alertMessage =
-		effectiveType === "plugin"
-			? i18n.t("online:catalog.pluginInstalled")
-			: i18n.t("online:catalog.downloadComplete");
-	await evalScript(win, `alert(${JSON.stringify(alertMessage)})`);
+	await evalScript(
+		win,
+		`alert(${JSON.stringify(i18n.t("online:catalog.downloadComplete"))})`,
+	);
 
 	return { preset };
 };
@@ -237,14 +241,13 @@ const findLocalBySourceCatalogId = (
  * stay runnable via `$.evalFile`/preset apply from the managed `downloads/`
  * directory.
  */
-const CATALOG_DOWNLOADS_DIR = "downloads";
-
 const resolveCatalogDownloadPaths = (
 	supportRoot: string,
+	destinationDir: string,
 	fileName: string,
 ): { destination: string; filePath: string } => {
 	const managedRoot = joinPath(supportRoot, "ty-plus");
-	const destination = `${CATALOG_DOWNLOADS_DIR}/${fileName}`;
-	const filePath = joinPath(managedRoot, CATALOG_DOWNLOADS_DIR, fileName);
+	const destination = `${destinationDir}/${fileName}`;
+	const filePath = joinPath(managedRoot, destinationDir, fileName);
 	return { destination, filePath };
 };

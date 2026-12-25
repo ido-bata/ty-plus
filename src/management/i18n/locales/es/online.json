@@ -56,6 +56,7 @@
 		"downloadConfirm": "¿Descargar este preset?",
 		"downloadCancelled": "Descarga cancelada por el usuario",
 		"downloadUnavailable": "La descarga en runtime no está disponible (sin transporte en línea conectado)",
+		"downloadUnsupported": "Esta entrada del catálogo no se puede instalar aquí (distribución no compatible o de varios archivos).",
 		"systemPathsUnavailable": "Rutas del sistema no disponibles",
 		"invalidDownloadPath": "Ruta de descarga no válida: {{path}}",
 		"downloadFailed": "Error al descargar: {{message}}",

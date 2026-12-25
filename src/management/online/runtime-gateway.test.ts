@@ -117,10 +117,10 @@ describe("online runtime-gateway catalog mapper", () => {
 			license: { id: "MIT" },
 			thumbnailUrl: "https://cdn.example/p1.png",
 			publishedAt: "2026-12-01T00:00:00Z",
+			files: [{ name: "camera-shake.zip", size: 12, sha256: "a".repeat(64) }],
 		});
 		// Wire DTO keys must never leak into the domain shape.
 		expect(Object.keys(item)).not.toContain("contentId");
-		expect(Object.keys(item)).not.toContain("files");
 	});
 
 	it("carries creatorId only when the wire entry declares it", () => {
@@ -192,6 +192,7 @@ describe("online runtime-gateway catalog mapper", () => {
 			author: WIRE_ENTRY.author,
 			license: WIRE_ENTRY.license,
 			publishedAt: WIRE_ENTRY.publishedAt,
+			files: [{ name: "bare.jsx", size: 10, sha256: "d".repeat(64) }],
 		});
 	});
 

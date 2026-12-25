@@ -56,6 +56,7 @@
 		"downloadConfirm": "이 프리셋을 다운로드할까요?",
 		"downloadCancelled": "사용자가 다운로드를 취소했습니다",
 		"downloadUnavailable": "런타임 다운로드를 사용할 수 없습니다(온라인 전송이 연결되지 않음)",
+		"downloadUnsupported": "이 카탈로그 항목은 여기서 설치할 수 없습니다(지원되지 않는 형식 또는 다중 파일 배포).",
 		"systemPathsUnavailable": "시스템 경로를 사용할 수 없습니다",
 		"invalidDownloadPath": "잘못된 다운로드 경로: {{path}}",
 		"downloadFailed": "다운로드 실패: {{message}}",

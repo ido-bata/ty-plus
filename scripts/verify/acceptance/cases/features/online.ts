@@ -908,12 +908,12 @@ export const onlineCases: E2ECase[] = [
 						if (!row) return;
 
 						// The downloaded bytes must exist at the registered path
-						// AND match the catalog wire contract: the client names
-						// the file from the title (not the catalog filename), so
-						// identity is pinned by extension + byte size + sha256
-						// from entry.json revision 1. A wrong-but-nonempty file
-						// must fail here, not later as a confusing AE-side
-						// script error.
+						// AND match the catalog wire contract: the client saves
+						// under downloads/<contentId>-r<rev>/<declared file
+						// name>, so identity is pinned by extension + byte
+						// size + sha256 from entry.json revision 1. A
+						// wrong-but-nonempty file must fail here, not later
+						// as a confusing AE-side script error.
 						let fileBytes: Buffer | null = null;
 						try {
 							fileBytes = await readFile(row.filePath as string);
@@ -937,7 +937,8 @@ export const onlineCases: E2ECase[] = [
 						checks.push(
 							check(
 								"downloaded bytes match catalog size/sha256 (rev 1)",
-								fileName.endsWith(".jsx") &&
+								fileName === "fit-selection.jsx" &&
+									String(row.filePath).includes("work-area-r1") &&
 									fileSize === UC_F01_FILE_SIZE &&
 									fileSha256 === UC_F01_FILE_SHA256,
 								`name=${fileName} bytes=${fileSize} sha256=${fileSha256.slice(0, 12)}…`,

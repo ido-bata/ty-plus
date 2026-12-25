@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-	mapCategoryToType,
-	resolveDownloadFileLayout,
-	sanitizeFileName,
-} from "./detection";
+import { resolveCatalogAssetLayout, sanitizeFileName } from "./detection";
 
 describe("sanitizeFileName", () => {
 	it("strips filesystem-hostile characters", () => {
@@ -23,88 +19,140 @@ describe("sanitizeFileName", () => {
 	});
 });
 
-describe("mapCategoryToType", () => {
-	it("maps the catalog category premise to PresetType", () => {
-		expect(mapCategoryToType("script")).toBe("script");
-		expect(mapCategoryToType("effect")).toBe("plugin");
-		expect(mapCategoryToType("plugin")).toBe("plugin");
-		expect(mapCategoryToType("footage")).toBe("footage");
-		expect(mapCategoryToType("preset")).toBe("preset");
+describe("resolveCatalogAssetLayout", () => {
+	const file = (name: string) => ({
+		name,
+		size: 100,
+		sha256: "0".repeat(64),
 	});
 
-	it("is case-insensitive and tolerant of surrounding whitespace", () => {
-		expect(mapCategoryToType("  Script ")).toBe("script");
-		expect(mapCategoryToType("EFFECT")).toBe("plugin");
-	});
-
-	it("returns undefined for unknown or missing categories", () => {
-		expect(mapCategoryToType(undefined)).toBeUndefined();
-		expect(mapCategoryToType("")).toBeUndefined();
-		expect(mapCategoryToType("unknown")).toBeUndefined();
-	});
-});
-
-describe("resolveDownloadFileLayout", () => {
-	const isMacOS = false;
-	const presetId = "preset.cloud.example";
-
-	it("uses the sanitized catalog title as the base name", () => {
-		const layout = resolveDownloadFileLayout({
-			info: { title: "  My  Preset " },
-			presetId,
-			isMacOS,
+	it("keys the destination by content id + revision and the declared file name", () => {
+		const result = resolveCatalogAssetLayout({
+			presetId: "work-area",
+			revision: 1,
+			files: [file("fit-selection.jsx")],
 		});
-		expect(layout.baseName).toBe("My Preset");
+		expect(result).toEqual({
+			ok: true,
+			layout: {
+				fileName: "fit-selection.jsx",
+				presetType: "script",
+				destinationDir: "downloads/work-area-r1",
+			},
+		});
 	});
 
-	it("falls back to the presetId when no title is present", () => {
-		const layout = resolveDownloadFileLayout({
-			info: {},
-			presetId,
-			isMacOS,
+	it("never derives identity from the display title — same title, different ids stay distinct", () => {
+		const a = resolveCatalogAssetLayout({
+			presetId: "entry-a",
+			revision: 2,
+			files: [file("look.ffx")],
 		});
-		expect(layout.baseName).toBe(presetId);
+		const b = resolveCatalogAssetLayout({
+			presetId: "entry-b",
+			revision: 2,
+			files: [file("look.ffx")],
+		});
+		expect(a.ok && b.ok).toBe(true);
+		if (a.ok && b.ok) {
+			expect(a.layout.destinationDir).not.toBe(b.layout.destinationDir);
+		}
 	});
 
-	it("maps script category to .jsx", () => {
-		const layout = resolveDownloadFileLayout({
-			info: { title: "My Preset", category: "script" },
-			presetId,
-			isMacOS,
-		});
-		expect(layout).toEqual({ ext: ".jsx", baseName: "My Preset" });
+	it("maps .ffx to preset and script extensions case-insensitively", () => {
+		for (const [name, type] of [
+			["Look.FFX", "preset"],
+			["run.JSX", "script"],
+			["bin.jsxbin", "script"],
+		] as const) {
+			const result = resolveCatalogAssetLayout({
+				presetId: "entry",
+				revision: 1,
+				files: [file(name)],
+			});
+			expect(result.ok).toBe(true);
+			if (result.ok) expect(result.layout.presetType).toBe(type);
+		}
 	});
 
-	it("maps effect/plugin category to .aex on Windows and .plugin on Mac", () => {
-		const win = resolveDownloadFileLayout({
-			info: { title: "FX", category: "effect" },
-			presetId,
-			isMacOS: false,
-		});
-		expect(win.ext).toBe(".aex");
-		const mac = resolveDownloadFileLayout({
-			info: { title: "FX", category: "plugin" },
-			presetId,
-			isMacOS: true,
-		});
-		expect(mac.ext).toBe(".plugin");
+	it("rejects a missing files declaration", () => {
+		expect(
+			resolveCatalogAssetLayout({
+				presetId: "entry",
+				revision: 1,
+				files: undefined,
+			}),
+		).toEqual({ ok: false, reason: "missing-files" });
+		expect(
+			resolveCatalogAssetLayout({
+				presetId: "entry",
+				revision: 1,
+				files: [],
+			}),
+		).toEqual({ ok: false, reason: "missing-files" });
 	});
 
-	it("falls back to info.type when the category is unhelpful", () => {
-		const layout = resolveDownloadFileLayout({
-			info: { title: "Helper", type: "script" },
-			presetId,
-			isMacOS,
+	it("rejects multi-file payloads — no single-file install contract", () => {
+		const result = resolveCatalogAssetLayout({
+			presetId: "entry",
+			revision: 1,
+			files: [file("a.jsx"), file("b.jsx")],
 		});
-		expect(layout.ext).toBe(".jsx");
+		expect(result).toEqual({ ok: false, reason: "multi-file" });
 	});
 
-	it("uses .ffx as the last resort", () => {
-		const layout = resolveDownloadFileLayout({
-			info: { title: "Mystery" },
-			presetId,
-			isMacOS,
-		});
-		expect(layout.ext).toBe(".ffx");
+	it("rejects archives and native plugins instead of renaming the extension", () => {
+		for (const name of [
+			"vintage-film-look.zip",
+			"effect.aex",
+			"effect.plugin",
+			"comp.aep",
+			"noext",
+		]) {
+			const result = resolveCatalogAssetLayout({
+				presetId: "entry",
+				revision: 1,
+				files: [file(name)],
+			});
+			expect(result).toEqual({ ok: false, reason: "unsupported-type" });
+		}
+	});
+
+	it("rejects path-bearing or traversal file names without sanitizing them away", () => {
+		for (const name of [
+			"../escape.jsx",
+			"dir/look.jsx",
+			"dir\\look.jsx",
+			"..",
+			"",
+		]) {
+			const result = resolveCatalogAssetLayout({
+				presetId: "entry",
+				revision: 1,
+				files: [file(name)],
+			});
+			expect(result.ok).toBe(false);
+		}
+	});
+
+	it("rejects unsafe content ids and invalid revisions", () => {
+		for (const presetId of ["a/b", "..", ""]) {
+			expect(
+				resolveCatalogAssetLayout({
+					presetId,
+					revision: 1,
+					files: [file("a.jsx")],
+				}).ok,
+			).toBe(false);
+		}
+		for (const revision of [-1, 1.5, Number.NaN]) {
+			expect(
+				resolveCatalogAssetLayout({
+					presetId: "entry",
+					revision,
+					files: [file("a.jsx")],
+				}).ok,
+			).toBe(false);
+		}
 	});
 });

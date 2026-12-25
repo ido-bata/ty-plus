@@ -56,6 +56,7 @@
 		"downloadConfirm": "下载此预设？",
 		"downloadCancelled": "用户已取消下载",
 		"downloadUnavailable": "运行时下载不可用（未连接在线传输）",
+		"downloadUnsupported": "此目录条目无法在此安装（不支持的格式或多文件分发）。",
 		"systemPathsUnavailable": "系统路径不可用",
 		"invalidDownloadPath": "下载路径无效：{{path}}",
 		"downloadFailed": "下载失败：{{message}}",

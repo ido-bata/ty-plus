@@ -39,6 +39,13 @@ export const CATALOG_CONTENT_TYPES: readonly CatalogContentType[] = [
 	"footage",
 ];
 
+/** One declared asset file of a catalog entry (`catalog-entry.schema.json` `files[]`). */
+export type CatalogEntryFile = {
+	name: string;
+	size: number;
+	sha256: string;
+};
+
 /** Published catalog entry (public API contract v1, `catalog-entry.schema.json`). */
 export type PresetSearchItem = {
 	presetId: string;
@@ -52,6 +59,12 @@ export type PresetSearchItem = {
 	platforms: string[];
 	/** App compatibility bounds declared by the catalog entry. */
 	compatibility?: PackageCompatibility;
+	/**
+	 * Declared asset files for this revision. The loose-file install path
+	 * (`online.download`) requires exactly one supported file; package
+	 * entries distribute their payload via `online.package.*` instead.
+	 */
+	files?: CatalogEntryFile[];
 	author: { name: string; url?: string };
 	license: { id: string; name?: string; url?: string };
 	thumbnailUrl?: string;

@@ -196,6 +196,15 @@ export const mapCatalogSearchItem = (
 		? { tag: [...item.tags] }
 		: {}),
 	platforms: [...(item.platforms ?? [])],
+	...(item.files && item.files.length > 0
+		? {
+				files: item.files.map((file) => ({
+					name: file.name,
+					size: file.size,
+					sha256: file.sha256,
+				})),
+			}
+		: {}),
 	...(toPackageCompatibility(item.compatibility) !== undefined
 		? { compatibility: toPackageCompatibility(item.compatibility) }
 		: {}),

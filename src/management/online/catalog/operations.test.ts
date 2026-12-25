@@ -2,11 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { i18n } from "@/management/i18n/index";
 import type {
+	CatalogEntryFile,
 	PresetDownloadRequest,
 	PresetDownloadResult,
 } from "@/management/online/contract";
 import type { Preset } from "@/management/preset/contract";
-import type { DownloadProgress } from "./operations";
+import type { DownloadOptions, DownloadProgress } from "./operations";
 import {
 	downloadAndInstallPreset,
 	importPreset,
@@ -35,6 +36,23 @@ const systemPaths = {
 	scriptRoot: "C:/testbed/me/AppData/Roaming/Adobe/CEP/extensions",
 	pluginRoot: "C:/Program Files/Adobe/Common/Plug-ins/7.0/MediaCore",
 };
+
+const asset = (name: string): CatalogEntryFile => ({
+	name,
+	size: 64,
+	sha256: "0".repeat(64),
+});
+
+/** Catalog metadata a real search row would carry for a loose-file entry. */
+const looseFileOptions = (
+	fileName: string,
+	overrides: Partial<DownloadOptions> = {},
+): DownloadOptions => ({
+	title: "Display Title",
+	files: [asset(fileName)],
+	revision: 1,
+	...overrides,
+});
 
 describe("downloadAndInstallPreset (runtime install)", () => {
 	const win = {} as Window;
@@ -74,7 +92,7 @@ describe("downloadAndInstallPreset (runtime install)", () => {
 				): Promise<PresetDownloadResult> => ({
 					bytesWritten: 64,
 					sha256: "0".repeat(64),
-					finalUrl: "https://cdn.example.com/presets/MyPreset.ffx",
+					finalUrl: "https://cdn.example.com/presets/asset.ffx",
 					destination: request.destination,
 				}),
 			),
@@ -105,33 +123,35 @@ describe("downloadAndInstallPreset (runtime install)", () => {
 		vi.restoreAllMocks();
 	});
 
-	it("assigns a bare UUID id and forwards it to the runtime install", async () => {
+	it("assigns a bare UUID id and installs under the content-id/revision destination", async () => {
 		const harness = setupDataServices();
 		const result = await downloadAndInstallPreset(
 			win,
 			cloudPresetId,
 			undefined,
-			{
-				title: "My Preset",
-			},
+			looseFileOptions("My Asset.ffx"),
 		);
 		expect(isUuidLike(result.preset.id)).toBe(true);
 		expect(result.preset.id.startsWith("downloaded_")).toBe(false);
 		expect(result.preset.id).not.toContain(cloudPresetId);
 		expect(harness.gateway.downloadPreset).toHaveBeenCalledWith({
 			presetId: cloudPresetId,
-			destination: "downloads/My Preset.ffx",
+			destination: `downloads/${cloudPresetId}-r1/My Asset.ffx`,
 		});
 		expect(result.preset.filePath).toBe(
-			"/testbed/support/ty-plus/downloads/My Preset.ffx",
+			`/testbed/support/ty-plus/downloads/${cloudPresetId}-r1/My Asset.ffx`,
 		);
+		expect(result.preset.type).toBe("preset");
 	});
 
 	it("persists the source cloud presetId in data.sourceCatalogId", async () => {
 		const harness = setupDataServices();
-		await downloadAndInstallPreset(win, cloudPresetId, undefined, {
-			title: "My Preset",
-		});
+		await downloadAndInstallPreset(
+			win,
+			cloudPresetId,
+			undefined,
+			looseFileOptions("My Asset.ffx"),
+		);
 		const stored = harness.getStored();
 		expect(stored).not.toBeNull();
 		expect(stored?.data?.sourceCatalogId).toBe(cloudPresetId);
@@ -143,9 +163,12 @@ describe("downloadAndInstallPreset (runtime install)", () => {
 			new Error("sha256 mismatch"),
 		);
 		await expect(
-			downloadAndInstallPreset(win, cloudPresetId, undefined, {
-				title: "My Preset",
-			}),
+			downloadAndInstallPreset(
+				win,
+				cloudPresetId,
+				undefined,
+				looseFileOptions("My Asset.ffx"),
+			),
 		).rejects.toThrow("sha256 mismatch");
 		expect(harness.presetRepo.upsertLocalPreset).not.toHaveBeenCalled();
 		// No completion alert either — the user must not see "downloaded".
@@ -155,43 +178,45 @@ describe("downloadAndInstallPreset (runtime install)", () => {
 		expect(alertCalls).toHaveLength(0);
 	});
 
-	it("two distinct downloads produce two distinct UUIDs", async () => {
-		const _harness = setupDataServices();
-		const first = await downloadAndInstallPreset(
+	it("two distinct content ids never share a destination even with identical titles and file names", async () => {
+		const harness = setupDataServices();
+		await downloadAndInstallPreset(
 			win,
-			"preset.cloud.first",
+			"entry.alpha",
 			undefined,
-			{
-				title: "First",
-			},
+			looseFileOptions("Same Name.ffx", { title: "Same Title" }),
 		);
-		const second = await downloadAndInstallPreset(
+		await downloadAndInstallPreset(
 			win,
-			"preset.cloud.second",
+			"entry.beta",
 			undefined,
-			{
-				title: "Second",
-			},
+			looseFileOptions("Same Name.ffx", { title: "Same Title" }),
 		);
-		expect(first.preset.id).not.toBe(second.preset.id);
-		expect(isUuidLike(first.preset.id)).toBe(true);
-		expect(isUuidLike(second.preset.id)).toBe(true);
+		const calls = vi.mocked(harness.gateway.downloadPreset).mock.calls;
+		expect(calls[0]?.[0].destination).toBe(
+			"downloads/entry.alpha-r1/Same Name.ffx",
+		);
+		expect(calls[1]?.[0].destination).toBe(
+			"downloads/entry.beta-r1/Same Name.ffx",
+		);
 	});
 
-	it("derives the file extension from the catalog category", async () => {
+	it("derives the preset type from the declared file extension, not the category", async () => {
 		const harness = setupDataServices();
-		await downloadAndInstallPreset(win, cloudPresetId, undefined, {
-			title: "My Preset",
-			category: "script",
-		});
+		await downloadAndInstallPreset(
+			win,
+			cloudPresetId,
+			undefined,
+			looseFileOptions("helper.jsx", { category: "preset" }),
+		);
 		expect(harness.gateway.downloadPreset).toHaveBeenCalledWith({
 			presetId: cloudPresetId,
-			destination: "downloads/My Preset.jsx",
+			destination: `downloads/${cloudPresetId}-r1/helper.jsx`,
 		});
 		const stored = harness.getStored();
 		expect(stored?.type).toBe("script");
 		expect(stored?.filePath).toBe(
-			"/testbed/support/ty-plus/downloads/My Preset.jsx",
+			`/testbed/support/ty-plus/downloads/${cloudPresetId}-r1/helper.jsx`,
 		);
 		expect(stored?.data?.sourceCatalogId).toBe(cloudPresetId);
 	});
@@ -202,11 +227,15 @@ describe("downloadAndInstallPreset (runtime install)", () => {
 		const originalFetch = globalThis.fetch;
 		globalThis.fetch = fetcher as unknown as typeof globalThis.fetch;
 		try {
-			await downloadAndInstallPreset(win, cloudPresetId, undefined, {
-				title: "My Preset",
-				description: "cloud description",
-				thumbnailUrl: "https://cdn.example.com/thumbs/MyPreset.png",
-			});
+			await downloadAndInstallPreset(
+				win,
+				cloudPresetId,
+				undefined,
+				looseFileOptions("My Asset.ffx", {
+					description: "cloud description",
+					thumbnailUrl: "https://cdn.example.com/thumbs/MyPreset.png",
+				}),
+			);
 			const stored = harness.getStored();
 			expect(stored?.descriptionImage).toBe(
 				"https://cdn.example.com/thumbs/MyPreset.png",
@@ -230,10 +259,7 @@ describe("downloadAndInstallPreset (runtime install)", () => {
 			win,
 			cloudPresetId,
 			(event) => events.push(event),
-			{
-				title: "My Preset",
-				category: "preset",
-			},
+			looseFileOptions("My Asset.ffx"),
 		);
 		expect(events.map((e) => e.stage)).toContain("fetch");
 		expect(events.map((e) => e.stage)).toContain("download");
@@ -250,6 +276,32 @@ describe("downloadAndInstallPreset (runtime install)", () => {
 			i18n.t("online:catalog.downloadUnavailable"),
 		);
 	});
+
+	it.each([
+		["archive (.zip)", [asset("vintage-film-look.zip")]],
+		["native plugin (.aex)", [asset("effect.aex")]],
+		["multi-file payload", [asset("a.jsx"), asset("b.jsx")]],
+		["missing files metadata", undefined],
+		["unsafe file name", [asset("../escape.jsx")]],
+	] as const)(
+		"rejects %s explicitly — no download, no registration, no success alert",
+		async (_label, files) => {
+			const harness = setupDataServices();
+			await expect(
+				downloadAndInstallPreset(win, cloudPresetId, undefined, {
+					title: "Display Title",
+					files: files as CatalogEntryFile[] | undefined,
+					revision: 1,
+				}),
+			).rejects.toThrow(i18n.t("online:catalog.downloadUnsupported"));
+			expect(harness.gateway.downloadPreset).not.toHaveBeenCalled();
+			expect(harness.presetRepo.upsertLocalPreset).not.toHaveBeenCalled();
+			const alertCalls = vi
+				.mocked(evalScript)
+				.mock.calls.filter(([source]) => String(source).includes("alert("));
+			expect(alertCalls).toHaveLength(0);
+		},
+	);
 });
 
 describe("importPreset / isPresetDownloadedLocally (UUID dedup)", () => {

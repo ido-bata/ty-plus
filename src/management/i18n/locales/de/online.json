@@ -56,6 +56,7 @@
 		"downloadConfirm": "Dieses Preset herunterladen?",
 		"downloadCancelled": "Download vom Benutzer abgebrochen",
 		"downloadUnavailable": "Runtime-Download ist nicht verfügbar (keine Online-Verbindung)",
+		"downloadUnsupported": "Dieser Katalogeintrag kann hier nicht installiert werden (nicht unterstütztes oder Mehrdatei-Distributionsformat).",
 		"systemPathsUnavailable": "Systempfade nicht verfügbar",
 		"invalidDownloadPath": "Ungültiger Download-Pfad: {{path}}",
 		"downloadFailed": "Download fehlgeschlagen: {{message}}",
