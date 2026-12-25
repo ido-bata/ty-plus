@@ -150,8 +150,8 @@ archive bytes（staging + published revision）は B2 の無料枠を消費す�
 
 `web` は `/auth/v1/*`・`/publisher/v1/*`・`/catalog/v1/*`・`/assets/*` を同一オリジンでpublisherへ中継する。実装は `web/src/server/publisher-relay.ts`（純粋な中継ロジック）+ `web/src/server/publisher.ts`（`cloudflare:workers` の `env` からupstreamを解決）+ `src/routes/` のsplat server route（`auth/v1/$`, `publisher/v1/$`, `catalog/v1/$`, `catalog/v1`, `assets/$`）。
 
-- upstreamは `PUBLISHER` service bindingを優先し、無ければ `TY_PLUS_PUBLISHER_ORIGIN`（text var）へHTTPS中継する。web と publisher は **別 Cloudflare アカウント**（web: `rebuild-up-up` account、publisher/catalog: Catalog Free account）に置くため service binding は宣言できず（cross-account binding は deploy 時に error 10143、#1041）、`web/cloudflare.config.ts` はmodeに応じて `services/publisher/deployment.json` 由来の origin を `TY_PLUS_PUBLISHER_ORIGIN` text bindingへ焼き込む。upstream未到達時はweb側の対象routeのみ `503 service_unavailable` でfail-softし、他ページへ影響しない。
-- 中継はmethod・header（`Cookie`・`x-hub-signature-256`等を含む）・status・error envelope・ZIPバイナリをそのまま透過する。service binding経路ではinbound `Request` をそのまま渡すため、publisherが `url.origin` から導出するOAuth callback・catalog asset URLはweb originを指す。現行の `TY_PLUS_PUBLISHER_ORIGIN` HTTPS経路ではpublisherが自身のoriginを `url.origin` として見るため、origin導出のURL（catalog asset URL等）はpublisher originを指す（公開URLとしては有効。OAuth callback は `GITHUB_OAUTH_REDIRECT_URI` / `GOOGLE_OAUTH_REDIRECT_URI` bindingでweb origin固定、#1060）。HTTPS fallback経路は `redirect: "manual"` で3xxをbrowserへ返す。
+- v0.14.0 の Web と Publisher は同じ Catalog Free アカウントに置く。Web は `services/publisher/deployment.json` から対象環境の Worker を解決し、`PUBLISHER` service binding で中継する。ローカル開発や既存の別アカウント構成には `TY_PLUS_PUBLISHER_ORIGIN` の HTTPS 中継経路を使う。upstream 未到達時は Web 側の対象 route が `503 service_unavailable` を返す。
+- 中継は method・header（`Cookie`・`x-hub-signature-256` を含む）・status・error envelope・ZIP を透過する。service binding は受信 `Request` の Web origin を引き継ぎ、asset URL もその origin を指す。HTTPS 中継で origin から導出する asset URL は Publisher を指す。OAuth callback は `GITHUB_OAUTH_REDIRECT_URI` / `GOOGLE_OAUTH_REDIRECT_URI` で対象環境の Web に固定する。HTTPS 中継は `redirect: "manual"` で 3xx をブラウザに返す。
 - `/catalog/v1`（末尾なし）も明示routeで中継し、`/catalog/$contentId` のHTML detail pageへの誤マッチを防ぐ。
 
 ### ローカル再現・検証（認証不要）

@@ -8,12 +8,16 @@ on:
       - "web/**"
       - "bun.lock"
       - "package.json"
+      - "services/catalog/deployment.json"
+      - "services/publisher/deployment.json"
       - ".github/workflows/web-deploy.yml"
   pull_request:
     paths:
       - "web/**"
       - "bun.lock"
       - "package.json"
+      - "services/catalog/deployment.json"
+      - "services/publisher/deployment.json"
       - ".github/workflows/web-deploy.yml"
   workflow_dispatch:
     inputs:
@@ -25,7 +29,7 @@ on:
           - preview
           - production
       site_origin:
-        description: "Exact https://<worker>.<subdomain>.workers.dev origin"
+        description: "Exact Catalog Free origin from web/deployment.json"
         required: true
         type: string
 
@@ -48,7 +52,7 @@ jobs:
     timeout-minutes: 25
     env:
       TARGET: ${{ inputs.target || 'production' }}
-      VITE_TY_PLUS_SITE_ORIGIN: ${{ inputs.site_origin || '' }}
+      SITE_ORIGIN: ${{ inputs.site_origin || '' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -63,9 +67,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [[ "$TARGET" == preview ]]; then expected='ty-plus-web-preview'; else expected='ty-plus-web'; fi
-          if [[ ! "$VITE_TY_PLUS_SITE_ORIGIN" =~ ^https://${expected}\.[a-zA-Z0-9-]+\.workers\.dev$ ]]; then
-            echo "::error::site_origin must be the exact https://${expected}.<account-subdomain>.workers.dev origin"
+          expected=$(jq -er --arg target "$TARGET" '.[$target].origin' web/deployment.json)
+          if [[ "$SITE_ORIGIN" != "$expected" ]]; then
+            echo "::error::site_origin must match the Catalog Free origin for the target"
             exit 1
           fi
 
@@ -93,9 +97,9 @@ jobs:
 
       - name: Remote-free deployment dry-run
         working-directory: web
-        run: npm exec --no -- cf deploy --prebuilt --mode "$TARGET" --dry-run
+        run: npm exec --no -- cf deploy --prebuilt --mode "$TARGET" --provision=false --dry-run
 
-      - name: Local workerd HTTP smoke of the production build
+      - name: Local workerd HTTP smoke of the selected build
         working-directory: web
         shell: bash
         run: bash ../scripts/verify/web/preview-smoke.sh 4173 /tmp/ty-plus-web-preview.log
@@ -105,7 +109,7 @@ jobs:
         working-directory: web
         run: |
           npm exec --no -- vite build --mode preview
-          npm exec --no -- cf deploy --prebuilt --mode preview --dry-run
+          npm exec --no -- cf deploy --prebuilt --mode preview --provision=false --dry-run
 
       - name: Upload exactly the validated Build Output
         if: github.event_name == 'workflow_dispatch'
@@ -118,7 +122,7 @@ jobs:
           include-hidden-files: true
 
   deploy:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || (inputs.target == 'preview' && startsWith(github.ref, 'refs/heads/release-')))
     needs: build
     # Deploy serialization is per target, matching catalog-deploy.yml:
     # same-target dispatches queue instead of running deploys in parallel,
@@ -155,6 +159,10 @@ jobs:
             echo "::error::Configure CLOUDFLARE_API_TOKEN (secret) and CLOUDFLARE_ACCOUNT_ID (variable) in web-$TARGET GitHub environment"
             exit 1
           fi
+          if [[ "$CLOUDFLARE_ACCOUNT_ID" != "$(jq -er '.accountId' services/catalog/deployment.json)" ]]; then
+            echo "::error::The Web deploy must target the Catalog Free account"
+            exit 1
+          fi
 
       - name: Install locked deployment CLI
         run: bun install --frozen-lockfile --ignore-scripts
@@ -166,7 +174,7 @@ jobs:
 
       - name: Deploy the validated prebuilt artifact with cf
         working-directory: web
-        run: npm exec --no -- cf deploy --prebuilt --mode "$TARGET"
+        run: npm exec --no -- cf deploy --prebuilt --mode "$TARGET" --provision=false
 
       - name: Verify deployed URL, routes and exact source SHA
         shell: bash
