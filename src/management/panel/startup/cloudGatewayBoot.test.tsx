@@ -43,6 +43,9 @@ const healthStoreModule = vi.hoisted(() => ({
 	publish: vi.fn(),
 	setPublisher: vi.fn(),
 }));
+const updateInstallBusModule = vi.hoisted(() => ({
+	installUpdateBusResponder: vi.fn(() => () => {}),
+}));
 
 vi.mock("@/management/ae/cep/runtime", () => ({
 	getCepPathReaderFromWindow: vi.fn(() => pathReaderRef),
@@ -97,6 +100,10 @@ vi.mock("@/management/workspace/core/services", () => ({
 	initUpdateInstaller: servicesModule.initUpdateInstaller,
 }));
 
+vi.mock("@/management/panel/lifecycle/updateInstallBus.ts", () => ({
+	installUpdateBusResponder: updateInstallBusModule.installUpdateBusResponder,
+}));
+
 vi.mock("@/management/online/runtimeGatewayHealth", () => ({
 	publishGatewayHealth: healthStoreModule.publish,
 	readGatewayHealth: vi.fn(() => ({
@@ -145,6 +152,7 @@ const resetMocks = () => {
 		servicesModule.initUpdateInstaller,
 		healthStoreModule.publish,
 		healthStoreModule.setPublisher,
+		updateInstallBusModule.installUpdateBusResponder,
 	]) {
 		mock.mockReset();
 	}
@@ -577,6 +585,74 @@ describe("tryBuildCloudGateway", () => {
 		expect("kind" in degradedResult).toBe(true);
 		expect((degradedResult as { kind: unknown }).kind).not.toBe(true);
 		expect((degradedResult as { kind: unknown }).kind).not.toBe(false);
+	});
+
+	it("boots once per window: a second call returns the cached result", () => {
+		const win = buildWindow();
+		const first = tryBuildCloudGateway(win);
+		const second = tryBuildCloudGateway(win);
+
+		expect(first).toBe(second);
+		expect(isLiveGatewayBootResult(second)).toBe(true);
+		expect(
+			compositionModule.createOperationWorkerComposition,
+		).toHaveBeenCalledTimes(1);
+		expect(servicesModule.initCloudGateway).toHaveBeenCalledTimes(1);
+		expect(
+			updateInstallBusModule.installUpdateBusResponder,
+		).toHaveBeenCalledTimes(1);
+	});
+
+	it("caches a degraded result per window without rebuilding", () => {
+		platformRef.value = "linux";
+		const win = buildWindow();
+		const first = tryBuildCloudGateway(win);
+		const second = tryBuildCloudGateway(win);
+
+		expect(first).toBe(second);
+		expect(isDegradedGatewayBootResult(second)).toBe(true);
+		expect(
+			compositionModule.createOperationWorkerComposition,
+		).not.toHaveBeenCalled();
+	});
+
+	it("installs the update bus responder by default (panel realm)", () => {
+		tryBuildCloudGateway(buildWindow());
+
+		expect(
+			updateInstallBusModule.installUpdateBusResponder,
+		).toHaveBeenCalledTimes(1);
+	});
+
+	it("skips the update bus responder when installUpdateResponder is false (modeless realm)", () => {
+		const result = tryBuildCloudGateway(buildWindow(), {
+			installUpdateResponder: false,
+		});
+
+		expect(isLiveGatewayBootResult(result)).toBe(true);
+		// The local installer is still registered so settings surfaces in
+		// this realm can execute updates without relaying to a panel.
+		expect(servicesModule.initUpdateInstaller).toHaveBeenCalledTimes(1);
+		expect(
+			updateInstallBusModule.installUpdateBusResponder,
+		).not.toHaveBeenCalled();
+	});
+
+	it("registers the host online-state publisher by default (panel realm)", () => {
+		tryBuildCloudGateway(buildWindow());
+
+		expect(healthStoreModule.setPublisher).toHaveBeenCalledTimes(1);
+	});
+
+	it("skips the host online-state publisher when publishHostOnlineState is false (modeless realm)", () => {
+		const result = tryBuildCloudGateway(buildWindow(), {
+			publishHostOnlineState: false,
+		});
+
+		expect(isLiveGatewayBootResult(result)).toBe(true);
+		// `$.global.tyPlusOnlineState` is shared session-wide; a modeless
+		// realm must not overwrite the panel-owned host-visible state.
+		expect(healthStoreModule.setPublisher).not.toHaveBeenCalled();
 	});
 
 	it("exposes a human-readable label for every classified reason", () => {

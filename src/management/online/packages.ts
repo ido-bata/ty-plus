@@ -39,6 +39,8 @@ export const packageErrorKind = (code: string): PackageOperationFailure => {
 			return "incompatible";
 		case "integrity_mismatch":
 			return "integrity";
+		case "invalid_package":
+			return "invalid-package";
 		case "path_outside_allowed_scope":
 			return "unsafe-archive";
 		case "remote_rejected":

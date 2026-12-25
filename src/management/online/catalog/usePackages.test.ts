@@ -39,6 +39,7 @@ const pluginItem: PresetSearchItem = {
 	author: { name: "ty-plus" },
 	license: { id: "MIT" },
 	publishedAt: "2026-12-01T00:00:00Z",
+	creatorId: "creator-42",
 };
 
 const presetItem: PresetSearchItem = {
@@ -46,6 +47,7 @@ const presetItem: PresetSearchItem = {
 	presetId: "vintage-film-look",
 	name: "Vintage Film Look",
 	type: "preset",
+	creatorId: undefined,
 };
 
 const installedRecord = {
@@ -67,16 +69,47 @@ const gatewayReady = () => {
 };
 
 describe("isCatalogPackageEntry / isCatalogPackageCompatible", () => {
-	it("treats script/plugin/footage rows as packages and preset rows as legacy", () => {
+	it("routes community-package rows to the package pipeline regardless of type", () => {
 		expect(isCatalogPackageEntry(pluginItem)).toBe(true);
 		expect(isCatalogPackageEntry(presetItem)).toBe(false);
 		expect(isCatalogPackageEntry({ ...pluginItem, type: undefined })).toBe(
-			false,
+			true,
 		);
 		expect(isCatalogPackageEntry({ ...pluginItem, type: "script" })).toBe(true);
 		expect(isCatalogPackageEntry({ ...pluginItem, type: "footage" })).toBe(
 			true,
 		);
+		// A community `preset`-type package still installs as a package.
+		expect(
+			isCatalogPackageEntry({ ...presetItem, creatorId: "creator-7" }),
+		).toBe(true);
+	});
+
+	it("keeps official catalog rows on the preset download flow", () => {
+		// Official Git-managed entries omit creatorId — a loose .jsx script
+		// AND a legacy preset .zip alike must not hit `online.package.*`.
+		const looseScript: PresetSearchItem = {
+			...presetItem,
+			presetId: "work-area",
+			name: "Work Area from Selection",
+			type: "script",
+		};
+		expect(isCatalogPackageEntry(looseScript)).toBe(false);
+		expect(isCatalogPackageEntry({ ...presetItem, type: "plugin" })).toBe(
+			false,
+		);
+		// An empty creatorId is not a provenance marker.
+		expect(isCatalogPackageEntry({ ...pluginItem, creatorId: "" })).toBe(false);
+		// Non-slug values fail closed: the wire boundary rejects them, and
+		// if one ever reaches the UI it must not route to the package flow.
+		for (const creatorId of [
+			"Creator-1",
+			"creator 1",
+			"-creator",
+			"creator-",
+		]) {
+			expect(isCatalogPackageEntry({ ...pluginItem, creatorId })).toBe(false);
+		}
 	});
 
 	it("requires the after-effects host platform", () => {

@@ -135,6 +135,7 @@ const PACKAGE_CATALOG: PresetSearchItem[] = [
 		description: "Title-safe lower third generators.",
 		category: "Titles",
 		tag: ["title"],
+		creatorId: "creator-42",
 	}),
 	toCatalogItem({
 		presetId: "pkg-shake-rig",
@@ -143,6 +144,7 @@ const PACKAGE_CATALOG: PresetSearchItem[] = [
 		description: "Handheld shake expressions for Premiere.",
 		category: "Motion",
 		platforms: ["premiere"],
+		creatorId: "creator-42",
 	}),
 ];
 

@@ -22,7 +22,11 @@ import path from "node:path";
 import type { E2EContext } from "../../ctx";
 import { check, type E2ECase } from "../../report";
 import type { LiveSurface } from "../../ui/surfaces";
-import { listLiveSurfaces, SURFACE_VISIBLE_PROBE } from "../../ui/surfaces";
+import {
+	isDebugPortBound,
+	listLiveSurfaces,
+	SURFACE_VISIBLE_PROBE,
+} from "../../ui/surfaces";
 import {
 	managedFilePath,
 	reloadPanel1,
@@ -152,18 +156,90 @@ export const clickButtonByLabels = async (
 		})()`,
 	);
 
+/** Per-attempt record for a rescued surface open (Issue #1061). */
+type SurfaceOpenAttempt = {
+	attempt: number;
+	durationMs: number;
+	outcome: "opened" | "timeout";
+	/**
+	 * Crash/spawn signature observed after the attempt: per declared
+	 * surface port, whether the CEP engine's debug endpoint is bound and
+	 * whether a live page target exists. `bound-no-page` means the engine
+	 * is up but the page died (libcef crash family); `free` means the host
+	 * never spawned an engine for that surface.
+	 */
+	signature: string;
+};
+
+const classifySurfaceSpawn = async (
+	ctx: E2EContext,
+	surfaceId: string,
+): Promise<string> => {
+	const declared = (await ctx.surfaces()).filter(
+		(s) => s.surfaceId === surfaceId,
+	);
+	if (declared.length === 0) return "no-declared-surface";
+	const live = await freshLive(ctx);
+	const parts: string[] = [];
+	for (const s of declared) {
+		const bound = await isDebugPortBound(s.port);
+		const hasLive = live.some((l) => l.port === s.port);
+		parts.push(
+			`port${s.port}:${bound ? (hasLive ? "live" : "bound-no-page") : "free"}`,
+		);
+	}
+	return parts.join(",");
+};
+
+const describeAttempts = (attempts: readonly SurfaceOpenAttempt[]): string =>
+	attempts
+		.map((a) => `#${a.attempt} ${a.outcome} ${a.durationMs}ms [${a.signature}]`)
+		.join(" | ");
+
 /** Open the preset catalog browser (StatusBar "presets" tool). */
 export const openPresetCatalog = async (
 	ctx: E2EContext,
 ): Promise<LiveSurface> => {
 	const panel = await ctx.requireSurface({ surfaceId: "panel-1" });
-	await clickFirst(ctx, panel, '[data-dialog-kind="presets"]');
-	const dialog = await findLive(
-		ctx,
-		(s) => s.surfaceId === "dialog-presets",
-		30_000,
-	);
-	if (!dialog) throw new Error("dialog-presets surface did not open");
+	const requestOpen = async (): Promise<LiveSurface | null> => {
+		await clickFirst(ctx, panel, '[data-dialog-kind="presets"]');
+		return findLive(ctx, (s) => s.surfaceId === "dialog-presets", 20_000);
+	};
+	// Pooled keep-alive surfaces intermittently die inside
+	// CEPHtmlEngine→libcef during spawn, or the host drops the open
+	// request outright (ae-a8n#483 family, documented in
+	// docs/verification/release-candidate-0-14-0.md). The retry stays —
+	// aborting the whole case on the first miss would hide whether later
+	// attempts recover — but every attempt is recorded with latency and a
+	// port-level crash signature, and any rescue is reported to the runner
+	// via `ctx.noteRescue` so it can never count as a clean PASS.
+	const attempts: SurfaceOpenAttempt[] = [];
+	let dialog: LiveSurface | null = null;
+	for (let attempt = 1; attempt <= 4 && !dialog; attempt += 1) {
+		const startedAt = Date.now();
+		dialog = await requestOpen();
+		const durationMs = Date.now() - startedAt;
+		attempts.push(
+			dialog
+				? { attempt, durationMs, outcome: "opened", signature: "live" }
+				: {
+						attempt,
+						durationMs,
+						outcome: "timeout",
+						signature: await classifySurfaceSpawn(ctx, "dialog-presets"),
+					},
+		);
+	}
+	if (!dialog) {
+		throw new Error(
+			`dialog-presets surface did not open; attempts=${describeAttempts(attempts)}`,
+		);
+	}
+	if (attempts.length > 1) {
+		ctx.noteRescue(
+			`dialog-presets open needed ${attempts.length} attempts: ${describeAttempts(attempts)}`,
+		);
+	}
 	// dialog-presets is a pooled modeless surface: requestOpenExtension may
 	// just refocus an instance booted before the catalog changed. Reload it
 	// so the preset list reflects the current presets.json.

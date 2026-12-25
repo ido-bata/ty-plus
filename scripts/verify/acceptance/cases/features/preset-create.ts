@@ -1678,6 +1678,24 @@ export const presetCreateCases: E2ECase[] = [
 					"E2E Easing Preset",
 					40_000,
 				);
+				if (!record?.id) {
+					// Persist never committed — dump the dialog's alert/status
+					// so the failing stage (authoring vs path vs verify) is
+					// visible in the case output instead of a bare timeout.
+					const dump = await ctx
+						.evalJs(
+							dialog,
+							`(() => {
+								const alert = document.querySelector('[role="alert"]');
+								return JSON.stringify({
+									alert: alert ? alert.textContent : null,
+									pathPreview: (document.body.innerText.match(/[^\\n]*\\.jsx[^\\n]*/g) || []).slice(0, 3),
+								});
+							})()`,
+						)
+						.catch((e: unknown) => `eval-error:${String(e)}`);
+					console.log(`UC-C07 debug dump: ${dump}`);
+				}
 				checks.push(
 					check(
 						"presets.json persisted easing preset",

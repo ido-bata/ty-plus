@@ -25,9 +25,14 @@ const pluginItem: PresetSearchItem = {
 	author: { name: "ty-plus" },
 	license: { id: "MIT" },
 	publishedAt: "2026-12-01T00:00:00Z",
+	creatorId: "creator-42",
 };
 
-const presetItem: PresetSearchItem = { ...pluginItem, type: "preset" };
+const presetItem: PresetSearchItem = {
+	...pluginItem,
+	type: "preset",
+	creatorId: undefined,
+};
 
 const controllerWith = (
 	state:

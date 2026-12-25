@@ -481,6 +481,10 @@ export const journeySuiteCases: E2ECase[] = [
 					// dialog would deadlock until the CDP timeout. Fire the
 					// click without awaiting, dismiss the native modal, then
 					// collect the click result.
+					// Register the host-modal expectation before dispatching
+					// the delete click so teardown can attribute an orphaned
+					// confirm to this run if the case dies mid-flight.
+					ctx.expectHostDialog();
 					let delClicked: unknown = "pending";
 					const clickPromise = clickCatalogRowAction(
 						ctx,
@@ -498,7 +502,9 @@ export const journeySuiteCases: E2ECase[] = [
 					// Answer the native confirm with the negative response so
 					// the preset is retained (the gate stays non-destructive)
 					// and the surface's JS thread unfreezes.
-					const dismissal = await dismissHostConfirmDialog(ctx);
+					const dismissal = await dismissHostConfirmDialog(ctx, {
+						stage: "delete-confirm-cancel",
+					});
 					await clickPromise;
 					checks.push(
 						check(

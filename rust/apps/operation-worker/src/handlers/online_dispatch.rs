@@ -457,7 +457,7 @@ pub fn dispatch_online(
                 let prepared = cache
                     .prepare_update(&request.query, &request.result)
                     .map_err(|error| OperationError::Cache(error.to_string()))?;
-                emit_committing_progress(invocation, events, cancellation, 0)?;
+                emit_committing_progress(invocation, events, cancellation, 0, None)?;
                 cache
                     .commit_update(&authority, prepared)
                     .map_err(|error| OperationError::Cache(error.to_string()))?;
@@ -475,7 +475,7 @@ pub fn dispatch_online(
                 {
                     return Ok(Value::Null);
                 }
-                emit_committing_progress(invocation, events, cancellation, 0)?;
+                emit_committing_progress(invocation, events, cancellation, 0, None)?;
                 cache
                     .delete_key(&authority, &key)
                     .map_err(|error| OperationError::Cache(error.to_string()))?;
@@ -491,7 +491,7 @@ pub fn dispatch_online(
                 if keys.is_empty() {
                     return Ok(serde_json::json!({"deleted": 0}));
                 }
-                emit_committing_progress(invocation, events, cancellation, 0)?;
+                emit_committing_progress(invocation, events, cancellation, 0, None)?;
                 let deleted = cache
                     .clear_keys(&authority, &keys)
                     .map_err(|error| OperationError::Cache(error.to_string()))?;
@@ -520,7 +520,7 @@ pub fn dispatch_online(
         let authority = invocation.storage().mutation_context();
         let mut service = invocation.online().service()?;
         let mut before_commit = || {
-            emit_committing_progress(invocation, events, cancellation, 0)
+            emit_committing_progress(invocation, events, cancellation, 0, None)
                 .map_err(|error| OnlineServiceError::Storage(error.to_string()))
         };
         let result = service
@@ -544,9 +544,11 @@ pub fn dispatch_online(
         });
         let event_sink = RefCell::new(events as &mut dyn EventSink);
         let sequence = Cell::new(0u64);
+        let last_total_units = Cell::new(None::<u64>);
         let progress = |completed: u64, total: u64| {
             let next_sequence = sequence.get() + 1;
             sequence.set(next_sequence);
+            last_total_units.set(Some(total));
             if progress_error.borrow().is_some() {
                 return;
             }
@@ -578,6 +580,7 @@ pub fn dispatch_online(
                 *event_sink.borrow_mut(),
                 cancellation,
                 sequence.get(),
+                last_total_units.get(),
             )
             .map_err(|error| OnlineServiceError::Storage(error.to_string()))
         };
@@ -754,6 +757,7 @@ fn emit_committing_progress(
     events: &mut dyn EventSink,
     cancellation: &CancellationToken,
     sequence: u64,
+    total_units: Option<u64>,
 ) -> Result<(), OperationError> {
     cancellation
         .checkpoint()
@@ -767,7 +771,7 @@ fn emit_committing_progress(
                 sequence: sequence + 1,
                 stage: ty_plus_protocol::ProgressStage::Committing,
                 completed_units: None,
-                total_units: None,
+                total_units,
                 user_safe_detail: None,
             }),
         })
@@ -875,6 +879,7 @@ fn catalog_item_from_dto(
                 max_app_version: compat.max_app_version,
             }
         }),
+        creator_id: item.creator_id,
         author: ty_plus_online::catalog::CatalogAuthorDto {
             name: item.author.name,
             url: item.author.url,
@@ -1062,9 +1067,11 @@ pub fn dispatch_package_install(
     });
     let event_sink = RefCell::new(events as &mut dyn EventSink);
     let sequence = Cell::new(0u64);
+    let last_total_units = Cell::new(None::<u64>);
     let progress = |completed: u64, total: u64| {
         let next_sequence = sequence.get() + 1;
         sequence.set(next_sequence);
+        last_total_units.set(Some(total));
         if progress_error.borrow().is_some() {
             return;
         }
@@ -1095,6 +1102,7 @@ pub fn dispatch_package_install(
             *event_sink.borrow_mut(),
             cancellation,
             sequence.get(),
+            last_total_units.get(),
         )
         .map_err(|error| OnlineServiceError::Storage(error.to_string()))
     };
@@ -1125,6 +1133,7 @@ fn emit_package_committing_progress(
     events: &mut dyn EventSink,
     cancellation: &CancellationToken,
     sequence: u64,
+    total_units: Option<u64>,
 ) -> Result<(), OperationError> {
     cancellation
         .checkpoint()
@@ -1138,7 +1147,7 @@ fn emit_package_committing_progress(
                 sequence: sequence + 1,
                 stage: ty_plus_protocol::ProgressStage::Committing,
                 completed_units: None,
-                total_units: None,
+                total_units,
                 user_safe_detail: None,
             }),
         })

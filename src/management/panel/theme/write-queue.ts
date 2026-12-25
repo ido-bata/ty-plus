@@ -38,7 +38,16 @@ const THEME_WRITE_LOCK_KEY = "ty-plus.theme-write-lock.v1";
 const THEME_WRITE_LOCK_STALE_MS = 15_000;
 /** Upper bound on waiting for another surface's write to finish. */
 const THEME_WRITE_LOCK_WAIT_MS = 20_000;
+/**
+ * Poll floor for the cross-surface lock. Doubles up to
+ * `THEME_WRITE_LOCK_POLL_MAX_MS`: every poll is an `evalScript` round
+ * trip on the shared single-threaded ExtendScript engine, so a fixed
+ * 80ms cadence turned N waiting surfaces into a thundering herd that
+ * starved the storage reads they were waiting behind (Issue #1061).
+ * Backoff keeps the same 20s deadline while cutting poll pressure ~10x.
+ */
 const THEME_WRITE_LOCK_POLL_MS = 80;
+const THEME_WRITE_LOCK_POLL_MAX_MS = 1_000;
 
 const themeWriteQueues = new WeakMap<Window, Promise<unknown>>();
 
@@ -61,6 +70,7 @@ const acquireThemeWriteLock = async (
 	const owner = nextThemeWriteLockOwner();
 	const deadline = Date.now() + THEME_WRITE_LOCK_WAIT_MS;
 	let lastError: unknown;
+	let pollMs = THEME_WRITE_LOCK_POLL_MS;
 	for (;;) {
 		try {
 			const status = await tryAcquireCepSharedLock(
@@ -84,7 +94,8 @@ const acquireThemeWriteLock = async (
 				{ cause: lastError },
 			);
 		}
-		await sleep(THEME_WRITE_LOCK_POLL_MS);
+		await sleep(pollMs);
+		pollMs = Math.min(pollMs * 2, THEME_WRITE_LOCK_POLL_MAX_MS);
 	}
 };
 

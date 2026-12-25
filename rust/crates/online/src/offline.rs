@@ -492,6 +492,7 @@ mod tests {
             tags: None,
             platforms: vec!["after-effects".to_string()],
             compatibility: None,
+            creator_id: None,
             author: crate::catalog::CatalogAuthorDto {
                 name: "ty-plus".to_string(),
                 url: None,

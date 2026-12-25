@@ -117,6 +117,15 @@ const resolveExtensionRoot = (win: Window) => {
 	return null;
 };
 
+/**
+ * Host ops are machine work — they must never wait on a human, so the
+ * evalScript round-trip is bounded. A wedged ExtendScript engine (pending
+ * modal, dead dispatcher) rejects after HOST_EVAL_TIMEOUT_MS instead of
+ * hanging every gateway call forever; the host-side script still
+ * completes and its late callback is discarded.
+ */
+const HOST_EVAL_TIMEOUT_MS = 120_000;
+
 const runEvalScript = (win: Window, script: string) =>
 	new Promise<string>((resolve, reject) => {
 		const evalScript = getEvalScript(win);
@@ -125,7 +134,17 @@ const runEvalScript = (win: Window, script: string) =>
 			return;
 		}
 
+		let settled = false;
+		const timer = setTimeout(() => {
+			if (settled) return;
+			settled = true;
+			reject(new Error(`evalScript timed out after ${HOST_EVAL_TIMEOUT_MS}ms`));
+		}, HOST_EVAL_TIMEOUT_MS);
+
 		evalScript(script, (result: string) => {
+			if (settled) return;
+			settled = true;
+			clearTimeout(timer);
 			// Issue #71: some CEP hosts invoke the evalScript callback with a
 			// DOM Event (or another non-string) instead of the script result —
 			// the same value the host reports as "Uncaught [object Event]".

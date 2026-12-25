@@ -58,6 +58,8 @@ shared-log retention の書き込みは timeout 延長ではなく収束まで r
 
 自動化ハーネスは `scripts/verify/acceptance/` にある。前提: 対象ビルドが CEP extensions にインストール済みで、After Effects が起動していること。パネルが開いていない場合でも `--ensure-panels` を付けると、ハーネスが ae-a8n の in-AE dispatcher 経由で AE へ attach し、Window メニューコマンド（先頭パネル）と `requestOpenExtension`（残り）でパネルを自律的に開く。dispatcher の導入は `ae-a8n dispatcher prepare` + `ae-a8n startup install`（`a8n-dispatcher.jsx` が `<AE>/Scripts/Startup` に置かれ、AE 起動時に自己活性化。heartbeat は `~/.ae-a8n/dispatcher`）。Windows ではこの dispatcher 経路が唯一の attach 手段である。フラグなしでは従来どおり live surface が無ければ即座に失敗する。
 
+**AE 2027 の dispatcher heartbeat 回帰（2026-12 観測）**: native modal dialog（Crash Repair / Script Alert 系 `#32770`）が開いている間、`app.scheduleTask` の繰り返しタスクが AE 27 では例外もなく停止し、heartbeat が modal が閉じても復帰しない。対処として `~/.ae-a8n/dispatcher/a8n-host.js` に watchdog（`__a8nEnsureDispatcherTask` + pending flag + 30/60/90/120s の one-shot 再登録）を patch して運用した。`ae-a8n prepare` は同ファイルを再生成するため patch は揮発する。上流 ae-a8n 0.7.0 にも同修正は無く、Windows 実機 evidence も未整備のため恒久対応は upstream 側の課題として残る（[ae-a8n#672](https://github.com/ido-bata/ae-a8n/issues/672) に観測と回避策を記録）。modal が滞留したまま suite を流すと dispatcher が死んで全ケースが BLOCKED になるので、実行前に modal が無いことを確認すること。
+
 ```sh
 # dev build の例。managed root は AE インストール内の ty-plus-init.json から自動検出する
 bun run scripts/verify/acceptance/run.ts \

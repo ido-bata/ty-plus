@@ -51,13 +51,106 @@ const getEvalScript = (win: Window) => {
 export const cepEvalScriptAvailable = (win: Window): boolean =>
 	getEvalScript(win) !== null;
 
-const DEFAULT_CEP_EVAL_TIMEOUT_MS = 500;
+/**
+ * The ExtendScript engine is shared session-wide and single-threaded on
+ * the AE main thread: every surface's `evalScript` serializes behind the
+ * same queue, and a timed-out call still executes host-side (the JS-side
+ * timeout cannot cancel it). The old 500ms default was calibrated for an
+ * idle host; under the post-boot/reload backlog it produced timeout
+ * storms that amplified the very queue they were timing out on. 2s gives
+ * queued storage round-trips room to complete.
+ */
+const DEFAULT_CEP_EVAL_TIMEOUT_MS = 2_000;
 
 /** Long enough for host `confirm` / `prompt` / `alert` while the user decides. */
 export const CEP_INTERACTIVE_DIALOG_TIMEOUT_MS = 10 * 60 * 1000;
 
 export type RunCepEvalScriptOptions = {
 	timeoutMs?: number;
+};
+
+/**
+ * Per-realm evalScript transport metrics (Issue #1061 diagnostics).
+ *
+ * The ExtendScript queue/lock stalls behind the shared engine could only
+ * be inferred before: callers saw "CEP evalScript timeout" with no
+ * visibility into how deep the queue was. These counters make the backlog
+ * measurable — issued/completed/timed-out calls, in-flight depth, latency
+ * distribution — readable over CDP as `window.__tyPlusEvalScriptStats`
+ * and summarized in the debug log on timeout.
+ */
+export type CepEvalScriptStats = {
+	issued: number;
+	completed: number;
+	timedOut: number;
+	inFlight: number;
+	maxInFlight: number;
+	totalMs: number;
+	maxMs: number;
+	slowCount: number;
+	recentMs: number[];
+};
+
+/** Latency above this counts as "slow" — near the old 500ms default. */
+const EVAL_SCRIPT_SLOW_MS = 250;
+const EVAL_SCRIPT_RECENT_LIMIT = 16;
+
+const evalScriptStats = new WeakMap<Window, CepEvalScriptStats>();
+
+const statsFor = (win: Window): CepEvalScriptStats => {
+	let stats = evalScriptStats.get(win);
+	if (!stats) {
+		stats = {
+			issued: 0,
+			completed: 0,
+			timedOut: 0,
+			inFlight: 0,
+			maxInFlight: 0,
+			totalMs: 0,
+			maxMs: 0,
+			slowCount: 0,
+			recentMs: [],
+		};
+		evalScriptStats.set(win, stats);
+	}
+	return stats;
+};
+
+const publishEvalScriptStats = (win: Window): void => {
+	const stats = statsFor(win);
+	(
+		win as Window & { __tyPlusEvalScriptStats?: CepEvalScriptStats }
+	).__tyPlusEvalScriptStats = { ...stats, recentMs: [...stats.recentMs] };
+};
+
+const recordEvalScriptSettle = (
+	win: Window,
+	outcome: "completed" | "timed-out",
+	durationMs: number,
+): void => {
+	const stats = statsFor(win);
+	stats.inFlight = Math.max(0, stats.inFlight - 1);
+	if (outcome === "completed") {
+		stats.completed += 1;
+		stats.totalMs += durationMs;
+		stats.maxMs = Math.max(stats.maxMs, durationMs);
+		stats.recentMs.push(durationMs);
+		if (stats.recentMs.length > EVAL_SCRIPT_RECENT_LIMIT) {
+			stats.recentMs.shift();
+		}
+		if (durationMs >= EVAL_SCRIPT_SLOW_MS) {
+			stats.slowCount += 1;
+		}
+	} else {
+		stats.timedOut += 1;
+	}
+	publishEvalScriptStats(win);
+};
+
+/** Snapshot of this realm's evalScript transport counters (tests/CDP). */
+export const getCepEvalScriptStats = (win: Window): CepEvalScriptStats => {
+	const stats = statsFor(win);
+	return { ...stats, recentMs: [...stats.recentMs] };
 };
 
 /** For ExtendScript execution from other modules (theme files etc.) */
@@ -74,6 +167,12 @@ export const runCepEvalScript = (
 		}
 
 		const timeoutMs = options?.timeoutMs ?? DEFAULT_CEP_EVAL_TIMEOUT_MS;
+		const stats = statsFor(win);
+		stats.issued += 1;
+		stats.inFlight += 1;
+		stats.maxInFlight = Math.max(stats.maxInFlight, stats.inFlight);
+		publishEvalScriptStats(win);
+		const startedAt = Date.now();
 
 		let settled = false;
 		let timeoutId: ReturnType<typeof setTimeout> | undefined;
@@ -81,6 +180,26 @@ export const runCepEvalScript = (
 			timeoutId = setTimeout(() => {
 				if (settled) return;
 				settled = true;
+				recordEvalScriptSettle(win, "timed-out", Date.now() - startedAt);
+				// The host-side script still runs to completion — the timeout
+				// only abandons the JS-side wait. Log the queue depth so a
+				// backlog is visible in the debug console instead of only
+				// surfacing as repeated bare timeouts. Throttled: under a
+				// real backlog every call times out and an unthrottled warn
+				// would flood the log bus the diagnostics depend on.
+				const after = statsFor(win);
+				if (after.timedOut === 1 || after.timedOut % 10 === 0) {
+					cepStorageLog.warn("[ty-plus] evalScript timed out", {
+						context: {
+							timeoutMs,
+							inFlight: after.inFlight,
+							maxInFlight: after.maxInFlight,
+							timedOut: after.timedOut,
+							issued: after.issued,
+							recentMs: after.recentMs.slice(-5),
+						},
+					});
+				}
 				reject(new Error("CEP evalScript timeout"));
 			}, timeoutMs);
 		}
@@ -91,6 +210,7 @@ export const runCepEvalScript = (
 			if (timeoutId !== undefined) {
 				clearTimeout(timeoutId);
 			}
+			recordEvalScriptSettle(win, "completed", Date.now() - startedAt);
 			// Issue #71: some CEP hosts invoke the evalScript callback with a
 			// DOM Event (or another non-string) instead of the script result.
 			// Resolve as "null" — the same fallback `result ?? "null"` already

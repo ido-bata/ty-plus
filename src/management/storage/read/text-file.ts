@@ -28,7 +28,7 @@ export const readTextFile = async (
 		"})();",
 	].join("\n");
 
-	const result = await evalScript(win, script);
+	const result = await evalScript(win, script, 30_000);
 	if (result === "___FILE_NOT_FOUND___") {
 		throw new Error(`File not found: ${filePath}`); // i18n-exempt: internal diagnostic — not rendered as UI copy
 	}

@@ -137,6 +137,11 @@ pub struct OnlineCatalogSearchItem {
     pub platforms: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub compatibility: Option<OnlineCatalogCompatibility>,
+    /// Optional publisher identity (ADR-0009). Present only on
+    /// community-published entries; mirrors `creatorId` in
+    /// `catalog-entry.schema.json`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub creator_id: Option<String>,
     pub author: OnlineCatalogAuthor,
     pub license: OnlineCatalogLicense,
     pub files: Vec<OnlineCatalogFile>,

@@ -23,18 +23,33 @@ import { sanitizeOnlineErrorMessage } from "./sanitize-error";
  * projection — which catalog rows are installed, whether an update is
  * available, and the last fail-soft message per row.
  *
- * Scope: catalog entries whose `type` is `script` / `plugin` / `footage`
- * are ADR-0009 packages and use `online.package.*`. `preset` entries (and
- * legacy rows without a type) keep the existing `online.download` preset
- * flow so the preset library keeps working unchanged.
+ * Scope: catalog entries carrying the ADR-0009 publisher identity
+ * (`creatorId`) are community-published packages and use
+ * `online.package.*` — regardless of the declared content `type`.
+ * Official Git-managed entries omit `creatorId` and distribute loose
+ * asset files (a `.jsx` script, a legacy preset `.zip`, …), so they keep
+ * the existing `online.download` preset flow.
  */
 
 /** Host platform string mirrored from the worker (`SUPPORTED_HOST_PLATFORM`). */
 const CATALOG_HOST_PLATFORM = "after-effects";
 
-/** True when the catalog row is an ADR-0009 package (non-preset content). */
+/**
+ * Publisher slug shape, mirroring the wire contract's `contentId` pattern
+ * (`catalog-entry.schema.json`). The worker rejects present-but-invalid
+ * `creatorId` values at the wire boundary; this check keeps the routing
+ * predicate fail-closed if a malformed value ever reaches the UI.
+ */
+const CREATOR_ID_PATTERN = /^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$/;
+
+/**
+ * True when the catalog row is an ADR-0009 community package. The v1
+ * contract marks community-published entries with `creatorId` and omits
+ * it on official Git-managed entries; every community entry distributes
+ * a package archive, every official entry a loose file.
+ */
 export const isCatalogPackageEntry = (item: PresetSearchItem): boolean =>
-	item.type !== undefined && item.type !== "preset";
+	typeof item.creatorId === "string" && CREATOR_ID_PATTERN.test(item.creatorId);
 
 /**
  * Platform-level compatibility for a catalog row. App-version bounds are
@@ -97,6 +112,8 @@ const failureMessageForKind = (kind: PackageOperationFailure): string => {
 			return i18n.t("online:catalog.package.failedIncompatible");
 		case "integrity":
 			return i18n.t("online:catalog.package.failedIntegrity");
+		case "invalid-package":
+			return i18n.t("online:catalog.package.failedInvalidPackage");
 		case "unsafe-archive":
 			return i18n.t("online:catalog.package.failedUnsafeArchive");
 		case "remote":

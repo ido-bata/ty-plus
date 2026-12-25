@@ -117,9 +117,49 @@ describe("online runtime-gateway catalog mapper", () => {
 			license: { id: "MIT" },
 			thumbnailUrl: "https://cdn.example/p1.png",
 			publishedAt: "2026-12-01T00:00:00Z",
+			files: [{ name: "camera-shake.zip", size: 12, sha256: "a".repeat(64) }],
 		});
 		// Wire DTO keys must never leak into the domain shape.
 		expect(Object.keys(item)).not.toContain("contentId");
+	});
+
+	it("carries creatorId only when the wire entry declares it", () => {
+		const community = mapCatalogSearchItem({
+			...WIRE_ENTRY,
+			contentId: "lower-third-pack",
+			type: "plugin",
+			creatorId: "creator-42",
+		});
+		expect(community.creatorId).toBe("creator-42");
+
+		// Official entries omit creatorId — including a legacy preset .zip,
+		// which must NOT be mistaken for an ADR-0009 package archive.
+		const officialZip = mapCatalogSearchItem({
+			...WIRE_ENTRY,
+			contentId: "vintage-film-look",
+			files: [
+				{
+					name: "vintage-film-look.zip",
+					size: 4096,
+					sha256: "b".repeat(64),
+				},
+			],
+		});
+		expect(officialZip.creatorId).toBeUndefined();
+
+		const loose = mapCatalogSearchItem({
+			...WIRE_ENTRY,
+			contentId: "work-area",
+			type: "script",
+			files: [
+				{
+					name: "fit-selection.jsx",
+					size: 2541,
+					sha256: "c".repeat(64),
+				},
+			],
+		});
+		expect(loose.creatorId).toBeUndefined();
 	});
 
 	it("drops empty tags instead of emitting an empty array", () => {
@@ -141,6 +181,7 @@ describe("online runtime-gateway catalog mapper", () => {
 			category: undefined,
 			tags: undefined,
 			thumbnailUrl: undefined,
+			files: [{ name: "bare.jsx", size: 10, sha256: "d".repeat(64) }],
 		});
 		expect(item).toEqual({
 			presetId: "p-3",
@@ -151,6 +192,7 @@ describe("online runtime-gateway catalog mapper", () => {
 			author: WIRE_ENTRY.author,
 			license: WIRE_ENTRY.license,
 			publishedAt: WIRE_ENTRY.publishedAt,
+			files: [{ name: "bare.jsx", size: 10, sha256: "d".repeat(64) }],
 		});
 	});
 
@@ -254,20 +296,13 @@ describe("online runtime-gateway download", () => {
 		expect(DownloadMethod.name).toBe("online.download");
 	});
 
-	it("DownloadRequestDTO carries preset id, destination, and record", () => {
+	it("DownloadRequestDTO carries presetId and a managed-root-relative destination", () => {
 		const request: DownloadRequestDTO = {
-			preset_id: "cloud-id",
-			destination: "/presets/ty-plus/downloads/Easing.ffx",
-			record: {
-				id: "local-id",
-				type: "preset",
-				title: "Easing Pack",
-				file_path: "/presets/ty-plus/downloads/Easing.ffx",
-				category: "preset",
-				source_catalog_id: "cloud-id",
-			},
+			presetId: "cloud-id",
+			destination: "downloads/Easing.ffx",
 		};
-		expect(request.record.source_catalog_id).toBe("cloud-id");
+		expect(request.presetId).toBe("cloud-id");
+		expect(request.destination).toBe("downloads/Easing.ffx");
 	});
 
 	it("DownloadResponseDTO matches the runtime receipt", () => {

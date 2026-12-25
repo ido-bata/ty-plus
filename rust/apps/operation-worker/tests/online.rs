@@ -66,6 +66,35 @@ impl EventSink for FailingCommittingEvents {
     }
 }
 
+/// Mirrors the lifecycle `OutputCoordinator` contract: every progress event
+/// must advance a single `ProgressState` without a validation error. A sink
+/// that accepts anything cannot catch emitters that violate the wire
+/// invariant (e.g. dropping `total_units` after download progress).
+#[derive(Default)]
+struct ProgressValidatingEvents {
+    state: RefCell<Option<ty_plus_protocol::ProgressState>>,
+    violations: RefCell<Vec<String>>,
+}
+
+impl EventSink for ProgressValidatingEvents {
+    fn progress(&mut self, event: EventEnvelope) -> Result<(), WorkerError> {
+        let ty_plus_protocol::EventPayload::Progress(progress) = &event.payload else {
+            return Ok(());
+        };
+        let mut state = self.state.borrow_mut();
+        let result = match state.as_mut() {
+            None => ty_plus_protocol::ProgressState::start(progress.clone())
+                .map(|started| *state = Some(started)),
+            Some(current) => current.advance(progress.clone()),
+        };
+        if let Err(error) = result {
+            self.violations.borrow_mut().push(format!("{error:?}"));
+            return Err(WorkerError::Validation(error));
+        }
+        Ok(())
+    }
+}
+
 #[derive(Debug)]
 struct OnlineProbe;
 
@@ -244,6 +273,34 @@ fn search_cache_write_and_read_use_the_invocation_transaction_authority() {
         cached,
         serde_json::json!({"items": [], "total": 0, "limit": 50, "offset": 0})
     );
+}
+
+#[test]
+fn search_cache_round_trips_creator_id_provenance() {
+    let invocation = invocation();
+    let resolved = invocation.resolve().unwrap();
+    let mut events = Events;
+    let mut entry = v1_entry_json("grain-overlay");
+    entry["type"] = serde_json::json!("plugin");
+    entry["creatorId"] = serde_json::json!("grain-studio");
+    dispatch_online(
+        &resolved,
+        &MethodName::parse("online.catalog.cache.write").unwrap(),
+        serde_json::json!({
+            "query": {"q": "grain"},
+            "result": {"items": [entry], "total": 1, "limit": 50, "offset": 0}
+        }),
+        &mut events,
+    )
+    .unwrap();
+    let cached = dispatch_online(
+        &resolved,
+        &MethodName::parse("online.catalog.cache.read").unwrap(),
+        serde_json::json!({"q": "grain"}),
+        &mut events,
+    )
+    .unwrap();
+    assert_eq!(cached["items"][0]["creatorId"], "grain-studio");
 }
 
 #[test]
@@ -448,6 +505,50 @@ fn committing_flush_failure_keeps_download_mutation_at_zero() {
     );
     assert!(matches!(result, Err(OperationError::Storage(_))));
     assert!(!root.join("downloads/committing-failure.ffx").exists());
+}
+
+#[test]
+fn download_committing_progress_preserves_total_units_invariant() {
+    // Regression: the committing progress event must keep the byte total the
+    // download progress established. `ProgressState` rejects a total that
+    // becomes absent, which used to poison the output coordinator and kill
+    // the worker before the response frame — surfacing as `worker_crashed`.
+    let invocation = invocation();
+    let resolved_roots = invocation.resolve().unwrap();
+    let root = resolved_roots.managed_root().managed_root().to_path_buf();
+    drop(resolved_roots);
+    let config = CatalogConfig::new("https://catalog.example.com".to_owned()).unwrap();
+    let online = OnlineBoundary::with_components(
+        &root,
+        ConnectivityChecker::with_probe(config.clone(), OnlineProbe),
+        OfflineCatalogSearch::new(
+            CatalogClient::with_transport(config.clone(), UnusedCatalogTransport),
+            SearchCache::new(PersistentSearchCacheStore::new(&root)),
+        ),
+        CatalogClient::with_transport(config.clone(), UnusedCatalogTransport),
+        DownloadClient::with_transport(config, DownloadBodyTransport),
+    );
+    let resolved = resolve_invocation_with_online(&invocation, online).unwrap();
+    let mut events = ProgressValidatingEvents::default();
+    let result = dispatch_online(
+        &resolved,
+        &MethodName::parse("online.download").unwrap(),
+        serde_json::json!({
+            "signed": {
+                "url": "https://media.example.com/preset.ffx",
+                "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+            },
+            "destination": "downloads/preset.ffx"
+        }),
+        &mut events,
+    );
+    assert!(result.is_ok(), "download failed: {result:?}");
+    assert!(root.join("downloads/preset.ffx").exists());
+    assert!(
+        events.violations.borrow().is_empty(),
+        "progress invariant violations: {:?}",
+        events.violations.borrow()
+    );
 }
 
 #[test]

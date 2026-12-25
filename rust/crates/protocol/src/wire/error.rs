@@ -22,6 +22,11 @@ pub enum StableErrorCode {
     Timeout,
     RemoteRejected,
     IntegrityMismatch,
+    /// The published asset is not a valid package (fails archive
+    /// inspection). Distinct from `remote_rejected`: the transport and
+    /// integrity checks succeeded, but the content itself violates the
+    /// package contract.
+    InvalidPackage,
     StorageCorrupt,
     MigrationRequired,
     Busy,

@@ -2,12 +2,15 @@
  * Host (ExtendScript) confirm dialog for destructive preset/group operations.
  */
 
+import { createLogger } from "@/management/debug/logger";
 import { i18n } from "@/management/i18n/index";
 import {
 	CEP_INTERACTIVE_DIALOG_TIMEOUT_MS,
 	cepEvalScriptAvailable,
 	runCepEvalScript,
 } from "@/management/storage/cep";
+
+const deleteConfirmLog = createLogger("preset-execution");
 
 const runInteractiveHostScript = (
 	win: Window,
@@ -33,8 +36,18 @@ export const askHostDeleteConfirm = async (
 	);
 	if (cepEvalScriptAvailable(win)) {
 		const script = `(function () { return confirm(${JSON.stringify(message)}) ? 'yes' : 'no'; }());`;
-		const result = (await runInteractiveHostScript(win, script)).trim();
+		const raw = await runInteractiveHostScript(win, script);
+		const result = raw.trim();
+		// ExtendScript `confirm()` can resolve without showing the modal
+		// (host auto-dismiss returns 'no', or evalScript surfaces an error
+		// string). Log the raw result so silent cancels stay diagnosable.
+		if (result !== "yes") {
+			deleteConfirmLog.warn("host delete confirm resolved non-yes", {
+				context: { result: result.slice(0, 200) },
+			});
+		}
 		return result === "yes";
 	}
+	deleteConfirmLog.warn("host delete confirm fell back to window.confirm");
 	return win.confirm(message);
 };

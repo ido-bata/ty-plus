@@ -1,6 +1,6 @@
 // Cloud gateway contract and related types
 
-import type { Preset, PresetType } from "@/management/preset/contract";
+import type { Preset } from "@/management/preset/contract";
 
 /** Archive `listNotifications` / Ty Plus Edge notification list row.
  *  `severity` / `url` are carried by the R0 static notification feed
@@ -39,6 +39,13 @@ export const CATALOG_CONTENT_TYPES: readonly CatalogContentType[] = [
 	"footage",
 ];
 
+/** One declared asset file of a catalog entry (`catalog-entry.schema.json` `files[]`). */
+export type CatalogEntryFile = {
+	name: string;
+	size: number;
+	sha256: string;
+};
+
 /** Published catalog entry (public API contract v1, `catalog-entry.schema.json`). */
 export type PresetSearchItem = {
 	presetId: string;
@@ -52,10 +59,26 @@ export type PresetSearchItem = {
 	platforms: string[];
 	/** App compatibility bounds declared by the catalog entry. */
 	compatibility?: PackageCompatibility;
+	/**
+	 * Declared asset files for this revision. The loose-file install path
+	 * (`online.download`) requires exactly one supported file; package
+	 * entries distribute their payload via `online.package.*` instead.
+	 */
+	files?: CatalogEntryFile[];
 	author: { name: string; url?: string };
 	license: { id: string; name?: string; url?: string };
 	thumbnailUrl?: string;
 	publishedAt: string;
+	/**
+	 * Optional publisher identity (ADR-0009). Present only on
+	 * community-published entries; official Git-managed entries omit it
+	 * (`catalog-entry.schema.json`). This provenance marker is also the
+	 * distribution-form signal: every community entry distributes an
+	 * ADR-0009 package archive installed via `online.package.*`, while
+	 * official entries serve loose catalog files installed via
+	 * `online.download`.
+	 */
+	creatorId?: string;
 };
 
 /** Download descriptor for one published revision (`download-descriptor.schema.json`). */
@@ -70,22 +93,14 @@ type PresetDownload = {
 
 /**
  * NET-010: install a catalog preset entirely inside the Rust runtime. The
- * signed URL is resolved, the body is downloaded and verified, and the record
+ * signed URL is resolved, the body is downloaded and verified, and the file
  * is committed — all inside `online.download`. The caller supplies only the
- * cloud preset id, the resolved destination path, and the record to commit.
+ * cloud preset id and the managed-root-relative destination; the local
+ * preset record is committed by the caller after the runtime succeeds.
  */
 export type PresetDownloadRequest = {
 	presetId: string;
 	destination: string;
-	record: {
-		id: string;
-		type: PresetType;
-		title: string;
-		filePath: string;
-		description?: string;
-		category?: string;
-		sourceCatalogId: string;
-	};
 };
 
 /** Result of a runtime-backed preset install (`online.download` response). */
@@ -160,6 +175,7 @@ export type PackageOperationFailure =
 	| "not-found"
 	| "incompatible"
 	| "integrity"
+	| "invalid-package"
 	| "unsafe-archive"
 	| "remote"
 	| "storage"
