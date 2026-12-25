@@ -1,7 +1,6 @@
 import type { CreatorRole } from "@ty-plus/catalog";
 
 import {
-	attachReturnTo,
 	DEFAULT_OAUTH_STATE_TTL_MS,
 	DEFAULT_SESSION_TTL_MS,
 	OAuthAuthenticationError,
@@ -98,7 +97,6 @@ export function createGitHubOAuthClient(
 		/\/+$/,
 		"",
 	);
-	const stateTtlMs = config.stateTtlMs ?? DEFAULT_OAUTH_STATE_TTL_MS;
 	const sessionTtlMs = config.sessionTtlMs ?? DEFAULT_SESSION_TTL_MS;
 
 	async function exchangeCodeForToken(
@@ -175,10 +173,9 @@ export function createGitHubOAuthClient(
 	}
 
 	return {
-		async beginLogin({ state, returnTo, redirectUri, now }) {
-			const expiresAt = new Date(now.getTime() + stateTtlMs).toISOString();
+		async beginLogin({ state, stateHash, returnTo, redirectUri, expiresAt }) {
 			await store.createOAuthState({
-				stateHash: await sha256Hex(state),
+				stateHash,
 				provider: "github",
 				returnTo,
 				expiresAt,
@@ -192,53 +189,32 @@ export function createGitHubOAuthClient(
 			return `${oauthBase}${GITHUB_AUTHORIZE_PATH}?${params.toString()}`;
 		},
 
-		async completeLogin({ code, state, redirectUri, now }) {
-			const stateHash = await sha256Hex(state);
-			const record = await store.consumeOAuthState(
-				stateHash,
-				now.toISOString(),
-			);
-			// `null` provider marks a pre-#1060 state row; only the GitHub
-			// flow may consume it.
-			if (
-				!record ||
-				(record.provider !== null && record.provider !== "github")
-			) {
-				throw new OAuthStateError(
-					"OAuth state is unknown, expired, already used, or bound to another provider.",
-				);
-			}
+		async completeLogin({ code, redirectUri, now }) {
+			const accessToken = await exchangeCodeForToken(code, redirectUri);
+			const user = await fetchGitHubUser(accessToken);
 
-			try {
-				const accessToken = await exchangeCodeForToken(code, redirectUri);
-				const user = await fetchGitHubUser(accessToken);
+			const creatorId = creatorIdForGithubUser(user.id);
+			const role = roleForGithubUser(user.id, config.adminGithubUserIds);
+			const principal = await store.upsertCreator({
+				creatorId,
+				provider: "github",
+				subject: String(user.id),
+				handle: user.login,
+				role,
+				nowIso: now.toISOString(),
+			});
 
-				const creatorId = creatorIdForGithubUser(user.id);
-				const role = roleForGithubUser(user.id, config.adminGithubUserIds);
-				const principal = await store.upsertCreator({
-					creatorId,
-					provider: "github",
-					subject: String(user.id),
-					handle: user.login,
-					role,
-					nowIso: now.toISOString(),
-				});
+			const sessionToken = randomToken();
+			const tokenHash = await sha256Hex(sessionToken);
+			const expiresAt = new Date(now.getTime() + sessionTtlMs).toISOString();
+			await store.createSession({
+				tokenHash,
+				creatorId: principal.creatorId,
+				expiresAt,
+				nowIso: now.toISOString(),
+			});
 
-				const sessionToken = randomToken();
-				const tokenHash = await sha256Hex(sessionToken);
-				const expiresAt = new Date(now.getTime() + sessionTtlMs).toISOString();
-				await store.createSession({
-					tokenHash,
-					creatorId: principal.creatorId,
-					expiresAt,
-					nowIso: now.toISOString(),
-				});
-
-				return { returnTo: record.returnTo, principal, sessionToken };
-			} catch (error) {
-				attachReturnTo(error, record.returnTo);
-				throw error;
-			}
+			return { principal, sessionToken };
 		},
 	};
 }

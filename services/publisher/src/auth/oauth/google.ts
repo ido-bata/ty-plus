@@ -1,8 +1,6 @@
 import type { CreatorRole } from "@ty-plus/catalog";
 
 import {
-	attachReturnTo,
-	DEFAULT_OAUTH_STATE_TTL_MS,
 	DEFAULT_SESSION_TTL_MS,
 	OAuthAuthenticationError,
 	type OAuthClient,
@@ -24,7 +22,7 @@ import type { AuthStore } from "./store";
  * Server-side authorization-code flow with PKCE (S256), a browser-bound
  * one-time `state`, and an OIDC `nonce`. The returned `id_token` is
  * verified locally: RS256 signature against Google's JWKS, plus `iss`,
- * `aud`, `exp`, and `nonce` claim checks. Only `sub` (plus `name` for the
+ * `aud`, `azp` (when present), `exp`, and `nonce` claim checks. Only `sub` (plus `name` for the
  * display handle) is read from the token — `email`/profile data beyond
  * the minimal `openid profile` scope is never requested, stored, or used
  * for identification, merging, or admin grants.
@@ -73,6 +71,7 @@ export interface GoogleOAuthConfig {
 interface GoogleIdTokenClaims {
 	iss?: unknown;
 	aud?: unknown;
+	azp?: unknown;
 	exp?: unknown;
 	nonce?: unknown;
 	sub?: unknown;
@@ -134,7 +133,6 @@ export function createGoogleOAuthClient(
 	const tokenUrl = config.tokenUrl ?? GOOGLE_TOKEN_URL;
 	const jwksUrl = config.jwksUrl ?? GOOGLE_JWKS_URL;
 	const issuers = config.issuers ?? GOOGLE_ISSUERS;
-	const stateTtlMs = config.stateTtlMs ?? DEFAULT_OAUTH_STATE_TTL_MS;
 	const sessionTtlMs = config.sessionTtlMs ?? DEFAULT_SESSION_TTL_MS;
 	const JWKS_TTL_MS = 60 * 60 * 1000;
 
@@ -249,14 +247,19 @@ export function createGoogleOAuthClient(
 			);
 		}
 
-		// Claim validation: issuer, audience, expiry, nonce, subject.
+		// Claim validation: issuer, audience, authorized party, expiry, nonce, subject.
 		if (typeof claims.iss !== "string" || !issuers.includes(claims.iss)) {
 			throw new OAuthAuthenticationError("Google id_token issuer is invalid.");
 		}
 		const audMatches =
 			claims.aud === config.clientId ||
-			(Array.isArray(claims.aud) && claims.aud.includes(config.clientId));
-		if (!audMatches) {
+			(Array.isArray(claims.aud) &&
+				claims.aud.length === 1 &&
+				claims.aud[0] === config.clientId);
+		if (
+			!audMatches ||
+			(claims.azp !== undefined && claims.azp !== config.clientId)
+		) {
 			throw new OAuthAuthenticationError(
 				"Google id_token audience is invalid.",
 			);
@@ -289,13 +292,12 @@ export function createGoogleOAuthClient(
 	}
 
 	return {
-		async beginLogin({ state, returnTo, redirectUri, now }) {
-			const expiresAt = new Date(now.getTime() + stateTtlMs).toISOString();
+		async beginLogin({ state, stateHash, returnTo, redirectUri, expiresAt }) {
 			const nonce = randomToken();
 			const codeVerifier = randomToken();
 			const codeChallenge = await sha256Base64Url(codeVerifier);
 			await store.createOAuthState({
-				stateHash: await sha256Hex(state),
+				stateHash,
 				provider: "google",
 				returnTo,
 				expiresAt,
@@ -315,100 +317,80 @@ export function createGoogleOAuthClient(
 			return `${authorizeUrl}?${params.toString()}`;
 		},
 
-		async completeLogin({ code, state, redirectUri, now }) {
-			const stateHash = await sha256Hex(state);
-			const record = await store.consumeOAuthState(
-				stateHash,
-				now.toISOString(),
-			);
-			// Pre-#1060 state rows carry provider NULL and belong to the
-			// GitHub flow; Google requires an explicit provider binding.
-			if (!record || record.provider !== "google") {
-				throw new OAuthStateError(
-					"OAuth state is unknown, expired, already used, or bound to another provider.",
-				);
-			}
+		async completeLogin({ code, record, redirectUri, now }) {
 			if (!record.nonceHash || !record.codeVerifier) {
 				throw new OAuthStateError(
 					"OAuth state is missing its nonce/PKCE material.",
 				);
 			}
 
+			// Authorization-code exchange with the PKCE verifier.
+			let tokenResponse: Response;
 			try {
-				// Authorization-code exchange with the PKCE verifier.
-				let tokenResponse: Response;
-				try {
-					tokenResponse = await fetchImpl(tokenUrl, {
-						method: "POST",
-						headers: {
-							accept: "application/json",
-							"content-type": "application/x-www-form-urlencoded",
-						},
-						body: new URLSearchParams({
-							client_id: config.clientId,
-							client_secret: config.clientSecret,
-							code,
-							grant_type: "authorization_code",
-							redirect_uri: redirectUri,
-							code_verifier: record.codeVerifier,
-						}).toString(),
-					});
-				} catch (error) {
-					throw new OAuthUpstreamError(
-						`Google token endpoint unreachable: ${error instanceof Error ? error.message : String(error)}`,
-					);
-				}
-				if (!tokenResponse.ok) {
-					throw new OAuthUpstreamError(
-						`Google token endpoint returned HTTP ${tokenResponse.status}.`,
-					);
-				}
-				const tokenBody = (await tokenResponse.json()) as Record<
-					string,
-					unknown
-				>;
-				if (
-					typeof tokenBody.id_token !== "string" ||
-					tokenBody.id_token.length === 0
-				) {
-					throw new OAuthAuthenticationError(
-						"Google token response is missing id_token.",
-					);
-				}
-
-				const claims = await verifyIdToken(
-					tokenBody.id_token,
-					record.nonceHash,
-					now,
-				);
-				const sub = claims.sub as string;
-
-				const creatorId = await creatorIdForGoogleSubject(sub);
-				const role = roleForGoogleSubject(sub, config.adminGoogleSubjects);
-				const principal = await store.upsertCreator({
-					creatorId,
-					provider: "google",
-					subject: sub,
-					handle: handleFromClaims(claims, sub),
-					role,
-					nowIso: now.toISOString(),
+				tokenResponse = await fetchImpl(tokenUrl, {
+					method: "POST",
+					headers: {
+						accept: "application/json",
+						"content-type": "application/x-www-form-urlencoded",
+					},
+					body: new URLSearchParams({
+						client_id: config.clientId,
+						client_secret: config.clientSecret,
+						code,
+						grant_type: "authorization_code",
+						redirect_uri: redirectUri,
+						code_verifier: record.codeVerifier,
+					}).toString(),
 				});
-
-				const sessionToken = randomToken();
-				const tokenHash = await sha256Hex(sessionToken);
-				const expiresAt = new Date(now.getTime() + sessionTtlMs).toISOString();
-				await store.createSession({
-					tokenHash,
-					creatorId: principal.creatorId,
-					expiresAt,
-					nowIso: now.toISOString(),
-				});
-
-				return { returnTo: record.returnTo, principal, sessionToken };
 			} catch (error) {
-				attachReturnTo(error, record.returnTo);
-				throw error;
+				throw new OAuthUpstreamError(
+					`Google token endpoint unreachable: ${error instanceof Error ? error.message : String(error)}`,
+				);
 			}
+			if (!tokenResponse.ok) {
+				throw new OAuthUpstreamError(
+					`Google token endpoint returned HTTP ${tokenResponse.status}.`,
+				);
+			}
+			const tokenBody = (await tokenResponse.json()) as Record<string, unknown>;
+			if (
+				typeof tokenBody.id_token !== "string" ||
+				tokenBody.id_token.length === 0
+			) {
+				throw new OAuthAuthenticationError(
+					"Google token response is missing id_token.",
+				);
+			}
+
+			const claims = await verifyIdToken(
+				tokenBody.id_token,
+				record.nonceHash,
+				now,
+			);
+			const sub = claims.sub as string;
+
+			const creatorId = await creatorIdForGoogleSubject(sub);
+			const role = roleForGoogleSubject(sub, config.adminGoogleSubjects);
+			const principal = await store.upsertCreator({
+				creatorId,
+				provider: "google",
+				subject: sub,
+				handle: handleFromClaims(claims, sub),
+				role,
+				nowIso: now.toISOString(),
+			});
+
+			const sessionToken = randomToken();
+			const tokenHash = await sha256Hex(sessionToken);
+			const expiresAt = new Date(now.getTime() + sessionTtlMs).toISOString();
+			await store.createSession({
+				tokenHash,
+				creatorId: principal.creatorId,
+				expiresAt,
+				nowIso: now.toISOString(),
+			});
+
+			return { principal, sessionToken };
 		},
 	};
 }

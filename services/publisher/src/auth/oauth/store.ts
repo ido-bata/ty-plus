@@ -46,8 +46,8 @@ export interface OAuthStateRecord {
 	expiresAt: string;
 	/**
 	 * Provider the flow was started for. `null` only for rows written
-	 * before the provider column existed (Issue #1060 migration); those
-	 * short-lived states are accepted by the GitHub flow only.
+	 * before the provider column existed (Issue #1060 migration). Those
+	 * short-lived states cannot be used to complete a browser-bound flow.
 	 */
 	provider: CreatorAuthProvider | null;
 	/** SHA-256 hex of the OIDC `nonce` (Google flow); null otherwise. */
@@ -59,6 +59,7 @@ export interface OAuthStateRecord {
 export interface AuthStore {
 	/* OAuth state (one-time, expiring) */
 	createOAuthState(input: {
+		/** Digest of the provider, public state, and browser binding token. */
 		stateHash: string;
 		provider: CreatorAuthProvider;
 		returnTo: string;
@@ -68,8 +69,8 @@ export interface AuthStore {
 	}): Promise<void>;
 	/**
 	 * Atomically consume a state value: returns the record only when it
-	 * exists, has not expired, and has not been consumed before. The row is
-	 * deleted on every call so a replayed `state` can never succeed twice.
+	 * exists, has not expired, and has not been consumed before. A matching
+	 * live row is deleted as part of the same operation.
 	 */
 	consumeOAuthState(
 		stateHash: string,

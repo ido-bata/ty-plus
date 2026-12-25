@@ -6,6 +6,7 @@ import type {
 
 import { canAccessCreatorResource } from "./oauth/authorization";
 import {
+	DEFAULT_OAUTH_STATE_TTL_MS,
 	DEFAULT_SESSION_TTL_MS,
 	OAuthAuthenticationError,
 	type OAuthClient,
@@ -104,21 +105,23 @@ function authError(
 
 function redirectResponse(
 	location: string,
-	extraHeaders: Record<string, string> = {},
+	cookies: readonly string[] = [],
 ): Response {
+	const headers = new Headers({ location, "cache-control": "no-store" });
+	for (const cookie of cookies) headers.append("set-cookie", cookie);
 	return new Response(null, {
 		status: 302,
-		headers: {
-			location,
-			"cache-control": "no-store",
-			...extraHeaders,
-		},
+		headers,
 	});
 }
 
-function sessionCookie(token: string, maxAgeSeconds: number): string {
+function authCookie(
+	name: string,
+	token: string,
+	maxAgeSeconds: number,
+): string {
 	return [
-		`${SESSION_COOKIE_NAME}=${token}`,
+		`${name}=${token}`,
 		"Path=/",
 		"HttpOnly",
 		"Secure",
@@ -127,31 +130,36 @@ function sessionCookie(token: string, maxAgeSeconds: number): string {
 	].join("; ");
 }
 
-function clearedSessionCookie(): string {
-	return [
-		`${SESSION_COOKIE_NAME}=`,
-		"Path=/",
-		"HttpOnly",
-		"Secure",
-		"SameSite=Lax",
-		"Max-Age=0",
-	].join("; ");
+type OAuthProvider = "github" | "google";
+
+function oauthCookieName(provider: OAuthProvider): string {
+	return `__Host-ty_plus_oauth_${provider}`;
 }
 
-function readSessionToken(request: Request): string | null {
+function oauthStateHash(
+	provider: OAuthProvider,
+	state: string,
+	binding: string,
+) {
+	return sha256Hex(`oauth-state:v1:${provider}:${state}:${binding}`);
+}
+
+function isAuthToken(value: string): boolean {
+	return value.length <= 128 && /^[A-Za-z0-9_-]+$/.test(value);
+}
+
+function readAuthCookie(request: Request, cookieName: string): string | null {
 	const header = request.headers.get("cookie");
 	if (!header) return null;
 	for (const part of header.split(";")) {
 		const eq = part.indexOf("=");
 		if (eq === -1) continue;
 		const name = part.slice(0, eq).trim();
-		if (name !== SESSION_COOKIE_NAME) continue;
+		if (name !== cookieName) continue;
 		const value = part.slice(eq + 1).trim();
 		// base64url tokens never contain whitespace or ';'; anything else is
 		// treated as absent rather than hashed into a lookup.
-		if (value.length === 0 || value.length > 128) return null;
-		if (!/^[A-Za-z0-9_-]+$/.test(value)) return null;
-		return value;
+		return isAuthToken(value) ? value : null;
 	}
 	return null;
 }
@@ -241,7 +249,7 @@ export async function resolveSessionPrincipal(
 	store: AuthStore,
 	now: () => Date,
 ): Promise<CreatorPrincipal | null> {
-	const token = readSessionToken(request);
+	const token = readAuthCookie(request, SESSION_COOKIE_NAME);
 	if (!token) {
 		return null;
 	}
@@ -254,7 +262,7 @@ export function createAuthHandler(
 ): (request: Request) => Promise<Response | null> {
 	const { store } = options;
 	const now = options.now ?? (() => new Date());
-	const clients: Partial<Record<"github" | "google", OAuthClient>> = {};
+	const clients: Partial<Record<OAuthProvider, OAuthClient>> = {};
 	if (
 		options.oauth &&
 		options.oauth.clientId.length > 0 &&
@@ -302,7 +310,11 @@ export function createAuthHandler(
 	 * is one of the small UI-facing set: `cancelled`, `invalid_state`,
 	 * `unauthenticated`, `service_unavailable`, `failed`.
 	 */
-	function authErrorRedirect(returnTo: string | null, code: string): Response {
+	function authErrorRedirect(
+		returnTo: string | null,
+		code: string,
+		cookies?: readonly string[],
+	): Response {
 		// No recoverable destination (e.g. unknown/forged state) lands on
 		// the dashboard sign-in surface rather than the site root.
 		const base =
@@ -311,7 +323,7 @@ export function createAuthHandler(
 				: (sanitizeReturnTo(returnTo) ?? "/dashboard");
 		const url = new URL(base, "https://ty-plus.invalid");
 		url.searchParams.set("auth_error", code);
-		return redirectResponse(`${url.pathname}${url.search}${url.hash}`);
+		return redirectResponse(`${url.pathname}${url.search}${url.hash}`, cookies);
 	}
 
 	function oauthErrorCode(error: unknown): string {
@@ -321,15 +333,19 @@ export function createAuthHandler(
 		return "failed";
 	}
 
-	/** `returnTo` recovered from a post-state-consumption failure, if any. */
-	function errorReturnTo(error: unknown): string | null {
-		if (typeof error !== "object" || error === null) return null;
-		const candidate = (error as { returnTo?: unknown }).returnTo;
-		return typeof candidate === "string" ? candidate : null;
+	function oauthConfig(provider: OAuthProvider) {
+		return provider === "github" ? options.oauth : options.google;
+	}
+
+	function oauthRedirectUri(provider: OAuthProvider, url: URL) {
+		return (
+			oauthConfig(provider)?.redirectUri ??
+			`${url.origin}/auth/v1/${provider}/callback`
+		);
 	}
 
 	async function handleOAuthStart(
-		provider: "github" | "google",
+		provider: OAuthProvider,
 		url: URL,
 	): Promise<Response> {
 		const client = clients[provider];
@@ -343,74 +359,78 @@ export function createAuthHandler(
 			);
 		}
 		const state = randomToken();
-		const redirectUri =
-			(provider === "github"
-				? options.oauth?.redirectUri
-				: options.google?.redirectUri) ??
-			`${url.origin}/auth/v1/${provider}/callback`;
+		const binding = randomToken();
+		const ttlMs =
+			oauthConfig(provider)?.stateTtlMs ?? DEFAULT_OAUTH_STATE_TTL_MS;
+		const expiresAt = new Date(now().getTime() + ttlMs).toISOString();
 		const authorizeUrl = await client.beginLogin({
 			state,
+			stateHash: await oauthStateHash(provider, state, binding),
 			returnTo,
-			redirectUri,
-			now: now(),
+			redirectUri: oauthRedirectUri(provider, url),
+			expiresAt,
 		});
-		return redirectResponse(authorizeUrl);
-	}
-
-	async function handleOAuthErrorParam(url: URL): Promise<Response | null> {
-		const providerError = url.searchParams.get("error");
-		if (providerError === null) return null;
-		// The provider aborted the flow (typically user-cancelled consent).
-		// The state value is still echoed back, so resolve returnTo when the
-		// state is consumable; the state is single-use either way.
-		const state = url.searchParams.get("state");
-		let returnTo: string | null = null;
-		if (state) {
-			const record = await store.consumeOAuthState(
-				await sha256Hex(state),
-				now().toISOString(),
-			);
-			returnTo = record?.returnTo ?? null;
-		}
-		const code = providerError === "access_denied" ? "cancelled" : "failed";
-		return authErrorRedirect(returnTo, code);
+		return redirectResponse(authorizeUrl, [
+			authCookie(oauthCookieName(provider), binding, Math.ceil(ttlMs / 1000)),
+		]);
 	}
 
 	async function handleOAuthCallback(
-		provider: "github" | "google",
+		provider: OAuthProvider,
 		url: URL,
+		request: Request,
 	): Promise<Response> {
 		const client = clients[provider];
 		if (!client) return oauthUnavailable(provider);
 
-		const denied = await handleOAuthErrorParam(url);
-		if (denied) return denied;
-
+		const providerError = url.searchParams.get("error");
 		const code = url.searchParams.get("code");
 		const state = url.searchParams.get("state");
-		if (!code || !state) {
+		const cookieName = oauthCookieName(provider);
+		const binding = readAuthCookie(request, cookieName);
+		if (
+			!state ||
+			!isAuthToken(state) ||
+			!binding ||
+			(!code && providerError === null)
+		) {
 			return authErrorRedirect(null, "invalid_state");
 		}
-		const redirectUri =
-			(provider === "github"
-				? options.oauth?.redirectUri
-				: options.google?.redirectUri) ??
-			`${url.origin}/auth/v1/${provider}/callback`;
+		const callbackTime = now();
+		const record = await store.consumeOAuthState(
+			await oauthStateHash(provider, state, binding),
+			callbackTime.toISOString(),
+		);
+		if (record?.provider !== provider) {
+			return authErrorRedirect(null, "invalid_state");
+		}
+		// Only the matching flow can clear its cookie. An older tab must
+		// leave the most recent start for this provider intact.
+		const clearBinding = authCookie(cookieName, "", 0);
+		if (!code || providerError !== null) {
+			const errorCode =
+				providerError === "access_denied" ? "cancelled" : "failed";
+			return authErrorRedirect(record.returnTo, errorCode, [clearBinding]);
+		}
 		try {
-			const { returnTo, sessionToken } = await client.completeLogin({
+			const { sessionToken } = await client.completeLogin({
 				code,
-				state,
-				redirectUri,
-				now: now(),
+				record,
+				redirectUri: oauthRedirectUri(provider, url),
+				now: callbackTime,
 			});
-			return redirectResponse(returnTo, {
-				"set-cookie": sessionCookie(
+			return redirectResponse(record.returnTo, [
+				authCookie(
+					SESSION_COOKIE_NAME,
 					sessionToken,
 					SESSION_COOKIE_MAX_AGE_SECONDS,
 				),
-			});
+				clearBinding,
+			]);
 		} catch (error) {
-			return authErrorRedirect(errorReturnTo(error), oauthErrorCode(error));
+			return authErrorRedirect(record.returnTo, oauthErrorCode(error), [
+				clearBinding,
+			]);
 		}
 	}
 
@@ -422,7 +442,7 @@ export function createAuthHandler(
 	}
 
 	async function handleLogout(request: Request): Promise<Response> {
-		const token = readSessionToken(request);
+		const token = readAuthCookie(request, SESSION_COOKIE_NAME);
 		if (token) {
 			const tokenHash = await sha256Hex(token);
 			await store.revokeSession(tokenHash, now().toISOString());
@@ -430,7 +450,7 @@ export function createAuthHandler(
 		return new Response(null, {
 			status: 204,
 			headers: {
-				"set-cookie": clearedSessionCookie(),
+				"set-cookie": authCookie(SESSION_COOKIE_NAME, "", 0),
 				"cache-control": "no-store",
 			},
 		});
@@ -555,7 +575,7 @@ export function createAuthHandler(
 				method === "GET"
 			) {
 				return await handleOAuthStart(
-					route.split("/")[0] as "github" | "google",
+					route.split("/")[0] as OAuthProvider,
 					url,
 				);
 			}
@@ -564,8 +584,9 @@ export function createAuthHandler(
 				method === "GET"
 			) {
 				return await handleOAuthCallback(
-					route.split("/")[0] as "github" | "google",
+					route.split("/")[0] as OAuthProvider,
 					url,
+					request,
 				);
 			}
 			if ((route === "session" || route === "me") && method === "GET") {
