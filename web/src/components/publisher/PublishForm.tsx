@@ -157,7 +157,7 @@ function splitList(value: string): string[] {
  * remains (e.g. a Japanese-only title), so the caller can ask for an
  * explicit ID instead of inventing one.
  */
-export function suggestContentId(title: string): string {
+function suggestContentId(title: string): string {
 	return title
 		.toLowerCase()
 		.replace(/[^a-z0-9]+/g, "-")
