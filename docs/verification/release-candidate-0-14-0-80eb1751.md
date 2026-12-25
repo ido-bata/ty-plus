@@ -25,13 +25,14 @@ Cloudflare の Catalog 専用アカウントの請求画面で **Workers Free �
 
 | 面 | preview 稼働版（100%） | 本番切り替え先の現況 |
 | --- | --- | --- |
-| [Web](https://ty-plus-web-preview.ty-plus-catalog.workers.dev/) | `7a4907cc-e941-4049-996f-342f83daffc1`、候補 SHA | [既存 Free Web](https://ty-plus-web.ty-plus-catalog.workers.dev/) `f4467c10-6b68-457e-aae4-b3bfbb824a91` |
-| [Publisher](https://ty-plus-publisher-preview.ty-plus-catalog.workers.dev/health) | `98958fb0-e460-4f98-97e2-33187aa39a33`、候補 SHA | `e25ff8e5-12e4-44fa-a531-46a151176807` |
-| [公式カタログ](https://ty-plus-catalog-preview.ty-plus-catalog.workers.dev/health) | `cd543441-599f-46a6-a3b6-7ea8e27d45fd`。公式処理と配信原本に差分なし | [本番 health](https://ty-plus-catalog.ty-plus-catalog.workers.dev/health) は 404 |
+| [Web](https://ty-plus-web-preview.ty-plus-catalog.workers.dev/) | `b4d512f1-b042-431f-87e1-29a767107a45`、候補 SHA | [既存 Free Web](https://ty-plus-web.ty-plus-catalog.workers.dev/) `f4467c10-6b68-457e-aae4-b3bfbb824a91` |
+| [Publisher](https://ty-plus-publisher-preview.ty-plus-catalog.workers.dev/health) | `9fa138d0-05cf-4995-b4d3-6867b019a28d`、候補 SHA | `e25ff8e5-12e4-44fa-a531-46a151176807` |
+| [公式カタログ](https://ty-plus-catalog-preview.ty-plus-catalog.workers.dev/health) | `9862b6e0-7a54-4714-b151-2b0011039e8e`、候補 SHA と権利確認済みの配信原本 | [本番 health](https://ty-plus-catalog.ty-plus-catalog.workers.dev/health) は 404 |
 
-- Web の source を公開ファイルで照合した。旧共有アカウントの Web と本番 Worker の稼働版は保持した。[preview のソース証明](https://ty-plus-web-preview.ty-plus-catalog.workers.dev/deploy-info.json)
+- Web は GitHub Environment `web-preview` の接続先とトークンを Free に更新し、Actions から同じ候補を配備した。公開ファイルで source SHA を照合した。旧共有アカウントの Web と本番 Worker の稼働版は保持した。[Web 配備 CI](https://github.com/ido-bata/ty-plus/actions/runs/51807692551) · [preview のソース証明](https://ty-plus-web-preview.ty-plus-catalog.workers.dev/deploy-info.json)
+- preview 用に Worker ごとに別の Individual Workers Editor トークンを発行し、Infisical に格納した。期限は 2027-01-02 JST。各トークンで対象 Worker の照会と配備が通り、試験した別 Worker・本番の同種 Worker・共有 Paid アカウントの照会は拒否された。旧資格情報の 2026-12-27 23:59:59 JST の失効は、本番用トークンと D1 管理権限の準備に引き続き影響する。本番用 Worker の配備権限は個別に発行し、D1 の操作権限は切り分ける。
 - B2 のカード未登録と、日次の適用対象 cap がすべて $0 であることは管理画面での確認待ち。試験用 ZIP や GitHub Release fixture の投稿は未実施。
-- 現行 Cloudflare トークンは 2026-12-27 23:59:59 JST に失効する。preview の資格情報は Free 内の preview・production の照会に通り、旧 Paid アカウントの照会は拒否された。個別 Worker Editor とアカウント全体の書き込み権限が併存する。更新時は対象 Worker ごとの配備権限と D1 運用権限を切り分け、対象の照会・配備と、他環境・Paid への拒否を確認してから差し替える。個別 Web preview Editor のフォームまでは準備できた。発行前の確認ボタンが無効で、発行・差し替えは未実施。
+- 公式カタログの初回配備では、preview build の既定の試験データで `work-area` が 404 になった。旧版 `cd543441-599f-46a6-a3b6-7ea8e27d45fd` に戻して復旧を確認した。その後 `--mode preview --contents-dir services/catalog/contents` 相当の絶対パス指定で公式原本を明示し、配備前に manifest の `work-area` revision 1 と同梱 JSX の原本一致を確認した。配備後に同一オリジンの公式詳細・配布 descriptor・取得ファイルの SHA-256 を再照合した。
 
 ## Web の実受入
 
