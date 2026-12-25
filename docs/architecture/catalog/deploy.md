@@ -189,16 +189,18 @@ Wranglerは使わず `cf` CLIのみで実行する。
 3. **Migration**: `bun run services/publisher/scripts/migrate.ts --database <id>`（preview/productionそれぞれのdatabaseに対して **preview → production の順** に実行。preview idは `deployment.json` の `preview.d1DatabaseId`）。`0003_publish_concurrency.sql` を含むmigrationは、それを使うWorker buildのdeployより先に適用する。既存DBへ `0003` を適用する前に、同一contentIdの `status='published'` rowが重複していないことを確認する（部分UNIQUE indexの作成が失敗する）。
 4. **Build + dry-run**: Infisicalから `ASSET_S3_*` を環境へ注入した状態で `bun run build:publisher-output -- --mode <mode>` を実行する（endpoint/region/bucketが `text` bindingとしてBuild Outputへ焼き込まれる）。続けて `cd services/publisher && npm exec --no -- cf deploy --prebuilt --mode <mode> --dry-run` でBuild Outputを検証する。
 5. **Deploy**: catalogと同じくInfisical経由で `CLOUDFLARE_API_TOKEN`/`CLOUDFLARE_ACCOUNT_ID` を注入し `cf deploy --prebuilt --mode <mode>` を実行する。`secret` bindingの値（`GITHUB_OAUTH_CLIENT_SECRET`・`GOOGLE_OAUTH_CLIENT_SECRET`・`GITHUB_WEBHOOK_SECRET`・`ASSET_S3_ACCESS_KEY_ID`・`ASSET_S3_SECRET_ACCESS_KEY`）は `cf deploy --secrets-file <file>` または `cf workers secrets update` のsecret経路でWorkerへ注入する（Build Outputには含めない。secrets-fileは信頼できる一時fileへ生成し、値をlogへ出さない）。
-6. **Web deploy**: `web` の既存 deploy 経路（`deploy:preview` / `deploy:preview:dry-run`）を使い、対象環境の `TY_PLUS_PUBLISHER_ORIGIN` と環境別の OAuth callback が一致することを確認する。
+6. **Web deploy**: Web の同一アカウントの `PUBLISHER` service binding を対象環境の Publisher に接続する。`web/deployment.json` の Web origin と、Google・GitHub の OAuth callback origin を照合する。GitHub Actions の Web 配備には `web-preview` または `web-production` のアカウント変数と、該当 Web Worker 専用の Editor トークンを使う。[Web 配備](../cloud/workers-site.md)
 7. **Smoke**: web originの `/auth/v1/me`（未認証401）・`/catalog/v1/contents`・`/health` 相当の疎通を確認する。publisher originへ直接 `/health`・`/catalog/v1/contents`・`/auth/v1/me`（401）を確認してもよい。統合 `/catalog/v1/contents` が 200 で official + community の和集合を返すこと、公式 plane を止めた場合に `503 service_unavailable` へ退避し空集合を返さないことを確認する。GitHub OAuth / Google OIDCの実疎通は各clientのredirect URI（`<web origin>/auth/v1/{github,google}/callback`）登録後に行う（#1060）。
 
 ### v0.14.0 の認証移行と復旧
 
-1. 対象環境の Google Web OAuth クライアントに `<web origin>/auth/v1/google/callback` を登録する。Infisical に対象環境の client ID・secret・callback を登録し、ビルド入力と Worker binding の対応表を確認する。[Build Output の入力](../../../services/publisher/scripts/build-output.ts)
+1. 対象環境の Google と GitHub の OAuth クライアントに `<web origin>/auth/v1/<provider>/callback` を登録する。Infisical の対象環境に同じ callback と、その環境の client ID・secret を設定する。Web origin は `web/deployment.json` から取得する。配備前に Build Output の callback と Web の service binding の対象を照合する。[Web の配備先](../../../web/deployment.json) · [Publisher のビルド入力](../../../services/publisher/scripts/build-output.ts)
 2. 書き込みを止め、publisher と Web の稼働中 version ID、D1 の適用済み migration と Time Travel の bookmark を記録する。公式カタログの到達性を確認し、既存の作者・プロフィール・セッション・投稿の件数を控える。トークン、bookmark、認証コード、B2 のキーを公開ログや Issue に書かない。[D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/)
 3. `0004_provider_identities.sql` を含む migration を適用し、publisher、Web の順に切り替える。既存 GitHub セッションでの `/auth/v1/me`、再サインイン後の投稿所有権、Google での新規サインインを preview で確認する。切り替え時に進行中だったサインインはダッシュボードからやり直す。GitHub と Google のアカウントはそれぞれのプロバイダーと subject で識別する。
 4. `0004` 適用後は `github_user_id` 列を参照する旧 publisher と互換性がない。切り替え後に書き込みを受けていない場合は、書き込み停止中に D1 を直前の bookmark に復元し、そのスキーマと互換性のある publisher と Web の version に戻す。書き込みがある場合はスキーマを維持した前進修正を優先する。D1 を復元した場合は B2 のオブジェクトを別途照合し、復旧した版の ZIP が取得できることを確認する。[Worker のロールバック](https://developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/)
 5. 復旧後は統合カタログ、既存投稿の取得、認証、投稿ダッシュボードを再確認してから書き込みを再開する。正式公開では Workers Free、B2 の日次 `$0` Data Cap、対象環境のトークン有効期限を作業直前に確認し、既存のリソースに対して `--provision=false` を指定する。[費用ゲート](../process/cost-gate.md)
+
+公開候補を preview で受け入れる際は、公式カタログのビルドに `--mode preview --contents-dir "$PWD/services/catalog/contents"` を指定する。リポジトリのルートから実行し、配備前に manifest の `work-area` revision 1 と同梱 JSX の原本一致を確認する。普段のスモークテストの preview build は試験用カタログを使う。production build は追跡済みの公式原本を参照する。[公式カタログの配備と復旧の実測](../../verification/release-candidate-0-14-0-80eb1751.md)
 
 ### Rollback / 前提喪失時の振る舞い（publisher 統合面）
 

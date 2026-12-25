@@ -45,6 +45,15 @@ Cloudflare の Catalog 専用アカウントの請求画面で **Workers Free �
 - **PASS（保留中の更新）**。両 OS の v0.13.1 worker を隔離領域で起動し、展開済みの候補に切り替えた。旧版と旧 worker は保持され、試験用設定・プリセット・ワークスペースの SHA-256 は前後で一致した。候補 worker はインストール用ロックを取得・解放できた。
 - **BLOCKED（GUI）**。macOS の WindowServer と Cua Driver 0.73.7 の権限、Windows の SSH とユーザーセッションの DWM・Explorer を確認した。macOS は共有 Cua Driver 環境で AE の補助プロセスまで期限付きで隔離できる経路を確認できず、Windows は認定済みの GUI ドライバを確認できなかった。署名済み ZXP の通常導入、AE パネルでの更新・読み戻し、UC-J02 と UC-F01 の実操作は未実施。[先行候補の実測](release-candidate-0-14-0-e3ca84d0.md)
 
+### 実機受入の操作と判定
+
+両 OS とも検証専用の AE セッションと新規プロジェクトを使う。OS と AE のバージョン、候補 manifest の source SHA、同梱 worker の版を控える。
+
+1. CEP 対応のインストーラから署名済み ZXP を導入する。AE を開いて `ウィンドウ → エクステンション → ty-plus` に進み、パネルが起動して基本操作ができることを確認する。[インストールガイド](../user-guide/installation.md)
+2. 更新試験は v0.13.1 で作った試験用設定・プリセット・ワークスペースを使う。公開前は、署名済み候補の隔離領域での保留更新を適用し、再起動後のパネルで候補の版と3件の試験用データを確認する。公開後は v0.13.1 の Settings → Updates から、GitHub Releases に公開した候補の検出・取得・適用を確認する。[配布手順](../operations/release-runbook.md)
+3. **UC-J02**。試験用のローカルプリセットを作成・配置し、AE 側で実行結果を見る。名前を変更してパネル再起動後も残ること、削除の確認画面が開き、試験用の項目が消えることを確認する。確認画面が出ない場合は時刻と直前の操作を記録する。[ユースケース表](e2e-acceptance/use-case-matrix.md)
+4. **UC-F01**。パネルで `work-area` を検索し、新規取得した `fit-selection.jsx` がローカルプリセットに加わることを確認する。新規の10秒コンポジションで、2秒から5秒までのレイヤーを選択してパネルから実行する。ワークエリアの両端が2秒・5秒になれば成功。署名済み候補の配信先は本番なので、この確認は本番切り替え後、Release 公開前に行う。[公式スクリプトの使い方](../../services/catalog/contents/work-area/assets/usage.md)
+
 ## 切り替えと復旧
 
 1. 候補 SHA で、公式カタログ・Publisher・Web の本番用 build と `--provision=false --dry-run` が通った。dry-run の Publisher には予定の Free callback を指定した。実際の本番 OAuth クライアントと Infisical の切り替えは本番操作の承認後に行う。[配備手順](../architecture/catalog/deploy.md)
