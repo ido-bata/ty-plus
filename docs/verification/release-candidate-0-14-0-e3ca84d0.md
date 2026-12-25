@@ -38,12 +38,14 @@ Web の source SHA は公開ファイルから照合した。公式カタログ�
 ## #888 の AE 実機受入
 
 - **PASS（両 OS の保留中の更新）**。公開済み v0.13.1 の ZIP と当該候補の ZIP の SHA-256 を照合した。Windows 実機と macOS の隔離領域で、v0.13.1 worker 起動時に展開済みの v0.14.0 が有効になった。保留情報は消え、旧版のバックアップと旧 worker が残った。試験用の設定・プリセット・ワークスペースの3ファイルは更新前後で一致し、新しい worker はインストール用ロックを取得・解放できた。
+- **PASS（両 OS の worker による取得と整合性検査）**。候補 ZIP と release-trust worker の SHA-256 を照合し、隔離領域から worker を起動した。公開 URL を直接指定して preview の公式 JSX を取得し、保存した 2,541 バイトの SHA-256 が配信 descriptor と一致した。期待 digest を変えた再取得は `internal_error` で拒否され、保存済みファイルは同一だった。試験した worker の SHA-256 は Windows `f959d09b680132179da2e1cbe7f24d24b9e36b7176a7efbab54cb1800d30d00b`、macOS `6c7a597f9624f9b034b5ac380b8334bc467bbb5fee0e8a3d4878c07ef903a612`。
+- **本番の配信待ち**。両 OS の同じ worker で製品設定の本番カタログを検索した。検索リクエストは成功し、公式 `work-area` は結果に現れなかった。UC-F01 の検索から取得・実行までを確認できるのは、本番公式カタログの配信開始後。
 - **BLOCKED（AE の GUI）**。macOS の Cua Driver は共有デーモンで、検証用 AE とその補助プロセスを期限付きの専用経路に収容できない。Windows の検証機では After Effects 2027 と SSH の疎通を確認した。使用できる認定済み GUI ドライバがない。
 - **NOT RUN**。署名済み ZXP の通常導入、AE パネルからの更新とユーザーデータの読み戻し、UC-J02、UC-F01 の匿名取得・AE 上での実行。旧版の開発ビルドの結果は参考記録。候補の匿名オンライン操作には本番公式カタログの配信が必要。[先行候補の記録](release-candidate-0-14-0-7a01dc55.md)
 
 ## 正式公開と復旧
 
-1. #1025 と #888 の残項目を確認し、正式公開を承認する候補 SHA を固定する。作業直前に API トークンの権限・期限を確認する。
+1. preview の GitHub 認証と投稿操作、B2 の費用上限、両 OS での AE 通常導入・更新とローカル操作を確認する。正式公開の承認を求める候補 SHA を固定し、Google 実認証と UC-F01 が本番切り替え直後の受入に残ることを明記する。作業直前に API トークンの権限・期限を確認する。
 2. 承認後に #1070 を `main` にマージし、候補とマージ後のツリーを照合する。タグが指すマージ SHA から両 OS の配布物を生成し、署名と SHA-256 を再監査する。[配布手順](../operations/release-runbook.md)
-3. 本番の書き込み停止後に既存 Worker version と D1 Time Travel の復元点を記録する。公式カタログ、D1 `0003`・`0004`、Publisher、Web の順に切り替える。本番の匿名閲覧と両ログイン、許可済みの投稿・更新・撤回を検証する。GitHub Release を公開したら配布物を再取得し、manifest と照合する。[配備・復旧手順](../architecture/catalog/deploy.md)
+3. 本番の書き込み停止後に既存 Worker version と D1 Time Travel の復元点を記録する。公式カタログ、D1 `0003`・`0004`、Publisher、Web の順に切り替える。本番の匿名閲覧、Google と GitHub のログイン、許可済みの投稿・更新・撤回、署名済み候補を使う UC-F01 を確認してから GitHub Release を公開する。公開後に配布物を再取得し、manifest と照合する。[配備・復旧手順](../architecture/catalog/deploy.md)
 4. 障害時は書き込みを停止する。旧 schema の Publisher へ戻す場合は、記録した Web・Publisher の version と D1 の復元点をセットで使う。切り替え後の書き込みがあるときは前進修正を優先する。D1 の復元後に B2 の実ファイルと digest を照合する。公式カタログに復元先がない場合は公式ルートを停止する。配布開始後の不具合は当該版を更新対象から外し、修正版を別バージョンとして配布する。
