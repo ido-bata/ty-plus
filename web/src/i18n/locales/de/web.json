@@ -467,11 +467,10 @@
 			"toggle": "Veröffentlichtes Archiv ersetzen (ZIP)",
 			"formLabel": "Paketarchiv-Update",
 			"archiveLabel": "Ersatzarchiv (.zip)",
-			"hint": "Das neue ZIP wird zuerst bereitgestellt und ersetzt die Live-Version erst, nachdem es geprüft und veröffentlicht wurde — bis dahin bleibt die aktuelle Version verfügbar. Die Version in seiner ty-plus.manifest.json muss höher sein als die veröffentlichte.",
+			"hint": "Die aktuelle Version bleibt verfügbar, bis das Update veröffentlicht ist. Wähle eine höhere Versionsnummer. Bei einem ZIP ohne Manifest übernimmt ty-plus die Angaben der veröffentlichten Version.",
 			"submit": "Update hochladen & veröffentlichen",
 			"submitting": "Update wird veröffentlicht…",
-			"published": "Archiv-Update veröffentlicht.",
-			"versionHint": "Die Version im Manifest des ZIP wird auf diesen Wert gesetzt."
+			"published": "Archiv-Update veröffentlicht."
 		},
 		"cleanup": {
 			"revokedNote": "Dieses Paket ist widerrufen und wird nicht mehr öffentlich gelistet. Seine gespeicherten Archive werden asynchron gelöscht; wiederholen Sie die Bereinigung, falls ein früherer Versuch fehlgeschlagen ist.",
@@ -530,7 +529,6 @@
 				"contentIdRequired": "Geben Sie eine Content-ID ein oder einen Titel, aus dem sie abgeleitet werden kann.",
 				"rootPath": "Verwenden Sie einen relativen Ordnerpfad wie preset-name (kein '..' oder führender '/').",
 				"archiveInvalid": "Die Datei konnte nicht als ZIP-Archiv gelesen werden. Komprimieren Sie den Ordner erneut und versuchen Sie es noch einmal.",
-				"manifestMissing": "Das ZIP muss ty-plus.manifest.json enthalten. Laden Sie das veröffentlichte Archiv erneut herunter oder fügen Sie das Manifest bei.",
 				"manifestInvalid": "ty-plus.manifest.json ist kein gültiges JSON. Korrigieren Sie die Datei und versuchen Sie es erneut."
 			},
 			"agreeLabel": "I have the right to distribute this content",

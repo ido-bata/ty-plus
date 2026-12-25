@@ -411,8 +411,6 @@ function UpdateArchiveForm({
 
 	const describeUpdateError = (cause: unknown): string => {
 		if (cause instanceof PackageZipError) {
-			if (cause.reason === "manifest_missing")
-				return t("dashboard.form.errors.manifestMissing");
 			if (cause.reason === "manifest_invalid")
 				return t("dashboard.form.errors.manifestInvalid");
 			if (cause.reason === "too_large")
@@ -445,13 +443,11 @@ function UpdateArchiveForm({
 		if (!archiveFile) return;
 		patch({ pending: true, error: null, notice: null, agreeError: null });
 		try {
-			// The manifest inside the ZIP is the metadata source; the UI
-			// only rewrites `version` (Issue #1062) so posters never edit
-			// JSON by hand.
 			const original = new Uint8Array(await archiveFile.arrayBuffer());
 			const repacked = await updateManifestVersionInZip(
 				original,
 				trimmedVersion,
+				() => publisher.getArchiveManifest(pkg.packageId),
 			);
 			if (repacked.byteLength > MAX_PACKAGE_ZIP_BYTES) {
 				throw new PackageZipError(
@@ -505,7 +501,6 @@ function UpdateArchiveForm({
 						autoComplete="off"
 						spellCheck={false}
 					/>
-					<span className={s.muted}>{t("dashboard.update.versionHint")}</span>
 				</div>
 				<div className={stack({ gap: 1 })}>
 					<Input
