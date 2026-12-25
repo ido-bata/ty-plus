@@ -6,19 +6,19 @@
  * Usage:
  *
  *   bun run services/publisher/scripts/migrate.ts --database <d1-database-id>
- *   bun run services/publisher/scripts/migrate.ts --database <id> --local
+ *   bun run services/publisher/scripts/migrate.ts --database <id> --local [--persist-to <dir>]
  *   bun run services/publisher/scripts/migrate.ts --database <id> --dry-run
  *
  * The database id may also come from `TY_PLUS_PUBLISHER_D1_DATABASE_ID`.
- * `--local` targets the local workerd D1 simulation (requires the Worker
- * dev environment); default is the remote database and needs
+ * `--local` targets the local workerd D1 simulation. By default it uses
+ * the Publisher's Cloudflare state directory. Remote migration needs
  * `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` in the environment —
  * this script never reads or prints secret values. Resource creation
  * (`cf d1 create`, `cf r2 bucket create`) is an operator step; see
  * docs/architecture/catalog/deploy.md.
  */
 import { existsSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
@@ -32,6 +32,7 @@ const { values } = parseArgs({
 	options: {
 		database: { type: "string" },
 		local: { type: "boolean", default: false },
+		"persist-to": { type: "string" },
 		"dry-run": { type: "boolean", default: false },
 	},
 	strict: true,
@@ -43,6 +44,10 @@ if (!database) {
 	console.error(
 		"migrate: missing D1 database id — pass --database <id> or set TY_PLUS_PUBLISHER_D1_DATABASE_ID",
 	);
+	process.exit(1);
+}
+if (values["persist-to"] !== undefined && !values.local) {
+	console.error("migrate: --persist-to requires --local");
 	process.exit(1);
 }
 
@@ -58,11 +63,11 @@ for (const file of [
 	}
 }
 
+const cfPackagePath = Bun.resolveSync("cf/package.json", join(repoRoot, "web"));
+const cfExecutable = join(dirname(cfPackagePath), "bin", "cf");
 const args = [
-	"exec",
-	"--no",
-	"--",
-	"cf",
+	"node",
+	cfExecutable,
 	"d1",
 	"migrations",
 	"apply",
@@ -70,16 +75,21 @@ const args = [
 	"--dir",
 	migrationsDir,
 ];
-if (values.local) args.push("--local");
+if (values.local) {
+	const stateDir = resolve(
+		values["persist-to"] ?? join(serviceRoot, ".cloudflare", "state"),
+	);
+	args.push("--local", "--persist-to", stateDir);
+}
 if (values["dry-run"]) args.push("--dry-run");
 
 console.log(`migrate: cf d1 migrations apply ${database} (${migrationsDir})`);
 // Run cf from the repository root: `cf d1` auto-loads
 // `cloudflare.config.ts` found in its cwd, and the publisher config's
 // plain `deployment.json` import is rejected by Node without an import
-// attribute (Issue #1021). The root has no cf config, and `npm exec`
-// still resolves the repo-pinned `cf` bin via the root node_modules.
-const result = Bun.spawnSync(["npm", ...args], {
+// attribute (Issue #1021). The root has no cf config. Resolve the pinned CLI
+// from the Web workspace because isolated installs need not link it at root.
+const result = Bun.spawnSync(args, {
 	cwd: repoRoot,
 	stdout: "inherit",
 	stderr: "inherit",
