@@ -1,7 +1,7 @@
 # インストール・更新・アンインストール
 
 **公開中のStable版:** [ty-plus GitHub Releases](https://github.com/ido-bata/ty-plus/releases/latest)  
-ty-plus は無料です。主要な編集機能はアカウント登録なしでオフラインで使えます。Web への投稿には GitHub アカウントが必要です。
+ty-plus は無料です。主要な編集機能はアカウント登録なしでオフラインで使えます。Web に投稿するときは Google または GitHub でサインインします。[投稿ガイド](online-presets/index.md)
 
 ## 動作環境と注意事項
 
