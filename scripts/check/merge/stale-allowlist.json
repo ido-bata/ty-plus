@@ -94,6 +94,12 @@
 				"src/management/dialog/shell/statusbar/Footer.tsx",
 				"src/management/dialog/shell/statusbar/Footer.test.tsx"
 			]
+		},
+		{
+			"commit": "c012e6fda09e85b72044a86eeb8560a698eb9eb5",
+			"issue": 1066,
+			"reason": "Issue #1066 replaces the AE host delete confirmation with a panel dialog and removes its old module intentionally.",
+			"paths": ["src/management/preset/requests/delete-confirm.ts"]
 		}
 	]
 }

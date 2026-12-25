@@ -332,7 +332,7 @@ type DialogStatus =
 	| { phase: "loading" }
 	| { phase: "loaded"; preset: Preset }
 	| { phase: "saving" }
-	| { phase: "deleting"; preset: Preset }
+	| { phase: "deleting" }
 	| { phase: "done" }
 	| {
 			phase: "error";
@@ -353,7 +353,7 @@ type DialogAction =
 	| { type: "SAVE_START" }
 	| { type: "SAVE_SUCCESS" }
 	| { type: "SAVE_ERROR"; message: string }
-	| { type: "DELETE_START"; preset: Preset }
+	| { type: "DELETE_START" }
 	| { type: "DELETE_SUCCESS" }
 	| { type: "DELETE_ERROR"; message: string; preset: Preset }
 	| { type: "RESET" };
@@ -376,7 +376,7 @@ function dialogReducer(
 		case "SAVE_ERROR":
 			return { phase: "error", message: action.message, kind: "save" };
 		case "DELETE_START":
-			return { phase: "deleting", preset: action.preset };
+			return { phase: "deleting" };
 		case "DELETE_SUCCESS":
 			return { phase: "done" };
 		case "DELETE_ERROR":
@@ -633,7 +633,7 @@ const PresetEditFormFields = ({
 	busy: boolean;
 	preset: Preset;
 	detailsRef: React.Ref<ArchiveDetailsSectionHandle>;
-	deletedMemberIds: readonly string[];
+	deletedMemberIds: ReadonlySet<string>;
 	onDeleteMember: (preset: Preset) => void;
 }) => {
 	const { t } = useTranslation("presets");
@@ -647,7 +647,7 @@ const PresetEditFormFields = ({
 			| { groupId?: string; presetIds?: string[] }
 			| undefined;
 		const memberIds = (groupData?.presetIds ?? []).filter(
-			(id) => !deletedMemberIds.includes(id),
+			(id) => !deletedMemberIds.has(id),
 		);
 
 		return (
@@ -982,7 +982,9 @@ export function PresetEditDialog(props: PresetEditDialogProps): JSX.Element {
 	const { presetId, onSaved, onDeleted } = props;
 	const { t } = useTranslation("presets");
 	const { requestDelete, deleteConfirmation } = usePresetDeleteConfirm();
-	const [deletedMemberIds, setDeletedMemberIds] = useState<string[]>([]);
+	const [deletedMemberIds, setDeletedMemberIds] = useState<ReadonlySet<string>>(
+		() => new Set(),
+	);
 
 	const [dialogStatus, dispatchDialog] = useReducer(dialogReducer, {
 		phase: "idle",
@@ -1158,7 +1160,7 @@ export function PresetEditDialog(props: PresetEditDialogProps): JSX.Element {
 		(preset: Preset) => {
 			requestDelete(preset.title, false, async () => {
 				await removeLocalPreset(preset.id);
-				setDeletedMemberIds((ids) => [...ids, preset.id]);
+				setDeletedMemberIds((ids) => new Set(ids).add(preset.id));
 				await notifyDeletion(preset.id);
 			});
 		},
@@ -1175,7 +1177,7 @@ export function PresetEditDialog(props: PresetEditDialogProps): JSX.Element {
 		const isGroup = isGroupCatalogPreset(preset);
 
 		requestDelete(preset.title, isGroup, async () => {
-			dispatchDialog({ type: "DELETE_START", preset });
+			dispatchDialog({ type: "DELETE_START" });
 			try {
 				if (isGroup) {
 					await removeGroupEntry(window, preset.id);
