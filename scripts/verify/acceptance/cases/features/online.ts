@@ -847,6 +847,7 @@ export const onlineCases: E2ECase[] = [
 						const confirmResult = await dismissHostConfirmDialog(ctx, {
 							accept: true,
 							timeoutMs: 150_000,
+							stage: "download-confirm",
 						});
 						const clickedSettled = await Promise.race([
 							clickPromise,
@@ -896,6 +897,7 @@ export const onlineCases: E2ECase[] = [
 							dismissHostConfirmDialog(ctx, {
 								accept: true,
 								timeoutMs: 190_000,
+								stage: "completion-alert",
 							}),
 						]);
 						checks.push(

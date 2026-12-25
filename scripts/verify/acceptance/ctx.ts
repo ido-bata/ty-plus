@@ -21,6 +21,17 @@ import {
 const sleep = (ms: number): Promise<void> =>
 	new Promise((resolve) => setTimeout(resolve, ms));
 
+export type HostDialogEvent = {
+	/** Caller-supplied stage label, e.g. "download-confirm". */
+	stage: string;
+	accept: boolean;
+	dismissed: boolean;
+	elapsedMs?: number;
+	button?: string;
+	reason?: string;
+	at: string;
+};
+
 export type E2EOptions = {
 	extensionDir: string;
 	managedRoot?: string;
@@ -52,6 +63,15 @@ export class E2EContext {
 	 * is never touched (Issue #1061).
 	 */
 	private pendingHostDialogs = 0;
+	/**
+	 * Host-modal dismissal events recorded during a case (Issue #1061):
+	 * every `dismissHostConfirmDialog` call appends one entry with its
+	 * stage label, accept mode, outcome and elapsed time. `run.ts`
+	 * drains these into per-case `*-host-dialogs.json` evidence so the
+	 * confirm wait and the completion-alert wait are measured and
+	 * reported as distinct stages instead of one opaque modal delay.
+	 */
+	private hostDialogEvents: HostDialogEvent[] = [];
 
 	constructor(options: E2EOptions) {
 		this.options = options;
@@ -67,6 +87,17 @@ export class E2EContext {
 
 	pendingHostDialogCount(): number {
 		return this.pendingHostDialogs;
+	}
+
+	noteHostDialogEvent(event: Omit<HostDialogEvent, "at">): void {
+		this.hostDialogEvents.push({ ...event, at: new Date().toISOString() });
+	}
+
+	/** Returns and clears the host-dialog events recorded since the last drain. */
+	drainHostDialogEvents(): HostDialogEvent[] {
+		const drained = this.hostDialogEvents;
+		this.hostDialogEvents = [];
+		return drained;
 	}
 
 	noteRescue(message: string): void {

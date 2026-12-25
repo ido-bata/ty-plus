@@ -502,7 +502,9 @@ export const journeySuiteCases: E2ECase[] = [
 					// Answer the native confirm with the negative response so
 					// the preset is retained (the gate stays non-destructive)
 					// and the surface's JS thread unfreezes.
-					const dismissal = await dismissHostConfirmDialog(ctx);
+					const dismissal = await dismissHostConfirmDialog(ctx, {
+						stage: "delete-confirm-cancel",
+					});
 					await clickPromise;
 					checks.push(
 						check(

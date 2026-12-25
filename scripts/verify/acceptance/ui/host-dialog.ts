@@ -737,7 +737,7 @@ const probeSurfaceBridge = async (
  * hosts the E2E panels. `accept: false` answers Cancel/No (non-destructive
  * gate stays intact); `accept: true` answers OK/Yes.
  */
-export const dismissHostConfirmDialog = async (
+const dismissHostConfirmDialogInner = async (
 	ctx: E2EContext,
 	{
 		accept = false,
@@ -791,7 +791,6 @@ export const dismissHostConfirmDialog = async (
 			if (result.button) {
 				const elapsedMs = Date.now() - startedAt;
 				noteSlowHostDialog(ctx, elapsedMs, probeNotes);
-				ctx.resolveHostDialog();
 				return { dismissed: true, button: result.button, elapsedMs };
 			}
 			if (result.diagnostics) lastDiagnostics = result.diagnostics;
@@ -840,7 +839,6 @@ export const dismissHostConfirmDialog = async (
 		if (button) {
 			const elapsedMs = Date.now() - startedAt;
 			noteSlowHostDialog(ctx, elapsedMs, []);
-			ctx.resolveHostDialog();
 			return { dismissed: true, button, elapsedMs };
 		}
 		await new Promise((resolve) => setTimeout(resolve, 1_000));
@@ -850,4 +848,35 @@ export const dismissHostConfirmDialog = async (
 		elapsedMs: Date.now() - startedAt,
 		reason: lastError,
 	};
+};
+
+/**
+ * Public entry point. Wraps the platform dismissal so every attempt —
+ * hit or miss — is recorded as a per-stage host-dialog event (drained
+ * by run.ts into `*-host-dialogs.json` evidence), and a successful
+ * dismissal resolves one pending host-dialog expectation registered by
+ * the triggering case.
+ */
+export const dismissHostConfirmDialog = async (
+	ctx: E2EContext,
+	{
+		accept = false,
+		timeoutMs = HOST_DIALOG_APPEAR_TIMEOUT_MS,
+		stage = "unlabeled",
+	}: { accept?: boolean; timeoutMs?: number; stage?: string } = {},
+): Promise<HostDialogDismissal> => {
+	const result = await dismissHostConfirmDialogInner(ctx, {
+		accept,
+		timeoutMs,
+	});
+	if (result.dismissed) ctx.resolveHostDialog();
+	ctx.noteHostDialogEvent({
+		stage,
+		accept,
+		dismissed: result.dismissed,
+		elapsedMs: result.elapsedMs,
+		button: result.button,
+		reason: result.reason,
+	});
+	return result;
 };

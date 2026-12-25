@@ -478,13 +478,26 @@ const runSuites = async (
 						detail: rescues.join(" || "),
 					});
 				}
+				// Per-stage host-modal timing (Issue #1061): the confirm
+				// wait and the completion-alert wait are distinct evidence,
+				// not one opaque modal delay.
+				const hostDialogs = ctx.drainHostDialogEvents();
+				const dialogEvidence =
+					hostDialogs.length > 0
+						? [
+								await ctx.writeEvidence(
+									`${testCase.uc}-host-dialogs.json`,
+									hostDialogs,
+								),
+							]
+						: [];
 				result = {
 					uc: testCase.uc,
 					title: testCase.title,
 					status: checks.filter((c) => !c.ok).length === 0 ? "PASS" : "FAIL",
 					detail: out.detail ?? "",
 					checks,
-					evidence: out.evidence ?? [],
+					evidence: [...(out.evidence ?? []), ...dialogEvidence],
 					durationMs: Date.now() - started,
 				};
 			}
@@ -498,13 +511,22 @@ const runSuites = async (
 			// results file is only written after it, so a late BLOCKED
 			// detail would otherwise be lost with the process.
 			console.log(`      BLOCKED detail: ${detail}`);
+			const hostDialogs = ctx.drainHostDialogEvents();
+			const dialogEvidence =
+				hostDialogs.length > 0
+					? [
+							await ctx
+								.writeEvidence(`${testCase.uc}-host-dialogs.json`, hostDialogs)
+								.catch(() => null),
+						].filter((p): p is string => p !== null)
+					: [];
 			result = {
 				uc: testCase.uc,
 				title: testCase.title,
 				status: "BLOCKED",
 				detail,
 				checks: [],
-				evidence: [],
+				evidence: dialogEvidence,
 				durationMs: Date.now() - started,
 			};
 		}
@@ -536,6 +558,7 @@ const runSuites = async (
 			const sweep = await dismissHostConfirmDialog(ctx, {
 				accept: false,
 				timeoutMs: 15_000,
+				stage: "teardown-sweep",
 			});
 			if (sweep.dismissed) {
 				console.log(
@@ -553,6 +576,14 @@ const runSuites = async (
 		console.log(
 			"  host-dialog sweep: skipped — no unresolved host-dialog expectation",
 		);
+	}
+	// The sweep's own event (and anything recorded outside a case) has no
+	// per-case drain — persist it separately rather than dropping it.
+	const leftoverDialogs = ctx.drainHostDialogEvents();
+	if (leftoverDialogs.length > 0) {
+		await ctx
+			.writeEvidence("host-dialogs-teardown.json", leftoverDialogs)
+			.catch(() => {});
 	}
 
 	// Leave sandbox mode before writing the summary so the integrity
