@@ -117,7 +117,7 @@ describe("useWorkspaceRuntime hook — issue 139 residual failure paths", () => 
 		);
 	});
 
-	it("catches the deletePreset confirm/notify flow", () => {
+	it("refreshes the workspace after a confirmed deletion", () => {
 		const caseStart = hookSource.indexOf("case CTX_MENU_IDS.deletePreset");
 		const caseEnd = hookSource.indexOf(
 			"case CTX_MENU_IDS.removePresetFromOpenedGroup",
@@ -125,11 +125,12 @@ describe("useWorkspaceRuntime hook — issue 139 residual failure paths", () => 
 		expect(caseStart).toBeGreaterThan(-1);
 		expect(caseEnd).toBeGreaterThan(caseStart);
 		const body = hookSource.slice(caseStart, caseEnd);
-		// askHostDeleteConfirm and notifyPanelsAfterPresetSave used to sit
-		// outside any try, so a rejection escaped the void'd IIFE.
-		expect(body).toContain("preset delete flow failed");
-		expect(body.indexOf("askHostDeleteConfirm")).toBeLessThan(
-			body.indexOf("preset delete flow failed"),
+		expect(body.indexOf("requestDelete")).toBeLessThan(
+			body.indexOf("await removeLocalPreset"),
 		);
+		expect(body.indexOf("await removeLocalPreset")).toBeLessThan(
+			body.indexOf("await notifyPanelsAfterPresetSave"),
+		);
+		expect(body).toContain("post-delete refresh failed");
 	});
 });

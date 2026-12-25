@@ -7,10 +7,8 @@
  * root sandbox, so every write lands on the disposable copy.
  *
  * Coverage notes vs. the matrix:
- * - UC-J02 covers create→place→run→edit→delete-attempt. Preset deletion
- *   goes through a host ExtendScript `confirm()` modal that CDP cannot
- *   answer; the case verifies the gate is non-destructive and leaves the
- *   manual confirmation step documented.
+ * - UC-J02 covers create→place→run→edit→delete, including both answers
+ *   to the in-panel deletion confirmation.
  * - UC-J05/J06 drive the settings dialog's Workspace Backup section
  *   (Export → mutate → Import) as the recovery/handoff mechanism.
  */
@@ -20,7 +18,6 @@ import path from "node:path";
 import type { E2EContext } from "../../ctx";
 import { scanRealPresetPack } from "../../realPresetPack";
 import { check, type E2ECase } from "../../report";
-import { dismissHostConfirmDialog } from "../../ui/host-dialog";
 import type { LiveSurface } from "../../ui/surfaces";
 import {
 	addWidgetViaDialog,
@@ -272,7 +269,7 @@ export const journeySuiteCases: E2ECase[] = [
 	{
 		uc: "UC-J02",
 		title:
-			"preset journey: create → place → run → edit → delete-attempt (host confirm gate)",
+			"preset journey: create → place → run → edit → cancel and confirm delete",
 		async run(ctx: E2EContext) {
 			const checks: ReturnType<typeof check>[] = [];
 			const userData = await aeUserDataDir(ctx);
@@ -464,84 +461,117 @@ export const journeySuiteCases: E2ECase[] = [
 						await closeDialogById(ctx, "dialog-preset-edit");
 					}
 
-					// 5. Delete attempt: the catalog Delete button routes through a
-					//    host ExtendScript confirm() that CDP cannot answer. Verify
-					//    the preset survives (non-destructive gate) and record the
-					//    manual remainder honestly.
+					// 5. Deletion stays inside the disposable managed root.
 					const catalog2 = await openPresetCatalog(ctx);
-					await waitForDom(
-						ctx,
-						catalog2,
-						`Boolean(document.querySelector('[data-preset-id="${presetId}"]'))`,
-						20_000,
-					);
-					// The delete click synchronously enters the host
-					// ExtendScript confirm(), which freezes the surface's JS
-					// thread — awaiting the click eval before dismissing the
-					// dialog would deadlock until the CDP timeout. Fire the
-					// click without awaiting, dismiss the native modal, then
-					// collect the click result.
-					// Register the host-modal expectation before dispatching
-					// the delete click so teardown can attribute an orphaned
-					// confirm to this run if the case dies mid-flight.
-					ctx.expectHostDialog();
-					let delClicked: unknown = "pending";
-					const clickPromise = clickCatalogRowAction(
-						ctx,
-						catalog2,
-						presetId,
-						["presets:listDialog.deletePresetAria", "shared:actions.delete"],
-						2,
-					)
-						.then((value) => {
-							delClicked = value;
-						})
-						.catch((error: unknown) => {
-							delClicked = `eval-error:${String(error)}`;
-						});
-					// Answer the native confirm with the negative response so
-					// the preset is retained (the gate stays non-destructive)
-					// and the surface's JS thread unfreezes.
-					const dismissal = await dismissHostConfirmDialog(ctx, {
-						stage: "delete-confirm-cancel",
-					});
-					await clickPromise;
-					checks.push(
-						check(
-							"catalog Delete clicked",
-							delClicked === "clicked",
-							String(delClicked),
-						),
-					);
-					checks.push(
-						check(
-							"host confirm dialog dismissed (cancel)",
-							dismissal.dismissed,
-							dismissal.button ?? dismissal.reason ?? "no dialog",
-						),
-					);
-					const stillThere = await ctx.readManagedJson<{
-						presets?: { id?: string }[];
-					}>("presets", "presets.json");
-					const survived = Boolean(
-						stillThere?.presets?.some((p) => p.id === presetId),
-					);
-					checks.push(
-						check(
-							"delete gated by host confirm — preset retained until manual confirm",
-							survived,
-							survived
-								? "host confirm pending; record intact"
-								: "preset removed without confirmation",
-						),
-					);
-					await closeDialogById(ctx, "dialog-presets");
+					try {
+						const rowSelector = JSON.stringify(
+							`[data-preset-id="${presetId}"]`,
+						);
+						const rowSeen = await waitForDom(
+							ctx,
+							catalog2,
+							`Boolean(document.querySelector(${rowSelector}))`,
+							20_000,
+						);
+						checks.push(
+							check("renamed preset appears in the catalog", Boolean(rowSeen)),
+						);
+						if (!rowSeen) return;
+
+						const readPresetRows = async () =>
+							(
+								await ctx.readManagedJson<{
+									presets?: { id?: string; title?: string }[];
+								}>("presets", "presets.json")
+							)?.presets;
+						const fixture = (await readPresetRows())?.find(
+							(p) => p.id === presetId,
+						);
+						if (!fixture?.title) {
+							checks.push(check("catalog delete fixture found on disk", false));
+							return;
+						}
+						const title = JSON.stringify(fixture.title);
+						const confirmSelector = "dialog[open][data-preset-delete-confirm]";
+						const answerDelete = async (action: "cancel" | "commit") => {
+							const click = await clickCatalogRowAction(
+								ctx,
+								catalog2,
+								presetId,
+								[
+									"presets:listDialog.deletePresetAria",
+									"shared:actions.delete",
+								],
+								2,
+							);
+							if (click !== "clicked") return false;
+							const opened = await waitForDom(
+								ctx,
+								catalog2,
+								`Boolean(document.querySelector('${confirmSelector}')?.textContent.includes(${title}))`,
+								10_000,
+							);
+							if (!opened) return false;
+							return (
+								(await ctx.evalJs(
+									catalog2,
+									`(() => {
+									const prompt = document.querySelector('${confirmSelector}');
+									if (!prompt?.textContent.includes(${title})) return false;
+									const button = prompt.querySelector('[data-preset-delete-${action}]');
+									if (!button || button.disabled) return false;
+									button.click();
+									return true;
+								})()`,
+								)) === true
+							);
+						};
+
+						const cancelled = await answerDelete("cancel");
+						const closed = await waitForDom(
+							ctx,
+							catalog2,
+							`!document.querySelector('${confirmSelector}')`,
+							10_000,
+						);
+						const survived = (await readPresetRows())?.some(
+							(p) => p.id === presetId,
+						);
+						checks.push(
+							check(
+								"cancel preserves the preset record",
+								cancelled && Boolean(closed && survived),
+							),
+						);
+						if (!cancelled || !closed || !survived) return;
+
+						const confirmed = await answerDelete("commit");
+						const rowGone =
+							confirmed &&
+							(await waitForDom(
+								ctx,
+								catalog2,
+								`!document.querySelector(${rowSelector})`,
+								20_000,
+							));
+						const rowsAfterDelete = await readPresetRows();
+						checks.push(
+							check(
+								"confirmed delete removes the preset from the catalog and disk",
+								Boolean(
+									rowGone && rowsAfterDelete?.every((p) => p.id !== presetId),
+								),
+							),
+						);
+					} finally {
+						await closeDialogById(ctx, "dialog-presets");
+					}
 				},
 			);
 			await rm(jsxPath, { force: true });
 			return {
 				detail:
-					"preset lifecycle incl. edit; delete requires manual host confirm",
+					"preset lifecycle with cancel and confirmation checked in the catalog",
 				checks,
 				evidence: [managedFilePath(ctx, "presets", "presets.json")],
 			};
