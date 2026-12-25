@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { createAuthHandler, sanitizeReturnTo } from "./handler";
+import { sha256Hex } from "./oauth/crypto";
 import type { GitHubOAuthConfig } from "./oauth/github";
 import type { GoogleOAuthConfig } from "./oauth/google";
 import { createMemoryAuthStore } from "./oauth/memory-store";
@@ -132,7 +133,8 @@ async function signGoogleIdToken(
 interface MockGoogleOptions {
 	sub?: string;
 	name?: string;
-	aud?: string;
+	aud?: string | readonly string[];
+	azp?: string;
 	iss?: string;
 	exp?: number;
 	nonce?: string | null; // null = omit the claim
@@ -153,6 +155,7 @@ async function mockGoogleFetch(
 	const idToken = await signGoogleIdToken({
 		iss: options.iss ?? "https://accounts.google.com",
 		aud: options.aud ?? GOOGLE_CONFIG.clientId,
+		...(options.azp !== undefined ? { azp: options.azp } : {}),
 		exp: options.exp ?? Math.floor(FIXED_NOW.getTime() / 1000) + 3600,
 		...(nonce !== undefined ? { nonce } : {}),
 		sub,
@@ -241,6 +244,7 @@ async function driveGoogleFlow(
 	const callback = await handler(
 		req(
 			`/auth/v1/google/callback?code=authcode&state=${encodeURIComponent(state)}`,
+			{ cookie: oauthCookieFrom(start!) },
 		),
 	);
 	expect(callback).not.toBeNull();
@@ -304,6 +308,10 @@ function req(
 	});
 }
 
+function oauthCookieFrom(start: Response): string {
+	return start.headers.getSetCookie()[0]!.split(";", 1)[0]!;
+}
+
 function sessionTokenFrom(setCookie: string | null): string {
 	expect(setCookie).toBeTruthy();
 	const match = /ty_plus_session=([A-Za-z0-9_-]+)/.exec(setCookie ?? "");
@@ -338,6 +346,7 @@ async function login(
 	const callback = await ctx.handler(
 		req(
 			`/auth/v1/github/callback?code=authcode&state=${encodeURIComponent(state)}`,
+			{ cookie: oauthCookieFrom(start!) },
 		),
 	);
 	expect(callback).not.toBeNull();
@@ -365,6 +374,11 @@ describe("GET /auth/v1/github/start", () => {
 		expect(location.searchParams.get("scope")).toBe("read:user");
 		expect(location.searchParams.get("state")!.length).toBeGreaterThan(20);
 		expect(response!.headers.get("cache-control")).toBe("no-store");
+		expect(response!.headers.getSetCookie()).toEqual([
+			expect.stringMatching(
+				/^__Host-ty_plus_oauth_github=[A-Za-z0-9_-]+; Path=\/; HttpOnly; Secure; SameSite=Lax; Max-Age=600$/,
+			),
+		]);
 	});
 
 	it("defaults returnTo to / when omitted", async () => {
@@ -438,7 +452,9 @@ describe("GET /auth/v1/github/callback", () => {
 			"state",
 		)!;
 		const callback = await ctx.handler(
-			req(`/auth/v1/github/callback?code=c&state=${state}`),
+			req(`/auth/v1/github/callback?code=c&state=${state}`, {
+				cookie: oauthCookieFrom(start!),
+			}),
 		);
 		const setCookie = callback!.headers.get("set-cookie")!;
 		expect(setCookie).toContain("ty_plus_session=");
@@ -447,6 +463,10 @@ describe("GET /auth/v1/github/callback", () => {
 		expect(setCookie).toContain("SameSite=Lax");
 		expect(setCookie).toContain("Path=/");
 		expect(setCookie).toContain("Max-Age=2592000");
+		expect(callback!.headers.getSetCookie()).toEqual([
+			expect.stringContaining("ty_plus_session="),
+			"__Host-ty_plus_oauth_github=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0",
+		]);
 	});
 
 	it("grants role=admin only via the server-side allowlist", async () => {
@@ -474,6 +494,86 @@ describe("GET /auth/v1/github/callback", () => {
 		expect(response!.headers.get("set-cookie")).toBeNull();
 	});
 
+	it.each(["github", "google"] as const)(
+		"requires the browser that started %s to complete or cancel its login",
+		async (provider) => {
+			const ctx = makeContext();
+			const start = await ctx.handler(req(`/auth/v1/${provider}/start`));
+			const other = await ctx.handler(req(`/auth/v1/${provider}/start`));
+			const state = new URL(start!.headers.get("location")!).searchParams.get(
+				"state",
+			);
+			const path = `/auth/v1/${provider}/callback?state=${state}`;
+			for (const cookie of [undefined, oauthCookieFrom(other!)]) {
+				for (const outcome of ["code=test", "error=access_denied"]) {
+					const response = await ctx.handler(
+						req(`${path}&${outcome}`, { cookie }),
+					);
+					expect(response!.headers.get("location")).toBe(
+						"/dashboard?auth_error=invalid_state",
+					);
+					expect(response!.headers.getSetCookie()).toEqual([]);
+				}
+			}
+			const request = req(`${path}&error=access_denied`, {
+				cookie: oauthCookieFrom(start!),
+			});
+			const cancelled = await ctx.handler(request);
+			expect(cancelled!.headers.get("location")).toBe("/?auth_error=cancelled");
+			expect(cancelled!.headers.getSetCookie()).toEqual([
+				`__Host-ty_plus_oauth_${provider}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`,
+			]);
+			const replay = await ctx.handler(request);
+			expect(replay!.headers.get("location")).toBe(
+				"/dashboard?auth_error=invalid_state",
+			);
+		},
+	);
+
+	it("leaves the latest login cookie usable when an older tab returns", async () => {
+		const ctx = makeContext();
+		const older = await ctx.handler(req("/auth/v1/github/start"));
+		const latest = await ctx.handler(req("/auth/v1/github/start"));
+		const cookie = oauthCookieFrom(latest!);
+		const callback = (start: Response) => {
+			const state = new URL(start.headers.get("location")!).searchParams.get(
+				"state",
+			);
+			return ctx.handler(
+				req(`/auth/v1/github/callback?code=c&state=${state}`, { cookie }),
+			);
+		};
+		const stale = await callback(older!);
+		expect(stale!.headers.get("location")).toBe(
+			"/dashboard?auth_error=invalid_state",
+		);
+		expect(stale!.headers.getSetCookie()).toEqual([]);
+		const success = await callback(latest!);
+		expect(success!.headers.get("location")).toBe("/");
+		expect(success!.headers.getSetCookie()[0]).toContain("ty_plus_session=");
+	});
+
+	it("asks an in-flight login from before browser binding to start again", async () => {
+		const ctx = makeContext();
+		const state = "previous-version-flow";
+		await ctx.store.createOAuthState({
+			stateHash: await sha256Hex(state),
+			provider: "github",
+			returnTo: "/",
+			expiresAt: new Date(FIXED_NOW.getTime() + 60_000).toISOString(),
+		});
+		const start = await ctx.handler(req("/auth/v1/github/start"));
+		const response = await ctx.handler(
+			req(`/auth/v1/github/callback?code=c&state=${state}`, {
+				cookie: oauthCookieFrom(start!),
+			}),
+		);
+		expect(response!.headers.get("location")).toBe(
+			"/dashboard?auth_error=invalid_state",
+		);
+		expect(response!.headers.getSetCookie()).toEqual([]);
+	});
+
 	it("redirects a replayed state back with auth_error=invalid_state", async () => {
 		const ctx = makeContext();
 		const start = await ctx.handler(req("/auth/v1/github/start"));
@@ -481,12 +581,16 @@ describe("GET /auth/v1/github/callback", () => {
 			"state",
 		)!;
 		const first = await ctx.handler(
-			req(`/auth/v1/github/callback?code=c&state=${state}`),
+			req(`/auth/v1/github/callback?code=c&state=${state}`, {
+				cookie: oauthCookieFrom(start!),
+			}),
 		);
 		expect(first!.status).toBe(302);
 		expect(first!.headers.get("location")).toBe("/");
 		const replay = await ctx.handler(
-			req(`/auth/v1/github/callback?code=c&state=${state}`),
+			req(`/auth/v1/github/callback?code=c&state=${state}`, {
+				cookie: oauthCookieFrom(start!),
+			}),
 		);
 		expect(replay!.status).toBe(302);
 		expect(replay!.headers.get("location")).toBe(
@@ -504,7 +608,9 @@ describe("GET /auth/v1/github/callback", () => {
 		)!;
 		ctx.nowRef.current = new Date(FIXED_NOW.getTime() + 2000);
 		const callback = await ctx.handler(
-			req(`/auth/v1/github/callback?code=c&state=${state}`),
+			req(`/auth/v1/github/callback?code=c&state=${state}`, {
+				cookie: oauthCookieFrom(start!),
+			}),
 		);
 		expect(callback!.status).toBe(302);
 		expect(callback!.headers.get("location")).toBe(
@@ -536,14 +642,18 @@ describe("GET /auth/v1/github/callback", () => {
 			"state",
 		)!;
 		const callback = await ctx.handler(
-			req(`/auth/v1/github/callback?code=c&state=${state}`),
+			req(`/auth/v1/github/callback?code=c&state=${state}`, {
+				cookie: oauthCookieFrom(start!),
+			}),
 		);
 		expect(callback!.status).toBe(302);
 		// returnTo defaulted to "/" at start, so the error lands there.
 		expect(callback!.headers.get("location")).toBe(
 			"/?auth_error=service_unavailable",
 		);
-		expect(callback!.headers.get("set-cookie")).toBeNull();
+		expect(callback!.headers.getSetCookie()).toEqual([
+			"__Host-ty_plus_oauth_github=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0",
+		]);
 	});
 
 	it("redirects rejected authorization codes back with auth_error=unauthenticated", async () => {
@@ -557,7 +667,9 @@ describe("GET /auth/v1/github/callback", () => {
 			"state",
 		)!;
 		const callback = await ctx.handler(
-			req(`/auth/v1/github/callback?code=c&state=${state}`),
+			req(`/auth/v1/github/callback?code=c&state=${state}`, {
+				cookie: oauthCookieFrom(start!),
+			}),
 		);
 		expect(callback!.status).toBe(302);
 		expect(callback!.headers.get("location")).toBe(
@@ -574,7 +686,9 @@ describe("GET /auth/v1/github/callback", () => {
 			"state",
 		)!;
 		const callback = await ctx.handler(
-			req(`/auth/v1/github/callback?code=c&state=${state}`),
+			req(`/auth/v1/github/callback?code=c&state=${state}`, {
+				cookie: oauthCookieFrom(start!),
+			}),
 		);
 		expect(callback!.status).toBe(302);
 		expect(callback!.headers.get("location")).toBe(
@@ -593,13 +707,16 @@ describe("GET /auth/v1/github/callback", () => {
 		const callback = await ctx.handler(
 			req(
 				`/auth/v1/github/callback?error=access_denied&state=${encodeURIComponent(state)}`,
+				{ cookie: oauthCookieFrom(start!) },
 			),
 		);
 		expect(callback!.status).toBe(302);
 		expect(callback!.headers.get("location")).toBe(
 			"/dashboard?auth_error=cancelled",
 		);
-		expect(callback!.headers.get("set-cookie")).toBeNull();
+		expect(callback!.headers.getSetCookie()).toEqual([
+			"__Host-ty_plus_oauth_github=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0",
+		]);
 	});
 });
 
@@ -741,7 +858,9 @@ describe("developer profile authorization boundaries", () => {
 				"state",
 			)!;
 			const callback = await handler(
-				req(`/auth/v1/github/callback?code=c&state=${state}`),
+				req(`/auth/v1/github/callback?code=c&state=${state}`, {
+					cookie: oauthCookieFrom(start!),
+				}),
 			);
 			const token = sessionTokenFrom(callback!.headers.get("set-cookie"));
 			return cookieHeader(token);
@@ -949,7 +1068,9 @@ describe("Google OIDC login (Issue #1060)", () => {
 		expect(callback.headers.get("location")).toBe(
 			"/dashboard?auth_error=unauthenticated",
 		);
-		expect(callback.headers.get("set-cookie")).toBeNull();
+		expect(callback.headers.getSetCookie()).toEqual([
+			"__Host-ty_plus_oauth_google=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0",
+		]);
 	});
 
 	it("rejects a wrong audience with auth_error=unauthenticated", async () => {
@@ -961,6 +1082,32 @@ describe("Google OIDC login (Issue #1060)", () => {
 		expect(callback.headers.get("location")).toBe(
 			"/dashboard?auth_error=unauthenticated",
 		);
+	});
+
+	it.each([
+		{
+			aud: [GOOGLE_CONFIG.clientId, "another-client"],
+			azp: GOOGLE_CONFIG.clientId,
+		},
+		{ aud: [GOOGLE_CONFIG.clientId], azp: "another-client" },
+		{ aud: GOOGLE_CONFIG.clientId, azp: "another-client" },
+	])(
+		"rejects an audience or authorized party outside the configured client (%#)",
+		async (mock) => {
+			const { callback } = await driveGoogleFlow(makeContext(), { mock });
+			expect(callback.headers.get("location")).toBe(
+				"/dashboard?auth_error=unauthenticated",
+			);
+			expect(callback.headers.getSetCookie()).toEqual([
+				expect.stringContaining("Max-Age=0"),
+			]);
+		},
+	);
+
+	it("accepts a singleton audience with the configured authorized party", async () => {
+		await googleLogin(makeContext(), {
+			mock: { aud: [GOOGLE_CONFIG.clientId], azp: GOOGLE_CONFIG.clientId },
+		});
 	});
 
 	it("rejects an expired id_token with auth_error=unauthenticated", async () => {
@@ -1043,7 +1190,10 @@ describe("Google OIDC login (Issue #1060)", () => {
 			now: () => ctx.nowRef.current,
 		});
 		const callback = await handler(
-			req(`/auth/v1/google/callback?code=c&state=${encodeURIComponent(state)}`),
+			req(
+				`/auth/v1/google/callback?code=c&state=${encodeURIComponent(state)}`,
+				{ cookie: oauthCookieFrom(start!) },
+			),
 		);
 		expect(callback!.status).toBe(302);
 		// returnTo defaulted to "/" at start.
@@ -1056,11 +1206,17 @@ describe("Google OIDC login (Issue #1060)", () => {
 		const ctx = makeContext();
 		// Start on GitHub, then feed the state to the Google callback.
 		const start = await ctx.handler(req("/auth/v1/github/start"));
+		const googleStart = await ctx.handler(req("/auth/v1/google/start"));
 		const state = new URL(start!.headers.get("location")!).searchParams.get(
 			"state",
 		)!;
 		const response = await ctx.handler(
-			req(`/auth/v1/google/callback?code=c&state=${encodeURIComponent(state)}`),
+			req(
+				`/auth/v1/google/callback?code=c&state=${encodeURIComponent(state)}`,
+				{
+					cookie: `${oauthCookieFrom(start!)}; ${oauthCookieFrom(googleStart!)}`,
+				},
+			),
 		);
 		expect(response!.status).toBe(302);
 		expect(response!.headers.get("location")).toBe(
@@ -1079,6 +1235,7 @@ describe("Google OIDC login (Issue #1060)", () => {
 		const callback = await ctx.handler(
 			req(
 				`/auth/v1/google/callback?error=access_denied&state=${encodeURIComponent(state)}`,
+				{ cookie: oauthCookieFrom(start!) },
 			),
 		);
 		expect(callback!.status).toBe(302);

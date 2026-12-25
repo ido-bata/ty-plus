@@ -561,7 +561,7 @@
 				},
 				"accounts": {
 					"title": "Accounts",
-					"body": "Publishing and reporting require signing in with a GitHub account. We request only the read:user OAuth scope and store your GitHub user ID and handle — never your email address. You are responsible for activity under your account."
+					"body": "Publishing and reporting require signing in with a Google or GitHub account. You are responsible for activity under your account."
 				},
 				"content": {
 					"title": "Content and licenses",
@@ -593,11 +593,11 @@
 			"sections": {
 				"collect": {
 					"title": "What we collect",
-					"body": "When you sign in we store your GitHub user ID and handle (OAuth scope read:user — no email), plus the profile fields you choose to publish: display name, bio, and website. Publishing stores package metadata, your license declaration, and the uploaded archive."
+					"body": "When you sign in with GitHub, we request the read:user scope and store your GitHub user ID and handle. When you sign in with Google, we request the openid and profile scopes, store your Google account identifier (sub), and use your Google display name as your initial handle when available. We also store any profile details you choose to publish, including your display name, bio, and website. Publishing stores package metadata, your license declaration, and the uploaded archive."
 				},
 				"notCollected": {
 					"title": "What we do not collect",
-					"body": "We do not collect your email address, After Effects usage data, or analytics profiles. The only local state is your locale preference and the session cookie."
+					"body": "We do not request an email scope or store your email address. We do not collect After Effects usage data or analytics profiles. Your browser stores your language preference and a session cookie. A short-lived cookie ties sign-in to the browser that started it."
 				},
 				"use": {
 					"title": "How we use it",
@@ -609,11 +609,11 @@
 				},
 				"retention": {
 					"title": "Retention and deletion",
-					"body": "Account data is kept while your account exists; you can withdraw your public profile at any time. Published packages stay until you revoke them or the operator removes them for policy violations. Reports are kept to operate moderation. To request deletion of your data, open a <4>GitHub Issue</4> — please keep sensitive personal information out of the public issue; your GitHub user ID and handle are enough to identify your records."
+					"body": "Account data is kept while your account exists. You can withdraw your public profile at any time. Published packages stay until you revoke them or the operator removes them for policy violations. Reports are kept to operate moderation."
 				},
 				"contact": {
 					"title": "Contact",
-					"body": "Privacy questions and deletion requests go to <4>GitHub Issues</4>; please keep sensitive personal information out of public issues."
+					"body": "Ask privacy questions through <4>GitHub Issues</4>. To request deletion, use the same channel to ask how to submit your request and verify ownership of the account you signed in with. Leave account identifiers and personal information out of public issues."
 				}
 			}
 		},
@@ -625,7 +625,7 @@
 			"sections": {
 				"who": {
 					"title": "Who can submit",
-					"body": "Anyone with a GitHub account can submit after signing in on the developer dashboard."
+					"body": "To submit, sign in to the developer dashboard with Google or GitHub."
 				},
 				"rights": {
 					"title": "Rights declaration",

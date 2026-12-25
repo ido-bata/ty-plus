@@ -89,10 +89,9 @@ function toProfile(row: ProfileRow): CreatorProfile {
  * D1-backed `AuthStore` (ADR-0009: session store implementation is D1).
  * Schema: `services/publisher/migrations/0001_auth.sql`.
  *
- * All lookups are keyed by SHA-256 hex digests of the raw token/state, so
- * plaintext credentials are never persisted. OAuth state consumption is a
- * single `DELETE ... RETURNING`, which makes replay impossible even under
- * concurrent callbacks.
+ * Session and OAuth state lookups use digests. OAuth state consumption
+ * uses a single `DELETE ... RETURNING` to enforce one successful claim
+ * across concurrent callbacks.
  */
 export function createD1AuthStore(db: D1DatabaseLike): AuthStore {
 	return {

@@ -207,9 +207,11 @@ async function login(
 	const location = start.headers.get("location") ?? "";
 	const state = new URL(location).searchParams.get("state") ?? "";
 	expect(state).not.toBe("");
+	const binding = start.headers.getSetCookie()[0]!.split(";")[0]!;
 	const callback = await handler(
 		new Request(
 			`${ORIGIN}/auth/v1/github/callback?code=login-${loginName}&state=${state}`,
+			{ headers: { cookie: binding } },
 		),
 	);
 	expect(callback.status).toBe(302);
@@ -363,13 +365,17 @@ describe("auth", () => {
 		const state =
 			new URL(start.headers.get("location") ?? "").searchParams.get("state") ??
 			"";
-		const first = await handler(
-			new Request(`${ORIGIN}/auth/v1/github/callback?code=c&state=${state}`),
+		const binding = start.headers.getSetCookie()[0]!.split(";")[0]!;
+		const callback = new Request(
+			`${ORIGIN}/auth/v1/github/callback?code=c&state=${state}`,
+			{
+				headers: { cookie: binding },
+			},
 		);
+		const first = await handler(callback);
 		expect(first.status).toBe(302);
-		const replay = await handler(
-			new Request(`${ORIGIN}/auth/v1/github/callback?code=c&state=${state}`),
-		);
+		expect(first.headers.getSetCookie()[0]).toContain("ty_plus_session=");
+		const replay = await handler(callback);
 		expect(replay.status).toBe(302);
 		expect(replay.headers.get("location")).toBe(
 			"/dashboard?auth_error=invalid_state",

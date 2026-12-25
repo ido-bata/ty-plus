@@ -1,4 +1,5 @@
 import type { CreatorPrincipal } from "@ty-plus/catalog";
+import type { OAuthStateRecord } from "./store";
 
 /**
  * Provider-neutral OAuth relying-party contract shared by the GitHub and
@@ -45,39 +46,25 @@ export class OAuthStateError extends Error {
 	}
 }
 
-/**
- * Attach the resolved `returnTo` to a failure raised after the OAuth
- * state was consumed, so the handler can redirect the browser back to
- * the original destination with an `auth_error` code instead of a bare
- * error page. Non-object throwables are ignored.
- */
-export function attachReturnTo(error: unknown, returnTo: string): void {
-	if (typeof error === "object" && error !== null) {
-		(error as { returnTo?: string }).returnTo = returnTo;
-	}
-}
-
 export interface OAuthClient {
-	/** Persist a one-time state and build the provider authorize URL. */
+	/** Persist the browser-bound state hash and build the provider authorize URL. */
 	beginLogin(input: {
 		state: string;
+		stateHash: string;
 		returnTo: string;
 		redirectUri: string;
-		now: Date;
+		expiresAt: string;
 	}): Promise<string>;
 	/**
-	 * Complete the callback: consume state, exchange the code, verify the
-	 * provider identity, upsert the creator, and open a session. Returns
-	 * the validated `returnTo`, the principal, and the raw session token
-	 * for the Set-Cookie header.
+	 * Using the consumed state record, exchange the code, verify identity,
+	 * upsert the creator, and open a session.
 	 */
 	completeLogin(input: {
 		code: string;
-		state: string;
+		record: OAuthStateRecord;
 		redirectUri: string;
 		now: Date;
 	}): Promise<{
-		returnTo: string;
 		principal: CreatorPrincipal;
 		sessionToken: string;
 	}>;

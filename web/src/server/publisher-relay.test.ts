@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import type { CatalogEntry } from "@ty-plus/catalog";
 import {
-	createMemoryAuthStore,
+	createD1AuthStore,
 	createPublisherHandlerFromEnv,
 	sha256Hex,
 } from "@ty-plus/publisher";
@@ -147,6 +147,13 @@ function makeUpstreamFetch(
 					: input.url;
 		const parsed = new URL(url);
 
+		if (parsed.href === "https://github.com/login/oauth/access_token") {
+			return Response.json({ access_token: "relay-oauth-token" });
+		}
+		if (parsed.href === "https://api.github.com/user") {
+			return Response.json({ id: 777, login: "relaytest" });
+		}
+
 		// Official catalog plane: /catalog/v1 read contract + /assets/*.
 		if (parsed.origin === OFFICIAL_ORIGIN) {
 			if (parsed.pathname === "/catalog/v1/contents") {
@@ -210,7 +217,7 @@ function makeUpstreamFetch(
 async function makePublisherUpstream() {
 	const { database } = await createSqliteD1Database(MIGRATIONS);
 	const archives = createMemoryR2Bucket();
-	const authStore = createMemoryAuthStore();
+	const authStore = createD1AuthStore(database);
 	const github: FakeGitHub = { releases: new Map(), assets: new Map() };
 	// One published official entry proves the unified read face merges
 	// both planes (Issue #1023 acceptance).
@@ -249,6 +256,7 @@ async function makePublisherUpstream() {
 			GITHUB_WEBHOOK_SECRET: "relay-webhook-secret",
 			GITHUB_OAUTH_CLIENT_ID: "cid",
 			GITHUB_OAUTH_CLIENT_SECRET: "csec",
+			GITHUB_OAUTH_REDIRECT_URI: `${WEB_ORIGIN}/auth/v1/github/callback`,
 		},
 		{ auth: { store: authStore }, fetchImpl, now },
 	);
@@ -367,6 +375,57 @@ describe("relayPublisherRequest", () => {
 		expect(calls[0]?.init?.redirect).toBe("manual");
 		const headers = calls[0]?.init?.headers as Headers | undefined;
 		expect(headers?.get("cookie")).toBe(`ty_plus_session=${SESSION_TOKEN}`);
+	});
+
+	it("relays OAuth binding, cleanup, and session cookies through the HTTPS publisher origin", async () => {
+		const upstream = "https://publisher.example.test";
+		const { binding } = await makePublisherUpstream();
+		vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
+			expect(new URL(String(input)).origin).toBe(upstream);
+			expect(init?.redirect).toBe("manual");
+			return binding.fetch(input, init);
+		});
+		const start = await relayPublisherRequest(
+			webRequest("/auth/v1/github/start?returnTo=%2Fdashboard"),
+			upstream,
+		);
+		expect(start.status).toBe(302);
+		const authorize = new URL(start.headers.get("location")!);
+		expect(authorize.searchParams.get("redirect_uri")).toBe(
+			`${WEB_ORIGIN}/auth/v1/github/callback`,
+		);
+		const [bindingCookie] = start.headers.getSetCookie();
+		expect(bindingCookie).toMatch(
+			/^__Host-ty_plus_oauth_github=[A-Za-z0-9_-]+; Path=\/; HttpOnly; Secure; SameSite=Lax; Max-Age=600$/,
+		);
+
+		const callback = await relayPublisherRequest(
+			webRequest(
+				`/auth/v1/github/callback?code=relay&state=${authorize.searchParams.get("state")}`,
+				{
+					headers: { cookie: bindingCookie!.split(";")[0]! },
+				},
+			),
+			upstream,
+		);
+		expect(callback.status).toBe(302);
+		expect(callback.headers.get("location")).toBe("/dashboard");
+		const cookies = callback.headers.getSetCookie();
+		expect(cookies).toEqual([
+			expect.stringMatching(/^ty_plus_session=[A-Za-z0-9_-]+;/),
+			"__Host-ty_plus_oauth_github=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0",
+		]);
+
+		const session = await relayPublisherRequest(
+			webRequest("/auth/v1/session", {
+				headers: { cookie: cookies[0]!.split(";")[0]! },
+			}),
+			upstream,
+		);
+		expect(session.status).toBe(200);
+		expect(await session.json()).toMatchObject({
+			principal: { creatorId: "cr-relay", provider: "github", subject: "777" },
+		});
 	});
 
 	it("returns a contract 503 envelope when no upstream is configured", async () => {
