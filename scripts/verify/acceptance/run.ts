@@ -521,20 +521,38 @@ const runSuites = async (
 	// click and the dismissal leaves a native confirm() modal pending on
 	// the shared ExtendScript engine. Every later evalScript then queues
 	// behind it — observed wedging the whole next run until manual
-	// dismissal. Cancel any leftover modal here, bounded and best-effort:
-	// teardown must never fail because a sweep could not run.
-	try {
-		const sweep = await dismissHostConfirmDialog(ctx, {
-			accept: false,
-			timeoutMs: 15_000,
-		});
-		if (sweep.dismissed) {
-			console.log(
-				`  host-dialog sweep: cancelled orphaned confirm (${sweep.button ?? "?"})`,
-			);
+	// dismissal.
+	//
+	// The sweep is scoped to modals this run can attribute to itself: a
+	// case registers an expectation via ctx.expectHostDialog() before
+	// dispatching the confirm-raising action, and each successful
+	// dismissal resolves one. With zero unresolved expectations a
+	// pending modal is foreign (user work, another run, host tooling)
+	// and is never touched — unprovable provenance means no action.
+	// Teardown is still best-effort: it must never fail because a sweep
+	// could not run.
+	if (ctx.pendingHostDialogCount() > 0) {
+		try {
+			const sweep = await dismissHostConfirmDialog(ctx, {
+				accept: false,
+				timeoutMs: 15_000,
+			});
+			if (sweep.dismissed) {
+				console.log(
+					`  host-dialog sweep: cancelled orphaned confirm (${sweep.button ?? "?"})`,
+				);
+			} else {
+				console.warn(
+					`  host-dialog sweep: ${ctx.pendingHostDialogCount()} unresolved expectation(s), no modal found (${sweep.reason ?? "unknown"})`,
+				);
+			}
+		} catch {
+			// sweep is best-effort
 		}
-	} catch {
-		// sweep is best-effort
+	} else {
+		console.log(
+			"  host-dialog sweep: skipped — no unresolved host-dialog expectation",
+		);
 	}
 
 	// Leave sandbox mode before writing the summary so the integrity

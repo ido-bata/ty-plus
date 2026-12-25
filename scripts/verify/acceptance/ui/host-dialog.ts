@@ -17,7 +17,14 @@
  * keep the documented manual step.
  */
 import { execFile } from "node:child_process";
-import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import {
+	mkdir,
+	readdir,
+	readFile,
+	rename,
+	rm,
+	writeFile,
+} from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
@@ -162,6 +169,22 @@ function Test-InRunDir([string]$p) {
   $parent = [System.IO.Path]::GetDirectoryName($full)
   return ($parent -eq $dir -and $full.StartsWith($dir + [System.IO.Path]::DirectorySeparatorChar))
 }
+# GetFullPath is purely lexical: a junction or symlink inside the run
+# dir would let script/out resolve outside it while still passing the
+# containment check. Reject any path that traverses a reparse point —
+# the run dir itself is checked once before the drain loop, and each
+# request's script/out (direct children) here. A not-yet-created out
+# file has no reparse point of its own; its parent is already covered.
+function Test-ReparseFree([string]$p) {
+  $item = Get-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue
+  if (-not $item) { return $true }
+  return (-not ($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint))
+}
+$dirItem = Get-Item -LiteralPath $dir -Force -ErrorAction SilentlyContinue
+if (-not $dirItem -or ($dirItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint)) {
+  # The run dir itself is a link — every contained path is untrusted.
+  exit 2
+}
 $deadline = (Get-Date).AddSeconds(40)
 while ((Get-Date) -lt $deadline) {
   $requests = @(Get-ChildItem -Path $dir -Filter 'request-*.json' -File -ErrorAction SilentlyContinue |
@@ -182,6 +205,7 @@ while ((Get-Date) -lt $deadline) {
     $req = Get-Content $running -Raw | ConvertFrom-Json
     if (-not $req -or -not $req.script -or -not $req.out -or
         -not (Test-InRunDir $req.script) -or -not (Test-InRunDir $req.out) -or
+        -not (Test-ReparseFree $req.script) -or -not (Test-ReparseFree $req.out) -or
         -not $req.script.EndsWith('.ps1')) {
       Remove-Item $running -Force -ErrorAction SilentlyContinue
       continue
@@ -336,6 +360,27 @@ export const cleanupHostDialogTask = async (): Promise<void> => {
 	await rm(HOST_DIALOG_DIR, { recursive: true, force: true }).catch(() => {});
 };
 
+/**
+ * Publishes a host-dialog request atomically. The session-1 wrapper
+ * drains `request-*.json` continuously, so a direct writeFile could be
+ * claimed mid-write as truncated JSON (ConvertFrom-Json fails, the
+ * request is discarded, and the runner waits out the full deadline).
+ * Writing to a `.tmp` sibling first and renaming keeps every visible
+ * `request-*.json` complete; the tmp name never matches the wrapper's
+ * `request-*.json` filter.
+ */
+export const publishHostDialogRequest = async (
+	dir: string,
+	fileName: string,
+	payload: { script: string; out: string },
+): Promise<string> => {
+	const tmpPath = path.join(dir, `${fileName}.tmp`);
+	const finalPath = path.join(dir, fileName);
+	await writeFile(tmpPath, JSON.stringify(payload));
+	await rename(tmpPath, finalPath);
+	return finalPath;
+};
+
 let hostDialogCallSeq = 0;
 
 const runHostDialogScriptInSession = async (
@@ -355,14 +400,15 @@ const runHostDialogScriptInSession = async (
 	await writeFile(scriptPath, `\uFEFF${script}`);
 	// Per-call request file: concurrent calls in this process never share
 	// a request payload, and the wrapper claims each file atomically.
-	const requestPath = path.join(
+	// Published via tmp+rename so the draining wrapper can never observe
+	// a partially-written JSON document.
+	const requestFileName = `request-${process.pid}-${seq}.json`;
+	const requestPath = await publishHostDialogRequest(
 		HOST_DIALOG_DIR,
-		`request-${process.pid}-${seq}.json`,
+		requestFileName,
+		{ script: scriptPath, out: outPath },
 	);
-	await writeFile(
-		requestPath,
-		JSON.stringify({ script: scriptPath, out: outPath }),
-	);
+	const tmpRequestPath = `${requestPath}.tmp`;
 	await rm(`${outPath}.done`, { force: true });
 	await execFileAsync("schtasks.exe", ["/run", "/tn", HOST_DIALOG_TASK], {
 		timeout: 15_000,
@@ -392,6 +438,7 @@ const runHostDialogScriptInSession = async (
 			`${outPath}.done`,
 			requestPath,
 			`${requestPath}.running`,
+			tmpRequestPath,
 		].map((file) => rm(file, { force: true }).catch(() => {})),
 	);
 	// The done marker carries the child powershell.exe exit code; a
@@ -744,6 +791,7 @@ export const dismissHostConfirmDialog = async (
 			if (result.button) {
 				const elapsedMs = Date.now() - startedAt;
 				noteSlowHostDialog(ctx, elapsedMs, probeNotes);
+				ctx.resolveHostDialog();
 				return { dismissed: true, button: result.button, elapsedMs };
 			}
 			if (result.diagnostics) lastDiagnostics = result.diagnostics;
@@ -792,6 +840,7 @@ export const dismissHostConfirmDialog = async (
 		if (button) {
 			const elapsedMs = Date.now() - startedAt;
 			noteSlowHostDialog(ctx, elapsedMs, []);
+			ctx.resolveHostDialog();
 			return { dismissed: true, button, elapsedMs };
 		}
 		await new Promise((resolve) => setTimeout(resolve, 1_000));

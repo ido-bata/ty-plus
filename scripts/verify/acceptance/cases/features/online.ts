@@ -815,6 +815,11 @@ export const onlineCases: E2ECase[] = [
 						// this exact expression). Race the click against the
 						// dismissal instead — the modal only exists because the
 						// click fired.
+						// Register the host-modal expectation BEFORE dispatching
+						// the click: if this case dies between click and
+						// dismissal, teardown may still attribute the orphaned
+						// confirm to this run and cancel it.
+						ctx.expectHostDialog();
 						const clickPromise = ctx
 							.evalJs(
 								dialog,
@@ -881,7 +886,11 @@ export const onlineCases: E2ECase[] = [
 						// run the row wait and the alert dismissal
 						// concurrently — serializing them lets the alert's
 						// appearance window expire while the row is still
-						// queued, and vice versa.
+						// queued, and vice versa. The completion alert() is a
+						// second host modal this run will raise — register its
+						// expectation up front so a mid-flight death still
+						// leaves teardown able to attribute it.
+						ctx.expectHostDialog();
 						const [row, alertResult] = await Promise.all([
 							waitRow(180_000),
 							dismissHostConfirmDialog(ctx, {

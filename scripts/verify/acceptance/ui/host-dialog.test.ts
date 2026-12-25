@@ -1,11 +1,21 @@
 import { spawnSync } from "node:child_process";
-import { mkdir, mkdtemp, rm, stat, writeFile } from "node:fs/promises";
+import {
+	mkdir,
+	mkdtemp,
+	readdir,
+	readFile,
+	rm,
+	stat,
+	writeFile,
+} from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { E2EContext } from "../ctx";
 import {
 	assertHostDialogChildExit,
+	publishHostDialogRequest,
 	sweepStaleHostDialogDirs,
 } from "./host-dialog";
 
@@ -90,6 +100,65 @@ describe("sweepStaleHostDialogDirs", () => {
 		for (const name of foreign) {
 			await expect(stat(path.join(root, name))).resolves.toBeDefined();
 		}
+	});
+});
+
+describe("publishHostDialogRequest", () => {
+	it("publishes complete JSON at the final name and leaves no tmp artifact", async () => {
+		const root = await makeTmp();
+		const payload = { script: "/run/dir/dlg-1.ps1", out: "/run/dir/dlg-1.out" };
+
+		const finalPath = await publishHostDialogRequest(
+			root,
+			"request-123-1.json",
+			payload,
+		);
+
+		expect(finalPath).toBe(path.join(root, "request-123-1.json"));
+		expect(JSON.parse(await readFile(finalPath, "utf8"))).toEqual(payload);
+		const entries = await readdir(root);
+		// The staging name must never satisfy the wrapper's
+		// `request-*.json` claim filter — it has to end in `.tmp`.
+		expect(entries).toEqual(["request-123-1.json"]);
+	});
+
+	it("refuses to publish into a missing directory instead of half-writing", async () => {
+		const root = await makeTmp();
+		const missing = path.join(root, "no-such-dir");
+		await expect(
+			publishHostDialogRequest(missing, "request-1.json", {
+				script: "a.ps1",
+				out: "a.out",
+			}),
+		).rejects.toThrow();
+		await expect(stat(path.join(missing, "request-1.json"))).rejects.toThrow();
+	});
+});
+
+describe("E2EContext host-dialog expectations", () => {
+	const makeCtx = () =>
+		new E2EContext({
+			extensionDir: "/nonexistent",
+			evidenceDir: "/nonexistent",
+		});
+
+	it("counts expectations and resolves them down to zero", () => {
+		const ctx = makeCtx();
+		expect(ctx.pendingHostDialogCount()).toBe(0);
+		ctx.expectHostDialog();
+		ctx.expectHostDialog();
+		expect(ctx.pendingHostDialogCount()).toBe(2);
+		ctx.resolveHostDialog();
+		expect(ctx.pendingHostDialogCount()).toBe(1);
+		ctx.resolveHostDialog();
+		expect(ctx.pendingHostDialogCount()).toBe(0);
+	});
+
+	it("never resolves below zero — a dismissal without an expectation is harmless", () => {
+		const ctx = makeCtx();
+		ctx.resolveHostDialog();
+		ctx.resolveHostDialog();
+		expect(ctx.pendingHostDialogCount()).toBe(0);
 	});
 });
 

@@ -481,6 +481,10 @@ export const journeySuiteCases: E2ECase[] = [
 					// dialog would deadlock until the CDP timeout. Fire the
 					// click without awaiting, dismiss the native modal, then
 					// collect the click result.
+					// Register the host-modal expectation before dispatching
+					// the delete click so teardown can attribute an orphaned
+					// confirm to this run if the case dies mid-flight.
+					ctx.expectHostDialog();
 					let delClicked: unknown = "pending";
 					const clickPromise = clickCatalogRowAction(
 						ctx,

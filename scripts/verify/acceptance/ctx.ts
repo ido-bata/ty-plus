@@ -42,9 +42,31 @@ export class E2EContext {
 	 * underlying flake is the defect under test.
 	 */
 	private rescues: string[] = [];
+	/**
+	 * Unresolved native host-modal expectations. A case calls
+	 * `expectHostDialog()` immediately before dispatching an action that
+	 * raises a host `confirm()`/`alert()`; `dismissHostConfirmDialog`
+	 * resolves one on every successful dismissal. `run.ts` teardown may
+	 * auto-dismiss a leftover modal ONLY while an expectation is
+	 * unresolved — a modal this run cannot attribute to its own trigger
+	 * is never touched (Issue #1061).
+	 */
+	private pendingHostDialogs = 0;
 
 	constructor(options: E2EOptions) {
 		this.options = options;
+	}
+
+	expectHostDialog(): void {
+		this.pendingHostDialogs += 1;
+	}
+
+	resolveHostDialog(): void {
+		this.pendingHostDialogs = Math.max(0, this.pendingHostDialogs - 1);
+	}
+
+	pendingHostDialogCount(): number {
+		return this.pendingHostDialogs;
 	}
 
 	noteRescue(message: string): void {
