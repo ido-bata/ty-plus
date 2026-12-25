@@ -57,12 +57,13 @@ R3のクリエイター投稿（[ADR-0009](../../adr/ADR-0009.md)）で追加さ
 | --- | --- | --- | --- |
 | パッケージmetadata・セッション・通報 | Cloudflare D1 | D1無料枠（storage・read/write日に上限あり） | 0円（枠内） |
 | アップロードZIP・同期asset | Backblaze B2（S3互換、`services/catalog` のS3アダプタ経由。#1019） | B2無料枠 + **日次 $0 Data Cap** でアップロード超過時に自動停止（ハードキャップ）。R2も `assetBackend: "r2"` で選択可能 | 0円（Cap内） |
-| 認証 | GitHub OAuth + opaque session | GitHub OAuth自体に費用なし | 0円 |
+| 認証 | Google OIDC または GitHub OAuth と opaque session | 基本のサインインに費用なし | 0円 |
 | GitHub Release同期 | GitHub webhook + 公開Release assetの取得 | GitHubのrate limitに従う。同期はイベント駆動で低頻度 | 0円 |
 
 - 各サービスの無料枠を超過した場合、publisher面（`/auth/v1` `/publisher/v1` `/webhooks/github`）は `503 service_unavailable` / `429 rate_limited` でfail-softする。`/catalog/v1` 読み取り・通知feed・ローカル機能は無影響。
 - OAuth client secret・webhook署名secret・セッションstore資格情報はサーバ側secret（Infisical管理）のみ。クライアント・公開bundleに置かない（上記「secret / 管理トークンの排除」を継続適用）。
 - 動的面のWorker追加もWorkers Free枠（1日100,000リクエスト）を前提とし、publish/upload系endpointには入力検証とrate limitを適用する。
+- 公開直前に Backblaze の Billing で支払い方法が未登録であること、Caps & Alerts で保存とダウンロード帯域幅の日次上限がそれぞれ $0.00 であることを確認する。配布処理は Backblaze の Class D イベント通知を使わない。[Backblaze の上限設定](https://www.backblaze.com/docs/en/cloud-storage-data-caps-and-alerts) · [v0.14.0 の確認結果](../../verification/release-candidate-0-14-0-34d62e12.md#無料運用)
 
 ## 非目標
 
