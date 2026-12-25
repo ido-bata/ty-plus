@@ -27,14 +27,14 @@ export const githubLoginUrl = (returnTo = "/dashboard") =>
 	oauthLoginUrl("github", returnTo);
 
 /** `auth_error` codes the OAuth callback may append to `returnTo`. */
-export const AUTH_ERROR_CODES = [
+const AUTH_ERROR_CODES = [
 	"cancelled",
 	"invalid_state",
 	"unauthenticated",
 	"service_unavailable",
 	"failed",
 ] as const;
-export type AuthErrorCode = (typeof AUTH_ERROR_CODES)[number];
+type AuthErrorCode = (typeof AUTH_ERROR_CODES)[number];
 
 export function authErrorFromLocation(search: string): AuthErrorCode | null {
 	const raw = new URLSearchParams(search).get("auth_error");
