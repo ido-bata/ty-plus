@@ -2,7 +2,7 @@
 
 2026-12-21 · [#1025](https://github.com/ido-bata/ty-plus/issues/1025) · 対象 release `release-0-14-0` HEAD [`886aaea3`](https://github.com/ido-bata/ty-plus/commit/886aaea3)
 
-**旧候補の preview API 受入は条件付き GO。** ZIP と公開 GitHub Release の投稿・更新・撤回は実 API で確認済みです。GitHub OAuth の実 callback、Cookie 属性、ダッシュボードからの投稿操作は未完了です。現行候補の受入は [#1057](https://github.com/ido-bata/ty-plus/issues/1057) で判定します。
+**旧候補の preview API 受入は条件付き GO。** ZIP と公開 GitHub Release の投稿・更新・撤回は実 API で確認済みです。GitHub OAuth の実 callback、Cookie 属性、ダッシュボードからの投稿操作は未完了です。現行候補の結果は [候補 7a01dc55 の受入記録](release-candidate-0-14-0-7a01dc55.md) に掲載し、公開は [#1057](https://github.com/ido-bata/ty-plus/issues/1057) で判定します。
 
 ## 対象環境と source 照合
 
