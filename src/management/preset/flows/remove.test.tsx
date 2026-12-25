@@ -13,6 +13,7 @@ import {
 	render,
 	screen,
 	waitFor,
+	within,
 } from "@testing-library/react";
 import type { ReactElement, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -129,10 +130,6 @@ const anotherPreset: Preset = {
 describe("PresetRemoveDialog E2E", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
-		vi.stubGlobal(
-			"confirm",
-			vi.fn(() => true),
-		);
 
 		// Default: auto-resolve mocks
 		mockGetPreset.mockResolvedValue(basePreset);
@@ -144,7 +141,6 @@ describe("PresetRemoveDialog E2E", () => {
 
 	afterEach(() => {
 		cleanup();
-		vi.unstubAllGlobals();
 	});
 
 	const renderDialog = (
@@ -161,6 +157,14 @@ describe("PresetRemoveDialog E2E", () => {
 		);
 	};
 
+	const confirmDelete = async () => {
+		fireEvent.click(await screen.findByRole("button", { name: /^delete$/i }));
+		const confirmation = await screen.findByRole("alertdialog");
+		fireEvent.click(
+			within(confirmation).getByRole("button", { name: /^delete$/i }),
+		);
+	};
+
 	describe("removing a preset from the catalog", () => {
 		it("calls removeLocalPreset with correct preset id", async () => {
 			renderDialog(basePreset.id);
@@ -170,8 +174,7 @@ describe("PresetRemoveDialog E2E", () => {
 				expect(screen.queryByText("Loading preset…")).not.toBeInTheDocument();
 			});
 
-			const deleteBtn = await screen.findByRole("button", { name: /delete/i });
-			fireEvent.click(deleteBtn);
+			await confirmDelete();
 
 			await waitFor(() => {
 				expect(mockRemoveLocalPreset).toHaveBeenCalledWith(basePreset.id);
@@ -193,8 +196,7 @@ describe("PresetRemoveDialog E2E", () => {
 				expect(screen.queryByText("Loading preset…")).not.toBeInTheDocument();
 			});
 
-			const deleteBtn = await screen.findByRole("button", { name: /delete/i });
-			fireEvent.click(deleteBtn);
+			await confirmDelete();
 
 			expect(
 				await screen.findByRole("button", { name: /^deleting/i }),
@@ -219,8 +221,7 @@ describe("PresetRemoveDialog E2E", () => {
 				expect(screen.queryByText("Loading preset…")).not.toBeInTheDocument();
 			});
 
-			const deleteBtn = await screen.findByRole("button", { name: /delete/i });
-			fireEvent.click(deleteBtn);
+			await confirmDelete();
 
 			await waitFor(() => {
 				const saveBtn = screen.getByRole("button", {
@@ -248,8 +249,7 @@ describe("PresetRemoveDialog E2E", () => {
 				expect(screen.queryByText("Loading preset…")).not.toBeInTheDocument();
 			});
 
-			const deleteBtn = await screen.findByRole("button", { name: /delete/i });
-			fireEvent.click(deleteBtn);
+			await confirmDelete();
 
 			await waitFor(() => {
 				expect(notifyPanelsAfterPresetSave).toHaveBeenCalledWith(
@@ -270,8 +270,7 @@ describe("PresetRemoveDialog E2E", () => {
 				expect(screen.queryByText("Loading preset…")).not.toBeInTheDocument();
 			});
 
-			const deleteBtn = await screen.findByRole("button", { name: /delete/i });
-			fireEvent.click(deleteBtn);
+			await confirmDelete();
 
 			await waitFor(() => {
 				expect(onDeleted).toHaveBeenCalledTimes(1);
@@ -290,8 +289,7 @@ describe("PresetRemoveDialog E2E", () => {
 				expect(screen.queryByText("Loading preset…")).not.toBeInTheDocument();
 			});
 
-			const deleteBtn = await screen.findByRole("button", { name: /delete/i });
-			fireEvent.click(deleteBtn);
+			await confirmDelete();
 
 			await waitFor(() => {
 				expect(mockRemoveLocalPreset).toHaveBeenCalledWith(basePreset.id);
@@ -313,8 +311,7 @@ describe("PresetRemoveDialog E2E", () => {
 				expect(screen.queryByText("Loading preset…")).not.toBeInTheDocument();
 			});
 
-			const deleteBtn = await screen.findByRole("button", { name: /delete/i });
-			fireEvent.click(deleteBtn);
+			await confirmDelete();
 
 			await waitFor(() => {
 				expect(mockRemoveLocalPreset).toHaveBeenCalledWith("last-preset");
@@ -336,8 +333,7 @@ describe("PresetRemoveDialog E2E", () => {
 				expect(screen.queryByText("Loading preset…")).not.toBeInTheDocument();
 			});
 
-			const deleteBtn = await screen.findByRole("button", { name: /delete/i });
-			fireEvent.click(deleteBtn);
+			await confirmDelete();
 
 			await waitFor(() => {
 				expect(mockRemoveLocalPreset).toHaveBeenCalledWith("preset-in-use");
@@ -357,8 +353,7 @@ describe("PresetRemoveDialog E2E", () => {
 				expect(screen.queryByText("Loading preset…")).not.toBeInTheDocument();
 			});
 
-			const deleteBtn = await screen.findByRole("button", { name: /delete/i });
-			fireEvent.click(deleteBtn);
+			await confirmDelete();
 
 			await waitFor(() => {
 				expect(notifyPanelsAfterPresetSave).toHaveBeenCalledWith(
@@ -378,8 +373,7 @@ describe("PresetRemoveDialog E2E", () => {
 				expect(screen.queryByText("Loading preset…")).not.toBeInTheDocument();
 			});
 
-			const deleteBtn = await screen.findByRole("button", { name: /delete/i });
-			fireEvent.click(deleteBtn);
+			await confirmDelete();
 
 			await waitFor(() => {
 				expect(mockRemoveLocalPreset).toHaveBeenCalledTimes(1);
@@ -399,8 +393,7 @@ describe("PresetRemoveDialog E2E", () => {
 				expect(screen.queryByText("Loading preset…")).not.toBeInTheDocument();
 			});
 
-			const deleteBtn = await screen.findByRole("button", { name: /delete/i });
-			fireEvent.click(deleteBtn);
+			await confirmDelete();
 
 			// Wait for error state to settle
 			await new Promise((r) => setTimeout(r, 100));

@@ -71,10 +71,6 @@ import {
 	isAeSessionHandle,
 } from "./sync/ae-session";
 import {
-	cleanupHostDialogTask,
-	dismissHostConfirmDialog,
-} from "./ui/host-dialog";
-import {
 	ensureLivePanels,
 	type PanelBringUpEvidence,
 	panelPredicate,
@@ -391,9 +387,6 @@ const main = async (): Promise<void> => {
 			panelBringUp,
 		);
 	} finally {
-		// Windows host-dialog helper: unregister this run's scheduled task
-		// and remove its temp dir so no per-run state outlives the suite.
-		await cleanupHostDialogTask();
 		if (aeLock) {
 			releaseAeLock(aeLock.lockDir, aeLock.runId);
 			console.log("ae-lock: released");
@@ -478,26 +471,13 @@ const runSuites = async (
 						detail: rescues.join(" || "),
 					});
 				}
-				// Per-stage host-modal timing (Issue #1061): the confirm
-				// wait and the completion-alert wait are distinct evidence,
-				// not one opaque modal delay.
-				const hostDialogs = ctx.drainHostDialogEvents();
-				const dialogEvidence =
-					hostDialogs.length > 0
-						? [
-								await ctx.writeEvidence(
-									`${testCase.uc}-host-dialogs.json`,
-									hostDialogs,
-								),
-							]
-						: [];
 				result = {
 					uc: testCase.uc,
 					title: testCase.title,
 					status: checks.filter((c) => !c.ok).length === 0 ? "PASS" : "FAIL",
 					detail: out.detail ?? "",
 					checks,
-					evidence: [...(out.evidence ?? []), ...dialogEvidence],
+					evidence: out.evidence ?? [],
 					durationMs: Date.now() - started,
 				};
 			}
@@ -511,22 +491,13 @@ const runSuites = async (
 			// results file is only written after it, so a late BLOCKED
 			// detail would otherwise be lost with the process.
 			console.log(`      BLOCKED detail: ${detail}`);
-			const hostDialogs = ctx.drainHostDialogEvents();
-			const dialogEvidence =
-				hostDialogs.length > 0
-					? [
-							await ctx
-								.writeEvidence(`${testCase.uc}-host-dialogs.json`, hostDialogs)
-								.catch(() => null),
-						].filter((p): p is string => p !== null)
-					: [];
 			result = {
 				uc: testCase.uc,
 				title: testCase.title,
 				status: "BLOCKED",
 				detail,
 				checks: [],
-				evidence: dialogEvidence,
+				evidence: [],
 				durationMs: Date.now() - started,
 			};
 		}
@@ -537,53 +508,6 @@ const runSuites = async (
 		for (const c of result.checks.filter((c) => !c.ok)) {
 			console.log(`      FAIL ${c.name}: ${c.detail}`);
 		}
-	}
-
-	// Orphaned host confirms: a case that dies between the destructive
-	// click and the dismissal leaves a native confirm() modal pending on
-	// the shared ExtendScript engine. Every later evalScript then queues
-	// behind it — observed wedging the whole next run until manual
-	// dismissal.
-	//
-	// The sweep is scoped to modals this run can attribute to itself: a
-	// case registers an expectation via ctx.expectHostDialog() before
-	// dispatching the confirm-raising action, and each successful
-	// dismissal resolves one. With zero unresolved expectations a
-	// pending modal is foreign (user work, another run, host tooling)
-	// and is never touched — unprovable provenance means no action.
-	// Teardown is still best-effort: it must never fail because a sweep
-	// could not run.
-	if (ctx.pendingHostDialogCount() > 0) {
-		try {
-			const sweep = await dismissHostConfirmDialog(ctx, {
-				accept: false,
-				timeoutMs: 15_000,
-				stage: "teardown-sweep",
-			});
-			if (sweep.dismissed) {
-				console.log(
-					`  host-dialog sweep: cancelled orphaned confirm (${sweep.button ?? "?"})`,
-				);
-			} else {
-				console.warn(
-					`  host-dialog sweep: ${ctx.pendingHostDialogCount()} unresolved expectation(s), no modal found (${sweep.reason ?? "unknown"})`,
-				);
-			}
-		} catch {
-			// sweep is best-effort
-		}
-	} else {
-		console.log(
-			"  host-dialog sweep: skipped — no unresolved host-dialog expectation",
-		);
-	}
-	// The sweep's own event (and anything recorded outside a case) has no
-	// per-case drain — persist it separately rather than dropping it.
-	const leftoverDialogs = ctx.drainHostDialogEvents();
-	if (leftoverDialogs.length > 0) {
-		await ctx
-			.writeEvidence("host-dialogs-teardown.json", leftoverDialogs)
-			.catch(() => {});
 	}
 
 	// Leave sandbox mode before writing the summary so the integrity

@@ -65,6 +65,7 @@ export function Main(): ReactElement {
 		state,
 		ui,
 		addWidgetPickerOpen,
+		deleteConfirmation,
 		closeAddWidgetPicker,
 		hostCaller,
 		executePreset,
@@ -104,6 +105,7 @@ export function Main(): ReactElement {
 
 	return (
 		<div ref={setMountEl} data-ty-workspace-panel-root className={panelRoot}>
+			{deleteConfirmation}
 			{ui.layoutRestore ? (
 				<SurfaceErrorBoundary surface="layout-restore-banner">
 					<LayoutRestoreBanner

@@ -65,7 +65,7 @@ import {
 	listPresets,
 	removeLocalPreset,
 } from "@/management/preset/operations";
-import { askHostDeleteConfirm } from "@/management/preset/requests/delete-confirm";
+import { usePresetDeleteConfirm } from "@/management/preset/requests/delete-confirm";
 import {
 	glyphBoxCompactClass,
 	glyphBoxCompactPadClass,
@@ -1334,6 +1334,7 @@ type LoadAction =
 	  }
 	| { type: "STREAM_APPEND"; presets: Preset[] }
 	| { type: "STREAM_DONE" }
+	| { type: "ENTRY_DELETED"; id: string }
 	| { type: "SET_PRESETS_ERROR"; error: string };
 
 function loadReducer(state: LoadState, action: LoadAction): LoadState {
@@ -1362,12 +1363,19 @@ function loadReducer(state: LoadState, action: LoadAction): LoadState {
 			return { ...state, presets: [...state.presets, ...action.presets] };
 		case "STREAM_DONE":
 			return { ...state, phase: "loaded" };
+		case "ENTRY_DELETED":
+			return {
+				...state,
+				presets: state.presets.filter((preset) => preset.id !== action.id),
+				groups: state.groups.filter((group) => group.id !== action.id),
+			};
 		case "SET_PRESETS_ERROR":
 			return { ...state, phase: "error", presetsError: action.error };
 	}
 }
 
 export function PresetsDialog(): JSX.Element {
+	const { requestDelete, deleteConfirmation } = usePresetDeleteConfirm();
 	const hostCode = useMemo(() => detectCepHostCode(), []);
 	const { close: closeWindow } = useDialogClose({});
 
@@ -1420,7 +1428,7 @@ export function PresetsDialog(): JSX.Element {
 	const handlersRef = useRef({
 		onRun: async (_id: string) => {},
 		onEdit: async (_id: string) => {},
-		onDelete: async (_id: string) => {},
+		onDelete: (_id: string) => {},
 		reload: async () => {},
 		clearSearch: () => {},
 		pasteSearch: async () => {},
@@ -1657,29 +1665,30 @@ export function PresetsDialog(): JSX.Element {
 	);
 
 	const onDelete = useCallback(
-		async (id: string) => {
-			const title =
-				presets.find((p) => p.id === id)?.title ??
-				groups.find((g) => g.id === id)?.title ??
-				"";
-			const isGroup = groups.some((g) => g.id === id);
-			try {
-				const confirmed = await askHostDeleteConfirm(window, title, isGroup);
-				if (!confirmed) return;
-				if (isGroup) {
-					await removeGroupEntry(window, id);
-				} else {
-					await removeLocalPreset(id);
-				}
-				await loadEverything();
-			} catch (error) {
-				console.warn(
-					"preset-list: delete failed",
-					error instanceof Error ? error.message : String(error),
-				);
-			}
+		(id: string) => {
+			const preset = presets.find((p) => p.id === id);
+			const group = groups.find((g) => g.id === id);
+			if (!preset && !group) return;
+
+			requestDelete(
+				preset?.title ?? group?.title ?? "",
+				Boolean(group),
+				async () => {
+					if (group) {
+						await removeGroupEntry(window, id);
+					} else {
+						await removeLocalPreset(id);
+					}
+					dispatchLoad({ type: "ENTRY_DELETED", id });
+					try {
+						await loadEverything();
+					} catch (error) {
+						console.warn("preset-list: post-delete refresh failed", error);
+					}
+				},
+			);
 		},
-		[groups, loadEverything, presets],
+		[groups, loadEverything, presets, requestDelete],
 	);
 
 	const clearSearch = useCallback(() => {
@@ -2153,6 +2162,7 @@ export function PresetsDialog(): JSX.Element {
 				} as ShellProps["headerChromeProps"]
 			}
 		>
+			{deleteConfirmation}
 			<CatalogBrowserShell
 				domPrefix="preset-list"
 				headerRow={
