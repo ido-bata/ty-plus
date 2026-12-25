@@ -2,7 +2,7 @@
 
 2026-12-21 · [#1025](https://github.com/ido-bata/ty-plus/issues/1025) · 対象 release `release-0-14-0` HEAD [`886aaea3`](https://github.com/ido-bata/ty-plus/commit/886aaea3)
 
-**旧候補の preview API 受入は条件付き GO。** ZIP と公開 GitHub Release の投稿・更新・撤回は実 API で確認済みです。GitHub OAuth の実 callback、Cookie 属性、ダッシュボードからの投稿操作は未完了です。現行候補の結果は [候補 34d62e12 の受入記録](release-candidate-0-14-0-34d62e12.md) に掲載し、公開は [#1057](https://github.com/ido-bata/ty-plus/issues/1057) で判定します。
+**旧候補の preview API 受入記録。** ZIP と公開 GitHub Release の投稿・更新・撤回は実 API で確認した。下表の B2 `HEAD` は現行版へのアクセス遮断を確認した結果。後日、B2 に旧試験のデータ版が残っていることを確認し、修正版で回収した。現行候補の実ブラウザ操作と B2 版一覧の実測は別途記録している。[候補 9290238a の受入記録](release-candidate-0-14-0-9290238a.md) · [公開判定 #1057](https://github.com/ido-bata/ty-plus/issues/1057)
 
 ## 対象環境と source 照合
 
@@ -38,9 +38,9 @@
 | draft 作成 → archive PUT → publish | PASS | `POST /publisher/v1/packages` 201 → `PUT …/archive` 200（manifest 検証済み）→ `POST …/publish` 200 `status:"published"` `archiveCleanup:"complete"` |
 | 統合 catalog 反映 | PASS | `/catalog/v1/contents` に community entry が公式 `catalog-smoke-content` と併存（total 2）。詳細 200、manifest 由来の title/type/files が一致 |
 | descriptor と bytes の一致 | PASS | `/catalog/v1/contents/{id}/download` → revision/size/SHA-256。`/assets/…/r1/….zip` GET 200、実 bytes の SHA-256 = `cefc1cd622deb622f5a3177ece37fb915640c6b3ae12a78ca5da1e65e969bb3e`（upload 時の値と一致） |
-| 更新時の新旧 revision | PASS | `e2e-1025-update` を 1.0.0 publish（r1）→ 1.1.0 archive PUT + publish → revision 2。descriptor は r2 を指し sha256 `f9999d56…`。旧 r1 asset URL は即 404（superseded bytes は commit 後に物理削除） |
+| 更新時の新旧 revision | PASS | `e2e-1025-update` を 1.0.0 publish（r1）→ 1.1.0 archive PUT + publish → revision 2。descriptor は r2 を指し sha256 `f9999d56…`。旧 r1 asset URL は即 404 |
 | 撤回 | PASS | `POST …/revoke` → `status:"revoked"` `archiveCleanup:"complete"`。一覧消失・詳細 404・descriptor 404・直接 asset URL 404。catalog は公式 1 件のみに復帰 |
-| テスト bytes の物理削除 | PASS | B2 `head` で `assets/e2e-1025-{plugin,race,update}/r*/…` と `staging/packages/pkg-*/archive.zip` 計 7 key が全て GONE（S3 adapter 経由の実測） |
+| テスト bytes の物理削除 | FAIL（旧候補） | 当時の B2 `HEAD` は計 7 key で 404。版一覧の再調査でデータ版の残存を確認し、候補 9290238a の修正で回収した |
 | 監査レコード | 契約どおり | `packages` row は revoked のまま残存（削除 API なしの永続監査レコード） |
 | 並行 publish（#1036） | PASS | 同一 package への同時 2 publish → 片方 200・片方 409 `conflict` "Package changed concurrently; retry the publish."（`state_version` OCC が実環境で作動） |
 | 公式コンテンツの保全 | PASS | community publish/revoke の前後で `catalog-smoke-content` の一覧・詳細・asset が不変 |
@@ -86,4 +86,4 @@ fixture: 公開 repo `ido-bata/ty-plus-e2e-fixture`、release `v0.1.0`（asset `
 
 ## 判定
 
-旧候補の preview API は **条件付き GO** です。認可、投稿・更新・撤回、アーカイブ回収、GitHub Release の webhook と手動同期を実環境で確認しました。現候補の判定には、実際の GitHub OAuth とダッシュボード操作を含む [#1025](https://github.com/ido-bata/ty-plus/issues/1025) の残項目を確認します。
+旧候補の実 API で認可、投稿・更新・撤回、GitHub Release の webhook と手動同期を確認した。B2 に残った試験用データ版は修正版で回収した。現行候補の GitHub OAuth とダッシュボード操作は引き続き受入対象とする。[受入 #1025](https://github.com/ido-bata/ty-plus/issues/1025)
