@@ -3,8 +3,10 @@ import { describe, expect, it } from "vitest";
 import {
 	type AuthServiceEnv,
 	createAuthHandlerFromEnv,
+	googleOAuthConfigFromEnv,
 	oauthConfigFromEnv,
 	parseAdminGithubUserIds,
+	parseAdminGoogleSubjects,
 } from "./env";
 import { createMemoryAuthStore } from "./oauth/memory-store";
 
@@ -21,6 +23,18 @@ describe("parseAdminGithubUserIds", () => {
 	});
 });
 
+describe("parseAdminGoogleSubjects", () => {
+	it("parses a comma-separated subject allowlist", () => {
+		expect(parseAdminGoogleSubjects(" 123 , 456 ")).toEqual(
+			new Set(["123", "456"]),
+		);
+	});
+	it("returns undefined for empty input", () => {
+		expect(parseAdminGoogleSubjects(undefined)).toBeUndefined();
+		expect(parseAdminGoogleSubjects(" , ")).toBeUndefined();
+	});
+});
+
 describe("oauthConfigFromEnv", () => {
 	it("requires both client id and secret", () => {
 		expect(
@@ -32,6 +46,27 @@ describe("oauthConfigFromEnv", () => {
 				GITHUB_OAUTH_CLIENT_SECRET: "secret",
 			} as AuthServiceEnv),
 		).toEqual({ clientId: "id", clientSecret: "secret" });
+	});
+});
+
+describe("googleOAuthConfigFromEnv", () => {
+	it("requires both client id and secret", () => {
+		expect(
+			googleOAuthConfigFromEnv({ GOOGLE_OAUTH_CLIENT_ID: "id" }),
+		).toBeUndefined();
+		expect(
+			googleOAuthConfigFromEnv({
+				GOOGLE_OAUTH_CLIENT_ID: "id",
+				GOOGLE_OAUTH_CLIENT_SECRET: "secret",
+				GOOGLE_OAUTH_REDIRECT_URI: "https://app.test/auth/v1/google/callback",
+				TY_PLUS_AUTH_ADMIN_GOOGLE_SUBJECTS: "123, 456",
+			}),
+		).toEqual({
+			clientId: "id",
+			clientSecret: "secret",
+			redirectUri: "https://app.test/auth/v1/google/callback",
+			adminGoogleSubjects: new Set(["123", "456"]),
+		});
 	});
 });
 

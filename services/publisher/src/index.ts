@@ -43,8 +43,10 @@ export {
 	type AuthHandlerFromEnvDeps,
 	type AuthServiceEnv,
 	createAuthHandlerFromEnv,
+	googleOAuthConfigFromEnv,
 	oauthConfigFromEnv,
 	parseAdminGithubUserIds,
+	parseAdminGoogleSubjects,
 } from "./auth/env";
 export {
 	type AuthHandlerOptions,
@@ -59,19 +61,29 @@ export {
 	canMutateAsOwnerOrAdmin,
 	resolveProfileTarget,
 } from "./auth/oauth/authorization";
+export {
+	DEFAULT_OAUTH_STATE_TTL_MS,
+	DEFAULT_SESSION_TTL_MS,
+	OAuthAuthenticationError,
+	type OAuthClient,
+	OAuthStateError,
+	OAuthUpstreamError,
+} from "./auth/oauth/client";
 export { randomToken, sha256Hex } from "./auth/oauth/crypto";
 export {
 	createGitHubOAuthClient,
 	creatorIdForGithubUser,
-	DEFAULT_OAUTH_STATE_TTL_MS,
-	DEFAULT_SESSION_TTL_MS,
 	type GitHubOAuthClient,
 	type GitHubOAuthConfig,
-	OAuthAuthenticationError,
-	OAuthStateError,
-	OAuthUpstreamError,
 	roleForGithubUser,
 } from "./auth/oauth/github";
+export {
+	createGoogleOAuthClient,
+	creatorIdForGoogleSubject,
+	type GoogleOAuthClient,
+	type GoogleOAuthConfig,
+	roleForGoogleSubject,
+} from "./auth/oauth/google";
 export { createMemoryAuthStore } from "./auth/oauth/memory-store";
 export type {
 	AuthStore,

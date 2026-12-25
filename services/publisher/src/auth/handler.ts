@@ -5,16 +5,22 @@ import type {
 } from "@ty-plus/catalog";
 
 import { canAccessCreatorResource } from "./oauth/authorization";
+import {
+	DEFAULT_SESSION_TTL_MS,
+	OAuthAuthenticationError,
+	type OAuthClient,
+	OAuthStateError,
+	OAuthUpstreamError,
+} from "./oauth/client";
 import { randomToken, sha256Hex } from "./oauth/crypto";
 import {
 	createGitHubOAuthClient,
-	DEFAULT_SESSION_TTL_MS,
-	type GitHubOAuthClient,
 	type GitHubOAuthConfig,
-	OAuthAuthenticationError,
-	OAuthStateError,
-	OAuthUpstreamError,
 } from "./oauth/github";
+import {
+	createGoogleOAuthClient,
+	type GoogleOAuthConfig,
+} from "./oauth/google";
 import type {
 	AuthStore,
 	CreatorProfile,
@@ -26,8 +32,10 @@ import type {
  * Issue #1003).
  *
  * Routes (contract-frozen names first, Issue #1003 aliases noted):
- *   GET  /auth/v1/github/start?returnTo=<path>  -> 302 GitHub authorize URL
- *   GET  /auth/v1/github/callback?code&state    -> 302 returnTo + Set-Cookie
+ *   GET  /auth/v1/github/start?returnTo=<path>   -> 302 GitHub authorize URL
+ *   GET  /auth/v1/github/callback?code&state     -> 302 returnTo + Set-Cookie
+ *   GET  /auth/v1/google/start?returnTo=<path>   -> 302 Google authorize URL
+ *   GET  /auth/v1/google/callback?code&state     -> 302 returnTo + Set-Cookie
  *   GET  /auth/v1/session                        -> 200 {principal} / 401
  *   GET  /auth/v1/me                             -> same as /session (#1003)
  *   POST /auth/v1/logout                         -> 204, session revoked
@@ -41,11 +49,14 @@ import type {
  * gated here.
  *
  * Error mapping: the auth-error envelope has no generic `invalid_parameter`
- * code, so client-state violations (bad `returnTo`, missing params, unknown
- * route/method, malformed profile payloads, edits to a withdrawn profile)
- * use `400/404/405 invalid_state`. Upstream GitHub failures use
- * `503 service_unavailable`, rejected credentials `401 unauthenticated`,
- * authorization failures `403 forbidden`.
+ * code, so client-state violations on the JSON surface (bad `returnTo`,
+ * missing params, unknown route/method, malformed profile payloads, edits
+ * to a withdrawn profile) use `400/404/405 invalid_state`. The OAuth
+ * callback is browser-facing, so its failures redirect to the resolved
+ * `returnTo` (or `/dashboard`) with an `auth_error` query parameter the
+ * web UI renders — upstream provider failures map to `service_unavailable`,
+ * rejected credentials to `unauthenticated`, authorization failures to
+ * `forbidden`, and user-cancelled consent to `cancelled`.
  */
 
 export const SESSION_COOKIE_NAME = "ty_plus_session";
@@ -54,11 +65,16 @@ export const SESSION_COOKIE_MAX_AGE_SECONDS = DEFAULT_SESSION_TTL_MS / 1000;
 export interface AuthHandlerOptions {
 	store: AuthStore;
 	/**
-	 * OAuth relying-party config. When absent (or when `clientId` /
+	 * GitHub OAuth relying-party config. When absent (or when `clientId` /
 	 * `clientSecret` are empty) the `/auth/v1/github/*` routes answer
 	 * `503 service_unavailable` while session/profile routes keep working.
 	 */
 	oauth?: GitHubOAuthConfig;
+	/**
+	 * Google OIDC relying-party config (Issue #1060). Same fail-soft
+	 * semantics as `oauth` for the `/auth/v1/google/*` routes.
+	 */
+	google?: GoogleOAuthConfig;
 	fetchImpl?: typeof fetch;
 	now?: () => Date;
 }
@@ -238,12 +254,29 @@ export function createAuthHandler(
 ): (request: Request) => Promise<Response | null> {
 	const { store } = options;
 	const now = options.now ?? (() => new Date());
-	const oauth: GitHubOAuthClient | null =
+	const clients: Partial<Record<"github" | "google", OAuthClient>> = {};
+	if (
 		options.oauth &&
 		options.oauth.clientId.length > 0 &&
 		options.oauth.clientSecret.length > 0
-			? createGitHubOAuthClient(options.oauth, store, options.fetchImpl)
-			: null;
+	) {
+		clients.github = createGitHubOAuthClient(
+			options.oauth,
+			store,
+			options.fetchImpl,
+		);
+	}
+	if (
+		options.google &&
+		options.google.clientId.length > 0 &&
+		options.google.clientSecret.length > 0
+	) {
+		clients.google = createGoogleOAuthClient(
+			options.google,
+			store,
+			options.fetchImpl,
+		);
+	}
 
 	async function requirePrincipal(
 		request: Request,
@@ -255,16 +288,52 @@ export function createAuthHandler(
 		return principal;
 	}
 
-	async function oauthUnavailable(): Promise<Response> {
+	async function oauthUnavailable(provider: string): Promise<Response> {
 		return authError(
 			503,
 			"service_unavailable",
-			"GitHub sign-in is not configured on this deployment.",
+			`${provider} sign-in is not configured on this deployment.`,
 		);
 	}
 
-	async function handleGithubStart(url: URL): Promise<Response> {
-		if (!oauth) return oauthUnavailable();
+	/**
+	 * Browser-facing OAuth failures land back on `returnTo` (or the
+	 * dashboard) with an `auth_error` code the web UI translates. `code`
+	 * is one of the small UI-facing set: `cancelled`, `invalid_state`,
+	 * `unauthenticated`, `service_unavailable`, `failed`.
+	 */
+	function authErrorRedirect(returnTo: string | null, code: string): Response {
+		// No recoverable destination (e.g. unknown/forged state) lands on
+		// the dashboard sign-in surface rather than the site root.
+		const base =
+			returnTo === null
+				? "/dashboard"
+				: (sanitizeReturnTo(returnTo) ?? "/dashboard");
+		const url = new URL(base, "https://ty-plus.invalid");
+		url.searchParams.set("auth_error", code);
+		return redirectResponse(`${url.pathname}${url.search}${url.hash}`);
+	}
+
+	function oauthErrorCode(error: unknown): string {
+		if (error instanceof OAuthStateError) return "invalid_state";
+		if (error instanceof OAuthAuthenticationError) return "unauthenticated";
+		if (error instanceof OAuthUpstreamError) return "service_unavailable";
+		return "failed";
+	}
+
+	/** `returnTo` recovered from a post-state-consumption failure, if any. */
+	function errorReturnTo(error: unknown): string | null {
+		if (typeof error !== "object" || error === null) return null;
+		const candidate = (error as { returnTo?: unknown }).returnTo;
+		return typeof candidate === "string" ? candidate : null;
+	}
+
+	async function handleOAuthStart(
+		provider: "github" | "google",
+		url: URL,
+	): Promise<Response> {
+		const client = clients[provider];
+		if (!client) return oauthUnavailable(provider);
 		const returnTo = sanitizeReturnTo(url.searchParams.get("returnTo"));
 		if (returnTo === null) {
 			return authError(
@@ -275,8 +344,11 @@ export function createAuthHandler(
 		}
 		const state = randomToken();
 		const redirectUri =
-			options.oauth?.redirectUri ?? `${url.origin}/auth/v1/github/callback`;
-		const authorizeUrl = await oauth.beginLogin({
+			(provider === "github"
+				? options.oauth?.redirectUri
+				: options.google?.redirectUri) ??
+			`${url.origin}/auth/v1/${provider}/callback`;
+		const authorizeUrl = await client.beginLogin({
 			state,
 			returnTo,
 			redirectUri,
@@ -285,21 +357,47 @@ export function createAuthHandler(
 		return redirectResponse(authorizeUrl);
 	}
 
-	async function handleGithubCallback(url: URL): Promise<Response> {
-		if (!oauth) return oauthUnavailable();
+	async function handleOAuthErrorParam(url: URL): Promise<Response | null> {
+		const providerError = url.searchParams.get("error");
+		if (providerError === null) return null;
+		// The provider aborted the flow (typically user-cancelled consent).
+		// The state value is still echoed back, so resolve returnTo when the
+		// state is consumable; the state is single-use either way.
+		const state = url.searchParams.get("state");
+		let returnTo: string | null = null;
+		if (state) {
+			const record = await store.consumeOAuthState(
+				await sha256Hex(state),
+				now().toISOString(),
+			);
+			returnTo = record?.returnTo ?? null;
+		}
+		const code = providerError === "access_denied" ? "cancelled" : "failed";
+		return authErrorRedirect(returnTo, code);
+	}
+
+	async function handleOAuthCallback(
+		provider: "github" | "google",
+		url: URL,
+	): Promise<Response> {
+		const client = clients[provider];
+		if (!client) return oauthUnavailable(provider);
+
+		const denied = await handleOAuthErrorParam(url);
+		if (denied) return denied;
+
 		const code = url.searchParams.get("code");
 		const state = url.searchParams.get("state");
 		if (!code || !state) {
-			return authError(
-				400,
-				"invalid_state",
-				"Callback requires code and state parameters.",
-			);
+			return authErrorRedirect(null, "invalid_state");
 		}
 		const redirectUri =
-			options.oauth?.redirectUri ?? `${url.origin}/auth/v1/github/callback`;
+			(provider === "github"
+				? options.oauth?.redirectUri
+				: options.google?.redirectUri) ??
+			`${url.origin}/auth/v1/${provider}/callback`;
 		try {
-			const { returnTo, sessionToken } = await oauth.completeLogin({
+			const { returnTo, sessionToken } = await client.completeLogin({
 				code,
 				state,
 				redirectUri,
@@ -312,16 +410,7 @@ export function createAuthHandler(
 				),
 			});
 		} catch (error) {
-			if (error instanceof OAuthStateError) {
-				return authError(400, "invalid_state", error.message);
-			}
-			if (error instanceof OAuthAuthenticationError) {
-				return authError(401, "unauthenticated", error.message);
-			}
-			if (error instanceof OAuthUpstreamError) {
-				return authError(503, "service_unavailable", error.message);
-			}
-			throw error;
+			return authErrorRedirect(errorReturnTo(error), oauthErrorCode(error));
 		}
 	}
 
@@ -461,11 +550,23 @@ export function createAuthHandler(
 			const route = segments.slice(2).join("/");
 			const method = request.method.toUpperCase();
 
-			if (route === "github/start" && method === "GET") {
-				return await handleGithubStart(url);
+			if (
+				(route === "github/start" || route === "google/start") &&
+				method === "GET"
+			) {
+				return await handleOAuthStart(
+					route.split("/")[0] as "github" | "google",
+					url,
+				);
 			}
-			if (route === "github/callback" && method === "GET") {
-				return await handleGithubCallback(url);
+			if (
+				(route === "github/callback" || route === "google/callback") &&
+				method === "GET"
+			) {
+				return await handleOAuthCallback(
+					route.split("/")[0] as "github" | "google",
+					url,
+				);
 			}
 			if ((route === "session" || route === "me") && method === "GET") {
 				return await handleSession(request);
@@ -488,6 +589,8 @@ export function createAuthHandler(
 			const knownPath =
 				route === "github/start" ||
 				route === "github/callback" ||
+				route === "google/start" ||
+				route === "google/callback" ||
 				route === "session" ||
 				route === "me" ||
 				route === "logout" ||

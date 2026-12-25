@@ -385,13 +385,21 @@
 		"metaTitle": "Developer dashboard — ty-plus",
 		"metaDescription": "Publish and manage free ty-plus plugin, preset, script, and footage packages.",
 		"title": "Developer dashboard",
-		"lead": "Sign in with GitHub to publish free packages to the ty-plus catalog.",
+		"lead": "Sign in with Google or GitHub to publish free packages to the ty-plus catalog.",
 		"loading": "Checking your session…",
 		"signIn": {
 			"title": "Sign in to publish",
-			"body": "Publishing uses your GitHub account. Sign in to create packages, upload archives, link GitHub Releases, and manage published content.",
-			"button": "Sign in with GitHub",
-			"policyNote": "By signing in you agree to the <1>Terms of service</1> and <2>Privacy policy</2>."
+			"body": "Publishing uses your Google or GitHub account. Sign in to create packages, upload archives, link GitHub Releases, and manage published content.",
+			"policyNote": "By signing in you agree to the <1>Terms of service</1> and <2>Privacy policy</2>.",
+			"buttonGoogle": "Sign in with Google",
+			"buttonGithub": "Sign in with GitHub",
+			"authError": {
+				"cancelled": "Sign-in was cancelled.",
+				"invalidState": "The sign-in link expired or was already used. Please try again.",
+				"unauthenticated": "The identity provider rejected the sign-in. Please try again.",
+				"serviceUnavailable": "Sign-in is temporarily unavailable. Please try again later.",
+				"failed": "Sign-in failed. Please try again."
+			}
 		},
 		"account": {
 			"signedInAs": "Signed in as {{handle}}",

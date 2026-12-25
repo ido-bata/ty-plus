@@ -2,18 +2,14 @@
 	"$schema": "https://json-schema.org/draft/2020-12/schema",
 	"$id": "https://ty-plus.dev/auth/v1/creator-principal.schema.json",
 	"title": "Creator principal",
-	"description": "Authenticated publisher identity returned by /auth/v1/session (ADR-0009). Derived from the GitHub OAuth account; never client-supplied.",
+	"description": "Authenticated publisher identity returned by /auth/v1/session (ADR-0009). Derived from the OAuth account (GitHub or Google); never client-supplied.",
 	"type": "object",
-	"required": ["creatorId", "githubUserId", "handle", "role"],
+	"required": ["creatorId", "handle", "role", "provider", "subject"],
 	"additionalProperties": false,
 	"properties": {
 		"creatorId": {
 			"type": "string",
 			"pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$"
-		},
-		"githubUserId": {
-			"type": "integer",
-			"minimum": 1
 		},
 		"handle": {
 			"type": "string",
@@ -22,6 +18,19 @@
 		},
 		"role": {
 			"enum": ["creator", "admin"]
+		},
+		"provider": {
+			"enum": ["github", "google"]
+		},
+		"subject": {
+			"type": "string",
+			"minLength": 1,
+			"maxLength": 255
+		},
+		"githubUserId": {
+			"type": "integer",
+			"minimum": 1,
+			"description": "Present only when provider is \"github\"; the numeric GitHub user id matching subject."
 		}
 	}
 }

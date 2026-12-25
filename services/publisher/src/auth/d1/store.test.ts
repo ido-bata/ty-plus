@@ -59,12 +59,18 @@ describe("createD1AuthStore", () => {
 		db.queue.push({
 			return_to: "/dashboard",
 			expires_at: "2026-01-01T00:10:00.000Z",
+			provider: "google",
+			nonce_hash: "noncehash",
+			code_verifier: "verifier",
 		});
 		const store = createD1AuthStore(db);
 		const record = await store.consumeOAuthState("statehash", NOW);
 		expect(record).toEqual({
 			returnTo: "/dashboard",
 			expiresAt: "2026-01-01T00:10:00.000Z",
+			provider: "google",
+			nonceHash: "noncehash",
+			codeVerifier: "verifier",
 		});
 		expect(db.calls).toHaveLength(1);
 		expect(db.calls[0].sql).toContain("DELETE FROM auth_oauth_states");
@@ -79,48 +85,78 @@ describe("createD1AuthStore", () => {
 		expect(record).toBeNull();
 	});
 
-	it("upserts creators keyed by github_user_id and returns a principal", async () => {
+	it("upserts creators keyed by (provider, subject) and returns a principal", async () => {
 		const db = new FakeD1();
 		db.queue.push({
 			creator_id: "github-42",
-			github_user_id: 42,
+			provider: "github",
+			subject: "42",
 			handle: "octo",
 			role: "admin",
 		});
 		const store = createD1AuthStore(db);
 		const principal = await store.upsertCreator({
 			creatorId: "github-42",
-			githubUserId: 42,
+			provider: "github",
+			subject: "42",
 			handle: "octo",
 			role: "admin",
 			nowIso: NOW,
 		});
 		expect(principal).toEqual({
 			creatorId: "github-42",
+			provider: "github",
+			subject: "42",
 			githubUserId: 42,
 			handle: "octo",
 			role: "admin",
 		});
-		expect(db.calls[0].sql).toContain("ON CONFLICT (github_user_id)");
-		expect(db.calls[0].values.slice(0, 4)).toEqual([
+		expect(db.calls[0].sql).toContain("ON CONFLICT (provider, subject)");
+		expect(db.calls[0].values.slice(0, 5)).toEqual([
 			"github-42",
-			42,
+			"github",
+			"42",
 			"octo",
 			"admin",
 		]);
+	});
+
+	it("omits githubUserId for non-GitHub principals", async () => {
+		const db = new FakeD1();
+		db.queue.push({
+			creator_id: "google-1234",
+			provider: "google",
+			subject: "1234",
+			handle: "谷 creator",
+			role: "creator",
+		});
+		const store = createD1AuthStore(db);
+		const principal = await store.upsertCreator({
+			creatorId: "google-1234",
+			provider: "google",
+			subject: "1234",
+			handle: "谷 creator",
+			role: "creator",
+			nowIso: NOW,
+		});
+		expect(principal.provider).toBe("google");
+		expect(principal.subject).toBe("1234");
+		expect(principal.githubUserId).toBeUndefined();
 	});
 
 	it("resolves sessions through a live, unrevoked join on creators", async () => {
 		const db = new FakeD1();
 		db.queue.push({
 			creator_id: "github-42",
-			github_user_id: 42,
+			provider: "github",
+			subject: "42",
 			handle: "octo",
 			role: "creator",
 		});
 		const store = createD1AuthStore(db);
 		const principal = await store.getSessionPrincipal("tokenhash", NOW);
 		expect(principal?.creatorId).toBe("github-42");
+		expect(principal?.githubUserId).toBe(42);
 		expect(principal?.role).toBe("creator");
 		expect(db.calls[0].sql).toContain("JOIN auth_creators");
 		expect(db.calls[0].sql).toContain("revoked_at IS NULL");

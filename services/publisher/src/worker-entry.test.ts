@@ -20,6 +20,7 @@ const MIGRATIONS = [
 	"0001_auth.sql",
 	"0002_dynamic_catalog.sql",
 	"0003_publish_concurrency.sql",
+	"0004_provider_identities.sql",
 ].map((file) =>
 	readFileSync(new URL(`../migrations/${file}`, import.meta.url), "utf8"),
 );
@@ -131,7 +132,8 @@ describe("publisher worker entry", () => {
 		const nowIso = new Date().toISOString();
 		await store.upsertCreator({
 			creatorId: "cr-entry-test",
-			githubUserId: 4242,
+			provider: "github",
+			subject: "4242",
 			handle: "entry-test",
 			role: "creator",
 			nowIso,

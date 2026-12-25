@@ -385,13 +385,21 @@
 		"metaTitle": "Entwickler-Dashboard — ty-plus",
 		"metaDescription": "Kostenlose ty-plus-Plugins, Presets, Skripte und Footage-Pakete veröffentlichen und verwalten.",
 		"title": "Entwickler-Dashboard",
-		"lead": "Melden Sie sich mit GitHub an, um kostenlose Pakete im ty-plus-Katalog zu veröffentlichen.",
+		"lead": "Melden Sie sich mit Google oder GitHub an, um kostenlose Pakete im ty-plus-Katalog zu veröffentlichen.",
 		"loading": "Sitzung wird geprüft…",
 		"signIn": {
 			"title": "Zum Veröffentlichen anmelden",
-			"body": "Zum Veröffentlichen wird Ihr GitHub-Konto verwendet. Melden Sie sich an, um Pakete zu erstellen, Archive hochzuladen, GitHub Releases zu verknüpfen und veröffentlichte Inhalte zu verwalten.",
-			"button": "Mit GitHub anmelden",
-			"policyNote": "By signing in you agree to the <1>Terms of service</1> and <2>Privacy policy</2>."
+			"body": "Die Veröffentlichung verwendet Ihr Google- oder GitHub-Konto. Melden Sie sich an, um Pakete zu erstellen, Archive hochzuladen, GitHub Releases zu verknüpfen und veröffentlichte Inhalte zu verwalten.",
+			"policyNote": "By signing in you agree to the <1>Terms of service</1> and <2>Privacy policy</2>.",
+			"buttonGoogle": "Mit Google anmelden",
+			"buttonGithub": "Mit GitHub anmelden",
+			"authError": {
+				"cancelled": "Die Anmeldung wurde abgebrochen.",
+				"invalidState": "Der Anmeldelink ist abgelaufen oder wurde bereits verwendet. Bitte versuchen Sie es erneut.",
+				"unauthenticated": "Der Identitätsanbieter hat die Anmeldung abgelehnt. Bitte versuchen Sie es erneut.",
+				"serviceUnavailable": "Die Anmeldung ist vorübergehend nicht verfügbar. Bitte versuchen Sie es später erneut.",
+				"failed": "Die Anmeldung ist fehlgeschlagen. Bitte versuchen Sie es erneut."
+			}
 		},
 		"account": {
 			"signedInAs": "Angemeldet als {{handle}}",

@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import { createAuthHandler, sanitizeReturnTo } from "./handler";
 import type { GitHubOAuthConfig } from "./oauth/github";
+import type { GoogleOAuthConfig } from "./oauth/google";
 import { createMemoryAuthStore } from "./oauth/memory-store";
 
 /**
@@ -20,6 +21,17 @@ const OAUTH_CONFIG: GitHubOAuthConfig = {
 	clientId: "test-client-id",
 	clientSecret: "test-client-secret",
 	adminGithubUserIds: new Set([999]),
+};
+
+const GOOGLE_TOKEN_URL = "https://google.test/token";
+const GOOGLE_JWKS_URL = "https://google.test/jwks";
+
+const GOOGLE_CONFIG: GoogleOAuthConfig = {
+	clientId: "google-client-id",
+	clientSecret: "google-client-secret",
+	tokenUrl: GOOGLE_TOKEN_URL,
+	jwksUrl: GOOGLE_JWKS_URL,
+	adminGoogleSubjects: new Set(["555000111222"]),
 };
 
 interface MockGitHubOptions {
@@ -53,6 +65,201 @@ function mockGitHubFetch(options: MockGitHubOptions = {}): typeof fetch {
 	}) as typeof fetch;
 }
 
+/* --- Google OIDC test doubles ---------------------------------------- */
+
+function base64UrlEncode(bytes: Uint8Array | string): string {
+	const data =
+		typeof bytes === "string" ? new TextEncoder().encode(bytes) : bytes;
+	let binary = "";
+	for (const byte of data) binary += String.fromCharCode(byte);
+	return btoa(binary)
+		.replace(/\+/g, "-")
+		.replace(/\//g, "_")
+		.replace(/=+$/, "");
+}
+
+interface GoogleKeyPair {
+	privateKey: CryptoKey;
+	jwk: Record<string, unknown>;
+}
+
+let googleKeys: GoogleKeyPair | null = null;
+
+beforeAll(async () => {
+	const pair = await crypto.subtle.generateKey(
+		{
+			name: "RSASSA-PKCS1-v1_5",
+			modulusLength: 2048,
+			publicExponent: new Uint8Array([1, 0, 1]),
+			hash: "SHA-256",
+		},
+		true,
+		["sign", "verify"],
+	);
+	const jwk = (await crypto.subtle.exportKey(
+		"jwk",
+		pair.publicKey,
+	)) as JsonWebKey;
+	googleKeys = {
+		privateKey: pair.privateKey,
+		jwk: {
+			kty: jwk.kty,
+			kid: "test-google-key",
+			alg: "RS256",
+			use: "sig",
+			n: jwk.n,
+			e: jwk.e,
+		},
+	};
+});
+
+async function signGoogleIdToken(
+	claims: Record<string, unknown>,
+): Promise<string> {
+	if (!googleKeys) throw new Error("google keys not initialized");
+	const header = { alg: "RS256", kid: "test-google-key", typ: "JWT" };
+	const signingInput = `${base64UrlEncode(JSON.stringify(header))}.${base64UrlEncode(
+		JSON.stringify(claims),
+	)}`;
+	const signature = await crypto.subtle.sign(
+		{ name: "RSASSA-PKCS1-v1_5" },
+		googleKeys.privateKey,
+		new TextEncoder().encode(signingInput),
+	);
+	return `${signingInput}.${base64UrlEncode(new Uint8Array(signature))}`;
+}
+
+interface MockGoogleOptions {
+	sub?: string;
+	name?: string;
+	aud?: string;
+	iss?: string;
+	exp?: number;
+	nonce?: string | null; // null = omit the claim
+	tokenStatus?: number;
+	tokenBody?: unknown;
+	jwksStatus?: number;
+}
+
+async function mockGoogleFetch(
+	options: MockGoogleOptions = {},
+): Promise<typeof fetch> {
+	const sub = options.sub ?? "117483920184736291837";
+	const name = options.name ?? "Taro Yamada";
+	const nonce =
+		options.nonce === null
+			? undefined
+			: (options.nonce ?? (await pendingNonce()));
+	const idToken = await signGoogleIdToken({
+		iss: options.iss ?? "https://accounts.google.com",
+		aud: options.aud ?? GOOGLE_CONFIG.clientId,
+		exp: options.exp ?? Math.floor(FIXED_NOW.getTime() / 1000) + 3600,
+		...(nonce !== undefined ? { nonce } : {}),
+		sub,
+		name,
+	});
+	return (async (input: RequestInfo | URL) => {
+		const url = String(input);
+		if (url === GOOGLE_TOKEN_URL) {
+			if (options.tokenStatus && options.tokenStatus !== 200) {
+				return new Response("upstream error", { status: options.tokenStatus });
+			}
+			return Response.json(
+				options.tokenBody ?? { id_token: idToken, access_token: "ya29.test" },
+			);
+		}
+		if (url === GOOGLE_JWKS_URL) {
+			if (options.jwksStatus && options.jwksStatus !== 200) {
+				return new Response("upstream error", { status: options.jwksStatus });
+			}
+			return Response.json({ keys: [googleKeys!.jwk] });
+		}
+		throw new Error(`Unexpected fetch: ${url}`);
+	}) as typeof fetch;
+}
+
+/**
+ * The `nonce` claim must match the nonce the authorize URL carried. The
+ * mock can't know it ahead of time, so `pendingNonce` is filled in by
+ * `googleLogin` right before the callback request is built.
+ */
+let capturedNonce: string | null = null;
+function pendingNonce(): string {
+	if (capturedNonce === null) {
+		throw new Error("google nonce not captured — call googleLogin first");
+	}
+	return capturedNonce;
+}
+
+interface GoogleFlowResult {
+	callback: Response;
+	state: string;
+}
+
+/**
+ * Drive `/auth/v1/google/start` then `/auth/v1/google/callback` against
+ * the Google test double. `mock.nonce` defaults to the nonce echoed by
+ * the authorize URL; pass an explicit value (or `null` to omit the claim)
+ * to exercise claim-validation failures.
+ */
+async function driveGoogleFlow(
+	ctx: TestContext,
+	options: {
+		returnTo?: string;
+		mock?: MockGoogleOptions;
+	} = {},
+): Promise<GoogleFlowResult> {
+	const returnTo = options.returnTo ?? "/dashboard";
+	const start = await ctx.handler(
+		req(`/auth/v1/google/start?returnTo=${encodeURIComponent(returnTo)}`),
+	);
+	expect(start).not.toBeNull();
+	expect(start!.status).toBe(302);
+	const authorizeUrl = new URL(start!.headers.get("location")!);
+	const state = authorizeUrl.searchParams.get("state")!;
+	const nonce = authorizeUrl.searchParams.get("nonce")!;
+	expect(nonce.length).toBeGreaterThan(0);
+	capturedNonce = nonce;
+
+	const fetchImpl = await mockGoogleFetch(options.mock);
+	// The callback must run on the same store the /start request wrote its
+	// state into; only the fetch mock is swapped for the Google double.
+	const handler = createAuthHandler({
+		store: ctx.store,
+		oauth: OAUTH_CONFIG,
+		google: GOOGLE_CONFIG,
+		fetchImpl: async (input, init) => {
+			const url = String(input);
+			if (url === GOOGLE_TOKEN_URL || url === GOOGLE_JWKS_URL) {
+				return fetchImpl(input, init);
+			}
+			return mockGitHubFetch()(input, init);
+		},
+		now: () => ctx.nowRef.current,
+	});
+
+	const callback = await handler(
+		req(
+			`/auth/v1/google/callback?code=authcode&state=${encodeURIComponent(state)}`,
+		),
+	);
+	expect(callback).not.toBeNull();
+	return { callback: callback!, state };
+}
+
+/** Successful Google login; returns the session cookie + token. */
+async function googleLogin(
+	ctx: TestContext,
+	options: { returnTo?: string; mock?: MockGoogleOptions } = {},
+): Promise<{ cookie: string; token: string }> {
+	const returnTo = options.returnTo ?? "/dashboard";
+	const { callback } = await driveGoogleFlow(ctx, options);
+	expect(callback.status).toBe(302);
+	expect(callback.headers.get("location")).toBe(returnTo);
+	const token = sessionTokenFrom(callback.headers.get("set-cookie"));
+	return { cookie: cookieHeader(token), token };
+}
+
 interface TestContext {
 	handler: (request: Request) => Promise<Response | null>;
 	store: ReturnType<typeof createMemoryAuthStore>;
@@ -62,6 +269,7 @@ interface TestContext {
 function makeContext(
 	overrides: {
 		oauth?: GitHubOAuthConfig | null;
+		google?: GoogleOAuthConfig | null;
 		fetchImpl?: typeof fetch;
 		now?: () => Date;
 	} = {},
@@ -70,9 +278,12 @@ function makeContext(
 	const nowRef = { current: FIXED_NOW };
 	const oauth =
 		overrides.oauth === null ? undefined : (overrides.oauth ?? OAUTH_CONFIG);
+	const google =
+		overrides.google === null ? undefined : (overrides.google ?? GOOGLE_CONFIG);
 	const handler = createAuthHandler({
 		store,
 		oauth,
+		google,
 		fetchImpl: overrides.fetchImpl ?? mockGitHubFetch(),
 		now: overrides.now ?? (() => nowRef.current),
 	});
@@ -212,6 +423,8 @@ describe("GET /auth/v1/github/callback", () => {
 		};
 		expect(body.principal).toEqual({
 			creatorId: "github-12345678",
+			provider: "github",
+			subject: "12345678",
 			githubUserId: 12345678,
 			handle: "octo-dev",
 			role: "creator",
@@ -249,17 +462,19 @@ describe("GET /auth/v1/github/callback", () => {
 		expect(body.principal.creatorId).toBe("github-999");
 	});
 
-	it("rejects an unknown/mismatched state with invalid_state", async () => {
+	it("redirects an unknown/mismatched state to /dashboard?auth_error=invalid_state", async () => {
 		const ctx = makeContext();
 		const response = await ctx.handler(
 			req("/auth/v1/github/callback?code=c&state=forged-state"),
 		);
-		expect(response!.status).toBe(400);
-		expect(await errorCode(response!)).toBe("invalid_state");
+		expect(response!.status).toBe(302);
+		expect(response!.headers.get("location")).toBe(
+			"/dashboard?auth_error=invalid_state",
+		);
 		expect(response!.headers.get("set-cookie")).toBeNull();
 	});
 
-	it("rejects a replayed state (one-time use)", async () => {
+	it("redirects a replayed state back with auth_error=invalid_state", async () => {
 		const ctx = makeContext();
 		const start = await ctx.handler(req("/auth/v1/github/start"));
 		const state = new URL(start!.headers.get("location")!).searchParams.get(
@@ -269,14 +484,17 @@ describe("GET /auth/v1/github/callback", () => {
 			req(`/auth/v1/github/callback?code=c&state=${state}`),
 		);
 		expect(first!.status).toBe(302);
+		expect(first!.headers.get("location")).toBe("/");
 		const replay = await ctx.handler(
 			req(`/auth/v1/github/callback?code=c&state=${state}`),
 		);
-		expect(replay!.status).toBe(400);
-		expect(await errorCode(replay!)).toBe("invalid_state");
+		expect(replay!.status).toBe(302);
+		expect(replay!.headers.get("location")).toBe(
+			"/dashboard?auth_error=invalid_state",
+		);
 	});
 
-	it("rejects an expired state", async () => {
+	it("redirects an expired state back with auth_error=invalid_state", async () => {
 		const ctx = makeContext({
 			oauth: { ...OAUTH_CONFIG, stateTtlMs: 1000 },
 		});
@@ -288,11 +506,13 @@ describe("GET /auth/v1/github/callback", () => {
 		const callback = await ctx.handler(
 			req(`/auth/v1/github/callback?code=c&state=${state}`),
 		);
-		expect(callback!.status).toBe(400);
-		expect(await errorCode(callback!)).toBe("invalid_state");
+		expect(callback!.status).toBe(302);
+		expect(callback!.headers.get("location")).toBe(
+			"/dashboard?auth_error=invalid_state",
+		);
 	});
 
-	it("rejects missing code/state parameters", async () => {
+	it("redirects missing code/state parameters back with auth_error=invalid_state", async () => {
 		const ctx = makeContext();
 		for (const path of [
 			"/auth/v1/github/callback",
@@ -300,12 +520,14 @@ describe("GET /auth/v1/github/callback", () => {
 			"/auth/v1/github/callback?state=s",
 		]) {
 			const response = await ctx.handler(req(path));
-			expect(response!.status).toBe(400);
-			expect(await errorCode(response!)).toBe("invalid_state");
+			expect(response!.status).toBe(302);
+			expect(response!.headers.get("location")).toBe(
+				"/dashboard?auth_error=invalid_state",
+			);
 		}
 	});
 
-	it("returns 503 when the GitHub token endpoint fails", async () => {
+	it("redirects upstream token failures back with auth_error=service_unavailable", async () => {
 		const ctx = makeContext({
 			fetchImpl: mockGitHubFetch({ tokenStatus: 502 }),
 		});
@@ -316,12 +538,15 @@ describe("GET /auth/v1/github/callback", () => {
 		const callback = await ctx.handler(
 			req(`/auth/v1/github/callback?code=c&state=${state}`),
 		);
-		expect(callback!.status).toBe(503);
-		expect(await errorCode(callback!)).toBe("service_unavailable");
+		expect(callback!.status).toBe(302);
+		// returnTo defaulted to "/" at start, so the error lands there.
+		expect(callback!.headers.get("location")).toBe(
+			"/?auth_error=service_unavailable",
+		);
 		expect(callback!.headers.get("set-cookie")).toBeNull();
 	});
 
-	it("returns 401 when GitHub rejects the authorization code", async () => {
+	it("redirects rejected authorization codes back with auth_error=unauthenticated", async () => {
 		const ctx = makeContext({
 			fetchImpl: mockGitHubFetch({
 				tokenBody: { error: "bad_verification_code" },
@@ -334,11 +559,13 @@ describe("GET /auth/v1/github/callback", () => {
 		const callback = await ctx.handler(
 			req(`/auth/v1/github/callback?code=c&state=${state}`),
 		);
-		expect(callback!.status).toBe(401);
-		expect(await errorCode(callback!)).toBe("unauthenticated");
+		expect(callback!.status).toBe(302);
+		expect(callback!.headers.get("location")).toBe(
+			"/?auth_error=unauthenticated",
+		);
 	});
 
-	it("returns 503 when the GitHub user endpoint fails", async () => {
+	it("redirects user-endpoint failures back with auth_error=service_unavailable", async () => {
 		const ctx = makeContext({
 			fetchImpl: mockGitHubFetch({ userStatus: 500 }),
 		});
@@ -349,8 +576,30 @@ describe("GET /auth/v1/github/callback", () => {
 		const callback = await ctx.handler(
 			req(`/auth/v1/github/callback?code=c&state=${state}`),
 		);
-		expect(callback!.status).toBe(503);
-		expect(await errorCode(callback!)).toBe("service_unavailable");
+		expect(callback!.status).toBe(302);
+		expect(callback!.headers.get("location")).toBe(
+			"/?auth_error=service_unavailable",
+		);
+	});
+
+	it("redirects a provider-cancelled consent back with auth_error=cancelled", async () => {
+		const ctx = makeContext();
+		const start = await ctx.handler(
+			req("/auth/v1/github/start?returnTo=%2Fdashboard"),
+		);
+		const state = new URL(start!.headers.get("location")!).searchParams.get(
+			"state",
+		)!;
+		const callback = await ctx.handler(
+			req(
+				`/auth/v1/github/callback?error=access_denied&state=${encodeURIComponent(state)}`,
+			),
+		);
+		expect(callback!.status).toBe(302);
+		expect(callback!.headers.get("location")).toBe(
+			"/dashboard?auth_error=cancelled",
+		);
+		expect(callback!.headers.get("set-cookie")).toBeNull();
 	});
 });
 
@@ -634,5 +883,225 @@ describe("surface boundaries", () => {
 		const ctx = makeContext();
 		const response = await ctx.handler(req("/auth/v1/nope"));
 		expect(response!.status).toBe(404);
+	});
+});
+
+describe("Google OIDC login (Issue #1060)", () => {
+	it("redirects /auth/v1/google/start to the Google authorize URL with PKCE, state and nonce", async () => {
+		const ctx = makeContext();
+		const response = await ctx.handler(req("/auth/v1/google/start"));
+		expect(response!.status).toBe(302);
+		const location = new URL(response!.headers.get("location")!);
+		expect(location.origin + location.pathname).toBe(
+			"https://accounts.google.com/o/oauth2/v2/auth",
+		);
+		expect(location.searchParams.get("client_id")).toBe(GOOGLE_CONFIG.clientId);
+		expect(location.searchParams.get("redirect_uri")).toBe(
+			`${ORIGIN}/auth/v1/google/callback`,
+		);
+		expect(location.searchParams.get("response_type")).toBe("code");
+		expect(location.searchParams.get("scope")).toBe("openid profile");
+		expect(location.searchParams.get("code_challenge_method")).toBe("S256");
+		expect(location.searchParams.get("code_challenge")!.length).toBeGreaterThan(
+			20,
+		);
+		expect(location.searchParams.get("nonce")!.length).toBeGreaterThan(20);
+		expect(location.searchParams.get("state")!.length).toBeGreaterThan(20);
+	});
+
+	it("establishes a google-provider session and principal", async () => {
+		const ctx = makeContext();
+		const { cookie } = await googleLogin(ctx);
+		const session = await ctx.handler(req("/auth/v1/session", { cookie }));
+		expect(session!.status).toBe(200);
+		const body = (await session!.json()) as {
+			principal: Record<string, unknown>;
+		};
+		expect(body.principal).toEqual({
+			creatorId: "google-117483920184736291837",
+			provider: "google",
+			subject: "117483920184736291837",
+			handle: "Taro Yamada",
+			role: "creator",
+		});
+		expect(body.principal.githubUserId).toBeUndefined();
+	});
+
+	it("grants role=admin only via the Google subject allowlist", async () => {
+		const ctx = makeContext();
+		const { cookie } = await googleLogin(ctx, {
+			mock: { sub: "555000111222", name: "Admin User" },
+		});
+		const session = await ctx.handler(req("/auth/v1/session", { cookie }));
+		const body = (await session!.json()) as {
+			principal: { role: string; provider: string };
+		};
+		expect(body.principal.role).toBe("admin");
+		expect(body.principal.provider).toBe("google");
+	});
+
+	it("rejects a nonce mismatch with auth_error=unauthenticated", async () => {
+		const ctx = makeContext();
+		const { callback } = await driveGoogleFlow(ctx, {
+			mock: { nonce: "attacker-nonce" },
+		});
+		expect(callback.status).toBe(302);
+		expect(callback.headers.get("location")).toBe(
+			"/dashboard?auth_error=unauthenticated",
+		);
+		expect(callback.headers.get("set-cookie")).toBeNull();
+	});
+
+	it("rejects a wrong audience with auth_error=unauthenticated", async () => {
+		const ctx = makeContext();
+		const { callback } = await driveGoogleFlow(ctx, {
+			mock: { aud: "someone-elses-client" },
+		});
+		expect(callback.status).toBe(302);
+		expect(callback.headers.get("location")).toBe(
+			"/dashboard?auth_error=unauthenticated",
+		);
+	});
+
+	it("rejects an expired id_token with auth_error=unauthenticated", async () => {
+		const ctx = makeContext();
+		const { callback } = await driveGoogleFlow(ctx, {
+			mock: {
+				exp: Math.floor(FIXED_NOW.getTime() / 1000) - 10,
+			},
+		});
+		expect(callback.status).toBe(302);
+		expect(callback.headers.get("location")).toBe(
+			"/dashboard?auth_error=unauthenticated",
+		);
+	});
+
+	it("rejects an id_token with no nonce claim", async () => {
+		const ctx = makeContext();
+		const { callback } = await driveGoogleFlow(ctx, {
+			mock: { nonce: null },
+		});
+		expect(callback.status).toBe(302);
+		expect(callback.headers.get("location")).toBe(
+			"/dashboard?auth_error=unauthenticated",
+		);
+	});
+
+	it("rejects a token signed by an unknown key", async () => {
+		const ctx = makeContext();
+		// Start first so the id_token can carry the real nonce, then sign
+		// with a second keypair whose public key is NOT in the JWKS set.
+		const start = await ctx.handler(req("/auth/v1/google/start"));
+		const authorizeUrl = new URL(start!.headers.get("location")!);
+		const state = authorizeUrl.searchParams.get("state")!;
+		const nonce = authorizeUrl.searchParams.get("nonce")!;
+		const rogue = await crypto.subtle.generateKey(
+			{
+				name: "RSASSA-PKCS1-v1_5",
+				modulusLength: 2048,
+				publicExponent: new Uint8Array([1, 0, 1]),
+				hash: "SHA-256",
+			},
+			true,
+			["sign", "verify"],
+		);
+		const claims = {
+			iss: "https://accounts.google.com",
+			aud: GOOGLE_CONFIG.clientId,
+			exp: Math.floor(FIXED_NOW.getTime() / 1000) + 3600,
+			nonce,
+			sub: "999",
+			name: "Rogue",
+		};
+		// Sign with the rogue key but advertise the real kid.
+		const header = { alg: "RS256", kid: "test-google-key", typ: "JWT" };
+		const signingInput = `${base64UrlEncode(JSON.stringify(header))}.${base64UrlEncode(
+			JSON.stringify(claims),
+		)}`;
+		const signature = await crypto.subtle.sign(
+			{ name: "RSASSA-PKCS1-v1_5" },
+			rogue.privateKey,
+			new TextEncoder().encode(signingInput),
+		);
+		const rogueToken = `${signingInput}.${base64UrlEncode(
+			new Uint8Array(signature),
+		)}`;
+		const handler = createAuthHandler({
+			store: ctx.store,
+			oauth: OAUTH_CONFIG,
+			google: GOOGLE_CONFIG,
+			fetchImpl: (async (input: RequestInfo | URL) => {
+				const url = String(input);
+				if (url === GOOGLE_TOKEN_URL) {
+					return Response.json({ id_token: rogueToken });
+				}
+				if (url === GOOGLE_JWKS_URL) {
+					return Response.json({ keys: [googleKeys!.jwk] });
+				}
+				throw new Error(`Unexpected fetch: ${url}`);
+			}) as typeof fetch,
+			now: () => ctx.nowRef.current,
+		});
+		const callback = await handler(
+			req(`/auth/v1/google/callback?code=c&state=${encodeURIComponent(state)}`),
+		);
+		expect(callback!.status).toBe(302);
+		// returnTo defaulted to "/" at start.
+		expect(callback!.headers.get("location")).toBe(
+			"/?auth_error=unauthenticated",
+		);
+	});
+
+	it("rejects a GitHub-bound state on the Google callback", async () => {
+		const ctx = makeContext();
+		// Start on GitHub, then feed the state to the Google callback.
+		const start = await ctx.handler(req("/auth/v1/github/start"));
+		const state = new URL(start!.headers.get("location")!).searchParams.get(
+			"state",
+		)!;
+		const response = await ctx.handler(
+			req(`/auth/v1/google/callback?code=c&state=${encodeURIComponent(state)}`),
+		);
+		expect(response!.status).toBe(302);
+		expect(response!.headers.get("location")).toBe(
+			"/dashboard?auth_error=invalid_state",
+		);
+	});
+
+	it("redirects a provider-cancelled consent back with auth_error=cancelled", async () => {
+		const ctx = makeContext();
+		const start = await ctx.handler(
+			req("/auth/v1/google/start?returnTo=%2Fdashboard"),
+		);
+		const state = new URL(start!.headers.get("location")!).searchParams.get(
+			"state",
+		)!;
+		const callback = await ctx.handler(
+			req(
+				`/auth/v1/google/callback?error=access_denied&state=${encodeURIComponent(state)}`,
+			),
+		);
+		expect(callback!.status).toBe(302);
+		expect(callback!.headers.get("location")).toBe(
+			"/dashboard?auth_error=cancelled",
+		);
+	});
+
+	it("returns 503 when Google OAuth is not configured", async () => {
+		const ctx = makeContext({ google: null });
+		const response = await ctx.handler(req("/auth/v1/google/start"));
+		expect(response!.status).toBe(503);
+		expect(await errorCode(response!)).toBe("service_unavailable");
+	});
+
+	it("maps upstream token endpoint failures to auth_error=service_unavailable", async () => {
+		const ctx = makeContext();
+		const { callback } = await driveGoogleFlow(ctx, {
+			mock: { tokenStatus: 502 },
+		});
+		expect(callback.status).toBe(302);
+		expect(callback.headers.get("location")).toBe(
+			"/dashboard?auth_error=service_unavailable",
+		);
 	});
 });

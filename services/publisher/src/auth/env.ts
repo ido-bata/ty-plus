@@ -1,15 +1,17 @@
 import { createD1AuthStore, type D1DatabaseLike } from "./d1/store";
 import { type AuthHandlerOptions, createAuthHandler } from "./handler";
 import type { GitHubOAuthConfig } from "./oauth/github";
+import type { GoogleOAuthConfig } from "./oauth/google";
 import type { AuthStore } from "./oauth/store";
 
 /**
  * Environment binding for the publisher auth service. Secret values
- * (`GITHUB_OAUTH_CLIENT_SECRET`) come from the deployment secret manager
- * (Infisical) and are never committed; `.env.example` documents the names.
- * `TY_PLUS_AUTH_ADMIN_GITHUB_USER_IDS` is a comma-separated list of GitHub
- * user ids granted `role=admin` — the only way admin is assigned, and it is
- * re-evaluated on every login.
+ * (`GITHUB_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_CLIENT_SECRET`) come from
+ * the deployment secret manager (Infisical) and are never committed;
+ * `.env.example` documents the names. `TY_PLUS_AUTH_ADMIN_GITHUB_USER_IDS`
+ * and `TY_PLUS_AUTH_ADMIN_GOOGLE_SUBJECTS` are the only way `role=admin`
+ * is assigned — per-provider allowlists re-evaluated on every login, and
+ * a Google subject never inherits GitHub admin rights (Issue #1060).
  */
 export interface AuthServiceEnv {
 	DB?: D1DatabaseLike;
@@ -17,6 +19,10 @@ export interface AuthServiceEnv {
 	GITHUB_OAUTH_CLIENT_SECRET?: string;
 	GITHUB_OAUTH_REDIRECT_URI?: string;
 	TY_PLUS_AUTH_ADMIN_GITHUB_USER_IDS?: string;
+	GOOGLE_OAUTH_CLIENT_ID?: string;
+	GOOGLE_OAUTH_CLIENT_SECRET?: string;
+	GOOGLE_OAUTH_REDIRECT_URI?: string;
+	TY_PLUS_AUTH_ADMIN_GOOGLE_SUBJECTS?: string;
 }
 
 /** Parse the admin allowlist env value into a set of GitHub user ids. */
@@ -36,6 +42,21 @@ export function parseAdminGithubUserIds(
 	return ids.size > 0 ? ids : undefined;
 }
 
+/** Parse the admin allowlist env value into a set of Google `sub` values. */
+export function parseAdminGoogleSubjects(
+	raw: string | undefined,
+): ReadonlySet<string> | undefined {
+	if (!raw) return undefined;
+	const subjects = new Set<string>();
+	for (const part of raw.split(",")) {
+		const trimmed = part.trim();
+		if (trimmed.length > 0 && trimmed.length <= 255) {
+			subjects.add(trimmed);
+		}
+	}
+	return subjects.size > 0 ? subjects : undefined;
+}
+
 /** Build OAuth config from env, or `undefined` when unconfigured. */
 export function oauthConfigFromEnv(
 	env: AuthServiceEnv,
@@ -50,6 +71,23 @@ export function oauthConfigFromEnv(
 		env.TY_PLUS_AUTH_ADMIN_GITHUB_USER_IDS,
 	);
 	if (adminIds) config.adminGithubUserIds = adminIds;
+	return config;
+}
+
+/** Build the Google OIDC config from env, or `undefined` when unconfigured. */
+export function googleOAuthConfigFromEnv(
+	env: AuthServiceEnv,
+): GoogleOAuthConfig | undefined {
+	const clientId = env.GOOGLE_OAUTH_CLIENT_ID?.trim();
+	const clientSecret = env.GOOGLE_OAUTH_CLIENT_SECRET?.trim();
+	if (!clientId || !clientSecret) return undefined;
+	const config: GoogleOAuthConfig = { clientId, clientSecret };
+	const redirectUri = env.GOOGLE_OAUTH_REDIRECT_URI?.trim();
+	if (redirectUri) config.redirectUri = redirectUri;
+	const adminSubjects = parseAdminGoogleSubjects(
+		env.TY_PLUS_AUTH_ADMIN_GOOGLE_SUBJECTS,
+	);
+	if (adminSubjects) config.adminGoogleSubjects = adminSubjects;
 	return config;
 }
 
@@ -77,6 +115,7 @@ export function createAuthHandlerFromEnv(
 	const options: AuthHandlerOptions = {
 		store,
 		oauth: oauthConfigFromEnv(env),
+		google: googleOAuthConfigFromEnv(env),
 		fetchImpl: deps.fetchImpl,
 		now: deps.now,
 	};

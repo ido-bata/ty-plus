@@ -6,7 +6,9 @@ import { css } from "@/styled-system/css";
 import {
 	type AuthClient,
 	authClient,
+	authErrorFromLocation,
 	githubLoginUrl,
+	googleLoginUrl,
 } from "../../lib/api/auth";
 import { describeApiError } from "../../lib/api/error-message";
 import { isApiError } from "../../lib/api/http";
@@ -25,6 +27,19 @@ type SessionState =
 	| { kind: "ready" };
 
 const DASHBOARD_RETURN_TO = "/dashboard";
+
+const AUTH_ERROR_MESSAGE_KEYS: Record<string, string> = {
+	cancelled: "dashboard.signIn.authError.cancelled",
+	invalid_state: "dashboard.signIn.authError.invalidState",
+	unauthenticated: "dashboard.signIn.authError.unauthenticated",
+	service_unavailable: "dashboard.signIn.authError.serviceUnavailable",
+	failed: "dashboard.signIn.authError.failed",
+};
+
+function readAuthError(): string | null {
+	const code = authErrorFromLocation(window.location.search);
+	return code ? (AUTH_ERROR_MESSAGE_KEYS[code] ?? null) : null;
+}
 
 const listSection = css({
 	display: "flex",
@@ -47,6 +62,7 @@ export function Dashboard({
 	publisher?: PublisherClient;
 } = {}) {
 	const { t } = useTranslation("web");
+	const [authErrorKey, setAuthErrorKey] = useState<string | null>(null);
 	const [session, setSession] = useState<SessionState>({ kind: "loading" });
 	const [principal, setPrincipal] = useState<CreatorPrincipal | null>(null);
 	const [packages, setPackages] = useState<PackageRecord[]>([]);
@@ -75,6 +91,7 @@ export function Dashboard({
 	}, [publisher, t]);
 
 	useEffect(() => {
+		setAuthErrorKey(readAuthError());
 		let cancelled = false;
 		(async () => {
 			try {
@@ -148,6 +165,11 @@ export function Dashboard({
 				<div className={stack({ gap: 3 })}>
 					<h2 className={s.h2}>{t("dashboard.signIn.title")}</h2>
 					<p className={s.body}>{t("dashboard.signIn.body")}</p>
+					{authErrorKey ? (
+						<Notice tone="error" role="alert">
+							{t(authErrorKey)}
+						</Notice>
+					) : null}
 					<p className={s.muted}>
 						<Trans
 							i18nKey="dashboard.signIn.policyNote"
@@ -160,13 +182,20 @@ export function Dashboard({
 							}}
 						/>
 					</p>
-					<div>
+					<div className={cluster({ gap: 2 })}>
+						<Button
+							as="a"
+							href={googleLoginUrl(DASHBOARD_RETURN_TO)}
+							variant="primary"
+						>
+							{t("dashboard.signIn.buttonGoogle")}
+						</Button>
 						<Button
 							as="a"
 							href={githubLoginUrl(DASHBOARD_RETURN_TO)}
-							variant="primary"
+							variant="outline"
 						>
-							{t("dashboard.signIn.button")}
+							{t("dashboard.signIn.buttonGithub")}
 						</Button>
 					</div>
 				</div>

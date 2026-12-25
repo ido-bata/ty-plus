@@ -63,6 +63,7 @@ const MIGRATIONS = [
 	"0001_auth.sql",
 	"0002_dynamic_catalog.sql",
 	"0003_publish_concurrency.sql",
+	"0004_provider_identities.sql",
 ].map((file) =>
 	readFileSync(
 		new URL(`../../../services/publisher/migrations/${file}`, import.meta.url),
@@ -227,7 +228,8 @@ async function makePublisherUpstream() {
 
 	await authStore.upsertCreator({
 		creatorId: "cr-relay",
-		githubUserId: 777,
+		provider: "github",
+		subject: "777",
 		handle: "relaytest",
 		role: "creator",
 		nowIso: NOW_ISO,

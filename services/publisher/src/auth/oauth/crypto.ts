@@ -21,6 +21,21 @@ export function base64UrlEncode(bytes: Uint8Array): string {
 		.replace(/=+$/g, "");
 }
 
+/** Decode a base64url string (padding optional) into bytes. */
+export function base64UrlDecode(value: string): Uint8Array {
+	const base64 = value.replace(/-/g, "+").replace(/_/g, "/");
+	const padded = base64.padEnd(
+		base64.length + ((4 - (base64.length % 4)) % 4),
+		"=",
+	);
+	const binary = atob(padded);
+	const bytes = new Uint8Array(binary.length);
+	for (let i = 0; i < binary.length; i++) {
+		bytes[i] = binary.charCodeAt(i);
+	}
+	return bytes;
+}
+
 /** Cryptographically random opaque token (256 bits, base64url). */
 export function randomToken(): string {
 	const bytes = new Uint8Array(TOKEN_BYTES);
@@ -28,13 +43,20 @@ export function randomToken(): string {
 	return base64UrlEncode(bytes);
 }
 
+/** Raw SHA-256 digest bytes. */
+export async function sha256Bytes(value: string): Promise<Uint8Array> {
+	return new Uint8Array(
+		await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)),
+	);
+}
+
 /** Lowercase hex SHA-256 digest used as the persistence key. */
 export async function sha256Hex(value: string): Promise<string> {
-	const digest = await crypto.subtle.digest(
-		"SHA-256",
-		new TextEncoder().encode(value),
-	);
-	return [...new Uint8Array(digest)]
-		.map((byte) => byte.toString(16).padStart(2, "0"))
-		.join("");
+	const digest = await sha256Bytes(value);
+	return [...digest].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+/** Base64url SHA-256 digest — the PKCE S256 `code_challenge` form. */
+export async function sha256Base64Url(value: string): Promise<string> {
+	return base64UrlEncode(await sha256Bytes(value));
 }

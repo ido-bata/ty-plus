@@ -215,6 +215,8 @@ describe("shared type alignment", () => {
 	it("creator principal type carries the fixed role union", () => {
 		const principal: CreatorPrincipal = {
 			creatorId: "grain-studio",
+			provider: "github",
+			subject: "12345678",
 			githubUserId: 12345678,
 			handle: "grain-studio",
 			role: "admin",

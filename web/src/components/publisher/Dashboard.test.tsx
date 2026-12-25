@@ -104,18 +104,27 @@ function makePublisher(
 }
 
 describe("Dashboard auth guard", () => {
-	itTimed("shows the GitHub sign-in prompt when unauthenticated", async () => {
-		const auth = makeAuth({
-			getSession: vi.fn(async () => null),
-		});
-		render(<Dashboard auth={auth} publisher={makePublisher()} />);
-		const link = await screen.findByRole("link", {
-			name: "Sign in with GitHub",
-		});
-		expect(link.getAttribute("href")).toBe(
-			"/auth/v1/github/start?returnTo=%2Fdashboard",
-		);
-	});
+	itTimed(
+		"shows Google and GitHub sign-in prompts when unauthenticated",
+		async () => {
+			const auth = makeAuth({
+				getSession: vi.fn(async () => null),
+			});
+			render(<Dashboard auth={auth} publisher={makePublisher()} />);
+			const google = await screen.findByRole("link", {
+				name: "Sign in with Google",
+			});
+			expect(google.getAttribute("href")).toBe(
+				"/auth/v1/google/start?returnTo=%2Fdashboard",
+			);
+			const github = screen.getByRole("link", {
+				name: "Sign in with GitHub",
+			});
+			expect(github.getAttribute("href")).toBe(
+				"/auth/v1/github/start?returnTo=%2Fdashboard",
+			);
+		},
+	);
 
 	itTimed(
 		"returns to the sign-in prompt when the package list hits 401",

@@ -153,11 +153,30 @@ export interface TyPlusManifest {
 
 export type CreatorRole = "creator" | "admin";
 
+/**
+ * Login provider that owns a creator account (Issue #1060). An account has
+ * exactly one identity provider; automatic cross-provider linking is not
+ * supported.
+ */
+export type CreatorAuthProvider = "github" | "google";
+
 export interface CreatorPrincipal {
 	creatorId: string;
-	githubUserId: number;
 	handle: string;
 	role: CreatorRole;
+	/** Provider that authenticated this account. */
+	provider: CreatorAuthProvider;
+	/**
+	 * Provider-stable subject: the GitHub user id as a decimal string, or
+	 * the Google `sub` claim. Never client-supplied.
+	 */
+	subject: string;
+	/**
+	 * GitHub user id — present only when `provider === "github"` so the
+	 * v0.14.0 wire shape stays readable for existing GitHub-linked accounts.
+	 * Google accounts never carry a fabricated value.
+	 */
+	githubUserId?: number;
 }
 
 export interface AuthSessionResponse {

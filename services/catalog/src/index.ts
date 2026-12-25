@@ -31,6 +31,7 @@ export {
 	type CatalogLicense,
 	type CatalogManifest,
 	type CatalogSearchResponse,
+	type CreatorAuthProvider,
 	type CreatorPrincipal,
 	type CreatorRole,
 	type DownloadDescriptor,

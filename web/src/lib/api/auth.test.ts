@@ -1,7 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 import unauthenticatedFixture from "../../../../docs/architecture/catalog/fixtures/auth-v1/error.unauthenticated.json";
 import sessionFixture from "../../../../docs/architecture/catalog/fixtures/auth-v1/session.principal.json";
-import { createAuthClient, githubLoginUrl } from "./auth";
+import {
+	authErrorFromLocation,
+	createAuthClient,
+	githubLoginUrl,
+	googleLoginUrl,
+	oauthLoginUrl,
+} from "./auth";
 import { ApiError } from "./http";
 
 const jsonResponse = (status: number, body: unknown) =>
@@ -10,14 +16,37 @@ const jsonResponse = (status: number, body: unknown) =>
 		headers: { "Content-Type": "application/json" },
 	});
 
-describe("githubLoginUrl", () => {
-	it("builds the OAuth start URL with an encoded returnTo", () => {
+describe("login URL builders", () => {
+	it("builds the GitHub OAuth start URL with an encoded returnTo", () => {
 		expect(githubLoginUrl("/dashboard")).toBe(
 			"/auth/v1/github/start?returnTo=%2Fdashboard",
 		);
 		expect(githubLoginUrl()).toBe(
 			"/auth/v1/github/start?returnTo=%2Fdashboard",
 		);
+	});
+
+	it("builds the Google OAuth start URL (standard sign-in, Issue #1060)", () => {
+		expect(googleLoginUrl("/dashboard")).toBe(
+			"/auth/v1/google/start?returnTo=%2Fdashboard",
+		);
+		expect(oauthLoginUrl("google", "/plugins/mine")).toBe(
+			"/auth/v1/google/start?returnTo=%2Fplugins%2Fmine",
+		);
+	});
+});
+
+describe("authErrorFromLocation", () => {
+	it("returns the auth_error code when it is a known value", () => {
+		expect(authErrorFromLocation("?auth_error=cancelled")).toBe("cancelled");
+		expect(
+			authErrorFromLocation("?returnTo=%2Fdashboard&auth_error=invalid_state"),
+		).toBe("invalid_state");
+	});
+	it("returns null for missing or unknown codes", () => {
+		expect(authErrorFromLocation("")).toBeNull();
+		expect(authErrorFromLocation("?auth_error=bogus")).toBeNull();
+		expect(authErrorFromLocation("?auth_error=")).toBeNull();
 	});
 });
 
