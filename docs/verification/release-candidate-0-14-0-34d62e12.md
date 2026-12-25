@@ -36,5 +36,6 @@
 ## 切り替えと復旧
 
 - 公式カタログ、Publisher、Web の本番用 build と `--provision=false --dry-run` に合格した。Publisher の dry-run には予定の Free callback を指定し、Web で production の service binding と canonical origin を照合した。
-- 本番 D1 は読み取りで `0001`・`0002` 適用済み、作者・プロフィール・セッション・投稿・通報が各0件と確認した。隔離 D1 で `0003`・`0004` を適用し、試験用の旧 GitHub 作者・プロフィール・セッション・公開投稿を保持した。新規 D1 への4件の適用と、2回目に適用対象が0件になることも確認した。
+- 移行時の停止用に、Publisher の本番用 Build Output の複製から全 binding を取り除いた。ローカルで同じ bundle にリクエストを送り、health・カタログ・両認証コールバック・投稿・アップロード・GitHub webhook が `503 service_unavailable` と `Cache-Control: no-store` を返すことを確認した。Cloudflare CLI の配備 dry-run も通過した。[Publisher の停止手順](../architecture/catalog/deploy.md#移行中の-publisher-停止)
+- 本番 D1 は読み取りで `0001`・`0002` 適用済み、作者・プロフィール・セッション・投稿・通報が各0件と確認した。12月26日 02:14 JST の再確認でも、有効な OAuth state・セッション・投稿は各0件だった。隔離 D1 で `0003`・`0004` を適用し、試験用の旧 GitHub 作者・プロフィール・セッション・公開投稿を保持した。新規 D1 への4件の適用と、2回目に適用対象が0件になることも確認した。
 - 受入と本人承認後、配布手順に従って `main` のソースを照合し、署名済み配布物を再生成する。本番の公式カタログ、D1、Publisher、Web の順に切り替え、本番ログインと署名済み候補の UC-F01 が通ってから GitHub Release を公開する。障害時の Worker version と D1 の復元点は切り替え直前に記録する。[配布手順](../operations/release-runbook.md) · [配備・復旧手順](../architecture/catalog/deploy.md)

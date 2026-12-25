@@ -195,12 +195,38 @@ Wranglerは使わず `cf` CLIのみで実行する。
 ### v0.14.0 の認証移行と復旧
 
 1. 対象環境の Google と GitHub の OAuth クライアントに `<web origin>/auth/v1/<provider>/callback` を登録する。Infisical の対象環境に同じ callback と、その環境の client ID・secret を設定する。Web origin は `web/deployment.json` から取得する。配備前に Build Output の callback と Web の service binding の対象を照合する。[Web の配備先](../../../web/deployment.json) · [Publisher のビルド入力](../../../services/publisher/scripts/build-output.ts)
-2. 書き込みを止め、publisher と Web の稼働中 version ID、D1 の適用済み migration と Time Travel の bookmark を記録する。公式カタログの到達性を確認し、既存の作者・プロフィール・セッション・投稿の件数を控える。トークン、bookmark、認証コード、B2 のキーを公開ログや Issue に書かない。[D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/)
+2. Publisher と Web の稼働中 version ID を控え、[Publisher の停止手順](#移行中の-publisher-停止)で書き込みを止める。D1 の適用済み migration と Time Travel の bookmark を記録する。公式カタログの到達性を確認し、既存の作者・プロフィール・セッション・投稿の件数を控える。トークン、bookmark、認証コード、B2 のキーを公開ログや Issue に書かない。[D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/)
 3. `0004_provider_identities.sql` を含む migration を適用し、publisher、Web の順に切り替える。既存 GitHub セッションでの `/auth/v1/me`、再サインイン後の投稿所有権、Google での新規サインインを preview で確認する。切り替え時に進行中だったサインインはダッシュボードからやり直す。GitHub と Google のアカウントはそれぞれのプロバイダーと subject で識別する。
 4. `0004` 適用後は `github_user_id` 列を参照する旧 publisher と互換性がない。切り替え後に書き込みを受けていない場合は、書き込み停止中に D1 を直前の bookmark に復元し、そのスキーマと互換性のある publisher と Web の version に戻す。書き込みがある場合はスキーマを維持した前進修正を優先する。D1 を復元した場合は B2 のオブジェクトを別途照合し、復旧した版の ZIP が取得できることを確認する。[Worker のロールバック](https://developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/)
 5. 復旧後は統合カタログ、既存投稿の取得、認証、投稿ダッシュボードを再確認してから書き込みを再開する。正式公開では Workers Free、B2 の日次 `$0` Data Cap、対象環境のトークン有効期限を作業直前に確認し、既存のリソースに対して `--provision=false` を指定する。[費用ゲート](../process/cost-gate.md)
 
 公開候補を preview で受け入れる際は、公式カタログのビルドに `--mode preview --contents-dir "$PWD/services/catalog/contents"` を指定する。リポジトリのルートから実行し、配備前に manifest の `work-area` revision 1 と同梱 JSX の原本一致を確認する。普段のスモークテストの preview build は試験用カタログを使う。production build は追跡済みの公式原本を参照する。[公式カタログの配備と復旧の実測](../../verification/release-candidate-0-14-0-80eb1751.md)
+
+### 移行中の Publisher 停止
+
+承認済みの切り替え時間帯に、既存の Publisher に D1・アーカイブ binding を持たない停止用 version を割り当てる。バックエンドに依存する認証・投稿・配信と GitHub webhook は `503 service_unavailable` を返す。統合カタログも切り替え中は利用できなくなる。
+
+通常配備用の production Build Output を生成した後、リポジトリルートから停止用出力を作って検証する。
+
+```bash
+set -eu
+repo_root="$PWD"
+publisher_output="services/publisher/.cloudflare/output/v1"
+mkdir -p "$repo_root/.tmp/runs"
+maintenance_dir="$(mktemp -d "$repo_root/.tmp/runs/publisher-maintenance.XXXXXX")"
+mkdir -p "$maintenance_dir/.cloudflare/output"
+cp -R "$publisher_output" "$maintenance_dir/.cloudflare/output/"
+worker_config="workers/default/worker.config.json"
+maintenance_config="$maintenance_dir/.cloudflare/output/v1/$worker_config"
+jq -e '.name == "ty-plus-publisher" and .env.DB.type == "d1"' "$publisher_output/$worker_config" >/dev/null
+jq '.env = {}' "$publisher_output/$worker_config" > "$maintenance_config"
+(
+  cd "$maintenance_dir"
+  "$repo_root/web/node_modules/.bin/cf" deploy --prebuilt --mode production --provision=false --dry-run
+)
+```
+
+公開承認後は、対象 Worker 専用の資格情報と Catalog Free アカウントを確認し、同じ停止用出力を `--dry-run` を外して配備する。Publisher の直接 URL と Web 経由の統合カタログが `503` になったことを確かめる。旧 version で実行中の処理が終了し、管理側からの書き込みも止まった時点で D1 の復元点を取得する。移行後は通常配備用出力と対象環境の秘密値を使って Publisher を切り替える。旧 schema へ復旧するときは停止用 version を配備し直してから、D1 と互換 Worker を戻す。[停止用出力の検証結果](../../verification/release-candidate-0-14-0-34d62e12.md#切り替えと復旧)
 
 ### Rollback / 前提喪失時の振る舞い（publisher 統合面）
 
