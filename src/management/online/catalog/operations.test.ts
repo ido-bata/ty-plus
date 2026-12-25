@@ -188,6 +188,27 @@ describe("downloadAndInstallPreset (runtime install)", () => {
 		expect(harness.presetRepo.upsertLocalPreset).toHaveBeenCalledTimes(1);
 	});
 
+	it("preserves a previously installed local preset at its recorded path", async () => {
+		const existing: Preset = {
+			id: "11111111-2222-4333-8444-555555555555",
+			type: "preset",
+			title: "My renamed local preset",
+			filePath: "/testbed/support/ty-plus/downloads/earlier-location.ffx",
+			data: { sourceCatalogId: cloudPresetId },
+		};
+		const harness = setupDataServices({ existingLocals: [existing] });
+		const result = await downloadAndInstallPreset(
+			win,
+			cloudPresetId,
+			undefined,
+			looseFileOptions("preset.ffx", { revision: 2 }),
+		);
+		expect(result).toEqual({ preset: existing, alreadyInstalled: true });
+		expect(evalScript).not.toHaveBeenCalled();
+		expect(harness.gateway.downloadPreset).not.toHaveBeenCalled();
+		expect(harness.presetRepo.upsertLocalPreset).not.toHaveBeenCalled();
+	});
+
 	it("reports success when the record is readable after a write error", async () => {
 		const harness = setupDataServices();
 		const save = harness.presetRepo.upsertLocalPreset.getMockImplementation();

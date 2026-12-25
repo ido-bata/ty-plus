@@ -52,6 +52,7 @@ type CatalogAssetRejection =
 	| "unsupported-type";
 
 type CatalogAssetLayout = {
+	/** Declared asset selection, e.g. `fit-selection.jsx` at revision 1. */
 	expected: CatalogAssetSelection;
 	/** Preset type implied by the declared file extension. */
 	presetType: PresetType;
@@ -94,6 +95,8 @@ export const resolveCatalogAssetLayout = (input: {
 	}
 
 	const [file] = files;
+	// The declared name must already be a plain file name: sanitizing a
+	// path-bearing name would silently change the asset identity.
 	if (
 		!file?.name ||
 		file.name.length > 255 ||

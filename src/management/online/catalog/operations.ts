@@ -157,7 +157,8 @@ export const downloadAndInstallPreset = async (
 		if (
 			error instanceof OperationWorkerAttemptError &&
 			error.attempt.accepted &&
-			(error.code === "timeout" ||
+			(error.attempt.commitObserved ||
+				error.code === "timeout" ||
 				error.code === "worker_crashed" ||
 				error.code === "worker_forced_termination" ||
 				error.code === "protocol_violation")

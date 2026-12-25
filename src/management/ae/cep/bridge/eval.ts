@@ -58,12 +58,3 @@ export const evalScript = (
 			finish(() => resolve(""));
 		}
 	});
-
-export const showExtendScriptAlert = (
-	win: Window,
-	message: string,
-): Promise<string> =>
-	evalScript(
-		win,
-		`alert(JSON.parse(${JSON.stringify(JSON.stringify(message))}))`,
-	);
