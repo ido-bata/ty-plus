@@ -44,6 +44,11 @@
 				"body": "User guide, installation, workspace, widgets, presets, settings.",
 				"cta": "Read the guide"
 			},
+			"catalog": {
+				"title": "Catalog",
+				"body": "Browse presets, scripts, plugins, and footage shared for ty-plus. No account needed.",
+				"cta": "Browse the catalog"
+			},
 			"changelog": {
 				"title": "Changelog",
 				"body": "Release notes grouped by Stable, Beta, and Insider channels.",
@@ -379,7 +384,8 @@
 			"notFoundTitle": "Not found",
 			"notFoundBody": "This catalog entry is not published or is no longer available.",
 			"metaTitle": "{{title}} — {{name}}"
-		}
+		},
+		"publishLink": "Publish or manage your own content"
 	},
 	"dashboard": {
 		"metaTitle": "Developer dashboard — ty-plus",
@@ -464,7 +470,8 @@
 			"hint": "The new ZIP is staged first and replaces the live revision only after it is verified and published — the current version stays available until then. The version in its ty-plus.manifest.json must be higher than the published one.",
 			"submit": "Upload & publish update",
 			"submitting": "Publishing update…",
-			"published": "Archive update published."
+			"published": "Archive update published.",
+			"versionHint": "The version inside the ZIP's manifest is set to this value."
 		},
 		"cleanup": {
 			"revokedNote": "This package is revoked and no longer listed publicly. Its stored archives are deleted asynchronously; retry the cleanup if an earlier attempt failed.",
@@ -479,7 +486,7 @@
 		"form": {
 			"formLabel": "Publish package form",
 			"title": "New package",
-			"lead": "Publish a package from a ZIP archive or a GitHub Release. The archive must contain a ty-plus.manifest.json matching these fields.",
+			"lead": "Publish a package from a ZIP archive or a GitHub Release. For ZIP uploads, the manifest is generated from these fields automatically — no JSON editing needed.",
 			"sourceLabel": "Source",
 			"sourceZip": "ZIP upload",
 			"sourceGitHub": "GitHub Release",
@@ -506,7 +513,7 @@
 			"minAppVersionLabel": "Minimum app version",
 			"maxAppVersionLabel": "Maximum app version",
 			"archiveLabel": "Package archive (.zip)",
-			"archiveHint": "Up to {{max}}. Must contain ty-plus.manifest.json.",
+			"archiveHint": "Up to {{max}}. A plain ZIP of your files works; ty-plus.manifest.json is added for you.",
 			"publishNowLabel": "Publish immediately after upload",
 			"submit": "Create & upload",
 			"submitting": "Uploading…",
@@ -519,10 +526,20 @@
 				"archiveEmpty": "The archive is empty.",
 				"archiveTooLarge": "The archive exceeds the {{max}} limit.",
 				"agree": "Confirm the distribution rights statement to continue.",
-				"githubReleaseNotFound": "No GitHub release found for that repository and tag."
+				"githubReleaseNotFound": "No GitHub release found for that repository and tag.",
+				"contentIdRequired": "Enter a content ID, or a title it can be derived from.",
+				"rootPath": "Use a relative folder path such as preset-name (no '..' or leading '/').",
+				"archiveInvalid": "This file could not be read as a ZIP archive. Re-zip the folder and try again.",
+				"manifestMissing": "The ZIP must contain ty-plus.manifest.json. Re-download the published archive or include the manifest.",
+				"manifestInvalid": "ty-plus.manifest.json is not valid JSON. Fix the file and try again."
 			},
 			"agreeLabel": "I have the right to distribute this content",
-			"agreeHint": "By submitting you agree to the <1>Submission policy</1> and <2>Terms of service</2>."
+			"agreeHint": "By submitting you agree to the <1>Submission policy</1> and <2>Terms of service</2>.",
+			"manifestNote": "If the ZIP already contains ty-plus.manifest.json, it is replaced by the values entered here.",
+			"contentIdHint": "Optional. Leave blank to derive one from the title (lowercase letters, digits and hyphens).",
+			"licenseUrlLabel": "License URL",
+			"rootPathLabel": "Folder inside the ZIP",
+			"rootPathHint": "Optional. Set this when your files sit inside one top-level folder in the archive."
 		}
 	},
 	"policies": {

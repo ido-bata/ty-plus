@@ -128,6 +128,13 @@ export function CatalogEntryDetail({
 			</div>
 			<h1 className={s.h1}>{entry.title}</h1>
 			{entry.description ? <p className={s.lead}>{entry.description}</p> : null}
+			{entry.thumbnailUrl ? (
+				<img
+					className={s.catalogThumb}
+					src={entry.thumbnailUrl}
+					alt={entry.title}
+				/>
+			) : null}
 
 			<Surface variant="default" padding="lg">
 				<div className={metaGrid}>

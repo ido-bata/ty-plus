@@ -14,6 +14,7 @@ import type {
 	PackageListResponse,
 	PackageRecord,
 } from "@ty-plus/catalog";
+import { buildZip, packageZip } from "@ty-plus/publisher/testkit/zip-builder";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import sessionFixture from "../../../../docs/architecture/catalog/fixtures/auth-v1/session.principal.json";
 import packageDraftFixture from "../../../../docs/architecture/catalog/fixtures/publisher-v1/package.draft.json";
@@ -378,13 +379,14 @@ describe("Dashboard ZIP publish form", () => {
 		await screen.findByText("Grain Overlay");
 		fillRequiredFields();
 
-		const zip = new File(
-			[new Uint8Array([0x50, 0x4b, 0x03, 0x04])],
-			"grain.zip",
-			{
-				type: "application/zip",
-			},
-		);
+		// A plain payload ZIP is enough: the form injects the manifest
+		// generated from these fields before upload (Issue #1062).
+		const zipBytes = await buildZip([
+			{ name: "preset/grain.jsx", data: "// grain\n" },
+		]);
+		const zip = new File([new Uint8Array(zipBytes)], "grain.zip", {
+			type: "application/zip",
+		});
 		const fileInput = screen.getByLabelText(
 			"Package archive (.zip)",
 		) as HTMLInputElement;
@@ -418,14 +420,16 @@ describe("Dashboard ZIP publish form", () => {
 		expect(createCall?.args[0]).toMatchObject({
 			contentId: "grain-overlay",
 			version: "1.2.0",
-			type: "plugin",
+			type: "script",
 			platforms: ["after-effects"],
 			license: { id: "MIT" },
 		});
 		const uploadCall = publisher.calls.find(
 			(call) => call.method === "uploadArchive",
 		);
-		expect(uploadCall?.args[1]).toBe(zip);
+		// The uploaded body is the repacked archive (manifest injected),
+		// not the picked File itself.
+		expect(uploadCall?.args[1]).toBeInstanceOf(Blob);
 	});
 });
 
@@ -440,11 +444,14 @@ describe("Dashboard package update & cleanup lifecycle", () => {
 	const updateForm = () =>
 		within(screen.getByRole("form", { name: "Package archive update" }));
 
-	function pickZip(
+	async function pickZip(
 		form: ReturnType<typeof within>,
 		name = "grain-v2.zip",
-	): File {
-		const zip = new File([new Uint8Array([0x50, 0x4b, 0x03, 0x04])], name, {
+	): Promise<File> {
+		// The update path rewrites the manifest's version inside the ZIP,
+		// so the fixture must be a real archive carrying one (Issue #1062).
+		const bytes = await packageZip("grain-overlay", "1.2.0");
+		const zip = new File([new Uint8Array(bytes)], name, {
 			type: "application/zip",
 		});
 		const input = form.getByLabelText(
@@ -482,7 +489,7 @@ describe("Dashboard package update & cleanup lifecycle", () => {
 			await screen.findByText("Grain Overlay");
 
 			const form = updateForm();
-			const zip = pickZip(form);
+			await pickZip(form);
 			tickUpdateConsent(form);
 			fireEvent.click(
 				form.getByRole("button", { name: "Upload & publish update" }),
@@ -503,7 +510,9 @@ describe("Dashboard package update & cleanup lifecycle", () => {
 				(call) => call.method === "uploadArchive",
 			);
 			expect(uploadCall?.args[0]).toBe("grain-overlay-pack");
-			expect(uploadCall?.args[1]).toBe(zip);
+			// The uploaded body is the repacked archive (version bumped in
+			// the manifest), not the picked File itself.
+			expect(uploadCall?.args[1]).toBeInstanceOf(Blob);
 			const publishCall = publisher.calls.find(
 				(call) => call.method === "publishPackage",
 			);
@@ -534,7 +543,7 @@ describe("Dashboard package update & cleanup lifecycle", () => {
 			await screen.findByText("Grain Overlay");
 
 			const form = updateForm();
-			pickZip(form);
+			await pickZip(form);
 			tickUpdateConsent(form);
 			fireEvent.click(
 				form.getByRole("button", { name: "Upload & publish update" }),

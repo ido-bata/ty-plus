@@ -5,6 +5,7 @@ import { css } from "@/styled-system/css";
 import { i18n } from "../i18n";
 import { formatPublishedDate } from "../lib/catalog/format";
 import type { CatalogEntry, CatalogEntryType } from "../lib/catalog/types";
+import { catalogThumb } from "../styles/site";
 
 const cardLink = css({
 	display: "block",
@@ -61,6 +62,14 @@ export function CatalogCard({ entry }: { entry: CatalogEntry }) {
 		>
 			<Surface variant="default" padding="md">
 				<div className={cardBody}>
+					{entry.thumbnailUrl ? (
+						<img
+							className={catalogThumb}
+							src={entry.thumbnailUrl}
+							alt=""
+							loading="lazy"
+						/>
+					) : null}
 					<div className={metaRow}>
 						<Badge tone={TYPE_TONE[entry.type]}>
 							{t(`catalog.type.${entry.type}`)}

@@ -44,6 +44,11 @@
 				"body": "사용자 가이드, 설치, 워크스페이스, 위젯, 프리셋, 설정.",
 				"cta": "가이드 읽기"
 			},
+			"catalog": {
+				"title": "카탈로그",
+				"body": "ty-plus를 위해 공유된 프리셋, 스크립트, 플러그인, 푸티지를 둘러보세요. 계정이 필요 없습니다.",
+				"cta": "카탈로그 보기"
+			},
 			"changelog": {
 				"title": "변경 로그",
 				"body": "Stable, Beta, Insider 채널별로 그룹화된 릴리스 노트.",
@@ -379,7 +384,8 @@
 			"notFoundTitle": "찾을 수 없음",
 			"notFoundBody": "이 카탈로그 항목은 게시되지 않았거나 더 이상 사용할 수 없습니다.",
 			"metaTitle": "{{title}} — {{name}}"
-		}
+		},
+		"publishLink": "내 콘텐츠 게시 및 관리"
 	},
 	"dashboard": {
 		"metaTitle": "개발자 대시보드 — ty-plus",
@@ -464,7 +470,8 @@
 			"hint": "새 ZIP은 먼저 스테이징되며, 검증과 게시가 완료된 후에만 라이브 리비전을 교체합니다 — 그 전까지 현재 버전은 계속 제공됩니다. 아카이브 안의 ty-plus.manifest.json 버전은 게시된 버전보다 높아야 합니다.",
 			"submit": "업로드 후 업데이트 게시",
 			"submitting": "업데이트 게시 중…",
-			"published": "아카이브 업데이트가 게시되었습니다."
+			"published": "아카이브 업데이트가 게시되었습니다.",
+			"versionHint": "ZIP 안 manifest의 버전이 이 값으로 설정됩니다."
 		},
 		"cleanup": {
 			"revokedNote": "이 패키지는 취소되어 더 이상 공개 목록에 표시되지 않습니다. 저장된 아카이브는 비동기로 삭제되며, 이전 삭제가 실패했다면 여기서 재시도할 수 있습니다.",
@@ -479,7 +486,7 @@
 		"form": {
 			"formLabel": "패키지 게시 폼",
 			"title": "새 패키지",
-			"lead": "Publish a package from a ZIP archive or a GitHub Release. The archive must contain a ty-plus.manifest.json matching these fields.",
+			"lead": "ZIP 아카이브 또는 GitHub Release에서 패키지를 게시합니다. ZIP 업로드에서는 이 양식의 내용으로 manifest가 자동 생성되므로 JSON을 직접 작성할 필요가 없습니다.",
 			"sourceLabel": "Source",
 			"sourceZip": "ZIP upload",
 			"sourceGitHub": "GitHub Release",
@@ -506,7 +513,7 @@
 			"minAppVersionLabel": "최소 앱 버전",
 			"maxAppVersionLabel": "최대 앱 버전",
 			"archiveLabel": "패키지 아카이브(.zip)",
-			"archiveHint": "최대 {{max}}. ty-plus.manifest.json이 포함되어야 합니다.",
+			"archiveHint": "최대 {{max}}. 파일을 묶은 일반 ZIP을 그대로 사용할 수 있으며 ty-plus.manifest.json이 자동으로 추가됩니다.",
 			"publishNowLabel": "업로드 후 즉시 게시",
 			"submit": "만들고 업로드",
 			"submitting": "업로드 중…",
@@ -519,10 +526,20 @@
 				"archiveEmpty": "아카이브가 비어 있습니다.",
 				"archiveTooLarge": "아카이브가 {{max}} 제한을 초과합니다.",
 				"agree": "Confirm the distribution rights statement to continue.",
-				"githubReleaseNotFound": "No GitHub release found for that repository and tag."
+				"githubReleaseNotFound": "No GitHub release found for that repository and tag.",
+				"contentIdRequired": "콘텐츠 ID를 입력하거나 거기서 생성할 수 있는 제목을 입력하세요.",
+				"rootPath": "preset-name 같은 상대 폴더 경로를 사용하세요('..'나 선행 '/'는 사용할 수 없습니다).",
+				"archiveInvalid": "이 파일을 ZIP 아카이브로 읽을 수 없습니다. 폴더를 다시 압축한 후 시도하세요.",
+				"manifestMissing": "ZIP에 ty-plus.manifest.json이 있어야 합니다. 게시된 아카이브를 다시 다운로드하거나 manifest를 포함하세요.",
+				"manifestInvalid": "ty-plus.manifest.json이 올바른 JSON이 아닙니다. 파일을 수정한 후 다시 시도하세요."
 			},
 			"agreeLabel": "I have the right to distribute this content",
-			"agreeHint": "By submitting you agree to the <1>Submission policy</1> and <2>Terms of service</2>."
+			"agreeHint": "By submitting you agree to the <1>Submission policy</1> and <2>Terms of service</2>.",
+			"manifestNote": "ZIP에 이미 ty-plus.manifest.json이 있으면 여기 입력한 내용으로 대체됩니다.",
+			"contentIdHint": "선택 사항. 비워 두면 제목에서 자동 생성됩니다(소문자, 숫자, 하이픈).",
+			"licenseUrlLabel": "라이선스 URL",
+			"rootPathLabel": "ZIP 안의 폴더",
+			"rootPathHint": "선택 사항. 파일이 아카이브 안의 하나의 상위 폴더에 모여 있을 때 지정합니다."
 		}
 	},
 	"policies": {

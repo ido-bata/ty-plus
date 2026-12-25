@@ -89,10 +89,10 @@ const RESOURCES = [
 		ctaKey: "home.resources.docs.cta",
 	},
 	{
-		to: "/changelog",
-		titleKey: "home.resources.changelog.title",
-		bodyKey: "home.resources.changelog.body",
-		ctaKey: "home.resources.changelog.cta",
+		to: "/catalog",
+		titleKey: "home.resources.catalog.title",
+		bodyKey: "home.resources.catalog.body",
+		ctaKey: "home.resources.catalog.cta",
 	},
 ] as const;
 
