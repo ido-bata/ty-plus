@@ -16,7 +16,7 @@ import {
  */
 
 const CONFIG: S3AssetStoreConfig = {
-	endpoint: "https://s3.us-west-004.backblazeb2.com",
+	endpoint: "https://s3.example.test",
 	region: "us-west-004",
 	bucket: "ty-plus-test-archives",
 	accessKeyId: "AKIDEXAMPLE",
@@ -138,7 +138,7 @@ function expectedSignature(request: CapturedRequest): string {
 	const canonicalRequest = [
 		request.method,
 		request.url.pathname,
-		"",
+		request.url.search.slice(1),
 		canonicalHeaders,
 		signedHeaders,
 		payloadHash,
@@ -165,6 +165,65 @@ function signatureOf(request: CapturedRequest): string {
 }
 
 describe("S3-compatible asset store", () => {
+	it("physically deletes only the exact B2 key across pages, including delete markers", async () => {
+		const key = "assets/draft/r1/archive.zip";
+		const versions = new Set(["old+id=", "live", "hidden", "neighbor"]);
+		const requests: CapturedRequest[] = [];
+		const fetchImpl: typeof fetch = async (input, init) => {
+			const url = new URL(String(input));
+			const method = init?.method ?? "GET";
+			requests.push({
+				method,
+				url,
+				headers: new Headers(init?.headers),
+				body: null,
+			});
+			if (method === "DELETE") {
+				const versionId = url.searchParams.get("versionId");
+				if (versionId) versions.delete(versionId);
+				return new Response(null, { status: 204 });
+			}
+			const entry = (kind: string, id: string, objectKey = key) =>
+				versions.has(id)
+					? `<${kind}><Key>${objectKey}</Key><VersionId>${id}</VersionId></${kind}>`
+					: "";
+			const firstPage =
+				!url.searchParams.has("key-marker") && versions.has("live");
+			const xml = firstPage
+				? `${entry("DeleteMarker", "hidden")}${entry("Version", "live")}<NextKeyMarker>${key}</NextKeyMarker><NextVersionIdMarker>live</NextVersionIdMarker>`
+				: `${entry("Version", "old+id=")}${entry("Version", "neighbor", `${key}.backup`)}`;
+			return new Response(
+				`<ListVersionsResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><IsTruncated>${firstPage}</IsTruncated>${xml}</ListVersionsResult>`,
+			);
+		};
+		const store = createS3AssetStore({
+			...CONFIG,
+			endpoint: "https://s3.us-west-004.backblazeb2.com",
+			fetchImpl,
+		});
+		await store.delete(key);
+		await store.delete(key);
+
+		expect([...versions]).toEqual(["neighbor"]);
+		expect(
+			requests
+				.filter(({ method }) => method === "DELETE")
+				.map(({ url }) => url.search),
+		).toEqual([
+			"?versionId=old%2Bid%3D",
+			"?versionId=live",
+			"?versionId=hidden",
+		]);
+		expect(requests[1].url.searchParams.get("version-id-marker")).toBe("live");
+		for (const request of requests) {
+			expect(signatureOf(request)).toBe(expectedSignature(request));
+			if (request.method === "GET") {
+				expect(request.url.searchParams.get("prefix")).toBe(key);
+				expect(request.url.searchParams.has("versions")).toBe(true);
+			}
+		}
+	});
+
 	it("round-trips put/get/head/delete with valid SigV4 signatures", async () => {
 		const fake = createFakeS3();
 		const store = createS3AssetStore({ ...CONFIG, fetchImpl: fake.fetchImpl });
