@@ -1,6 +1,6 @@
 {
 	"contentId": "catalog-smoke-content",
-	"revision": 1,
+	"revision": 2,
 	"type": "preset",
 	"title": "Catalog smoke content",
 	"description": "Original self-authored test script for the R1 catalog delivery pipeline. Preview publish verification only.",
@@ -14,8 +14,8 @@
 	"files": [
 		{
 			"name": "smoke-comp.jsx",
-			"size": 482,
-			"sha256": "d71e8980efe19e6e504ed8cbf2d969ab140d7aff5c0e606f108ab3f2cd5d4213"
+			"size": 545,
+			"sha256": "2266569bd397764cbf3c8c6957d0c0cceb03e15781b75ece0f15f9538f448a18"
 		}
 	],
 	"publishedAt": "2026-12-12T00:00:00Z"

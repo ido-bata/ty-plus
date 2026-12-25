@@ -19,7 +19,7 @@ ty-plus turns part of your After Effects workspace into a customizable home for 
 - **Presets and scripts:** organize and launch reusable After Effects items from the workspace.
 - **Customizable workspace:** tiles, widgets, panel layout and appearance settings.
 - **Local-first:** core functions work offline, without signing in or paying a subscription.
-- **Online catalog:** browse official and community packages in the browser or in the After Effects panel. Sign in with GitHub on the website to publish, update, or withdraw your own package. [Catalog and publishing guide](docs/user-guide/online-presets/index.md)
+- **Online catalog:** browse official and community packages in the browser or in the After Effects panel. Sign in on the website with Google or GitHub to publish, update, or withdraw your own package. [Catalog and publishing guide](docs/user-guide/online-presets/index.md)
 - **Release channels:** choose Stable, Beta or Insider in **Settings → Updates** and review the available update before installing.
 
 ## Install
