@@ -47,6 +47,8 @@ Web は配備後の `deploy-info.json`、Publisher は配備時の SHA と稼働
 
 ## 無料運用、切り替え、復旧
 
-- Cloudflare の Catalog 専用アカウントは Workers Free・支払い方法の登録なし。B2 管理画面はカード未登録、日次の保存・ダウンロードとも $0.00。試験時点の preview トークンは Worker 別で有効期限は 2027-01-02 JST。旧本番用トークンの期限は 2026-12-27 23:59:59 JST。本番切り替え前に Worker 別トークンと D1 操作権限を確認する。[無料運用の実測](release-candidate-0-14-0-34d62e12.md#無料運用) · [トークンの範囲](release-candidate-0-14-0-80eb1751.md#無料運用と稼働版)
+- Cloudflare の Catalog 専用アカウントは Workers Free・支払い方法の登録なし。B2 管理画面はカード未登録、日次の保存・ダウンロードとも $0.00。preview トークンの期限は 2027-01-02 JST。[無料運用の実測](release-candidate-0-14-0-34d62e12.md#無料運用) · [preview トークンの範囲](release-candidate-0-14-0-80eb1751.md#無料運用と稼働版)
+- 本番の公式カタログ・Publisher・Web 用に `Individual Workers Editor` を個別発行した。期限は 2027-01-02 08:59:59 JST。対象 Worker の配備履歴は照会でき、対応する preview Worker・D1・旧アカウントの照会は拒否された。D1 移行用トークンは `D1 Write` のみで、期限は 2027-01-02 23:59:59 JST。本番 D1 の `0001`・`0002` 適用済みと Time Travel bookmark の取得可否を読み取りで確認し、Worker の照会は拒否された。それぞれ Infisical に格納し、`web-production` のアカウント変数と Web 専用トークンを Catalog Free に揃えた。GitHub Environment のレビュアー承認は有効。旧資格情報は 2026-12-27 23:59:59 JST まで有効。
 - 候補 SHA で公式カタログ・Publisher・Web の本番用 build と `--provision=false --dry-run` に成功した。予定 URL は [本番 Web](https://ty-plus-web.ty-plus-catalog.workers.dev/)。最新の正式配布は [v0.13.1](https://github.com/ido-bata/ty-plus/releases/tag/v0.13.1)。
+- 12月26日 08:37 JST の本番照会時点で、Publisher は `e25ff8e5-12e4-44fa-a531-46a151176807`、Web は `f4467c10-6b68-457e-aae4-b3bfbb824a91`。公式カタログの対象 Worker は既存で、配備履歴は 0 件だった。切り替え時は公式カタログの初回 version を配備し、到達性を確認してから Publisher と Web を切り替える。
 - 残りの受入と本人承認後に #1070 を `main` へ統合し、同じソースツリーを照合して署名済み配布物を生成する。本番の書き込み停止後に Worker version と D1 復元点を取得し、公式カタログ・D1・Publisher・Web の順で切り替える。本番 OAuth と UC-F01 の smoke に合格してから GitHub Release を公開する。異常時は公開を停止し、控えた version と D1 復元点を手順どおり使う。[配布手順](../operations/release-runbook.md) · [配備・復旧手順](../architecture/catalog/deploy.md)

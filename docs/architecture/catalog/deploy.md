@@ -200,6 +200,8 @@ Wranglerは使わず `cf` CLIのみで実行する。
 4. `0004` 適用後は `github_user_id` 列を参照する旧 publisher と互換性がない。切り替え後に書き込みを受けていない場合は、書き込み停止中に D1 を直前の bookmark に復元し、そのスキーマと互換性のある publisher と Web の version に戻す。書き込みがある場合はスキーマを維持した前進修正を優先する。D1 を復元した場合は B2 のオブジェクトを別途照合し、復旧した版の ZIP が取得できることを確認する。[Worker のロールバック](https://developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/)
 5. 復旧後は統合カタログ、既存投稿の取得、認証、投稿ダッシュボードを再確認してから書き込みを再開する。正式公開では Workers Free、B2 の日次 `$0` Data Cap、対象環境のトークン有効期限を作業直前に確認し、既存のリソースに対して `--provision=false` を指定する。[費用ゲート](../process/cost-gate.md)
 
+本番の配備では Infisical の `/catalog-free-production` から対象 Worker の `CLOUDFLARE_CATALOG_DEPLOY_TOKEN`、`CLOUDFLARE_PUBLISHER_DEPLOY_TOKEN`、`CLOUDFLARE_WEB_DEPLOY_TOKEN` を使う。D1 の移行・復旧操作では、同じ環境の `CLOUDFLARE_D1_MIGRATION_TOKEN` を `CLOUDFLARE_API_TOKEN` に渡し、`services/publisher/deployment.json` の `production.d1DatabaseId` を指定する。Web の GitHub Actions は `web-production` のレビュアー承認を通す。
+
 公開候補を preview で受け入れる際は、公式カタログのビルドに `--mode preview --contents-dir "$PWD/services/catalog/contents"` を指定する。リポジトリのルートから実行し、配備前に manifest の `work-area` revision 1 と同梱 JSX の原本一致を確認する。普段のスモークテストの preview build は試験用カタログを使う。production build は追跡済みの公式原本を参照する。[公式カタログの配備と復旧の実測](../../verification/release-candidate-0-14-0-80eb1751.md)
 
 ### 移行中の Publisher 停止
