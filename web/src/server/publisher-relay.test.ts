@@ -10,6 +10,7 @@ import { createSqliteD1Database } from "@ty-plus/publisher/testkit/d1-sqlite";
 import { createMemoryR2Bucket } from "@ty-plus/publisher/testkit/r2-memory";
 import { packageZip } from "@ty-plus/publisher/testkit/zip-builder";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { SITE } from "../lib/site";
 import { getCatalogDetail, searchCatalog } from "./catalog";
 import { relayPublisher } from "./publisher";
 import {
@@ -17,6 +18,16 @@ import {
 	publisherUpstreamFromEnv,
 	relayPublisherRequest,
 } from "./publisher-relay";
+
+const worker = vi.hoisted(() => ({
+	env: undefined as { PUBLISHER: PublisherServiceBinding } | undefined,
+}));
+
+vi.mock("cloudflare:workers", () => ({
+	get env() {
+		return worker.env;
+	},
+}));
 
 /**
  * `createServerFn` normally compiles `.handler()` into a client RPC stub
@@ -606,6 +617,34 @@ describe("publisher relay integration (real publisher handler upstream)", () => 
 });
 
 describe("catalog loader server functions (the /catalog page path)", () => {
+	it("uses the service binding for search and detail when public fetch is unavailable", async () => {
+		const { binding } = await makePublisherUpstream();
+		const publicFetch = vi
+			.fn()
+			.mockRejectedValue(new Error("public fetch unavailable"));
+		vi.stubGlobal("fetch", publicFetch);
+		worker.env = { PUBLISHER: binding };
+
+		try {
+			const search = await searchCatalog({ data: { page: 1 } });
+			expect(search).toMatchObject({
+				status: "ok",
+				data: { items: [{ contentId: "official-pack" }] },
+			});
+			const detail = await getCatalogDetail({
+				data: { contentId: "official-pack" },
+			});
+			expect(detail).toMatchObject({
+				status: "ok",
+				entry: { contentId: "official-pack" },
+				download: { url: expect.stringContaining(`${SITE.url}/assets/`) },
+			});
+			expect(publicFetch).not.toHaveBeenCalled();
+		} finally {
+			worker.env = undefined;
+		}
+	});
+
 	/**
 	 * Issue #1023 re-audit: the relay tests above prove
 	 * `/catalog/v1/*` → publisher handler, but the `/catalog` pages read

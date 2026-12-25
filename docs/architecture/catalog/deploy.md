@@ -153,6 +153,7 @@ archive bytes（staging + published revision）は B2 の無料枠を消費す�
 - v0.14.0 の Web と Publisher は同じ Catalog Free アカウントに置く。Web は `services/publisher/deployment.json` から対象環境の Worker を解決し、`PUBLISHER` service binding で中継する。ローカル開発や既存の別アカウント構成には `TY_PLUS_PUBLISHER_ORIGIN` の HTTPS 中継経路を使う。upstream 未到達時は Web 側の対象 route が `503 service_unavailable` を返す。
 - 中継は method・header（`Cookie`・`x-hub-signature-256` を含む）・status・error envelope・ZIP を透過する。service binding は受信 `Request` の Web origin を引き継ぎ、asset URL もその origin を指す。HTTPS 中継で origin から導出する asset URL は Publisher を指す。OAuth callback は `GITHUB_OAUTH_REDIRECT_URI` / `GOOGLE_OAUTH_REDIRECT_URI` で対象環境の Web に固定する。HTTPS 中継は `redirect: "manual"` で 3xx をブラウザに返す。
 - `/catalog/v1`（末尾なし）も明示routeで中継し、`/catalog/$contentId` のHTML detail pageへの誤マッチを防ぐ。
+- 一覧・詳細のサーバー描画も、配備環境では同じ service binding で Publisher を読む。ローカル開発や `VITE_TY_PLUS_CATALOG_ORIGIN` の明示指定では設定された HTTP origin を使う。
 
 ### ローカル再現・検証（認証不要）
 
