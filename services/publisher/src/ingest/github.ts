@@ -80,7 +80,7 @@ async function githubApiGet(
 		// Use the OAuth app quota only for public metadata. Neither custom
 		// origins nor release-asset redirects may receive this credential.
 		headers: githubHeaders(base === GITHUB_API_BASE ? deps.app : undefined),
-		redirect: "error",
+		redirect: "manual",
 	});
 	if (response.status === 404) {
 		return null;
