@@ -1,61 +1,19 @@
-import {
-	CEP_INTERACTIVE_DIALOG_TIMEOUT_MS,
-	cepEvalScriptAvailable,
-	runCepEvalScript,
-} from "@/management/storage/cep";
+import { i18n } from "@/management/i18n/index";
 
-const escapeForExtendScriptSingleQuoted = (value: string): string =>
-	value
-		.replaceAll("\\", "\\\\")
-		.replaceAll("'", "\\'")
-		.replaceAll("\r", "\\r")
-		.replaceAll("\n", "\\n")
-		.replaceAll(" ", "\\u2028")
-		.replaceAll(" ", "\\u2029");
-
-const runInteractiveHostScript = async (
-	win: Window,
-	script: string,
-): Promise<string> =>
-	runCepEvalScript(win, script, {
-		timeoutMs: CEP_INTERACTIVE_DIALOG_TIMEOUT_MS,
-	});
-
-const showHostAlert = async (win: Window, message: string): Promise<void> => {
-	if (cepEvalScriptAvailable(win)) {
-		const script = `alert('${escapeForExtendScriptSingleQuoted(message)}');`;
-		await runInteractiveHostScript(win, script);
-		return;
-	}
-	window.alert(message);
-};
-
-const runHostConfirm = async (
-	win: Window,
+export type PanelConfirmFn = (
 	message: string,
-): Promise<"yes" | "cancel"> => {
-	if (cepEvalScriptAvailable(win)) {
-		const script = `
-			(function () {
-				var ok = confirm('${escapeForExtendScriptSingleQuoted(message)}');
-				return ok ? 'yes' : 'cancel';
-			}());
-		`;
-		const result = (await runInteractiveHostScript(win, script)).trim();
-		return result === "yes" ? "yes" : "cancel";
-	}
-	return window.confirm(message) ? "yes" : "cancel";
-};
+	confirmLabel: string,
+) => Promise<boolean>;
+export type PanelNotifyFn = (message: string) => void;
 
-export const askHostPathChangeConfirm = async (
-	win: Window,
+export const askPathChangeConfirm = async (
+	confirm: PanelConfirmFn,
 	pathLabel: string,
 	previousValue: string,
 	nextValue: string,
 	isSupportRoot: boolean,
 ): Promise<"yes" | "cancel"> =>
-	runHostConfirm(
-		win,
+	(await confirm(
 		[
 			isSupportRoot ? "Change the Support Root?" : `Change ${pathLabel}?`,
 			"",
@@ -64,71 +22,70 @@ export const askHostPathChangeConfirm = async (
 			"",
 			"OK: Yes / Cancel: No",
 		].join("\n"),
-	);
+		i18n.t("shared:actions.confirm"),
+	))
+		? "yes"
+		: "cancel";
 
 /**
  * Yes = copy, No = path only, Cancel = abort (second confirm when user declines copy).
  */
-export const askHostSupportRootCopyConfirm = async (
-	win: Window,
+export const askSupportRootCopyConfirm = async (
+	confirm: PanelConfirmFn,
 ): Promise<"yes" | "no" | "cancel"> => {
-	const wantsCopy = await runHostConfirm(
-		win,
+	const wantsCopy = await confirm(
 		[
 			"Copy settings and the ty-plus folder to the new Support Root?",
 			"",
 			"OK: Yes / Cancel: No",
 		].join("\n"),
+		i18n.t("shared:actions.yes"),
 	);
-	if (wantsCopy === "yes") {
+	if (wantsCopy) {
 		return "yes";
 	}
 
-	const withoutCopy = await runHostConfirm(
-		win,
+	const withoutCopy = await confirm(
 		[
 			"Continue without copying?",
 			"",
 			"OK: Change path only / Cancel: Abort",
 		].join("\n"),
+		i18n.t("shared:actions.yes"),
 	);
-	if (withoutCopy === "yes") {
+	if (withoutCopy) {
 		return "no";
 	}
 	return "cancel";
 };
 
-export const askHostDeleteSourceConfirm = async (
-	win: Window,
+export const askDeleteSourceConfirm = async (
+	confirm: PanelConfirmFn,
 	sourceRoot: string,
-): Promise<"yes" | "no"> => {
-	const res = await runHostConfirm(
-		win,
+): Promise<"yes" | "no"> =>
+	(await confirm(
 		[
 			"Copy complete. Delete the source ty-plus and data folders?",
 			sourceRoot,
 			"",
 			"OK: Yes / Cancel: No",
 		].join("\n"),
-	);
-	return res === "yes" ? "yes" : "no";
-};
+		i18n.t("shared:buttons.delete"),
+	))
+		? "yes"
+		: "no";
 
 export const showSupportRootCopyCompleteAlert = async (
-	win: Window,
+	notify: PanelNotifyFn,
 ): Promise<void> => {
-	await showHostAlert(
-		win,
-		"Ty Plus: Copy to the new Support Root is complete.",
-	);
+	notify("Ty Plus: Copy to the new Support Root is complete.");
 };
 
 export const showSupportRootChangeCompleteAlert = async (
-	win: Window,
+	notify: PanelNotifyFn,
 	toSupportRoot: string,
 ): Promise<void> => {
-	await showHostAlert(
-		win,
+	notify(
 		[
 			"Ty Plus: Support Root change is complete.",
 			"",

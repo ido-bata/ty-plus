@@ -1944,6 +1944,7 @@ export function PresetLibrary(): JSX.Element {
 			data-surface-id={SURFACE_ID}
 			data-online-preset-library
 		>
+			{packageController.confirmDialog}
 			{/* Side panel */}
 			<SidePanel
 				showSidePanel={showSidePanel}

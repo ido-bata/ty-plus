@@ -1,8 +1,15 @@
 // @vitest-environment happy-dom
 
-import { act, renderHook, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { evalScript } from "@/management/ae/cep/bridge/eval";
+import {
+	act,
+	cleanup,
+	fireEvent,
+	render,
+	renderHook,
+	screen,
+	waitFor,
+} from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { i18n } from "@/management/i18n/index";
 import type { PresetSearchItem } from "@/management/online/contract";
 import { CatalogPackageError } from "@/management/online/contract";
@@ -24,10 +31,6 @@ vi.mock("@/management/online/packages", () => ({
 	listInstalledPackages: vi.fn(),
 	checkCatalogPackageUpdates: vi.fn(),
 	uninstallCatalogPackage: vi.fn(),
-}));
-
-vi.mock("@/management/ae/cep/bridge/eval.ts", () => ({
-	evalScript: vi.fn(),
 }));
 
 const pluginItem: PresetSearchItem = {
@@ -211,6 +214,8 @@ describe("derivePackageState", () => {
 });
 
 describe("useCatalogPackages", () => {
+	afterEach(() => cleanup());
+
 	beforeEach(() => {
 		vi.clearAllMocks();
 		gatewayReady();
@@ -294,27 +299,55 @@ describe("useCatalogPackages", () => {
 	});
 
 	it("uninstall asks for confirmation and calls the service on confirm", async () => {
-		vi.mocked(evalScript).mockResolvedValue("true");
 		vi.mocked(uninstallCatalogPackage).mockResolvedValue({
 			contentId: "lower-third-pack",
 			removed: true,
 		});
-		const { result } = renderHook(() => useCatalogPackages());
+		function Harness() {
+			const controller = useCatalogPackages();
+			return (
+				<div>
+					<button
+						type="button"
+						onClick={() => void controller.uninstall(pluginItem)}
+					>
+						uninstall
+					</button>
+					{controller.confirmDialog}
+				</div>
+			);
+		}
+		render(<Harness />);
 		await waitFor(() => expect(listInstalledPackages).toHaveBeenCalled());
-		await act(async () => {
-			await result.current.uninstall(pluginItem);
-		});
-		expect(evalScript).toHaveBeenCalled();
-		expect(uninstallCatalogPackage).toHaveBeenCalledWith("lower-third-pack");
+		fireEvent.click(screen.getByRole("button", { name: /uninstall/i }));
+		await screen.findByRole("alertdialog");
+		fireEvent.click(screen.getByRole("button", { name: /delete/i }));
+		await waitFor(() =>
+			expect(uninstallCatalogPackage).toHaveBeenCalledWith("lower-third-pack"),
+		);
 	});
 
 	it("uninstall does nothing when the user declines", async () => {
-		vi.mocked(evalScript).mockResolvedValue("false");
-		const { result } = renderHook(() => useCatalogPackages());
+		function Harness() {
+			const controller = useCatalogPackages();
+			return (
+				<div>
+					<button
+						type="button"
+						onClick={() => void controller.uninstall(pluginItem)}
+					>
+						uninstall
+					</button>
+					{controller.confirmDialog}
+				</div>
+			);
+		}
+		render(<Harness />);
 		await waitFor(() => expect(listInstalledPackages).toHaveBeenCalled());
-		await act(async () => {
-			await result.current.uninstall(pluginItem);
-		});
+		fireEvent.click(screen.getByRole("button", { name: /uninstall/i }));
+		await screen.findByRole("alertdialog");
+		fireEvent.click(screen.getByRole("button", { name: /cancel/i }));
+		await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
 		expect(uninstallCatalogPackage).not.toHaveBeenCalled();
 	});
 
