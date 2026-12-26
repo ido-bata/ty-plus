@@ -425,10 +425,6 @@ jobs:
       - name: Generate PandaCSS runtime + styles
         run: bunx panda codegen --silent && bunx panda cssgen --silent
 
-      # The Linux static job cannot build the platform filesystem dependency.
-      - name: Test the Windows operation worker
-        run: cargo test --locked --manifest-path rust/Cargo.toml -p ty-plus-operation-worker --all-features
-
       - name: Build unsigned Windows worker
         run: bun run build:operation-worker -- --target x86_64-pc-windows-msvc
 
@@ -441,6 +437,10 @@ jobs:
 
       - name: Build CEP development bundle
         run: bun run build:cep:dev
+
+      # executable_process loads the worker and manifest from dist/cep-dev.
+      - name: Test the Windows operation worker
+        run: cargo test --locked --manifest-path rust/Cargo.toml -p ty-plus-operation-worker --all-features
 
       - name: Verify packaged Windows operation worker
         run: bun run verify:operation-worker:process
@@ -495,11 +495,6 @@ jobs:
           mkdir -p "$TMPDIR"
           cargo test --manifest-path rust/Cargo.toml -p ty-plus-host-filesystem --all-features
 
-      - name: Test the macOS operation worker
-        env:
-          TMPDIR: ${{ github.workspace }}/.tmp/macos-rust-tests
-        run: cargo test --locked --manifest-path rust/Cargo.toml -p ty-plus-operation-worker --all-features
-
       - name: Build unsigned universal macOS worker
         run: >-
           bun run build:operation-worker --
@@ -521,6 +516,12 @@ jobs:
 
       - name: Check macOS worker executable bit
         run: test -x "$(find dist/cep-dev/worker/versions -type f -name operation-worker -print -quit)"
+
+      # executable_process loads the worker and manifest from dist/cep-dev.
+      - name: Test the macOS operation worker
+        env:
+          TMPDIR: ${{ github.workspace }}/.tmp/macos-rust-tests
+        run: cargo test --locked --manifest-path rust/Cargo.toml -p ty-plus-operation-worker --all-features
 
       - name: Verify packaged macOS operation worker
         run: bun run verify:operation-worker:process
