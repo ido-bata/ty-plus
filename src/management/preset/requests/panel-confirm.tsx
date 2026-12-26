@@ -4,6 +4,28 @@ import { Button } from "@ty-plus/ui";
 import { useCallback, useRef, useState } from "react";
 
 import { i18n } from "@/management/i18n/index";
+import { css } from "@/styled-system/css";
+
+const cardClass = css({
+	border: "1px solid var(--color-border-strong)",
+	borderRadius: "8px",
+	backgroundColor: "var(--color-surface-dialog)",
+	color: "var(--color-text-primary)",
+	padding: "16px",
+	margin: "8px 0",
+});
+
+const messageClass = css({
+	margin: "0 0 16px",
+	whiteSpace: "pre-line",
+	overflowWrap: "anywhere",
+});
+
+const actionsClass = css({
+	display: "flex",
+	gap: "8px",
+	justifyContent: "flex-end",
+});
 
 /**
  * In-panel confirmation card (ty-plus own UI, #1066).
@@ -36,20 +58,9 @@ export function usePanelConfirm() {
 	}, []);
 
 	const dialog = state ? (
-		<div
-			role="alertdialog"
-			aria-label={state.message}
-			style={{
-				border: "1px solid var(--ty-border, #8884)",
-				borderRadius: 8,
-				padding: "12px 16px",
-				margin: "8px 0",
-			}}
-		>
-			<p style={{ margin: "0 0 12px", whiteSpace: "pre-line" }}>
-				{state.message}
-			</p>
-			<div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
+		<div role="alertdialog" aria-label={state.message} className={cardClass}>
+			<p className={messageClass}>{state.message}</p>
+			<div className={actionsClass}>
 				<Button variant="default" onClick={() => settle(false)}>
 					{i18n.t("shared:buttons.cancel")}
 				</Button>
