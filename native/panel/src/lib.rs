@@ -7,6 +7,7 @@ mod bookmark;
 mod dock;
 pub mod editing;
 mod host;
+mod motion;
 #[cfg(feature = "e2e")]
 mod probe;
 mod ui;
