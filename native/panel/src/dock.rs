@@ -4,7 +4,7 @@ use aepic_core::{Ae, AeContext};
 use std::{
     sync::{
         atomic::{AtomicBool, AtomicU64, Ordering},
-        Arc,
+        Arc, Mutex,
     },
     time::Duration,
 };
@@ -15,9 +15,14 @@ static CURRENT: AtomicU64 = AtomicU64::new(0);
 pub struct Lease {
     instance: u64,
     open: Arc<AtomicBool>,
+    target: Arc<Mutex<Option<host::Observation>>>,
 }
 
 impl Lease {
+    pub fn target(&self) -> Option<host::Observation> {
+        self.target.lock().ok()?.clone()
+    }
+
     pub fn active(&self) -> bool {
         self.open.load(Ordering::Acquire) && CURRENT.load(Ordering::Acquire) == self.instance
     }
@@ -41,22 +46,37 @@ impl Dock {
             lease: Lease {
                 instance: CURRENT.fetch_add(1, Ordering::AcqRel) + 1,
                 open: Arc::new(AtomicBool::new(false)),
+                target: Arc::default(),
             },
         }
     }
 
-    pub fn watch(&mut self, ctx: AeContext) -> bool {
+    pub fn watch(&mut self, ctx: AeContext, wake: cpui::Waker) -> bool {
         if self.lease.instance != CURRENT.load(Ordering::Acquire) {
             return false;
         }
         self.lease.open = Arc::new(AtomicBool::new(true));
+        self.lease.target = Arc::default();
         let lease = self.lease.clone();
         let started = std::thread::Builder::new().spawn(move || {
             while lease.active() {
                 std::thread::sleep(Duration::from_millis(250));
                 let check = lease.clone();
-                if !lease.active() || !ctx.call(move |ae| Ok(check.observe(ae))).unwrap_or(false) {
+                if !lease.active() {
                     break;
+                }
+                let Ok(Some(target)) =
+                    ctx.call(move |ae| Ok(check.observe(ae).then(|| host::observation(ae).ok())))
+                else {
+                    break;
+                };
+                let Ok(mut last) = lease.target.lock() else {
+                    break;
+                };
+                if *last != target {
+                    *last = target;
+                    drop(last);
+                    wake.wake();
                 }
             }
             lease.open.store(false, Ordering::Release);

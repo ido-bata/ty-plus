@@ -31,17 +31,38 @@ export function selection(): {
 	project: string;
 	comp: number;
 	layers: number[];
+	label: string;
+	revision: string;
 } {
 	var comp = editingComp();
 	var selected = comp.selectedLayers;
 	var ids: number[] = [];
+	// UI invalidation only. The host always resolves the actual values at commit.
+	var rev = (app.project as Project & { revision?: number }).revision;
+	var changes = [String(rev), String(comp.frameRate), String(comp.duration)];
 	for (var i = 0; i < selected.length; i++) {
-		var id = selected[i].id;
+		var layer = selected[i];
+		var id = layer.id;
 		if (!(id > 0)) throw Error("Cannot identify a layer.");
 		ids.push(id);
+		changes.push(
+			[id, layer.index, layer.inPoint, layer.outPoint, layer.locked].join("/"),
+		);
+	}
+	var properties = comp.selectedProperties || [];
+	for (var j = 0; j < properties.length; j++) {
+		var property = properties[j];
+		if (property instanceof Property)
+			changes.push(property.matchName + "/" + property.selectedKeys.join(","));
 	}
 	ids.sort((a, b) => a - b);
-	return { project: projectGeneration(), comp: comp.id, layers: ids };
+	return {
+		project: projectGeneration(),
+		comp: comp.id,
+		layers: ids,
+		label: comp.name || "",
+		revision: changes.join("|"),
+	};
 }
 
 export function applyAnimation(
