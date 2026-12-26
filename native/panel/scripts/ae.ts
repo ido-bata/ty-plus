@@ -45,7 +45,9 @@ export function selection(): {
 		var id = layer.id;
 		if (!(id > 0)) throw Error("Cannot identify a layer.");
 		ids.push(id);
-		changes.push([id, layer.index, layer.inPoint, layer.outPoint, layer.locked].join("/"));
+		changes.push(
+			[id, layer.index, layer.inPoint, layer.outPoint, layer.locked].join("/"),
+		);
 	}
 	var properties = comp.selectedProperties || [];
 	for (var j = 0; j < properties.length; j++) {
@@ -54,7 +56,13 @@ export function selection(): {
 			changes.push(property.matchName + "/" + property.selectedKeys.join(","));
 	}
 	ids.sort((a, b) => a - b);
-	return { project: projectGeneration(), comp: comp.id, layers: ids, label: comp.name || "", revision: changes.join("|") };
+	return {
+		project: projectGeneration(),
+		comp: comp.id,
+		layers: ids,
+		label: comp.name || "",
+		revision: changes.join("|"),
+	};
 }
 
 export function applyAnimation(
