@@ -107,16 +107,17 @@ export async function tryPersistRemovePresetFromDialog(
 			) as PersistedLayoutDocument;
 			const idSet = new Set(ids);
 
-			// Filter out tiles whose id matches a deleted preset/group
+			// Duplicates have their own placement id but share a catalog entry.
+			const removedPlacements = new Set<string>();
+			const nextRoster = (layout.presetLayoutRoster ?? []).filter((entry) => {
+				if (!idSet.has(entry.presetRefId.trim())) return true;
+				removedPlacements.add(entry.placementId.trim());
+				return false;
+			});
 			const nextGridCells: LayoutItem[] = layout.gridCells.filter(
-				(cell) => !idSet.has(cell.id.trim()),
+				(cell) =>
+					!idSet.has(cell.id.trim()) && !removedPlacements.has(cell.id.trim()),
 			);
-
-			// Also filter presetLayoutRoster entries
-			const nextRoster =
-				layout.presetLayoutRoster?.filter(
-					(entry) => !idSet.has(entry.presetRefId.trim()),
-				) ?? [];
 
 			// Check if anything actually changed
 			const didChange =

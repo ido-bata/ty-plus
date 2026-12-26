@@ -555,6 +555,20 @@ export const journeySuiteCases: E2ECase[] = [
 								20_000,
 							));
 						const rowsAfterDelete = await readPresetRows();
+						const tileGone =
+							confirmed &&
+							(await waitForDom(
+								ctx,
+								panel,
+								`!document.querySelector(${JSON.stringify(tileSel)})`,
+								20_000,
+							));
+						checks.push(
+							check(
+								"confirmed delete removes the executable workspace tile",
+								Boolean(tileGone),
+							),
+						);
 						checks.push(
 							check(
 								"confirmed delete removes the preset from the catalog and disk",

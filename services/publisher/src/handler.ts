@@ -32,6 +32,7 @@ import {
 import {
 	downloadReleaseAsset,
 	fetchGitHubRelease,
+	type GitHubIngestDeps,
 	GitHubIngestError,
 	type GitHubReleaseInfo,
 	parseReleaseWebhook,
@@ -68,6 +69,7 @@ import {
 
 export interface PublisherConfig {
 	githubWebhookSecret: string;
+	githubApp?: GitHubIngestDeps["app"];
 	/** Per-creator package quota (ADR-0009 未確定事項: concrete value). */
 	maxPackagesPerCreator?: number;
 	maxArchiveBytes?: number;
@@ -1262,7 +1264,11 @@ async function handlePublisherApi(
 			let release: GitHubReleaseInfo | null;
 			try {
 				release = await fetchGitHubRelease(
-					{ fetchImpl: deps.fetchImpl, apiBase: deps.githubApiBase },
+					{
+						fetchImpl: deps.fetchImpl,
+						apiBase: deps.githubApiBase,
+						app: deps.config.githubApp,
+					},
 					body.value.repo,
 					body.value.tag,
 				);
