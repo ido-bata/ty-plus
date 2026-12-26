@@ -1,0 +1,242 @@
+//! Workspace-level preset registration and references. Never delete the asset.
+mod documents;
+mod records;
+mod visibility;
+
+use crate::{files, lock};
+use documents::Documents;
+pub use records::{register_download, Edit, New};
+use std::{io, path::Path};
+pub(crate) use visibility::Visibility;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Entry {
+    visible: Visibility,
+    pub id: String,
+    pub title: String,
+    pub kind: String,
+    pub revision: String,
+    pub members: Vec<String>,
+    pub path: Option<String>,
+    pub digest: Option<String>,
+    /// Keep the exact UTF-8 recipe. Re-encoding its f64 values can lose precision.
+    pub definition: Option<String>,
+    pub panels: Vec<u8>,
+}
+
+impl Entry {
+    /// Reject old prompts and search results without querying the host. Workers
+    /// also re-read the registration under the snapshot lock before dispatch.
+    pub fn visible(&self) -> bool {
+        self.visible.current()
+    }
+}
+
+#[derive(Debug)]
+pub enum ChangeError {
+    Unchanged(io::Error),
+    Partial(io::Error),
+    Unknown(io::Error),
+}
+
+impl From<io::Error> for ChangeError {
+    fn from(error: io::Error) -> Self {
+        Self::Unchanged(error)
+    }
+}
+
+pub fn entries(root: &Path) -> io::Result<Vec<Entry>> {
+    let root = files::root(root)?;
+    lock::snapshot(&root, || Documents::open(&root)?.entries(&root))
+}
+
+/// Read a standalone script only inside the caller's workspace snapshot.
+/// The returned UTF-8 source is the exact text to submit to the host.
+pub fn script(root: &Path, expected: &Entry) -> io::Result<(std::path::PathBuf, String, String)> {
+    use sha2::{Digest, Sha256};
+    if expected.kind != "script" || !current(root, expected) {
+        return Err(files::invalid("changed script registration"));
+    }
+    let relative = files::managed(
+        root,
+        Path::new(
+            expected
+                .path
+                .as_deref()
+                .ok_or_else(|| files::invalid("script path"))?,
+        ),
+    )?;
+    let path = files::file(root, relative)?;
+    let extension = path
+        .extension()
+        .and_then(|s| s.to_str())
+        .unwrap_or_default();
+    if !extension.eq_ignore_ascii_case("jsx") && !extension.eq_ignore_ascii_case("js") {
+        return Err(files::invalid("standalone UTF-8 JSX or JS only"));
+    }
+    let source = std::fs::read_to_string(&path)?;
+    let plain = source.trim_start_matches('\u{feff}').trim();
+    if plain.is_empty()
+        || source.contains('\0')
+        || plain.starts_with("@JSXBIN")
+        || plain
+            .split(['\n', '\r'])
+            .any(|line| line.trim_start().starts_with('#'))
+        || source.contains("#include")
+        || source.contains("evalFile")
+    {
+        return Err(files::invalid(
+            "standalone script without directives, includes or evalFile",
+        ));
+    }
+    let digest = format!("{:x}", Sha256::digest(source.as_bytes()));
+    if expected
+        .digest
+        .as_ref()
+        .is_some_and(|saved| saved != &digest)
+    {
+        return Err(files::invalid("changed script bytes"));
+    }
+    Ok((path, digest, source))
+}
+
+/// Use only on the storage worker while holding the workspace snapshot lock.
+pub fn current(root: &Path, expected: &Entry) -> bool {
+    expected.visible()
+        && Documents::open(root)
+            .and_then(|docs| docs.entries(root))
+            .is_ok_and(|items| items.contains(expected))
+}
+
+fn modify<T>(
+    root: &Path,
+    expected: Option<&Entry>,
+    revoke: bool,
+    update: impl FnOnce(&mut Documents, &Path) -> io::Result<T>,
+) -> Result<T, ChangeError> {
+    let root = files::root(root)?;
+    let mut attempted = false;
+    lock::snapshot(&root, || {
+        let mut docs = Documents::open(&root)?;
+        let previous = docs.entries(&root)?;
+        if expected.is_some_and(|entry| !previous.contains(entry)) {
+            return Err(files::invalid("changed preset registration"));
+        }
+        let result = update(&mut docs, &root)?;
+        docs.entries(&root)?;
+        attempted = true;
+        let outcome = docs.commit(&root);
+        if revoke && !matches!(outcome, Err(ChangeError::Unchanged(_))) {
+            if let Some(entry) = expected {
+                Visibility::revoke(&root, &entry.id);
+                for group in previous
+                    .iter()
+                    .filter(|row| row.members.contains(&entry.id))
+                {
+                    Visibility::revoke(&root, &group.id);
+                }
+            }
+        }
+        Ok(outcome.map(|_| result))
+    })
+    .map_err(|error| {
+        if attempted {
+            ChangeError::Unknown(error)
+        } else {
+            ChangeError::Unchanged(error)
+        }
+    })?
+}
+
+pub fn unregister(root: &Path, expected: &Entry) -> Result<(), ChangeError> {
+    modify(root, Some(expected), true, |docs, _| docs.remove(expected))
+}
+
+pub fn edit(root: &Path, entry: &Entry, edit: Edit) -> Result<String, ChangeError> {
+    let revoke = !matches!(edit, Edit::Duplicate(_) | Edit::Place(_));
+    modify(root, Some(entry), revoke, |docs, root| {
+        docs.edit(root, entry, edit)
+    })
+}
+
+pub fn create(root: &Path, title: &str, source: New) -> Result<String, ChangeError> {
+    modify(root, None, false, |docs, root| {
+        docs.create(root, title, source)
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{catalog::PRESETS, presets::load_ffx};
+    use std::fs;
+
+    const ASSET: &str = "assets/workspace/example.ffx";
+
+    fn fixture() -> tempfile::TempDir {
+        let scratch = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.tmp/runs/1099");
+        fs::create_dir_all(&scratch).unwrap();
+        let run = tempfile::tempdir_in(scratch.canonicalize().unwrap()).unwrap();
+        let root = run.path();
+        for dir in ["presets", "workspaces", "assets/workspace", "control"] {
+            fs::create_dir_all(root.join(dir)).unwrap();
+        }
+        fs::write(root.join(ASSET), b"fixture").unwrap();
+        let presets = serde_json::json!({
+            "version":1,
+            "presets":[{"id":"sample","filePath":ASSET,"type":"preset"}]
+        });
+        fs::write(root.join(PRESETS), presets.to_string()).unwrap();
+        fs::write(
+            root.join("workspaces/workspace-1.json"),
+            r#"[{"id":"sample","x":0,"y":0,"width":1,"height":1}]"#,
+        )
+        .unwrap();
+        run
+    }
+
+    #[test]
+    fn failed_last_publication_requires_a_fresh_review_of_the_remaining_registration() {
+        let run = fixture();
+        let root = run.path();
+        let row = entries(root).unwrap().pop().unwrap();
+        let tile = load_ffx(root, 1).unwrap().pop().unwrap();
+        let result = modify(root, Some(&row), true, |docs, root| {
+            docs.remove(&row)?;
+            // Block just the last rename after reading the isolated fixture.
+            fs::rename(root.join(PRESETS), root.join("original"))?;
+            fs::create_dir(root.join(PRESETS))
+        });
+        assert!(matches!(result, Err(ChangeError::Partial(_))));
+        assert!(!tile.current());
+        fs::rename(root.join(PRESETS), root.join("obstruction")).unwrap();
+        fs::rename(root.join("original"), root.join(PRESETS)).unwrap();
+        assert!(load_ffx(root, 1).unwrap().is_empty());
+        assert!(matches!(
+            unregister(root, &row),
+            Err(ChangeError::Unchanged(_))
+        ));
+        let remaining = entries(root).unwrap().pop().unwrap();
+        assert_eq!(remaining.id, row.id);
+        assert!(remaining.panels.is_empty());
+        unregister(root, &remaining).unwrap();
+        assert!(entries(root).unwrap().is_empty());
+        assert_eq!(fs::read(root.join(ASSET)).unwrap(), b"fixture");
+    }
+
+    #[test]
+    fn operation_lock_appearing_before_acknowledgement_requires_reloading_the_result() {
+        let run = fixture();
+        let root = run.path();
+        let row = entries(root).unwrap().pop().unwrap();
+        let result = modify(root, Some(&row), true, |docs, root| {
+            docs.remove(&row)?;
+            fs::write(root.join("control/operation.lock"), b"")
+        });
+        assert!(matches!(result, Err(ChangeError::Unknown(_))));
+        assert!(!row.visible());
+        assert!(entries(root).unwrap().is_empty());
+        assert!(load_ffx(root, 1).unwrap().is_empty());
+        assert_eq!(fs::read(root.join(ASSET)).unwrap(), b"fixture");
+    }
+}

@@ -2762,6 +2762,7 @@ version = "0.1.0"
 dependencies = [
  "tempfile",
  "ty-plus-commands",
+ "ty-plus-operations",
  "ty-plus-workspace",
 ]
 
