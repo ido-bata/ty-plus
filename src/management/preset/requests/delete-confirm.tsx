@@ -13,7 +13,7 @@ import { css } from "@/styled-system/css";
 
 const log = createLogger("preset-execution");
 
-const dialogClass = css({
+export const dialogClass = css({
 	margin: "auto",
 	maxWidth: "calc(100% - 24px)",
 	maxHeight: "calc(100% - 24px)",

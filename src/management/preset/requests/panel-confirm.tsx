@@ -5,20 +5,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from "react";
 
 import { i18n } from "@/management/i18n/index";
 import { css } from "@/styled-system/css";
-
-const cardClass = css({
-	margin: "auto",
-	maxWidth: "calc(100% - 24px)",
-	maxHeight: "calc(100% - 24px)",
-	padding: "16px",
-	border: "1px solid var(--color-border-strong)",
-	borderRadius: "8px",
-	backgroundColor: "var(--color-surface-dialog)",
-	color: "var(--color-text-primary)",
-	"&::backdrop": {
-		backgroundColor: "var(--color-surface-overlay)",
-	},
-});
+import { dialogClass } from "./delete-confirm";
 
 const messageClass = css({
 	margin: "0 0 16px",
@@ -87,7 +74,7 @@ export function usePanelConfirm() {
 			ref={dialogRef}
 			role="alertdialog"
 			aria-label={state.message}
-			className={cardClass}
+			className={dialogClass}
 			onCancel={(event) => {
 				event.preventDefault();
 				settle(false);
