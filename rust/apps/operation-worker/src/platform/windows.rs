@@ -9,6 +9,7 @@ type Handle = *mut std::ffi::c_void;
 const INVALID_HANDLE_VALUE: Handle = -1isize as Handle;
 const GENERIC_READ: u32 = 0x8000_0000;
 const GENERIC_WRITE: u32 = 0x4000_0000;
+const FILE_ADD_FILE: u32 = 0x0000_0002;
 const FILE_SHARE_READ: u32 = 0x0000_0001;
 const FILE_SHARE_WRITE: u32 = 0x0000_0002;
 const FILE_SHARE_DELETE: u32 = 0x0000_0004;
@@ -75,7 +76,9 @@ pub(crate) fn acquire(path: &Path, shared: bool) -> io::Result<RawLease> {
         // The sentinel now excludes new readers. Probe for readers that
         // started before its first creation, without holding the directory
         // exclusively during the update. The swap lease is independent.
-        drop(directory_guard(path, 0)?);
+        // Request only the directory's add-file right and allow other
+        // readers (including directory watchers) to keep their handles.
+        drop(directory_guard(path, FILE_ADD_FILE, SHARED)?);
     }
     Ok(file)
 }
@@ -91,7 +94,7 @@ fn read_existing(path: &Path) -> io::Result<RawLease> {
 }
 
 fn shared_without_create(path: &Path) -> io::Result<RawLease> {
-    let directory = directory_guard(path, SHARED)?;
+    let directory = directory_guard(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE)?;
     // Recheck under the guard. Only absence permits the directory lease.
     // An exclusive holder, denied access or any other error fails closed.
     match read_existing(path) {
@@ -100,11 +103,11 @@ fn shared_without_create(path: &Path) -> io::Result<RawLease> {
     }
 }
 
-fn directory_guard(path: &Path, sharing: u32) -> io::Result<RawLease> {
+fn directory_guard(path: &Path, access: u32, sharing: u32) -> io::Result<RawLease> {
     let parent = path.parent().ok_or(io::ErrorKind::InvalidInput)?;
     open(
         parent,
-        GENERIC_READ,
+        access,
         sharing,
         OPEN_EXISTING,
         FILE_FLAG_BACKUP_SEMANTICS,
@@ -142,6 +145,30 @@ fn open(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn directory_reader_does_not_block_installer() {
+        let dir = std::env::current_dir()
+            .unwrap()
+            .join(".tmp")
+            .join("observed-install-lease");
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join(".ty-plus-operation-worker-install-lease");
+        let observer = open(
+            &dir,
+            GENERIC_READ,
+            SHARED,
+            OPEN_EXISTING,
+            FILE_FLAG_BACKUP_SEMANTICS,
+        )
+        .unwrap();
+        let exclusive = acquire(&path, false).unwrap();
+        assert!(acquire(&path, true).is_err());
+        drop(exclusive);
+        drop(observer);
+        std::fs::remove_file(path).unwrap();
+        std::fs::remove_dir(dir).unwrap();
+    }
 
     #[test]
     fn protected_first_start_blocks_first_installer_until_drop() {

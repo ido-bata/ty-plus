@@ -38,6 +38,19 @@ const RELEASE_BODY = {
 };
 
 describe("GitHub ingest fetch invocation", () => {
+	it("reports a moved repository as an upstream failure without following it", async () => {
+		const fetchImpl = (async (_url: string, init: RequestInit) => {
+			if (init.redirect === "error") throw new TypeError("redirect refused");
+			return Response.redirect("https://example.test/moved", 301);
+		}) as typeof fetch;
+		await expect(
+			fetchGitHubRelease({ fetchImpl }, "owner/repo"),
+		).rejects.toMatchObject({
+			name: "GitHubIngestError",
+			status: 502,
+		});
+	});
+
 	it("authenticates only public release metadata on the fixed GitHub API origin", async () => {
 		const calls: Request[] = [];
 		const deps: GitHubIngestDeps = {
@@ -59,7 +72,7 @@ describe("GitHub ingest fetch invocation", () => {
 		expect(calls[0].headers.get("authorization")).toBe(
 			"Basic " + btoa("app:fixture"),
 		);
-		expect(calls[0].redirect).toBe("error");
+		expect(calls[0].redirect).toBe("manual");
 		expect(calls[1].headers.has("authorization")).toBe(false);
 		expect(calls[2].headers.has("authorization")).toBe(false);
 	});
