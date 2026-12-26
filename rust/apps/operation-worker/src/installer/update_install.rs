@@ -1295,7 +1295,7 @@ mod tests {
         let exe = exe_fixture(&root);
         write_file(&install_root(&root).join("CSXS/manifest.xml"), b"old");
 
-        let _held = install_lease::acquire_exclusive_file(
+        let held = install_lease::acquire_exclusive_file(
             &update_swap_lease_path(&ext_root(&root)),
             Duration::from_secs(30),
         )
@@ -1319,6 +1319,8 @@ mod tests {
             fs::read_to_string(install_root(&root).join("CSXS/manifest.xml")).unwrap(),
             "old"
         );
+        // Windows keeps the lease file open until the handle is released.
+        drop(held);
         fs::remove_dir_all(&root).unwrap();
     }
 
