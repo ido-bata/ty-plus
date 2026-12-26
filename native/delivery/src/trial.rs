@@ -3,7 +3,7 @@ use crate::{
     fixtures::{archive, package, PIN},
     Target,
 };
-use serde_json::Value;
+use serde_json::{json, Value};
 use std::{
     fs, io,
     panic::{catch_unwind, AssertUnwindSafe},
@@ -39,14 +39,8 @@ fn run(
     check: impl FnOnce(&Installation) -> io::Result<()>,
 ) -> io::Result<Installation> {
     let (release, raw) = archive(MAC, version, package(MAC, version));
-    store.attempt(
-        &release,
-        "stable",
-        &raw,
-        PIN,
-        |_, _, _| Ok(PIN.into()),
-        check,
-    )
+    let update = store.check_updates(&json!([release]))?.unwrap();
+    store.attempt(&update, &raw, PIN, |_, _, _| Ok(PIN.into()), check)
 }
 
 #[test]
@@ -127,16 +121,15 @@ fn failures_during_download_inspection_copy_or_startup_preserve_the_active_pair(
     let state = || fs::read(root.join(STATE)).unwrap();
     let before = state();
     let (release, mut raw) = archive(MAC, "0.15.0", package(MAC, "0.15.0"));
+    let update = store.check_updates(&json!([release])).unwrap().unwrap();
     let never = |_: &Installation| -> io::Result<()> { panic!("Cannot attempt startup") };
     fn unsigned(_: Target, _: &Path, _: &Path) -> io::Result<String> {
         Err(io::Error::other("Mock rejected signature"))
     }
-    assert!(store
-        .attempt(&release, "stable", &raw, PIN, unsigned, never)
-        .is_err());
+    assert!(store.attempt(&update, &raw, PIN, unsigned, never).is_err());
     assert_eq!(state(), before);
     raw.pop();
-    assert!(store.update(&release, "stable", &raw, PIN, never).is_err());
+    assert!(store.update(&update, &raw, PIN, never).is_err());
     assert_eq!(state(), before);
     fs::write(old.join("presets/presets.json"), b"[]").unwrap();
     assert!(run(&mut store, "0.15.0", never).is_err());
@@ -152,4 +145,120 @@ fn failures_during_download_inspection_copy_or_startup_preserve_the_active_pair(
     .is_err());
     assert_eq!(state(), before);
     assert_eq!(fs::read(old.join(SETTINGS)).unwrap(), ORIGINAL);
+}
+
+#[test]
+fn selection_uses_the_active_copy_and_expires_before_download_or_commit() {
+    let (_tmp, root, old) = setup();
+    let mut store = Store::open(&root, &old, "0.14.0", MAC).unwrap();
+    let active = run(&mut store, "0.15.0", |_| Ok(())).unwrap();
+    let path = active.workspace.join(SETTINGS);
+    let set = |name: &str| {
+        fs::write(&path, json!({"ui": {"updateChannel":name}}).to_string()).unwrap();
+    };
+    let release = |version| archive(MAC, version, package(MAC, version));
+    let (beta, data) = release("0.17.0-beta.10");
+    let list = json!([
+        release("0.18.0-insider.1").0,
+        beta,
+        release("0.16.0").0,
+        release("0.17.0-beta.2").0
+    ]);
+    for (channel, version) in [
+        ("insider", "0.18.0-insider.1"),
+        ("stable", "0.16.0"),
+        ("beta", "0.17.0-beta.10"),
+    ] {
+        set(channel);
+        let update = store.check_updates(&list).unwrap().unwrap();
+        assert_eq!(update.subscription(), channel);
+        assert_eq!(update.candidate().version().to_string(), version);
+    }
+    assert!(store.check_updates(&json!([])).unwrap().is_none());
+    assert!(store.check_updates(&json!({"releases":list})).is_err());
+    assert!(store.check_updates(&json!([beta, beta])).is_err());
+    let update = store.check_updates(&list).unwrap().unwrap();
+    let original = fs::read(root.join(STATE)).unwrap();
+    set("stable");
+    assert!(store
+        .attempt(
+            &update,
+            &data,
+            PIN,
+            |_, _, _| panic!("stale signature request"),
+            |_| panic!("stale trial")
+        )
+        .is_err());
+    set("beta");
+    assert!(store
+        .attempt(
+            &update,
+            &data,
+            PIN,
+            |_, _, _| Ok(PIN.into()),
+            |_| {
+                set("stable");
+                Ok(())
+            }
+        )
+        .is_err());
+    assert_eq!(fs::read(root.join(STATE)).unwrap(), original);
+    assert_eq!(fs::read(old.join(SETTINGS)).unwrap(), ORIGINAL);
+}
+
+#[test]
+fn absent_channel_inherits_the_build_but_invalid_settings_block_requests() {
+    let (_tmp, root, old) = setup();
+    let mut store = Store::open(&root, &old, "0.14.0-beta.1", MAC).unwrap();
+    assert_eq!(store.subscription().unwrap(), "beta");
+    let path = old.join(SETTINGS);
+    let (release, raw) = archive(MAC, "0.15.0", package(MAC, "0.15.0"));
+    let feed = json!([release]);
+    let update = store.check_updates(&feed).unwrap().unwrap();
+    for malformed in [
+        "{",
+        "[]",
+        "null",
+        r#"{"ui":[]}"#,
+        r#"{"ui":{"updateChannel":null}}"#,
+        r#"{"ui":{"updateChannel":"nightly"}}"#,
+        r#"{"ui":{"updateChannel":3}}"#,
+    ] {
+        fs::write(&path, malformed).unwrap();
+        assert!(store.subscription().is_err());
+        assert!(store.check_updates(&feed).is_err());
+        assert!(store
+            .attempt(
+                &update,
+                &raw,
+                PIN,
+                |_, _, _| panic!("unexpected signing probe"),
+                |_| panic!("unexpected trial")
+            )
+            .is_err());
+        assert_eq!(fs::read_to_string(&path).unwrap(), malformed);
+    }
+}
+
+#[test]
+fn accepted_download_is_bound_to_the_workspace_and_installed_generation() {
+    let (_tmp, root, old) = setup();
+    let mut store = Store::open(&root, &old, "0.14.0", MAC).unwrap();
+    let (release, raw) = archive(MAC, "0.16.0", package(MAC, "0.16.0"));
+    let selected = store.check_updates(&json!([release])).unwrap().unwrap();
+    let stale = |store: &mut Store| {
+        assert!(store
+            .attempt(
+                &selected,
+                &raw,
+                PIN,
+                |_, _, _| panic!("wrong generation"),
+                |_| panic!("unexpected trial")
+            )
+            .is_err());
+    };
+    let (_other, root2, old2) = setup();
+    stale(&mut Store::open(&root2, &old2, "0.14.0", MAC).unwrap());
+    run(&mut store, "0.15.0", |_| Ok(())).unwrap();
+    stale(&mut store);
 }

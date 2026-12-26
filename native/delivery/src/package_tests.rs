@@ -108,3 +108,63 @@ fn trust_is_not_taken_from_the_worker_manifest() {
     assert!(bad.is_err());
     assert!(fs::read(root.join(WIN)).is_ok());
 }
+
+#[test]
+fn match_the_worker_reader_before_attempting_to_launch_a_candidate() {
+    for (target, path) in [
+        (
+            Target::MacArm64,
+            "TyPlus.bundle/Contents/Resources/worker/manifest.json",
+        ),
+        (Target::WindowsX64, "worker/manifest.json"),
+    ] {
+        let platform = target.platform();
+        let mut files = package(target, VERSION);
+        edit(&mut files, path, |doc| {
+            assert_eq!(doc["productVersion"], "0.15.0");
+            let worker = &doc["workers"][platform];
+            let signature = worker["signature"].clone();
+            let digest = worker["sha256"].as_str().unwrap().to_ascii_uppercase();
+            doc["workers"][platform]["sha256"] = json!(digest);
+            doc["trust"]["signature"] = signature;
+            doc["capabilities"].as_array_mut().unwrap().reverse();
+        });
+        check(target, files.clone()).unwrap();
+        for (pointer, value) in [
+            ("/productVersion", json!(VERSION)),
+            ("/extensionVersion", json!("0.14.0")),
+            ("/protocolVersion", Value::Null),
+            ("/protocolVersion/minor", json!(99)),
+            ("/capabilities", json!([])),
+            ("/capabilities/0", json!("online.package.check-updates")),
+            ("/trust/signature", Value::Null),
+            ("/trust/signature/value", json!("  ")),
+            ("/trust/signature/algorithm", json!("unsigned")),
+            ("/trust/signature/certificateSha256", json!("ab".repeat(32))),
+            ("/trust/mode", json!("development-unsigned")),
+        ] {
+            let mut bad = files.clone();
+            edit(&mut bad, path, |doc| {
+                *doc.pointer_mut(pointer).unwrap() = value
+            });
+            assert!(check(target, bad).is_err(), "{pointer}");
+        }
+        let mut bad = files.clone();
+        edit(&mut bad, path, |doc| {
+            doc["capabilities"][0] = doc["capabilities"][1].clone();
+        });
+        assert!(check(target, bad).is_err());
+        let mut bad = files.clone();
+        edit(&mut bad, path, |doc| {
+            doc["workers"][platform]["relativePath"] = json!("worker/operation-worker");
+        });
+        assert!(check(target, bad).is_err());
+        let mut bad = files.clone();
+        edit(&mut bad, path, |doc| {
+            doc["workers"]["other"] = doc["workers"][platform].clone();
+        });
+        assert!(check(target, bad).is_err());
+        files.get_mut(path).unwrap().resize(131_073, b' ');
+        assert!(check(target, files).is_err());
+    }
+}

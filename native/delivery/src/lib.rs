@@ -11,7 +11,7 @@ mod release;
 mod signature;
 mod store;
 pub use release::{Candidate, Target};
-pub use store::{Installation, Store};
+pub use store::{Installation, Store, Update};
 
 use sha2::{Digest, Sha256};
 use std::io;

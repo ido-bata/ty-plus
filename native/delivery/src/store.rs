@@ -1,6 +1,6 @@
 //! Keep the executable and its private data copy in one generation. Only the activation
 //! record is replaced. The caller must stop AE and all data writers before switching.
-use crate::{digest, invalid, package, signature, Candidate, Target};
+use crate::{digest, invalid, package, release, signature, Candidate, Target};
 use serde_json::{json, Value};
 #[cfg(test)]
 #[path = "trial.rs"]
@@ -14,12 +14,37 @@ use std::{
 const LEGACY: &str = "cep";
 const STATE: &str = "activation.json";
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq, Eq)]
 pub struct Installation {
     /// None means use the existing CEP installation with its original data.
     pub distribution: Option<PathBuf>,
     pub workspace: PathBuf,
     pub version: String,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+struct Selection {
+    root: PathBuf,
+    current: Option<Installation>,
+    channel: String,
+    target: Target,
+}
+
+/// An approved candidate cannot be retargeted to another workspace or subscription.
+#[derive(Debug)]
+pub struct Update {
+    selection: Selection,
+    candidate: Candidate,
+}
+
+impl Update {
+    pub fn candidate(&self) -> &Candidate {
+        &self.candidate
+    }
+
+    pub fn subscription(&self) -> &str {
+        &self.selection.channel
+    }
 }
 
 pub struct Store {
@@ -58,6 +83,21 @@ fn read(path: &Path) -> io::Result<Value> {
         return Err(invalid("state file"));
     }
     Ok(serde_json::from_slice(&fs::read(path)?)?)
+}
+
+fn settings(current: &Installation) -> io::Result<Value> {
+    if folder(&current.workspace)? != current.workspace {
+        return Err(invalid("workspace location"));
+    }
+    let load = || {
+        let folder = folder(&current.workspace.join("settings"))?;
+        read(&folder.join("app.json"))
+    };
+    match load() {
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(json!({})),
+        Err(_) => Err(invalid("workspace settings")),
+        Ok(value) => Ok(value),
+    }
 }
 
 fn initialize(stage: &Path) -> io::Result<()> {
@@ -198,57 +238,88 @@ impl Store {
         Ok(old)
     }
 
-    /// Both policy inputs come from the installed product. Re-evaluate the GitHub
-    /// response against the *current* version after acquiring the exclusive lease.
+    fn selection(&self, state: &Value) -> io::Result<Selection> {
+        if state["source"] != self.source() || state.get("active").is_none() {
+            return Err(invalid("activation source"));
+        }
+        let current = if state["active"].is_null() && self.original.is_none() {
+            None
+        } else {
+            Some(self.resolve(&state["active"])?)
+        };
+        let channel = match &current {
+            Some(active) => release::channel(&settings(active)?, &active.version)?,
+            None => release::channel(&json!({}), &self.version)?,
+        };
+        Ok(Selection {
+            root: self.root.clone(),
+            current,
+            channel,
+            target: self.target,
+        })
+    }
+
+    /// Run this check before requesting a release feed. Never infer a valid
+    /// subscription from a damaged file or unknown setting.
+    pub fn subscription(&self) -> io::Result<String> {
+        Ok(self.selection(&read(&self.root.join(STATE))?)?.channel)
+    }
+
+    /// Choose the newest compatible upload from a public GitHub Releases response.
+    pub fn check_updates(&self, releases: &Value) -> io::Result<Option<Update>> {
+        let selection = self.selection(&read(&self.root.join(STATE))?)?;
+        let installed = selection
+            .current
+            .as_ref()
+            .map_or(self.version.as_str(), |current| current.version.as_str());
+        Ok(
+            Candidate::latest(releases, &selection.channel, installed, self.target)?.map(
+                |candidate| Update {
+                    selection,
+                    candidate,
+                },
+            ),
+        )
+    }
+
+    /// The publisher pin must come from the installed product.
     pub fn update(
         &mut self,
-        release: &Value,
-        subscription: &str,
+        update: &Update,
         archive: &[u8],
         publisher: &str,
         check: impl FnOnce(&Installation) -> io::Result<()>,
     ) -> io::Result<Installation> {
-        self.attempt(
-            release,
-            subscription,
-            archive,
-            publisher,
-            signature::verify,
-            check,
-        )
+        self.attempt(update, archive, publisher, signature::verify, check)
     }
 
     fn attempt(
         &mut self,
-        release: &Value,
-        subscription: &str,
+        update: &Update,
         archive: &[u8],
         publisher: &str,
         inspect: package::Verify,
         check: impl FnOnce(&Installation) -> io::Result<()>,
     ) -> io::Result<Installation> {
         let before = read(&self.root.join(STATE))?;
-        let old = if before["active"].is_null() && self.original.is_none() {
-            None
-        } else {
-            Some(self.resolve(&before["active"])?)
+        let validate = |state: &Value| {
+            if self.selection(state)? != update.selection {
+                return Err(invalid("changed workspace, version or update channel"));
+            }
+            Ok(())
         };
-        let installed = old
-            .as_ref()
-            .map_or(self.version.as_str(), |current| current.version.as_str());
-        let candidate = Candidate::select(release, subscription, installed, self.target)
-            .ok_or_else(|| invalid("release selection"))?;
+        validate(&before)?;
         let stage = tempfile::Builder::new()
             .prefix("slot-")
             .tempdir_in(&self.root)?;
         package::stage(
-            &candidate,
+            &update.candidate,
             archive,
             &stage.path().join("distribution"),
             publisher,
             inspect,
         )?;
-        if let Some(old) = old {
+        if let Some(old) = &update.selection.current {
             ty_plus_workspace::migration::migrate(&old.workspace, stage.path())?;
         } else {
             initialize(stage.path())?;
@@ -259,7 +330,11 @@ impl Store {
         let mut state = before.clone();
         state["trial"] = key.clone();
         self.write(&state)?;
-        if let Err(e) = check(&trial) {
+        let checked = check(&trial);
+        if read(&self.root.join(STATE))? != state {
+            return Err(invalid("activation changed during trial"));
+        }
+        if let Err(e) = checked.and_then(|()| validate(&state)) {
             self.write(&before)?;
             return Err(e);
         }

@@ -11,6 +11,31 @@ use zip::ZipArchive;
 
 type Archive<'a> = ZipArchive<Cursor<&'a [u8]>>;
 const MB: u64 = 1024 * 1024;
+const MANIFEST_LIMIT: u64 = 131_072;
+
+fn compatible_protocol(doc: &Value) -> bool {
+    // These are schema IDs such as online_package_check_updates. Dotted wire
+    // method names cannot be advertised as capabilities.
+    let schema: Value = serde_json::from_str(include_str!(
+        "../../../rust/crates/protocol/generated/wire.schema.json"
+    ))
+    .expect("generated worker protocol");
+    let expected = schema["canonicalMethods"].as_array().unwrap();
+    doc["protocolVersion"] == schema["protocolVersion"]
+        && doc["capabilities"].as_array().is_some_and(|methods| {
+            methods.len() == expected.len() && expected.iter().all(|id| methods.contains(id))
+        })
+}
+
+fn signed(signature: &Value, algorithm: &str, pin: &str) -> bool {
+    signature["algorithm"] == algorithm
+        && signature["value"]
+            .as_str()
+            .is_some_and(|s| !s.trim().is_empty())
+        && signature["certificateSha256"]
+            .as_str()
+            .is_some_and(|s| s.eq_ignore_ascii_case(pin))
+}
 
 fn entry(archive: &mut Archive<'_>, name: &str, limit: u64) -> io::Result<Vec<u8>> {
     let file = archive
@@ -74,7 +99,7 @@ fn worker_path(
         ""
     };
     let manifest = format!("{resources}worker/manifest.json");
-    let bytes = entry(archive, &manifest, MB)?;
+    let bytes = entry(archive, &manifest, MANIFEST_LIMIT)?;
     let doc: Value = serde_json::from_slice(&bytes)?;
     let worker = &doc["workers"][platform];
     let version = &candidate.version;
@@ -82,18 +107,19 @@ fn worker_path(
     let ext = if mac { "" } else { ".exe" };
     let relative = format!("worker/versions/{hash}/{platform}/operation-worker{ext}");
     let algorithm = if mac { "codesign" } else { "authenticode" };
-    let signature = &worker["signature"];
     if doc["productVersion"] != core
         || doc["extensionVersion"] != core
+        || !compatible_protocol(&doc)
         || doc["trust"]["mode"] != "release"
+        || doc["trust"]
+            .get("signature")
+            .is_some_and(|s| !signed(s, algorithm, pin))
         || doc["workers"].as_object().is_none_or(|all| all.len() != 1)
         || worker["relativePath"] != relative
-        || worker["sha256"] != hash
-        || signature["algorithm"] != algorithm
-        || signature["certificateSha256"] != pin
-        || signature["value"]
+        || worker["sha256"]
             .as_str()
-            .is_none_or(|s| s.trim().is_empty())
+            .is_none_or(|s| !s.eq_ignore_ascii_case(hash))
+        || !signed(&worker["signature"], algorithm, pin)
     {
         return Err(invalid("worker manifest"));
     }

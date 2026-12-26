@@ -1,11 +1,28 @@
 import { expect, test } from "bun:test";
+import schema from "../../rust/crates/protocol/generated/wire.schema.json";
 import {
 	nativeArchiveName,
 	parseReleaseTag,
 	releaseAssetNames,
 } from "../../scripts/package/release/version";
+import {
+	canonicalMethods,
+	protocolVersion,
+} from "../../src/management/ipc/generated/wire";
 import { acceptsReleaseChannel } from "../../src/management/online/update/channel";
 import policy from "./policy.json";
+
+test("the release worker and panel agree on protocol and capability IDs", () => {
+	expect(schema.protocolVersion).toEqual(protocolVersion);
+	const methods = [...canonicalMethods].sort();
+	expect([...schema.canonicalMethods].sort()).toEqual(methods);
+	expect(new Set(methods).size).toBe(methods.length);
+	expect(
+		Object.values(schema.canonicalOperationPolicies)
+			.map(({ wireName }) => wireName.replace(/[.-]/g, "_"))
+			.sort(),
+	).toEqual(methods);
+});
 
 test("the offline worker accepts exactly the official subscriptions", () => {
 	const channels = ["stable", "beta", "insider"] as const;

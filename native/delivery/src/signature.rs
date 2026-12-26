@@ -25,6 +25,7 @@ fn notarized(strict: bool, accepted: bool, assessment: &str, details: &str) -> i
 fn mac(path: &Path, scratch: &Path) -> io::Result<String> {
     let strict = Command::new("/usr/bin/codesign")
         .args(["--verify", "--strict", "--all-architectures"])
+        .arg("-R=anchor apple generic and certificate leaf[field.1.2.840.113635.100.6.1.13] exists")
         .arg(path)
         .output()?;
     let assessment = Command::new("/usr/sbin/spctl")

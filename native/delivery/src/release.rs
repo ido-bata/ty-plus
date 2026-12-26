@@ -1,7 +1,9 @@
 //! Read the policy checked against the release tooling without embedding its runtime.
 use semver::Version;
 use serde_json::Value;
-use std::sync::OnceLock;
+use std::{collections::BTreeMap, io, sync::OnceLock};
+
+use crate::invalid;
 
 const RELEASES: &str = "https://github.com/ido-bata/ty-plus/releases";
 const MAX_SAFE: u64 = (1 << 53) - 1;
@@ -50,6 +52,21 @@ fn version(text: &str) -> Option<(Version, &str)> {
     Some((parsed, channel))
 }
 
+pub(crate) fn channel(settings: &Value, installed: &str) -> io::Result<String> {
+    let (_, default) = version(installed).ok_or_else(|| invalid("installed version"))?;
+    if !settings.is_object() || settings.get("ui").is_some_and(|v| !v.is_object()) {
+        return Err(invalid("workspace settings"));
+    }
+    match settings["ui"].get("updateChannel") {
+        None => Ok(default.to_owned()),
+        Some(value) => value
+            .as_str()
+            .filter(|name| policy()["subscriptions"].get(*name).is_some())
+            .map(str::to_owned)
+            .ok_or_else(|| invalid("update channel")),
+    }
+}
+
 #[derive(Debug)]
 pub struct Candidate {
     pub(crate) version: Version,
@@ -59,6 +76,27 @@ pub struct Candidate {
 }
 
 impl Candidate {
+    pub(crate) fn latest(
+        releases: &Value,
+        subscription: &str,
+        installed: &str,
+        target: Target,
+    ) -> io::Result<Option<Self>> {
+        let entries = releases.as_array().ok_or_else(|| invalid("release feed"))?;
+        let mut available = BTreeMap::new();
+        for release in entries {
+            if let Some(candidate) = Self::select(release, subscription, installed, target) {
+                if available
+                    .insert(candidate.version.clone(), candidate)
+                    .is_some()
+                {
+                    return Err(invalid("duplicate release"));
+                }
+            }
+        }
+        Ok(available.pop_last().map(|(_, candidate)| candidate))
+    }
+
     /// Only the exact uploaded asset on the selected public release is eligible.
     /// This describes a download, not a verified installation.
     pub fn select(

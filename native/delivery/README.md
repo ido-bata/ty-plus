@@ -4,10 +4,10 @@
 
 ## 更新を確認する
 
-1. 設定側（#1098）から購読チャンネルを受け取る。利用者が選んだチャンネルと導入中の版、実行環境に対応する `Target`、公式 GitHub Releases の公開済み応答を `Candidate::select` に渡す。候補がなければ更新を開始しない。CEP 用の ZIP と ZXP は対象外。
-2. worker 側（#1096）で利用者が選んだ候補の `url()` から取得する。受信量は 256 MiB 以下に制限する。通信断なら起動中の版を維持する。シークレットや更新用トークンは配布物に置かない。
-3. 既存 AE と書き込み元を停止し、専用ルートで `Store::open` を呼ぶ。移行元は旧 CEP 原本の絶対パスと版を渡す。CEP のない環境では `Store::fresh` を使う。起動時も同じ方法で開くと、中断した試行の印があれば直前の確定版を選び直す。
-4. `Store::update` に選択時の応答、購読先、ZIP のバイト列、信頼済み配布元の証明書 SHA-256、隔離した起動確認の関数を渡す。証明書の値を ZIP から取得してはならない。更新先の版、URL、SHA-256、内容、OS 署名が通るまでデータ移行に進まない。
+1. 専用ルートと実行環境の `Target` を指定して `Store::open` を呼ぶ。移行元には旧 CEP 原本の絶対パスと版を渡す。CEP のない環境では `Store::fresh` を使う。起動時も同じ方法で開くと、中断した試行の印があれば直前の確定版を選び直す。
+2. 設定画面（#1098）からの確認時は、通信前に `Store::subscription()` を呼ぶ。現在の保存先の `settings/app.json` から `ui.updateChannel` を読み、指定がなければ導入版のチャンネルを使う。初回導入の既定は Stable。設定が読めない、形式が壊れている、未知のチャンネルが指定されている場合は理由を表示して取得を止める。
+3. 公式 GitHub Releases の一覧を `Store::check_updates(&releases)` に渡す。対象 OS・CPU と購読先に合う最新の公開版を選ぶ。CEP 用の ZIP と ZXP は対象外。`Ok(None)` なら更新はない。`Ok(Some(update))` なら `update.candidate()` の版、対象、URL と SHA-256 を確認し、利用者が選んだ候補だけを worker 側（#1096）で取得する。受信は 256 MiB 以下に制限する。通信断なら起動中の版を維持する。配布物にトークンを置かない。
+4. AE と書き込み元を停止し、`Store::update(&update, bytes, publisher, check)` に確認済みの候補、ZIP のバイト列、信頼済み配布元の証明書 SHA-256、隔離した起動確認の関数を渡す。証明書の値を ZIP から取得してはならない。保存先、導入中の版、購読先が変われば再確認を求める。内容、OS 署名の検査が通るまでデータ移行に進まない。
 5. 起動確認には新しい配布先と [移行コピー](../workspace.md) の組だけを使う。起動できなかった場合はエラーを返す。成功後に `activation.json` を置き換え、`current()` が新しい組を返す。切替後に問題が判明したら AE と worker を止め、`rollback()` で直前の組に戻す。移行直後なら `distribution` は `None` になり、CEP 原本を再び使用する。更新後にコピーだけに加えた変更は旧版に書き戻さない。
 
 排他対象は同じ専用ルートを使う更新処理。検査中の保存先は他の書き込み元から隔離する。中断した世代のファイルを自動削除しない。システム電源断、外部からの同時改変、AE の走行中に MediaCore を置き換える動作は保証しない。
@@ -22,6 +22,8 @@
 | macOS | `TyPlus.bundle/Contents` に `Info.plist`、`PkgInfo`、`MacOS/TyPlus`、`Resources/TyPlus.rsrc`、`_CodeSignature/CodeResources`。本体と worker に arm64 と x86_64 の両スライスを要求する。両方で厳格な署名検証、Developer ID Application、公証済みの Gatekeeper 判定を要求する。 |
 | Windows | `TyPlus.aex` と worker を x64 の DLL・実行ファイルとして区別する。仮の判定では両方に有効な Authenticode を要求する。旧 CEP 版の未署名 worker の扱いを引き継がない。 |
 | worker | macOS は `Contents/Resources`、Windows は ZIP 直下を基準に `worker/manifest.json` と `worker/versions/<sha256>/<platform>/operation-worker[.exe]` を照合する。 |
+
+worker の manifest は 128 KiB 以下で、対象 OS 一つの署名と `trust.mode=release` を必要とする。`trust.signature` があれば同じ署名方式と証明書を照合する。`productVersion` と `extensionVersion` は更新先の数値版に一致させる。例として `0.15.0-beta.3` のときは両方が `0.15.0` になる。`protocolVersion` と `capabilities` は[生成済み仕様](../../rust/crates/protocol/generated/wire.schema.json)の版と識別子の集合に一致させる。順序は問わず、欠落や重複、通信メソッド名の混入は拒否する。Windows のパネルでの worker 起動は #1096 の対応待ち。
 
 ## 通常の PR と実機で確認する範囲
 

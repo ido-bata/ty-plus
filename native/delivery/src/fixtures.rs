@@ -52,8 +52,15 @@ pub fn package(target: Target, version: &str) -> Files {
     let extension = if mac { "" } else { ".exe" };
     let executable = format!("worker/versions/{hash}/{platform}/operation-worker{extension}");
     let core = version.split('-').next().unwrap();
+    let schema: Value = serde_json::from_str(include_str!(
+        "../../../rust/crates/protocol/generated/wire.schema.json"
+    ))
+    .unwrap();
+    let mut methods = schema["canonicalMethods"].as_array().unwrap().clone();
+    methods.sort_by_key(|id| id.as_str().unwrap().to_owned());
     let info = json!({
         "productVersion": core, "extensionVersion": core, "trust":{"mode":"release"},
+        "protocolVersion": schema["protocolVersion"], "capabilities": methods,
         "workers":{(platform):{
             "relativePath":executable,"sha256":hash,
             "signature":{"algorithm":if mac {"codesign"} else {"authenticode"},
