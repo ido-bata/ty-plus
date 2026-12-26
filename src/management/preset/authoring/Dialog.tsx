@@ -3,20 +3,20 @@ import { type JSX, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { readCepOpenParams } from "@/management/ae/cep/transport";
 import { readUserHomeOrFallback, ToolDialog } from "@/management/preset";
-import { hostSafeFileName } from "@/management/preset/authoring/host-safe-file-name";
+import { hostSafeFileName } from "@/management/preset/authoring/hostSafeFileName";
 import {
 	AuthoringField,
 	AuthoringGrid,
 	AuthoringSection,
 } from "@/management/preset/authoring-layout";
-import { parseRootPathsFromSettingsJson } from "@/management/preset/catalog-add/parse-root-paths";
+import { parseRootPathsFromSettingsJson } from "@/management/preset/catalog-add/paths/parseRoot";
 import type {
 	PresetEasingCurveV1,
 	PresetIcon,
 	PresetType,
 } from "@/management/preset/contract";
-import { getCachedPresetToolHandoffPayload } from "@/management/preset/tool-handoff-file";
-import { openPresetToolSurface } from "@/management/workspace/hooks/dialogs";
+import { getCachedPresetToolHandoffPayload } from "@/management/preset/requests/toolHandoffFile";
+import { openPresetToolSurface } from "@/management/workspace/hooks/surfaces/dialogs";
 import { readSettings } from "@/management/workspace/persistence/store";
 import { css } from "@/styled-system/css";
 
@@ -140,7 +140,7 @@ export function GenericPresetCreateDialog(): JSX.Element {
 			try {
 				const raw = await readSettings(window);
 				let rawArg: string | undefined;
-				if (raw != null) rawArg = raw;
+				if (raw !== null && raw !== undefined) rawArg = raw;
 				const roots = parseRootPathsFromSettingsJson(rawArg);
 				if (roots.scriptRoot) {
 					setScriptRoot(roots.scriptRoot);

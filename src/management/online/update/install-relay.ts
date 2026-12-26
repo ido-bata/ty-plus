@@ -11,14 +11,14 @@ import { createCepSurfaceTransport } from "@/management/ae/cep/transport";
 import type {
 	UpdateInstallRequestDTO,
 	UpdateInstallResultDTO,
-} from "@/management/ipc/operation-worker/composition";
-import { publishShellMessage } from "@/management/workspace/messaging/publish-shell-message";
+} from "@/management/ipc/operation-worker/runtime/composition";
+import { publishShellMessage } from "@/management/workspace/messaging/publishShellMessage";
 import {
 	SHELL_CHANNELS,
 	type SurfaceMessageEnvelope,
 	type UpdateInstallWirePayload,
 } from "@/management/workspace/surface/contract";
-import { resolveOpenerWorkspacePanelId } from "@/management/workspace/surface/opener-panel-id";
+import { resolveOpenerWorkspacePanelId } from "@/management/workspace/surface/openerPanelId";
 
 export class UpdateInstallRelayError extends Error {
 	readonly code: string | undefined;

@@ -1,0 +1,10 @@
+{
+	"maxImageBytes": 524288,
+	"maxVideoBytes": 5242880,
+	"exceptions": [
+		{
+			"prefix": "rust/crates/host-filesystem/tests/fixtures/thumbnails/",
+			"reason": "Format-required decoder test fixtures: sample_64x64.png exercises the static PNG decode path and sample_animated.gif exercises the animated GIF frame path in rust/crates/host-filesystem/src/thumbnails/decode.test.rs"
+		}
+	]
+}

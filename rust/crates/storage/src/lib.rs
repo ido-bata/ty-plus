@@ -4,26 +4,45 @@
 //! installation or support directory from the registry, environment, or a fixed
 //! operating-system path.
 
+#[path = "store/json_commit.rs"]
 mod json_commit;
+#[path = "store/json.rs"]
 pub mod json_store;
+#[path = "roots/manifest.rs"]
 mod manifest;
 pub mod migration;
+#[path = "ops/operation_history.rs"]
 pub mod operation_history;
+#[path = "ops/operation_lock.rs"]
 pub mod operation_lock;
+#[path = "workspace/panel_persistence.rs"]
 pub mod panel_persistence;
+#[path = "roots/path.rs"]
 pub mod path;
+#[path = "store/persistence_io.rs"]
 pub mod persistence_io;
+#[path = "store/persistent_cache.rs"]
 pub mod persistent_cache;
+#[path = "roots/relocation.rs"]
 pub mod relocation;
+#[path = "ops/retention.rs"]
 pub mod retention;
+#[path = "roots/root.rs"]
 mod root;
+#[path = "ops/scoped.rs"]
 pub mod scoped_ops;
+#[path = "store/settings_files.rs"]
 pub mod settings_files;
+#[path = "store/snapshot.rs"]
 pub mod snapshot;
 pub mod tool_handoff;
+#[path = "ops/transaction.rs"]
 pub mod transaction;
+#[path = "workspace/widget_state.rs"]
 pub mod widget_state;
+#[path = "workspace/layout.rs"]
 pub mod workspace_layout;
+#[path = "workspace/records.rs"]
 pub mod workspace_records;
 
 pub mod clipboard;

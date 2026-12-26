@@ -7,12 +7,11 @@ import type {
 	CpPosition,
 } from "@/management/panel/control/types";
 import { resolveStylesThemeCssPath } from "@/management/storage/file";
+import { readJsonText, writeJson } from "@/management/storage/persistence/io";
 import {
-	readJsonText,
 	resolveReadManagedRoot,
 	resolveWriteManagedRoot,
-	writeJson,
-} from "@/management/storage/persistence";
+} from "@/management/storage/persistence/managed-root";
 import {
 	readJsonFileText,
 	readJsonFileTextStrict,
@@ -22,7 +21,7 @@ import type { SurfaceState } from "@/management/workspace/core/state";
 import type {
 	Layout,
 	PresetLayout,
-} from "@/management/workspace/layout/grid-document";
+} from "@/management/workspace/layout/document/gridModel";
 
 const WORKSPACE_PANEL_STATE_STORAGE_KEY_PREFIX = "ty-plus-workspace-state-v1:";
 

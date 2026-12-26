@@ -1,14 +1,14 @@
 /**
- * bolt-cep watch: %s %s: aps / packages / cep-shell styles
+ * bolt-cep watch: %s %s: web / packages / cep-shell styles
  * Rebuilds Tailwind + CEP bundle on changes (host junction unchanged, symlink already set so reload only).
  */
 import { watch } from "node:fs";
 import path from "node:path";
 
 import { buildCepDevBundle } from "../build/cep-dev";
-import { validateCepDevWorker } from "./install-cep-dev";
+import { validateCepDevWorker } from "./setup/installDev";
 
-const WATCH_ROOTS = [path.resolve("apps"), path.resolve("packages")];
+const WATCH_ROOTS = [path.resolve("web"), path.resolve("packages")];
 
 const shouldIgnore = (p: string): boolean => {
 	const n = p.replace(/\\/g, "/");
@@ -54,7 +54,7 @@ for (const root of WATCH_ROOTS) {
 	});
 }
 
-console.log("[cep:watch] watching apps/, packages/ -- Ctrl+C to stop");
+console.log("[cep:watch] watching web/, packages/ -- Ctrl+C to stop");
 await rebuild(true);
 
 await new Promise(() => {});

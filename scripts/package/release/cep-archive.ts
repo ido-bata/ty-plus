@@ -1,5 +1,7 @@
 /**
- * Equivalent to bolt-cep `zxp` / `zip`: packs `dist/cep-dev` into a folder named ExtensionBundleId.
+ * Equivalent to bolt-cep `zxp` / `zip`: packs the built CEP bundle
+ * (`dist/cep-release` for release builds, `dist/cep-dev` for development
+ * builds — see `--src`) into a folder named ExtensionBundleId.
  * ZXP output is signed with ZXPSignCmd. Zip output is unsigned for manual/dev installs.
  *
  * Also copies the Rust CLI binary (`tools/ty-plus-cli/dist/<platform>/ty-plus[.exe]`)
@@ -10,10 +12,10 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { cp, mkdir, rename, rm } from "node:fs/promises";
 import path from "node:path";
+import { CEP_BUNDLE_DIRS, findCepBundleDir } from "../../cep/bundle-dir";
 import { resolveSignZxpConfig, signZxp } from "../sign/zxp";
 
 const EXTENSION_ID = "app.ty-plus";
-const DIST_CEP = path.resolve("dist", "cep-dev");
 const PACK_ROOT = path.resolve("dist", "cep-pack");
 const STAGED = path.join(PACK_ROOT, EXTENSION_ID);
 
@@ -93,23 +95,36 @@ const zipWithPowerShell = (outFile: string): void => {
 
 const main = async (): Promise<void> => {
 	const format = process.argv[2];
+	const srcArg = process.argv
+		.slice(3)
+		.find((arg) => arg.startsWith("--src="))
+		?.slice("--src=".length);
+	// Default to the flavor bundle that was actually built (#966): release
+	// output is dist/cep-release, development output dist/cep-dev. Pass
+	// --src=dist/<dir> to pack a specific one (the internal-verification
+	// workflow packs the development bundle).
+	const distCep = path.resolve(
+		srcArg ?? findCepBundleDir() ?? path.resolve("dist", "cep-dev"),
+	);
 	if (format !== "zxp" && format !== "zip") {
-		console.error("Usage: bun run scripts/package-cep-archive.ts <zxp|zip>");
+		console.error(
+			"Usage: bun run scripts/package/release/cep-archive.ts <zxp|zip> [--src=dist/<dir>]",
+		);
 		process.exit(1);
 	}
-	if (!existsSync(path.join(DIST_CEP, "CSXS", "manifest.xml"))) {
+	if (!existsSync(path.join(distCep, "CSXS", "manifest.xml"))) {
 		console.error(
-			"Missing dist/cep-dev (CSXS/manifest.xml). Run `bun run build` first.",
+			`Missing ${path.relative(process.cwd(), distCep)} (CSXS/manifest.xml). Expected one of ${CEP_BUNDLE_DIRS.map((d) => `dist/${d}`).join(", ")} — run \`bun run build\` or \`bun run build:cep:dev\` first.`,
 		);
 		process.exit(1);
 	}
 
 	await rm(PACK_ROOT, { recursive: true, force: true });
 	await mkdir(STAGED, { recursive: true });
-	await cp(DIST_CEP, STAGED, { recursive: true });
+	await cp(distCep, STAGED, { recursive: true });
 
 	// Ship only the worker this build declares. Content-addressed versions
-	// accumulate in `dist/cep-dev` across builds, so a previous platform's
+	// accumulate in the source bundle dir across builds, so a previous platform's
 	// binary would otherwise be packaged beside the current one — inflating the
 	// artifact and shipping another platform's executable (and its licence
 	// obligations) inside this platform's zip.
@@ -127,7 +142,7 @@ const main = async (): Promise<void> => {
 		await cp(notice, path.join(STAGED, notice));
 	}
 
-	// The operation-worker binary is part of `dist/cep-dev` itself
+	// The operation-worker binary is part of the source bundle itself
 	// (`worker/versions/<sha>/…` staged by the CEP build's worker step, with
 	// its trust manifest at `worker/manifest.json`). The former standalone
 	// CLI crate (`tools/ty-plus-cli`) was removed upstream; nothing consumes

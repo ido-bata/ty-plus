@@ -8,7 +8,7 @@ ty-plus è un'estensione CEP gratuita e open source per organizzare le azioni ri
 [![License: MIT](https://img.shields.io/github/license/ido-bata/ty-plus)](LICENSE)
 [![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-555)](https://github.com/ido-bata/ty-plus/releases/latest)
 
-**[Scarica l'ultima versione Stable](https://github.com/ido-bata/ty-plus/releases/latest)** · [Guida all'installazione](docs/user-guide/installation/index.md) · [Segnala un problema](https://github.com/ido-bata/ty-plus/issues/new/choose)
+**[Scarica l'ultima versione Stable](https://github.com/ido-bata/ty-plus/releases/latest)** · [Guida all'installazione](docs/user-guide/installation.md) · [Segnala un problema](https://github.com/ido-bata/ty-plus/issues/new/choose)
 
 **Lingue:** [English](README.md) · [日本語](README.ja.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [简体中文](README.zh.md) · [Español](README.es.md) · [한국어](README.ko.md) · [Português](README.pt.md) · [Italiano](README.it.md) · [Русский](README.ru.md)
 
@@ -21,7 +21,7 @@ Organizza preset e script in riquadri, aggiungi widget e disponi i pannelli seco
 - **Approccio locale:** le funzioni principali lavorano offline, senza account né abbonamento.
 - **Canali di aggiornamento:** scegli Stable, Beta o Insider in Impostazioni → Updates; installazione manuale.
 
-![ty-plus v0.10.1 in esecuzione dentro Adobe After Effects 2026 su macOS](docs/user-guide/assets/screenshots/v0.10.1-hero.png)
+![ty-plus v0.10.1 in esecuzione dentro Adobe After Effects 2026 su macOS](docs/user-guide/screenshots/v0.10.1-hero.webp)
 
 *ty-plus v0.10.1 (Stable) in Adobe After Effects 2026 su macOS — la versione reale pubblicata.*
 
@@ -32,7 +32,7 @@ Organizza preset e script in riquadri, aggiungi widget e disponi i pannelli seco
 3. Installa il file ZXP con un programma compatibile con CEP e riavvia After Effects.
 4. Apri **Finestra → Estensioni → ty-plus**.
 
-Ogni versione comprende anche ZIP e manifest specifici per piattaforma per l'installazione manuale e la verifica. Consulta la [guida all'installazione](docs/user-guide/installation/index.md) (in giapponese).
+Ogni versione comprende anche ZIP e manifest specifici per piattaforma per l'installazione manuale e la verifica. Consulta la [guida all'installazione](docs/user-guide/installation.md) (in giapponese).
 
 ## Compatibilità e limitazioni note
 
@@ -56,7 +56,7 @@ La prima versione Stable è il **riferimento del canale aggiornamenti**, non una
 
 ## Supporto e contributi
 
-- [Guida utente](docs/user-guide/index.md) (giapponese) · [Guida all'installazione](docs/user-guide/installation/index.md) (giapponese)
+- [Guida utente](docs/user-guide/index.md) (giapponese) · [Guida all'installazione](docs/user-guide/installation.md) (giapponese)
 - [Segnala bug o proponi miglioramenti](https://github.com/ido-bata/ty-plus/issues/new/choose)
 - [Come contribuire](CONTRIBUTING.md) · [Politica di sicurezza](SECURITY.md)
 - [Stato reale della CI](https://github.com/ido-bata/ty-plus/actions/workflows/ci.yml). Il badge mostra lo stato effettivo di GitHub Actions; non implica che i test siano passati. I blocchi di avvio dovuti alla fatturazione sono tracciati nella [issue #59](https://github.com/ido-bata/ty-plus/issues/61).

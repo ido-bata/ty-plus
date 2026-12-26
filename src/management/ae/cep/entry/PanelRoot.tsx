@@ -6,7 +6,7 @@ import {
 } from "@/management/ae/cep/contexts/CepContext";
 import { ThemeProvider } from "@/management/ae/cep/contexts/ThemeContext";
 import { AfterEffectsFilesGatewayProvider } from "@/management/ae/files/gateway-context";
-import type { AfterEffectsFilesRuntimeGateway } from "@/management/ae/files/runtime-gateway-impl";
+import type { AfterEffectsFilesRuntimeGateway } from "@/management/ae/files/runtimeGatewayImpl";
 import { I18nProvider } from "@/management/i18n/Context";
 import { SettingsProvider } from "@/management/setting/context";
 

@@ -8,7 +8,7 @@ import {
 const mockWinWithHostApplication = (hostApplication: string) =>
 	({
 		CSInterface: class {
-			getHostEnvironment() {
+			["getHostEnvironment"]() {
 				return JSON.stringify({ appName: "Adobe After Effects" });
 			}
 			getSystemPath(id: string) {

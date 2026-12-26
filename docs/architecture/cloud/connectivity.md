@@ -16,7 +16,7 @@ Online surface implementation is under `src/management/online/`. The local core
 - `createRuntimeCloudGateway()` binds the gateway to a runtime port. Without a
   deployed backend the gateway stays **dormant**: boot failure and
   unreachability degrade to a status display and never block the local core
-  (the `cloud-gateway-boot` degraded path, plus the old #128/#187 separation
+  (the `cloudGatewayBoot` degraded path, plus the old #128/#187 separation
   fixes ported into this repo).
 - Update/notification feeds are **static JSON** fetched directly by the panel
   (`docs/architecture/feeds.md`). They are fail-soft: fetch failure shows as

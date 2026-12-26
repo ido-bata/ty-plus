@@ -369,7 +369,7 @@ const writeFileWithElevatedOsascript = (
  * typed "elevation unavailable" failure instead of pretending a UAC
  * prompt was dismissed.
  *
- * NOTE: `setting/onboarding/trusted-root-policy.canAttemptElevation`
+ * NOTE: `setting/onboarding/trustedRootPolicy.canAttemptElevation`
  * answers the same question for the onboarding finish phase with its own
  * platform mapping. It stays there because it is part of the onboarding
  * error surface; this helper is the write-side counterpart so

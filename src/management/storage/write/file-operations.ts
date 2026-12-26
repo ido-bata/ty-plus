@@ -3,9 +3,9 @@
  * Uses ExtendScript's File object for binary write via evalScript.
  */
 
-import { evalScript } from "@/management/ae/cep/eval";
+import { evalScript } from "@/management/ae/cep/bridge/eval";
 import { buildWriteBase64FileScript } from "@/management/storage/extendscript/file-operations.ext";
-import { bytesToBase64 } from "@/shared/util/bytes-to-base64";
+import { bytesToBase64 } from "@/shared/util/bytesToBase64";
 
 /**
  * Write bytes to a file using ExtendScript File.write with base64 decode.
@@ -28,7 +28,7 @@ export const writeBytesToFile = async (
 	// downloads), throwing "Maximum call stack size exceeded".
 	const base64 = bytesToBase64(bytes);
 	const script = buildWriteBase64FileScript(filePath, base64);
-	const result = await evalScript(win, script);
+	const result = await evalScript(win, script, 60_000);
 	const trimmed = (result ?? "").trim();
 	if (!trimmed) {
 		throw new Error("writeBytesToFile failed: empty result"); // i18n-exempt: internal diagnostic — not rendered as UI copy

@@ -4,7 +4,7 @@ ty-plus is a free, open-source CEP extension for Adobe After Effects. Contributi
 
 ## Before filing an issue
 
-- Check [existing issues](https://github.com/ido-bata/ty-plus/issues) and the [installation/troubleshooting guide](docs/user-guide/installation/index.md) (Japanese).
+- Check [existing issues](https://github.com/ido-bata/ty-plus/issues) and the [installation/troubleshooting guide](docs/user-guide/installation.md) (Japanese).
 - For bugs, use the [bug-report template](https://github.com/ido-bata/ty-plus/issues/new/choose). Include OS, Adobe After Effects version, ty-plus version/channel, steps to reproduce, expected vs observed results, and sanitized logs if relevant.
 - For security vulnerabilities, use the private disclosure path in [SECURITY.md](SECURITY.md), not public issues.
 - The released v0.10.1 ZIP/ZXP still requires further real-host acceptance testing ([#10](https://github.com/ido-bata/ty-plus/issues/10)). Do not assume a CI check replaces that evidence.
@@ -24,7 +24,7 @@ The generated `styled-system/` directory is ignored by Git; the explicit PandaCS
 ## Quality checks
 
 ```sh
-bun scripts/check/readme-locales.ts
+bun scripts/check/i18n/readme-locales.ts
 bun run ci:static
 bun run ci:unit
 bun run ci:storybook
@@ -35,7 +35,7 @@ Run `bun run ci` for the combined local gate. Native worker checks include Windo
 
 ## Issues, branches and pull requests
 
-This repository follows [AGENTS.md](AGENTS.md), [project-init delivery rules](https://github.com/rebuildup/project-init) and the release-branch workflow:
+This repository follows [AGENTS.md](AGENTS.md), [aude-skills delivery rules](https://github.com/rebuildup/aude-skills) and the release-branch workflow:
 
 1. Discuss or reference an issue.
 2. Work in a branch named by its issue number (for example, `123`), based on the active release branch.
@@ -46,7 +46,7 @@ Do not open feature PRs directly against `main`. Source code, comments and commi
 
 ## Documentation and translations
 
-The source of truth for in-app supported languages is `src/management/i18n/config.ts` (`SUPPORTED_LOCALES`). English `README.md` is the canonical public entrypoint; each other supported language has `README.<locale>.md`. When changing factual release information or caveats, update all localizations and run `bun scripts/check/readme-locales.ts`.
+The source of truth for in-app supported languages is `src/management/i18n/config.ts` (`SUPPORTED_LOCALES`). English `README.md` is the canonical public entrypoint; each other supported language has `README.<locale>.md`. When changing factual release information or caveats, update all localizations and run `bun scripts/check/i18n/readme-locales.ts`.
 
 Please do not present illustrative SVG diagrams from the user guide as screenshots of the released version; release screenshots should come from an actual AE session and carry the tested version/platform.
 

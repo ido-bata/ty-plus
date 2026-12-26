@@ -1,8 +1,12 @@
 # ユースケース対応表
 
-機能単位ではなく「ユーザーが達成したい一連の作業」単位で定義する。各 UC の確認対象は、画面表示ではなく成果物・AE 状態・永続化データを原則とする。状態の値と判定ルールは `README.md` を参照。
+> **証跡ライフサイクル注記（#1049）**: 本書が参照する生の実行 artifact（`run.json`、スクリーンショット PNG、session dump、ae-diagnostics bundle 等の ephemeral 証跡）は #1049 で tracked tree から削除済み。削除前の内容は commit `35559378` の同パスで `git show 35559378:<path>` により参照できる。PASS/FAIL/BLOCKED の判定と観測値の正本は本書の記述である。
 
-凡例: 自動化 = `auto`（`scripts/verify/e2e` で実行可能）/ `semi`（CDP 操作 + 一部手動）/ `manual`（実機手動）。OS = `mac`/`win`/`both`。状態は `未実施` を初期値とし、実行記録（`results/`）と同期して更新する。
+v0.14.0 の公開受入は `41c4db41` から開始します。以下の実機結果は各行の実行環境と候補に適用し、署名済み最終候補の実機結果は [v0.14.0 検証記録](../release-candidate-0-14-0.md) と [#1057](https://github.com/ido-bata/ty-plus/issues/1057) で照合します。
+
+機能単位ではなく「ユーザーが達成したい一連の作業」単位で定義する。各 UC の確認対象は、画面表示ではなく成果物・AE 状態・永続化データを原則とする。状態の値と判定ルールは `index.md` を参照。
+
+凡例: 自動化 = `auto`（`scripts/verify/acceptance` で実行可能）/ `semi`（CDP 操作 + 一部手動）/ `manual`（実機手動）。OS = `mac`/`win`/`both`。状態は `未実施` を初期値とし、実行記録（`results/`）と同期して更新する。
 
 ## A. 起動・初期化
 
@@ -79,7 +83,7 @@
 | UC-E04 | support root 変更 → relocation/copy/delete → 全パネル reload | app.json paths、managed root 移動、layout 復元 | semi | both | 未実施 | |
 | UC-E05 | preset/script/plugin root 変更 | app.json paths、preset scan 反映 | semi | both | 未実施 | |
 | UC-E06 | workspace backup export → 別状態で import | bundle JSON、settings/presets/theme/layouts/backgrounds 復元 | semi | both | 未実施 | |
-| UC-E07 | update channel 変更 + check now | app.json、releases 参照、UI 表示 | semi | both | mac:自動PASS(AE2027 dev-0140@6ac4db15。channel 変更の app.json 永続化 + Updates surface の feed check 終端状態) / win:未実施 | #784 / results/2026-12-01-device-macos-ae2027-dev-0140/online/run.json |
+| UC-E07 | update channel 変更 + check now | app.json、releases 参照、UI 表示 | semi | both | mac:自動PASS(AE2027 dev-0140@6ac4db15。channel 変更の app.json 永続化 + Updates surface の feed check 終端状態) / win:PASS(AE2027 dev-0140@4e6c7ae3・online suite) | #784 / results/2026-12-01-device-macos-ae2027-dev-0140/online/run.json / results/2026-12-24-device-windows-ae2027-dev-0140.md |
 | UC-E08 | feedback 送信 | GitHub issue URL が事前入力で開く | manual | both | 未実施 | |
 | UC-E09 | inputs toggle（anchor/alignment gesture）| app.json gestures、gesture 動作 | semi | both | 未実施 | |
 | UC-E10 | settings 保存失敗 → dialog alert 表示・データ非破壊 | role=alert、app.json byte-identical | auto | both | mac:自動PASS(AE2027 dev-0140@6ac4db15) / win:未実施 | results/2026-12-01-device-macos-ae2027-dev-0140/settings/run.json ; #96, #10 D-12, #783 |
@@ -89,11 +93,11 @@
 
 | ID | ユースケース | 主な確認対象 | 自動化 | OS | 状態 | 証跡/Issue |
 | --- | --- | --- | --- | --- | --- | --- |
-| UC-F01 | preset library：検索・view 切替・download → local catalog | catalog DOM、download 完了、presets.json 反映 | semi | both | mac:部分PASS(AE2027 dev-0140@6ac4db15。browse chrome/検索 field/view 切替/degraded empty state。download→catalog leg は live gateway 要で未検証) / win:未実施 | guide既知: 「Download complete」だが file 未保存の報告あり, #784 / results/2026-12-01-device-macos-ae2027-dev-0140/online/run.json |
-| UC-F02 | notification center：list/detail/既読/sync | cache/notifications.json、DOM | semi | both | mac:自動PASS(AE2027 dev-0140@6ac4db15。seeded list→detail auto-mark read→toggle 永続化) / win:未実施 | #784 / results/2026-12-01-device-macos-ae2027-dev-0140/online/run.json |
+| UC-F01 | preset library：検索・view 切替・download → local catalog | catalog DOM、download 完了、presets.json 反映 | semi | both | mac:部分PASS(AE2027 dev-0140@6ac4db15。browse chrome/検索 field/view 切替/degraded empty state。download→catalog leg は live gateway 要) / win:部分PASS(AE2027 dev-0140@4e6c7ae3・online suite で browse chrome PASS。download→install→AE実行 leg は case 自動化済み・GUI session 障害で未実施) | guide既知: 「Download complete」だが file 未保存の報告あり, #784 / results/2026-12-01-device-macos-ae2027-dev-0140/online/run.json ; download→install→AE実行 leg は online suite の UC-F01 case で自動化済み(1061@3fd9b059/4e6c7ae3)。win: browse PASS(4e6c7ae3・online suite)、download leg は devnode GUI session 障害で未実施 results/2026-12-24-device-windows-ae2027-dev-0140.md |
+| UC-F02 | notification center：list/detail/既読/sync | cache/notifications.json、DOM | semi | both | mac:自動PASS(AE2027 dev-0140@6ac4db15。seeded list→detail auto-mark read→toggle 永続化) / win:PASS(AE2027 dev-0140@4e6c7ae3・online suite) | #784 / results/2026-12-01-device-macos-ae2027-dev-0140/online/run.json / results/2026-12-24-device-windows-ae2027-dev-0140.md |
 | UC-F03 | offline/degraded → core 機能継続 | gateway なしで workspace/preset が動く | semi | both | 未実施 | #10 D-15, online-degraded.feature |
-| UC-F04 | update feed 確認 | releases API 結果表示 | semi | both | mac:自動PASS(AE2027 dev-0140@6ac4db15。feed check が終端 status に到達) / win:未実施 | #10 D-13, #784 / results/2026-12-01-device-macos-ae2027-dev-0140/online/run.json |
-| UC-F05 | notification feed 確認 | 公式通知表示 | semi | both | mac:自動PASS(AE2027 dev-0140@6ac4db15。empty cache → remote sync → items or empty に settle) / win:未実施 | #10 D-14, #784 / results/2026-12-01-device-macos-ae2027-dev-0140/online/run.json |
+| UC-F04 | update feed 確認 | releases API 結果表示 | semi | both | mac:自動PASS(AE2027 dev-0140@6ac4db15。feed check が終端 status に到達) / win:PASS(AE2027 dev-0140@4e6c7ae3・online suite) | #10 D-13, #784 / results/2026-12-01-device-macos-ae2027-dev-0140/online/run.json / results/2026-12-24-device-windows-ae2027-dev-0140.md |
+| UC-F05 | notification feed 確認 | 公式通知表示 | semi | both | mac:自動PASS(AE2027 dev-0140@6ac4db15。empty cache → remote sync → items or empty に settle) / win:PASS(AE2027 dev-0140@4e6c7ae3・online suite) | #10 D-14, #784 / results/2026-12-01-device-macos-ae2027-dev-0140/online/run.json / results/2026-12-24-device-windows-ae2027-dev-0140.md |
 
 ## G. デバッグ・診断
 
@@ -139,10 +143,10 @@
 | ID | ジャーニー | 構成 UC | 状態 |
 | --- | --- | --- | --- |
 | UC-J01 | 初めて使う：インストール→起動→onboarding→preset 取込→最初の preset 実行 | A01, C10/C11 | 未実施（部分: UC-A01 onboarding PASS、UC-J08 実 pack 実行 PASS。通しの単一ジャーニーとしては未実施） results/2026-12-01-device-macos-ae2027-dev-0140/onboarding/run.json / results/2026-12-01-device-macos-ae2027-dev-0140/journeys/run.json |
-| UC-J02 | preset を作って使う：作成→配置→実行→編集→削除 | C01-C09, B01, C10 | mac:自動PASS(AE2027 dev-0140@6ac4db15。create→place→run→edit→delete-attempt) / win:未実施 results/2026-12-01-device-macos-ae2027-dev-0140/journeys/run.json |
-| UC-J03 | レイアウトを作る：widget 追加→tile 配置→背景→snapshot→reload 復元 | B02,B03,B05,B08,B09,D01 | mac:自動PASS(AE2027 dev-0140@6ac4db15。widget+tile+snapshot→reload→restore。背景エディタ B08 は未カバー) / win:未実施 results/2026-12-01-device-macos-ae2027-dev-0140/journeys/run.json |
-| UC-J04 | 外観を整える：Style/Tokens/Grid/言語変更→live 反映→reload 維持 | E01-E03,B04 | mac:自動PASS(AE2027 dev-0140@6ac4db15。accent/grid/locale→live→reload) / win:未実施 results/2026-12-01-device-macos-ae2027-dev-0140/journeys/run.json |
-| UC-J05 | トラブルから復旧：破損検知→backup import→動作確認 | I01-I05,E06 | mac:自動PASS(AE2027 dev-0140@6ac4db15。backup export→corrupt→boot fallback→import restore) / win:未実施 results/2026-12-01-device-macos-ae2027-dev-0140/journeys/run.json |
-| UC-J06 | preset を渡す/受け取る：export→別環境 import→実行 | E06,C10 | mac:自動PASS(AE2027 dev-0140@6ac4db15。export bundle→catalog wipe→import→AE 実行) / win:未実施 results/2026-12-01-device-macos-ae2027-dev-0140/journeys/run.json |
-| UC-J07 | 日常業務：quick-actions/menu から preset 連続実行 | D10,C10 | mac:自動PASS(AE2027 dev-0140@6ac4db15。script→ffx 連続実行) / win:未実施 results/2026-12-01-device-macos-ae2027-dev-0140/journeys/run.json |
-| UC-J08 | 実プリセットpack：階層group・サムネイル・.ffx実行 | C10,C11,B01 | mac:自動PASS(AE2027 dev-0140@6ac4db15。69 presets/22 groups seed、grouped catalog・sibling thumbnails・.ffx 実行) / win:未実施 results/2026-12-01-device-macos-ae2027-dev-0140/journeys/run.json |
+| UC-J02 | preset を作って使う：作成→配置→実行→編集→削除 | C01-C09, B01, C10 | mac:自動PASS(AE2027 dev-0140@6ac4db15。create→place→run→edit→delete-attempt) / win:FAIL(AE2027 dev-0140@4e6c7ae3。journey本体はPASS、delete の host confirm modal(#32770)が間欠的に未出現。evalScript bridge健全を計測済み、ae-a8n#483系のhost modal render flakeとして記録) results/2026-12-24-device-windows-ae2027-dev-0140.md |
+| UC-J03 | レイアウトを作る：widget 追加→tile 配置→背景→snapshot→reload 復元 | B02,B03,B05,B08,B09,D01 | mac:自動PASS(AE2027 dev-0140@6ac4db15。widget+tile+snapshot→reload→restore。背景エディタ B08 は未カバー) / win:PASS(AE2027 dev-0140@4e6c7ae3・journeys suite) results/2026-12-01-device-macos-ae2027-dev-0140/journeys/run.json / results/2026-12-24-device-windows-ae2027-dev-0140.md |
+| UC-J04 | 外観を整える：Style/Tokens/Grid/言語変更→live 反映→reload 維持 | E01-E03,B04 | mac:自動PASS(AE2027 dev-0140@6ac4db15。accent/grid/locale→live→reload) / win:PASS(AE2027 dev-0140@4e6c7ae3・journeys suite) results/2026-12-01-device-macos-ae2027-dev-0140/journeys/run.json / results/2026-12-24-device-windows-ae2027-dev-0140.md |
+| UC-J05 | トラブルから復旧：破損検知→backup import→動作確認 | I01-I05,E06 | mac:自動PASS(AE2027 dev-0140@6ac4db15。backup export→corrupt→boot fallback→import restore) / win:PASS(AE2027 dev-0140@4e6c7ae3・journeys suite) results/2026-12-01-device-macos-ae2027-dev-0140/journeys/run.json / results/2026-12-24-device-windows-ae2027-dev-0140.md |
+| UC-J06 | preset を渡す/受け取る：export→別環境 import→実行 | E06,C10 | mac:自動PASS(AE2027 dev-0140@6ac4db15。export bundle→catalog wipe→import→AE 実行) / win:PASS(AE2027 dev-0140@4e6c7ae3・journeys suite) results/2026-12-01-device-macos-ae2027-dev-0140/journeys/run.json / results/2026-12-24-device-windows-ae2027-dev-0140.md |
+| UC-J07 | 日常業務：quick-actions/menu から preset 連続実行 | D10,C10 | mac:自動PASS(AE2027 dev-0140@6ac4db15。script→ffx 連続実行) / win:PASS(AE2027 dev-0140@4e6c7ae3・journeys suite) results/2026-12-01-device-macos-ae2027-dev-0140/journeys/run.json / results/2026-12-24-device-windows-ae2027-dev-0140.md |
+| UC-J08 | 実プリセットpack：階層group・サムネイル・.ffx実行 | C10,C11,B01 | mac:自動PASS(AE2027 dev-0140@6ac4db15。69 presets/22 groups seed、grouped catalog・sibling thumbnails・.ffx 実行) / win:PASS(AE2027 dev-0140@4e6c7ae3・journeys suite) results/2026-12-01-device-macos-ae2027-dev-0140/journeys/run.json / results/2026-12-24-device-windows-ae2027-dev-0140.md |

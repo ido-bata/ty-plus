@@ -10,11 +10,11 @@ import {
 } from "@/management/preset/icon/editor-state";
 import { importOnboardingPresets } from "@/management/preset/onboarding/service";
 import { listPresets } from "@/management/preset/operations";
-import { getLocalPresetCatalog } from "@/management/preset/repository/local-catalog";
+import { getLocalPresetCatalog } from "@/management/preset/repo/local-catalog";
 import {
 	canUseCepNodeFileBrowser,
 	createCepNodeFileBrowserService,
-} from "@/management/storage/file-browser-service";
+} from "@/management/storage/services/fileBrowserService";
 
 export type PersistFolderGroupPresetInput = {
 	folderPaths?: string[];

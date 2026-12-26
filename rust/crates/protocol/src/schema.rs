@@ -5,10 +5,10 @@ use serde_json::{json, Value};
 use crate::{
     CancelRequest, CanonicalMethod, CapabilitySet, ConnectivityStatusDto, GenerateThumbnailRequest,
     GenerateThumbnailResponse, LookupThumbnailRequest, LookupThumbnailResponse,
-    PluginEffectScanRequest, WireMessage, CURRENT_PROTOCOL_VERSION, MAX_CAPABILITIES,
-    MAX_CAPABILITY_NAME_BYTES, MAX_DEADLINE_HORIZON_MS, MAX_FRAME_BYTES, MAX_IDEMPOTENCY_KEY_BYTES,
-    MAX_IDENTIFIER_BYTES, MAX_JSON_DEPTH, MAX_METHOD_NAME_BYTES, MAX_PENDING_REQUESTS,
-    MAX_STRING_BYTES, MAX_UNKNOWN_METHODS_PER_SESSION, MAX_WARNINGS,
+    OnlineDownloadRequest, PluginEffectScanRequest, WireMessage, CURRENT_PROTOCOL_VERSION,
+    MAX_CAPABILITIES, MAX_CAPABILITY_NAME_BYTES, MAX_DEADLINE_HORIZON_MS, MAX_FRAME_BYTES,
+    MAX_IDEMPOTENCY_KEY_BYTES, MAX_ID_BYTES, MAX_JSON_DEPTH, MAX_METHOD_NAME_BYTES,
+    MAX_PENDING_REQUESTS, MAX_STRING_BYTES, MAX_UNKNOWN_METHODS_PER_SESSION, MAX_WARNINGS,
 };
 
 pub const CATALOG_FORMAT: &str = "ty-plus.protocol-schema-catalog/1";
@@ -48,6 +48,7 @@ pub fn generate_schema_catalog() -> Value {
             "generateThumbnailResponse": schemars::schema_for!(GenerateThumbnailResponse),
             "lookupThumbnailRequest": schemars::schema_for!(LookupThumbnailRequest),
             "lookupThumbnailResponse": schemars::schema_for!(LookupThumbnailResponse),
+            "onlineDownloadRequest": schemars::schema_for!(OnlineDownloadRequest),
             "pluginEffectScanRequest": schemars::schema_for!(PluginEffectScanRequest),
             "wireMessage": schemars::schema_for!(WireMessage),
         },
@@ -63,7 +64,7 @@ pub fn generate_schema_catalog() -> Value {
             "maxDeadlineHorizonMs": MAX_DEADLINE_HORIZON_MS,
             "maxFrameBytes": MAX_FRAME_BYTES,
             "maxIdempotencyKeyBytes": MAX_IDEMPOTENCY_KEY_BYTES,
-            "maxIdentifierBytes": MAX_IDENTIFIER_BYTES,
+            "maxIdBytes": MAX_ID_BYTES,
             "maxJsonDepth": MAX_JSON_DEPTH,
             "maxMethodNameBytes": MAX_METHOD_NAME_BYTES,
             "maxPendingRequests": MAX_PENDING_REQUESTS,

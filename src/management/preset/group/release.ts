@@ -19,9 +19,9 @@
  */
 
 import { removeGroupEntry } from "@/management/preset/group/catalog";
-import { findGroupEntry } from "@/management/preset/group/catalog-helpers";
+import { findGroupEntry } from "@/management/preset/group/state/entries";
 import type { SurfaceState } from "@/management/workspace/core/state";
-import { notifyPanelsAfterPresetSave } from "@/management/workspace/placement/notify-panels-after-preset-save";
+import { notifyPanelsAfterPresetSave } from "@/management/workspace/placement/disk/notifyPanelsAfterPresetSave";
 
 export type ReleaseGroupDropPlacement = {
 	x: number;

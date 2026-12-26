@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 
 use serde_json::Value;
 use ty_plus_host_filesystem::platform::{read_entry, remove_entry};
-use ty_plus_online::config::SupabaseConfig;
+use ty_plus_online::config::CatalogConfig;
 use ty_plus_online::download::{
     CancelFlag, DownloadClient, DownloadError, DownloadReceipt, DownloadTransport,
     ReqwestDownloadTransport, SignedDownload,
@@ -171,7 +171,7 @@ impl PresetInstaller<ReqwestDownloadTransport> {
     /// Creates an installer with the default transport and a JSON catalog
     /// committer.
     #[must_use]
-    pub fn new(config: SupabaseConfig, catalog_path: &Path) -> Self {
+    pub fn new(config: CatalogConfig, catalog_path: &Path) -> Self {
         Self {
             client: DownloadClient::with_transport(config, ReqwestDownloadTransport::default()),
             committer: Box::new(JsonCatalogCommitter::new(catalog_path)),
@@ -186,7 +186,7 @@ where
     /// Creates an installer with an explicit transport and committer.
     #[must_use]
     pub fn with_transport_and_committer(
-        config: SupabaseConfig,
+        config: CatalogConfig,
         transport: T,
         committer: Box<dyn RecordCommitter>,
     ) -> Self {
@@ -313,10 +313,8 @@ mod tests {
         out
     }
 
-    fn test_config() -> SupabaseConfig {
-        SupabaseConfig::new("https://example.supabase.co".to_string())
-            .unwrap()
-            .with_media_base_url("https://media.example.com".to_string())
+    fn test_config() -> CatalogConfig {
+        CatalogConfig::new("https://catalog.example.com".to_string()).unwrap()
     }
 
     struct FakeTransport {
@@ -491,7 +489,7 @@ mod tests {
         let signed = SignedDownload {
             url: "https://media.example.com/preset.ffx?token=abc".to_string(),
             sha256: sha256_hex(body),
-            expires_in: Some(3600),
+            expected_size: None,
         };
         let record = PresetRecord {
             id: "local-id".to_string(),

@@ -5,9 +5,9 @@
 > 実装対象とする履歴 task であり、one-operation=one-process 決定により superseded された。
 > 下記の履歴 status と evidence は削除せず保持するが、実装 authority として使用してはならない。
 > 次の one-shot 実装計画が承認されるまで、旧 IPC task は再開不可 (`blocked`) とする。
-> 正典: [`docs/architecture/runtime/operation-worker.md`](../../architecture/runtime/operation-worker.md)、
-> [`docs/decisions/2026-08-21-rust-operation-worker.md`](../../decisions/2026-08-21-rust-operation-worker.md)、
-> [`task-operation-worker-design-brief.md`](../../../.superpowers/sdd/architecture/task-operation-worker-design-brief.md)。
+> 正典: `../../architecture/runtime/operation-worker.md`、
+> `../../decisions/2026-08-21-rust-operation-worker.md`、
+> `../../../.superpowers/sdd/architecture/task-operation-worker-design-brief.md`。
 > 置換先 task ID は `DESIGN-OW-001`（次の one-shot 実装計画は未承認）である。
 
 > 全 task の status はこの file を正とする。`in_progress` は常に一件だけ。`done` にするには `status.md` の completion evidence 行が必要。
@@ -131,7 +131,7 @@
 | `persistence-io.rs` | `done` | Rust persistence handler with PersistenceIoHandler, read_json, read_text, write_json |
 | `dispatcher.rs` | `done` | Rust-side IPC request router for persistence methods |
 | `main.rs` | `done` | Rust runtime binary with stdin/stdout JSON dispatch |
-| `runtime-gateway-port.ts` | `done` | PersistenceGateway interface + method definitions |
+| `runtimeGatewayPort.ts` | `done` | PersistenceGateway interface + method definitions |
 | `runtime-init.ts` | `done` | TS initialization layer for spawning Rust runtime |
 | `persistence/io.ts` | `done` | Updated to use PersistenceGateway with legacy fallback |
 

@@ -1,0 +1,11 @@
+{
+	"manifestVersion": 1,
+	"contentId": "grain-overlay",
+	"version": "1.2.0",
+	"type": "plugin",
+	"title": "Grain Overlay",
+	"description": "Subtle film-grain overlay generator.",
+	"platforms": ["after-effects"],
+	"license": { "id": "MIT" },
+	"install": { "rootPath": "../escape" }
+}

@@ -2,9 +2,10 @@ import { DialogBody } from "@ty-plus/ui";
 import { type JSX, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
-	announceSurfaceReady,
 	createCepSurfaceTransport,
+	installSurfaceClosingAnnounce,
 	readCepOpenParams,
+	scheduleSurfaceReadyAnnounces,
 } from "@/management/ae/cep/transport";
 import { Shell } from "@/management/dialog";
 import { readPhysicalExtensionId } from "@/management/dialog/modeless/surface-id";
@@ -14,8 +15,11 @@ import {
 	AuthoringGrid,
 } from "@/management/preset/authoring-layout";
 import { isPresetToolDialogSurfaceId } from "@/management/preset/registry";
-import { tryConsumePresetToolHandoff } from "@/management/preset/tool-handoff-file";
-import { PRESET_TOOL_OPEN_BUS_CHANNEL } from "@/management/preset/tool-open-channel";
+import {
+	primePresetToolHandoffPayloadCache,
+	tryConsumePresetToolHandoff,
+} from "@/management/preset/requests/toolHandoffFile";
+import { PRESET_TOOL_OPEN_BUS_CHANNEL } from "@/management/preset/requests/toolOpenChannel";
 import type { SurfaceMessageEnvelope } from "@/management/workspace/surface/contract";
 import { css } from "@/styled-system/css";
 
@@ -119,8 +123,18 @@ function parsePresetToolSurfaceId(payload: unknown): string | null {
 }
 
 function tryReadSurfaceFromCepArgs(win: Window): string | null {
-	const args = readCepOpenParams<{ presetToolSurfaceId?: unknown }>(win);
-	return parsePresetToolSurfaceId(args);
+	const args = readCepOpenParams<Record<string, unknown>>(win);
+	if (!args) {
+		return null;
+	}
+	const sid = parsePresetToolSurfaceId(args);
+	if (sid) {
+		// Issue #926: args-delivered opens (incl. keep-alive reopens via the
+		// surfaceOpen override) never consume the handoff file, so prime the
+		// payload cache from the same params to keep it this open's payload.
+		primePresetToolHandoffPayloadCache(args);
+	}
+	return sid;
 }
 
 function BootBody({ bootError }: { bootError: string | null }): JSX.Element {
@@ -265,31 +279,63 @@ function BootBody({ bootError }: { bootError: string | null }): JSX.Element {
  * modeless surface, so the handoff file under userData
  * (`writePresetToolHandoff`) is the primary path.
  */
-export function ToolHost(): JSX.Element {
+export function ToolHost({
+	surfaceIdRef: externalSurfaceIdRef,
+}: {
+	/**
+	 * Issue #920: keep-alive pool surfaces share this ref with their host
+	 * so `parked`/`closing` lifecycle announces can name the resolved
+	 * preset-tool surface id instead of the boot placeholder.
+	 */
+	surfaceIdRef?: { current: string | null };
+} = {}): JSX.Element {
 	const { t } = useTranslation("presets");
 	const [surfaceId, setSurfaceId] = useState<string | null>(null);
 	const [bootError, setBootError] = useState<string | null>(null);
 	const latestBusHintRef = useRef<SurfaceMessageEnvelope | null>(null);
 	const handoffBusyRef = useRef(false);
+	const innerSurfaceIdRef = useRef<string | null>(null);
+	const surfaceIdRef = externalSurfaceIdRef ?? innerSurfaceIdRef;
+
+	// Issue #904: pool surfaces announce teardown so openers defer the next
+	// requestOpenExtension for this pool slot until host teardown settles.
+	// CEP drops dispatches during boot/unload, so the helper announces on
+	// beforeunload and via a window.close wrapper while the surface lives.
+	useEffect(() => {
+		return installSurfaceClosingAnnounce(window, () => ({
+			extensionId: readPhysicalExtensionId(),
+			surfaceId: surfaceIdRef.current ?? BOOT_SURFACE_ID,
+		}));
+	}, [surfaceIdRef]);
 
 	useEffect(() => {
 		let cancelled = false;
 		let timerId: number | null = null;
 		const resolvedRef = { current: false };
+		// Issue #961: on a keep-alive reopen the shared surfaceIdRef still
+		// holds the PREVIOUS tool's id, which means getArguments() and the
+		// open-params override are definitionally stale (they only refresh
+		// at process boot / last consumed open). Resolving from them can
+		// mount the wrong preset tool — e.g. a layer-comp open landing on a
+		// surface parked from an animation-preset dialog. Reopens must
+		// resolve from this open's handoff file / bus hint instead.
+		const isReopen =
+			surfaceIdRef.current !== null && surfaceIdRef.current !== undefined;
 
 		const apply = (sid: string): void => {
 			if (cancelled || resolvedRef.current) {
 				return;
 			}
 			resolvedRef.current = true;
-			if (timerId != null) {
+			if (timerId !== null && timerId !== undefined) {
 				window.clearTimeout(timerId);
 				timerId = null;
 			}
+			surfaceIdRef.current = sid;
 			setSurfaceId(sid);
 			// Issue #893: pool surfaces have no fixed surfaceId at boot, so the
 			// ready announcement fires here once the handoff resolves one.
-			announceSurfaceReady(window, {
+			scheduleSurfaceReadyAnnounces(window, {
 				extensionId: readPhysicalExtensionId(),
 				surfaceId: sid,
 			});
@@ -316,6 +362,15 @@ export function ToolHost(): JSX.Element {
 				return;
 			}
 			latestBusHintRef.current = null;
+			if (
+				hint.payload &&
+				typeof hint.payload === "object" &&
+				!Array.isArray(hint.payload)
+			) {
+				primePresetToolHandoffPayloadCache(
+					hint.payload as Record<string, unknown>,
+				);
+			}
 			apply(sid);
 		};
 
@@ -341,16 +396,20 @@ export function ToolHost(): JSX.Element {
 			if (cancelled || resolvedRef.current) {
 				return;
 			}
-			const fromArgs = tryReadSurfaceFromCepArgs(window);
-			if (fromArgs) {
-				apply(fromArgs);
-				return;
+			if (!isReopen) {
+				const fromArgs = tryReadSurfaceFromCepArgs(window);
+				if (fromArgs) {
+					apply(fromArgs);
+					return;
+				}
 			}
 			drainBusHint();
 			tryHandoffFile();
 		};
 
-		const fromArgsImmediate = tryReadSurfaceFromCepArgs(window);
+		const fromArgsImmediate = isReopen
+			? null
+			: tryReadSurfaceFromCepArgs(window);
 		if (fromArgsImmediate) {
 			apply(fromArgsImmediate);
 			return () => {
@@ -383,6 +442,15 @@ export function ToolHost(): JSX.Element {
 			}
 			const sid = parsePresetToolSurfaceId(msg.payload);
 			if (sid) {
+				if (
+					msg.payload &&
+					typeof msg.payload === "object" &&
+					!Array.isArray(msg.payload)
+				) {
+					primePresetToolHandoffPayloadCache(
+						msg.payload as Record<string, unknown>,
+					);
+				}
 				apply(sid);
 			}
 		};
@@ -436,11 +504,11 @@ export function ToolHost(): JSX.Element {
 			unsubBus();
 			window.removeEventListener("focus", onWake);
 			document.removeEventListener("visibilitychange", onWake);
-			if (timerId != null) {
+			if (timerId !== null && timerId !== undefined) {
 				window.clearTimeout(timerId);
 			}
 		};
-	}, [t]);
+	}, [t, surfaceIdRef]);
 
 	if (surfaceId) {
 		return <DialogRoot surfaceId={surfaceId} />;

@@ -1,0 +1,221 @@
+name: Catalog cf deployment
+
+# Cloudflare Workers deployment for the online catalog delivery face
+# (ADR-0008, services/catalog).
+#
+# Hard rule: this workflow never exposes a Cloudflare secret to a PR context.
+# The deploy job is the only job that sees CLOUDFLARE_API_TOKEN, and it is
+# gated on a GitHub Environment (catalog-preview / catalog-production;
+# production requires explicit reviewer approval).
+#
+# Artifact flow: publish -> bundle -> validate -> dry-run in the build job;
+# the deploy job restores the exact artifact into the standard
+# .cloudflare/output/v1 layout, re-verifies every digest, deploys it with the
+# version-matched CLI, and runs a content-aware remote smoke. No job rebuilds
+# from an unpinned tree.
+#
+# workflow_dispatch requires this workflow to be registered on the default
+# branch; until the next release train lands it there, the equivalent
+# authenticated path is the local reproduction commands in
+# docs/architecture/catalog/deploy.md (cf deploy --prebuilt from
+# services/catalog with CLOUDFLARE_API_TOKEN in the environment).
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Target Worker (select explicitly)"
+        required: true
+        type: choice
+        options:
+          - preview
+          - production
+      expect_revoked:
+        description: "Optional: contentId that must now 404 everywhere (revoke proof)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: catalog-cf-${{ inputs.target || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TARGET: ${{ inputs.target }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: 1.3.10
+
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      # Publish + bundle in one step: the publish pipeline validates the
+      # content original, the bundle step produces the single-file Worker,
+      # and both land in the Build Output tree below.
+      - name: Publish and bundle the catalog Worker
+        run: bun run services/catalog/scripts/build-output.ts --mode "$TARGET"
+
+      - name: Verify the bundle is a self-contained ESM Worker
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s services/catalog/.cloudflare/output/v1/workers/default/bundle/index.js
+          grep -q 'export default' services/catalog/.cloudflare/output/v1/workers/default/bundle/index.js
+          if grep -qE '^\s*import\s' services/catalog/.cloudflare/output/v1/workers/default/bundle/index.js; then
+            echo "::error::bundle still imports external modules; it must be self-contained"
+            exit 1
+          fi
+
+      - name: Local smoke of the bundled Worker (no network)
+        run: bun run services/catalog/scripts/smoke-worker.ts
+
+      - name: Deployment dry-run (validates the exact Build Output)
+        working-directory: services/catalog
+        run: npm exec --no -- cf deploy --prebuilt --mode "$TARGET" --dry-run
+
+      - name: Stage the validated Build Output outside the hidden CLI directory
+        run: cp -a services/catalog/.cloudflare/output catalog-build-output
+
+      - name: Upload the validated Build Output with digests
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: catalog-build-${{ github.sha }}-${{ inputs.target }}
+          path: catalog-build-output
+          if-no-files-found: error
+          retention-days: 3
+
+  deploy:
+    # Preview deploys may run from the ref the dispatcher selects;
+    # production is restricted to the main branch so release-candidate work
+    # can never publish to it (ADR-0008: preview first, explicit approval
+    # for production).
+    if: inputs.target != 'production' || github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Each GitHub Environment supplies its dedicated CLOUDFLARE_API_TOKEN.
+    # The account and origins come from services/catalog/deployment.json.
+    # catalog-production additionally requires a reviewer
+    # approval so production publication is always an explicit owner action.
+    environment: catalog-${{ inputs.target }}
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      TARGET: ${{ inputs.target }}
+      EXPECT_REVOKED: ${{ inputs.expect_revoked }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: 1.3.10
+
+      - name: Install locked dependencies (version-matched cf CLI)
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Validate Cloudflare credentials are configured
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$CLOUDFLARE_API_TOKEN" ]]; then
+            echo "::error::Configure the dedicated CLOUDFLARE_API_TOKEN in the catalog-$TARGET GitHub environment"
+            exit 1
+          fi
+          node -e '
+            const deployment = require("./services/catalog/deployment.json");
+            const target = process.env.TARGET;
+            if (target !== "preview" && target !== "production") process.exit(1);
+            console.log("CLOUDFLARE_ACCOUNT_ID=" + deployment.accountId);
+            console.log("CATALOG_ORIGIN=" + deployment[target].origin);
+          ' >> "$GITHUB_ENV"
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: catalog-build-${{ github.sha }}-${{ inputs.target }}
+          path: build-output
+
+      # Restore into the standard Build Output path so the version-matched
+      # CLI sees exactly the tree the build job validated. Hidden files must
+      # survive the artifact roundtrip (and none may appear in the output);
+      # the digest verification below fails closed otherwise.
+      - name: Restore the artifact into the standard Build Output path
+        run: |
+          set -euo pipefail
+          mkdir -p services/catalog/.cloudflare/output
+          cp -a build-output/v1 services/catalog/.cloudflare/output/v1
+          cp build-output/digests.json services/catalog/.cloudflare/output/digests.json
+          # Collect every match first: piping find into head can kill find
+          # with SIGPIPE once head exits, which pipefail would misreport as a
+          # scan failure. A real find error fails the step honestly via
+          # `set -e`; truncation for the message happens afterwards.
+          hidden=$(find services/catalog/.cloudflare/output/v1 -name '.*' -not -name '.')
+          if [[ -n "$hidden" ]]; then
+            hidden=$(printf '%s\n' "$hidden" | head -5)
+            echo "::error::hidden files appeared in the restored Build Output: $hidden"
+            exit 1
+          fi
+
+      # The artifact is deployed only if every file still hashes to the
+      # digest recorded at build time — the validated artifact is provably
+      # the deployed artifact. The deploy job never rebuilds.
+      - name: Verify artifact digests match the build job's record
+        working-directory: services/catalog/.cloudflare/output
+        shell: bash
+        run: |
+          set -euo pipefail
+          node -e '
+            const fs = require("fs");
+            const crypto = require("crypto");
+            const digests = JSON.parse(fs.readFileSync("digests.json", "utf8"));
+            let failures = 0;
+            for (const [rel, expected] of Object.entries(digests)) {
+              const actual = crypto.createHash("sha256")
+                .update(fs.readFileSync(`v1/${rel}`))
+                .digest("hex");
+              if (actual !== expected) {
+                console.error(`::error::digest mismatch: ${rel}`);
+                failures++;
+              }
+            }
+            const files = fs.readdirSync("v1", { recursive: true })
+              .map((f) => String(f))
+              .filter((f) => fs.statSync(`v1/${f}`).isFile());
+            for (const f of files) {
+              if (!(f in digests)) {
+                console.error(`::error::unexpected file in artifact: ${f}`);
+                failures++;
+              }
+            }
+            if (failures > 0) process.exit(1);
+            console.log(`digest verification OK (${Object.keys(digests).length} files)`);
+          '
+
+      - name: Deploy the validated Build Output with cf
+        working-directory: services/catalog
+        run: npm exec --no -- cf deploy --prebuilt --mode "$TARGET"
+
+      # Content-aware remote smoke: expected values come from the deployed
+      # manifest itself (search/detail/descriptor/bytes/sha256/revision),
+      # plus the public-judgment bypass checks and, when requested, the
+      # revoke proof.
+      - name: Remote smoke (manifest-derived expectations)
+        shell: bash
+        run: |
+          set -euo pipefail
+          args=(--origin "$CATALOG_ORIGIN" \
+            --manifest services/catalog/.cloudflare/output/v1/workers/default/assets/catalog-manifest.json)
+          if [[ -n "$EXPECT_REVOKED" ]]; then
+            args+=(--expect-revoked "$EXPECT_REVOKED")
+          fi
+          bun run services/catalog/scripts/remote-smoke.ts "${args[@]}"
+
+      - name: Record deployed version evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "deployed origin: $CATALOG_ORIGIN (target: $TARGET, source sha: $GITHUB_SHA)"

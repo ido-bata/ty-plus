@@ -35,7 +35,7 @@ The final typecheck graph must make the runtime boundary explicit:
 2. `tsconfig.json` is the React/CEP product project. It owns `ES2022` + `DOM`,
    includes `src/function/**`, `src/management/**`, and `src/shared/**`, and does
    not load `types-for-adobe`.
-3. `tsconfig.test.json` extends the React project for `*.test.ts(x)`, `__e2e__`,
+3. `tsconfig.test.json` extends the React project for `*.test.ts(x)`, `flows`,
    and `vitest.setup.ts`. It loads the Vitest and Testing Library matcher types.
 4. `tsconfig.extendscript.json` owns only `src/**/*.ext.ts`, `ES2015`, and the
    Adobe ambient packages. It must not inherit the DOM project.
@@ -78,11 +78,11 @@ it remains red because main correctly fails on product source.
 | File | Count |
 | --- | ---: |
 | `src/management/preset/edit/Dialog.test.tsx` | 27 |
-| `src/management/preset/__e2e__/remove.test.tsx` | 16 |
+| `src/management/preset/flows/remove.test.tsx` | 16 |
 | `src/management/workspace/background/Dialog.test.tsx` | 8 |
 | `src/function/preset/tool-dialogs.test.tsx` | 6 |
 | `src/management/preset/workspace/Tile.test.tsx` | 5 |
-| `src/management/preset/__e2e__/create.test.tsx` | 4 |
+| `src/management/preset/flows/create.test.tsx` | 4 |
 | component preview tests | 3 |
 | `src/management/preset/markdown/LiveEditor.test.tsx` | 1 |
 
@@ -131,12 +131,12 @@ rather than missing ambient globals.
 | `T2-TSC-TEST-001` | `src/management/workspace/events/handler.test.ts` | 22 |
 | `T2-TSC-TEST-002` | `src/management/storage/snapshot-store.test.ts` | 14 |
 | `T2-TSC-TEST-003` | cache-store, candidates-cache, and grid-coords tests | 27 |
-| `T2-TSC-TEST-004` | `src/management/workspace/__e2e__/place.test.ts` | 8 |
+| `T2-TSC-TEST-004` | `src/management/workspace/flows/place.test.ts` | 8 |
 | `T2-TSC-TEST-005` | `src/function/onboarding/ui/SetupRequired.test.tsx` | 7 |
 | `T2-TSC-TEST-006` | preset markdown and onboarding tests | 12 |
 | `T2-TSC-TEST-007` | setting onboarding initialization test | 6 |
 | `T2-TSC-TEST-008` | `src/management/storage/contract.test.ts` | 6 |
-| `T2-TSC-TEST-009` | append-preset-from-dialog-disk test | 6 |
+| `T2-TSC-TEST-009` | appendPresetFromDialogDisk test | 6 |
 | `T2-TSC-TEST-010` | `src/management/storage/ui/DirectoryBrowser.test.tsx` | 5 |
 | `T2-TSC-TEST-011` | catalog-grouping tests | 5 |
 | `T2-TSC-TEST-012` | directory-browser context-menu test | 4 |
@@ -170,9 +170,9 @@ Completed on 2026-08-14, awaiting supervisory commit:
 | ID | Owned files | Before | After |
 | --- | --- | ---: | ---: |
 | `T2-TSC-TEST-008` | `src/management/storage/contract.test.ts` | 6 | 0 |
-| `T2-TSC-TEST-009` | `src/management/workspace/placement/append-preset-from-dialog-disk.test.ts` | 6 | 0 |
+| `T2-TSC-TEST-009` | `src/management/workspace/placement/appendPresetFromDialogDisk.test.ts` | 6 | 0 |
 | `T2-TSC-TEST-010` | `src/management/storage/ui/DirectoryBrowser.test.tsx` | 5 | 0 |
-| `T2-TSC-TEST-011` | `src/function/widget/utility/directory-browser/catalog-grouping.test.ts`, `src/function/widget/utility/directory-browser/catalog-grouping-integration.test.tsx` | 5 | 0 |
+| `T2-TSC-TEST-011` | `src/function/widget/utility/directory-browser/catalog-grouping.test.ts`, `src/function/widget/utility/directory-browser/grouped-catalog.test.tsx` | 5 | 0 |
 
 These four groups removed 22 test-file diagnostics. The storage contract now
 uses the current `initializeWorkspaceStorage` mock contract, requires the
@@ -218,7 +218,7 @@ Validation evidence:
 - `bun run typecheck:main`: passed.
 - `bun run typecheck:test`: all routing/renamed-component files report zero
   diagnostics; the project still exits nonzero for later inventory groups.
-- `registry.integration.test.ts` plus the Anchor Point component test: 2 files,
+- `registry.registration.test.ts` plus the Anchor Point component test: 2 files,
   7 tests passed.
 - Excluded `TileContent.test.tsx`, run with an OS-temporary test-local config:
   1 file, 1 test passed; the temporary config was removed afterward.
@@ -239,13 +239,13 @@ The original group contained 17 diagnostics. During implementation,
 `TileContent.test.tsx` and `anchor-point/index.test.tsx` moved to the dedicated
 widget-routing work, leaving 15 diagnostics in these 10 owned test files:
 
-- `src/function/preset/__e2e__/execute.test.ts`
-- `src/function/widget/utility/directory-browser/single-click-navigation.test.tsx`
-- `src/management/dialog/dialogs/unified-context-menu.test.ts`
-- `src/management/preset/__e2e__/remove.test.tsx`
+- `src/function/preset/flows/execute.test.ts`
+- `src/function/widget/utility/directory-browser/singleClickNavigation.test.tsx`
+- `src/management/dialog/dialogs/unifiedContextMenu.test.ts`
+- `src/management/preset/flows/remove.test.tsx`
 - `src/management/preset/icon-data.test.ts`
 - `src/management/setting/onboarding/complete.test.ts`
-- `src/management/setting/persistence/workspace-ui-settings-file.test.ts`
+- `src/management/setting/persistence/workspaceUiSettingsFile.test.ts`
 - `src/management/workspace/easing-colors.test.ts`
 - `src/management/workspace/state/normalize.test.ts`
 - `src/management/workspace/undo/history.test.ts`

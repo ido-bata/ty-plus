@@ -57,21 +57,29 @@ const parseArgs = (): Args => {
 		const i = argv.indexOf(flag);
 		if (i < 0) return null;
 		const value = argv[i + 1];
-		if (value == null || value.startsWith("--")) usage();
+		if (value === null || value === undefined || value.startsWith("--"))
+			usage();
 		return value;
 	};
 	const positive = (
 		raw: string | null,
 		fallback: number | null,
 	): number | null => {
-		if (raw == null) return fallback;
+		if (raw === null || raw === undefined) return fallback;
 		const n = Number(raw);
 		if (!Number.isFinite(n) || n <= 0) usage();
 		return n;
 	};
 	const host = get("--host");
 	const out = get("--out");
-	if (host == null || host.length === 0 || out == null || out.length === 0) {
+	if (
+		host === null ||
+		host === undefined ||
+		host.length === 0 ||
+		out === null ||
+		out === undefined ||
+		out.length === 0
+	) {
 		usage();
 	}
 	return {
@@ -128,7 +136,10 @@ const main = async (): Promise<void> => {
 			`    esac`,
 			`    name=$(basename "$comm")`,
 			`    rssmb=$(echo "$rss" | awk '{printf "%.1f", $1/1024}')`,
-			`    printf '{"ts":"%s","name":"%s","pid":%s,"rssMB":%s,"cpu":"%s"}\\n' "$ts" "$name" "$pid" "$rssmb" "$cputime"`,
+			// `path` keeps the full comm so reports can separate same-named
+			// processes across AE installs/versions (e.g. two AE2027 instances
+			// or AE2026 co-tenants all report name="After Effects").
+			`    printf '{"ts":"%s","name":"%s","path":"%s","pid":%s,"rssMB":%s,"cpu":"%s"}\\n' "$ts" "$name" "$comm" "$pid" "$rssmb" "$cputime"`,
 			`  done`,
 			`  sleep $(echo "${args.intervalMs}/1000" | bc -l)`,
 			`done`,
@@ -222,7 +233,7 @@ const main = async (): Promise<void> => {
 	process.on("SIGINT", () => finish(0));
 	process.on("SIGTERM", () => finish(0));
 
-	if (args.durationSec != null) {
+	if (args.durationSec !== null && args.durationSec !== undefined) {
 		durationTimer = setTimeout(() => finish(0), args.durationSec * 1000);
 	}
 	console.error(

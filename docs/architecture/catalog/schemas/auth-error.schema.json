@@ -1,0 +1,29 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://ty-plus.dev/auth/v1/error.schema.json",
+	"title": "Auth error envelope",
+	"description": "Error envelope for /auth/v1/* surfaces (ADR-0009). Clients depend on HTTP status and error.code only.",
+	"type": "object",
+	"required": ["error"],
+	"additionalProperties": false,
+	"properties": {
+		"error": {
+			"type": "object",
+			"required": ["code", "message"],
+			"additionalProperties": false,
+			"properties": {
+				"code": {
+					"enum": [
+						"invalid_state",
+						"unauthenticated",
+						"forbidden",
+						"rate_limited",
+						"internal_error",
+						"service_unavailable"
+					]
+				},
+				"message": { "type": "string", "maxLength": 500 }
+			}
+		}
+	}
+}

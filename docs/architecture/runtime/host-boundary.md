@@ -111,7 +111,7 @@ privileged write.
 For text-based authored assets (Layer / Comp / Code / Easing), ExtendScript
 resolves and authorizes the canonical target and returns the AE-dependent
 content; it performs no file or directory write. CEP writes through
-`src/management/storage/write/authoring-write.ts`, which attempts a normal
+`src/management/storage/write/authoring.ts`, which attempts a normal
 write first. Only a permission-denied result may request the privileged
 adapter; success requires an existence and content read-back check before
 preset metadata is committed. A denied or unavailable elevation path is a

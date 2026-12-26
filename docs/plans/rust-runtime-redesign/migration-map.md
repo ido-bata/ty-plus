@@ -23,7 +23,7 @@
 
 | Current path | First replacement task | Old path deletion task |
 | --- | --- | --- |
-| `src/management/setting/onboarding/initialization.ts` | `HFS-003` | `HFS-013` |
+| `src/management/setting/onboarding/init.ts` | `HFS-003` | `HFS-013` |
 | `src/management/ae/jsx/host-bundle.ext.ts` の `app.path` 以外の汎用 file 部分 | `HFS-002` | `HFS-013` |
 | `src/management/ae/cep/host-executor.ts` | `HFS-003` | AE DOM command 用として保持し責務を縮小 |
 | `src/management/storage/extendscript/file-operations.ext.ts` | `STO-006` | `STO-006` / `STO-008` の該当 slice |
@@ -41,34 +41,34 @@
 | `src/management/storage/write/json-file.ts` | atomic JSON write | `STO-007` | `STO-007` |
 | `src/management/storage/write/file-operations.ts` | binary / directory write | `STO-008` | `STO-008` |
 | `src/management/storage/write/elevation-service.ts` | protected write | `ELV-001` | `ELV-011` |
-| `src/management/storage/json-file-store.ts` | shared JSON store | `STO-009` | `STO-009` |
+| `src/management/storage/jsonFileStore.ts` | shared JSON store | `STO-009` | `STO-009` |
 | `src/management/storage/cache-store.ts` | persistent cache | `STO-010` | `STO-010` |
 | `src/management/storage/read/cache-store.ts` | persistent cache read | `STO-010` | `STO-010` |
 | `src/management/storage/write/cache-store.ts` | persistent cache write | `STO-010` | `STO-010` |
 | `src/management/storage/snapshot-store.ts` | workspace snapshot | `STO-011` | `STO-011` |
 | `src/management/storage/workspace/store.ts` | workspace records | `STO-012` | `STO-012` |
 | `src/management/workspace/persistence/store.ts` | workspace orchestration | `STO-012` | retained as use-case adapter |
-| `src/management/storage/widget-state-store.ts` | widget state | `STO-013` | `STO-013` |
+| `src/management/storage/widgetStateStore.ts` | widget state | `STO-013` | `STO-013` |
 | `src/management/storage/workspace/layout-store.ts` | layout | `STO-014` | `STO-014` |
-| `src/management/storage/settings-files-store.ts` | settings | `STO-015` | `STO-015` |
-| `src/management/setting/persistence/workspace-ui-settings-file.ts` | UI settings | `STO-015` | `STO-015` |
+| `src/management/storage/settingsFilesStore.ts` | settings | `STO-015` | `STO-015` |
+| `src/management/setting/persistence/workspaceUiSettingsFile.ts` | UI settings | `STO-015` | `STO-015` |
 | `src/management/i18n/preference/storage.ts` | locale preference | `STO-016` | `STO-016` |
 | `src/management/storage/clipboard-store.ts` | clipboard persistence | `STO-017` | `STO-017` |
 | `src/management/panel/persistence/chrome-store.ts` | panel state | `STO-018` | `STO-018` |
-| `src/management/preset/tool-handoff-file.ts` | surface handoff | `STO-019` | `STO-019` |
+| `src/management/preset/toolHandoffFile.ts` | surface handoff | `STO-019` | `STO-019` |
 | `src/management/setting/persistence/node-fs.ts` | settings fs | `STO-020` | `STO-020` |
-| `src/management/setting/persistence/copy-directory-recursive.ts` | root relocation | `STO-020` | `STO-020` |
-| `src/management/setting/persistence/delete-support-root-source.ts` | reset / relocation | `STO-020` | `STO-020` |
+| `src/management/setting/persistence/duplicateDirectoryRecursive.ts` | root relocation | `STO-020` | `STO-020` |
+| `src/management/setting/persistence/deleteSupportRootSource.ts` | reset / relocation | `STO-020` | `STO-020` |
 
 ## Online and licensing
 
 | Current path | Slice | Replacement task | Old path deletion task |
 | --- | --- | --- | --- |
 | `src/management/online/connectivity/env.ts` | runtime config | `NET-002` | `NET-010` |
-| `src/management/cep-dev-env.ts` | dev config input | `NET-002` | retained only as non-secret build input |
+| `src/management/cepEnv.ts` | dev config input | `NET-002` | retained only as non-secret build input |
 | `src/management/workspace/services.ts` | gateway composition | `NET-003` | `NET-010` |
 | `src/management/online/catalog/gateway.ts` | catalog HTTP | `NET-004` | `NET-010` |
-| `src/management/online/catalog/repository.ts` | domain mapping | `NET-005` | retained near online domain |
+| `src/management/online/catalog/repo.ts` | domain mapping | `NET-005` | retained near online domain |
 | `src/management/online/catalog/download-progress.ts` | byte stream / progress | `NET-006` | `NET-010` |
 | `src/management/online/catalog/use-cases.ts` の `fetch` / file save | `NET-007` | `NET-010` |
 | `src/management/online/catalog/download-detection.ts` | local presence | `NET-007` | storage / online mapper として整理 |

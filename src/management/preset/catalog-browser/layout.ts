@@ -38,7 +38,7 @@ const iconTileMediaWide = css({
 });
 
 /** localStorage key shared by preset list dialog and directory-browser widget */
-export const ICON_GRID_SCALE_LS_KEY = "ty.preset-list.icon-grid-scale";
+export const ICON_GRID_SCALE_LS_KEY = "ty.preset-list.iconGridScale";
 
 /** localStorage key for icon tile aspect (square vs wide) */
 export const ICON_TILE_ASPECT_LS_KEY = "ty.preset-list.icon-tile-aspect";

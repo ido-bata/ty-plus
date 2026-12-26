@@ -1,7 +1,7 @@
 import type { Decorator } from "@storybook/react";
 
 import { AfterEffectsFilesGatewayProvider } from "@/management/ae/files/gateway-context";
-import type { AfterEffectsFilesRuntimeGateway } from "@/management/ae/files/runtime-gateway-impl";
+import type { AfterEffectsFilesRuntimeGateway } from "@/management/ae/files/runtimeGatewayImpl";
 
 /**
  * Deterministic hue per source path so sibling thumbnails do not all

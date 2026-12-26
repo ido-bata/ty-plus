@@ -25,7 +25,7 @@ import {
 	clearThemeOverrideCache,
 	getThemeOverrideCache,
 	setThemeOverrideCache,
-} from "@/management/style/theme-overrides-cache";
+} from "@/management/style/themeOverridesCache";
 
 const THEME_STYLE_ID = "ty-plus-theme-vars";
 

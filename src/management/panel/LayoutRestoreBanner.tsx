@@ -13,7 +13,7 @@
 import { Button } from "@ty-plus/ui";
 import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
-import type { LayoutRestoreNotice } from "@/management/workspace/layout/restore-plan";
+import type { LayoutRestoreNotice } from "@/management/workspace/layout/document/restore-plan";
 import { css } from "@/styled-system/css";
 
 export type LayoutRestoreBannerProps = {

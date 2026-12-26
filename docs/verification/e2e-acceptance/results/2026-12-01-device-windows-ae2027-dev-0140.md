@@ -1,10 +1,12 @@
 # 2026-12-01 device-windows AE2027 dev-0140 受入 suite 実行記録
 
+> **証跡ライフサイクル注記（#1049）**: 本書が参照する生の実行 artifact（`run.json`、スクリーンショット PNG、session dump、ae-diagnostics bundle 等の ephemeral 証跡）は #1049 で tracked tree から削除済み。削除前の内容は commit `35559378` の同パスで `git show 35559378:<path>` により参照できる。PASS/FAIL/BLOCKED の判定と観測値の正本は本書の記述である。
+
 ## 実行条件
 
 - Host: device-windows（Windows 11、After Effects 2027 `27.0x78`、devnode `devnode-win-uuu-recreated`）
 - Build: dev bundle（`release-0-14-0` @ `cd0d0c5a`、package.json `0.14.0`。`bun run build:cep:dev` → `install:cep:dev`、ExtensionBundleId `app.ty-plus.dev`、managed root `D:/4_apps/adobe/Adobe After Effects 2027/Support Files/ty-plus`）
-- Extension dir: `C:\Users\rebui\AppData\Roaming\Adobe\CEP\extensions\app.ty-plus.dev`
+- Extension dir: `C:\Users\example\AppData\Roaming\Adobe\CEP\extensions\app.ty-plus.dev`
 - 実行日時: 2026-12-01 18:43–19:47 JST（run.json `capturedAt` 09:44–10:47Z）
 - 証跡: 本ディレクトリ配下の `<suite>/run.json`、`<suite>/sandbox-integrity.json`、`<suite>/ae-session/`、`<suite>/*.log`
 

@@ -33,12 +33,12 @@ import {
 import { detectCepHostCode } from "@/management/ae/cep/runtime";
 import { readGroupJson } from "@/management/catalog/json-files";
 import { DialogShell } from "@/management/dialog";
-import type { CepMenuPayload } from "@/management/dialog/context-menu";
-import { registerCepJsonContextMenuSurface } from "@/management/dialog/context-menu";
+import type { CepMenuPayload } from "@/management/dialog/popup/context-menu";
+import { registerCepJsonContextMenuSurface } from "@/management/dialog/popup/context-menu";
 import type { ShellProps } from "@/management/dialog/shell/Layout";
 import { useDialogClose } from "@/management/dialog/useClose";
 import { i18n } from "@/management/i18n/index";
-import { useGatewayHealth } from "@/management/online/runtime-gateway-health";
+import { useGatewayHealth } from "@/management/online/runtimeGatewayHealth";
 import {
 	ICON_CELL_BASE_REM,
 	ICON_GRID_CLASS,
@@ -50,9 +50,8 @@ import {
 } from "@/management/preset/catalog-browser/layout";
 import { PresetsDialogHeader } from "@/management/preset/catalog-browser/PresetsDialogHeader";
 import { CatalogBrowserShell } from "@/management/preset/catalog-browser/shell";
-import { buildPlacementHints } from "@/management/preset/catalog-browser/workspace-placement-hints";
+import { buildPlacementHints } from "@/management/preset/catalog-browser/workspacePlacementHints";
 import type { Preset } from "@/management/preset/contract";
-import { askHostDeleteConfirm } from "@/management/preset/delete-confirm";
 import { traceExecute } from "@/management/preset/execution/lifecycle-trace";
 import type { GroupEntry } from "@/management/preset/group/catalog";
 import {
@@ -60,27 +59,28 @@ import {
 	removeGroupEntry,
 } from "@/management/preset/group/catalog";
 import { tryParsePresetIconValue } from "@/management/preset/icon/normalize";
+import type { SiblingListingEntry } from "@/management/preset/images/sibling-thumbnail";
 import {
 	getPreset,
 	listPresets,
 	removeLocalPreset,
 } from "@/management/preset/operations";
-import type { SiblingListingEntry } from "@/management/preset/sibling-thumbnail";
-import { PresetGlyphById } from "@/management/preset/workspace/glyph/by-id";
+import { usePresetDeleteConfirm } from "@/management/preset/requests/delete-confirm";
 import {
 	glyphBoxCompactClass,
 	glyphBoxCompactPadClass,
 	glyphBoxFlushClass,
 	glyphEmojiProminentClass,
-} from "@/management/preset/workspace/glyph/classes";
-import { createSiblingThumbnailLister } from "@/management/storage/file-browser-service";
+} from "@/management/preset/workspace/glyph/canvas/classes";
+import { PresetGlyphById } from "@/management/preset/workspace/glyph/preset/by-id";
 import { stripKnownIdPrefixes } from "@/management/storage/ids";
+import { createSiblingThumbnailLister } from "@/management/storage/services/fileBrowserService";
 import { readSettings } from "@/management/storage/workspace/store";
 import { executeWorkspacePresetForWindow } from "@/management/workspace/core/runtime";
-import { openPresetToolSurface } from "@/management/workspace/hooks/dialogs";
-import { openPresetEditSurface } from "@/management/workspace/hooks/preset";
-import { useCatalogViewMode } from "@/shared/util/catalog-view-mode";
-import { useIconGridScale } from "@/shared/util/icon-grid-scale";
+import { openPresetEditSurface } from "@/management/workspace/hooks/preset/surfaces";
+import { openPresetToolSurface } from "@/management/workspace/hooks/surfaces/dialogs";
+import { useCatalogViewMode } from "@/shared/util/catalogViewMode";
+import { useIconGridScale } from "@/shared/util/iconGridScale";
 import { useTileAspect } from "@/shared/util/tile-aspect";
 import { css } from "@/styled-system/css";
 
@@ -732,7 +732,7 @@ function PresetRowActions(props: {
 				variant="default"
 				size="xs"
 				aria-label={i18n.t("presets:listDialog.runPresetAria")}
-				title={i18n.t("common:actions.run")}
+				title={i18n.t("shared:actions.run")}
 				onClick={() => onRun(presetId)}
 			>
 				<Icon icon={Play} size={12} />
@@ -741,7 +741,7 @@ function PresetRowActions(props: {
 				variant="default"
 				size="xs"
 				aria-label={i18n.t("presets:listDialog.editPresetAria")}
-				title={i18n.t("common:actions.edit")}
+				title={i18n.t("shared:actions.edit")}
 				onClick={() => void onEdit(presetId)}
 			>
 				<Icon icon={Pencil} size={12} />
@@ -750,7 +750,7 @@ function PresetRowActions(props: {
 				variant="default"
 				size="xs"
 				aria-label={i18n.t("presets:listDialog.deletePresetAria")}
-				title={i18n.t("common:actions.delete")}
+				title={i18n.t("shared:actions.delete")}
 				onClick={() => void onDelete(presetId)}
 			>
 				<Icon icon={Trash2} size={12} />
@@ -1150,7 +1150,7 @@ function IconPresetCard(props: {
 					<IconButton
 						variant="default"
 						size="xs"
-						aria-label={i18n.t("common:actions.edit")}
+						aria-label={i18n.t("shared:actions.edit")}
 						onClick={(e) => {
 							e.stopPropagation();
 							void onEdit(preset.id);
@@ -1161,7 +1161,7 @@ function IconPresetCard(props: {
 					<IconButton
 						variant="default"
 						size="xs"
-						aria-label={i18n.t("common:actions.delete")}
+						aria-label={i18n.t("shared:actions.delete")}
 						onClick={(e) => {
 							e.stopPropagation();
 							void onDelete(preset.id);
@@ -1334,6 +1334,7 @@ type LoadAction =
 	  }
 	| { type: "STREAM_APPEND"; presets: Preset[] }
 	| { type: "STREAM_DONE" }
+	| { type: "ENTRY_DELETED"; id: string }
 	| { type: "SET_PRESETS_ERROR"; error: string };
 
 function loadReducer(state: LoadState, action: LoadAction): LoadState {
@@ -1362,12 +1363,19 @@ function loadReducer(state: LoadState, action: LoadAction): LoadState {
 			return { ...state, presets: [...state.presets, ...action.presets] };
 		case "STREAM_DONE":
 			return { ...state, phase: "loaded" };
+		case "ENTRY_DELETED":
+			return {
+				...state,
+				presets: state.presets.filter((preset) => preset.id !== action.id),
+				groups: state.groups.filter((group) => group.id !== action.id),
+			};
 		case "SET_PRESETS_ERROR":
 			return { ...state, phase: "error", presetsError: action.error };
 	}
 }
 
 export function PresetsDialog(): JSX.Element {
+	const { requestDelete, deleteConfirmation } = usePresetDeleteConfirm();
 	const hostCode = useMemo(() => detectCepHostCode(), []);
 	const { close: closeWindow } = useDialogClose({});
 
@@ -1420,7 +1428,7 @@ export function PresetsDialog(): JSX.Element {
 	const handlersRef = useRef({
 		onRun: async (_id: string) => {},
 		onEdit: async (_id: string) => {},
-		onDelete: async (_id: string) => {},
+		onDelete: (_id: string) => {},
 		reload: async () => {},
 		clearSearch: () => {},
 		pasteSearch: async () => {},
@@ -1512,7 +1520,10 @@ export function PresetsDialog(): JSX.Element {
 	useEffect(() => {
 		void loadEverything();
 		return () => {
-			if (streamTimerRef.current != null) {
+			if (
+				streamTimerRef.current !== null &&
+				streamTimerRef.current !== undefined
+			) {
 				window.cancelAnimationFrame(streamTimerRef.current);
 			}
 		};
@@ -1654,29 +1665,30 @@ export function PresetsDialog(): JSX.Element {
 	);
 
 	const onDelete = useCallback(
-		async (id: string) => {
-			const title =
-				presets.find((p) => p.id === id)?.title ??
-				groups.find((g) => g.id === id)?.title ??
-				"";
-			const isGroup = groups.some((g) => g.id === id);
-			try {
-				const confirmed = await askHostDeleteConfirm(window, title, isGroup);
-				if (!confirmed) return;
-				if (isGroup) {
-					await removeGroupEntry(window, id);
-				} else {
-					await removeLocalPreset(id);
-				}
-				await loadEverything();
-			} catch (error) {
-				console.warn(
-					"preset-list: delete failed",
-					error instanceof Error ? error.message : String(error),
-				);
-			}
+		(id: string) => {
+			const preset = presets.find((p) => p.id === id);
+			const group = groups.find((g) => g.id === id);
+			if (!preset && !group) return;
+
+			requestDelete(
+				preset?.title ?? group?.title ?? "",
+				Boolean(group),
+				async () => {
+					if (group) {
+						await removeGroupEntry(window, id);
+					} else {
+						await removeLocalPreset(id);
+					}
+					dispatchLoad({ type: "ENTRY_DELETED", id });
+					try {
+						await loadEverything();
+					} catch (error) {
+						console.warn("preset-list: post-delete refresh failed", error);
+					}
+				},
+			);
 		},
-		[groups, loadEverything, presets],
+		[groups, loadEverything, presets, requestDelete],
 	);
 
 	const clearSearch = useCallback(() => {
@@ -2150,6 +2162,7 @@ export function PresetsDialog(): JSX.Element {
 				} as ShellProps["headerChromeProps"]
 			}
 		>
+			{deleteConfirmation}
 			<CatalogBrowserShell
 				domPrefix="preset-list"
 				headerRow={

@@ -48,7 +48,7 @@ const EASING_ARGS = JSON.stringify({
 type FakeCsInterface = new () => {
 	getArguments: () => string;
 	getExtensionID: () => string;
-	getHostEnvironment: () => { appName: string };
+	["getHostEnvironment"]: () => { appName: string };
 	getSystemPath: (key: string) => string;
 	dispatchEvent: (event: unknown) => boolean;
 	evalScript: (script: string, callback?: (result: string) => void) => void;
@@ -59,7 +59,7 @@ const createFakeCsInterface = (argsJson: string): FakeCsInterface =>
 	function FakeCSInterface(this: Record<string, unknown>) {
 		this.getArguments = () => argsJson;
 		this.getExtensionID = () => "ty-plus.storybook";
-		this.getHostEnvironment = () => ({ appName: "AEFT" });
+		this["getHostEnvironment"] = () => ({ appName: "AEFT" });
 		this.getSystemPath = () => "";
 		this.dispatchEvent = () => true;
 		this.evalScript = (_script: string, callback?: (r: string) => void) =>

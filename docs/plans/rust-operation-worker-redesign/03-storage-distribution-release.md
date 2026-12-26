@@ -4,11 +4,11 @@
 
 **Goal:** `managedRoot` の排他・永続化・offline/cache・licensing・Windows/macOS 配布を、1 operation = 1 real Rust worker の既存計画へ安全に接続し、旧 CLI と fallback を削除する。
 
-**Architecture:** protocol、Rust worker、CEP runner の実装は [`01-rust-worker-protocol.md`](01-rust-worker-protocol.md) と [`02-cep-runner-cutover.md`](02-cep-runner-cutover.md) が所有する。本計画はそれらが提供する invocation、runner scheduler、manifest resolver を消費し、storage の managed tree と配布・installer の cross-process release boundary だけを実装する。
+**Architecture:** protocol、Rust worker、CEP runner の実装は `01-protocol.md` と `02-cep-runner-cutover.md` が所有する。本計画はそれらが提供する invocation、runner scheduler、manifest resolver を消費し、storage の managed tree と配布・installer の cross-process release boundary だけを実装する。
 
 **Tech Stack:** Rust 1.85.0、TypeScript、CEP Node、Bun 1.3.10、Vitest、Cargo、Windows `x86_64-pc-windows-msvc`、macOS `aarch64-apple-darwin` / `x86_64-apple-darwin`。
 
-**Spec:** [`../../architecture/runtime/operation-worker.md`](../../architecture/runtime/operation-worker.md)、[`../../decisions/2026-08-21-rust-operation-worker.md`](../../decisions/2026-08-21-rust-operation-worker.md)、[`../../../.superpowers/sdd/architecture/operation-worker-distribution-storage-plan-audit.md`](../../../.superpowers/sdd/architecture/operation-worker-distribution-storage-plan-audit.md)
+**Spec:** `../../architecture/runtime/operation-worker.md`、`../../decisions/2026-08-21-rust-operation-worker.md`、`../../../.superpowers/sdd/architecture/operation-worker-distribution-storage-plan-audit.md`
 
 ## Global Constraints
 
@@ -504,16 +504,16 @@ git commit -m "pkg: package operation worker pair"
 **Depends on:** `OW-DIST-001`、`OW-LIVE-003`、`OW-CEP-002` の resolver contract。release installer evidence additionally consumes OW-DIST-002, but current-platform development verification does not wait for release signing credentials。runner scheduler の実装は変更しない。
 
 **Files:**
-- Create: `scripts/cep/operation-worker-update.ts`
-- Create: `scripts/cep/operation-worker-update.test.ts`
+- Create: `scripts/cep/operationWorkerUpdate.ts`
+- Create: `scripts/cep/operationWorkerUpdate.test.ts`
 - Create: `rust/apps/operation-worker/src/install_lease.rs`
 - Modify: `rust/apps/operation-worker/src/main.rs`
 - Modify: `rust/apps/operation-worker/src/platform/windows.rs`
 - Modify: `rust/apps/operation-worker/src/platform/macos.rs`
 - Modify: `rust/apps/operation-worker/src/platform/mod.rs`
 - Modify: `scripts/build/build-cep-dev.ts`
-- Modify: `scripts/cep/install-cep-dev.ts`
-- Modify: `scripts/cep/install-cep-single.mjs`
+- Modify: `scripts/cep/setup/installDev.ts`
+- Modify: `scripts/cep/installSingle.mjs`
 - Modify: `scripts/cep/cep-watch.ts`
 - Modify: `src/management/ipc/operation-worker-binary.ts`
 - Modify: `src/management/ipc/operation-worker-binary.test.ts`
@@ -548,7 +548,7 @@ it("aborts when another AE version holds the shared install lease", async () => 
 
 - [ ] **Step 2: RED を実行する**
 
-Run: `bun run vitest run scripts/cep/operation-worker-update.test.ts`
+Run: `bun run vitest run scripts/cep/operationWorkerUpdate.test.ts`
 
 Expected: FAIL because explicit development trust mode、current-platform real worker staging、worker shared lease、installer exclusive lease が存在しない。
 
@@ -584,7 +584,7 @@ cleanup、常駐 coordinator は実装しない。
 
 - [ ] **Step 4: GREEN を実行する**
 
-Run: `bun run vitest run scripts/cep/operation-worker-update.test.ts src/management/ipc/operation-worker-binary.test.ts && bun run build:cep:dev && bun run install:cep:dev`
+Run: `bun run vitest run scripts/cep/operationWorkerUpdate.test.ts src/management/ipc/operation-worker-binary.test.ts && bun run build:cep:dev && bun run install:cep:dev`
 
 Expected: PASS for current-platform real binary dev start、release/development trust mismatch hard failure、missing binary hard failure、worker shared lease before accepted、self hash mismatch rejection、resolve→manifest-switch→spawn raceで旧content-addressed artifact維持、exclusive lease update、second AE instance contention、deadline abort、crash auto-release、old artifact preservation、next installer retry。
 
@@ -599,11 +599,11 @@ shared lease 中の deadline abort、worker crash 後のOS lock解放、再実�
 dev script に mock/JS/ExtendScript fallback、installer に unbounded wait、mass kill、partial replacement がないこと、Windows/macOS双方が同じnative shared/exclusive lease lifecycleを実装し、片方をno-opにしていないことをreviewする。
 
 ```text
-git add -- scripts/cep/operation-worker-update.ts scripts/cep/operation-worker-update.test.ts scripts/build/build-cep-dev.ts scripts/cep/install-cep-dev.ts scripts/cep/install-cep-single.mjs scripts/cep/cep-watch.ts src/management/ipc/operation-worker-binary.ts src/management/ipc/operation-worker-binary.test.ts cep.config.ts rust/apps/operation-worker/src/install_lease.rs rust/apps/operation-worker/src/main.rs rust/apps/operation-worker/src/platform/windows.rs rust/apps/operation-worker/src/platform/macos.rs rust/apps/operation-worker/src/platform/mod.rs package.json
+git add -- scripts/cep/operationWorkerUpdate.ts scripts/cep/operationWorkerUpdate.test.ts scripts/build/build-cep-dev.ts scripts/cep/setup/installDev.ts scripts/cep/installSingle.mjs scripts/cep/cep-watch.ts src/management/ipc/operation-worker-binary.ts src/management/ipc/operation-worker-binary.test.ts cep.config.ts rust/apps/operation-worker/src/install_lease.rs rust/apps/operation-worker/src/main.rs rust/apps/operation-worker/src/platform/windows.rs rust/apps/operation-worker/src/platform/macos.rs rust/apps/operation-worker/src/platform/mod.rs package.json
 git commit -m "pkg: coordinate operation worker updates"
 ```
 
-`REVIEW`、`CHECKPOINT`、`RESTART: next=run bun run vitest run scripts/cep/operation-worker-update.test.ts; last_success=exclusive-lease fixture; last_failure=second-launcher-deadline fixture; generated=update-result.json; safe_switch=yes` を記録する。
+`REVIEW`、`CHECKPOINT`、`RESTART: next=run bun run vitest run scripts/cep/operationWorkerUpdate.test.ts; last_success=exclusive-lease fixture; last_failure=second-launcher-deadline fixture; generated=update-result.json; safe_switch=yes` を記録する。
 
 ### Task OW-CLEAN-001: old CLI、fallback、allowlist の削除と最終 quality gate
 

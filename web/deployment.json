@@ -1,0 +1,10 @@
+{
+	"preview": {
+		"worker": "ty-plus-web-preview",
+		"origin": "https://ty-plus-web-preview.ty-plus-catalog.workers.dev"
+	},
+	"production": {
+		"worker": "ty-plus-web",
+		"origin": "https://ty-plus-web.ty-plus-catalog.workers.dev"
+	}
+}

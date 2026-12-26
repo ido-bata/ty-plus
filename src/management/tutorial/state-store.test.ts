@@ -40,7 +40,7 @@ let mockReadJson: Mock<ReadJson>;
 let mockWriteJson: Mock<WriteJson>;
 let mockRemoveJson: Mock<RemoveJson>;
 
-vi.mock("@/management/storage/persistence", () => ({
+vi.mock("@/management/storage/persistence/io", () => ({
 	get readJson() {
 		return mockReadJson;
 	},
@@ -52,7 +52,7 @@ vi.mock("@/management/storage/persistence", () => ({
 	},
 }));
 
-vi.mock("@/management/storage/lock/persistence-lock", () => ({
+vi.mock("@/management/storage/lock/persistence", () => ({
 	withManagedRootPersistenceLock: async (
 		_win: Window,
 		fn: () => Promise<unknown>,

@@ -1,23 +1,23 @@
 import type { ReactElement } from "react";
 import { useCallback, useEffect, useState } from "react";
 import { RuntimeProvider } from "@/function/widget/runtime-context";
-import { StatusBar } from "@/management/panel/control/status-bar";
+import { SurfaceErrorBoundary } from "@/management/panel/boundaries/SurfaceErrorBoundary";
+import { StatusBar } from "@/management/panel/control/status-bar/Main";
 import { Toolbar } from "@/management/panel/control/Toolbar";
 import { LayoutRestoreBanner } from "@/management/panel/LayoutRestoreBanner";
-import { SurfaceErrorBoundary } from "@/management/panel/surfaces/SurfaceErrorBoundary";
 import type { Preset } from "@/management/preset/contract";
-import { WorkspaceCatalogTileBody } from "@/management/preset/group/WorkspaceCatalogTileBody";
-import { WorkspaceGroupLayer } from "@/management/preset/group/WorkspaceLayer";
-import { AddWidgetPickerOverlay } from "@/management/widget/picker-overlay";
+import { WorkspaceCatalogTileBody } from "@/management/preset/group/cards/WorkspaceCatalogTileBody";
+import { WorkspaceGroupLayer } from "@/management/preset/group/panel/WorkspaceLayer";
+import { AddWidgetPickerOverlay } from "@/management/widget/dialogs/picker-overlay";
 import { useWorkspaceRuntime } from "@/management/workspace/hook";
 import {
 	PanelStateProvider,
 	SelectionProvider,
 } from "@/management/workspace/state/PanelContext";
-import { Grid } from "@/management/workspace/surface/Grid";
-import type { CatalogTileBodyProps } from "@/management/workspace/surface/grid-catalog-tile-context";
-import { GridCatalogTileBodyProvider } from "@/management/workspace/surface/grid-catalog-tile-context";
-import { logWorkspaceGrid } from "@/management/workspace/surface/grid-log";
+import { Grid } from "@/management/workspace/surface/canvas/Grid";
+import { logWorkspaceGrid } from "@/management/workspace/surface/canvas/grid-log";
+import type { CatalogTileBodyProps } from "@/management/workspace/surface/canvas/gridCatalogTileContext";
+import { GridCatalogTileBodyProvider } from "@/management/workspace/surface/canvas/gridCatalogTileContext";
 import { css } from "@/styled-system/css";
 
 const panelRoot = css({
@@ -65,6 +65,7 @@ export function Main(): ReactElement {
 		state,
 		ui,
 		addWidgetPickerOpen,
+		deleteConfirmation,
 		closeAddWidgetPicker,
 		hostCaller,
 		executePreset,
@@ -104,6 +105,7 @@ export function Main(): ReactElement {
 
 	return (
 		<div ref={setMountEl} data-ty-workspace-panel-root className={panelRoot}>
+			{deleteConfirmation}
 			{ui.layoutRestore ? (
 				<SurfaceErrorBoundary surface="layout-restore-banner">
 					<LayoutRestoreBanner

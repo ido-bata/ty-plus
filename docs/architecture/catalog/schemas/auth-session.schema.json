@@ -1,0 +1,12 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://ty-plus.dev/auth/v1/session.schema.json",
+	"title": "Auth session response",
+	"description": "Response body of GET /auth/v1/session. 200 carries the current principal; unauthenticated requests receive the auth error envelope instead.",
+	"type": "object",
+	"required": ["principal"],
+	"additionalProperties": false,
+	"properties": {
+		"principal": { "$ref": "creator-principal.schema.json" }
+	}
+}

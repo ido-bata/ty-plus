@@ -1,5 +1,7 @@
 # 2026-11-15 device-macos AE2026 dev 受入 suite 実行記録（journey suite）
 
+> **証跡ライフサイクル注記（#1049）**: 本書が参照する生の実行 artifact（`run.json`、スクリーンショット PNG、session dump、ae-diagnostics bundle 等の ephemeral 証跡）は #1049 で tracked tree から削除済み。削除前の内容は commit `35559378` の同パスで `git show 35559378:<path>` により参照できる。PASS/FAIL/BLOCKED の判定と観測値の正本は本書の記述である。
+
 ## 実行条件
 
 - Host: ローカル Mac（macOS arm64 / After Effects 2026 = app.version `26.5.3x9`）

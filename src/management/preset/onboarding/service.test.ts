@@ -15,7 +15,7 @@ const looksLikeRandomUuid = (id: string): boolean =>
 		id,
 	);
 
-const makeRepository = (initialPresets: PresetRecord[] = []) => {
+const makeRepo = (initialPresets: PresetRecord[] = []) => {
 	const store = new Map<string, PresetRecord>(
 		initialPresets.map((p) => [p.id, p]),
 	);
@@ -61,7 +61,7 @@ describe("importOnboardingPresets", () => {
 	});
 
 	it("returns empty result when no candidates", async () => {
-		const repo = makeRepository();
+		const repo = makeRepo();
 		const result = await importOnboardingPresets(
 			{
 				selectedFiles: {
@@ -88,7 +88,7 @@ describe("importOnboardingPresets", () => {
 	});
 
 	it("imports a preset file and returns new preset id", async () => {
-		const repo = makeRepository();
+		const repo = makeRepo();
 		const result = await importOnboardingPresets(
 			{
 				selectedFiles: {
@@ -115,7 +115,7 @@ describe("importOnboardingPresets", () => {
 	});
 
 	it("does not persist a sibling image as the catalog icon", async () => {
-		const repo = makeRepository();
+		const repo = makeRepo();
 		listDirectory.mockImplementation(async (dir: string) => {
 			if (dir === "C:/Ae/Presets") {
 				return [
@@ -165,7 +165,7 @@ describe("importOnboardingPresets", () => {
 			"C:/Ae/Presets/MyPreset.ffx",
 			"MyPreset",
 		);
-		const repo = makeRepository([existing]);
+		const repo = makeRepo([existing]);
 
 		const result = await importOnboardingPresets(
 			{
@@ -195,7 +195,7 @@ describe("importOnboardingPresets", () => {
 			"C:/Ae/Scripts/MyaScript.jsx",
 			"MyaScript",
 		);
-		const repo = makeRepository([existing]);
+		const repo = makeRepo([existing]);
 
 		const result = await importOnboardingPresets(
 			{
@@ -224,7 +224,7 @@ describe("importOnboardingPresets", () => {
 			"preset",
 			"C:/Ae/Presets/Existing.ffx",
 		);
-		const repo = makeRepository([existing]);
+		const repo = makeRepo([existing]);
 
 		const result = await importOnboardingPresets(
 			{
@@ -251,7 +251,7 @@ describe("importOnboardingPresets", () => {
 	});
 
 	it("creates workspace group catalog entry for folder (not a preset row)", async () => {
-		const repo = makeRepository();
+		const repo = makeRepo();
 
 		const result = await importOnboardingPresets(
 			{
@@ -285,7 +285,7 @@ describe("importOnboardingPresets", () => {
 			"preset",
 			"C:/Ae/Presets/ExistingFolder/Existing.ffx",
 		);
-		const repo = makeRepository([existing]);
+		const repo = makeRepo([existing]);
 
 		const result = await importOnboardingPresets(
 			{
@@ -314,7 +314,7 @@ describe("importOnboardingPresets", () => {
 	});
 
 	it("uses provided candidates when canScanFolders is false", async () => {
-		const repo = makeRepository();
+		const repo = makeRepo();
 		const candidates = [
 			{
 				filePath: "C:/Ae/Presets/Provided.ffx",
@@ -350,7 +350,7 @@ describe("importOnboardingPresets", () => {
 	});
 
 	it("projects added preset ids", async () => {
-		const repo = makeRepository();
+		const repo = makeRepo();
 
 		const result = await importOnboardingPresets(
 			{
@@ -381,7 +381,7 @@ describe("importOnboardingPresets", () => {
 	});
 
 	it("honors folderGroupIdOverride and folderGroupNameOverride for folder groups", async () => {
-		const repo = makeRepository();
+		const repo = makeRepo();
 
 		const result = await importOnboardingPresets(
 			{

@@ -1,18 +1,18 @@
-import "@/management/ae/cep/install-unload-guard";
-import "@/management/ae/cep/install-drop-guard";
-import "@/management/panel/appearance-boot";
+import "@/management/ae/cep/guards/installUnloadGuard";
+import "@/management/ae/cep/guards/installDropGuard";
+import "@/management/panel/startup/appearance-boot";
 
 import type { JSX } from "react";
 import { createRoot } from "react-dom/client";
 import { createLogger } from "@/management/debug/logger";
-import { compiledOperationWorkerTrustMode } from "@/management/ipc/operation-worker/binary";
-import { bootPanel } from "@/management/panel/boot";
+import { compiledOperationWorkerTrustMode } from "@/management/ipc/operation-worker/process/binary";
+import { bootPanel } from "@/management/panel/startup/boot";
 import { css } from "@/styled-system/css";
 
 const entryLog = createLogger("panel");
 
 if (compiledOperationWorkerTrustMode === "development-unsigned") {
-	void import("@/management/ipc/operation-worker/dev-panel").then(
+	void import("@/management/ipc/operation-worker/process/dev-panel").then(
 		({ installOperationWorkerDevPanel }) =>
 			installOperationWorkerDevPanel(window),
 	);

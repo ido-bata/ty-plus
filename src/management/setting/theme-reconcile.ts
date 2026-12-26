@@ -8,14 +8,14 @@ import { enqueueThemeWrite } from "@/management/panel/theme/write-queue";
 import {
 	GRID_THEME_TOKEN_KEYS,
 	gridMetricsToThemeOverrides,
-} from "@/management/setting/dialog/grid-theme-sync";
+} from "@/management/setting/dialog/gridThemeSync";
 import { coerceSettings } from "@/management/setting/models/settings";
 import {
 	themeOverridesFromUiSettings,
 	UI_OWNED_THEME_KEYS,
-} from "@/management/setting/ui-theme-sync";
+} from "@/management/setting/uiThemeSync";
 import { gridSettingsFromSettingsJson } from "@/management/workspace/grid-settings";
-import { publishShellMessage } from "@/management/workspace/messaging/publish-shell-message";
+import { publishShellMessage } from "@/management/workspace/messaging/publishShellMessage";
 import { readSettings } from "@/management/workspace/persistence/store";
 import { SHELL_CHANNELS } from "@/management/workspace/surface/contract";
 
@@ -108,8 +108,14 @@ const sleep = (ms: number): Promise<void> =>
  * acquisition window after the contenders ahead of it drain, and the
  * delays keep the retries from stampeding the same evalScript queue.
  */
-const BOOT_RECONCILE_MAX_ATTEMPTS = 3;
-const BOOT_RECONCILE_RETRY_DELAYS_MS: readonly number[] = [5_000, 15_000];
+const BOOT_RECONCILE_MAX_ATTEMPTS = 5;
+// Each attempt can itself burn ~20s waiting on the theme-write lock while
+// the shared ExtendScript engine drains its post-reload backlog, so the
+// delays below are on top of that — the horizon must cover a loaded host,
+// not just a single slow round-trip.
+const BOOT_RECONCILE_RETRY_DELAYS_MS: readonly number[] = [
+	5_000, 15_000, 30_000, 60_000,
+];
 
 export const reconcileSettingsThemeOverridesWithRetry = async (
 	win: Window,
@@ -118,11 +124,27 @@ export const reconcileSettingsThemeOverridesWithRetry = async (
 ): Promise<ThemeReconcileResult> => {
 	let lastError: unknown;
 	for (let attempt = 0; attempt < BOOT_RECONCILE_MAX_ATTEMPTS; attempt += 1) {
+		const attemptStart = Date.now();
 		try {
-			return await reconcile(win, sourceSurfaceId);
+			const result = await reconcile(win, sourceSurfaceId);
+			if (attempt > 0) {
+				// i18n-exempt: internal diagnostic — not rendered as UI copy
+				console.info(
+					`[settings-theme] boot reconcile succeeded on attempt ${attempt + 1} after ${Date.now() - attemptStart}ms`,
+				);
+			}
+			return result;
 		} catch (error) {
 			lastError = error;
 			const delay = BOOT_RECONCILE_RETRY_DELAYS_MS[attempt];
+			// i18n-exempt: internal diagnostic — not rendered as UI copy.
+			// Per-attempt latency + error name make the ExtendScript
+			// backlog measurable in the debug console instead of only
+			// surfacing when the whole horizon is exhausted.
+			console.warn(
+				`[settings-theme] boot reconcile attempt ${attempt + 1}/${BOOT_RECONCILE_MAX_ATTEMPTS} failed after ${Date.now() - attemptStart}ms`,
+				error,
+			);
 			if (delay === undefined) {
 				break;
 			}

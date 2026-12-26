@@ -4,9 +4,9 @@
  *
  * Add-preset tool entries share the same default `extensionId` (first pool slot);
  * actual opens use `allocatePresetAddToolExtensionId()` so multiple modeless
- * windows are possible. @see add-dialog-pool.ts
+ * windows are possible. @see addDialogPool.ts
  */
-import { tyPlusExtensionId } from "@/management/ae/cep/extension-id";
+import { tyPlusExtensionId } from "@/management/ae/cep/bridge/extension-id";
 
 export type ToolDialogEntry = {
 	surfaceId: string;

@@ -9,14 +9,17 @@
 architecture/
 ├─ index.md
 ├─ AGENTS.md
-├─ project.md
-├─ roadmap.md
+├─ process/
+│  ├─ project.md
+│  ├─ roadmap.md
+│  ├─ agent-operations.md
+│  ├─ cost-gate.md
+│  └─ debt-separation-phase1.md
 ├─ repository/
 │  ├─ index.md
 │  ├─ layout.md      (legacy — historical physical layout)
 │  ├─ source-ownership.md
 │  └─ materials.md
-├─ agent-operations.md
 ├─ runtime/
 │  ├─ index.md
 │  ├─ entrypoints.md
@@ -45,6 +48,11 @@ architecture/
 │  ├─ connectivity.md
 │  ├─ supabase.md
 │  └─ media-surface.md
+├─ catalog/
+│  ├─ index.md
+│  ├─ api-contract.md
+│  ├─ schema/
+│  └─ fixtures/
 ├─ data/
 │  ├─ index.md
 │  ├─ contracts.md
@@ -54,8 +62,7 @@ architecture/
 │  ├─ workspace-path-contracts.md
 │  └─ workspace-records/
 │     ├─ index.md
-│     ├─ common/
-│     │  └─ index.md
+│     ├─ shared-fields.md
 │     ├─ workspace/
 │     │  ├─ layout.md
 │     │  └─ appearance.md
@@ -85,19 +92,20 @@ architecture/
 
 ## 読む順番
 
-1. [`project.md`](project.md) - プロジェクト定義と固定スコープ
-2. [`roadmap.md`](roadmap.md) - R0〜R5のフェーズ定義と追跡Issue
-3. [`repository/index.md`](repository/index.md) - repo 全体の地図
-4. [`repository/source-ownership.md`](repository/source-ownership.md) - TypeScript `src/` と Rust `rust/` の所有境界
-5. [`runtime/index.md`](runtime/index.md) - 実行経路、ホスト境界、workspace surface
-6. [`ui-reconstruction/README.md`](ui-reconstruction/README.md) - React/Tailwind UI 再構築の設計と移行順
-7. [`storage/index.md`](storage/index.md) - 保存 tree と preset asset
-8. [`cloud/index.md`](cloud/index.md) - online/offline、Supabase、media surface
-9. [`data/index.md`](data/index.md) - 型定義の所在と使用元
-10. [`quality/index.md`](quality/index.md) - 実装可能性判断と品質ゲート
-11. [`i18n/index.md`](i18n/index.md) - i18n ポリシーと命名規約
-12. [`AGENTS.md`](AGENTS.md) - AI エージェント向けの読み方
-13. [`agent-operations.md`](agent-operations.md) - 並行実行、復旧、release workflow
+1. `process/project.md` - プロジェクト定義と固定スコープ
+2. `process/roadmap.md` - R0〜R5のフェーズ定義と追跡Issue
+3. `repository/index.md` - repo 全体の地図
+4. `repository/source-ownership.md` - TypeScript `src/` と Rust `rust/` の所有境界
+5. `runtime/index.md` - 実行経路、ホスト境界、workspace surface
+6. `ui-reconstruction/README.md` - React/Tailwind UI 再構築の設計と移行順
+7. `storage/index.md` - 保存 tree と preset asset
+8. `cloud/index.md` - online/offline、Supabase、media surface
+9. `catalog/index.md` - 公開カタログAPIの契約と配信基盤
+10. `data/index.md` - 型定義の所在と使用元
+11. `quality/index.md` - 実装可能性判断と品質ゲート
+12. `i18n/index.md` - i18n ポリシーと命名規約
+13. [`AGENTS.md`](../../AGENTS.md) - AI エージェント向けの読み方
+14. `process/agent-operations.md` - 並行実行、復旧、release workflow
 
 ## 固定スコープ
 
@@ -111,7 +119,7 @@ architecture/
 - `src/` の source ownership は `shared/`, `management/`, `function/` を最上位とする。
 - `ui/`, `dialogs/`, `surfaces/`, `features/`, `cloud/`, `legacy/` を所有境界として新設しない。
 
- legacy path の例: `packages/`, `host-scripts`, `command-dispatch`, `src js`, `apps/`, `cep-shell` (as a layer)。これらは旧系统中途の残留であり、docs で layer として参照しない。
+ legacy path の例: `packages/`, `host-scripts`, `command-dispatch`, `src js`, `web/`, `cep-shell` (as a layer)。これらは旧系统中途の残留であり、docs で layer として参照しない。
 
 ## INV-1: 三層構造
 
@@ -124,7 +132,7 @@ src/
 └─ function/    # 実機能 — widget, preset, onboarding の各 leaf 実装
 ```
 
-`apps/`, `packages/`, `cep-shell` (as a layer), `functions/`, `src js` は legacy である。
+`web/`, `packages/`, `cep-shell` (as a layer), `functions/`, `src js` は legacy である。
 
 ## 文書ルール
 

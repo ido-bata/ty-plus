@@ -8,7 +8,7 @@ ty-plus — бесплатное CEP-расширение с открытым и
 [![License: MIT](https://img.shields.io/github/license/ido-bata/ty-plus)](LICENSE)
 [![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-555)](https://github.com/ido-bata/ty-plus/releases/latest)
 
-**[Скачать последнюю стабильную версию](https://github.com/ido-bata/ty-plus/releases/latest)** · [Инструкция по установке](docs/user-guide/installation/index.md) · [Сообщить об ошибке](https://github.com/ido-bata/ty-plus/issues/new/choose)
+**[Скачать последнюю стабильную версию](https://github.com/ido-bata/ty-plus/releases/latest)** · [Инструкция по установке](docs/user-guide/installation.md) · [Сообщить об ошибке](https://github.com/ido-bata/ty-plus/issues/new/choose)
 
 **Языки:** [English](README.md) · [日本語](README.ja.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [简体中文](README.zh.md) · [Español](README.es.md) · [한국어](README.ko.md) · [Português](README.pt.md) · [Italiano](README.it.md) · [Русский](README.ru.md)
 
@@ -21,7 +21,7 @@ ty-plus — бесплатное CEP-расширение с открытым и
 - **Локальная работа:** основные функции доступны без интернета, регистрации и подписки.
 - **Каналы обновлений:** Stable, Beta и Insider в «Настройки → Updates»; установка обновлений вручную.
 
-![ty-plus v0.10.1, работающий в Adobe After Effects 2026 на macOS](docs/user-guide/assets/screenshots/v0.10.1-hero.png)
+![ty-plus v0.10.1, работающий в Adobe After Effects 2026 на macOS](docs/user-guide/screenshots/v0.10.1-hero.webp)
 
 *ty-plus v0.10.1 (Stable) в Adobe After Effects 2026 на macOS — реальная опубликованная версия.*
 
@@ -32,7 +32,7 @@ ty-plus — бесплатное CEP-расширение с открытым и
 3. Установите ZXP с помощью совместимого с CEP установщика и перезапустите After Effects.
 4. Откройте **Window → Extensions → ty-plus**.
 
-Каждый релиз также содержит ZIP-архивы и манифесты для ручной установки и проверки. Подробности см. в [инструкции по установке](docs/user-guide/installation/index.md) (на японском).
+Каждый релиз также содержит ZIP-архивы и манифесты для ручной установки и проверки. Подробности см. в [инструкции по установке](docs/user-guide/installation.md) (на японском).
 
 ## Совместимость и известные ограничения
 
@@ -56,7 +56,7 @@ ty-plus — бесплатное CEP-расширение с открытым и
 
 ## Помощь и участие
 
-- [Руководство пользователя](docs/user-guide/index.md) (на японском) · [Инструкция по установке](docs/user-guide/installation/index.md) (на японском)
+- [Руководство пользователя](docs/user-guide/index.md) (на японском) · [Инструкция по установке](docs/user-guide/installation.md) (на японском)
 - [Сообщить об ошибке или предложить улучшение](https://github.com/ido-bata/ty-plus/issues/new/choose)
 - [Участие в разработке](CONTRIBUTING.md) · [Политика безопасности](SECURITY.md)
 - [Реальный статус CI](https://github.com/ido-bata/ty-plus/actions/workflows/ci.yml). Значок показывает фактическое состояние GitHub Actions, но не гарантирует прохождение тестов. Сбои до запуска заданий из-за оплаты отмечены в [задаче #59](https://github.com/ido-bata/ty-plus/issues/61).

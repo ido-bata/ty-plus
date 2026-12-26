@@ -17,12 +17,12 @@
  * preserved.
  */
 
-import { i18n } from "@/management/i18n/index";
+import i18n from "i18next";
 import {
-	isInitializationComplete,
-	readInitializationState,
-	resolveInitializationAppRoot,
-} from "@/management/setting/onboarding/initialization";
+	isInitComplete,
+	readInitState,
+	resolveInitAppRoot,
+} from "@/management/setting/onboarding/init";
 
 const MANAGED_SUBFOLDER = "ty-plus";
 
@@ -40,18 +40,18 @@ const ensureManagedSuffix = (supportRoot: string): string => {
  * sync service.
  */
 export const resolveWriteManagedRoot = async (win: Window): Promise<string> => {
-	const appRoot = await resolveInitializationAppRoot(win);
+	const appRoot = await resolveInitAppRoot(win);
 	if (!appRoot) {
-		throw new Error(i18n.t("common:errors.initNotFound"));
+		throw new Error(i18n.t("shared:errors.initNotFound"));
 	}
-	const state = await readInitializationState(win, appRoot);
-	const gate = isInitializationComplete(state);
+	const state = await readInitState(win, appRoot);
+	const gate = isInitComplete(state);
 	if (!gate.completed) {
-		throw new Error(i18n.t("common:errors.initIncomplete"));
+		throw new Error(i18n.t("shared:errors.initIncomplete"));
 	}
 	const supportRoot = gate.supportRoot?.trim();
 	if (!supportRoot) {
-		throw new Error(i18n.t("common:errors.initSupportRootBlank"));
+		throw new Error(i18n.t("shared:errors.initSupportRootBlank"));
 	}
 	return ensureManagedSuffix(supportRoot);
 };
@@ -64,10 +64,10 @@ export const resolveWriteManagedRoot = async (win: Window): Promise<string> => {
 export const resolveReadManagedRoot = async (
 	win: Window,
 ): Promise<string | null> => {
-	const appRoot = await resolveInitializationAppRoot(win);
+	const appRoot = await resolveInitAppRoot(win);
 	if (!appRoot) return null;
-	const state = await readInitializationState(win, appRoot);
-	const gate = isInitializationComplete(state);
+	const state = await readInitState(win, appRoot);
+	const gate = isInitComplete(state);
 	if (!gate.completed) return null;
 	const supportRoot = gate.supportRoot?.trim();
 	if (!supportRoot) return null;

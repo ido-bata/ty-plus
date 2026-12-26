@@ -17,13 +17,13 @@ const LAYOUT_SOURCE = readFileSync(LAYOUT_SOURCE_PATH, "utf8");
 
 const PATH_DIALOG_SOURCE_PATH = resolve(
 	REPO_ROOT,
-	"src/management/preset/catalog-add/path-dialog/PathDialog.tsx",
+	"src/management/preset/catalog-add/path-dialog/Picker.tsx",
 );
 const PATH_DIALOG_SOURCE = readFileSync(PATH_DIALOG_SOURCE_PATH, "utf8");
 
 const TOOL_SHELL_DIALOG_SOURCE_PATH = resolve(
 	REPO_ROOT,
-	"src/management/preset/tool-shell/dialog/ToolDialog.tsx",
+	"src/management/preset/tool-shell/dialog/frame/Tool.tsx",
 );
 const TOOL_SHELL_DIALOG_SOURCE = readFileSync(
 	TOOL_SHELL_DIALOG_SOURCE_PATH,
@@ -41,7 +41,7 @@ const PRESET_EDIT_DIALOG_SOURCE = readFileSync(
 
 const SETTINGS_DIALOG_SOURCE_PATH = resolve(
 	REPO_ROOT,
-	"src/management/setting/dialog/Settings.tsx",
+	"src/management/setting/dialog/preferences/Settings.tsx",
 );
 const SETTINGS_DIALOG_SOURCE = readFileSync(
 	SETTINGS_DIALOG_SOURCE_PATH,
@@ -50,7 +50,7 @@ const SETTINGS_DIALOG_SOURCE = readFileSync(
 
 const ADD_WIDGET_DIALOG_SOURCE_PATH = resolve(
 	REPO_ROOT,
-	"src/management/widget/add-dialog.tsx",
+	"src/management/widget/dialogs/add-dialog.tsx",
 );
 const ADD_WIDGET_DIALOG_SOURCE = readFileSync(
 	ADD_WIDGET_DIALOG_SOURCE_PATH,

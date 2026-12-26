@@ -22,13 +22,14 @@
  */
 
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import process from "node:process";
+import { findCepBundleDir } from "../cep/bundle-dir";
 
-const JSX_OUTPUT_PATH = join(
-	import.meta.dirname,
-	"../../dist/cep-dev/jsx/ty-plus-host.jsx",
-);
+// The bundle that was actually built: dist/cep-release (release) or
+// dist/cep-dev (development) — see scripts/cep/bundle-dir.ts (#966).
+const bundleDir = findCepBundleDir() ?? resolve("dist", "cep-dev");
+const JSX_OUTPUT_PATH = join(bundleDir, "jsx", "ty-plus-host.jsx");
 
 // Patterns that are incompatible with ExtendScript syntax/runtime APIs.
 // Note: const/let, arrow functions, for...of ARE supported in ExtendScript engine

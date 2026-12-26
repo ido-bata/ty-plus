@@ -1,7 +1,7 @@
 /**
  * Onboarding preset import service.
  *
- * Moves preset repository mutation out of OnboardingView into a dedicated service.
+ * Moves preset repo mutation out of OnboardingView into a dedicated service.
  */
 
 import { i18n } from "@/management/i18n/index";
@@ -51,7 +51,7 @@ export type OnboardingImportOptions = {
 };
 
 export type OnboardingImportResult = {
-	/** Full catalog after import (`repository.list()`), for UI snapshot / publish. */
+	/** Full catalog after import (`repo.list()`), for UI snapshot / publish. */
 	presets: Preset[];
 	/** File/script/plugin rows created in this import  Emerge into `presets.json` only. */
 	addedPresets: Preset[];
@@ -125,7 +125,7 @@ const buildCandidates = async (
 
 export const importOnboardingPresets = async (
 	options: OnboardingImportOptions,
-	repository: {
+	repo: {
 		list(): Promise<Preset[]>;
 		upsertLocalPreset(preset: Preset): Promise<void>;
 		upsertLocalPresets?(presets: Preset[]): Promise<void>;
@@ -150,7 +150,7 @@ export const importOnboardingPresets = async (
 		};
 	}
 
-	const before = await repository.list();
+	const before = await repo.list();
 
 	const knownFilePaths = new Set(
 		before.flatMap((preset) => {
@@ -189,16 +189,16 @@ export const importOnboardingPresets = async (
 	}
 
 	if (addedFilePresets.length > 0) {
-		if (typeof repository.upsertLocalPresets === "function") {
-			await repository.upsertLocalPresets(addedFilePresets);
+		if (typeof repo.upsertLocalPresets === "function") {
+			await repo.upsertLocalPresets(addedFilePresets);
 		} else {
 			await Promise.all(
-				addedFilePresets.map((record) => repository.upsertLocalPreset(record)),
+				addedFilePresets.map((record) => repo.upsertLocalPreset(record)),
 			);
 		}
 	}
 
-	const mid = await repository.list();
+	const mid = await repo.list();
 	const presetIdByFilePath = new Map<string, string>();
 	for (const preset of mid) {
 		presetIdByFilePath.set(normalizePathKey(preset.filePath), preset.id);

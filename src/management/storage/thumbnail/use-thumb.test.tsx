@@ -34,9 +34,14 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import type { JSX, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AfterEffectsFilesGatewayProvider } from "@/management/ae/files/gateway-context";
-import type { AfterEffectsFilesRuntimeGateway } from "@/management/ae/files/runtime-gateway-impl";
-import type { FileBrowserEntry } from "@/management/storage/file-browser-service";
-import { __resetThumbnailStateForTests, useThumbnail } from "./use-thumb";
+import type { AfterEffectsFilesRuntimeGateway } from "@/management/ae/files/runtimeGatewayImpl";
+import type { FileBrowserEntry } from "@/management/storage/services/fileBrowserService";
+import {
+	resetThumbnailStateForTests,
+	seedThumbnailUrlCacheForTests,
+	thumbnailUrlCacheSizeForTests,
+	useThumbnail,
+} from "./use-thumb";
 
 type BatchRequest = Parameters<
 	AfterEffectsFilesRuntimeGateway["batchThumbnails"]
@@ -86,7 +91,7 @@ function makeGatewayMock(
 		scanPluginEffects: vi.fn(async () => ({ rows: [], warnings: [] })),
 		getHostContext: vi.fn(async () => ({
 			app_root: "/Applications/Adobe After Effects 2024",
-			support_root: "/Users/test/Library/Application Support",
+			support_root: "/testbed/test/Library/Application Support",
 			ae_version: "24.0.0",
 			session_id: "session-1",
 		})),
@@ -140,7 +145,7 @@ const successfulBatch = (
 
 describe("useThumbnail", () => {
 	beforeEach(() => {
-		__resetThumbnailStateForTests();
+		resetThumbnailStateForTests();
 	});
 	afterEach(() => {
 		cleanup();
@@ -394,5 +399,48 @@ describe("useThumbnail", () => {
 		await new Promise((r) => setTimeout(r, 0));
 		expect(result.current.status).toBe("idle");
 		expect(batchSpy).not.toHaveBeenCalled();
+	});
+
+	it("evicts the oldest entry once the url cache exceeds its bound", async () => {
+		const batchSpy = successfulBatch((_i, req) => ({
+			cache_path: `/x${req.source_path}.webp`,
+		}));
+		const gw = makeGatewayMock({ batchThumbnails: batchSpy });
+		const wrapper = withGateway(gw).wrapper;
+
+		const cacheKeyFor = (name: string): string => {
+			const e = makeEntry(name);
+			return `${e.path}@${e.modifiedAt}@${e.size}@${e.fileType}`;
+		};
+		// Fill the cache to its 500-entry bound with synthetic keys.
+		const seeds = Array.from({ length: 500 }, (_, i) => {
+			const name = `seed-${i}.png`;
+			return [
+				cacheKeyFor(name),
+				{ staticUrl: `file:///seed-${i}.webp`, animatedUrl: null },
+			] as const;
+		});
+		seedThumbnailUrlCacheForTests(seeds);
+		expect(thumbnailUrlCacheSizeForTests()).toBe(500);
+
+		// A fresh entry resolves through IPC and must evict the oldest seed.
+		const fresh = renderHook(() => useThumbnail(makeEntry("fresh.png")), {
+			wrapper,
+		});
+		await waitFor(() => expect(fresh.result.current.status).toBe("ready"));
+		expect(thumbnailUrlCacheSizeForTests()).toBe(500);
+		expect(batchSpy).toHaveBeenCalledTimes(1);
+
+		// The evicted oldest seed is a cache miss again: re-mounting its
+		// entry issues a second IPC instead of hitting the cache.
+		const evictedEntry = makeEntry("seed-0.png");
+		const evictedKey = cacheKeyFor("seed-0.png");
+		// Sanity: seed-0 was indeed the oldest inserted key.
+		expect(seeds[0]?.[0]).toBe(evictedKey);
+		const remount = renderHook(() => useThumbnail(evictedEntry), {
+			wrapper,
+		});
+		await waitFor(() => expect(remount.result.current.status).toBe("ready"));
+		expect(batchSpy).toHaveBeenCalledTimes(2);
 	});
 });

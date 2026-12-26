@@ -32,7 +32,7 @@ src/
 │       ├── SettingsProviderDecorator.tsx
 │       ├── LicenseProviderDecorator.tsx
 │       ├── I18nDecorator.tsx                 # initializeI18n(window) once; lng="en"
-│       ├── i18n-init-once.ts                 # Module-singleton guard
+│       ├── i18nInitOnce.ts                 # Module-singleton guard
 │       ├── FilesGatewayProviderDecorator.tsx
 │       ├── ThemeDecorator.tsx                # applyCepShellTheme(document), no file API
 │       └── SurfaceProviderDecorator.tsx      # PanelStateProvider + SelectionProvider
@@ -71,7 +71,7 @@ crash するか、CEP artifact を corrupt するため。
 ### なぜ WASM plugin だけ strip しないか
 
 `vscode-oniguruma` は CEP 専用ではなく、CEP と Storybook 双方で base64
-inline が必要。`scripts/utils/vite-plugin-inline-oniguruma-wasm.ts` に
+inline が必要。`scripts/vite/pluginInlineOnigurumaWasm.ts` に
 切り出して両方が import する。CEP 側に残る plugin instance は strip しない
 (name が strip pattern に含まれていない)。
 
@@ -101,7 +101,7 @@ CepMockDecorator           (window.__adobe_cep__ shim)
 
 ### i18n の特殊性
 
-- `i18n-init-once.ts` が module-singleton guard。Storybook preview は
+- `i18nInitOnce.ts` が module-singleton guard。Storybook preview は
   preview が再評価される経路 (HMR, Fast Refresh) を持つため、`initializeI18n`
   の 2 度呼びは避ける。
 - `forceEnglishLocale()` で `saveLocaleAsync` (CEP file API 依存) を bypass
@@ -113,7 +113,7 @@ CepMockDecorator           (window.__adobe_cep__ shim)
 
 - `applyCepShellTheme(document)` の **同期 path** を使う。
 - `loadCepShellThemeFromCss()` (CEP file API 依存) は **使わない**。
-- `--ty-*` design token は `import "../src/management/panel/styles/app.css"`
+- `--ty-*` design token は `import "../src/management/panel/app.css"`
   で preview に読み込む (relative path — `@/` alias は preview 評価時点で
   まだ wire されていない)。
 
@@ -204,7 +204,7 @@ panel には `Args` のみ露出する。
 - 各 story は `Default` + 2-3 variants を持つ (空 / populated / edge case)。
 - English copy 固定。i18n key (`t("...")`) は使わない。
 - `appRoot` を取得する path を import しない — CEP host 外では undefined。
-- 副作用 import (`service.ts`, `local-preset-store.ts`, etc.) は import せず、
+- 副作用 import (`service.ts`, `localPresetStore.ts`, etc.) は import せず、
   props 注入で完結させる。
 
 ---
@@ -284,7 +284,7 @@ capture pipeline の PNG/metadata は網羅性の証拠であり、視覚品質�
 viewport bounds・`overflow:hidden` clip・重なり・操作状態
 （hover/focus/selected/drag）を assert する。契約の詳細・適用状況・
 machine-checkable vs human acceptance の区別は
-[ui-render-contract.md](../quality/ui-render-contract.md) を正本とする。
+`../quality/ui/render-contract.md` を正本とする。
 negative fixture (`src/storybook/quality/contract.stories.tsx`) が
 検査の拒否能力を常設で証明する。
 
@@ -323,9 +323,9 @@ User reported `bun run storybook` stuck on "loading forever" right after
 
 - `.storybook/main.ts`:
   - `viteFinal` no longer re-appends `react()` (RefreshRuntime duplicate).
-  - Adds aliases for 6 `node:*` builtin patterns → `.storybook/empty-node-module.js`.
+  - Adds aliases for 6 `node:*` builtin patterns → `.storybook/emptyNodeModule.js`.
   - Adds `optimizeDeps.entries` scoping.
-- `.storybook/empty-node-module.js`: inert stand-ins for `node:child_process`,
+- `.storybook/emptyNodeModule.js`: inert stand-ins for `node:child_process`,
   `node:events`, `node:fs`, `node:fs/promises`, `node:crypto`, `node:path`.
   Stories that reach this path through decorative imports never actually
   invoke the Node side at render time; the stubs satisfy the import
@@ -657,6 +657,6 @@ refresh で同期する)。
 
 - [AGENTS.md](../../../AGENTS.md) — canonical agent contract
 - [CLAUDE.md](../../../CLAUDE.md) — Claude 固有の運用詳細
-- [index.md](./index.md) — UI 再構築全体のロードマップ
-- [02-target-architecture.md](./02-target-architecture.md) — surface 設計
-- [04-component-system.md](./04-component-system.md) — component 規約
+- `./index.md` — UI 再構築全体のロードマップ
+- `./02-target-architecture.md` — surface 設計
+- `./04-component-system.md` — component 規約

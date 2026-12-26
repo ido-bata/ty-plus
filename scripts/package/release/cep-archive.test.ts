@@ -14,7 +14,7 @@ import { pruneUndeclaredWorkers } from "./cep-archive";
 /**
  * The distribution pack must contain exactly the worker its manifest names.
  *
- * Regression context: `dist/cep-dev/worker/versions/<sha>/` accumulates across
+ * Regression context: `dist/cep-release/worker/versions/<sha>/` accumulates across
  * builds. After a Windows candidate was built, a macOS package shipped the
  * stale Windows `.exe` beside the macOS binary — a 7.9 MB foreign executable
  * (and its licence obligations) inside the macOS artifact.

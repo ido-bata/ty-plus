@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import type { AfterEffectsFilesRuntimeGateway } from "./runtime-gateway-impl";
+import type { AfterEffectsFilesRuntimeGateway } from "./runtimeGatewayImpl";
 
 /**
  * React Context for the After Effects files runtime gateway.

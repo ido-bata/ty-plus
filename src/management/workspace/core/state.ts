@@ -6,18 +6,18 @@ import type { Background } from "@/management/workspace/background/contract";
 import {
 	buildPrimaryPanelWidgets,
 	DEFAULT_GRID,
-} from "@/management/workspace/layout/default";
-import type { GridSettings } from "@/management/workspace/layout/grid-document";
+} from "@/management/workspace/layout/document/default";
+import type { GridSettings } from "@/management/workspace/layout/document/gridModel";
 import type { CompInfo } from "@/management/workspace/surface/contract";
 
-import type { Tile } from "@/management/workspace/surface/tiles";
+import type { Tile } from "@/management/workspace/surface/tiles/records";
 
 // Re-export layout types for backward compatibility with existing imports
 export type {
 	GridSettings,
 	Layout,
-} from "@/management/workspace/layout/grid-document";
-export { stripObsoleteLayouts } from "@/management/workspace/layout/grid-document";
+} from "@/management/workspace/layout/document/gridModel";
+export { stripObsoleteLayouts } from "@/management/workspace/layout/document/gridModel";
 
 export type {
 	AlignTargetId,
@@ -26,7 +26,7 @@ export type {
 
 // ── Workspace-specific types (not part of layout system) ────────────────────
 
-export type { Tile } from "@/management/workspace/surface/tiles";
+export type { Tile } from "@/management/workspace/surface/tiles/records";
 
 // ── Workspace state ───────────────────────────────────────────────────────
 export type SurfaceState = {

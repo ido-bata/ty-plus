@@ -1,0 +1,20 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://ty-plus.dev/catalog/v1/download-descriptor.schema.json",
+	"title": "Download descriptor",
+	"description": "Resolved distribution target for one published revision. The client verifies sha256 and sizeBytes after download.",
+	"type": "object",
+	"required": ["url", "sha256", "sizeBytes", "fileName", "revision"],
+	"additionalProperties": false,
+	"properties": {
+		"url": { "type": "string", "format": "uri", "pattern": "^https://" },
+		"sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+		"sizeBytes": { "type": "integer", "minimum": 1 },
+		"fileName": {
+			"type": "string",
+			"pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+		},
+		"revision": { "type": "integer", "minimum": 1 },
+		"expiresAt": { "type": "string", "format": "date-time" }
+	}
+}

@@ -25,6 +25,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
+import { CEP_BUNDLE_DIRS, findCepBundleDir } from "../../cep/bundle-dir";
 import { assertReleaseIdentity } from "./version";
 
 const fail = (message: string): never => {
@@ -39,6 +40,12 @@ const trustMode = args
 const artifacts = args
 	.filter((arg) => arg.startsWith("--artifact="))
 	.map((arg) => path.resolve(arg.split("=")[1]));
+// The worker manifest lives in the same flavor dir as the panel bundle that
+// was packed (#966): dist/cep-release for release builds, dist/cep-dev for
+// development builds. Pass --worker-root=dist/<dir> to select explicitly.
+const workerRootArg = args
+	.find((arg) => arg.startsWith("--worker-root="))
+	?.split("=")[1];
 
 if (trustMode !== "development-unsigned" && trustMode !== "release") {
 	fail("--trust-mode must be development-unsigned or release");
@@ -83,14 +90,14 @@ if (!/^[a-f0-9]{40}$/.test(sourceCommit)) {
 // The trust mode is only honest when the worker manifest inside the built
 // bundle agrees with it — a pack whose panel expects one mode while its
 // worker manifest declares the other fails at boot (binary_manifest_mismatch).
-const workerManifestPath = path.resolve(
-	"dist",
-	"cep-dev",
-	"worker",
-	"manifest.json",
+const workerRoot = path.resolve(
+	workerRootArg ?? findCepBundleDir() ?? path.resolve("dist", "cep-dev"),
 );
+const workerManifestPath = path.join(workerRoot, "worker", "manifest.json");
 if (!existsSync(workerManifestPath)) {
-	fail("missing dist/cep-dev/worker/manifest.json — run the CEP build first");
+	fail(
+		`missing ${path.join(workerRoot, "worker", "manifest.json")} — expected the worker manifest under one of ${CEP_BUNDLE_DIRS.map((d) => `dist/${d}`).join(", ")}; run the CEP build first`,
+	);
 }
 const workerManifest = JSON.parse(readFileSync(workerManifestPath, "utf8")) as {
 	trust?: { mode?: unknown };

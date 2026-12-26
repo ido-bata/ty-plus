@@ -9,7 +9,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { resolveInitializationLocatorPath } from "@/management/setting/onboarding/initialization";
+import { resolveInitLocatorPath } from "@/management/setting/onboarding/init";
 import { PATHS } from "@/management/storage/persistence/paths";
 import {
 	joinPath,
@@ -374,7 +374,7 @@ describe("file-management path utilities", () => {
 
 		/**
 		 * The onboarding locator file has a second spelling in
-		 * `setting/onboarding/initialization`, which normalises `\` to `/`.
+		 * `setting/onboarding/init`, which normalises `\` to `/`.
 		 * Before the fix the two disagreed: this one was cwd-relative while
 		 * that one kept the absolute app folder, so different readers of
 		 * `ty-plus-init.json` looked in different places.
@@ -383,7 +383,7 @@ describe("file-management path utilities", () => {
 			const normalize = (p: string): string => p.replace(/\\/g, "/");
 			for (const root of ["/abs/app", "C:\\abs\\app", "app/relative"]) {
 				expect(normalize(resolveLocatorPathFromAppRoot(root))).toBe(
-					normalize(resolveInitializationLocatorPath(root)),
+					normalize(resolveInitLocatorPath(root)),
 				);
 			}
 			expect(resolveLocatorPathFromAppRoot("/abs/app")).toBe(

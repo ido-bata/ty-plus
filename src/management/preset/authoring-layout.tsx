@@ -88,7 +88,7 @@ export function AuthoringBusyStatus(): JSX.Element {
 				className={busySpinnerClass}
 				aria-hidden
 			/>
-			<span>{i18n.t("common:status.saving")}</span>
+			<span>{i18n.t("shared:status.saving")}</span>
 		</div>
 	);
 }

@@ -1,0 +1,33 @@
+{
+	"tagline": "您的预设与工具，尽在 Adobe After Effects 之中。",
+	"skipToContent": "跳转到内容",
+	"languageLabel": "语言",
+	"nav": {
+		"primary": "主导航",
+		"menu": "菜单",
+		"download": "下载"
+	},
+	"navLinks": {
+		"features": "功能",
+		"download": "下载",
+		"docs": "文档",
+		"changelog": "更新日志",
+		"support": "支持",
+		"catalog": "目录"
+	},
+	"footer": {
+		"description": "免费、开源（MIT）、本地优先的 After Effects 扩展。无需账户。",
+		"product": "产品",
+		"resources": "资源",
+		"releases": "GitHub Releases",
+		"source": "源代码",
+		"userGuide": "用户指南",
+		"copyright": "© ty-plus 贡献者",
+		"bottom": "MIT 许可证 · 可完全离线使用 · CEP 面板",
+		"legal": "Legal"
+	},
+	"notices": {
+		"stale": "版本数据暂时不可用；正在显示上次发布的快照。请查看 <1>GitHub Releases</1> 获取最新构建。"
+	},
+	"metaDescription": "{{tagline}} 免费、开源、本地优先。"
+}

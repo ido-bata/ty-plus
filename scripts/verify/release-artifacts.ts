@@ -15,6 +15,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { CEP_RELEASE_DIR } from "../cep/bundle-dir";
 import { scanForSecrets } from "../package/release/secret-scan";
 import {
 	parseReleaseVersion,
@@ -407,7 +408,7 @@ function collectPanelBundles(extensionRoot: string): string[] {
 }
 
 /**
- * Mirrors the build-time release-trust guard (`operation-worker-update.ts`):
+ * Mirrors the build-time release-trust guard (`operationWorkerUpdate.ts`):
  * a signature block only counts when it names a real algorithm, carries a
  * value, and pins a 64-hex certificate fingerprint. Anything else — including
  * `{}` — is not evidence.
@@ -658,7 +659,7 @@ const main = (): void => {
 	}
 	const workerManifestPath = path.join(
 		distRoot,
-		"cep-dev",
+		CEP_RELEASE_DIR,
 		"worker",
 		"manifest.json",
 	);

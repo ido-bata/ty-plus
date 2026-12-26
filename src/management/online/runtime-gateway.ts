@@ -1,11 +1,19 @@
-import type { PresetSearchItem } from "@/management/online/contract";
+import type { OnlineCatalogAssetSelection } from "@/management/ipc/generated/wire";
+import {
+	CATALOG_CONTENT_TYPES,
+	type CatalogContentType,
+	type InstalledPackage,
+	type PackageCompatibility,
+	type PackageUpdateStatus,
+	type PresetSearchItem,
+} from "@/management/online/contract";
 
 import {
 	type RuntimeMethod,
 	type RuntimeRequestDispatcher,
 	type RuntimeRequestPort,
 	scopeRuntimeRequests,
-} from "../ipc/request";
+} from "../ipc/request/method";
 
 declare const onlineRuntimeScopeToken: unique symbol;
 
@@ -80,7 +88,7 @@ export const mapConnectivityStatus = (
 
 // --- Catalog search ---
 
-/** Wire DTO for a catalog search query (mirrors Rust `CatalogSearchRequest`). */
+/** Wire DTO for a catalog search query (mirrors Rust `CatalogQuery`). */
 export interface CatalogSearchRequestDTO {
 	readonly q?: string;
 	readonly category?: string;
@@ -90,22 +98,43 @@ export interface CatalogSearchRequestDTO {
 	readonly offset?: number;
 }
 
-/** Wire DTO for a single catalog search row (mirrors Rust `CatalogSearchItem`). */
+/** Wire DTO for a published catalog entry (mirrors Rust `CatalogEntryDto`, v1 wire = camelCase). */
 export interface CatalogSearchItemDTO {
-	readonly preset_id: string;
-	readonly name: string;
+	readonly contentId: string;
+	readonly revision: number;
+	readonly type: string;
+	readonly title: string;
 	readonly description?: string;
 	readonly category?: string;
-	readonly tag?: string[];
-	readonly platform?: string;
-	readonly version?: string;
-	readonly notion_page_url?: string;
-	readonly thumbnail_url?: string;
+	readonly tags?: string[];
+	readonly platforms: string[];
+	readonly compatibility?: {
+		readonly minAppVersion?: string;
+		readonly maxAppVersion?: string;
+	};
+	readonly author: { readonly name: string; readonly url?: string };
+	readonly license: {
+		readonly id: string;
+		readonly name?: string;
+		readonly url?: string;
+	};
+	readonly files: ReadonlyArray<{
+		readonly name: string;
+		readonly size: number;
+		readonly sha256: string;
+	}>;
+	readonly thumbnailUrl?: string;
+	readonly publishedAt: string;
+	/** Optional publisher identity — community-published (package) entries only. */
+	readonly creatorId?: string;
 }
 
 /** Wire DTO for a catalog search response (mirrors Rust `CatalogSearchResult`). */
 export interface CatalogSearchResultDTO {
 	readonly items: CatalogSearchItemDTO[];
+	readonly total: number;
+	readonly limit: number;
+	readonly offset: number;
 }
 
 /** Method for searching the preset catalog via the Rust HTTP client. */
@@ -116,28 +145,78 @@ export const CatalogSearchMethod: OnlineRuntimeMethod<
 	name: "online.catalog.search",
 };
 
+/** Narrow a wire content-type string onto the v1 contract enum. */
+const toCatalogContentType = (value: string): CatalogContentType | undefined =>
+	(CATALOG_CONTENT_TYPES as readonly string[]).includes(value)
+		? (value as CatalogContentType)
+		: undefined;
+
+/** Narrow optional wire app bounds onto the domain shape (null = absent). */
+const toPackageCompatibility = (
+	compatibility: CatalogSearchItemDTO["compatibility"],
+): PackageCompatibility | undefined => {
+	if (compatibility === null || compatibility === undefined) return undefined;
+	const min = compatibility.minAppVersion;
+	const max = compatibility.maxAppVersion;
+	if (
+		(min === null || min === undefined) &&
+		(max === null || max === undefined)
+	)
+		return undefined;
+	return {
+		...(min !== null && min !== undefined ? { minAppVersion: min } : {}),
+		...(max !== null && max !== undefined ? { maxAppVersion: max } : {}),
+	};
+};
+
 /**
- * Map a wire DTO row to the existing domain model (`PresetSearchItem`).
+ * Map a wire DTO row to the domain model (`PresetSearchItem`).
  *
- * The wire shape uses snake_case keys owned by the Rust client; the domain
- * model uses camelCase and lives in `online/contract.ts`. Wire DTOs must
- * never reach the UI — this boundary is the only conversion point.
+ * The wire shape is the v1 catalog contract (`docs/architecture/catalog/schemas/
+ * catalog-entry.schema.json`, camelCase); the domain model lives in
+ * `online/contract.ts`. Wire DTOs must never reach the UI — this boundary is
+ * the only conversion point. Optional wire fields serialize as `null` (serde
+ * Option), so absent-checks must treat `null` as absent.
  */
 export const mapCatalogSearchItem = (
 	item: CatalogSearchItemDTO,
 ): PresetSearchItem => ({
-	presetId: item.preset_id,
-	name: item.name,
-	...(item.description !== undefined ? { description: item.description } : {}),
-	...(item.category !== undefined ? { category: item.category } : {}),
-	...(item.tag !== undefined && item.tag.length > 0 ? { tag: item.tag } : {}),
-	...(item.platform !== undefined ? { platform: item.platform } : {}),
-	...(item.version !== undefined ? { version: item.version } : {}),
-	...(item.notion_page_url !== undefined
-		? { notionPageUrl: item.notion_page_url }
+	presetId: item.contentId,
+	revision: item.revision,
+	name: item.title,
+	...(toCatalogContentType(item.type) !== undefined
+		? { type: toCatalogContentType(item.type) }
 		: {}),
-	...(item.thumbnail_url !== undefined
-		? { thumbnailUrl: item.thumbnail_url }
+	...(item.description !== null && item.description !== undefined
+		? { description: item.description }
+		: {}),
+	...(item.category !== null && item.category !== undefined
+		? { category: item.category }
+		: {}),
+	...(item.tags !== null && item.tags !== undefined && item.tags.length > 0
+		? { tag: [...item.tags] }
+		: {}),
+	platforms: [...(item.platforms ?? [])],
+	...(item.files && item.files.length > 0
+		? {
+				files: item.files.map((file) => ({
+					name: file.name,
+					size: file.size,
+					sha256: file.sha256,
+				})),
+			}
+		: {}),
+	...(toPackageCompatibility(item.compatibility) !== undefined
+		? { compatibility: toPackageCompatibility(item.compatibility) }
+		: {}),
+	author: { ...item.author },
+	license: { ...item.license },
+	...(item.thumbnailUrl !== null && item.thumbnailUrl !== undefined
+		? { thumbnailUrl: item.thumbnailUrl }
+		: {}),
+	publishedAt: item.publishedAt,
+	...(item.creatorId !== null && item.creatorId !== undefined
+		? { creatorId: item.creatorId }
 		: {}),
 });
 
@@ -150,22 +229,17 @@ export const mapCatalogSearchResult = (
 
 // --- Download ---
 
-/** Wire DTO for a preset record committed after the asset is on disk (mirrors Rust `PresetRecord`). */
-export interface PresetRecordDTO {
-	readonly id: string;
-	readonly type: string;
-	readonly title: string;
-	readonly file_path: string;
-	readonly description?: string;
-	readonly category?: string;
-	readonly source_catalog_id: string;
-}
-
-/** Wire DTO for `online.download` request (mirrors Rust `DownloadRequest`). */
+/**
+ * Wire DTO for `online.download` request (mirrors Rust `OnlineDownloadRequest`,
+ * preset-id variant). `destination` is a managed-root-relative path — the
+ * worker resolves it below `<support_root>/ty-plus` and rejects absolute
+ * paths. The local preset record is committed by the caller after the
+ * runtime reports success; it is not part of this payload.
+ */
 export interface DownloadRequestDTO {
-	readonly preset_id: string;
+	readonly presetId: string;
 	readonly destination: string;
-	readonly record: PresetRecordDTO;
+	readonly expected?: OnlineCatalogAssetSelection;
 }
 
 /** Wire DTO for `online.download` response (mirrors Rust `DownloadResponse`). */
@@ -179,8 +253,8 @@ export interface DownloadResponseDTO {
 /**
  * Method for installing a catalog preset entirely inside the Rust runtime:
  * the signed URL is resolved, the body is downloaded and verified into a
- * same-directory transaction, and the record is committed locally. The
- * caller supplies only the cloud preset id, destination path, and record.
+ * same-directory transaction. The caller verifies the receipt before
+ * committing the local record.
  */
 export const DownloadMethod: OnlineRuntimeMethod<
 	DownloadRequestDTO,
@@ -223,3 +297,171 @@ export const decideOfflinePolicy = (
 			return "proceed";
 	}
 };
+
+// --- Catalog packages (ADR-0009 public catalog install) ---
+
+/**
+ * Install request payload for `online.package.install` (mirrors Rust
+ * `OnlinePackageInstallRequest`). The worker resolves the download
+ * descriptor, verifies the archive, reads `ty-plus.manifest.json`, and
+ * commits the payload — the caller only names the content.
+ */
+export interface OnlinePackageInstallRequestDTO {
+	readonly contentId: string;
+	readonly appVersion?: string;
+}
+
+/** App compatibility bounds recorded from the package manifest. */
+interface PackageCompatibilityDTO {
+	readonly minAppVersion?: string;
+	readonly maxAppVersion?: string;
+}
+
+/** One verified payload file recorded at install time. */
+interface InstalledPackageFileDTO {
+	readonly path: string;
+	readonly size: number;
+	readonly sha256: string;
+}
+
+/**
+ * Locally recorded state of one installed catalog package
+ * (mirrors Rust `InstalledPackageRecord`, camelCase wire).
+ */
+export interface InstalledPackageRecordDTO {
+	readonly contentId: string;
+	readonly revision: number;
+	readonly version: string;
+	readonly type: string;
+	readonly title: string;
+	readonly description?: string;
+	readonly licenseId: string;
+	readonly platforms: string[];
+	readonly compatibility?: PackageCompatibilityDTO;
+	readonly files: InstalledPackageFileDTO[];
+	readonly payloadDir: string;
+	readonly installedAt: string;
+}
+
+/** `online.package.list` request payload — always an empty object. */
+export type OnlinePackageListRequestDTO = Record<string, never>;
+
+/** `online.package.list` response payload. */
+export interface OnlinePackageListResponseDTO {
+	readonly items: InstalledPackageRecordDTO[];
+}
+
+/** Update-check request payload for `online.package.check-updates`. */
+export interface OnlinePackageCheckUpdatesRequestDTO {
+	readonly appVersion?: string;
+}
+
+/** Update-check outcome states (mirrors Rust `PackageUpdateState`, snake_case). */
+type PackageUpdateStateDTO =
+	| "up_to_date"
+	| "update_available"
+	| "incompatible"
+	| "revoked"
+	| "offline"
+	| "error";
+
+/** One installed package's update-check result. */
+export interface PackageStatusItemDTO {
+	readonly contentId: string;
+	readonly state: PackageUpdateStateDTO;
+	readonly installedRevision: number;
+	readonly installedVersion: string;
+	readonly latestRevision?: number;
+}
+
+/** `online.package.check-updates` response payload. */
+export interface OnlinePackageCheckUpdatesResponseDTO {
+	readonly items: PackageStatusItemDTO[];
+}
+
+/** Uninstall request payload for `online.package.uninstall`. */
+export interface OnlinePackageUninstallRequestDTO {
+	readonly contentId: string;
+}
+
+/** `online.package.uninstall` response payload. */
+export interface OnlinePackageUninstallResponseDTO {
+	readonly contentId: string;
+	readonly removed: boolean;
+}
+
+/** Method for installing a public-catalog package inside the Rust runtime. */
+export const PackageInstallMethod: OnlineRuntimeMethod<
+	OnlinePackageInstallRequestDTO,
+	InstalledPackageRecordDTO
+> = {
+	name: "online.package.install",
+};
+
+/** Method for listing locally installed catalog packages. Local-only. */
+export const PackageListMethod: OnlineRuntimeMethod<
+	OnlinePackageListRequestDTO,
+	OnlinePackageListResponseDTO
+> = {
+	name: "online.package.list",
+};
+
+/** Method for checking installed packages against the catalog. */
+export const PackageCheckUpdatesMethod: OnlineRuntimeMethod<
+	OnlinePackageCheckUpdatesRequestDTO,
+	OnlinePackageCheckUpdatesResponseDTO
+> = {
+	name: "online.package.check-updates",
+};
+
+/** Method for uninstalling a catalog package. Local-only. */
+export const PackageUninstallMethod: OnlineRuntimeMethod<
+	OnlinePackageUninstallRequestDTO,
+	OnlinePackageUninstallResponseDTO
+> = {
+	name: "online.package.uninstall",
+};
+
+/** Map a wire install record to the domain shape used by the UI. */
+export const mapInstalledPackageRecord = (
+	record: InstalledPackageRecordDTO,
+): InstalledPackage => ({
+	contentId: record.contentId,
+	revision: record.revision,
+	version: record.version,
+	type: record.type,
+	title: record.title,
+	...(record.description !== undefined && record.description !== null
+		? { description: record.description }
+		: {}),
+	licenseId: record.licenseId,
+	platforms: [...record.platforms],
+	...(record.compatibility !== undefined
+		? {
+				compatibility: {
+					...(record.compatibility.minAppVersion !== undefined
+						? { minAppVersion: record.compatibility.minAppVersion }
+						: {}),
+					...(record.compatibility.maxAppVersion !== undefined
+						? { maxAppVersion: record.compatibility.maxAppVersion }
+						: {}),
+				},
+			}
+		: {}),
+	files: record.files.map((file) => ({ ...file })),
+	payloadDir: record.payloadDir,
+	installedAt: record.installedAt,
+});
+
+/** Map a wire update-check item to the domain shape used by the UI. */
+export const mapPackageStatusItem = (
+	item: PackageStatusItemDTO,
+): PackageUpdateStatus => ({
+	contentId: item.contentId,
+	state: item.state,
+	installedRevision: item.installedRevision,
+	installedVersion: item.installedVersion,
+	...(item.latestRevision !== undefined
+		? { latestRevision: item.latestRevision }
+		: {}),
+});

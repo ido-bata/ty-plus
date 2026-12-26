@@ -40,23 +40,23 @@ Font Viewer はフォントの検索と確認に使います。テキスト作�
 
 ControlPanel の Add Widget から、ワークスペースへ追加するウィジェットを選びます。検証では `panel-1` に追加するカタログとして、Core と Utility の 9 種が表示されました。
 
-![Add Widget ダイアログ](screenshots/widgets-01-add-widget-dialog-visible.png)
+![Add Widget ダイアログ](screenshots/widgets01AddWidgetDialogVisible.webp)
 
 `Add` を押すと `widgets.json` とワークスペースが変わる操作になります。表示確認だけを行う場合は `Cancel` で閉じます。検証では `Cancel` 後、`widgets.json`、`presets.json`、`groups.json`、`workspace-1.json` は変更されませんでした。
 
 実追加の検証では、初期選択状態の `クイックアクション` を追加し、`widgets.json` と `workspace-1.json` の両方に同じ ID が追加されることを確認しました。
 
-![Add Widget 実追加](screenshots/widgets-02-add-widget-added.png)
+![Add Widget 実追加](screenshots/widgets02AddWidgetAdded.webp)
 
 Directory Browser を追加しようとした検証では、一覧上の `ディレクトリブラウザ` をクリックしてから `Add` しても、実際には初期選択の `quick-actions` が追加されました。Directory Browser を使う検証は、この入口で止まっています。
 
-![Directory Browser 選択後の追加結果](screenshots/widgets-04-directory-browser-added.png)
+![Directory Browser 選択後の追加結果](screenshots/widgets04DirectoryBrowserAdded.webp)
 
 ## Align Widget の注意
 
 保存済み AEP と選択レイヤーがある状態でも、検証時点では Align / Distribute の実行ボタンが無効表示でした。右クリックメニュー上には Align / Distribute / Spacing / Time の項目が出ますが、通常操作では実レイヤーへ適用できませんでした。
 
-![Align 無効表示](screenshots/widgets-03-align-disabled-with-selected-layer.png)
+![Align 無効表示](screenshots/widgets03AlignDisabledWithSelectedLayer.webp)
 
 ## スクリーンショット
 

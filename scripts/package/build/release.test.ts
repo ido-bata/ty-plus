@@ -21,7 +21,7 @@ const mocks = vi.hoisted(() => ({
 	}),
 }));
 
-vi.mock("../../cep/operation-worker-update", () => ({
+vi.mock("../../cep/operationWorkerUpdate", () => ({
 	buildReleaseWorker: mocks.buildReleaseWorker,
 }));
 
@@ -145,7 +145,7 @@ describe("runReleaseBuild", () => {
 		expect(scanAt).toBeLessThan(state.order.indexOf("package zip"));
 		// The scan covers the staged pack input — the bytes that ship.
 		expect(mocks.assertNoSecrets).toHaveBeenCalledWith(
-			expect.stringContaining("cep-dev"),
+			expect.stringContaining("cep-release"),
 		);
 	});
 

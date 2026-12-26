@@ -25,7 +25,7 @@ const { mockReadJson, mockReadJsonText, mockWriteJson } = vi.hoisted(() => ({
 	mockWriteJson: vi.fn(),
 }));
 
-vi.mock("@/management/storage/persistence", () => ({
+vi.mock("@/management/storage/persistence/io", () => ({
 	readJson: mockReadJson,
 	readJsonText: mockReadJsonText,
 	writeJson: mockWriteJson,

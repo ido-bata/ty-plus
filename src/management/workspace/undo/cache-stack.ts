@@ -3,7 +3,7 @@
  *
  * Extracted from `history.ts` so the stack math is unit-testable in
  * isolation. The companion persistence wrapper
- * (`layout-undo-cache.ts`) translates push/undo/redo into disk writes
+ * (`layoutCache.ts`) translates push/undo/redo into disk writes
  * under `<managed-root>/cache/layout-undo/`.
  *
  * The stack is bounded to `MAX_STACK_SIZE` entries; older snapshots are
@@ -14,7 +14,7 @@
  * session. The cache is reset on session start (see `initLayoutUndoCache`).
  */
 
-import type { Layout } from "@/management/workspace/layout/grid-document";
+import type { Layout } from "@/management/workspace/layout/document/gridModel";
 
 export type LayoutSnapshot = {
 	panelId: string;
