@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 
-type Key = {
+export type Key = {
 	time: number;
 	value: number;
 	incoming: string;
 	outgoing: string;
 	selected: boolean;
 };
-type Layer = {
+export type Layer = {
 	id: number;
 	index: number;
 	inPoint: number;
@@ -19,7 +19,7 @@ type Layer = {
 	opacity: number;
 	keys: Key[];
 };
-type Observation = {
+export type Observation = {
 	session: string;
 	build: string;
 	comp: number;

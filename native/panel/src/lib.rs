@@ -3,7 +3,10 @@
 // The panel embeds an AppKit view, so the plugin only exists on macOS.
 #![cfg(target_os = "macos")]
 
-mod logic;
+mod dock;
+mod host;
+#[cfg(feature = "e2e")]
+mod probe;
 mod ui;
 
 pub mod generated {
