@@ -1,0 +1,127 @@
+//! The panel and headless tests share the same input and asynchronous handoff.
+#![forbid(unsafe_code)]
+use std::path::{Path, PathBuf};
+pub use ty_plus_commands::{Failed, Panel, Request};
+use ty_plus_workspace::presets::resolve_ffx;
+pub use ty_plus_workspace::presets::{load_ffx, FfxTile};
+
+/// Deliberate opt-in for a migrated, isolated development copy only.
+pub fn test_copy(root: &Path) -> Result<PathBuf, Failed> {
+    let missing = || Failed::Unchanged("Choose a marked, isolated test copy.".into());
+    let marker = root.join(".ty-plus-test-copy");
+    if !root.is_absolute()
+        || !root.symlink_metadata().is_ok_and(|m| m.is_dir())
+        || !marker
+            .symlink_metadata()
+            .is_ok_and(|m| m.is_file() && m.len() == 0)
+    {
+        return Err(missing());
+    }
+    root.canonicalize().map_err(|_| missing())
+}
+
+pub fn search<'a>(tiles: &'a [FfxTile], query: &str) -> impl Iterator<Item = &'a FfxTile> {
+    let query = query.trim().to_lowercase();
+    tiles
+        .iter()
+        .filter(move |tile| tile.title.to_lowercase().contains(&query))
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Target {
+    pub project: String,
+    pub comp: u32,
+    pub layers: Vec<u32>,
+}
+
+pub struct Activation {
+    tile: FfxTile,
+    request: Request<Target>,
+}
+
+impl Activation {
+    pub fn run(
+        self,
+        root: &Path,
+        dispatch: impl FnOnce(Ready) -> Result<String, Failed>,
+    ) -> Result<String, Failed> {
+        let mut submitted = false;
+        ty_plus_workspace::presets::with_snapshot(root, || {
+            let ready = self.resolve(root)?;
+            submitted = true;
+            dispatch(ready)
+        })
+        .map_err(|e| {
+            if submitted {
+                Failed::Unknown(e.to_string())
+            } else {
+                Failed::Unchanged(e.to_string())
+            }
+        })?
+    }
+
+    pub fn input(
+        panel: &mut Panel,
+        tile: &FfxTile,
+        double_clicked: bool,
+        read: impl FnOnce() -> Result<Target, Failed>,
+    ) -> Result<Option<Self>, Failed> {
+        if !double_clicked {
+            return Ok(None);
+        }
+        if let Some(reason) = &tile.unavailable {
+            return Err(Failed::Unchanged(reason.clone()));
+        }
+        let target = read()?;
+        if target.layers.is_empty() {
+            return Err(Failed::NoTarget);
+        }
+        Ok(Some(Self {
+            tile: tile.clone(),
+            request: panel.begin(target)?,
+        }))
+    }
+
+    /// Run on the storage worker. resolve_ffx compares placement, record and asset bytes.
+    pub fn resolve(self, root: &Path) -> Result<Ready, Failed> {
+        let file = resolve_ffx(root, 1, &self.tile)
+            .map_err(|e| Failed::Unchanged(e.to_string()))?
+            .into_os_string()
+            .into_string()
+            .map_err(|_| Failed::Unchanged("Invalid preset path.".into()))?;
+        Ok(Ready {
+            file,
+            request: self.request,
+        })
+    }
+}
+
+pub struct Ready {
+    file: String,
+    request: Request<Target>,
+}
+
+impl Ready {
+    /// Consume once on the AE thread. Neither redraw nor an error retries the write.
+    pub fn apply(
+        self,
+        read: impl FnOnce() -> Option<Target>,
+        apply: impl FnOnce(String, Target) -> Result<String, Failed>,
+    ) -> Result<String, Failed> {
+        self.request
+            .dispatch(|_| read(), |current| apply(self.file, current))
+    }
+}
+
+pub fn reason(error: Failed) -> String {
+    match error {
+        Failed::Hidden | Failed::Expired => "Panel closed. Try again.".into(),
+        Failed::Busy => "Another operation is in progress.".into(),
+        Failed::Changed => "Selection changed. Review and retry.".into(),
+        Failed::NoTarget => "Open a composition and select layers.".into(),
+        Failed::WrongCommand => "Unsupported operation.".into(),
+        Failed::Unchanged(message) => message,
+        Failed::Partial(message) => format!("Some layers changed. {message}"),
+        Failed::Unknown(message) => format!("Check the result in AE. {message}"),
+    }
+}

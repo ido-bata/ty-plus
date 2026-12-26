@@ -1,0 +1,6 @@
+{
+	"extends": "../../tsconfig.json",
+	"compilerOptions": { "types": ["bun", "node", "vite/client"] },
+	"include": ["tests/*.test.ts", "../../src/management/ae/cep/runtime.ts"],
+	"exclude": []
+}
