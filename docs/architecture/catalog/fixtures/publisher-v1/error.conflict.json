@@ -1,0 +1,6 @@
+{
+	"error": {
+		"code": "conflict",
+		"message": "contentId already has a published package owned by another creator."
+	}
+}

@@ -15,10 +15,10 @@ import type {
 	readSnapshots,
 	WorkspaceSnapshot,
 	writeSnapshots,
-} from "@/management/storage/snapshot-store";
+} from "@/management/storage/stores/snapshot-store";
 import { LayoutUndoStack } from "./cache-stack";
 
-vi.mock("@/management/storage/lock/persistence-lock", () => ({
+vi.mock("@/management/storage/lock/persistence", () => ({
 	PersistenceLockTimeoutError: class PersistenceLockTimeoutError extends Error {},
 	PersistenceLockUnavailableError: class PersistenceLockUnavailableError extends Error {},
 	resolvePersistenceLockRoot: vi.fn(async () => "/test/managed-root"),
@@ -77,7 +77,7 @@ let settingsWriteCallArgs: unknown[] = [];
 
 // ── Mock snapshot-store ───────────────────────────────────────────────────────
 
-vi.mock("../../storage/snapshot-store", () => ({
+vi.mock("../../storage/stores/snapshot-store", () => ({
 	get readSnapshots() {
 		return mockReadSnapshots;
 	},
@@ -86,10 +86,10 @@ vi.mock("../../storage/snapshot-store", () => ({
 	},
 }));
 
-// ── Mock panel-json-files (readNJson called by saveSnapshot) ──────────────────
+// ── Mock panelJsonFiles (readNJson called by saveSnapshot) ──────────────────
 
 const mockReadNJson = vi.fn().mockResolvedValue(null);
-vi.mock("@/management/workspace/layout/panel-json-files", () => ({
+vi.mock("@/management/workspace/layout/persistence/panelJsonFiles.ts", () => ({
 	readNJson: (...args: unknown[]) =>
 		(mockReadNJson as (...a: unknown[]) => unknown)(...args),
 	parseLayoutDocument: vi.fn(),
@@ -97,12 +97,12 @@ vi.mock("@/management/workspace/layout/panel-json-files", () => ({
 	panelJsonFileForWrite: vi.fn(),
 }));
 
-// ── Mock layout-undo-cache (Bug 6 cache integration) ──────────────────────────
+// ── Mock layoutUndoCache (Bug 6 cache integration) ──────────────────────────
 
 const mockInitLayoutUndoCache = vi.fn();
 const mockLoadLayoutUndoStack = vi.fn();
 const mockSaveLayoutUndoStack = vi.fn();
-vi.mock("./layout-undo-cache", () => ({
+vi.mock("./layoutCache", () => ({
 	initLayoutUndoCache: (...args: unknown[]) =>
 		(mockInitLayoutUndoCache as (...a: unknown[]) => unknown)(...args),
 	loadLayoutUndoStack: (...args: unknown[]) =>
@@ -114,16 +114,16 @@ vi.mock("./layout-undo-cache", () => ({
 // Mock persistence-root so resolveWorkspacePersistenceManagedRoot returns a valid
 // path; the real implementation needs CEP fs + a locator file that we don't
 // provide in the test environment.
-vi.mock("@/management/workspace/layout/persistence-root", () => ({
+vi.mock("@/management/workspace/layout/persistence/root.ts", () => ({
 	resolveWorkspacePersistenceManagedRoot: vi
 		.fn()
 		.mockResolvedValue("C:/support/ty-plus"),
 }));
 
-// ── Mock json-file-store (not called by snapshot-store in this path,
+// ── Mock jsonFileStore (not called by snapshot-store in this path,
 ///  but kept for workspace-store mock below)
 
-vi.mock("../../storage/json-file-store", () => ({
+vi.mock("../../storage/stores/jsonFileStore", () => ({
 	readJsonFileText: vi.fn().mockResolvedValue(null),
 	writeJsonFileText: vi.fn().mockResolvedValue(undefined),
 	parseJsonObject: JSON.parse,

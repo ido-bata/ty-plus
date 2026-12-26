@@ -64,7 +64,7 @@ export const resolvePanelSurfaceId = (): string => {
 	}
 	const ext = readPhysicalExtensionId();
 	const n = panelIndexFromTyPlusExtensionId(ext);
-	if (n != null) {
+	if (n !== null && n !== undefined) {
 		return `panel-${n}`;
 	}
 	return "panel-1";
@@ -84,7 +84,7 @@ export async function resolvePanelSurfaceIdForBoot(): Promise<string> {
 		}
 		const ext = readPhysicalExtensionId();
 		const n = panelIndexFromTyPlusExtensionId(ext);
-		if (n != null) {
+		if (n !== null && n !== undefined) {
 			return `panel-${n}`;
 		}
 		return "";

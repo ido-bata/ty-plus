@@ -10,7 +10,7 @@
 bun run knip
 ```
 
-設定はリポジトリ直下の `knip.json`。
+設定は `package.json` の `knip` キー（旧 `.config/knip.json` から移動。guard の knip adapter は設定ファイルを指定しないため、package.json 埋め込みにして `bun run knip` と監査側の解釈を一致させる）。
 
 ## 設定の意図（現状）
 
@@ -20,7 +20,7 @@ bun run knip
      `src/management/preset/jsx-presets.ts`。
      これらは owner を持たない（または build 中間生成物）ので検出対象外。
   2. **scripts/ 外の補助エントリ** — `scripts/cep/cep-uninstall.ts`、
-     `scripts/demo/markdown-editor/vite.config.ts`、
+     `scripts/markdown-editor/vite.config.ts`、
      `scripts/lib/cep-bundle.ts`。
      デモ・運用補助スクリプトで product graph に組込まない。
   3. **toolchain-internal dependencies** — `@babel/plugin-transform-class-properties` 等 5 件と

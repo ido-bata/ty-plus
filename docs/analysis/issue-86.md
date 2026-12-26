@@ -19,8 +19,8 @@
 - `src/management/preset/group/WorkspaceLayer.tsx`, `PanelOverlay.tsx`, `ContainerCatalogTile.tsx`, `CatalogTileBody.tsx` — group surface rendering; none wires drag-out.
 - `src/management/preset/group-catalog.ts:222-271` — `removeGroupEntry` and `removePresetFromGroupEntry` are the disk-side primitives used by `Panel.tsx`. No helper combines them atomically.
 - `src/management/preset/persist-folder-group.ts` — write path for *creating* folder groups. No dissolve path.
-- `src/management/dialog/dialogs/unified-context-menu.ts:1395-1416, 1462-1473` — menu construction. `releaseGroupPreset` is offered to the user in two menus.
-- `src/management/dialog/dialogs/unified-context-menu-constants.ts:97-98` — menu IDs `releaseGroupPreset`, `removePresetFromOpenedGroup`.
+- `src/management/dialog/dialogs/unifiedContextMenu.ts:1395-1416, 1462-1473` — menu construction. `releaseGroupPreset` is offered to the user in two menus.
+- `src/management/dialog/dialogs/unifiedContextMenuConstants.ts:97-98` — menu IDs `releaseGroupPreset`, `removePresetFromOpenedGroup`.
 - `src/management/preset/group/surface-visibility.ts` — `shouldHideGroupedMemberSurfaceTile`; explains why dissolved presets must be re-added to `surfaceTiles`.
 
 There are no unit tests for the missing drag-out path. Existing tests exercise only `onPresetDropToGroup`'s call site (and only indirectly; see F6).
@@ -108,7 +108,7 @@ The only thing exposed to the user is the context menu entry **Release Group** (
 
 Offered in two menus:
 
-- `src/management/dialog/dialogs/unified-context-menu.ts:1402-1408` (preset-row variant when the row *is* a group):
+- `src/management/dialog/dialogs/unifiedContextMenu.ts:1402-1408` (preset-row variant when the row *is* a group):
   ```ts
   if (isGroupPresetRow && includeCep) {
       rows.push({
@@ -118,7 +118,7 @@ Offered in two menus:
       });
   }
   ```
-- `src/management/dialog/dialogs/unified-context-menu.ts:1467-1473` (group tile on the workspace grid):
+- `src/management/dialog/dialogs/unifiedContextMenu.ts:1467-1473` (group tile on the workspace grid):
   ```ts
   if (groupCatalogHit && includeCep) {
       rows.push({
@@ -171,7 +171,7 @@ const onPointerUp = (event: PointerEvent): void => {
 This is the only existing path that removes a preset from a group and re-places it on the workspace grid. It does so by:
 
 1. Calling `removePresetFromGroupEntry` (line 172) to rewrite `groups.json`.
-2. Calling `notifyPanelsAfterPresetSave` (line 181) which calls `tryPersistAppendPresetFromDialog` to add the tile to the layout and broadcasts `presetPlacement` to other panels (see `notify-panels-after-preset-save.ts:73-108`).
+2. Calling `notifyPanelsAfterPresetSave` (line 181) which calls `tryPersistAppendPresetFromDialog` to add the tile to the layout and broadcasts `presetPlacement` to other panels (see `notifyPanelsAfterPresetSave.ts:73-108`).
 
 This is the correct **disk-side** primitive for "preset removed from group, placed on workspace". The issue is that it lives in `Panel.tsx` (member preset drag), not in any "group tile dragged to workspace" flow.
 
@@ -186,7 +186,7 @@ Concretely:
 - The only "drop target" lookup is `document.elementFromPoint(...).closest(`[${ATTR_GROUP_TILE}]`)` at `handler.ts:1018-1023`. This walks upward from the point to the nearest element with `data-workspace-group-tile=""`.
 - The `ATTR_GROUP_TILE` attribute is emitted in `src/management/workspace/surface/Grid.tsx:265` only on **group-role** tiles.
 - There is no `[data-dnd-zone]` selector, no React `<Droppable>` component, no listener for `dragstart` / `dragend` / HTML5 native D&D events anywhere in the workspace layer. All motion is through `pointerdown` / `pointermove` / `pointerup`.
-- `ATTR_GROUP_PANEL` (`data-workspace-group-panel`) is the only other group-related attribute, emitted at `Panel.tsx:212`. It is referenced at `handler.ts:441` and `unified-context-menu.ts:300-311` to *exclude* group-panel clicks from the workspace selection toggle. It is not a drop target.
+- `ATTR_GROUP_PANEL` (`data-workspace-group-panel`) is the only other group-related attribute, emitted at `Panel.tsx:212`. It is referenced at `handler.ts:441` and `unifiedContextMenu.ts:300-311` to *exclude* group-panel clicks from the workspace selection toggle. It is not a drop target.
 
 **Modifier-key handling.** The issue hypothesizes that "modifier key (Shift) state reflection is missing". The relevant predicates in `handler.ts` are:
 
@@ -215,7 +215,7 @@ Each function reads `groups.json`, computes the next state, and writes the new J
 The dual-write that matters for dissolve:
 
 1. Disk: drop preset ids from `groups.json` (`removePresetFromGroupEntry`).
-2. Layout: add tiles to `surfaceTiles` for the dissolved presets (`notifyPanelsAfterPresetSave → tryPersistAppendPresetFromDialog → presetPlacement` broadcast, see `notify-panels-after-preset-save.ts:73-108`).
+2. Layout: add tiles to `surfaceTiles` for the dissolved presets (`notifyPanelsAfterPresetSave → tryPersistAppendPresetFromDialog → presetPlacement` broadcast, see `notifyPanelsAfterPresetSave.ts:73-108`).
 3. React: re-render with the updated `groupCatalogEntries` so `shouldHideGroupedMemberSurfaceTile` (`surface-visibility.ts:13-24`) no longer hides the members.
 
 `Panel.tsx:172-185` does steps 1 and 2 in sequence (await both), and the broadcast in step 2 brings the catalog into the new state in step 3. This is the only place where the three writes are coordinated.
@@ -254,8 +254,8 @@ So persistence-side primitives exist, but the drag-out path that would compose t
   So even the existing tests do not exercise `onPresetDropToGroup`'s callback firing; they only test that a move operation is initiated when the user Ctrl-clicks a preset.
 
 - No test in `src/management/preset/group/Panel.test.ts` (does not exist) or any e2e test simulates dragging a **group tile** out to the workspace background.
-- `notify-panels-after-preset-save.test.ts` exercises `notifyPanelsAfterPresetSave` directly, including a placement-add path; it does not exercise the dissolve order.
-- `unified-context-menu.test.ts` (mentioned in grep) covers menu construction, not the action handlers in `hook.ts`.
+- `notifyPanelsAfterPresetSave.test.ts` exercises `notifyPanelsAfterPresetSave` directly, including a placement-add path; it does not exercise the dissolve order.
+- `unifiedContextMenu.test.ts` (mentioned in grep) covers menu construction, not the action handlers in `hook.ts`.
 
 There is no regression net for the direction the issue names.
 
@@ -269,7 +269,7 @@ Classification: **test gap.** The test file even acknowledges it.
 |----|---------|----------------|------------------|
 | F1 | `onPresetDropToGroup` is declared in `handler.ts` and consumed inside `onPointerUp`, but no production caller (`hook.ts:2604-2668`) ever passes the callback. The preset → group direction is dead in production. | Missing wiring | High (root cause for related instability reports) |
 | F2 | No drag handler for **group tile → workspace background**. `ATTR_GROUP_TILE` is only used as a *drop target* selector in `onPresetDropToGroup`; never as a *source*. | Missing feature | High (the exact direction in the issue) |
-| F3 | `CTX_MENU_IDS.releaseGroupPreset` is offered in two menus (`unified-context-menu.ts:1402-1408`, `1467-1473`) but has no `case` handler in `hook.ts`. Clicking it does nothing. | Dead menu entry | High (user-visible surface for the missing feature) |
+| F3 | `CTX_MENU_IDS.releaseGroupPreset` is offered in two menus (`unifiedContextMenu.ts:1402-1408`, `1467-1473`) but has no `case` handler in `hook.ts`. Clicking it does nothing. | Dead menu entry | High (user-visible surface for the missing feature) |
 | F4 | `GROUP_WORKSPACE_EVENT` (`group/events.ts`) only carries `type: "toggle-open"`. No dissolve / drop-out event type exists. | Missing contract | Medium |
 | F5 | No atomic helper that updates `groupCatalogEntries` and `surfaceTiles` together. Only `Panel.tsx:172-185` performs the multi-write for member removal; no equivalent for whole-group dissolve. | Missing coordinator | Medium |
 | F6 | Existing test acknowledges it cannot exercise `elementFromPoint`. No test covers the dissolve path in any form. | Test gap | Medium |

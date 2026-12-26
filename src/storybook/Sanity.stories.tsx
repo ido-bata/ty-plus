@@ -18,7 +18,7 @@ import { useAfterEffectsFilesGateway } from "@/management/ae/files/gateway-conte
 function SanityPanel() {
 	const cep = useCep();
 	const filesGateway = useAfterEffectsFilesGateway();
-	const { t, i18n } = useTranslation("common");
+	const { t, i18n } = useTranslation("shared");
 
 	return (
 		<div

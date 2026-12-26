@@ -163,7 +163,7 @@ mod tests {
     fn test_context(app_root: &str) -> HostContext {
         HostContext {
             app_root: app_root.to_string(),
-            support_root: "/Users/test/Library/Application Support".to_string(),
+            support_root: "/testbed/test/Library/Application Support".to_string(),
             ae_version: "24.0.0".to_string(),
             session_id: "session-1".to_string(),
         }

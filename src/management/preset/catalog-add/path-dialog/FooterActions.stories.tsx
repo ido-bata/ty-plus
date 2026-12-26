@@ -21,7 +21,7 @@ const decoratorBoxClass = css({
 });
 
 const meta = {
-	title: "Preset/CatalogAdd/PathDialog/FooterActions",
+	title: "Preset/CatalogAdd/Picker/FooterActions",
 	args: baseArgs,
 	argTypes: {
 		busy: { control: "boolean" },
@@ -66,7 +66,7 @@ export const Disabled: Story = {
 };
 
 export const Busy: Story = {
-	// PathDialog derives `canAdd` as `... && !busy` (PathDialog.tsx).
+	// PathDialog derives `canAdd` as `... && !busy` (Picker.tsx).
 	args: { busy: true, canAdd: false },
 	play: async ({ canvasElement }) => {
 		const buttons = canvasElement.querySelectorAll("button");

@@ -95,3 +95,25 @@
 3. ~~**Extension ID**~~ **解決済み（2026-11-11本人決定）**: `app.ty-plus` に確定（#32）。実装・検証・ドキュメントは既にこの値で統一済み。既存インストールとの互換性検証は#10の実機ゲートで実施する。
 
 `supabase/`・cloud catalog の扱いは公開ブロッカーではなく、#4のcharterに従う設計判断である。
+
+## 初回カタログの配信原本（#994）
+
+`release-0-14-0` の `c7371a6a` で、Git 管理下の AE 用スクリプト、プリセット、プロジェクトファイルと検証成果物の用途を確認した。
+
+| 候補 | 出所・権利 | 配信判断 |
+| --- | --- | --- |
+| `catalog-smoke-content` | [preview 原本](../../services/catalog/preview-contents/catalog-smoke-content/entry.json)。自作の MIT スクリプト | 疎通確認専用。preview に収容する。 |
+| 製品内の ExtendScript | `src/` の独自部分は上表 A のとおり再利用可。製品のホスト機能や組み込みウィジェットから呼び出す実装 | 独立した配信原本としての互換性と依存関係を確定していない。 |
+| 検証・デモ用の JSX と契約 fixture | `docs/verification/` の実行記録と `docs/architecture/catalog/fixtures/` の契約例 | 検証資料として保持する。一般配布用の独立した素材としての用途と権利は確認対象外。 |
+| **Work Area from Selection** | 本リポジトリ向けの新規実装。MIT、著作権表示 `Copyright (c) 2026 361do_sleep`。JSX に MIT の全文を収録 | **production 配信候補**。選択レイヤーの表示区間にワークエリアを合わせる実用スクリプト。既存のスクリプト・外部コード・素材の転載はない。 |
+
+採用する [配信原本](../../services/catalog/contents/work-area/entry.json) は `work-area`、revision 1、`script`。配信ファイルは [fit-selection.jsx](../../services/catalog/contents/work-area/assets/fit-selection.jsx) の1件、2,541 bytes、SHA-256 は `00bc0603c9d473cbd19e694f10be09c4c7d4341e76bac3b43167e71a762a9e98`。ファイルを差し替える場合は revision を上げ、新しいファイルのサイズと SHA-256 を記録する。
+
+After Effects の ExtendScript を使い、macOS・Windows を想定する。追加プラグイン・フォント・素材・ネットワーク接続は不要。[使い方](../../services/catalog/contents/work-area/assets/usage.md) は Git で管理し、カタログには説明文、対応ホスト、作者、ライセンスを載せる。サムネイルと対応 AE バージョンの上下限は未設定。対応バージョンの確定、実機での実行、ワークエリアの変化と取り消しの確認は、最終候補の macOS・Windows の実機検証で行う。
+
+### 配信候補のローカル検証
+
+- `bun run build:catalog-output --mode preview` では疎通確認用の原本1件、`--mode production` では `work-area` のみを出力した。production の `cf deploy --prebuilt --mode production --dry-run` は成功した。
+- production Build Output の bundle をローカルの Static Assets スタブに接続した。検索・詳細・ダウンロード記述子・実ファイル取得は HTTP 200。記述子の revision、サイズと SHA-256 は取得したバイトと一致し、preview 原本・未登録ファイル・異なる revision・manifest の直接取得は HTTP 404 だった。
+- 原本を一時ディレクトリに複製し、サイズまたは SHA-256 の不一致で発行が失敗し、直前の出力を維持することを確認した。コピーに `draft` または `revoked` を設定すると、次の出力から対象エントリとファイルが除外された。
+- `bun run vitest run services/catalog` は24件合格。JSX は ECMAScript 3 の構文検査を通過し、AE のプロパティを模したローカル検証8件で無選択、逆再生レイヤー、コンポジション範囲の切り詰め、フレーム境界への整列と取り消しグループを確認した。実機での動作と正式公開は未実施。

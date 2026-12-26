@@ -8,16 +8,20 @@ import { type CepOptions, cep, runAction } from "vite-cep-plugin";
 import cepConfig, {
 	OPERATION_WORKER_EXPECTED_TRUST_MODE,
 } from "./cep.config.js";
-import { cepManifestPositionPlugin } from "./scripts/utils/vite-plugin-cep-manifest-position.js";
-import { inlineOnigurumaWasmPlugin } from "./scripts/utils/vite-plugin-inline-oniguruma-wasm.js";
+import {
+	assertCepBundleIdentity,
+	cepDistDirForBuildMode,
+} from "./scripts/cep/bundle-dir.js";
+import { cepManifestPositionPlugin } from "./scripts/vite/pluginCepManifestPosition";
+import { inlineOnigurumaWasmPlugin } from "./scripts/vite/pluginInlineOnigurumaWasm";
 import {
 	addDataMainToScriptsPlugin,
 	ensureCepDevRedirectPlugin,
 	stripCepDevRedirectPlugin,
-} from "./scripts/utils/vite-plugin-strip-cep-dev-redirect.js";
+} from "./scripts/vite/pluginStripCepDevRedirect";
 import { LOGGER_MODULE_PATH_SUFFIX } from "./src/management/debug/logger.js";
 
-const __dirname = import.meta.dirname;
+const repoRoot = import.meta.dirname;
 
 /**
  * Strip `console.log` / `console.info` call statements from production bundles.
@@ -92,11 +96,19 @@ if (releaseChannelEnv && releaseChannelEnv !== releaseChannelFromVersion) {
 const releaseChannel = releaseChannelFromVersion;
 
 const devDist = "dist";
-/** CEP bundle folder (must match `scripts/cep/install-cep-dev.ts` and packaging scripts). */
-const cepDist = "cep-dev";
+/**
+ * CEP bundle folder, split by build flavor (#966): development builds
+ * (`TY_PLUS_CEP_BUILD_MODE=development`, `bun run build:cep:dev`) write
+ * `dist/cep-dev`; everything else — `bun run build`, `release:candidate` —
+ * writes `dist/cep-release`. Keeping them separate stops a release build
+ * from overwriting the dev bundle the `app.ty-plus.dev` symlink serves.
+ * Must stay in sync with `scripts/cep/bundle-dir.ts` and the install /
+ * packaging scripts that consume each directory.
+ */
+const cepDist = cepDistDirForBuildMode();
 
-const root = path.resolve(__dirname, "src");
-const outDir = path.resolve(__dirname, "dist", cepDist);
+const root = path.resolve(repoRoot, "src");
+const outDir = path.resolve(repoRoot, "dist", cepDist);
 
 const debugReact = process.env.DEBUG_REACT === "true";
 const isProduction = process.env.NODE_ENV === "production";
@@ -112,12 +124,12 @@ const enableCepsManifestPosition = /^(1|true|yes)$/i.test(
 );
 
 // Load root `.env` for `__TY_PLUS_DEV_ENV__` injection.
-// `loadEnv` searches `envDir` (set to `__dirname` = repo root) and respects `mode`.
+// `loadEnv` searches `envDir` (set to `repoRoot` = repo root) and respects `mode`.
 // For production builds, `process.env.NODE_ENV === "production"` means `mode = production`,
 // so `.env.production` / `.env.production.local` take priority over `.env`.
 const loadedEnv = loadEnv(
 	isProduction ? "production" : "development",
-	__dirname,
+	repoRoot,
 	"",
 );
 
@@ -141,13 +153,13 @@ const makeDefines = (): Record<string, string> => {
 	};
 
 	return {
-		__APP_VERSION__: JSON.stringify(APP_VERSION),
+		TY_PLUS_APP_VERSION: JSON.stringify(APP_VERSION),
 		// Numeric CEP version stays independent of the SemVer GitHub tag.
 		// Both release defines are derived here, once, from the same inputs:
 		// taking the channel straight from its own env var would let a
 		// misconfigured prerelease build silently ship as `stable`.
-		__TY_PLUS_RELEASE_VERSION__: JSON.stringify(releaseVersion),
-		__TY_PLUS_RELEASE_CHANNEL__: JSON.stringify(releaseChannel),
+		TY_PLUS_RELEASE_VERSION: JSON.stringify(releaseVersion),
+		TY_PLUS_RELEASE_CHANNEL: JSON.stringify(releaseChannel),
 		__TY_PLUS_DEV_ENV__: JSON.stringify(cepDevEnv),
 		// Inline `process.env.NODE_ENV` so the existing production guards
 		// (`if (process.env.NODE_ENV === "production") return;`) get folded
@@ -156,14 +168,38 @@ const makeDefines = (): Record<string, string> => {
 		"process.env.NODE_ENV": JSON.stringify(
 			isProduction ? "production" : "development",
 		),
-		__TY_PLUS_OPERATION_WORKER_EXPECTED_TRUST_MODE__: JSON.stringify(
+		TY_PLUS_OPERATION_WORKER_EXPECTED_TRUST_MODE: JSON.stringify(
 			OPERATION_WORKER_EXPECTED_TRUST_MODE,
 		),
 		// Matches `cepConfig.id`: dev bundles ship `app.ty-plus.dev.*` Extension
 		// Ids so they can coexist with a release install (#86).
-		__TY_PLUS_EXTENSION_BUNDLE_ID__: JSON.stringify(cepConfig.id),
+		TY_PLUS_EXTENSION_BUNDLE_ID: JSON.stringify(cepConfig.id),
 	};
 };
+
+/**
+ * Post-build identity gate (#966): the manifest written into the output
+ * directory must declare the Extension Id family matching that directory's
+ * flavor, so a misconfigured build fails here instead of silently serving
+ * the wrong extension identity (e.g. release Ids through the `app.ty-plus.dev`
+ * symlink).
+ */
+const assertCepBundleIdentityPlugin = (): Plugin => ({
+	name: "ty-plus:assert-cep-bundle-identity",
+	apply: "build",
+	closeBundle() {
+		assertCepBundleIdentity(path.resolve(repoRoot, "dist", cepDist));
+	},
+});
+
+/**
+ * Issue #974: the identity gate only applies to builds that actually emit
+ * the CEP bundle. `vite.config.ts` is shared with Storybook and other
+ * vite-driven builds that produce no `dist/<cepDist>` output — running
+ * the assertion there fails on a missing manifest. `bun run build:cep`
+ * is the single funnel for every CEP-producing build and sets this flag.
+ */
+const isCepBundleBuild = process.env.TY_PLUS_CEP_BUILD === "1";
 
 const input: { [key: string]: string } = {};
 /**
@@ -171,8 +207,8 @@ const input: { [key: string]: string } = {};
  * HTML sources live only under `src/management/ae/cep/shell/…` (AE boundary).
  */
 const CEP_SHELL_HTML_SOURCE: Record<string, string> = {
-	"./panel/index.html": "./management/ae/cep/shell/panel/index.html",
-	"./modeless/index.html": "./management/ae/cep/shell/modeless/index.html",
+	"./panel/index.html": "./management/ae/cep/shell/panel.html",
+	"./modeless/index.html": "./management/ae/cep/shell/modeless.html",
 };
 
 // Deduplicate HTML inputs: multiple panels can point to the same MainPath (like Motion Tools Pro).
@@ -203,7 +239,7 @@ cepConfig.panels.forEach((panel) => {
 // `assetFileNames` below so the appearance boot can pin the link href.
 const SHELL_CSS_ENTRY = "cep-shell";
 {
-	const shellCssPath = path.resolve(root, "management/panel/styles/app.css");
+	const shellCssPath = path.resolve(root, "management/panel/app.css");
 	if (!seenInputs.has(shellCssPath)) {
 		seenInputs.add(shellCssPath);
 		input[SHELL_CSS_ENTRY] = shellCssPath;
@@ -217,10 +253,10 @@ const config: CepOptions = {
 	isMetaPackage,
 	isServe,
 	debugReact,
-	dir: `${__dirname}/${devDist}`,
+	dir: `${repoRoot}/${devDist}`,
 	cepDist: cepDist,
-	zxpOutput: `${__dirname}/${devDist}/zxp/${cepConfig.id}`,
-	zipOutput: `${__dirname}/${devDist}/zip/${cepConfig.displayName}_${cepConfig.version}`,
+	zxpOutput: `${repoRoot}/${devDist}/zxp/${cepConfig.id}`,
+	zipOutput: `${repoRoot}/${devDist}/zip/${cepConfig.displayName}_${cepConfig.version}`,
 	packages: cepConfig.installModules || [],
 };
 
@@ -234,6 +270,7 @@ export default defineConfig({
 		inlineOnigurumaWasmPlugin(),
 		dropConsoleLogInfoPlugin(LOGGER_MODULE_PATH_SUFFIX),
 		cep(config),
+		...(isCepBundleBuild ? [assertCepBundleIdentityPlugin()] : []),
 		addDataMainToScriptsPlugin({ cepDist }),
 		...(!isPackage && cepDevRedirectHost.length > 0
 			? [
@@ -247,7 +284,7 @@ export default defineConfig({
 		...(isPackage ? [stripCepDevRedirectPlugin({ cepDist })] : []),
 		...(enableCepsManifestPosition ? [cepManifestPositionPlugin()] : []),
 	],
-	envDir: __dirname,
+	envDir: repoRoot,
 	logLevel: "error",
 	define: makeDefines(),
 	resolve: {
@@ -255,32 +292,32 @@ export default defineConfig({
 		alias: [
 			{
 				find: /^@\/styled-system\/(.*)$/,
-				replacement: `${path.resolve(__dirname, "styled-system")}/$1`,
+				replacement: `${path.resolve(repoRoot, "styled-system")}/$1`,
 			},
 			{
 				find: /^@styled-system\/(.*)$/,
-				replacement: `${path.resolve(__dirname, "styled-system")}/$1`,
+				replacement: `${path.resolve(repoRoot, "styled-system")}/$1`,
 			},
 			{
 				find: /^@ty-plus\/ui\/(.*)$/,
-				replacement: `${path.resolve(__dirname, "packages/ui/src")}/$1`,
+				replacement: `${path.resolve(repoRoot, "packages/ui/src")}/$1`,
 			},
 			{
 				find: "@ty-plus/ui",
-				replacement: path.resolve(__dirname, "packages/ui/src/index.ts"),
+				replacement: path.resolve(repoRoot, "packages/ui/src/index.ts"),
 			},
-			{ find: "@", replacement: path.resolve(__dirname, "src") },
-			{ find: "@esTypes", replacement: path.resolve(__dirname, "src") },
-			{ find: "@ui", replacement: path.resolve(__dirname, "src/js/ui") },
+			{ find: "@", replacement: path.resolve(repoRoot, "src") },
+			{ find: "@esTypes", replacement: path.resolve(repoRoot, "src") },
+			{ find: "@ui", replacement: path.resolve(repoRoot, "src/js/ui") },
 			{
 				find: "@system",
-				replacement: path.resolve(__dirname, "src/js/system"),
+				replacement: path.resolve(repoRoot, "src/js/system"),
 			},
-			{ find: "@infra", replacement: path.resolve(__dirname, "src/js/infra") },
+			{ find: "@infra", replacement: path.resolve(repoRoot, "src/js/infra") },
 		],
 	},
 	root,
-	publicDir: path.resolve(__dirname, "public"),
+	publicDir: path.resolve(repoRoot, "public"),
 	clearScreen: false,
 	server: {
 		port: cepConfig.port,

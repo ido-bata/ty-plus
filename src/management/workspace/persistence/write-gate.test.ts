@@ -13,7 +13,7 @@ import { describe, expect, it } from "vitest";
 import {
 	planLayoutRestoreFromReadError,
 	planLayoutRestoreFromText,
-} from "@/management/workspace/layout/restore-plan";
+} from "@/management/workspace/layout/document/restore-plan";
 import { createWorkspaceWriteGate } from "@/management/workspace/persistence/write-gate";
 
 const CORRUPT = '{"gridCells": [{"id": "widget-a", "x": 0';

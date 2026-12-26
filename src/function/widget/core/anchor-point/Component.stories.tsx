@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { expect } from "storybook/test";
 
 import { AnchorPointWidget } from "@/function/widget/core/anchor-point/Component";
-import type { Layout } from "@/management/workspace/layout/grid-document";
+import type { Layout } from "@/management/workspace/layout/document/gridModel";
 import { expectCanvasLayout } from "@/storybook/quality/layout";
 import { css } from "@/styled-system/css";
 

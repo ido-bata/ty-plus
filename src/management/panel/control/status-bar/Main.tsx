@@ -365,8 +365,8 @@ export const StatusBar = memo(function StatusBarImpl(
 											<IconButton
 												data-ws-action="delete-snapshot"
 												data-snap-id={snp.id}
-												title={i18n.t("common:buttons.delete")}
-												aria-label={i18n.t("common:buttons.delete")}
+												title={i18n.t("shared:buttons.delete")}
+												aria-label={i18n.t("shared:buttons.delete")}
 												size="xs"
 											>
 												<Icon icon={Trash2} size={3} />
@@ -423,8 +423,8 @@ export const StatusBar = memo(function StatusBarImpl(
 					<IconButton
 						data-ws-action="open-dialog"
 						data-dialog-kind="messages"
-						title={i18n.t("common:statusBar.message")}
-						aria-label={i18n.t("common:statusBar.message")}
+						title={i18n.t("shared:statusBar.message")}
+						aria-label={i18n.t("shared:statusBar.message")}
 						size="xs"
 					>
 						<Icon icon={MessageSquare} size={3} />
@@ -434,8 +434,8 @@ export const StatusBar = memo(function StatusBarImpl(
 				<IconButton
 					data-ws-action="open-dialog"
 					data-dialog-kind="settings"
-					title={i18n.t("common:statusBar.settings")}
-					aria-label={i18n.t("common:statusBar.settings")}
+					title={i18n.t("shared:statusBar.settings")}
+					aria-label={i18n.t("shared:statusBar.settings")}
 					size="xs"
 				>
 					<Icon icon={Settings} size={3} />

@@ -7,7 +7,7 @@
 
 import type { CepShellLocale } from "@/management/i18n/locale-storage";
 import { DEFAULT_CEP_SHELL_LOCALE } from "@/management/i18n/locale-storage";
-import { resolveInitializationAppRoot } from "@/management/setting/onboarding/initialization";
+import { resolveInitAppRoot } from "@/management/setting/onboarding/init";
 import {
 	resolveBrowseRoot,
 	resolveLocatorPathFromAppRoot,
@@ -16,7 +16,7 @@ import {
 	readSettingsAppJson,
 	readSettingsUiJson,
 	writeSettingsUiJson,
-} from "@/management/storage/settings-files-store";
+} from "@/management/storage/services/settingsFilesStore";
 
 const LEGACY_I18N_FILE_NAME = "i18n-preference.json";
 const UI_JSON_KEY = "locale";
@@ -134,10 +134,10 @@ const _resolveWorkspaceSettingsBaseRoot = (win: Window): string | null => {
 	return trimmed.replace(/[\\/]+$/, "");
 };
 
-const resolveBrowseRootFromInitializationLocator = async (
+const resolveBrowseRootFromInitLocator = async (
 	win: Window,
 ): Promise<string | null> => {
-	const appRoot = await resolveInitializationAppRoot(win);
+	const appRoot = await resolveInitAppRoot(win);
 	if (!appRoot) {
 		return null;
 	}
@@ -171,7 +171,7 @@ const readLegacyPrefFile = async (
 ): Promise<{ locale?: string } | null> => {
 	const [fsMod, supportRoot] = await Promise.all([
 		resolveWorkspaceNodeFsPromises(win),
-		resolveBrowseRootFromInitializationLocator(win),
+		resolveBrowseRootFromInitLocator(win),
 	]);
 	if (!supportRoot) {
 		return null;
@@ -248,7 +248,7 @@ export const savePreferenceToFile = async (
 		// (inside the managed-root persistence lock). This read→merge→write
 		// must hold the same lock or the two writers can interleave.
 		const { withManagedRootPersistenceLock } = await import(
-			"@/management/storage/lock/persistence-lock"
+			"@/management/storage/lock/persistence"
 		);
 		await withManagedRootPersistenceLock(win, async () => {
 			const existing = await readSettingsUiJson(win);

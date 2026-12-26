@@ -23,7 +23,7 @@ export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
  * Each namespace corresponds to a feature area
  */
 export const NAMESPACES = [
-	"common",
+	"shared",
 	"contextMenu",
 	"onboarding",
 	"presets",
@@ -33,15 +33,6 @@ export const NAMESPACES = [
 	"dialogs",
 	"online",
 ] as const;
-
-/**
- * runtime storage keys for locale persistence
- * Archive compatibility: 'i18n-language' is primary
- */
-const _LOCALE_STORAGE_KEYS = {
-	primary: "i18n-language",
-	secondary: "ty-plus.locale.v1",
-} as const;
 
 /**
  * Default locale fallback chain

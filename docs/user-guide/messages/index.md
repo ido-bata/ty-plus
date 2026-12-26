@@ -4,7 +4,7 @@ Messages は、ty-plus からのお知らせや案内を確認する画面です
 
 検証では、フィードバック依頼とデモメッセージが一覧表示されました。
 
-![Messages 一覧](screenshots/messages-01-list-visible.png)
+![Messages 一覧](01ListVisible.webp)
 
 ## 確認した表示
 

@@ -1,6 +1,6 @@
 import type { Preset } from "@/management/preset/contract";
-import { findGroupEntry } from "@/management/preset/group/catalog-helpers";
-import { synthesizeGroupPresetForTile } from "@/management/preset/group/synthesize";
+import { findGroupEntry } from "@/management/preset/group/state/entries";
+import { synthesizeGroupPresetForTile } from "@/management/preset/group/state/synthesize";
 import type { SurfaceState } from "@/management/workspace/core/state";
 
 /**

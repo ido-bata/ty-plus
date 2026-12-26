@@ -18,8 +18,7 @@ data/
 ├─ workspace-path-contracts.md
 └─ workspace-records/
    ├─ index.md
-   ├─ common/
-   │  └─ index.md
+   ├─ shared-fields.md
    ├─ workspace/
    │  ├─ layout.md
    │  └─ appearance.md

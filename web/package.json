@@ -1,0 +1,41 @@
+{
+	"name": "@ty-plus/web",
+	"private": true,
+	"version": "0.0.0",
+	"type": "module",
+	"scripts": {
+		"dev": "vite dev",
+		"build": "vite build",
+		"preview": "vite preview",
+		"typecheck": "tsc -p tsconfig.json --noEmit",
+		"snapshot:releases": "bun scripts/fetchReleaseSnapshot.ts",
+		"deploy": "bun run build && npm exec --no -- cf deploy --prebuilt --mode production",
+		"deploy:preview": "vite build --mode preview && npm exec --no -- cf deploy --prebuilt --mode preview",
+		"cf-typegen": "bun run build",
+		"deploy:dry-run": "bun run build && npm exec --no -- cf deploy --prebuilt --mode production --dry-run",
+		"deploy:preview:dry-run": "vite build --mode preview && npm exec --no -- cf deploy --prebuilt --mode preview --dry-run"
+	},
+	"dependencies": {
+		"@fontsource-variable/ibm-plex-sans": "^5.3.0",
+		"@fontsource/ibm-plex-mono": "^5.3.0",
+		"@tanstack/react-router": "1.170.46",
+		"@tanstack/react-start": "1.169.5",
+		"i18next": "^25.10.10",
+		"lucide-react": "^1.28.0",
+		"react": "^19.2.8",
+		"react-dom": "^19.2.8",
+		"react-i18next": "^16.6.6"
+	},
+	"devDependencies": {
+		"@cloudflare/vite-plugin": "2.0.0-rc.3",
+		"@ty-plus/catalog": "workspace:*",
+		"@ty-plus/publisher": "workspace:*",
+		"@types/node": "^26.1.2",
+		"@types/react": "19.2.17",
+		"@types/react-dom": "19.2.3",
+		"@vitejs/plugin-react": "^6.0.5",
+		"cf": "1.0.0-rc.1",
+		"typescript": "^7.0.2",
+		"vite": "8.0.16"
+	}
+}

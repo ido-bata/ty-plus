@@ -5,6 +5,7 @@ import {
 	render,
 	screen,
 	waitFor,
+	within,
 } from "@testing-library/react";
 import type { ReactElement, ReactNode } from "react";
 /**
@@ -16,14 +17,12 @@ const {
 	mockGetPreset,
 	mockUpsertLocalPreset,
 	mockRemoveLocalPreset,
-	mockAskHostDeleteConfirm,
 	mockCoercePersistedPresetIcon,
 	mockReadTextFile,
 } = vi.hoisted(() => ({
 	mockGetPreset: vi.fn(),
 	mockUpsertLocalPreset: vi.fn(),
 	mockRemoveLocalPreset: vi.fn(),
-	mockAskHostDeleteConfirm: vi.fn(),
 	mockCoercePersistedPresetIcon: vi.fn(
 		(_type: string | undefined, icon: unknown) => {
 			if (typeof icon === "string") {
@@ -43,10 +42,6 @@ vi.mock("../../../management/preset", () => ({
 	upsertLocalPreset: mockUpsertLocalPreset,
 	removeLocalPreset: mockRemoveLocalPreset,
 	coercePersistedPresetIcon: mockCoercePersistedPresetIcon,
-}));
-
-vi.mock("@/management/preset/delete-confirm", () => ({
-	askHostDeleteConfirm: mockAskHostDeleteConfirm,
 }));
 
 vi.mock("@/management/storage", async (importOriginal) => ({
@@ -74,12 +69,9 @@ vi.mock("@emoji-mart/react", () => ({
 
 import { PresetEditDialog } from "./Dialog";
 
-vi.mock(
-	"../../../management/workspace/placement/notify-panels-after-preset-save",
-	() => ({
-		notifyPanelsAfterPresetSave: vi.fn().mockResolvedValue(undefined),
-	}),
-);
+vi.mock("../../workspace/placement/disk/notifyPanelsAfterPresetSave", () => ({
+	notifyPanelsAfterPresetSave: vi.fn().mockResolvedValue(undefined),
+}));
 
 vi.mock("../../dialog/useDialogClose", () => ({
 	useDialogClose: () => ({ close: vi.fn(), hasUnsavedChanges: vi.fn() }),
@@ -118,7 +110,7 @@ vi.mock("@/management/preset/editor/View", () => ({
 	),
 }));
 
-import { notifyPanelsAfterPresetSave } from "../../../management/workspace/placement/notify-panels-after-preset-save";
+import { notifyPanelsAfterPresetSave } from "../../workspace/placement/disk/notifyPanelsAfterPresetSave";
 
 const mockPreset = {
 	id: "preset-123",
@@ -137,7 +129,6 @@ describe("PresetEditDialog", () => {
 		mockGetPreset.mockResolvedValue(mockPreset);
 		mockUpsertLocalPreset.mockResolvedValue(undefined);
 		mockRemoveLocalPreset.mockResolvedValue(undefined);
-		mockAskHostDeleteConfirm.mockResolvedValue(true);
 		mockReadTextFile.mockResolvedValue(mockPreset.data.code);
 		vi.mocked(notifyPanelsAfterPresetSave).mockResolvedValue(undefined);
 	});
@@ -479,6 +470,16 @@ describe("PresetEditDialog", () => {
 		});
 	});
 
+	const openDeleteConfirmation = async () => {
+		fireEvent.click(screen.getByRole("button", { name: /^delete$/i }));
+		return screen.findByRole("alertdialog");
+	};
+
+	const confirmDelete = async () => {
+		const dialog = await openDeleteConfirmation();
+		fireEvent.click(within(dialog).getByRole("button", { name: /^delete$/i }));
+	};
+
 	describe("delete functionality", () => {
 		beforeEach(() => {
 			mockGetPreset.mockResolvedValue(mockPreset);
@@ -490,14 +491,17 @@ describe("PresetEditDialog", () => {
 			renderDialog();
 
 			await waitForLoadedForm();
-			fireEvent.click(screen.getByRole("button", { name: /delete/i }));
+			const confirmation = await openDeleteConfirmation();
+			expect(confirmation).toHaveTextContent(mockPreset.title);
+			expect(mockRemoveLocalPreset).not.toHaveBeenCalled();
+			const deleteButton = within(confirmation).getByRole("button", {
+				name: /^delete$/i,
+			});
+			fireEvent.click(deleteButton);
+			fireEvent.click(deleteButton);
 
 			await waitFor(() => {
-				expect(mockAskHostDeleteConfirm).toHaveBeenCalledWith(
-					window,
-					mockPreset.title,
-					false,
-				);
+				expect(mockRemoveLocalPreset).toHaveBeenCalledTimes(1);
 				expect(mockRemoveLocalPreset).toHaveBeenCalledWith(mockPreset.id);
 				expect(vi.mocked(notifyPanelsAfterPresetSave)).toHaveBeenCalledWith(
 					window,
@@ -509,10 +513,47 @@ describe("PresetEditDialog", () => {
 				);
 			});
 
-			const confirmCallOrder =
-				mockAskHostDeleteConfirm.mock.invocationCallOrder[0];
 			const removeCallOrder = mockRemoveLocalPreset.mock.invocationCallOrder[0];
-			expect(confirmCallOrder).toBeLessThan(removeCallOrder);
+			const notifyCallOrder = vi.mocked(notifyPanelsAfterPresetSave).mock
+				.invocationCallOrder[0];
+			expect(removeCallOrder).toBeLessThan(notifyCallOrder);
+		});
+
+		it.each(["cancel", "escape", "close"] as const)(
+			"preserves the preset when the confirmation ends with %s",
+			async (action) => {
+				renderDialog();
+				await waitForLoadedForm();
+				const confirmation = await openDeleteConfirmation();
+
+				if (action === "cancel") {
+					fireEvent.click(
+						within(confirmation).getByRole("button", { name: /^cancel$/i }),
+					);
+				} else if (action === "escape") {
+					fireEvent(confirmation, new Event("cancel", { cancelable: true }));
+				} else {
+					fireEvent(window, new Event("beforeunload"));
+				}
+
+				expect(screen.queryByRole("alertdialog")).toBeNull();
+				expect(mockRemoveLocalPreset).not.toHaveBeenCalled();
+				expect(notifyPanelsAfterPresetSave).not.toHaveBeenCalled();
+			},
+		);
+
+		it("completes an already-committed delete when panel notification fails", async () => {
+			vi.mocked(notifyPanelsAfterPresetSave).mockRejectedValueOnce(
+				new Error("panel notification failed"),
+			);
+			const onDeleted = vi.fn();
+			renderDialog("preset-123", undefined, onDeleted);
+			await waitForLoadedForm();
+			await confirmDelete();
+
+			await waitFor(() => expect(onDeleted).toHaveBeenCalledTimes(1));
+			expect(mockRemoveLocalPreset).toHaveBeenCalledTimes(1);
+			expect(screen.queryByText("panel notification failed")).toBeNull();
 		});
 
 		it("calls onDeleted callback after delete", async () => {
@@ -520,7 +561,7 @@ describe("PresetEditDialog", () => {
 			renderDialog("preset-123", undefined, onDeleted);
 
 			await waitForLoadedForm();
-			fireEvent.click(screen.getByRole("button", { name: /delete/i }));
+			await confirmDelete();
 
 			await waitFor(() => {
 				expect(onDeleted).toHaveBeenCalledTimes(1);
@@ -539,7 +580,7 @@ describe("PresetEditDialog", () => {
 			renderDialog();
 
 			await waitForLoadedForm();
-			fireEvent.click(screen.getByRole("button", { name: /delete/i }));
+			await confirmDelete();
 
 			try {
 				await screen.findByRole("button", { name: /^Deleting/ });
@@ -625,7 +666,7 @@ describe("PresetEditDialog", () => {
 			renderDialog();
 
 			await waitForLoadedForm();
-			fireEvent.click(screen.getByRole("button", { name: /delete/i }));
+			await confirmDelete();
 
 			try {
 				await waitFor(() => {

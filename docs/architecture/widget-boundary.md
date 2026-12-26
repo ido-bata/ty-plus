@@ -21,12 +21,12 @@ storage が所有する機能を「browser」と呼ぶと語が二重になる�
 
 | 観点 | 所有者 |
 |--------|-------|
-| ファイルシステムの提示 | `management/storage/ui/file-entry/FileEntryList.tsx` |
+| ファイルシステムの提示 | `management/storage/entries/FileEntryList.tsx` |
 | Product icon (PresetIcon) | `management/preset/contract` |
 | 機能的な振る舞い (file browser state, catalog) | `management/storage` |
 
 この表は `docs/architecture/widget-boundary.owners.json` に機械可読な形で
-複製があり、`scripts/check/check-ui-ownership.ts` が所有者違反を検出する
+複製があり、`scripts/check/stories/ownership.ts` が所有者違反を検出する
 (所有者モジュールの欠落・別 layer における同名の再実装)。表と manifest は
 同時に更新すること。
 

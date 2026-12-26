@@ -3,7 +3,7 @@
  * Routes through the unified persistence API; no path strings here.
  */
 
-import { readJson } from "@/management/storage/persistence";
+import { readJson } from "@/management/storage/persistence/io";
 
 export type NotificationCache = Record<string, unknown>;
 export type RemotePresetCache = Record<string, unknown>;

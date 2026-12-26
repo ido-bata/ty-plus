@@ -1,7 +1,7 @@
 # 正式署名・公証のための本人操作手順（Issue #32）
 
 - Status: 実装済み（fail-closed配線は PR #48 / #49）。**macOSのDeveloper ID署名identityは既存資産が利用可能**（2026-11-12確認: 有効期限2027-11-22、署名能力を実証済み — 新規取得は不要）。実行は残りの設定（macOS: notarytool profile）が完了した後（本人操作）。
-- 正本: 本doc / `docs/architecture/distribution.md`（trust model）/ `docs/operations/release-runbook.md`（リリース手順）/ `docs/adr/ADR-0003-platform-signing-requirements.md`（platform別要件）
+- 正本: 本doc / `docs/architecture/distribution.md`（trust model）/ `docs/operations/release-runbook.md`（リリース手順）/ `docs/adr/ADR-0003.md`（platform別要件）
 - この文書は **証明書の購入・取得・公開を指示しない**。取得は本人の決定と承認に従う。
 
 ## 前提（実装済み、コード変更不要）

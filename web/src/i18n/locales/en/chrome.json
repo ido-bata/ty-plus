@@ -1,0 +1,33 @@
+{
+	"tagline": "Your presets and tools, right inside Adobe After Effects.",
+	"skipToContent": "Skip to content",
+	"languageLabel": "Language",
+	"nav": {
+		"primary": "Primary",
+		"menu": "Menu",
+		"download": "Download"
+	},
+	"navLinks": {
+		"features": "Features",
+		"download": "Download",
+		"docs": "Docs",
+		"changelog": "Changelog",
+		"support": "Support",
+		"catalog": "Catalog"
+	},
+	"footer": {
+		"description": "Free, open-source (MIT), local-first After Effects extension. No account required.",
+		"product": "Product",
+		"resources": "Resources",
+		"releases": "GitHub Releases",
+		"source": "Source code",
+		"userGuide": "User guide",
+		"copyright": "© ty-plus contributors",
+		"bottom": "MIT License · Works offline · CEP panel",
+		"legal": "Legal"
+	},
+	"notices": {
+		"stale": "Release data is temporarily unavailable; showing the last published snapshot. Check <1>GitHub Releases</1> for the newest builds."
+	},
+	"metaDescription": "{{tagline}} Free, open-source, local-first."
+}

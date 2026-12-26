@@ -8,12 +8,12 @@
 
 **Tech Stack:** Bun `1.3.10`、TypeScript、React 19、CEP Node、Vitest、Node `child_process`（`shell: false`）、生成済み Rust protocol の TypeScript 型。
 
-**Spec:** [`docs/architecture/runtime/operation-worker.md`](../../architecture/runtime/operation-worker.md)、[`docs/architecture/runtime/host-boundary.md`](../../architecture/runtime/host-boundary.md)、[`docs/decisions/2026-08-21-rust-operation-worker.md`](../../decisions/2026-08-21-rust-operation-worker.md)、protocol/worker の上流 [`01-rust-worker-protocol.md`](01-rust-worker-protocol.md)、storage/distribution の上流 [`03-storage-distribution-release.md`](03-storage-distribution-release.md)。
+**Spec:** [`docs/architecture/runtime/operation-worker.md`](../../architecture/runtime/operation-worker.md)、[`docs/architecture/runtime/host-boundary.md`](../../architecture/runtime/host-boundary.md)、[`docs/decisions/2026-08-21-rust-operation-worker.md`](../../decisions/2026-08-21-rust-operation-worker.md)、protocol/worker の上流 [`01-protocol.md`](01-protocol.md)、storage/distribution の上流 [`03-storage-distribution-release.md`](03-storage-distribution-release.md)。
 
 ## Global Constraints
 
 - 対象 host は After Effects のみであり、Premiere Pro は対象外とする。
-- protocol/schema、生成型、Rust worker composition は [`01-rust-worker-protocol.md`](01-rust-worker-protocol.md) の OW-PRO-001、OW-PRO-002、OW-RUST-003 が所有する。この計画は Rust file、protocol source、schema、生成型を変更しない。
+- protocol/schema、生成型、Rust worker composition は [`01-protocol.md`](01-protocol.md) の OW-PRO-001、OW-PRO-002、OW-RUST-003 が所有する。この計画は Rust file、protocol source、schema、生成型を変更しない。
 - managed storage、offline/search cache、retention、storage/online policy は [`03-storage-distribution-release.md`](03-storage-distribution-release.md) が所有する。この計画は Rust storage/online file や policy shape を変更せず、TypeScript gateway と callsite だけを変更する。
 - paired Windows/macOS binary、manifest の生成・署名・package、installer shared/exclusive lease と deadline abort は [`03-storage-distribution-release.md`](03-storage-distribution-release.md) の OW-DIST-001、OW-DIST-002、OW-DIST-003 が所有する。この計画は build/artifact/installer task を重複させない。
 - 一つの operation は一つの real Rust process を起動し、accepted、monotonic progress、唯一の final、EOF の後に終了する。daemon、endpoint discovery、named pipe、UDS、heartbeat、single-instance process、process-global session state は導入しない。
@@ -31,8 +31,8 @@
 
 ## 上流成果物との境界
 
-- `OW-PRO-002` の生成済み `WireMessage`、protocol limits、error contract を [`01-rust-worker-protocol.md`](01-rust-worker-protocol.md) から **Consumes** する。
-- `OW-RUST-003` の per-invocation worker composition と invocation response lifecycle を [`01-rust-worker-protocol.md`](01-rust-worker-protocol.md) から **Consumes** する。
+- `OW-PRO-002` の生成済み `WireMessage`、protocol limits、error contract を [`01-protocol.md`](01-protocol.md) から **Consumes** する。
+- `OW-RUST-003` の per-invocation worker composition と invocation response lifecycle を [`01-protocol.md`](01-protocol.md) から **Consumes** する。
 - `OW-CEP-002` が canonical manifest と signature/hash contract を所有し、`OW-DIST-001`/`OW-DIST-002` はその contract を consume して paired binary を生成・署名する。
 - `OW-DIST-003` の dev real binary と cross-process install lease boundary を [`03-storage-distribution-release.md`](03-storage-distribution-release.md) から **Consumes** する。
 - この計画内に protocol Rust/schema generation、Rust worker implementation、storage/online policy、artifact build/package、installer implementation の task は置かない。
@@ -41,7 +41,7 @@
 
 ### Task OW-CEP-001: TypeScript 4-byte frame codec
 
-**Consumes:** OW-PRO-002（[`01-rust-worker-protocol.md`](01-rust-worker-protocol.md) の生成済み `WireMessage`、`protocolLimits.maxFrameBytes`、wire error contract）。
+**Consumes:** OW-PRO-002（[`01-protocol.md`](01-protocol.md) の生成済み `WireMessage`、`protocolLimits.maxFrameBytes`、wire error contract）。
 
 **Files:**
 - Create: `src/management/ipc/operation-worker-frame.ts`
@@ -234,7 +234,7 @@ git commit -m "feat(ipc): resolve packaged worker binary"
 
 **Depends on:** OW-CEP-002。
 
-**Consumes:** OW-RUST-003（[`01-rust-worker-protocol.md`](01-rust-worker-protocol.md) の per-invocation worker composition と generated invocation lifecycle）、OW-CEP-001、OW-CEP-002。
+**Consumes:** OW-RUST-003（[`01-protocol.md`](01-protocol.md) の per-invocation worker composition と generated invocation lifecycle）、OW-CEP-001、OW-CEP-002。
 
 **Files:**
 - Create: `src/management/ipc/operation-worker-runner.ts`
@@ -334,7 +334,7 @@ git commit -m "feat(ipc): run one operation worker"
 
 ### Task OW-CEP-004: Cancel、forced termination、idempotent retry、max-4 scheduler
 
-> **Superseded:** この section の TS-only stdin / cancel snippet は実 Rust lifecycle と両立しないため実行禁止。正典は [`04-live-worker-host-verification.md`](04-live-worker-host-verification.md) の OW-LIVE-001〜003 と改訂版 OW-CEP-004。OW-CEP-005 以降は改訂版 OW-CEP-004 の reviewed commit を consume する。
+> **Superseded:** この section の TS-only stdin / cancel snippet は実 Rust lifecycle と両立しないため実行禁止。正典は [`04-live-host-verification.md`](04-live-host-verification.md) の OW-LIVE-001〜003 と改訂版 OW-CEP-004。OW-CEP-005 以降は改訂版 OW-CEP-004 の reviewed commit を consume する。
 
 **Depends on:** OW-CEP-003。
 
@@ -526,8 +526,8 @@ git commit -m "feat(ipc): capture immutable host context"
 **Files:**
 - Create: `src/management/storage/runtime-gateway.test.ts`
 - Modify: `src/management/storage/runtime-gateway.ts`
-- Modify: `src/management/storage/runtime-gateway-port.ts`
-- Modify: `src/management/storage/runtime-gateway-port.test.ts`
+- Modify: `src/management/storage/runtimeGatewayPort.ts`
+- Modify: `src/management/storage/runtimeGatewayPort.test.ts`
 - Modify: `src/management/storage/persistence/io.ts`
 - Modify: `src/management/storage/index.ts`
 
@@ -556,7 +556,7 @@ it("passes a fresh immutable context to every storage operation", async () => {
 
 - [ ] **Step 2: focused RED を実行する**
 
-Run: `bun run vitest run src/management/storage/runtime-gateway-port.test.ts src/management/storage/runtime-gateway.test.ts`
+Run: `bun run vitest run src/management/storage/runtimeGatewayPort.test.ts src/management/storage/runtime-gateway.test.ts`
 
 Expected: FAIL because storage gateway が old runtime dispatcher または connected persistence gateway を使用し、operation ごとの context/invoker を受け取らない。
 
@@ -574,7 +574,7 @@ storage policy の値や Rust transaction をこの task で変更せず、TS �
 
 - [ ] **Step 4: storage GREEN を実行する**
 
-Run: `bun run vitest run src/management/storage/runtime-gateway-port.test.ts src/management/storage/runtime-gateway.test.ts src/management/storage/persistence/io.test.ts`
+Run: `bun run vitest run src/management/storage/runtimeGatewayPort.test.ts src/management/storage/runtime-gateway.test.ts src/management/storage/persistence/io.test.ts`
 
 Expected: PASS。read/write/remove が毎回 context を渡し、gateway が child/pipe/dispatcher を保持せず、storage policy と Rust storage file に差分がない。
 
@@ -583,10 +583,10 @@ Expected: PASS。read/write/remove が毎回 context を渡し、gateway が chi
 Review: 03 の storage-owned policy を再定義していないこと、`runtime-init.ts` をこの task で削除していないこと、storage I/O が invoker 境界だけを通ることを確認する。
 
 ```text
-git diff --check -- src/management/storage/runtime-gateway.test.ts src/management/storage/runtime-gateway.ts src/management/storage/runtime-gateway-port.ts src/management/storage/runtime-gateway-port.test.ts src/management/storage/persistence/io.ts src/management/storage/index.ts
-git diff -- src/management/storage/runtime-gateway.test.ts src/management/storage/runtime-gateway.ts src/management/storage/runtime-gateway-port.ts src/management/storage/runtime-gateway-port.test.ts src/management/storage/persistence/io.ts src/management/storage/index.ts
-git diff --cached -- src/management/storage/runtime-gateway.test.ts src/management/storage/runtime-gateway.ts src/management/storage/runtime-gateway-port.ts src/management/storage/runtime-gateway-port.test.ts src/management/storage/persistence/io.ts src/management/storage/index.ts
-git add -- src/management/storage/runtime-gateway.test.ts src/management/storage/runtime-gateway.ts src/management/storage/runtime-gateway-port.ts src/management/storage/runtime-gateway-port.test.ts src/management/storage/persistence/io.ts src/management/storage/index.ts
+git diff --check -- src/management/storage/runtime-gateway.test.ts src/management/storage/runtime-gateway.ts src/management/storage/runtimeGatewayPort.ts src/management/storage/runtimeGatewayPort.test.ts src/management/storage/persistence/io.ts src/management/storage/index.ts
+git diff -- src/management/storage/runtime-gateway.test.ts src/management/storage/runtime-gateway.ts src/management/storage/runtimeGatewayPort.ts src/management/storage/runtimeGatewayPort.test.ts src/management/storage/persistence/io.ts src/management/storage/index.ts
+git diff --cached -- src/management/storage/runtime-gateway.test.ts src/management/storage/runtime-gateway.ts src/management/storage/runtimeGatewayPort.ts src/management/storage/runtimeGatewayPort.test.ts src/management/storage/persistence/io.ts src/management/storage/index.ts
+git add -- src/management/storage/runtime-gateway.test.ts src/management/storage/runtime-gateway.ts src/management/storage/runtimeGatewayPort.ts src/management/storage/runtimeGatewayPort.test.ts src/management/storage/persistence/io.ts src/management/storage/index.ts
 git commit -m "refactor(storage): invoke worker per operation"
 ```
 
@@ -600,8 +600,8 @@ git commit -m "refactor(storage): invoke worker per operation"
 
 **Files:**
 - Modify: `src/management/online/runtime-gateway.ts`
-- Modify: `src/management/online/catalog/runtime-cloud-gateway.ts`
-- Modify: `src/management/online/catalog/runtime-cloud-gateway.test.ts`
+- Modify: `src/management/online/catalog/runtimeCloudGateway.ts`
+- Modify: `src/management/online/catalog/runtimeCloudGateway.test.ts`
 - Modify: `src/management/online/runtime-gateway.test.ts`
 
 **Interfaces:**
@@ -615,7 +615,7 @@ git commit -m "refactor(storage): invoke worker per operation"
 
 ```ts
 import { expect, it, vi } from "vitest";
-import { createRuntimeCloudGateway } from "./runtime-cloud-gateway";
+import { createRuntimeCloudGateway } from "./runtimeCloudGateway";
 
 it("maps catalog requests through the operation worker invoker", async () => {
   const invoke = vi.fn().mockResolvedValue({ items: [] });
@@ -629,7 +629,7 @@ it("maps catalog requests through the operation worker invoker", async () => {
 
 - [ ] **Step 2: focused RED を実行する**
 
-Run: `bun run vitest run src/management/online/runtime-gateway.test.ts src/management/online/catalog/runtime-cloud-gateway.test.ts`
+Run: `bun run vitest run src/management/online/runtime-gateway.test.ts src/management/online/catalog/runtimeCloudGateway.test.ts`
 
 Expected: FAIL because online/catalog gateway が resident runtime transport を保持し、worker invoker と immutable context を受け取らない。
 
@@ -646,7 +646,7 @@ export const createRuntimeCloudGateway = (invoke: OperationWorkerInvoker, getCon
 
 - [ ] **Step 4: online/catalog GREEN を実行する**
 
-Run: `bun run vitest run src/management/online/runtime-gateway.test.ts src/management/online/catalog/runtime-cloud-gateway.test.ts`
+Run: `bun run vitest run src/management/online/runtime-gateway.test.ts src/management/online/catalog/runtimeCloudGateway.test.ts`
 
 Expected: PASS。search/download が fresh context を渡し、resident connection がなく、offline-independent call が worker 経路を使い、既存 DTO mapping が維持される。
 
@@ -655,10 +655,10 @@ Expected: PASS。search/download が fresh context を渡し、resident connecti
 Review: 03 の online/offline/licensing policy file を変更していないこと、外部 API を推測していないこと、online/catalog callsite が storage gateway や AE filesystem gateway に依存していないことを確認する。
 
 ```text
-git diff --check -- src/management/online/runtime-gateway.ts src/management/online/catalog/runtime-cloud-gateway.ts src/management/online/catalog/runtime-cloud-gateway.test.ts src/management/online/runtime-gateway.test.ts
-git diff -- src/management/online/runtime-gateway.ts src/management/online/catalog/runtime-cloud-gateway.ts src/management/online/catalog/runtime-cloud-gateway.test.ts src/management/online/runtime-gateway.test.ts
-git diff --cached -- src/management/online/runtime-gateway.ts src/management/online/catalog/runtime-cloud-gateway.ts src/management/online/catalog/runtime-cloud-gateway.test.ts src/management/online/runtime-gateway.test.ts
-git add -- src/management/online/runtime-gateway.ts src/management/online/catalog/runtime-cloud-gateway.ts src/management/online/catalog/runtime-cloud-gateway.test.ts src/management/online/runtime-gateway.test.ts
+git diff --check -- src/management/online/runtime-gateway.ts src/management/online/catalog/runtimeCloudGateway.ts src/management/online/catalog/runtimeCloudGateway.test.ts src/management/online/runtime-gateway.test.ts
+git diff -- src/management/online/runtime-gateway.ts src/management/online/catalog/runtimeCloudGateway.ts src/management/online/catalog/runtimeCloudGateway.test.ts src/management/online/runtime-gateway.test.ts
+git diff --cached -- src/management/online/runtime-gateway.ts src/management/online/catalog/runtimeCloudGateway.ts src/management/online/catalog/runtimeCloudGateway.test.ts src/management/online/runtime-gateway.test.ts
+git add -- src/management/online/runtime-gateway.ts src/management/online/catalog/runtimeCloudGateway.ts src/management/online/catalog/runtimeCloudGateway.test.ts src/management/online/runtime-gateway.test.ts
 git commit -m "refactor(online): invoke worker per operation"
 ```
 
@@ -672,8 +672,8 @@ git commit -m "refactor(online): invoke worker per operation"
 
 **Files:**
 - Modify: `src/management/ae/files/runtime-gateway.ts`
-- Modify: `src/management/ae/files/runtime-gateway-impl.ts`
-- Modify: `src/management/ae/files/runtime-gateway-impl.test.ts`
+- Modify: `src/management/ae/files/runtimeGatewayImpl.ts`
+- Modify: `src/management/ae/files/runtimeGatewayImpl.test.ts`
 - Create: `src/management/workspace/services.test.ts`
 - Create: `src/management/workspace/runtime.test.ts`
 - Create: `src/management/dialog/modeless/boot.test.tsx`
@@ -693,7 +693,7 @@ git commit -m "refactor(online): invoke worker per operation"
 
 ```ts
 import { expect, it, vi } from "vitest";
-import { createAeFilesystemGateway } from "./runtime-gateway-impl";
+import { createAeFilesystemGateway } from "./runtimeGatewayImpl";
 
 it("routes an AE filesystem scan through one worker invocation", async () => {
   const invoke = vi.fn().mockResolvedValue({ entries: [] });
@@ -707,7 +707,7 @@ it("routes an AE filesystem scan through one worker invocation", async () => {
 
 - [ ] **Step 2: focused RED を実行する**
 
-Run: `bun run vitest run src/management/ae/files/runtime-gateway-impl.test.ts src/management/workspace/services.test.ts src/management/workspace/runtime.test.ts`
+Run: `bun run vitest run src/management/ae/files/runtimeGatewayImpl.test.ts src/management/workspace/services.test.ts src/management/workspace/runtime.test.ts`
 
 Expected: FAIL because AE filesystem gateway と workspace/panel/dialog callsites が old runtime dispatcher または direct I/O を使用している。
 
@@ -723,7 +723,7 @@ workspace service、workspace runtime、panel boot、modeless dialog boot に in
 
 - [ ] **Step 4: AE filesystem と callsite GREEN を実行する**
 
-Run: `bun run vitest run src/management/ae/files/runtime-gateway-impl.test.ts src/management/workspace/services.test.ts src/management/workspace/runtime.test.ts src/management/panel/boot.test.tsx src/management/dialog/modeless/boot.test.tsx`
+Run: `bun run vitest run src/management/ae/files/runtimeGatewayImpl.test.ts src/management/workspace/services.test.ts src/management/workspace/runtime.test.ts src/management/panel/boot.test.tsx src/management/dialog/modeless/boot.test.tsx`
 
 Expected: PASS。AE filesystem operation が一回の worker invocation と immutable context を使い、AE DOM だけが host API に残り、workspace/panel/dialog が resident gateway を保持しない。
 
@@ -732,10 +732,10 @@ Expected: PASS。AE filesystem operation が一回の worker invocation と immu
 Review: filesystem/network/shell の product I/O が invoker 境界だけを通り、AE DOM と product filesystem の ownership が混ざらず、03 所有の Rust storage/online policy file に差分がないことを確認する。
 
 ```text
-git diff --check -- src/management/ae/files/runtime-gateway.ts src/management/ae/files/runtime-gateway-impl.ts src/management/ae/files/runtime-gateway-impl.test.ts src/management/workspace/services.test.ts src/management/workspace/runtime.test.ts src/management/dialog/modeless/boot.test.tsx src/management/workspace/services.ts src/management/workspace/runtime.ts src/management/panel/boot.tsx src/management/dialog/modeless/boot.tsx
-git diff -- src/management/ae/files/runtime-gateway.ts src/management/ae/files/runtime-gateway-impl.ts src/management/ae/files/runtime-gateway-impl.test.ts src/management/workspace/services.test.ts src/management/workspace/runtime.test.ts src/management/dialog/modeless/boot.test.tsx src/management/workspace/services.ts src/management/workspace/runtime.ts src/management/panel/boot.tsx src/management/dialog/modeless/boot.tsx
-git diff --cached -- src/management/ae/files/runtime-gateway.ts src/management/ae/files/runtime-gateway-impl.ts src/management/ae/files/runtime-gateway-impl.test.ts src/management/workspace/services.test.ts src/management/workspace/runtime.test.ts src/management/dialog/modeless/boot.test.tsx src/management/workspace/services.ts src/management/workspace/runtime.ts src/management/panel/boot.tsx src/management/dialog/modeless/boot.tsx
-git add -- src/management/ae/files/runtime-gateway.ts src/management/ae/files/runtime-gateway-impl.ts src/management/ae/files/runtime-gateway-impl.test.ts src/management/workspace/services.test.ts src/management/workspace/runtime.test.ts src/management/dialog/modeless/boot.test.tsx src/management/workspace/services.ts src/management/workspace/runtime.ts src/management/panel/boot.tsx src/management/dialog/modeless/boot.tsx
+git diff --check -- src/management/ae/files/runtime-gateway.ts src/management/ae/files/runtimeGatewayImpl.ts src/management/ae/files/runtimeGatewayImpl.test.ts src/management/workspace/services.test.ts src/management/workspace/runtime.test.ts src/management/dialog/modeless/boot.test.tsx src/management/workspace/services.ts src/management/workspace/runtime.ts src/management/panel/boot.tsx src/management/dialog/modeless/boot.tsx
+git diff -- src/management/ae/files/runtime-gateway.ts src/management/ae/files/runtimeGatewayImpl.ts src/management/ae/files/runtimeGatewayImpl.test.ts src/management/workspace/services.test.ts src/management/workspace/runtime.test.ts src/management/dialog/modeless/boot.test.tsx src/management/workspace/services.ts src/management/workspace/runtime.ts src/management/panel/boot.tsx src/management/dialog/modeless/boot.tsx
+git diff --cached -- src/management/ae/files/runtime-gateway.ts src/management/ae/files/runtimeGatewayImpl.ts src/management/ae/files/runtimeGatewayImpl.test.ts src/management/workspace/services.test.ts src/management/workspace/runtime.test.ts src/management/dialog/modeless/boot.test.tsx src/management/workspace/services.ts src/management/workspace/runtime.ts src/management/panel/boot.tsx src/management/dialog/modeless/boot.tsx
+git add -- src/management/ae/files/runtime-gateway.ts src/management/ae/files/runtimeGatewayImpl.ts src/management/ae/files/runtimeGatewayImpl.test.ts src/management/workspace/services.test.ts src/management/workspace/runtime.test.ts src/management/dialog/modeless/boot.test.tsx src/management/workspace/services.ts src/management/workspace/runtime.ts src/management/panel/boot.tsx src/management/dialog/modeless/boot.tsx
 git commit -m "refactor(ae): invoke worker per operation"
 ```
 
@@ -828,7 +828,7 @@ git commit -m "refactor(ipc): remove resident runtime transport"
 ## Self-review
 
 - [ ] **Spec coverage:** OW-CEP-001 は OW-PRO-002 の generated TS contract を consume する 4-byte codec、OW-CEP-002 は `OperationWorkerPlatform` / `OperationWorkerArtifact` / `OperationWorkerManifest` を使う manifest-only resolver、OW-CEP-003 は Rust file を触らない one-shot CEP runner、OW-CEP-004 は cancel/forced termination/idempotent retry 一回/max-4 scheduler、OW-CEP-005 は immutable HostContext provider、OW-CEP-006 は storage gateway、OW-CEP-007 は online/catalog gateway、OW-CEP-008 は AE filesystem gateway と callsites、OW-CEP-009 は OW-DIST-003 依存の resident TS deletion を担当する。
-- [ ] **Boundary coverage:** protocol Rust/schema は `01-rust-worker-protocol.md`、storage/online policy と artifact/installer は `03-storage-distribution-release.md` に置かれ、この plan は上流リンクと `Consumes` 以外で再定義していない。
+- [ ] **Boundary coverage:** protocol Rust/schema は `01-protocol.md`、storage/online policy と artifact/installer は `03-storage-distribution-release.md` に置かれ、この plan は上流リンクと `Consumes` 以外で再定義していない。
 - [ ] **Placeholder scan:** 未定義の将来作業、曖昧な実装指示、コード snippet の省略記号、未定義の `WorkerRunOptions`、`RunnerFactory`、`WorkerJob`、`OperationMethod` は残さない。各 task は exact Files、Interfaces、RED/Expected、TypeScript snippet、GREEN、review、exact `git add`/commit、RESTART を持つ。
 - [ ] **Type consistency:** OW-CEP-002 の `OperationWorkerManifest` は DIST-001/002 の `Readonly<Record<OperationWorkerPlatform, OperationWorkerArtifact>>` を受け、OW-CEP-003 の `OperationMethod` / `WorkerRunOptions` / runner を OW-CEP-004 が使い、OW-CEP-006 の `OperationWorkerInvoker` と OW-CEP-005 の provider を OW-CEP-007〜008 が使い、OW-CEP-009 が全 gateway と OW-DIST-003 の update boundary を消費する。
 - [ ] **Exact task count:** この plan の実装 task は `OW-CEP-001` から `OW-CEP-009` の9つだけであり、旧 OW-CEP-006 deletion task は存在せず削除内容は OW-CEP-009 に移している。

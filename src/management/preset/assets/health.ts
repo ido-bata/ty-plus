@@ -22,7 +22,7 @@
  * whenever the panel is offline (the regression this whole surface
  * exists to prevent).
  *
- * Module-shape mirrors `runtime-gateway-health.ts` so non-React
+ * Module-shape mirrors `runtimeGatewayHealth.ts` so non-React
  * publishers (lazy verification) can publish without owning a React
  * tree.
  *
@@ -137,7 +137,7 @@ export const isPresetAssetUnverifiable = (presetId: string): boolean => {
 };
 
 /** Test-only: replace internal state without firing listeners. */
-export const __resetPresetAssetHealthForTests = (): void => {
+export const resetPresetAssetHealthForTests = (): void => {
 	_current = IDLE;
 	_listeners.clear();
 };

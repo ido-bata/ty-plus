@@ -58,7 +58,7 @@ observed freeze.
 
 `useSyncExternalStore` requires
 `Object.is(getSnapshot(), getSnapshot()) === true` when state
-is unchanged. The `runtime-gateway-health` and
+is unchanged. The `runtimeGatewayHealth` and
 `preset-asset-health` stores previously:
 
 - Returned `clone(_current)` from `read*` — new object every
@@ -89,8 +89,8 @@ completeness. Pass:
    closing (or panel reload).
 4. Debug Console (canonical `boot` source) shows, per panel
    reload, an entry for each of:
-   `boot.workload.start` (8 entries: thumbnail-gateway-boot,
-   cloud-gateway-boot, debug-log-retention, i18n-init,
+   `boot.workload.start` (8 entries: thumbnailGatewayBoot,
+   cloudGatewayBoot, debug-log-retention, i18n-init,
    startup-preset-asset-scan, …)
    `boot.workload.finish` (matching finish entries; total
    count == start count)
@@ -112,14 +112,14 @@ operator should:
 - `runStartupPresetAssetScan(win, signal?)` plumbs the
   AbortSignal through; abort snapshots `null` (no partial
   publish).
-- `runtime-gateway-health` and `preset-asset-health`:
+- `runtimeGatewayHealth` and `preset-asset-health`:
   single-immutable-snapshot per publish, identity-stable
   reads, no synchronous listener-on-subscribe.
-- `boot-feature-flags.ts`: `TY_PLUS_BOOT_PROBES` env var
+- `bootFeatureFlags.ts`: `TY_PLUS_BOOT_PROBES` env var
   gates the connectivity/catalog probes (default-unresolved,
   i.e. legacy-ON for backward compat). Production can set
   `=off` to opt out.
-- `boot-workload-budget.ts`: per-workload 5 s soft budget
+- `bootWorkloadBudget.ts`: per-workload 5 s soft budget
   with `boot.workload.start`, `boot.workload.finish`,
   `boot.workload.budget-exceeded`, `boot.workload.report`.
   Aborts in-flight scans on `pagehide` / `beforeunload`.

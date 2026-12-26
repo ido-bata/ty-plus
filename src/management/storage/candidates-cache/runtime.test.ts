@@ -2,17 +2,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	canUseCepNodeFileBrowser,
 	createCepNodeFileBrowserService,
-} from "@/management/storage/file-browser-service";
+} from "@/management/storage/services/fileBrowserService";
 import { readSettings } from "@/management/workspace/persistence/store";
-import { readCandidates, writeCandidates } from "./candidates";
 import { preloadCandidatesSnapshot, triggerCandidatesRebuild } from "./runtime";
+import { readCandidates, writeCandidates } from "./store";
 
-vi.mock("./candidates", () => ({
+vi.mock("./store", () => ({
 	readCandidates: vi.fn(),
 	writeCandidates: vi.fn(),
 }));
 
-vi.mock("@/management/storage/file-browser-service", () => ({
+vi.mock("@/management/storage/services/fileBrowserService.ts", () => ({
 	canUseCepNodeFileBrowser: vi.fn(),
 	createCepNodeFileBrowserService: vi.fn(),
 }));

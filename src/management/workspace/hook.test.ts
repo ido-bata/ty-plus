@@ -20,9 +20,9 @@
  * `src/management/preset/operations.test.ts`; the deterministic helpers
  * (`resolveDuplicateHit`, `computeNextPresetSelectedIds`,
  * `runDuplicatePreset`) are covered in
- * `src/management/workspace/hooks/duplicate-preset.test.ts`; the menu
+ * `src/management/workspace/hooks/preset/duplicate.test.ts`; the menu
  * payload shape is covered by
- * `src/management/dialog/unified-context-menu.test.ts`.
+ * `src/management/dialog/popup/unifiedContextMenu.test.ts`.
  */
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -32,11 +32,11 @@ const hookSource = fs.readFileSync(
 	"utf8",
 );
 const helpersSource = fs.readFileSync(
-	new URL("./hooks/duplicate-preset.ts", import.meta.url),
+	new URL("./hooks/preset/duplicate.ts", import.meta.url),
 	"utf8",
 );
 const constantsSource = fs.readFileSync(
-	new URL("../dialog/unified-context-menu-constants.ts", import.meta.url),
+	new URL("../dialog/popup/unifiedContextMenuConstants.ts", import.meta.url),
 	"utf8",
 );
 
@@ -50,12 +50,12 @@ describe("useWorkspaceRuntime hook (Duplicate preset case)", () => {
 		);
 	});
 
-	it("imports the extracted Duplicate helpers from hooks/duplicate-preset", () => {
+	it("imports the extracted Duplicate helpers from hooks/preset/duplicate", () => {
 		expect(hookSource).toMatch(
-			/import\s*\{[^}]*\bresolveDuplicateHit\b[^}]*\}\s*from\s*["']@\/management\/workspace\/hooks\/duplicate-preset["']/,
+			/import\s*\{[^}]*\bresolveDuplicateHit\b[^}]*\}\s*from\s*["']@\/management\/workspace\/hooks\/preset\/duplicate["']/,
 		);
 		expect(hookSource).toMatch(
-			/import\s*\{[^}]*\brunDuplicatePreset\b[^}]*\}\s*from\s*["']@\/management\/workspace\/hooks\/duplicate-preset["']/,
+			/import\s*\{[^}]*\brunDuplicatePreset\b[^}]*\}\s*from\s*["']@\/management\/workspace\/hooks\/preset\/duplicate["']/,
 		);
 	});
 

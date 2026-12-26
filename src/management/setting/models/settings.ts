@@ -12,7 +12,7 @@ import {
 	DEFAULT_UI_PANEL_BG_COLOR,
 	DEFAULT_UI_TEXT_COLOR,
 	DEFAULT_UI_WIDGET_BG_COLOR,
-} from "@/management/setting/literals/ui-colors";
+} from "@/management/setting/ui-colors";
 
 export type Settings = {
 	version: 2;

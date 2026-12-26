@@ -56,7 +56,7 @@ vi.mock("@/management/ae/cep/transport", () => ({
 }));
 
 const { installReplayResponderWith } = await import(
-	"@/management/debug/console/interceptor"
+	"@/management/debug/console/middleware/interceptor"
 );
 const { createCepSurfaceTransport } = await import(
 	"@/management/ae/cep/transport"

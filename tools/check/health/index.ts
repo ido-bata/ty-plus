@@ -19,8 +19,8 @@ import {
 	printHumanReport,
 	printJsonReport,
 	saveTrend,
-} from "./report.ts";
-import type { Finding } from "./types.ts";
+} from "./report";
+import type { Finding } from "./types";
 
 // Derive the health dir from argv[1] (bun sets this to the script path on direct execution)
 const SCRIPT_PATH = process.argv[1]

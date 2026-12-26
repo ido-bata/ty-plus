@@ -3,7 +3,7 @@
  * Routes through the unified persistence API; the supportRoot argument is gone.
  */
 
-import { writeJson } from "@/management/storage/persistence";
+import { writeJson } from "@/management/storage/persistence/io";
 import type {
 	NotificationCache,
 	PublicLinksCache,

@@ -2,7 +2,7 @@
 
 Settings は ControlPanel の Settings から開きます。検証では modeless 修正 ZXP 適用後、黒窓ではなく設定画面が表示されることを確認しました。
 
-![Settings ダイアログ](screenshots/settings-01-dialog-visible.png)
+![Settings ダイアログ](screenshots/settings01DialogVisible.webp)
 
 ## 言語
 
@@ -23,13 +23,13 @@ After Effects の Presets、Scripts、Plug-ins などのパスを確認します
 - Script Root
 - Plugin Root
 
-![Paths セクション](screenshots/settings-02-paths-expanded.png)
+![Paths セクション](screenshots/settings02PathsExpanded.webp)
 
 Cancel は未保存の入力変更を破棄し、設定ファイルを変更しませんでした。同じ値のまま Save した場合も、設定ファイルは変更されませんでした。
 
 Reset は注意が必要です。検証では確認ダイアログなしで `data/settings.json` が変更され、`core.paths` の各値が空になりました。`settings/paths.json` は残るものの、設定が分断されます。Reset を押す前に、現在のパスを控えておくか、復元できる状態にしてください。
 
-![Reset 押下後](screenshots/settings-03-reset-click-no-confirm.png)
+![Reset 押下後](screenshots/settings03ResetClickNoConfirm.webp)
 
 ## ネットワーク
 

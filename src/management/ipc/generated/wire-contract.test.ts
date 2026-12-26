@@ -54,12 +54,20 @@ function parseJson(url: URL): unknown {
 }
 
 function fixture(name: string): unknown {
-	return parseJson(
-		new URL(
-			`../../../../rust/crates/protocol/tests/fixtures/${name}`,
+	// Fixtures are grouped by wire family under tests/fixtures/{messages,events,thumbnails}/.
+	for (const group of ["messages", "events", "thumbnails", ""]) {
+		const prefix = group ? `${group}/` : "";
+		const url = new URL(
+			`../../../../rust/crates/protocol/tests/fixtures/${prefix}${name}`,
 			import.meta.url,
-		),
-	);
+		);
+		try {
+			return parseJson(url);
+		} catch {
+			// try the next group
+		}
+	}
+	throw new Error(`wire fixture not found: ${name}`);
 }
 
 function isObject(value: unknown): value is JsonObject {
@@ -309,7 +317,7 @@ describe("Rust and TypeScript wire fixtures", () => {
 	});
 
 	it("preserves optional versus nullable progress fields at the safe integer boundary", () => {
-		const value = fixture("optional-null-event.json");
+		const value = fixture("optionalNullEvent.json");
 		assertWireFixture(value);
 		expect(value.kind).toBe("event");
 		if (value.kind !== "event" || value.message.payload.event !== "progress") {
@@ -325,12 +333,12 @@ describe("Rust and TypeScript wire fixtures", () => {
 	});
 
 	it("rejects an unknown field at runtime from the Rust schema", () => {
-		const value = fixture("unknown-field-request.json");
+		const value = fixture("unknownFieldRequest.json");
 		expect(() => assertWireFixture(value)).toThrow("unknown property");
 	});
 
 	it("rejects a Rust-valid uint64 that JavaScript cannot represent exactly", () => {
-		const value = fixture("unsafe-integer-event.json");
+		const value = fixture("unsafeIntegerEvent.json");
 		expect(() => assertWireFixture(value)).toThrow(
 			"outside JavaScript's safe integer range",
 		);
@@ -348,8 +356,8 @@ describe("Rust and TypeScript wire fixtures", () => {
 		{ kind: "cancel", message: {} },
 		{ kind: "response", message: {} },
 		{ kind: "event", message: {} },
-		fixture("unknown-field-request.json"),
-		fixture("unsafe-integer-event.json"),
+		fixture("unknownFieldRequest.json"),
+		fixture("unsafeIntegerEvent.json"),
 	])(
 		"rejects malformed messages through the generated runtime validator",
 		(value) => {
@@ -477,6 +485,34 @@ describe("generated canonical operation policy", () => {
 				retryClass: "non-idempotent",
 				retryCrashBeforeAccept: false,
 				wireName: "update.install",
+			},
+			online_package_install: {
+				cancellable: true,
+				idempotencyKey: "forbidden",
+				retryClass: "non-idempotent",
+				retryCrashBeforeAccept: false,
+				wireName: "online.package.install",
+			},
+			online_package_list: {
+				cancellable: true,
+				idempotencyKey: "optional",
+				retryClass: "idempotent",
+				retryCrashBeforeAccept: false,
+				wireName: "online.package.list",
+			},
+			online_package_check_updates: {
+				cancellable: true,
+				idempotencyKey: "optional",
+				retryClass: "idempotent",
+				retryCrashBeforeAccept: false,
+				wireName: "online.package.check-updates",
+			},
+			online_package_uninstall: {
+				cancellable: true,
+				idempotencyKey: "forbidden",
+				retryClass: "non-idempotent",
+				retryCrashBeforeAccept: false,
+				wireName: "online.package.uninstall",
 			},
 		});
 		expect(Object.keys(canonicalOperationPolicies).sort()).toEqual(

@@ -1,6 +1,6 @@
 import { Button } from "@ty-plus/ui";
 import type { JSX } from "react";
-import { DialogFooterActions } from "@/management/dialog/shell/Footer";
+import { DialogFooterActions } from "@/management/dialog/shell/statusbar/Footer";
 import { i18n } from "@/management/i18n/index";
 import { css } from "@/styled-system/css";
 
@@ -49,7 +49,7 @@ export function PathDialogFooterActions({
 	canAdd: boolean;
 	handleAdd: () => Promise<void>;
 }): JSX.Element {
-	const createLabel = i18n.t("common:actions.create");
+	const createLabel = i18n.t("shared:actions.create");
 	const creatingLabel = i18n.t("presets:catalogAdd.creating");
 	return (
 		<DialogFooterActions>
@@ -61,7 +61,7 @@ export function PathDialogFooterActions({
 				onClick={() => close()}
 				disabled={busy}
 			>
-				{i18n.t("common:buttons.cancel")}
+				{i18n.t("shared:buttons.cancel")}
 			</Button>
 			<Button
 				type="button"

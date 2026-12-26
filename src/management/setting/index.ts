@@ -10,4 +10,4 @@
  */
 
 // Initialization state (onboarding recovery)
-export { readSupportRootFromSettingsJson } from "@/management/setting/onboarding/initialization";
+export { readSupportRootFromSettingsJson } from "@/management/setting/onboarding/init";

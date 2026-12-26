@@ -23,7 +23,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type {
 	FileBrowserEntry,
 	FileBrowserService,
-} from "@/management/storage/file-browser-service";
+} from "@/management/storage/services/fileBrowserService";
 import { useFolderPreview } from "./useFolderPreview";
 
 /**

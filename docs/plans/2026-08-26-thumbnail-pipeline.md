@@ -1119,8 +1119,8 @@ git commit -m "feat(protocol): add thumbnail lookup / generate wire types"
 
 **Files:**
 - Modify: `src/management/ae/files/runtime-gateway.ts`
-- Modify: `src/management/ae/files/runtime-gateway-impl.ts`
-- Modify: `src/management/ae/files/runtime-gateway-impl.test.ts`
+- Modify: `src/management/ae/files/runtimeGatewayImpl.ts`
+- Modify: `src/management/ae/files/runtimeGatewayImpl.test.ts`
 
 **Interfaces:**
 - Produces: `LookupThumbnailMethod` / `GenerateThumbnailMethod` の const + 型。`AfterEffectsFilesRuntimeGateway` interface に `lookupThumbnail` / `generateThumbnail` メソッドを追加。
@@ -1128,7 +1128,7 @@ git commit -m "feat(protocol): add thumbnail lookup / generate wire types"
 - [ ] **Step 1: Write failing gateway test**
 
 ```typescript
-// runtime-gateway-impl.test.ts に追加
+// runtimeGatewayImpl.test.ts に追加
 import { LookupThumbnailMethod, GenerateThumbnailMethod } from "./runtime-gateway";
 
 it("dispatches lookupThumbnail via gateway", async () => {
@@ -1151,7 +1151,7 @@ it("dispatches lookupThumbnail via gateway", async () => {
 
 - [ ] **Step 2: Verify test fails**
 
-Run: `bun run test -- src/management/ae/files/runtime-gateway-impl.test.ts`
+Run: `bun run test -- src/management/ae/files/runtimeGatewayImpl.test.ts`
 Expected: compile error.
 
 - [ ] **Step 3: Add const + types in runtime-gateway.ts**
@@ -1194,7 +1194,7 @@ export const GenerateThumbnailMethod: AfterEffectsFilesRuntimeMethod<
 > = { name: "generate_thumbnail" };
 ```
 
-- [ ] **Step 4: Implement gateway methods in runtime-gateway-impl.ts**
+- [ ] **Step 4: Implement gateway methods in runtimeGatewayImpl.ts**
 
 ```typescript
 async lookupThumbnail(request: LookupThumbnailRequest): Promise<LookupThumbnailResponse> {
@@ -1209,13 +1209,13 @@ interface `AfterEffectsFilesRuntimeGateway` にも同名の 2 メソッドを追
 
 - [ ] **Step 5: Verify test passes**
 
-Run: `bun run test -- src/management/ae/files/runtime-gateway-impl.test.ts`
+Run: `bun run test -- src/management/ae/files/runtimeGatewayImpl.test.ts`
 Expected: PASS
 
 - [ ] **Step 6: Commit**
 
 ```bash
-git add src/management/ae/files/runtime-gateway.ts src/management/ae/files/runtime-gateway-impl.ts src/management/ae/files/runtime-gateway-impl.test.ts
+git add src/management/ae/files/runtime-gateway.ts src/management/ae/files/runtimeGatewayImpl.ts src/management/ae/files/runtimeGatewayImpl.test.ts
 git commit -m "feat(gateway): add lookupThumbnail / generateThumbnail methods"
 ```
 
@@ -1273,7 +1273,7 @@ Expected: compile error.
 ```typescript
 // useThumbnail.ts
 import { useEffect, useRef, useState } from "react";
-import type { FileBrowserEntry } from "@/management/storage/file-browser-service";
+import type { FileBrowserEntry } from "@/management/storage/fileBrowserService";
 import { useAfterEffectsFilesGateway } from "@/management/ae/files/gateway-context";
 
 type Status = "idle" | "loading" | "ready" | "error";
@@ -1382,7 +1382,7 @@ Expected: compile error.
 ```typescript
 // useFolderPreview.ts
 import { useEffect, useState } from "react";
-import type { FileBrowserService } from "@/management/storage/file-browser-service";
+import type { FileBrowserService } from "@/management/storage/fileBrowserService";
 
 export function useFolderPreview(dirPath: string, service: FileBrowserService | null): string | null {
   const [preview, setPreview] = useState<string | null>(null);
@@ -1479,7 +1479,7 @@ git commit -m "feat(directory-browser): integrate useThumbnail + folder_preview.
 
 - [ ] **Step 3: Verify i18n parity check**
 
-Run: `bun run scripts/check/i18n-locale-coverage.ts`
+Run: `bun run scripts/check/i18n/locale-coverage.ts`
 Expected: PASS (10/10 parity)
 
 - [ ] **Step 4: Commit**

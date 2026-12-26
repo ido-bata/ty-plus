@@ -5,15 +5,19 @@ on:
   push:
     branches: ["release-*"]
     paths:
-      - "apps/web/**"
+      - "web/**"
       - "bun.lock"
       - "package.json"
+      - "services/catalog/deployment.json"
+      - "services/publisher/deployment.json"
       - ".github/workflows/web-deploy.yml"
   pull_request:
     paths:
-      - "apps/web/**"
+      - "web/**"
       - "bun.lock"
       - "package.json"
+      - "services/catalog/deployment.json"
+      - "services/publisher/deployment.json"
       - ".github/workflows/web-deploy.yml"
   workflow_dispatch:
     inputs:
@@ -25,16 +29,22 @@ on:
           - preview
           - production
       site_origin:
-        description: "Exact https://<worker>.<subdomain>.workers.dev origin"
+        description: "Exact Catalog Free origin from web/deployment.json"
         required: true
         type: string
 
 permissions:
   contents: read
 
+# The group key carries the event name, so pull_request, push, and
+# workflow_dispatch runs never share a group. For workflow_dispatch the
+# target segment is replaced by the unique run id: each dispatch then gets
+# its own group and can never cancel a running production deploy, while
+# `cancel-in-progress` still supersedes stale pull_request builds (same
+# contract as catalog-deploy.yml, which never cancels deploy runs).
 concurrency:
-  group: web-cf-${{ github.event_name }}-${{ inputs.target || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: web-cf-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || inputs.target || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -42,7 +52,7 @@ jobs:
     timeout-minutes: 25
     env:
       TARGET: ${{ inputs.target || 'production' }}
-      VITE_TY_PLUS_SITE_ORIGIN: ${{ inputs.site_origin || '' }}
+      SITE_ORIGIN: ${{ inputs.site_origin || '' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -57,9 +67,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [[ "$TARGET" == preview ]]; then expected='ty-plus-web-preview'; else expected='ty-plus-web'; fi
-          if [[ ! "$VITE_TY_PLUS_SITE_ORIGIN" =~ ^https://${expected}\.[a-zA-Z0-9-]+\.workers\.dev$ ]]; then
-            echo "::error::site_origin must be the exact https://${expected}.<account-subdomain>.workers.dev origin"
+          expected=$(jq -er --arg target "$TARGET" '.[$target].origin' web/deployment.json)
+          if [[ "$SITE_ORIGIN" != "$expected" ]]; then
+            echo "::error::site_origin must match the Catalog Free origin for the target"
             exit 1
           fi
 
@@ -70,68 +80,60 @@ jobs:
         run: |
           bunx panda codegen --silent
           bunx panda cssgen --silent
-          bunx panda codegen --config panda.config.ts --cwd apps/web --silent
-          bunx panda cssgen --config panda.config.ts --cwd apps/web --silent
+          bunx panda codegen --config panda.config.ts --cwd web --silent
+          bunx panda cssgen --config panda.config.ts --cwd web --silent
 
       - name: Record public source SHA for post-deploy attestation
         shell: bash
         run: |
-          printf '{"sourceSha":"%s","target":"%s"}\n' "$GITHUB_SHA" "$TARGET" > apps/web/public/deploy-info.json
+          printf '{"sourceSha":"%s","target":"%s"}\n' "$GITHUB_SHA" "$TARGET" > web/public/deploy-info.json
 
       - name: Cloudflare cf Build Output v1
-        working-directory: apps/web
+        working-directory: web
         run: |
           npm exec --no -- vite build --mode "$TARGET"
           test -s .cloudflare/output/v1/config.json
           node -e 'const f=require("./.cloudflare/output/v1/config.json"); if (!f) throw Error("Missing cf Build Output metadata");'
 
       - name: Remote-free deployment dry-run
-        working-directory: apps/web
-        run: npm exec --no -- cf deploy --prebuilt --mode "$TARGET" --dry-run
+        working-directory: web
+        run: npm exec --no -- cf deploy --prebuilt --mode "$TARGET" --provision=false --dry-run
 
-      - name: Local workerd HTTP smoke of the production build
-        working-directory: apps/web
+      - name: Local workerd HTTP smoke of the selected build
+        working-directory: web
         shell: bash
-        run: |
-          set -euo pipefail
-          npm exec --no -- vite preview --host 127.0.0.1 --port 4173 >/tmp/ty-plus-web-preview.log 2>&1 &
-          pid=$!
-          trap 'kill "$pid" 2>/dev/null || true' EXIT
-          ready=0
-          for attempt in $(seq 1 45); do
-            if curl --fail --silent --max-time 3 http://127.0.0.1:4173/ -o /dev/null; then ready=1; break; fi
-            sleep 1
-          done
-          if [[ "$ready" != 1 ]]; then cat /tmp/ty-plus-web-preview.log; exit 1; fi
-          for route in / /features /download /docs /changelog /support /sitemap.xml; do
-            code=$(curl --silent --show-error --location --max-time 45 -o /dev/null -w '%{http_code}' "http://127.0.0.1:4173${route}")
-            if [[ "$code" != 200 ]]; then
-              echo "::error::Local preview ${route}: HTTP ${code}"
-              cat /tmp/ty-plus-web-preview.log
-              exit 1
-            fi
-          done
+        run: bash ../scripts/verify/web/preview-smoke.sh 4173 /tmp/ty-plus-web-preview.log
 
       - name: Validate the separate preview Worker Build Output
         if: github.event_name != 'workflow_dispatch'
-        working-directory: apps/web
+        working-directory: web
         run: |
           npm exec --no -- vite build --mode preview
-          npm exec --no -- cf deploy --prebuilt --mode preview --dry-run
+          npm exec --no -- cf deploy --prebuilt --mode preview --provision=false --dry-run
 
       - name: Upload exactly the validated Build Output
         if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: web-cf-build-${{ github.sha }}-${{ inputs.target }}
-          path: apps/web/.cloudflare/output/v1
+          path: web/.cloudflare/output/v1
           if-no-files-found: error
           retention-days: 3
           include-hidden-files: true
 
   deploy:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || (inputs.target == 'preview' && startsWith(github.ref, 'refs/heads/release-')))
     needs: build
+    # Deploy serialization is per target, matching catalog-deploy.yml:
+    # same-target dispatches queue instead of running deploys in parallel,
+    # and a running deploy is never cancelled. GitHub keeps at most one
+    # pending run per group (queue: single default): if runs A (running),
+    # B (pending) and C arrive, C replaces B as pending while A finishes —
+    # pending replacement is expected, in-progress cancellation is not.
+    # Different targets use different groups and stay independent.
+    concurrency:
+      group: web-cf-deploy-${{ inputs.target }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: web-${{ inputs.target }}
@@ -157,6 +159,10 @@ jobs:
             echo "::error::Configure CLOUDFLARE_API_TOKEN (secret) and CLOUDFLARE_ACCOUNT_ID (variable) in web-$TARGET GitHub environment"
             exit 1
           fi
+          if [[ "$CLOUDFLARE_ACCOUNT_ID" != "$(jq -er '.accountId' services/catalog/deployment.json)" ]]; then
+            echo "::error::The Web deploy must target the Catalog Free account"
+            exit 1
+          fi
 
       - name: Install locked deployment CLI
         run: bun install --frozen-lockfile --ignore-scripts
@@ -164,11 +170,11 @@ jobs:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: web-cf-build-${{ github.sha }}-${{ inputs.target }}
-          path: apps/web/.cloudflare/output/v1
+          path: web/.cloudflare/output/v1
 
       - name: Deploy the validated prebuilt artifact with cf
-        working-directory: apps/web
-        run: npm exec --no -- cf deploy --prebuilt --mode "$TARGET"
+        working-directory: web
+        run: npm exec --no -- cf deploy --prebuilt --mode "$TARGET" --provision=false
 
       - name: Verify deployed URL, routes and exact source SHA
         shell: bash
@@ -179,7 +185,7 @@ jobs:
             # retry explicitly instead of relying on curl --retry semantics.
             code=000
             for attempt in 1 2 3 4 5; do
-              code=$(curl --connect-timeout 15 --max-time 45 -sSL -o /dev/null -w '%{http_code}' "${SITE_ORIGIN}${route}" || true)
+              code=$(curl --connect-timeout 15 --max-time 45 -sSL -o /dev/null -w '%{http_code}' "${SITE_ORIGIN}${route}") || code=000
               if [[ "$code" == 200 ]]; then break; fi
               sleep 5
             done
@@ -188,7 +194,7 @@ jobs:
               exit 1
             fi
           done
-          curl --fail --show-error --silent --location --retry 3 "${SITE_ORIGIN}/images/preset-grid.png" -o /dev/null
+          curl --fail --show-error --silent --location --retry 3 "${SITE_ORIGIN}/images/preset-grid.webp" -o /dev/null
           curl --fail --show-error --silent --location --retry 3 "${SITE_ORIGIN}/deploy-info.json" > "$RUNNER_TEMP/deploy-info.json"
           node -e '
             const p = require(process.argv[1]);

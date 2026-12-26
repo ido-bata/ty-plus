@@ -16,7 +16,7 @@ Issue #89 は「alignment widget のキー画像をカスタム可能にする�
    (`src/function/widget/core/align/Component.tsx:138-173`) の SVG `polyline` /
    `circle`。`var(--action-primary)` で描画されている。
 2. **align widget 内のアクション sub-icon** — `AlignIcon` /
-   `TargetIcon` (`src/management/workspace/surface/widget-grid-icons.tsx:63+,
+   `TargetIcon` (`src/management/workspace/surface/widgetGridIcons.tsx:63+,
    274+`) が `align-left`, `distribute-spacing-v`, `selection` 等の **21 種**
    の SVG を name 別に持ち、コード内にハードコードされている。
 3. **widget catalog の icon** (`AlignCenter`) — `descriptor.ts:18` の Lucide
@@ -25,7 +25,7 @@ Issue #89 は「alignment widget のキー画像をカスタム可能にする�
 加えて Issue 本文が参照する `src/management/workspace/events/handler.ts:432-495`
 (alignGesture / renderAlignGestureOverlay / ALIGN_GESTURE_MAP) は **存在しない**
 (後述 F1)。これらは Issue #77 で `useAnchorGesture` 抽出に伴い
-`src/shared/component/interaction/use-anchor-gesture.ts` と
+`src/shared/component/interaction/useAnchorGesture.ts` と
 `src/function/widget/core/align/Component.tsx` の `GestureOverlay` /
 `GESTURE_MAP` へ既に移動済みである。
 
@@ -50,8 +50,8 @@ Issue #89 は「alignment widget のキー画像をカスタム可能にする�
 | `src/function/widget/core/align/script.ts` | source | ExtendScript 生成 (`buildLayersScript`) |
 | `src/function/widget/core/align/script.ext.ts` | source | ExtendScript テンプレート本体 |
 | `src/function/widget/core/align/time-script.ts` | source | 時刻 align 用 ExtendScript |
-| `src/management/workspace/surface/widget-grid-icons.tsx` | source | `AlignIcon` (21 種), `TargetIcon` (4 種) を含む SVG icon 集 |
-| `src/shared/component/interaction/use-anchor-gesture.ts` | source | drag gesture hook (extracted from Issue #77) |
+| `src/management/workspace/surface/widgetGridIcons.tsx` | source | `AlignIcon` (21 種), `TargetIcon` (4 種) を含む SVG icon 集 |
+| `src/shared/component/interaction/useAnchorGesture.ts` | source | drag gesture hook (extracted from Issue #77) |
 | `src/function/widget/core/anchor-point/Component.tsx` | source | 比較対象: Issue #77 で抽出した anchor-point widget (240 行) |
 | `src/function/widget/core/anchor-point/descriptor.ts` | source | anchor-point の `defineWidget` |
 | `src/function/widget/define.ts` | source | `WidgetDescriptor` 型定義 (24-83) |
@@ -72,7 +72,7 @@ Issue #89 の本文は `src/management/workspace/events/handler.ts:432-495` の
 
 - `rg 'alignGesture|renderAlignGestureOverlay|ALIGN_GESTURE_MAP' src/management/workspace/events/handler.ts` → **0 hit**
 - `rg 'alignGesture|renderAlignGestureOverlay|ALIGN_GESTURE_MAP' src/` → 1 hit
-  (legacy alias コメント in `src/shared/component/interaction/use-anchor-gesture.ts:5` のみ)
+  (legacy alias コメント in `src/shared/component/interaction/useAnchorGesture.ts:5` のみ)
 - `src/management/workspace/events/handler.ts` の長さは **1480 行** で、align 関連
   の名前は `alignLayers` IPC 呼び出し経由で残っているのみ。
 
@@ -80,7 +80,7 @@ Issue #89 の本文は `src/management/workspace/events/handler.ts:432-495` の
 
 抽出先:
 
-- gesture ロジック: `src/shared/component/interaction/use-anchor-gesture.ts`
+- gesture ロジック: `src/shared/component/interaction/useAnchorGesture.ts`
 - gesture map: `src/function/widget/core/align/Component.tsx:45-66` `GESTURE_MAP`
 - overlay 描画: `src/function/widget/core/align/Component.tsx:138-173`
   `GestureOverlay`
@@ -118,8 +118,8 @@ section が追加):
 
 `AlignIcon` は 21 name を switch-case した `Svg` コンポーネントで、name 毎に
 SVG path / rect / line をハードコードしている
-(`widget-grid-icons.tsx:63-272`)。`TargetIcon` は 4 name の同形
-(`widget-grid-icons.tsx:274+`)。
+(`widgetGridIcons.tsx:63-272`)。`TargetIcon` は 4 name の同形
+(`widgetGridIcons.tsx:274+`)。
 
 ### GestureOverlay (画像カスタマイズ候補 #1)
 
@@ -170,7 +170,7 @@ stroke と fill はどちらも `var(--action-primary)` を参照しており、
 
 ### AlignIcon / TargetIcon (画像カスタマイズ候補 #2)
 
-`widget-grid-icons.tsx:63-272`:
+`widgetGridIcons.tsx:63-272`:
 
 ```tsx
 export function AlignIcon({ name }: { name: string }): JSX.Element {
@@ -283,7 +283,7 @@ settings 配下に置くかの選択肢があるが、現状は **どちらも�
 ### Finding F1 — Issue が参照する `handler.ts:432-495` は存在しない
 
 `rg 'alignGesture|renderAlignGestureOverlay|ALIGN_GESTURE_MAP' src/` の結果は
-`use-anchor-gesture.ts:5` の legacy alias を指すコメント 1 件のみで、
+`useAnchorGesture.ts:5` の legacy alias を指すコメント 1 件のみで、
 `handler.ts` 内には残っていない。これは Issue #77 (anchor-point gesture
 抽出) で `useAnchorGesture` hook + `Align` widget に移された結果である。
 
@@ -297,7 +297,7 @@ Issue 本文の参照パスは無効。ただし Issue の「alignment widget �
 ### Finding F2 — alignment widget は 3 種類の画像サーフェスを持つ
 
 1. **Gesture overlay** (stroke + circle): `Component.tsx:148-171`
-2. **Action sub-icons** (21 + 4 SVG): `widget-grid-icons.tsx:63-272, 274+`
+2. **Action sub-icons** (21 + 4 SVG): `widgetGridIcons.tsx:63-272, 274+`
 3. **Widget catalog icon** (1 Lucide name): `descriptor.ts:18`
 
 このうちユーザが「キー画像」と言っているのはどれかが**未確定**。
@@ -444,7 +444,7 @@ descriptor へのフィールド追加と Component のレンダラ差し替え�
 6. **テスト観点の補強** (将来 Issue)
    - `Component.test.tsx` (現状 anchor-point には `index.test.tsx` あり) を
      新設して、画像差し替え時のレンダリング分岐を pin。
-   - `widget-grid-icons.test.tsx` を新設して、`PresetIcon` 入力時の
+   - `widgetGridIcons.test.tsx` を新設して、`PresetIcon` 入力時の
      SVG 生成を検証。
 
 7. **クロージング判断**
@@ -463,8 +463,8 @@ descriptor へのフィールド追加と Component のレンダラ差し替え�
 - Align Stories: `src/function/widget/core/align/Component.stories.tsx`
 - Align script (ExtendScript): `src/function/widget/core/align/script.ts`
 - Align time script: `src/function/widget/core/align/time-script.ts`
-- Widget icons: `src/management/workspace/surface/widget-grid-icons.tsx`
-- Gesture hook: `src/shared/component/interaction/use-anchor-gesture.ts`
+- Widget icons: `src/management/workspace/surface/widgetGridIcons.tsx`
+- Gesture hook: `src/shared/component/interaction/useAnchorGesture.ts`
 - Anchor-point Component: `src/function/widget/core/anchor-point/Component.tsx`
 - Anchor-point Descriptor: `src/function/widget/core/anchor-point/descriptor.ts`
 - Widget descriptor: `src/function/widget/define.ts`

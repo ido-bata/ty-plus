@@ -1,0 +1,229 @@
+/**
+ * Runtime parsers for the catalog v1 wire contract.
+ *
+ * The web UI must not crash on a malformed or unexpected payload: every
+ * parser returns `null` (or throws `CatalogParseError` where a single
+ * outcome is clearer) instead of leaking `undefined` into render. Unknown
+ * fields are ignored — v1 clients must tolerate additive changes.
+ */
+import type {
+	CatalogDownloadDescriptor,
+	CatalogEntry,
+	CatalogEntryType,
+	CatalogErrorCode,
+	CatalogSearchResponse,
+} from "./types";
+
+const CONTENT_ID_RE = /^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$/;
+const SHA256_RE = /^[0-9a-f]{64}$/;
+const FILE_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+const ENTRY_TYPES = new Set<CatalogEntryType>([
+	"preset",
+	"script",
+	"plugin",
+	"footage",
+]);
+const ERROR_CODES = new Set<CatalogErrorCode>([
+	"invalid_parameter",
+	"content_not_found",
+	"method_not_allowed",
+	"rate_limited",
+	"internal_error",
+	"service_unavailable",
+]);
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+	typeof value === "object" && value !== null && !Array.isArray(value);
+
+const optString = (value: unknown): string | undefined =>
+	typeof value === "string" ? value : undefined;
+
+function parseAuthor(value: unknown): CatalogEntry["author"] | null {
+	if (!isRecord(value)) return null;
+	const name = optString(value.name);
+	if (!name) return null;
+	const url = optString(value.url);
+	return url ? { name, url } : { name };
+}
+
+function parseLicense(value: unknown): CatalogEntry["license"] | null {
+	if (!isRecord(value)) return null;
+	const id = optString(value.id);
+	if (!id) return null;
+	const name = optString(value.name);
+	const url = optString(value.url);
+	return {
+		id,
+		...(name ? { name } : {}),
+		...(url ? { url } : {}),
+	};
+}
+
+function parseCompatibility(
+	value: unknown,
+): NonNullable<CatalogEntry["compatibility"]> | undefined {
+	if (!isRecord(value)) return undefined;
+	const minAppVersion = optString(value.minAppVersion);
+	const maxAppVersion = optString(value.maxAppVersion);
+	if (!minAppVersion && !maxAppVersion) return undefined;
+	return {
+		...(minAppVersion ? { minAppVersion } : {}),
+		...(maxAppVersion ? { maxAppVersion } : {}),
+	};
+}
+
+function parseFiles(value: unknown): CatalogEntry["files"] | null {
+	if (!Array.isArray(value) || value.length === 0) return null;
+	const files: CatalogEntry["files"] = [];
+	for (const raw of value) {
+		if (!isRecord(raw)) return null;
+		const name = optString(raw.name);
+		const size = raw.size;
+		const sha256 = optString(raw.sha256);
+		if (
+			!name ||
+			!FILE_NAME_RE.test(name) ||
+			typeof size !== "number" ||
+			!Number.isInteger(size) ||
+			size < 1 ||
+			!sha256 ||
+			!SHA256_RE.test(sha256)
+		) {
+			return null;
+		}
+		files.push({ name, size, sha256 });
+	}
+	return files;
+}
+
+/**
+ * Parses one catalog entry. Returns `null` when any field the UI renders
+ * is missing or malformed — a partially-valid entry is worse than none.
+ */
+export function parseCatalogEntry(value: unknown): CatalogEntry | null {
+	if (!isRecord(value)) return null;
+	const contentId = optString(value.contentId);
+	const revision = value.revision;
+	const type = optString(value.type);
+	const title = optString(value.title);
+	const platforms = value.platforms;
+	const publishedAt = optString(value.publishedAt);
+	if (
+		!contentId ||
+		!CONTENT_ID_RE.test(contentId) ||
+		typeof revision !== "number" ||
+		!Number.isInteger(revision) ||
+		revision < 1 ||
+		!type ||
+		!ENTRY_TYPES.has(type as CatalogEntryType) ||
+		!title ||
+		!Array.isArray(platforms) ||
+		platforms.length === 0 ||
+		platforms.some((p) => typeof p !== "string" || p.length === 0) ||
+		!publishedAt
+	) {
+		return null;
+	}
+	const author = parseAuthor(value.author);
+	const license = parseLicense(value.license);
+	const files = parseFiles(value.files);
+	if (!author || !license || !files) return null;
+
+	const description = optString(value.description);
+	const category = optString(value.category);
+	const tags = Array.isArray(value.tags)
+		? value.tags.filter((t): t is string => typeof t === "string")
+		: undefined;
+	const thumbnailUrl = optString(value.thumbnailUrl);
+	const compatibility = parseCompatibility(value.compatibility);
+
+	return {
+		contentId,
+		revision,
+		type: type as CatalogEntryType,
+		title,
+		...(description ? { description } : {}),
+		...(category ? { category } : {}),
+		...(tags && tags.length > 0 ? { tags } : {}),
+		platforms: platforms as string[],
+		...(compatibility ? { compatibility } : {}),
+		author,
+		license,
+		files,
+		...(thumbnailUrl ? { thumbnailUrl } : {}),
+		publishedAt,
+	};
+}
+
+/** Parses the paged search envelope. `total`/`limit`/`offset` are required. */
+export function parseSearchResponse(
+	value: unknown,
+): CatalogSearchResponse | null {
+	if (!isRecord(value)) return null;
+	const { items, total, limit, offset } = value;
+	if (
+		!Array.isArray(items) ||
+		typeof total !== "number" ||
+		!Number.isInteger(total) ||
+		total < 0 ||
+		typeof limit !== "number" ||
+		!Number.isInteger(limit) ||
+		limit < 1 ||
+		typeof offset !== "number" ||
+		!Number.isInteger(offset) ||
+		offset < 0
+	) {
+		return null;
+	}
+	const parsedItems: CatalogEntry[] = [];
+	for (const raw of items) {
+		const entry = parseCatalogEntry(raw);
+		if (!entry) return null;
+		parsedItems.push(entry);
+	}
+	return { items: parsedItems, total, limit, offset };
+}
+
+export function parseDownloadDescriptor(
+	value: unknown,
+): CatalogDownloadDescriptor | null {
+	if (!isRecord(value)) return null;
+	const url = optString(value.url);
+	const sha256 = optString(value.sha256);
+	const sizeBytes = value.sizeBytes;
+	const fileName = optString(value.fileName);
+	const revision = value.revision;
+	const expiresAt = optString(value.expiresAt);
+	if (
+		!url?.startsWith("https://") ||
+		!sha256 ||
+		!SHA256_RE.test(sha256) ||
+		typeof sizeBytes !== "number" ||
+		!Number.isInteger(sizeBytes) ||
+		sizeBytes < 1 ||
+		!fileName ||
+		!FILE_NAME_RE.test(fileName) ||
+		typeof revision !== "number" ||
+		!Number.isInteger(revision) ||
+		revision < 1
+	) {
+		return null;
+	}
+	return {
+		url,
+		sha256,
+		sizeBytes,
+		fileName,
+		revision,
+		...(expiresAt ? { expiresAt } : {}),
+	};
+}
+
+/** Parses the error envelope; returns the code or `null` if not an error body. */
+export function parseErrorCode(value: unknown): CatalogErrorCode | null {
+	if (!isRecord(value) || !isRecord(value.error)) return null;
+	const code = optString(value.error.code);
+	return code && ERROR_CODES.has(code as CatalogErrorCode)
+		? (code as CatalogErrorCode)
+		: null;
+}

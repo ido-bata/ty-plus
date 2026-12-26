@@ -2,7 +2,7 @@
  * Behavioral tests for `persistFolderGroupPreset` (issue #139).
  *
  * The folder-scan path used to reach presets through
- * `getDataServices().presetRepository`, which throws
+ * `getDataServices().presetRepo`, which throws
  * `GatewayBootRequiredError` while the cloud gateway is not booted —
  * group creation died offline. It now goes through the file-backed
  * local catalog (`getLocalPresetCatalog`), and these tests pin that the
@@ -22,7 +22,7 @@ const canUseCepNodeFileBrowser = vi.fn();
 const createCepNodeFileBrowserService = vi.fn();
 
 vi.mock("@/management/preset/operations", () => ({ listPresets }));
-vi.mock("@/management/preset/repository/local-catalog", () => ({
+vi.mock("@/management/preset/repo/local-catalog", () => ({
 	getLocalPresetCatalog,
 }));
 vi.mock("@/management/preset/onboarding/service", () => ({
@@ -32,7 +32,7 @@ vi.mock("@/management/preset/group/catalog", () => ({
 	mergeGroupEntries,
 	upsertGroupEntry,
 }));
-vi.mock("@/management/storage/file-browser-service", () => ({
+vi.mock("@/management/storage/services/fileBrowserService.ts", () => ({
 	canUseCepNodeFileBrowser,
 	createCepNodeFileBrowserService,
 }));
@@ -77,8 +77,8 @@ describe("persistFolderGroupPreset — folder-scan path (issue #139)", () => {
 
 		expect(getLocalPresetCatalog).toHaveBeenCalledWith(win);
 		expect(importOnboardingPresets).toHaveBeenCalledTimes(1);
-		const [, repository] = importOnboardingPresets.mock.calls[0];
-		expect(repository).toEqual({ kind: "local-catalog" });
+		const [, repo] = importOnboardingPresets.mock.calls[0];
+		expect(repo).toEqual({ kind: "local-catalog" });
 		expect(mergeGroupEntries).toHaveBeenCalledWith(win, [
 			{ id: "grp-1", title: "Root Group", presetIds: ["p-1"] },
 		]);

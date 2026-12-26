@@ -133,16 +133,16 @@ const {
 	enableInterceptor,
 	isSanitizedLogWirePayload,
 	wirePayloadToLogMessage,
-	__resetTransportDiagnosticsForTest,
-} = await import("@/management/debug/console/interceptor");
+	resetTransportDiagnosticsForTest,
+} = await import("@/management/debug/console/middleware/interceptor");
 const { createLogger, getEntries, _setDevConsoleEnabled } = await import(
 	"@/management/debug/logger"
 );
 const { mergeLogMessages } = await import(
-	"@/management/debug/console/message-store"
+	"@/management/debug/console/store/message"
 );
 const { readSharedLogs, writeSharedLogs } = await import(
-	"@/management/debug/console/shared-bridge"
+	"@/management/debug/console/store/shared-bridge"
 );
 
 let idCounter = 0;
@@ -230,7 +230,7 @@ beforeEach(() => {
 	// Fresh failure budget per case: the budget is what stops a dead
 	// transport from flooding the log, and without resetting it only the
 	// first case in the file could ever observe a recorded failure.
-	__resetTransportDiagnosticsForTest();
+	resetTransportDiagnosticsForTest();
 	_setDevConsoleEnabled(false);
 	// One install per file: `enableInterceptor` / `enableCepBroadcast` are
 	// idempotent, and the bus subscriber they install must outlive the

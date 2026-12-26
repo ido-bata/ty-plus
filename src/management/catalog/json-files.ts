@@ -7,7 +7,7 @@
  * an object and serialize back, which is the new persistence API contract.
  */
 
-import { readJson, writeJson } from "@/management/storage/persistence";
+import { readJson, writeJson } from "@/management/storage/persistence/io";
 
 export const readPresetJson = async (win: Window): Promise<string | null> => {
 	const json = await readJson(win, "presetCatalog");

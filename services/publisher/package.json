@@ -1,0 +1,20 @@
+{
+	"name": "@ty-plus/publisher",
+	"private": true,
+	"version": "0.0.0",
+	"type": "module",
+	"scripts": {
+		"build:worker": "bun run scripts/build-worker.ts",
+		"build:output": "bun run scripts/build-output.ts",
+		"smoke:worker": "bun run scripts/smoke-worker.ts",
+		"migrate": "bun run scripts/migrate.ts",
+		"deploy:dry-run": "bun run build:output && npm exec --no -- cf deploy --prebuilt --mode preview --dry-run"
+	},
+	"exports": {
+		".": "./src/index.ts",
+		"./*": "./src/*"
+	},
+	"dependencies": {
+		"@ty-plus/catalog": "workspace:*"
+	}
+}

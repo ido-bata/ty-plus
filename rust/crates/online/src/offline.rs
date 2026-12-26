@@ -428,16 +428,38 @@ mod tests {
 
     fn client() -> CachedTransport {
         CatalogClient::with_transport(
-            crate::config::SupabaseConfig::new("https://example.supabase.co".to_string()).unwrap(),
+            crate::config::CatalogConfig::new("https://example.supabase.co".to_string()).unwrap(),
             FakeTransport::failing(),
         )
     }
 
+    /// Wire-shape v1 entry used to build fake transport response bodies.
+    fn sample_entry_wire(content_id: &str) -> serde_json::Value {
+        serde_json::json!({
+            "contentId": content_id,
+            "revision": 1,
+            "type": "preset",
+            "title": "One",
+            "platforms": ["after-effects"],
+            "author": { "name": "ty-plus" },
+            "license": { "id": "MIT" },
+            "files": [
+                { "name": "one.zip", "size": 1, "sha256": "0".repeat(64) }
+            ],
+            "publishedAt": "2026-12-01T00:00:00Z",
+        })
+    }
+
     fn client_with_rows() -> CachedTransport {
-        let body =
-            serde_json::json!({ "items": [{ "preset_id": "p1", "name": "One" }] }).to_string();
+        let body = serde_json::json!({
+            "items": [sample_entry_wire("p1")],
+            "total": 1,
+            "limit": 50,
+            "offset": 0,
+        })
+        .to_string();
         CatalogClient::with_transport(
-            crate::config::SupabaseConfig::new("https://example.supabase.co".to_string()).unwrap(),
+            crate::config::CatalogConfig::new("https://example.supabase.co".to_string()).unwrap(),
             FakeTransport::with(CatalogResponse { status: 200, body }),
         )
     }
@@ -459,19 +481,43 @@ mod tests {
         }
     }
 
+    fn sample_entry(content_id: &str) -> crate::catalog::CatalogEntryDto {
+        crate::catalog::CatalogEntryDto {
+            content_id: content_id.to_string(),
+            revision: 1,
+            kind: "preset".to_string(),
+            title: "One".to_string(),
+            description: None,
+            category: None,
+            tags: None,
+            platforms: vec!["after-effects".to_string()],
+            compatibility: None,
+            creator_id: None,
+            author: crate::catalog::CatalogAuthorDto {
+                name: "ty-plus".to_string(),
+                url: None,
+            },
+            license: crate::catalog::CatalogLicenseDto {
+                id: "MIT".to_string(),
+                name: None,
+                url: None,
+            },
+            files: vec![crate::catalog::CatalogFileDto {
+                name: "one.zip".to_string(),
+                size: 1,
+                sha256: "0".repeat(64),
+            }],
+            thumbnail_url: None,
+            published_at: "2026-12-01T00:00:00Z".to_string(),
+        }
+    }
+
     fn cached_result() -> CatalogSearchResult {
         CatalogSearchResult {
-            items: vec![crate::catalog::CatalogSearchItem {
-                preset_id: "p1".to_string(),
-                name: "One".to_string(),
-                description: None,
-                category: None,
-                tag: None,
-                platform: None,
-                version: None,
-                notion_page_url: None,
-                thumbnail_url: None,
-            }],
+            items: vec![sample_entry("p1")],
+            total: 1,
+            limit: 50,
+            offset: 0,
         }
     }
 
@@ -592,7 +638,7 @@ mod tests {
             body: "boom".to_string(),
         });
         let client = CatalogClient::with_transport(
-            crate::config::SupabaseConfig::new("https://example.supabase.co".to_string()).unwrap(),
+            crate::config::CatalogConfig::new("https://example.supabase.co".to_string()).unwrap(),
             transport,
         );
         let service = OfflineCatalogSearch::new(client, store());

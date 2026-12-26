@@ -24,16 +24,16 @@
 | `src/management/ipc/multiplex.ts` | modified | OW-CEP-009 | preserve until all gateway cutovers and DIST-003; then delete | deletion only | live importが残る |
 | `src/management/ipc/transport.ts` | modified | OW-CEP-009 | use only as behavior reference; do not port resident lifecycle; delete at gate | deletion only | `child_process` ownerがrunner以外に残る |
 | `src/management/ipc/logging.test.ts` | modified | pre-existing logging lane | exclude from OW commits | none | runner redaction requires production logging change; assign separate security task |
-| `src/management/storage/runtime-gateway-port.ts` | modified | OW-CEP-006 | adopt current domain port, replace only transport dependency | reviewed full file or selected hunk | storage data shape変更へ拡張 |
-| `src/management/storage/runtime-gateway-port.test.ts` | modified | OW-CEP-006 | adopt current port test, replace retained transport fixture only | reviewed full file | storage data shape変更へ拡張 |
+| `src/management/storage/runtimeGatewayPort.ts` | modified | OW-CEP-006 | adopt current domain port, replace only transport dependency | reviewed full file or selected hunk | storage data shape変更へ拡張 |
+| `src/management/storage/runtimeGatewayPort.test.ts` | modified | OW-CEP-006 | adopt current port test, replace retained transport fixture only | reviewed full file | storage data shape変更へ拡張 |
 | `src/management/storage/index.ts` | modified | OW-CEP-006 → OW-CEP-009 | stage gateway export hunk in CEP-006; resident export removal in CEP-009 | `git add -p`で各owner hunkだけ | same patchに追加と削除が混在 |
 | `src/management/storage/persistence/io.ts` | modified | OW-CEP-006 | preserve public persistence interface, replace invocation adapter only | selected adapter hunk | storage format変更へ拡張 |
 | `src/management/storage/runtime-init.ts` | modified | OW-CEP-009 | preserve until OW-CEP-005〜008 GREEN and OW-DIST-003, then delete resident initializer | deletion only | live importが残る |
-| `src/management/online/catalog/runtime-cloud-gateway.ts` | modified | OW-CEP-007 | adopt current catalog contract, replace invocation path only | reviewed full file | catalog domain shape変更へ拡張 |
-| `src/management/online/catalog/runtime-cloud-gateway.test.ts` | modified | OW-CEP-007 | adopt current contract assertions, replace transport fixture only | reviewed full file | catalog data shape変更へ拡張 |
+| `src/management/online/catalog/runtimeCloudGateway.ts` | modified | OW-CEP-007 | adopt current catalog contract, replace invocation path only | reviewed full file | catalog domain shape変更へ拡張 |
+| `src/management/online/catalog/runtimeCloudGateway.test.ts` | modified | OW-CEP-007 | adopt current contract assertions, replace transport fixture only | reviewed full file | catalog data shape変更へ拡張 |
 | `src/management/online/runtime-gateway.test.ts` | modified | OW-CEP-007 | adopt current operation assertions, replace transport fixture only | reviewed full file | online domain policy変更へ拡張 |
-| `src/management/ae/files/runtime-gateway-impl.ts` | modified | OW-CEP-008 | adopt current AE filesystem contract, replace invocation path only | reviewed full file | AE DOM responsibilityをRustへ移す |
-| `src/management/ae/files/runtime-gateway-impl.test.ts` | modified | OW-CEP-008 | adopt current gateway assertions, replace transport fixture only | reviewed full file | AE DOM responsibilityをRustへ移す |
+| `src/management/ae/files/runtimeGatewayImpl.ts` | modified | OW-CEP-008 | adopt current AE filesystem contract, replace invocation path only | reviewed full file | AE DOM responsibilityをRustへ移す |
+| `src/management/ae/files/runtimeGatewayImpl.test.ts` | modified | OW-CEP-008 | adopt current gateway assertions, replace transport fixture only | reviewed full file | AE DOM responsibilityをRustへ移す |
 | `src/management/ae/host-bridge.ts` | modified | OW-CEP-005 | preserve existing host method allowlist, add immutable context acquisition only | selected context hunk | filesystem/network処理をExtendScriptへ戻す |
 | `src/management/ae/jsx/host-bundle.ext.ts` | modified | OW-CEP-005 | preserve AE DOM methods, add context projection only | selected context hunk | filesystem/network処理をExtendScriptへ戻す |
 | `src/management/ae/jsx/host-bundle.test.ts` | modified | OW-CEP-005 | adopt current bundle assertions, add context projection assertion | selected context hunk | unrelated host method assertionが混在 |

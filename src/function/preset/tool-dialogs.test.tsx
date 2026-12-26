@@ -4,12 +4,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DialogRoot } from "../../management/dialog/Root";
 
-vi.mock("@/management/preset/editor/textmate", () => ({
+vi.mock("@/management/preset/editor/monaco/textmate.ts", () => ({
 	ensureExtendscriptLanguage: vi.fn(),
 	initTextMate: vi.fn(async () => undefined),
 }));
 
-vi.mock("@/management/preset/editor/Code", () => ({
+vi.mock("@/management/preset/editor/source/Code.tsx", () => ({
 	CodeEditor: () => <div data-testid="code-editor" />,
 }));
 

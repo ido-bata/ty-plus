@@ -16,7 +16,7 @@
 | `bun run lint` | Biome + design token check |
 | `bun run check:workspace-hooks` | Workspace class hook regression guard (separate, not in lint) |
 
-See [workspace-class-hooks-check.md](./workspace-class-hooks-check.md) for integration status.
+See `./workspace/class-hooks-check.md` for integration status.
 | `bun run ci` | build / lint / es3 / bundle size / tests の一括ゲート |
 
 ## native host での実行順序
@@ -28,6 +28,12 @@ See [workspace-class-hooks-check.md](./workspace-class-hooks-check.md) for integ
   `dist/cep-dev/worker/manifest.json` と content-addressed binary を書けるのは
   `buildDevelopmentWorker()` だけで、従来は `build:cep:dev` の中身にしか存在しなかった
   （Issue #191）。ゲートが要求する成果物をゲート自身が作る。
+  CEP bundle の出力は flavor 別に分かれる（#966、`scripts/cep/bundle-dir.ts`）:
+  `bun run build` は release flavor を `dist/cep-release` へ、`build:cep:dev` は
+  development flavor を `dist/cep-dev` へ書く。`build:cep:worker` が置くのは
+  development worker なので `dist/cep-dev` のままであり、`ci:static` の
+  `verify:online-gateway:package` は `--cep-root=dist/cep-release
+  --worker-root=dist/cep-dev` で panel と worker を別 directory から読む。
 - Windows / macOS では artifact を build する。その他の host では
   **理由付きで skip** を記録する — `verify:online-gateway:package` の
   host-artifact probe が同じ条件で SKIP を記録し、
@@ -46,9 +52,9 @@ See [workspace-class-hooks-check.md](./workspace-class-hooks-check.md) for integ
 platform 固有の検査は、それが走らない host では「未検証」であって「合格」ではない。
 
 Issue-specific manual / E2E verification procedures live under
-[`docs/verification/`](../../../verification/):
+`../../verification/`:
 
-- [`preset-asset-consistency.md`](../../../verification/preset-asset-consistency.md)
+- `../../verification/preset-asset-consistency.md`
   — Issue #130: post-write verification, rollback, startup scan,
   Windows AE 2026 E2E.
 
@@ -56,7 +62,7 @@ Issue-specific manual / E2E verification procedures live under
 
 Storybook の screenshot capture 成功は視覚合格を意味しない。実 DOM の
 寸法・overflow・重なり・操作状態を assert する品質契約は
-[`ui-render-contract.md`](./ui-render-contract.md) を正本とする
+`./ui/render-contract.md` を正本とする
 （Issue #194、product-model §4.3）。機械判定可能な条件と人間受入の
 境界、negative fixture による検査自身の拒否証明も同文書に定義する。
 
@@ -64,11 +70,11 @@ Storybook の screenshot capture 成功は視覚合格を意味しない。実 D
 
 | 領域 | 代表 test |
 | --- | --- |
-| build / manifest / runtime wiring | [`tests/bootstrap-shell.test.ts`](../../../tests/bootstrap-shell.test.ts), [`tests/cep-dev-bundle.test.ts`](../../../tests/cep-dev-bundle.test.ts), [`tests/platform-graph.test.ts`](../../../tests/platform-graph.test.ts), [`tests/host-detection.test.ts`](../../../tests/host-detection.test.ts) |
-| storage / support root / workspace files | [`tests/support-root-service.test.ts`](../../../tests/support-root-service.test.ts), [`tests/workspace-file-service.test.ts`](../../../tests/workspace-file-service.test.ts), [`tests/workspace-settings-root-resolution.test.ts`](../../../tests/workspace-settings-root-resolution.test.ts), [`tests/workspace-storage.test.ts`](../../../tests/workspace-storage.test.ts) |
-| cloud / Supabase | [`tests/supabase-gateway.test.ts`](../../../tests/supabase-gateway.test.ts), [`tests/typlus-edge-market.test.ts`](../../../tests/typlus-edge-market.test.ts), [`tests/typlus-notifications-db.test.ts`](../../../tests/typlus-notifications-db.test.ts) |
-| licensing | [`tests/licensing-features.test.ts`](../../../tests/licensing-features.test.ts), [`tests/licensing-package.test.ts`](../../../tests/licensing-package.test.ts), [`tests/licensing-ui.test.tsx`](../../../tests/licensing-ui.test.tsx) |
-| workspace UI / state | [`tests/workspace-panel-state.test.ts`](../../../tests/workspace-panel-state.test.ts), [`tests/workspace-panel-settings.test.ts`](../../../tests/workspace-panel-settings.test.ts), [`tests/workspace-render-groups.test.ts`](../../../tests/workspace-render-groups.test.ts), [`tests/workspace-widget-selection-events.test.ts`](../../../tests/workspace-widget-selection-events.test.ts) |
+| build / manifest / runtime wiring | `../../../tests/bootstrap-shell.test.ts`, `../../../tests/cep-dev-bundle.test.ts`, `../../../tests/platform-graph.test.ts`, `../../../tests/host-detection.test.ts` |
+| storage / support root / workspace files | `../../../tests/support-root-service.test.ts`, `../../../tests/workspace-file-service.test.ts`, `../../../tests/workspace-settings-root-resolution.test.ts`, `../../../tests/workspace-storage.test.ts` |
+| cloud / Supabase | `../../../tests/supabase-gateway.test.ts`, `../../../tests/typlus-edge-market.test.ts`, `../../../tests/typlus-notifications-db.test.ts` |
+| licensing | `../../../tests/licensing-features.test.ts`, `../../../tests/licensing-package.test.ts`, `../../../tests/licensing-ui.test.tsx` |
+| workspace UI / state | `../../../tests/workspace-panel-state.test.ts`, `../../../tests/workspace-panel-settings.test.ts`, `../../../tests/workspace-render-groups.test.ts`, `../../../tests/workspace-widget-selection-events.test.ts` |
 
 ## release gate
 

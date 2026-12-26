@@ -5,7 +5,7 @@ import {
 	MODELESS_MAX_SIZE,
 	MODELESS_MIN_SIZE,
 	SHELL_MODELESS_FRAME,
-} from "./src/management/panel/setting/geometry.js";
+} from "./src/management/panel/geometry";
 
 const isDevelopmentBuild =
 	process.env.TY_PLUS_CEP_BUILD_MODE === "development" ||
@@ -63,7 +63,7 @@ const RELEASE_TRUST_MODE = "release" as const;
 /**
  * Development bundles get their own Extension Bundle Id (`app.ty-plus.dev`)
  * so they can be installed next to a release build without Extension Id
- * collisions (see #86 / docs/adr/ADR-0005-dev-extension-id.md).
+ * collisions (see #86 / docs/adr/ADR-0005.md).
  */
 export const CEP_EXTENSION_BUNDLE_ID = isDevelopmentBuild
 	? "app.ty-plus.dev"

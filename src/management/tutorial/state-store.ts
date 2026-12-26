@@ -19,7 +19,7 @@ import {
 	readJson,
 	removeJson,
 	writeJson,
-} from "@/management/storage/persistence";
+} from "@/management/storage/persistence/io";
 
 const TUTORIAL_STATE_VERSION = 1 as const;
 
@@ -96,7 +96,7 @@ const withLock = async (
 	// read→mutate→write through the managed-root persistence lock. Pre-root /
 	// test contexts run unlocked, matching clipboard-store behaviour.
 	const { withManagedRootPersistenceLock } = await import(
-		"@/management/storage/lock/persistence-lock"
+		"@/management/storage/lock/persistence"
 	);
 	await withManagedRootPersistenceLock(win, async () => {
 		const current = await loadTutorialState(win);

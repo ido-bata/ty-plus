@@ -1,6 +1,6 @@
 import type { JSX } from "react";
-import type { CodeEditorValue } from "@/management/preset/editor/Code";
-import { CodeEditor } from "@/management/preset/editor/Code";
+import type { CodeEditorValue } from "@/management/preset/editor/source/Code";
+import { CodeEditor } from "@/management/preset/editor/source/Code";
 
 type EditorProps = {
 	value: CodeEditorValue;

@@ -1,5 +1,7 @@
 # UI surface ledger — release-0-13-1 (audit #591)
 
+> **証跡ライフサイクル注記（#1049）**: 本書が参照する生の実行 artifact（`run.json`、スクリーンショット PNG、session dump、ae-diagnostics bundle 等の ephemeral 証跡）は #1049 で tracked tree から削除済み。削除前の内容は commit `35559378` の同パスで `git show 35559378:<path>` により参照できる。PASS/FAIL/BLOCKED の判定と観測値の正本は本書の記述である。
+
 Canonical audit target list for the UI/UX rollback investigation. Derived from
 production entry points (`cep.config.ts` panels → `entry/panel.tsx` /
 `entry/dialog.tsx` → `bootPanel()` / `bootTyPlusModelessDialog()`), NOT from
@@ -57,4 +59,5 @@ Dead/unreachable (tracked in #609): `DebugConsole` overlay class
 - Issue/PR inventory: `.audit-tmp/` triage (257 issues / 339 PRs exported).
 - Worker reports: W-A1 (management+packages/ui), W-A2 (function+web),
   W-B (surface enumeration), W-C (restoration claims), W-D1/W-D2 (uncited).
-- Visual review: see `docs/verification/` capture records for this RC.
+- Visual review: capture records for this RC were ephemeral artifacts removed
+  under #1049; see `35559378:docs/verification/ui-rollback-ae-0-14-0/`.

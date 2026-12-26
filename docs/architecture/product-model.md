@@ -2,7 +2,7 @@
 
 - Status: Draft（#189 再評価に基づく。採用後に Accepted へ更新）
 - Date: 2026-11-17
-- 正本: `docs/architecture/project.md`（charter）/ `docs/architecture/offline-core.md` / `docs/architecture/storage-policy.md` / `docs/architecture/widget/index.md`
+- 正本: `docs/architecture/process/project.md`（charter）/ `docs/architecture/offline-core.md` / `docs/architecture/storage-policy.md` / `docs/architecture/widget/index.md`
 - 経緯: ユーザー指摘により、既存3層構造（`src/shared` / `src/management` / `src/function`）と内部APIを無条件の制約としない再導出を行った記録。#196 の計画は本書の成立条件を前提に再評価する。
 
 ## 1. 製品が実現すべきこと（要求の再導出）

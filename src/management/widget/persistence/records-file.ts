@@ -16,7 +16,7 @@ import {
 	readJson,
 	readJsonText,
 	writeJson,
-} from "@/management/storage/persistence";
+} from "@/management/storage/persistence/io";
 import type { WidgetRecord } from "@/management/widget/record/types";
 import { parseRecordsJsonValue } from "@/management/widget/record/types";
 
@@ -69,7 +69,8 @@ export const readWidgetRecordsFileStrict = async (
 			`widgets/widgets.json could not be read: ${errorMessage(error)}`,
 		);
 	}
-	if (raw == null || !raw.trim()) return { status: "missing" };
+	if (raw === null || raw === undefined || !raw.trim())
+		return { status: "missing" };
 
 	let parsed: unknown;
 	try {
@@ -148,7 +149,7 @@ export const upsertWidgetRecords = async (
 		await writeWidgetRecords(win, Array.from(upserted.values()));
 	};
 	const { resolvePersistenceLockRoot, withPersistenceLock } = await import(
-		"@/management/storage/lock/persistence-lock"
+		"@/management/storage/lock/persistence"
 	);
 	const lockRoot = await resolvePersistenceLockRoot(win);
 	if (!lockRoot) {

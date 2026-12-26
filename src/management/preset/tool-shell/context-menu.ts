@@ -1,4 +1,4 @@
-import type { CepMenuPayload } from "@/management/dialog/context-menu";
+import type { CepMenuPayload } from "@/management/dialog/popup/context-menu";
 import { i18n } from "@/management/i18n/index";
 
 export const PRESET_TOOL_CTX = {
@@ -18,8 +18,8 @@ export const PRESET_TOOL_CTX = {
 const SEP: CepMenuPayload["menu"][number] = { label: "---" };
 
 const actionsMenu = (): CepMenuPayload["menu"] => [
-	{ id: PRESET_TOOL_CTX.save, label: i18n.t("common:actions.create") },
-	{ id: PRESET_TOOL_CTX.cancel, label: i18n.t("common:buttons.cancel") },
+	{ id: PRESET_TOOL_CTX.save, label: i18n.t("shared:actions.create") },
+	{ id: PRESET_TOOL_CTX.cancel, label: i18n.t("shared:buttons.cancel") },
 ];
 
 const resolveEditableField = (
@@ -51,27 +51,27 @@ const buildTextFieldMenu = (
 		menu: [
 			{
 				id: PRESET_TOOL_CTX.textSelectAll,
-				label: i18n.t("common:actions.selectAll"),
+				label: i18n.t("shared:actions.selectAll"),
 			},
 			SEP,
 			{
 				id: PRESET_TOOL_CTX.textCut,
-				label: i18n.t("common:actions.cut"),
+				label: i18n.t("shared:actions.cut"),
 				enabled: !readOnly && hasValue,
 			},
 			{
 				id: PRESET_TOOL_CTX.textCopy,
-				label: i18n.t("common:actions.copy"),
+				label: i18n.t("shared:actions.copy"),
 				enabled: hasValue,
 			},
 			{
 				id: PRESET_TOOL_CTX.textPaste,
-				label: i18n.t("common:actions.paste"),
+				label: i18n.t("shared:actions.paste"),
 				enabled: !readOnly,
 			},
 			{
 				id: PRESET_TOOL_CTX.textClear,
-				label: i18n.t("common:actions.clear"),
+				label: i18n.t("shared:actions.clear"),
 				enabled: !readOnly && hasValue,
 			},
 			SEP,

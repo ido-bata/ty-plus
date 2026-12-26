@@ -1,0 +1,6 @@
+{
+	"error": {
+		"code": "forbidden",
+		"message": "Only the package owner or an admin may perform this action."
+	}
+}

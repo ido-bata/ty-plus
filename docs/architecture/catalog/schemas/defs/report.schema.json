@@ -1,0 +1,38 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://ty-plus.dev/publisher/v1/report.schema.json",
+	"title": "Moderation report",
+	"description": "Report record returned by POST /publisher/v1/reports and listed via GET /publisher/v1/moderation/reports (admin only).",
+	"type": "object",
+	"required": [
+		"reportId",
+		"contentId",
+		"reporterId",
+		"reason",
+		"status",
+		"createdAt"
+	],
+	"additionalProperties": false,
+	"properties": {
+		"reportId": {
+			"type": "string",
+			"pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$"
+		},
+		"contentId": {
+			"type": "string",
+			"pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$"
+		},
+		"reporterId": {
+			"type": "string",
+			"pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$"
+		},
+		"reason": {
+			"enum": ["spam", "illegal", "malware", "impersonation", "other"]
+		},
+		"detail": { "type": "string", "maxLength": 2000 },
+		"status": {
+			"enum": ["open", "resolved", "dismissed"]
+		},
+		"createdAt": { "type": "string", "format": "date-time" }
+	}
+}

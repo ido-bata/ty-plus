@@ -4,7 +4,7 @@
  */
 
 import type { Preset } from "@/management/preset/contract";
-import { getLocalPresetCatalog } from "@/management/preset/repository/local-catalog";
+import { getLocalPresetCatalog } from "@/management/preset/repo/local-catalog";
 import { tryGetDataServices } from "@/management/workspace/core/services";
 
 export type { Preset };
@@ -29,7 +29,7 @@ const hostWindow = (): Window => {
 /**
  * List the local preset catalog.
  *
- * Issue #145: this used to be `getDataServices().presetRepository.list()`,
+ * Issue #145: this used to be `getDataServices().presetRepo.list()`,
  * which made a purely local read fail with `GatewayBootRequiredError` whenever
  * the cloud gateway had not booted. The rows are file-backed, so they are read
  * through the local catalog and the gateway is not consulted at all.

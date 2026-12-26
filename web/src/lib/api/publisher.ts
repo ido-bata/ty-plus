@@ -1,0 +1,117 @@
+/**
+ * `/publisher/v1` client (ADR-0009 contract 4). Every endpoint requires the
+ * session cookie; ownership is enforced server-side (`creatorId` match or
+ * `role=admin`).
+ */
+import type {
+	PackageCreateRequest,
+	PackageListResponse,
+	PackageRecord,
+	TyPlusManifest,
+} from "@ty-plus/catalog";
+import { type ApiFetch, apiRequest } from "./http";
+
+const PUBLISHER_BASE = "/publisher/v1";
+
+/**
+ * Outcome of the best-effort archive-object cleanup that follows a publish
+ * or revoke commit (ADR-0009 contract, Issue #1030). `"incomplete"` means
+ * the state change succeeded but some stored archive objects could not be
+ * deleted; re-running the same operation retries the collection.
+ */
+type ArchiveCleanupStatus = "complete" | "incomplete";
+
+/**
+ * Response body of the mutation endpoints that report archive cleanup:
+ * `POST …/publish`, `POST …/revoke`, `POST …/source/github` (and the admin
+ * moderation revoke). It extends `PackageRecord` with `archiveCleanup`;
+ * the field stays optional so the client also tolerates additive or
+ * absent fields from a backend that predates the contract.
+ */
+export interface PackageActionResult extends PackageRecord {
+	archiveCleanup?: ArchiveCleanupStatus;
+}
+
+interface GitHubSourceInput {
+	/** `owner/name` of the GitHub repository publishing Releases. */
+	repo: string;
+	/** Optional release tag to pin the sync source to. */
+	tag?: string;
+}
+
+export interface PublisherClient {
+	listPackages: (query?: {
+		limit?: number;
+		offset?: number;
+	}) => Promise<PackageListResponse>;
+	getPackage: (packageId: string) => Promise<PackageRecord>;
+	getArchiveManifest: (packageId: string) => Promise<TyPlusManifest>;
+	createPackage: (request: PackageCreateRequest) => Promise<PackageRecord>;
+	uploadArchive: (packageId: string, archive: Blob) => Promise<PackageRecord>;
+	publishPackage: (packageId: string) => Promise<PackageActionResult>;
+	revokePackage: (packageId: string) => Promise<PackageActionResult>;
+	registerGitHubSource: (
+		packageId: string,
+		source: GitHubSourceInput,
+	) => Promise<PackageActionResult>;
+}
+
+export function createPublisherClient(fetchImpl?: ApiFetch): PublisherClient {
+	const call = <T>(
+		path: string,
+		options?: Parameters<typeof apiRequest<T>>[1],
+	) => apiRequest<T>(path, { ...options, fetchImpl });
+
+	return {
+		listPackages(query = {}) {
+			const params = new URLSearchParams();
+			if (query.limit !== undefined) params.set("limit", String(query.limit));
+			if (query.offset !== undefined)
+				params.set("offset", String(query.offset));
+			const suffix = params.size > 0 ? `?${params.toString()}` : "";
+			return call<PackageListResponse>(`${PUBLISHER_BASE}/packages${suffix}`);
+		},
+		getPackage(packageId) {
+			return call<PackageRecord>(
+				`${PUBLISHER_BASE}/packages/${encodeURIComponent(packageId)}`,
+			);
+		},
+		getArchiveManifest(packageId) {
+			return call<TyPlusManifest>(
+				`${PUBLISHER_BASE}/packages/${encodeURIComponent(packageId)}/archive-manifest`,
+			);
+		},
+		createPackage(request) {
+			return call<PackageRecord>(`${PUBLISHER_BASE}/packages`, {
+				method: "POST",
+				body: request,
+			});
+		},
+		uploadArchive(packageId, archive) {
+			return call<PackageRecord>(
+				`${PUBLISHER_BASE}/packages/${encodeURIComponent(packageId)}/archive`,
+				{ method: "PUT", rawBody: archive, contentType: "application/zip" },
+			);
+		},
+		publishPackage(packageId) {
+			return call<PackageActionResult>(
+				`${PUBLISHER_BASE}/packages/${encodeURIComponent(packageId)}/publish`,
+				{ method: "POST" },
+			);
+		},
+		revokePackage(packageId) {
+			return call<PackageActionResult>(
+				`${PUBLISHER_BASE}/packages/${encodeURIComponent(packageId)}/revoke`,
+				{ method: "POST" },
+			);
+		},
+		registerGitHubSource(packageId, source) {
+			return call<PackageActionResult>(
+				`${PUBLISHER_BASE}/packages/${encodeURIComponent(packageId)}/source/github`,
+				{ method: "POST", body: source },
+			);
+		},
+	};
+}
+
+export const publisherClient = createPublisherClient();

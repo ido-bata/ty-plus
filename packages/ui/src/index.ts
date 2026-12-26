@@ -19,17 +19,17 @@ export { Badge } from "./feedback/Badge";
 export { LoadingSpinner } from "./feedback/LoadingSpinner";
 export { Notice } from "./feedback/Notice";
 
-export { Checkbox } from "./fields/Checkbox";
-export { ColorField } from "./fields/ColorField";
-export { ColorSwatch } from "./fields/ColorSwatch";
-export { Input } from "./fields/Input";
-export { ListSelect } from "./fields/ListSelect";
-export { NumberField } from "./fields/NumberField";
-export { PathField } from "./fields/PathField";
-export { RangeField } from "./fields/RangeField";
-export { RegexEditor } from "./fields/RegexEditor";
-export { SearchField } from "./fields/SearchField";
-export { Textarea } from "./fields/Textarea";
+export { Checkbox } from "./fields/choice/Checkbox";
+export { ListSelect } from "./fields/choice/ListSelect";
+export { NumberField } from "./fields/choice/NumberField";
+export { RangeField } from "./fields/choice/RangeField";
+export { ColorField } from "./fields/color/Field";
+export { ColorSwatch } from "./fields/color/Swatch";
+export { Input } from "./fields/text/Input";
+export { PathField } from "./fields/text/PathField";
+export { RegexEditor } from "./fields/text/RegexEditor";
+export { SearchField } from "./fields/text/SearchField";
+export { Textarea } from "./fields/text/Textarea";
 export { Icon } from "./Icon";
 export * as Icons from "./icons";
 export {
@@ -53,11 +53,11 @@ export type {
 	AnchorGestureState,
 	GestureDirection,
 	GesturePoint,
-} from "./interaction/use-anchor-gesture";
+} from "./interaction/useAnchorGesture";
 export {
 	gestureDirection,
 	useAnchorGesture,
-} from "./interaction/use-anchor-gesture";
+} from "./interaction/useAnchorGesture";
 export { MediaFrame } from "./layout/MediaFrame";
 export { ScrollArea } from "./layout/ScrollArea";
 export { Surface } from "./layout/Surface";

@@ -32,7 +32,7 @@ tasks:
         - src/function/onboarding/ui/Animation.test.tsx
         - src/management/preset/workspace/Tile.test.tsx
         - src/management/setting/dialog/sections/ComponentPreviewSection.test.tsx
-        - src/management/storage/initialization.test.ts
+        - src/management/storage/init.test.ts
   T2-VITEST-DOM-HARNESS:
     status: verification_pending
     changes:
@@ -64,11 +64,11 @@ tasks:
       typecheck_test_owned_diagnostics: 0
       typecheck_test_total_remaining: 18
       focused_passed_files:
-        - file: src/management/storage/widget-state-store.test.ts
+        - file: src/management/storage/widgetStateStore.test.ts
           tests: 7
-        - file: src/management/widget/__e2e__/display.test.tsx
+        - file: src/management/widget/flows/display.test.tsx
           tests: 13
-        - file: src/management/workspace/placement/notify-panels-after-preset-save.test.ts
+        - file: src/management/workspace/placement/notifyPanelsAfterPresetSave.test.ts
           tests: 3
       preset_edit_probe:
         result: pass
@@ -120,7 +120,7 @@ inventory:
     failed_tests: 0
     signature: null
     owner_task: T2-VITEST-REINCLUDE-GREEN
-  - file: src/management/storage/initialization.test.ts
+  - file: src/management/storage/init.test.ts
     result: pass
     failed_tests: 0
     signature: null
@@ -145,7 +145,7 @@ inventory:
     failed_tests: 2
     signature: "ty-plus-init.json not found (no app root)"
     owner_task: T2-VITEST-STORAGE-CONTRACT
-  - file: src/management/storage/widget-state-store.test.ts
+  - file: src/management/storage/widgetStateStore.test.ts
     result: assertion_fail
     failed_tests: 2
     signature: "persistence mock does not export readJsonText"
@@ -159,7 +159,7 @@ inventory:
     failed_tests: 2
     signature: "ReferenceError: window is not defined"
     owner_task: T2-VITEST-DOM-HARNESS
-  - file: src/management/preset/__e2e__/remove.test.tsx
+  - file: src/management/preset/flows/remove.test.tsx
     result: assertion_fail
     failed_tests: 10
     signature: "delete action/callback assertions observe zero calls or no deleting button"
@@ -191,12 +191,12 @@ inventory:
       skipped_tests: 24
       full_run: timeout_180s
       exclusion_removed: false
-  - file: src/management/preset/__e2e__/create.test.tsx
+  - file: src/management/preset/flows/create.test.tsx
     result: collection_fail
     failed_tests: 0
     signature: "hoisted vi.mock factory references invalid top-level state"
     owner_task: T2-VITEST-PRESET-FLOWS
-  - file: src/management/widget/__e2e__/display.test.tsx
+  - file: src/management/widget/flows/display.test.tsx
     result: collection_fail
     failed_tests: 0
     signature: "widget registry mock does not export _widgetGlobs"

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect } from "storybook/test";
 
-import type { LogMessage } from "@/management/debug/console/types";
+import type { LogMessage } from "@/management/debug/console/store/types";
 
 import { type FilterLevel, Panel } from "./Panel";
 

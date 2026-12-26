@@ -35,6 +35,7 @@ pub enum TyPlusError {
     /// The required data is missing or malformed. Examples:
     /// - appRoot not found in the registry
     /// - a JSON file fails schema validation
+    ///
     /// Exit code 4.
     #[error("data error: {0}")]
     Data(String),

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Prepare the current worktree. Every worktree frontend (Worktrunk `wt`,
-# Orca, plain `git worktree`) calls this through `mise run worktree:setup`,
+# plain `git worktree`) calls this through `mise run worktree:setup`,
 # so a worktree ends up in the same state no matter which tool created it.
 # Safe to run repeatedly.
 set -euo pipefail

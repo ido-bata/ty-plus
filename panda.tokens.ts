@@ -1,7 +1,7 @@
 /**
  * Shared Panda token definitions — single source for both the CEP panel
  * build (root panda.config.ts) and the official web build
- * (apps/web/panda.config.ts). Token *values* intentionally reference the
+ * (web/panda.config.ts). Token *values* intentionally reference the
  * shared `--ty-*` custom properties; platform-specific concerns
  * (breakpoints, globalCss) live in each config, not here.
  */

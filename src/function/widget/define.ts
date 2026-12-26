@@ -22,7 +22,7 @@ import type {
 	GridSettings,
 	SurfaceState,
 } from "@/management/workspace/core/state";
-import type { Layout } from "@/management/workspace/layout/grid-document";
+import type { Layout } from "@/management/workspace/layout/document/gridModel";
 import { register } from "./registry-core";
 
 // ── Size constraint ──────────────────────────────────────────────────────────────

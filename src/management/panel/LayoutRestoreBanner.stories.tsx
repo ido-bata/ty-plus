@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import type { JSX } from "react";
-import type { LayoutRestoreNotice } from "@/management/workspace/layout/restore-plan";
+import type { LayoutRestoreNotice } from "@/management/workspace/layout/document/restore-plan";
 import { css } from "@/styled-system/css";
 
 import { LayoutRestoreBanner } from "./LayoutRestoreBanner";

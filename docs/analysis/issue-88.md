@@ -28,7 +28,7 @@
 - `src/management/preset/workspace/glyph.tsx` — `WorkspacePresetGlyph` (the in-tile renderer for all four `PresetIcon` kinds).
 - `src/management/preset/workspace/GlyphCachedImage.tsx` — image-only delegate to `ThumbnailTile` via the Rust thumbnail cache pipeline.
 - `src/function/widget/utility/directory-browser/ThumbnailTile.tsx` + `hooks/useThumbnail.ts` — Rust thumbnail dispatcher (`mtime_ms == 0` rejected, fixed sentinel timestamp documented).
-- `src/management/preset/image-src-for-browser.ts` — `isPresetImageSrcSafe` and `imageSrcForBrowser`. The canonical image-src allowlist (`https:`, `file:`, absolute Windows/Unix paths; `javascript:`, `data:text/html`, and other schemes rejected). Used by `info` widget and DirectoryBrowser.
+- `src/management/preset/imageSrcForBrowser.ts` — `isPresetImageSrcSafe` and `imageSrcForBrowser`. The canonical image-src allowlist (`https:`, `file:`, absolute Windows/Unix paths; `javascript:`, `data:text/html`, and other schemes rejected). Used by `info` widget and DirectoryBrowser.
 - `src/management/workspace/background/parse.ts:27-34` — `isSafeUrlScheme` (`https://` and `data:image/` only; rejects `javascript:` and others). The background-image allowlist. Same principle, narrower scope.
 - `src/management/widget/catalog.tsx:48-62` — `WIDGET_ICONS: Record<string, LucideIcon>` maps the descriptor `icon` field to a Lucide component. Currently only `Crosshair` for `anchor-point`.
 - `docs/architecture/widget/anchor-point.md` — anchor-point canonical spec. Confirms the 3×3 grid renders via `top`/`left` math and does not mention any image payload.
@@ -146,7 +146,7 @@ type AnchorPointLayoutData = {
 };
 ```
 
-…stored under `layout.data` and read by `AnchorPointWidget` from `layout.data` at render time. Per-cell entries map cleanly to `ANCHOR_POSITIONS`. Persistence is automatic because `Layout.data` is part of the grid document that `cross-panel-write.ts:112` already reads and writes.
+…stored under `layout.data` and read by `AnchorPointWidget` from `layout.data` at render time. Per-cell entries map cleanly to `ANCHOR_POSITIONS`. Persistence is automatic because `Layout.data` is part of the grid document that `crossPanelWrite.ts:112` already reads and writes.
 
 **Finding — `Layout.data` is a perfect fit for the persistence requirement, but adding a writer/reader is new contract.** The slot exists; nothing has ever populated or consumed it.
 
@@ -177,7 +177,7 @@ The codebase has a full image-render pipeline:
 | Discriminated icon type (`text` / `emoji` / `image` / `canvas`) | `src/management/preset/contract.ts:41-78` |
 | `image` constructor `presetIconImage(src)` | `src/management/preset/contract.ts:72-74` |
 | Editor draft ↔ icon conversion (all 4 kinds) | `src/management/preset/icon-editor.ts` |
-| URL safety allowlist (`https:`, `file:`, absolute paths; `javascript:`/`data:text/html` rejected) | `src/management/preset/image-src-for-browser.ts` |
+| URL safety allowlist (`https:`, `file:`, absolute paths; `javascript:`/`data:text/html` rejected) | `src/management/preset/imageSrcForBrowser.ts` |
 | Tile renderer that delegates to all 4 kinds | `src/management/preset/workspace/glyph.tsx` (`WorkspacePresetGlyph`) |
 | Image-only render → Rust thumbnail cache | `src/management/preset/workspace/GlyphCachedImage.tsx` → `ThumbnailTile.tsx` |
 | Background-image safety allowlist (narrower) | `src/management/workspace/background/parse.ts:27-34` |
@@ -232,7 +232,7 @@ The issue body notes that the user may be conflating this with `renderAlignGestu
 |----|---------|----------------|
 | F1 | The descriptor contract (`define.ts:58-84`) carries no image payload; `icon: string` is a Lucide name only. `WidgetRenderProps` carries no image override. | **Contract gap** |
 | F2 | `Layout.data?: Record<string, unknown>` exists in `grid-document.ts:178-188`, is parsed through the persistence round-trip, and is currently **unused** by any consumer in `src/`. | **Dormant slot available** |
-| F3 | Image render infrastructure is complete: `PresetIcon.image` (`contract.ts:72-74`), `WorkspacePresetGlyph` (`glyph.tsx`), `GlyphCachedImage` (`GlyphCachedImage.tsx`), `ThumbnailTile` (Rust gateway), `isPresetImageSrcSafe` + `imageSrcForBrowser` (`image-src-for-browser.ts`). | **Infrastructure present** |
+| F3 | Image render infrastructure is complete: `PresetIcon.image` (`contract.ts:72-74`), `WorkspacePresetGlyph` (`glyph.tsx`), `GlyphCachedImage` (`GlyphCachedImage.tsx`), `ThumbnailTile` (Rust gateway), `isPresetImageSrcSafe` + `imageSrcForBrowser` (`imageSrcForBrowser.ts`). | **Infrastructure present** |
 | F4 | No existing per-cell editor UI for any widget. `icon-editor.ts` provides the 4-kind draft model but no widget-specific picker that lets the user assign images to a 3×3 grid. | **Editor UI missing** |
 | F5 | No `presets.json`-style writer/reader for arbitrary widget payloads. The grid document mutation paths today cover only tile add / move / resize. | **Persistence writer missing** |
 | F6 | Tests (`index.test.tsx`) and stories (`Component.stories.tsx`) cover click + gesture paths only. No regression net for "cell renders a custom image" or "cell falls back to default line span when no image is set". | **Test/story gap** |

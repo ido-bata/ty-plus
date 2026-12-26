@@ -34,7 +34,7 @@ type CepWindow = Window & {
 const setEvalScript = (fn: ReturnType<typeof vi.fn>): void => {
 	(window as CepWindow).__adobe_cep__ = {
 		evalScript: fn,
-		getHostEnvironment: () => ({ appName: "AEFT" }),
+		["getHostEnvironment"]: () => ({ appName: "AEFT" }),
 		getSystemPath: () => "",
 		dispatchEvent: () => undefined,
 	};

@@ -22,11 +22,14 @@ vi.mock("@/management/storage/workspace/store", () => ({
 	writeSettings: vi.fn(async () => undefined),
 }));
 
-vi.mock("@/management/setting/persistence/merge-settings-paths", () => ({
-	mergeSettingsPathsFromDisk: vi.fn(
-		async (_win: Window, settings: unknown) => settings,
-	),
-}));
+vi.mock(
+	"@/management/setting/persistence/locations/mergeSettingsPaths.ts",
+	() => ({
+		mergeSettingsPathsFromDisk: vi.fn(
+			async (_win: Window, settings: unknown) => settings,
+		),
+	}),
+);
 
 type Ctx = ReturnType<typeof useSettings>;
 

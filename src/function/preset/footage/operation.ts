@@ -5,7 +5,7 @@
  * - Calls host.addFootage({ filePath, toComp: true })
  * - Returns { action: "addFootage" }
  *
- * Read from: management/ae/host/contract.ts (HostAdapter)
+ * Read from: management/ae/host-contract.ts (HostAdapter)
  * Owns: src/function/preset/footage/operation.ts
  */
 

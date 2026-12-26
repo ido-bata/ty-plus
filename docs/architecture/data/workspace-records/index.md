@@ -27,9 +27,9 @@ Legacy paths are read-only. New writes use the new structure.
 
 ## Reading Order
 
-1. [common/index.md](common/index.md) — common fields and `type`/`param` conventions
-2. [workspace/layout.md](workspace/layout.md) — workspace layout record
-3. [workspace/appearance.md](workspace/appearance.md) — workspace background/appearance
+1. [shared-fields.md](shared-fields.md) — common fields and `type`/`param` conventions
+2. [surface/layout.md](surface/layout.md) — workspace layout record
+3. [surface/appearance.md](surface/appearance.md) — workspace background/appearance
 4. [preset/index.md](preset/index.md) and [preset/types.md](preset/types.md) — preset record and `preset.type`
 5. [widget/index.md](widget/index.md) and [widget/types.md](widget/types.md) — widget record and `widget.type`
 6. [group/index.md](group/index.md), [group/types.md](group/types.md), [group/folder-sync.md](group/folder-sync.md), [group/matchers.md](group/matchers.md) — group record and sync conditions

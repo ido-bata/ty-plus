@@ -1,5 +1,7 @@
 # #342 PresetStage 操作・フィードバック再設計 — 検証記録
 
+> **証跡ライフサイクル注記（#1049）**: 本書が参照する生の実行 artifact（`run.json`、スクリーンショット PNG、session dump、ae-diagnostics bundle 等の ephemeral 証跡）は #1049 で tracked tree から削除済み。削除前の内容は commit `35559378` の同パスで `git show 35559378:<path>` により参照できる。PASS/FAIL/BLOCKED の判定と観測値の正本は本書の記述である。
+
 対象: `apps/web/src/components/PresetStage.tsx`（index ヒーロー / features flagship の両方で共有）。
 撮影: `apps/web/scripts/capture-preset-stage.ts`（状態遷移対応の新規スクリプト。#345 のリリースゲートでも再利用可能）と `capture-screens.ts`（ページ全体のリグレッション確認用）。
 

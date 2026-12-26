@@ -2,7 +2,7 @@ import {
 	createCepNodeFileBrowserService,
 	type FileBrowserEntry,
 	type FileBrowserService,
-} from "@/management/storage/file-browser-service";
+} from "@/management/storage/services/fileBrowserService";
 
 export type ScopedDirectoryReadOptions = {
 	win: Window;

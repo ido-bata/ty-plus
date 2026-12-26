@@ -3,7 +3,7 @@ import path from "node:path";
 import type { StorybookConfig } from "@storybook/react-vite";
 import Icons from "unplugin-icons/vite";
 
-import { inlineOnigurumaWasmPlugin } from "../scripts/utils/vite-plugin-inline-oniguruma-wasm.js";
+import { inlineOnigurumaWasmPlugin } from "../scripts/vite/pluginInlineOnigurumaWasm";
 
 const projectRoot = path.resolve(import.meta.dirname, "..");
 const root = path.resolve(projectRoot, "src");
@@ -35,9 +35,9 @@ const root = path.resolve(projectRoot, "src");
  *     - "extendscript-ponyfill-resolver"
  *     - "extendscript-jsxbin"
  *     - "JSXBIN"
- *   scripts/utils/vite-plugin-cep-manifest-position.js
+ *   scripts/vite/pluginCepManifestPosition.js
  *     - "typlus-cep-manifest-position"
- *   scripts/utils/vite-plugin-strip-cep-dev-redirect.js
+ *   scripts/vite/pluginStripCepDevRedirect.js
  *     - "typlus-strip-cep-dev-redirect"
  *     - "typlus-add-data-main"
  *     - "typlus-rewrite-cep-dev-redirect"
@@ -107,7 +107,7 @@ const config: StorybookConfig = {
 			// is reachable through the `@/management/preset` barrel that
 			// most CEP components transitively touch. Without this plugin
 			// the WASM resolves to an empty module and Storybook aborts
-			// with `MISSING_EXPORT`. See scripts/utils/vite-plugin-inline-
+			// with `MISSING_EXPORT`. See scripts/vite/vite-plugin-inline-
 			// oniguruma-wasm.ts for details.
 			inlineOnigurumaWasmPlugin(),
 		];
@@ -122,12 +122,12 @@ const config: StorybookConfig = {
 		// causes `Module "node:child_process" has been externalized for
 		// browser compatibility. Cannot access "node:child_process.spawn"`
 		// once any story transitively touches the storage / IPC barrels.
-		// `.storybook/empty-node-module.js` exports inert stand-ins so the
+		// `.storybook/emptyNodeModule.js` exports inert stand-ins so the
 		// optimizer scan completes; the stories that reach this path are
 		// either already-stubs or never call the Node side at render time.
 		const emptyNodeModule = path.resolve(
 			import.meta.dirname,
-			"empty-node-module.js",
+			"emptyNodeModule.js",
 		);
 		config.resolve = {
 			...config.resolve,

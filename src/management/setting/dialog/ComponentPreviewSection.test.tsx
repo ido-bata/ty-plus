@@ -4,13 +4,13 @@
 
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { ComponentPreviewSection } from "./sections/ComponentPreviewSection";
+import { ComponentPreviewSection } from "./sections/samples/ComponentPreviewSection";
 
-vi.mock("@/management/preset/markdown/LiveEditor", () => ({
+vi.mock("@/management/preset/markdown/compose/LiveEditor.tsx", () => ({
 	MarkdownLiveEditor: () => <div data-testid="markdown-editor" />,
 }));
 
-vi.mock("@/management/storage/ui/file-entry/FileEntryList", () => ({
+vi.mock("@/management/storage/entries/FileEntryList", () => ({
 	FileEntryList: () => <div data-testid="directory-browser" />,
 }));
 

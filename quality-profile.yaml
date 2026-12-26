@@ -1,0 +1,22 @@
+schema_version: 1
+
+# Repository declaration contract (aude-skills quality-gate
+# verification-stage-placement.md). Each lane names the canonical
+# entrypoint that lane must run; guard verifies the referenced tasks exist.
+lanes:
+  fast: "mise run validate:fast"
+  integration: "mise run validate:integration"
+  release: "mise run validate:release"
+
+paths:
+  docs_only:
+    - "**/*.md"
+    - "docs/**"
+  integration_triggers:
+    - ".github/workflows/**"
+    - "quality-profile.yaml"
+    - "mise.toml"
+    - "**/bun.lock"
+    - "**/package-lock.json"
+    - "**/Cargo.lock"
+    - "rust/**"

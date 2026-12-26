@@ -11,7 +11,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LayoutRestoreBanner } from "@/management/panel/LayoutRestoreBanner";
-import type { LayoutRestoreNotice } from "@/management/workspace/layout/restore-plan";
+import type { LayoutRestoreNotice } from "@/management/workspace/layout/document/restore-plan";
 
 const corruptNotice: LayoutRestoreNotice = {
 	status: "corrupt",

@@ -27,9 +27,9 @@ const descriptorSrc = readFileSync(descriptorPath, "utf8");
 // sample row, the status line). Their `t()` calls are part of the same
 // use-side surface, so they are covered by the same key check.
 const extractedSrcs: readonly { file: string; src: string }[] = [
-	"FontViewerBanners.tsx",
-	"FontViewerSampleRow.tsx",
-	"FontViewerStatusLine.tsx",
+	"rows/Banners.tsx",
+	"rows/SampleRow.tsx",
+	"rows/StatusLine.tsx",
 ].map((file) => ({ file, src: readFileSync(resolve(here, file), "utf8") }));
 
 const resolveKey = (root: Json, key: string): Json => {

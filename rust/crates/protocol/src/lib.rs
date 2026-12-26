@@ -3,16 +3,25 @@
 //! Domain behavior does not belong here. This crate owns only the versioned
 //! messages and validation rules that cross the IPC boundary.
 
+#[path = "wire/error.rs"]
 mod error;
+#[path = "wire/host_context.rs"]
 mod host_context;
+#[path = "wire/limits.rs"]
 mod limits;
+#[path = "wire/message.rs"]
 mod message;
+#[path = "wire/metadata.rs"]
 mod metadata;
+#[path = "wire/scan.rs"]
 mod scan;
 #[cfg(feature = "schema-generation")]
 pub mod schema;
+#[path = "wire/task.rs"]
 mod task;
+#[path = "wire/validation.rs"]
 mod validation;
+#[path = "wire/version.rs"]
 mod version;
 
 pub use error::{ProtocolError, StableErrorCode};
@@ -28,16 +37,17 @@ pub use message::{
     AcceptedEvent, BatchThumbnailRequest, BatchThumbnailResponse, BatchThumbnailResult,
     ConnectivityStatusDto, EventEnvelope, EventPayload, GenerateThumbnailRequest,
     GenerateThumbnailResponse, LookupOrGenerateThumbnailRequest, LookupOrGenerateThumbnailResponse,
-    LookupThumbnailRequest, LookupThumbnailResponse, OnlineCacheWriteRequest, OnlineCatalogQuery,
-    OnlineCatalogSearchItem, OnlineCatalogSearchResult, OnlineDownloadRequest,
+    LookupThumbnailRequest, LookupThumbnailResponse, OnlineCacheWriteRequest,
+    OnlineCatalogAssetSelection, OnlineCatalogQuery, OnlineCatalogSearchItem,
+    OnlineCatalogSearchResult, OnlineDownloadRequest, OnlinePackageCheckUpdatesRequest,
+    OnlinePackageInstallRequest, OnlinePackageListRequest, OnlinePackageUninstallRequest,
     OnlineSignedDownload, RequestEnvelope, ResponseEnvelope, ResponseOutcome, Warning,
     WireDecodeError, WireMessage,
 };
 pub use metadata::{
     CanonicalMethod, CanonicalOperationPolicy, DeadlineUnixMs, DiagnosticId, IdempotencyKey,
     IdempotencyPolicy, MethodName, RequestId, RequestMetadata, RetryClass, SessionId,
-    MAX_DEADLINE_HORIZON_MS, MAX_IDEMPOTENCY_KEY_BYTES, MAX_IDENTIFIER_BYTES,
-    MAX_METHOD_NAME_BYTES,
+    MAX_DEADLINE_HORIZON_MS, MAX_IDEMPOTENCY_KEY_BYTES, MAX_ID_BYTES, MAX_METHOD_NAME_BYTES,
 };
 pub use scan::{
     PluginEffectScanRequest, PluginEffectScanResult, PluginEffectScanRow, MAX_SCAN_ROOTS,

@@ -31,11 +31,11 @@ import React from "react";
 		expect(entries[0]?.specifier).toBe("./dynamic-module");
 	});
 
-	it('does NOT treat "./json-file-store" as importing from src/js', () => {
-		const source = `import { parseJsonObject } from "./json-file-store";`;
+	it('does NOT treat "./jsonFileStore" as importing from src/js', () => {
+		const source = `import { parseJsonObject } from "./jsonFileStore";`;
 		const entries = getImportEntries("test.ts", source);
 		expect(entries).toHaveLength(1);
-		expect(entries[0]?.specifier).toBe("./json-file-store");
+		expect(entries[0]?.specifier).toBe("./jsonFileStore");
 	});
 
 	it("parses export ... from re-exports", () => {

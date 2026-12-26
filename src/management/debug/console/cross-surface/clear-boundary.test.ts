@@ -22,22 +22,22 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { readCepOpenParams } from "@/management/ae/cep/transport";
-import { installReplayResponderWith } from "@/management/debug/console/interceptor";
+import { installReplayResponderWith } from "@/management/debug/console/middleware/interceptor";
 import {
 	readOpenParamsFromWindow,
 	toOpenParams,
 } from "@/management/debug/console/open-params";
 import {
-	__resetClearedAtForTest,
 	clearSharedLogs,
 	filterLogsByClearedAt,
 	getClearedAt,
 	readSharedLogs,
 	refreshSharedLogs,
+	resetClearedAtForTest,
 	setClearedAt,
 	subscribeSharedLogs,
 	writeSharedLogs,
-} from "@/management/debug/console/shared-bridge";
+} from "@/management/debug/console/store/shared-bridge";
 import { _resetBusForTests, createLogger } from "@/management/debug/logger";
 import * as cepStorage from "@/management/storage/cep";
 import type {
@@ -77,7 +77,7 @@ const flushMicrotasks = async (): Promise<void> => {
 
 beforeEach(async () => {
 	_resetBusForTests();
-	await __resetClearedAtForTest(window);
+	await resetClearedAtForTest(window);
 	// Belt-and-suspenders: also drop any raw retention entries from
 	// the in-memory storage so the read paths see an empty payload.
 	await cepStorage.deleteCepSharedData(window, "ty_plus_debug_logs_v1");

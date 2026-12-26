@@ -1,0 +1,63 @@
+#!/bin/sh
+# ty-plus pre-commit: PATH hardening for the Rust toolchain, then guard check.
+# Canonical source: scripts/git-hooks/pre-commit
+# Installed to <git-common-dir>/ty-plus-hooks/ by scripts/git-hooks/install.ts.
+
+# Pure shell expansion first: must not depend on external tools on PATH.
+hook_name="${0##*/}"
+hook_name="${hook_name##*\\}"
+
+# Make user-local toolchain directories resolvable even when the caller's
+# PATH is minimal (agent shells, GUI git clients, env -i). Order matters:
+# ~/.cargo/bin must precede the mise shims because the shims also provide
+# cargo/rustup, and a mise-dispatched cargo fails inside guard's
+# materialized index (the index mise.toml does not declare a rust tool and
+# guard disables auto-install), producing cargo metadata failed.
+extra_path=""
+for dir in "$HOME/.cargo/bin" "$HOME/.local/bin" "$HOME/.local/share/mise/shims" /opt/homebrew/bin /usr/local/bin; do
+    [ -d "$dir" ] || continue
+    case ":$PATH:$extra_path:" in
+        *":$dir:"*) ;;
+        *) extra_path="$extra_path:$dir" ;;
+    esac
+done
+if [ -n "$extra_path" ]; then
+    PATH="${extra_path#:}:$PATH"
+    export PATH
+fi
+
+common_dir="$(git rev-parse --git-common-dir 2>/dev/null)" || common_dir=""
+case "$common_dir" in
+    /*) ;;
+    "") ;;
+    *) common_dir="$PWD/$common_dir" ;;
+esac
+
+# Chain the repository's default-location hook first, preserving the global
+# shim's contract (arguments, stdin, cwd, exit status).
+local_status=0
+if [ -n "$common_dir" ]; then
+    local_hook="$common_dir/hooks/$hook_name"
+    if [ -x "$local_hook" ] && ! [ "$local_hook" -ef "$0" ]; then
+        "$local_hook" "$@" || local_status=$?
+    fi
+fi
+
+guard_status=0
+if [ "$hook_name" = "pre-commit" ]; then
+    GUARD_BIN="${GUARD_BIN:-guard}"
+    command -v "$GUARD_BIN" >/dev/null 2>&1 || {
+        echo "guard: hook is installed but '$GUARD_BIN' is not on PATH." >&2
+        echo "guard: fix PATH, run 'guard doctor', or remove it with 'guard setup --uninstall'." >&2
+        exit 1
+    }
+    guard_out="$(mktemp "${TMPDIR:-/tmp}/ty-plus-guard.XXXXXX")" || exit 1
+    GUARD_INVOCATION_SOURCE=pre-commit-hook "$GUARD_BIN" check >"$guard_out" 2>&1 || guard_status=$?
+    cat "$guard_out"
+    rm -f "$guard_out"
+fi
+
+if [ "$local_status" -ne 0 ]; then
+    exit "$local_status"
+fi
+exit "$guard_status"

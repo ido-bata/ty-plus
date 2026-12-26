@@ -8,7 +8,7 @@ ty-plus 是免费、开源的 After Effects CEP 扩展，可集中管理常用�
 [![License: MIT](https://img.shields.io/github/license/ido-bata/ty-plus)](LICENSE)
 [![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-555)](https://github.com/ido-bata/ty-plus/releases/latest)
 
-**[下载最新稳定版](https://github.com/ido-bata/ty-plus/releases/latest)** · [安装指南](docs/user-guide/installation/index.md) · [报告问题](https://github.com/ido-bata/ty-plus/issues/new/choose)
+**[下载最新稳定版](https://github.com/ido-bata/ty-plus/releases/latest)** · [安装指南](docs/user-guide/installation.md) · [报告问题](https://github.com/ido-bata/ty-plus/issues/new/choose)
 
 **语言:** [English](README.md) · [日本語](README.ja.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [简体中文](README.zh.md) · [Español](README.es.md) · [한국어](README.ko.md) · [Português](README.pt.md) · [Italiano](README.it.md) · [Русский](README.ru.md)
 
@@ -21,7 +21,7 @@ ty-plus 是免费、开源的 After Effects CEP 扩展，可集中管理常用�
 - **本地优先：** 核心功能可离线使用，无须登录或订阅。
 - **更新频道：** 在设置 → Updates 中选择 Stable、Beta 或 Insider；更新需手动安装。
 
-![ty-plus v0.10.1 在 macOS 的 Adobe After Effects 2026 中运行](docs/user-guide/assets/screenshots/v0.10.1-hero.png)
+![ty-plus v0.10.1 在 macOS 的 Adobe After Effects 2026 中运行](docs/user-guide/screenshots/v0.10.1-hero.webp)
 
 *ty-plus v0.10.1（Stable）在 macOS 的 Adobe After Effects 2026 中实际运行的界面。*
 
@@ -32,7 +32,7 @@ ty-plus 是免费、开源的 After Effects CEP 扩展，可集中管理常用�
 3. 使用兼容 CEP 的 ZXP 安装器安装，然后重新启动 After Effects。
 4. 在**窗口 → 扩展 → ty-plus** 中打开。
 
-每个版本还提供用于手动安装及校验的 ZIP 和各平台 manifest。请参阅[安装指南](docs/user-guide/installation/index.md)（日语）。
+每个版本还提供用于手动安装及校验的 ZIP 和各平台 manifest。请参阅[安装指南](docs/user-guide/installation.md)（日语）。
 
 ## 兼容性与已知限制
 
@@ -56,7 +56,7 @@ ty-plus 是免费、开源的 After Effects CEP 扩展，可集中管理常用�
 
 ## 帮助与参与
 
-- [用户指南](docs/user-guide/index.md) (日语) · [安装指南](docs/user-guide/installation/index.md) (日语)
+- [用户指南](docs/user-guide/index.md) (日语) · [安装指南](docs/user-guide/installation.md) (日语)
 - [报告问题或提出改进建议](https://github.com/ido-bata/ty-plus/issues/new/choose)
 - [参与贡献](CONTRIBUTING.md) · [安全政策](SECURITY.md)
 - [CI 实际状态](https://github.com/ido-bata/ty-plus/actions/workflows/ci.yml). 徽章显示 GitHub Actions 的实际执行状态，并不表示测试已通过。因账单问题导致任务启动前失败的情况记录在[问题 #59](https://github.com/ido-bata/ty-plus/issues/61)。

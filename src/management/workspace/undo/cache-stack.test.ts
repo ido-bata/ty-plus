@@ -2,7 +2,7 @@
  * Tests for the pure undo/redo stack used by the layout cache.
  *
  * This file exercises only the stack math. The companion persistence
- * wrapper (`layout-undo-cache.ts`) translates these operations into disk
+ * wrapper (`layoutCache.ts`) translates these operations into disk
  * writes under `<managed-root>/cache/layout-undo/`.
  */
 import { describe, expect, it } from "vitest";

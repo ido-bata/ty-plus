@@ -7,7 +7,7 @@ import type {
 import {
 	BACKGROUND_RENDER_BG_DEFAULT,
 	BACKGROUND_RENDER_PATTERN_FG,
-} from "@/management/workspace/literals/background-render-fallbacks";
+} from "@/management/workspace/literals/backgroundRenderFallbacks";
 
 /*
  * Fallback colours must be concrete hex, not `var(--color-ws-*)` references:
@@ -15,7 +15,7 @@ import {
  * a `var()` cannot provide — the unresolved `var(--color-ws-transparent-rgb-*)`
  * fallback invalidated the whole `background-image` declaration and the
  * preview/grid rendered solid (issue #754). The concrete values live in
- * `literals/background-render-fallbacks.ts` (design-tokens literal gate).
+ * `literals/backgroundRenderFallbacks.ts` (design-tokens literal gate).
  */
 const DEFAULT_GRID_BG = "var(--color-ty-bg-surface)";
 const BG_DEFAULT = BACKGROUND_RENDER_BG_DEFAULT;

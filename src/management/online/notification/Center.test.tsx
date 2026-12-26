@@ -8,7 +8,7 @@
 import { cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-	__resetDataServicesForTests,
+	resetDataServicesForTests,
 	setDataServicesBootMode,
 } from "@/management/workspace/core/services";
 import { NotificationCenter } from "./Center";
@@ -28,7 +28,7 @@ const mockedFetchFeed = vi.mocked(fetchNotificationFeed);
 
 describe("NotificationCenter — unbooted gateway (Issue #69)", () => {
 	beforeEach(() => {
-		__resetDataServicesForTests();
+		resetDataServicesForTests();
 		// Live boot mode with no registered gateway: `getDataServices()`
 		// throws `GatewayBootRequiredError`; `tryGetDataServices()` returns null.
 		setDataServicesBootMode("live");
@@ -37,7 +37,7 @@ describe("NotificationCenter — unbooted gateway (Issue #69)", () => {
 
 	afterEach(() => {
 		cleanup();
-		__resetDataServicesForTests();
+		resetDataServicesForTests();
 	});
 
 	it("falls back to the static feed instead of throwing GatewayBootRequiredError", async () => {

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { FileBrowserService } from "@/management/storage/file-browser-service";
+import type { FileBrowserService } from "@/management/storage/services/fileBrowserService";
 
 /**
  * Look for `folder_preview.png` (case-insensitive, per Ruling 9 of

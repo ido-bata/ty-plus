@@ -7,7 +7,7 @@ const { files } = vi.hoisted(() => ({
 const fileKey = (key: string, args: readonly unknown[]): string =>
 	`${key}:${JSON.stringify(args)}`;
 
-vi.mock("@/management/storage/persistence", () => ({
+vi.mock("@/management/storage/persistence/io", () => ({
 	readJson: vi.fn(
 		async (_win: Window, key: string, ...args: unknown[]) =>
 			(files.get(fileKey(key, args)) as Record<string, unknown> | undefined) ??
@@ -21,7 +21,7 @@ vi.mock("@/management/storage/persistence", () => ({
 	readJsonText: vi.fn(async () => null),
 }));
 
-vi.mock("@/management/setting/persistence/ty-plus-managed-root", () => ({
+vi.mock("@/management/setting/persistence/roots/tyPlusManagedRoot.ts", () => ({
 	resolveTyPlusManagedRootForPersistence: vi.fn(async () => "/managed/ty-plus"),
 }));
 

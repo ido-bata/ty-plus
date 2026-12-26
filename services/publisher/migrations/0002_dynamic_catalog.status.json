@@ -1,0 +1,7 @@
+{
+	"artifact": "0002_dynamic_catalog.sql",
+	"status": "active",
+	"decision": "keep",
+	"reason": "Persistent D1 migration history for the dynamic catalog plane (ADR-0009, Issue #1004). Required for every environment that provisions the publisher database; applied migrations are never temporary.",
+	"decided_at": "2026-12-19"
+}

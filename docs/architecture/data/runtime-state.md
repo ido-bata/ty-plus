@@ -6,10 +6,10 @@ Live state in `src/management/` vs auxiliary state models.
 
 | Boundary | Definition | Primary Consumers |
 | --- | --- | --- |
-| Settings model | [`src/management/setting/types.ts`](../../src/management/setting/types.ts) | [`src/management/setting/`](../../src/management/setting/), [`src/management/dialog/`](../../src/management/dialog/) |
-| Live workspace state | [`src/management/workspace/state/context-contract.ts`](../../src/management/workspace/state/context-contract.ts) | [`src/management/workspace/state/`](../../src/management/workspace/state/), [`src/management/panel/`](../../src/management/panel/) |
-| Persisted workspace subset | [`src/management/storage/hook.ts`](../../src/management/storage/hook.ts) | [`src/management/workspace/workspace-store.ts`](../../src/management/workspace/workspace-store.ts) |
-| Widget state | [`src/function/widget/state-slice-contract.ts`](../../src/function/widget/state-slice-contract.ts) | [`src/function/widget/`](../../src/function/widget/) |
+| Settings model | `../../src/management/setting/types.ts` | [`src/management/setting/`](../../../src/management/setting), [`src/management/dialog/`](../../../src/management/dialog) |
+| Live workspace state | `../../src/management/workspace/state/context-contract.ts` | [`src/management/workspace/state/`](../../../src/management/workspace/state), [`src/management/panel/`](../../../src/management/panel) |
+| Persisted workspace subset | [`src/management/storage/hook.ts`](../../../src/management/workspace/hook.ts) | `../../src/management/workspace/workspace-store.ts` |
+| Widget state | `../../src/function/widget/state-slice-contract.ts` | [`src/function/widget/`](../../../src/function/widget) |
 
 ## Decisions
 

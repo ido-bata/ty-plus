@@ -39,7 +39,7 @@ vi.mock("./managed-root", () => ({
 	resolveReadManagedRoot: mockResolveRead,
 }));
 
-import type { PersistenceGateway } from "../runtime-gateway-port";
+import type { PersistenceGateway } from "../services/runtimeGatewayPort";
 import {
 	initPersistenceGateway,
 	readJson,

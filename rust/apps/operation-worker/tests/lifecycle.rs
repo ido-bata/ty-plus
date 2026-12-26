@@ -32,7 +32,7 @@ fn request() -> RequestEnvelope {
         context: InvocationContext {
             host_context: HostContext {
                 app_root: "/Applications/After Effects".into(),
-                support_root: "/Users/test/Support".into(),
+                support_root: "/testbed/test/Support".into(),
                 session_id: "session-lifecycle".into(),
             },
             managed_root: ManagedRootContext::SessionDefault,

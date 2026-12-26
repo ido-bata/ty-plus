@@ -28,13 +28,14 @@ export default defineConfig({
 		],
 	},
 	test: {
+		// ast-grep-ignore: typescript-registered-long-form-token -- Vitest config field name (external contract)
 		environment: "node",
 		include: [
 			"src/shared/scenario/scenario-rule-runner.test.ts",
-			"src/shared/scenario/validator.test.ts",
-			"src/shared/scenario/loader.test.ts",
-			"src/shared/scenario/verification-matrix.test.ts",
-			"src/shared/scenario/real-anchors.test.ts",
+			"src/shared/scenario/validation/validator.test.ts",
+			"src/shared/scenario/anchors/loader.test.ts",
+			"src/shared/scenario/validation/verification-matrix.test.ts",
+			"src/shared/scenario/anchors/dom.test.ts",
 		],
 		exclude: ["node_modules", "dist", "coverage", "archive/**", "docs/**"],
 		testTimeout: 5000,

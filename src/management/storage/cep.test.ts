@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { _resetBusForTests, getEntries } from "@/management/debug/logger";
-import { runCepEvalScript } from "@/management/storage/cep";
+import {
+	getCepEvalScriptStats,
+	runCepEvalScript,
+} from "@/management/storage/cep";
 
 /**
  * Issue #71: some CEP hosts invoke the evalScript callback with a DOM
@@ -48,5 +51,45 @@ describe("runCepEvalScript non-string result guard (Issue #71)", () => {
 	it("passes string results through unchanged", async () => {
 		const win = winWithEvalResult('{"ok":true}');
 		await expect(runCepEvalScript(win, "1+1")).resolves.toBe('{"ok":true}');
+	});
+});
+
+describe("runCepEvalScript transport stats (Issue #1061)", () => {
+	it("counts issued/completed calls and publishes a window snapshot", async () => {
+		const win = winWithEvalResult("42");
+
+		await runCepEvalScript(win, "1+1");
+		await runCepEvalScript(win, "2+2");
+
+		const stats = getCepEvalScriptStats(win);
+		expect(stats.issued).toBe(2);
+		expect(stats.completed).toBe(2);
+		expect(stats.timedOut).toBe(0);
+		expect(stats.inFlight).toBe(0);
+		expect(stats.recentMs).toHaveLength(2);
+		const snapshot = (
+			win as Window & { __tyPlusEvalScriptStats?: typeof stats }
+		).__tyPlusEvalScriptStats;
+		expect(snapshot?.issued).toBe(2);
+	});
+
+	it("records timeouts without completing the call", async () => {
+		const win = {
+			__adobe_cep__: {
+				// Never invokes the callback — simulates a queued script that
+				// outlives the JS-side timeout on a backlogged engine.
+				evalScript: () => {},
+			},
+		} as unknown as Window;
+
+		await expect(
+			runCepEvalScript(win, "1+1", { timeoutMs: 5 }),
+		).rejects.toThrow("CEP evalScript timeout");
+
+		const stats = getCepEvalScriptStats(win);
+		expect(stats.issued).toBe(1);
+		expect(stats.completed).toBe(0);
+		expect(stats.timedOut).toBe(1);
+		expect(stats.inFlight).toBe(0);
 	});
 });

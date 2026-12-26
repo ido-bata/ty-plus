@@ -17,3 +17,15 @@ run = "bash scripts/worktree/setup.sh"
 [tasks."worktree:teardown"]
 description = "Release out-of-tree resources before this worktree is removed"
 run = "bash scripts/worktree/teardown.sh"
+
+[tasks."validate:fast"]
+description = "Fast local gate: typecheck plus the curated fast test subset"
+run = "bun run typecheck && bash tools/test-fast.sh"
+
+[tasks."validate:integration"]
+description = "PR integration gate (static + unit + coverage + locale checks)"
+run = "bun run ci:pr"
+
+[tasks."validate:release"]
+description = "Full release gate including storybook"
+run = "bun run ci"

@@ -1,11 +1,11 @@
 import type { Decorator } from "@storybook/react";
 import { type ReactNode, useEffect } from "react";
 
-import { ensureI18nInitialized, forceEnglishLocale } from "./i18n-init-once";
+import { ensureI18nInitialized, forceEnglishLocale } from "./i18nInitOnce";
 
 /**
  * Thin wrapper that runs i18next post-init background work. The
- * synchronous init at the top of `./i18n-init-once.ts` already wired
+ * synchronous init at the top of `./i18nInitOnce.ts` already wired
  * `initReactI18next` and seeded bundled resources with `lng: "en"`
  * before the first story renders, so this boundary only:
  *

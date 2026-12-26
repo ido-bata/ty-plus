@@ -7,10 +7,10 @@ thumbnail の decode / encode / 永続化を所有し、React パネルは表示
 
 ## 読む順番
 
-1. [`../runtime/host-boundary.md`](../runtime/host-boundary.md) — 所有境界の正典
-2. [`../storage/workspace-tree.md`](../storage/workspace-tree.md) — managed tree の正典
-3. [`../data/contracts.md`](../data/contracts.md) — IPC wire contract の正典
-4. [`../../../decisions/2026-08-26-thumbnail-pipeline.md`](../../../decisions/2026-08-26-thumbnail-pipeline.md) — アーキテクチャ選択の ADR
+1. `../runtime/host-boundary.md` — 所有境界の正典
+2. `../storage/workspace-tree.md` — managed tree の正典
+3. `../data/contracts.md` — IPC wire contract の正典
+4. `../../../decisions/2026-08-26-thumbnail-pipeline.md` — アーキテクチャ選択の ADR
 
 ## スコープ (v1)
 
@@ -133,7 +133,7 @@ GenerateThumbnailResponse {
 ```
 
 定義元: `src/management/ae/files/runtime-gateway.ts` (const + 型)、
-`src/management/ae/files/runtime-gateway-impl.ts` (impl)。
+`src/management/ae/files/runtimeGatewayImpl.ts` (impl)。
 protocol source は `rust/crates/protocol/src/`。
 
 ## パネル側フック

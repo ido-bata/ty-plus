@@ -26,7 +26,8 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { buildReleaseWorker } from "../../cep/operation-worker-update";
+import { CEP_RELEASE_DIR } from "../../cep/bundle-dir";
+import { buildReleaseWorker } from "../../cep/operationWorkerUpdate";
 import { assertNoSecrets } from "../release/secret-scan";
 import { extractSignatureEvidence } from "../sign/signature-evidence";
 import {
@@ -109,6 +110,7 @@ export const plannedSteps = (options: {
 		"run",
 		"verify:online-gateway:package",
 		"--",
+		`--cep-root=dist/${CEP_RELEASE_DIR}`,
 		"--trust-mode=release",
 		`--product-version=${options.productVersion}`,
 	]);
@@ -122,6 +124,7 @@ export const plannedSteps = (options: {
 	const releaseManifest = step("generate release manifest (release trust)", [
 		"bun",
 		"scripts/package/release/manifest.ts",
+		`--worker-root=dist/${CEP_RELEASE_DIR}`,
 		"--trust-mode=release",
 		"--artifact=dist/app.ty-plus.zip",
 		"--artifact=dist/app.ty-plus.zxp",
@@ -233,7 +236,7 @@ export const runReleaseBuild = async (
 	// Audit the staged pack input before it is archived. dist/cep-pack is
 	// created by the packaging step itself, so the scan targets its source:
 	// nothing distributable exists until this has passed.
-	assertNoSecrets(path.resolve("dist", "cep-dev"));
+	assertNoSecrets(path.resolve("dist", CEP_RELEASE_DIR));
 
 	run(plan.packageZip);
 

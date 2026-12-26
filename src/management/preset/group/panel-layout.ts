@@ -1,6 +1,6 @@
-import { tracksToPixels } from "@/management/workspace/layout/engine";
-import type { GridSettings } from "@/management/workspace/layout/grid-document";
-import type { Tile } from "@/management/workspace/surface/tiles";
+import { tracksToPixels } from "@/management/workspace/layout/document/engine";
+import type { GridSettings } from "@/management/workspace/layout/document/gridModel";
+import type { Tile } from "@/management/workspace/surface/tiles/records";
 
 const RING_CELLS = 1;
 

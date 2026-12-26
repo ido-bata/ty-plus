@@ -21,11 +21,11 @@ import { join } from "node:path";
 
 export const ENDPOINT = "https://secrets.rebuildup.dev";
 export const PROJECT_ID = "4a42939b-5be2-47e7-8a23-f8931dfe2b1d";
-export const ENVIRONMENT = "dev";
+export const ENV = "dev";
 
 export interface BindingExpectation {
 	readonly projectId?: string;
-	readonly environment?: string;
+	readonly env?: string;
 	readonly endpoint?: string;
 }
 
@@ -42,12 +42,12 @@ function normalizeDomain(domain: string): string {
 export function verifyBinding({
 	bindingPath,
 	projectId = PROJECT_ID,
-	environment = ENVIRONMENT,
+	env = ENV,
 	endpoint = ENDPOINT,
 }: {
 	bindingPath: string;
 	projectId?: string;
-	environment?: string;
+	env?: string;
 	endpoint?: string;
 }): void {
 	if (!existsSync(bindingPath)) {
@@ -55,7 +55,7 @@ export function verifyBinding({
 	}
 	let binding: {
 		workspaceId?: string;
-		defaultEnvironment?: string;
+		defaultEnv?: string;
 		domain?: string;
 	};
 	try {
@@ -72,9 +72,9 @@ export function verifyBinding({
 			`${bindingPath} workspaceId=${binding.workspaceId ?? "(missing)"} does not match expected ${projectId}`,
 		);
 	}
-	if (binding.defaultEnvironment !== environment) {
+	if (binding.defaultEnv !== env) {
 		throw new Error(
-			`${bindingPath} defaultEnvironment=${binding.defaultEnvironment ?? "(missing)"} does not match expected ${environment}`,
+			`${bindingPath} defaultEnv=${binding.defaultEnv ?? "(missing)"} does not match expected ${env}`,
 		);
 	}
 	if (actualDomain !== expectedDomain) {
@@ -203,7 +203,7 @@ function isAuthenticated(cliPath: string): boolean {
 function login(cliPath: string, env: NodeJS.ProcessEnv = process.env): number {
 	const serviceToken = env.INFISICAL_TOKEN ?? env.INFISICAL_SERVICE_TOKEN;
 	if (serviceToken && serviceToken.length > 0) {
-		log(`Using INFISICAL_TOKEN from environment (non-interactive login).`);
+		log(`Using INFISICAL_TOKEN from env (non-interactive login).`);
 		return runInherited(cliPath, [
 			"login",
 			"--domain",
@@ -283,9 +283,7 @@ export function main(argv: readonly string[] = process.argv.slice(2)): void {
 		// Non-interactive CI path: the CLI consumes INFISICAL_TOKEN directly
 		// for subsequent `run` invocations, so skip the cached-session check
 		// and the interactive browser login.
-		log(
-			`INFISICAL_TOKEN set in environment; using it for non-interactive auth.`,
-		);
+		log(`INFISICAL_TOKEN set in env; using it for non-interactive auth.`);
 	} else if (isAuthenticated(cliPath)) {
 		log(`already authenticated to ${ENDPOINT}`);
 	} else {

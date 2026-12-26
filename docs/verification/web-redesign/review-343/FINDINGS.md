@@ -1,5 +1,7 @@
 # #343 Features「操作→状態→結果」説明 — 検証記録
 
+> **証跡ライフサイクル注記（#1049）**: 本書が参照する生の実行 artifact（`run.json`、スクリーンショット PNG、session dump、ae-diagnostics bundle 等の ephemeral 証跡）は #1049 で tracked tree から削除済み。削除前の内容は commit `35559378` の同パスで `git show 35559378:<path>` により参照できる。PASS/FAIL/BLOCKED の判定と観測値の正本は本書の記述である。
+
 対象: `apps/web/src/routes/features.tsx`（Features ページ再構成）。`PresetStage.tsx` は #342 の成果物として挙動を凍結し、利用側の最小変更のみ。
 撮影: `apps/web/scripts/capture-screens.ts`（ページ全体）と `capture-preset-stage.ts`（PresetStage 状態遷移のリグレッション確認）。commit `05d465f1`、clean tree。
 

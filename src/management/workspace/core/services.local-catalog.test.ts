@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	PresetCatalogParseError,
 	parsePresetCatalogJsonTextStrict,
-} from "@/management/preset/repository/json-text";
+} from "@/management/preset/repo/json-text";
 
 const storageMocks = vi.hoisted(() => ({
 	readPresetsJsonText: vi.fn<() => Promise<string | null>>(async () => null),
@@ -97,7 +97,7 @@ describe("readLocalPresetCatalog", () => {
 
 	it("matches the rows and errors of the strict parser the dialog path uses", async () => {
 		// Both the boot repository (`services.ts`) and the dialog's local
-		// fallback (`append-preset-from-dialog-disk.ts`) must reach the same
+		// fallback (`appendPresetFromDialogDisk.ts`) must reach the same
 		// verdict for the same bytes, or a corrupt catalog reads one way from
 		// one surface and another way from the other.
 		const bodies = [

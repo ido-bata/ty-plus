@@ -5,7 +5,7 @@ import type {
 	CloudGateway,
 	NotificationSummary,
 } from "@/management/online/contract";
-import { createStorybookCloudGateway } from "@/storybook/cloud-gateway-fixture";
+import { createStorybookCloudGateway } from "@/storybook/cloudGatewayFixture";
 import { OnlineServicesBoundary } from "@/storybook/online-services";
 import { assertScrollbarThumbVisible } from "@/storybook/quality/fit";
 

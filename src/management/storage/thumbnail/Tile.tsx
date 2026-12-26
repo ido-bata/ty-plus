@@ -1,6 +1,6 @@
 import { cx } from "@ty-plus/ui";
 import type { JSX } from "react";
-import type { FileBrowserEntry } from "@/management/storage/file-browser-service";
+import type { FileBrowserEntry } from "@/management/storage/services/fileBrowserService";
 import { css } from "@/styled-system/css";
 import { useThumbnail } from "./use-thumb";
 import { useIntersectionVisible } from "./useIntersectionVisible";

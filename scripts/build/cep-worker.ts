@@ -14,7 +14,7 @@
  * mode this repository has already hit twice (#175, #179).
  */
 
-import { buildDevelopmentWorker } from "../cep/operation-worker-update";
+import { buildDevelopmentWorker } from "../cep/operationWorkerUpdate";
 
 /** Hosts `operation-worker` can target; everywhere else is out of scope. */
 const NATIVE_HOSTS: ReadonlySet<NodeJS.Platform> = new Set(["win32", "darwin"]);

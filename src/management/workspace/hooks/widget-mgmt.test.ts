@@ -1,4 +1,4 @@
-import type { Layout, LayoutItem } from "@/management/workspace/layout/grid-document";
+import type { Layout, LayoutItem } from '@/management/workspace/layout/document/gridModel';
 import { createInitialSurfaceState } from "@/management/workspace/core/state";
 import type { SurfaceState } from "@/management/workspace/core/state";
 import { describe, expect, it, vi } from "vitest";

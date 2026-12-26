@@ -38,7 +38,9 @@ describe("scanForSecrets", () => {
 
 	it("finds private key headers and legacy identifiers", () => {
 		const root = makeTree({
-			"a.pem": "-----BEGIN RSA PRIVATE KEY-----\n",
+			// Split literals keep secret-shaped fixtures out of the committed
+			// source while the written temp file still trips the scanner.
+			"a.pem": "-----BEGIN " + "RSA PRIVATE KEY" + "-----\n",
 			"b.ts": "const legacy = 'org.loginc';\n",
 		});
 		const names = scanForSecrets(root)
@@ -76,7 +78,7 @@ describe("assertNoSecrets", () => {
 
 	it("throws with the offending files on a hit", () => {
 		const root = makeTree({
-			"leak.ts": "const aws = 'AKIAIOSFODNN7EXAMPLE';\n",
+			"leak.ts": "const aws = 'AKIA" + "IOSFODNN7EXAMPLE';\n",
 		});
 		expect(() => assertNoSecrets(root)).toThrow(/aws-access-key/);
 	});

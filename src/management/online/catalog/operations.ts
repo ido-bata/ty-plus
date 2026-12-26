@@ -1,31 +1,18 @@
+import { evalScript } from "@/management/ae/cep/bridge/eval";
+import { i18n } from "@/management/i18n/index";
+import {
+	OperationWorkerAttemptError,
+	OperationWorkerError,
+} from "@/management/ipc/operation-worker/runner/executor";
+import { resolveCatalogAssetLayout } from "@/management/online/catalog/download/detection";
 import type {
+	CatalogEntryFile,
+	PresetDownloadResult,
 	PresetSearchItem,
 	PresetSearchParams,
 } from "@/management/online/contract";
 import type { Preset } from "@/management/preset/contract";
-
-/** Local alias matching shared/contract HostFileSystemPaths (not exported there). */
-type SystemPaths = {
-	hostId: string;
-	operatingSystem: string;
-	userSupportRoot: string;
-	hostSupportRoot?: string;
-	presetRoot?: string;
-	scriptRoot?: string;
-	pluginRoot?: string;
-	cepUserExtensionsRoot?: string;
-	cepCommonExtensionsRoot?: string;
-};
-
-import { evalScript } from "@/management/ae/cep/eval";
-import { i18n } from "@/management/i18n/index";
-import {
-	mapCategoryToType,
-	resolveDownloadFileLayout,
-} from "@/management/online/catalog/download-detection";
-import { sanitizeOnlineErrorMessage } from "@/management/online/catalog/sanitize-error";
-import { inferPresetTypeFromFilePath } from "@/management/preset/authoring/request";
-import type { PresetType } from "@/management/preset/contract";
+import { joinPath } from "@/management/storage/file";
 import { createLocalPresetCatalogId } from "@/management/storage/ids";
 import { assertOpaqueId } from "@/management/storage/ids.assert";
 import { getDataServices } from "@/management/workspace/core/services";
@@ -53,73 +40,50 @@ export const searchCatalog = async (
 	return result;
 };
 
-export const importPreset = async (
-	win: Window,
-	presetId: string,
-	onProgress?: DownloadProgressCallback,
-): Promise<boolean> => {
-	const { presetRepository } = getDataServices();
-
-	// Check if already downloaded locally: a row whose `data.sourceCatalogId`
-	// points at the same cloud preset id. UUIDs are opaque, so we cannot
-	// derive a deterministic id from `presetId`; scan the local store.
-	if (findLocalBySourceCatalogId(presetRepository, presetId)) {
-		return true;
-	}
-
-	// If not downloaded yet, download the preset
-	try {
-		await downloadAndInstallPreset(win, presetId, onProgress);
-		return true;
-	} catch (error) {
-		console.error(
-			`Failed to import preset ${presetId}: ${sanitizeOnlineErrorMessage(
-				error instanceof Error ? error.message : String(error),
-			)}`,
-		);
-		return false;
-	}
-};
-
 export const syncCatalog = async () => {
 	const { cloudSync } = getDataServices();
 	return cloudSync.syncPresets();
 };
 
-export type InstallResult = {
+type InstallResult = {
 	preset: Preset;
-	stage?: DownloadProgress;
+	alreadyInstalled: boolean;
 };
+
+export class CatalogDownloadOutcomeUnknownError extends Error {
+	constructor() {
+		super(i18n.t("online:catalog.downloadOutcomeUnknown"));
+		this.name = "CatalogDownloadOutcomeUnknownError";
+	}
+}
 
 /**
  * Download options sourced from the market search row. The preset body is
  * fetched and installed inside the Rust runtime (`online.download`), so the
- * TS side only supplies the catalog metadata needed to compute the on-disk
- * destination and the record to commit.
+ * TS side only supplies the catalog metadata that determines the managed
+ * destination (declared `files[]` + revision).
  */
 export type DownloadOptions = {
 	title?: string;
 	category?: string;
 	description?: string;
 	thumbnailUrl?: string;
+	/**
+	 * Declared asset files and revision from the catalog entry. The managed
+	 * destination is keyed by content id + revision and named after the
+	 * declared file — display metadata never decides the save identity.
+	 */
+	files?: CatalogEntryFile[];
+	revision?: number;
 };
 
 export const downloadAndInstallPreset = async (
 	win: Window,
 	presetId: string,
-	onProgress?: DownloadProgressCallback,
-	options?: DownloadOptions,
+	onProgress: DownloadProgressCallback,
+	options: DownloadOptions,
 ): Promise<InstallResult> => {
-	// Ask confirmation before downloading
-	const confirmed = await evalScript(
-		win,
-		`confirm(${JSON.stringify(i18n.t("online:catalog.downloadConfirm"))})`,
-	);
-	if (String(confirmed).trim() !== "true") {
-		throw new Error(i18n.t("online:catalog.downloadCancelled"));
-	}
-
-	const { gateway, presetRepository, resolveSystemPaths } = getDataServices();
+	const { gateway, presetRepo, resolveSystemPaths } = getDataServices();
 	if (!gateway.downloadPreset) {
 		throw new Error(i18n.t("online:catalog.downloadUnavailable"));
 	}
@@ -128,70 +92,100 @@ export const downloadAndInstallPreset = async (
 	if (!systemPaths) {
 		throw new Error(i18n.t("online:catalog.systemPathsUnavailable"));
 	}
-	const isMacOS = systemPaths.operatingSystem === "mac";
 
 	onProgress?.({ stage: "fetch" });
 
-	const title = options?.title?.trim() || presetId;
-	const category = options?.category;
-	const { ext, baseName } = resolveDownloadFileLayout({
-		info: {
-			type: mapCategoryToType(category),
-			title,
-			category,
-		},
+	const title = options.title?.trim() || presetId;
+	const resolution = resolveCatalogAssetLayout({
 		presetId,
-		isMacOS,
+		revision: options.revision ?? Number.NaN,
+		files: options.files,
 	});
-	const fileName = `${baseName}${ext}`;
-	const effectiveType = inferPresetTypeFromFilePath(fileName);
-	const fullPath = resolvePresetDownloadPath(
-		systemPaths,
-		fileName,
-		effectiveType,
+	if (!resolution.ok) {
+		throw new Error(i18n.t("online:catalog.downloadUnsupported"));
+	}
+	const {
+		expected,
+		presetType: effectiveType,
+		destinationDir,
+	} = resolution.layout;
+	const existing = (await presetRepo.list()).find(
+		(row) => row.data?.sourceCatalogId === presetId,
 	);
-	if (!fullPath || fullPath.includes("undefined")) {
+	if (existing) return { preset: existing, alreadyInstalled: true };
+
+	// The worker's session managed root is `<support_root>/ty-plus`, where
+	// `support_root` is ExtendScript `Folder.userData.fsName` — the same
+	// value the host bundle reports in `getHostContext`. Resolve it through
+	// evalScript so the recorded filePath always matches where the runtime
+	// actually commits the bytes (locator-relocated trees do not apply to
+	// `online.download`).
+	const supportRoot = String(
+		(await evalScript(win, "Folder.userData.fsName", 10_000)) ?? "",
+	).trim();
+	if (!/^(?:[a-zA-Z]:[/\\]|\\\\|\/)/.test(supportRoot)) {
+		throw new Error(i18n.t("online:catalog.systemPathsUnavailable"));
+	}
+	const { destination, filePath } = resolveCatalogDownloadPaths(
+		supportRoot,
+		destinationDir,
+		expected.fileName,
+	);
+	if (!filePath || filePath.includes("undefined")) {
 		throw new Error(
-			i18n.t("online:catalog.invalidDownloadPath", { path: fullPath }),
+			i18n.t("online:catalog.invalidDownloadPath", { path: filePath }),
 		);
 	}
 
-	// The local record id is generated here and reused as the wire record id,
-	// so the Rust install commit and the in-memory repository share one row.
+	// The local record id is generated here and reused as the preset id, so
+	// the in-memory repository row and any future record commit share one id.
 	const localId = createLocalPresetCatalogId();
 	assertOpaqueId(localId);
 
-	onProgress?.({ stage: "download", bytesLoaded: 0, bytesTotal: 0 });
-	await gateway.downloadPreset({
-		presetId,
-		destination: fullPath,
-		record: {
-			id: localId,
-			type: effectiveType,
-			title,
-			filePath: fullPath,
-			...(options?.description
-				? {
-						description: i18n.t("online:catalog.downloadedDescription", {
-							description: options.description,
-						}),
-					}
-				: {}),
-			...(category ? { category } : {}),
-			sourceCatalogId: presetId,
-		},
+	onProgress?.({
+		stage: "download",
+		bytesLoaded: 0,
+		bytesTotal: expected.sizeBytes,
 	});
+	let receipt: PresetDownloadResult;
+	try {
+		receipt = await gateway.downloadPreset({ presetId, destination, expected });
+	} catch (error) {
+		if (error instanceof OperationWorkerError && error.code === "conflict") {
+			throw new Error(i18n.t("online:catalog.downloadSelectionChanged"));
+		}
+		if (
+			error instanceof OperationWorkerAttemptError &&
+			error.attempt.accepted &&
+			(error.attempt.commitObserved ||
+				error.code === "timeout" ||
+				error.code === "worker_crashed" ||
+				error.code === "worker_forced_termination" ||
+				error.code === "protocol_violation")
+		) {
+			throw new CatalogDownloadOutcomeUnknownError();
+		}
+		throw error;
+	}
+	if (
+		receipt.destination !== destination ||
+		receipt.bytesWritten !== expected.sizeBytes ||
+		typeof receipt.sha256 !== "string" ||
+		receipt.sha256.toLowerCase() !== expected.sha256.toLowerCase()
+	) {
+		throw new Error(i18n.t("online:catalog.downloadReceiptMismatch"));
+	}
 
 	onProgress?.({ stage: "register" });
 	const preset: Preset = {
 		id: localId,
 		type: effectiveType,
 		title,
-		filePath: fullPath,
+		filePath,
 		// `sourceCatalogId` is the only cloud data stashed — future dedup
 		// lookups match on it.
 		data: { sourceCatalogId: presetId },
-		...(options?.description
+		...(options.description
 			? {
 					description: i18n.t("online:catalog.downloadedDescription", {
 						description: options.description,
@@ -200,77 +194,49 @@ export const downloadAndInstallPreset = async (
 			: {}),
 		// Description image is stored as a URL reference, not a local
 		// download — the gallery already hosts the asset.
-		...(options?.thumbnailUrl
-			? { descriptionImage: options.thumbnailUrl }
-			: {}),
+		...(options.thumbnailUrl ? { descriptionImage: options.thumbnailUrl } : {}),
 	};
 
-	await presetRepository.upsertLocalPreset(preset);
-
-	// Show completion alert
-	const alertMessage =
-		effectiveType === "plugin"
-			? i18n.t("online:catalog.pluginInstalled")
-			: i18n.t("online:catalog.downloadComplete");
-	await evalScript(win, `alert(${JSON.stringify(alertMessage)})`);
-
-	return { preset };
-};
-
-/**
- * Check if a preset is already downloaded locally.
- * Returns true when a local row has `data.sourceCatalogId === presetId`.
- */
-export const isPresetDownloadedLocally = async (
-	presetId: string,
-): Promise<boolean> => {
-	const { presetRepository } = getDataServices();
-	return Boolean(findLocalBySourceCatalogId(presetRepository, presetId));
-};
-
-/**
- * Scan the local store for a row whose `data.sourceCatalogId` matches the
- * given cloud preset id. UUIDs are opaque so we cannot derive a deterministic
- * id from the cloud preset id; this is the supported way to look up the
- * local copy of a downloaded catalog preset.
- */
-const findLocalBySourceCatalogId = (
-	presetRepository: {
-		listLocalPresets(): Preset[];
-	},
-	presetId: string,
-): Preset | null => {
-	const locals = presetRepository.listLocalPresets();
-	return locals.find((row) => row.data?.sourceCatalogId === presetId) ?? null;
-};
-
-/**
- * Resolves the download path for a preset based on its type. The file name is
- * kept as-is (no `ty-plus_` prefix) so the download matches what the user
- * sees in the browser-style save dialog.
- * - script  → <scriptRoot>/ty-plus/downloads/
- * - plugin  → <pluginRoot>/ty-plus/downloads/
- * - preset  → <presetRoot>/ty-plus/downloads/
- * - footage → <hostSupportRoot>/ty-plus/downloads/
- */
-export const resolvePresetDownloadPath = (
-	systemPaths: SystemPaths,
-	fileName: string,
-	type: PresetType,
-): string => {
-	const norm = (p: string | undefined) =>
-		p?.replace(/[\\/]+$/, "").replace(/^[\\/]+/, "") ?? "";
-
-	let baseDir: string;
-	if (type === "script") {
-		baseDir = norm(systemPaths.scriptRoot);
-	} else if (type === "plugin") {
-		baseDir = norm(systemPaths.pluginRoot);
-	} else if (type === "preset") {
-		baseDir = norm(systemPaths.presetRoot);
-	} else {
-		baseDir = norm(systemPaths.hostSupportRoot);
+	try {
+		await presetRepo.upsertLocalPreset(preset);
+	} catch {
+		// The write may have reached disk before the repository reported an error.
 	}
+	let registered: Preset | undefined;
+	try {
+		registered = await presetRepo.getById(localId);
+	} catch {
+		throw new CatalogDownloadOutcomeUnknownError();
+	}
+	if (
+		registered?.id !== localId ||
+		registered.filePath !== preset.filePath ||
+		registered.type !== preset.type ||
+		registered.data?.sourceCatalogId !== presetId
+	) {
+		throw new CatalogDownloadOutcomeUnknownError();
+	}
+	return { preset: registered, alreadyInstalled: false };
+};
 
-	return `${baseDir}/ty-plus/downloads/${fileName}`;
+/**
+ * Catalog downloads are committed by the Rust runtime (`online.download`),
+ * which only writes below the session managed root (`<support_root>/
+ * ty-plus`, `support_root` = ExtendScript `Folder.userData`). The wire
+ * `destination` is therefore managed-root-relative; the absolute
+ * `filePath` recorded on the preset row is the same location resolved
+ * client-side. Host install roots (Scripts/Presets/Plug-ins) are outside
+ * the managed root and unreachable from the worker — downloaded assets
+ * stay runnable via `$.evalFile`/preset apply from the managed `downloads/`
+ * directory.
+ */
+const resolveCatalogDownloadPaths = (
+	supportRoot: string,
+	destinationDir: string,
+	fileName: string,
+): { destination: string; filePath: string } => {
+	const managedRoot = joinPath(supportRoot, "ty-plus");
+	const destination = `${destinationDir}/${fileName}`;
+	const filePath = joinPath(managedRoot, destinationDir, fileName);
+	return { destination, filePath };
 };

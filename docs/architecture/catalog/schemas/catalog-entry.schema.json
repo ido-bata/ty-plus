@@ -1,0 +1,120 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://ty-plus.dev/catalog/v1/catalog-entry.schema.json",
+	"title": "Catalog entry",
+	"description": "One published catalog content item. Present only when the item is published.",
+	"type": "object",
+	"required": [
+		"contentId",
+		"revision",
+		"type",
+		"title",
+		"platforms",
+		"author",
+		"license",
+		"files",
+		"publishedAt"
+	],
+	"additionalProperties": false,
+	"properties": {
+		"contentId": {
+			"type": "string",
+			"pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$"
+		},
+		"revision": {
+			"type": "integer",
+			"minimum": 1
+		},
+		"type": {
+			"enum": ["preset", "script", "plugin", "footage"]
+		},
+		"title": {
+			"type": "string",
+			"minLength": 1,
+			"maxLength": 200
+		},
+		"description": {
+			"type": "string",
+			"maxLength": 2000
+		},
+		"category": {
+			"type": "string",
+			"maxLength": 100
+		},
+		"tags": {
+			"type": "array",
+			"items": { "type": "string", "maxLength": 50 },
+			"maxItems": 20,
+			"uniqueItems": true
+		},
+		"platforms": {
+			"type": "array",
+			"items": { "type": "string", "minLength": 1 },
+			"minItems": 1,
+			"uniqueItems": true
+		},
+		"compatibility": {
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"minAppVersion": { "type": "string" },
+				"maxAppVersion": { "type": "string" }
+			}
+		},
+		"creatorId": {
+			"type": "string",
+			"pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$",
+			"description": "Optional publisher identity (ADR-0009). Present only on community-published entries; official Git-managed entries omit it."
+		},
+		"author": {
+			"type": "object",
+			"required": ["name"],
+			"additionalProperties": false,
+			"properties": {
+				"name": { "type": "string", "minLength": 1, "maxLength": 200 },
+				"url": { "type": "string", "format": "uri" }
+			}
+		},
+		"license": {
+			"type": "object",
+			"required": ["id"],
+			"additionalProperties": false,
+			"properties": {
+				"id": { "type": "string", "minLength": 1, "maxLength": 100 },
+				"name": { "type": "string", "maxLength": 200 },
+				"url": { "type": "string", "format": "uri" }
+			}
+		},
+		"files": {
+			"type": "array",
+			"items": {
+				"type": "object",
+				"required": ["name", "size", "sha256"],
+				"additionalProperties": false,
+				"properties": {
+					"name": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 255,
+						"pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+					},
+					"size": { "type": "integer", "minimum": 1 },
+					"sha256": {
+						"type": "string",
+						"pattern": "^[0-9a-f]{64}$"
+					}
+				}
+			},
+			"minItems": 1,
+			"maxItems": 10
+		},
+		"thumbnailUrl": {
+			"type": "string",
+			"format": "uri"
+		},
+		"publishedAt": {
+			"type": "string",
+			"format": "date-time"
+		}
+	}
+}

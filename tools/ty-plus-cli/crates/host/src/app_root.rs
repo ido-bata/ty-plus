@@ -106,7 +106,7 @@ pub fn find_app_root_with(
     }
     #[cfg(target_os = "macos")]
     {
-        return find_via_macos_applications();
+        find_via_macos_applications()
     }
     #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     {
@@ -232,7 +232,7 @@ fn find_via_macos_applications() -> TyPlusResult<AppRootCandidate> {
         // because both forms end with "20YY" and the prefixes differ.
         if best
             .as_ref()
-            .map_or(true, |(best_name, _)| name_str > best_name.as_str())
+            .is_none_or(|(best_name, _)| name_str > best_name.as_str())
         {
             best = Some((name_str.to_string(), entry.path()));
         }

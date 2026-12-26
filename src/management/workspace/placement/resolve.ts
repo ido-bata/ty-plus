@@ -3,11 +3,11 @@ import { inferWidgetTypeFromLegacyLayoutId } from "@/function/widget/legacy-pars
 import type { Preset } from "@/management/preset/contract";
 import { stripKnownIdPrefixes } from "@/management/storage/ids";
 import type { SurfaceState } from "@/management/workspace/core/state";
-import type { Layout } from "@/management/workspace/layout/grid-document";
+import type { Layout } from "@/management/workspace/layout/document/gridModel";
 import {
 	classifyFromCatalogs,
 	type Role,
-} from "@/management/workspace/surface/tiles";
+} from "@/management/workspace/surface/tiles/records";
 
 const parseSurfaceIndex = (raw: string): number | null => {
 	const n = Number.parseInt(raw.trim(), 10);

@@ -1,4 +1,5 @@
 import {
+	Button,
 	IconButton,
 	isIMEComposing,
 	ListSelect,
@@ -22,25 +23,25 @@ import {
 	useState,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { STEP_EXTENSIONS } from "@/function/onboarding/file-extensions-data";
+import { STEP_EXTENSIONS } from "@/function/onboarding/data/fileExtensions";
 import {
 	type FilePickStep,
 	STEP_SEQUENCE,
 	type StepId,
-} from "@/function/onboarding/steps-data";
-import { Animation } from "@/function/onboarding/ui/Animation";
-import { useFileBrowser } from "@/function/onboarding/useFileBrowser";
-import { useMenu } from "@/function/onboarding/useMenu";
+} from "@/function/onboarding/data/steps";
+import { useFileBrowser } from "@/function/onboarding/hooks/useFileBrowser";
+import { useMenu } from "@/function/onboarding/hooks/useMenu";
 import {
 	deriveSubfolders,
 	isPathAeAppFolder,
 	normalizePathLike,
 	type Paths,
 	resolveCurrentFolderPath,
-} from "@/function/onboarding/usePaths";
+} from "@/function/onboarding/hooks/usePaths";
+import { Animation } from "@/function/onboarding/ui/Animation";
 import type { WidgetType } from "@/function/widget";
+import { selectFolder } from "@/management/ae/cep/bridge/bolt";
 import { useCep } from "@/management/ae/cep/contexts/CepContext";
-import { selectFolder } from "@/management/ae/cep/dialog-shim/bolt";
 import { createCepSurfaceTransport } from "@/management/ae/cep/transport";
 import { useAfterEffectsFilesGateway } from "@/management/ae/files/gateway-context";
 import { BUNDLED_LOCALE_NAMES } from "@/management/i18n/bundled-resources";
@@ -55,48 +56,47 @@ import {
 	importOnboardingPresets,
 	type OnboardingImportOptions,
 } from "@/management/preset/onboarding/service";
-import { getLocalPresetCatalog } from "@/management/preset/repository/local-catalog";
-import { completeOnboardingStorage } from "@/management/setting/onboarding/complete";
+import { getLocalPresetCatalog } from "@/management/preset/repo/local-catalog";
+import { completeOnboardingStorage } from "@/management/setting/onboarding/flow/complete";
 import {
 	OnboardingFinishError,
 	type OnboardingFinishNextAction,
-} from "@/management/setting/onboarding/finish-error";
+} from "@/management/setting/onboarding/flow/finish-error";
 import {
 	writeSettingsForFinish,
 	writeSettingsPathsJsonForFinish,
-} from "@/management/setting/onboarding/finish-settings-write";
+} from "@/management/setting/onboarding/flow/finishSettingsWrite";
 import {
-	completeInitialization,
-	isInitializationComplete,
+	completeInit,
+	isInitComplete,
 	mergeOnboardingSettings,
-	readInitializationState,
+	readInitState,
 	readSupportRootFromSettingsJson,
-	resolveInitializationAppRoot,
-} from "@/management/setting/onboarding/initialization";
+	resolveInitAppRoot,
+} from "@/management/setting/onboarding/init";
 import { readSettings } from "@/management/storage";
 import { triggerCandidatesRebuild } from "@/management/storage/candidates-cache/runtime";
-import {
-	canUseCepNodeFileBrowser,
-	createCepNodeFileBrowserService,
-} from "@/management/storage/file-browser-service";
+import { FileEntryList } from "@/management/storage/entries/FileEntryList";
 import {
 	createScopedDirectoryService,
 	readScopedDirectory,
 	resolveScopedParentDirectory,
 } from "@/management/storage/read/scoped-directory";
-import { FileEntryList } from "@/management/storage/ui/file-entry/FileEntryList";
+import {
+	canUseCepNodeFileBrowser,
+	createCepNodeFileBrowserService,
+} from "@/management/storage/services/fileBrowserService";
 import type { WidgetRecord } from "@/management/widget/record/types";
 import { createInitialSurfaceState } from "@/management/workspace/core/state";
-import type { Layout } from "@/management/workspace/layout/grid-document";
-import { publishShellMessage } from "@/management/workspace/messaging/publish-shell-message";
+import type { Layout } from "@/management/workspace/layout/document/gridModel";
+import { publishShellMessage } from "@/management/workspace/messaging/publishShellMessage";
 import { logWorkspace } from "@/management/workspace/onboarding/flow-log";
 import { buildOnboardingLayoutItems } from "@/management/workspace/placement/gateway";
 import { SHELL_CHANNELS } from "@/management/workspace/surface/contract";
 import {
 	layoutsFromSurface,
 	widgetResolutionFromCatalogContext,
-} from "@/management/workspace/surface/tiles";
-import { Button } from "@/shared";
+} from "@/management/workspace/surface/tiles/records";
 import { css } from "@/styled-system/css";
 
 const errorBannerClass = css({
@@ -626,9 +626,7 @@ function SupportStepBody({
 					onBrowse={() => {
 						void (async () => {
 							const browseDir =
-								supportPath ||
-								(await resolveInitializationAppRoot(window)) ||
-								"";
+								supportPath || (await resolveInitAppRoot(window)) || "";
 							selectFolder(
 								browseDir,
 								t("step.support.title"),
@@ -637,7 +635,7 @@ function SupportStepBody({
 								},
 							);
 							if (!browseDir) {
-								const resolved = await resolveInitializationAppRoot(window);
+								const resolved = await resolveInitAppRoot(window);
 								if (resolved) {
 									onPathFinalize(resolved);
 								}
@@ -836,7 +834,7 @@ function FileStepBrowser({
 				onViewModeChange={setViewMode}
 				scale={1}
 				aspect="square"
-				loadingLabel={t("common:status.loading")}
+				loadingLabel={t("shared:status.loading")}
 				emptyLabel={t("empty")}
 				upLabel={t("goUp")}
 			/>
@@ -928,15 +926,15 @@ function useOnboardingSettings(activeStep: StepId): OnboardingSettings {
 	useEffect(() => {
 		let active = true;
 		const load = async () => {
-			const detectedAppRoot = await resolveInitializationAppRoot(window);
+			const detectedAppRoot = await resolveInitAppRoot(window);
 			const initState = detectedAppRoot
-				? await readInitializationState(window, detectedAppRoot)
+				? await readInitState(window, detectedAppRoot)
 				: null;
 			if (!active) {
 				return;
 			}
 			const settingsJson = await readSettings(window);
-			const { completed } = isInitializationComplete(initState);
+			const { completed } = isInitComplete(initState);
 			let settingsPresetRoot = "";
 			let settingsScriptRoot = "";
 			let settingsPluginRoot = "";
@@ -986,7 +984,7 @@ function useOnboardingSettings(activeStep: StepId): OnboardingSettings {
 			return;
 		}
 		let cancelled = false;
-		void resolveInitializationAppRoot(window).then((root) => {
+		void resolveInitAppRoot(window).then((root) => {
 			if (cancelled || !root?.trim()) {
 				return;
 			}
@@ -1109,12 +1107,12 @@ function useOnboardingFinish(input: OnboardingFinishInput): {
 			) {
 				throw new Error(t("errors.supportAndSubfoldersRequired"));
 			}
-			const appRoot = await resolveInitializationAppRoot(window);
+			const appRoot = await resolveInitAppRoot(window);
 			if (!appRoot) {
 				throw new Error(t("errors.appRootUnresolved"));
 			}
 			await runFinishPhase("init-complete", () =>
-				completeInitialization(window, appRoot, {
+				completeInit(window, appRoot, {
 					supportRoot: normalizedSupportPath,
 					presetRoot: normalizedSubfolders.presetRoot,
 					scriptRoot: normalizedSubfolders.scriptRoot,
@@ -1190,7 +1188,7 @@ function useOnboardingFinish(input: OnboardingFinishInput): {
 			// not require the cloud gateway to be booted (offline-core contract).
 			// `getLocalPresetCatalog` reads/writes the same `presets/presets.json`
 			// the pinned repository used, without consulting the gateway.
-			const importPresetRepository = getLocalPresetCatalog(window);
+			const importPresetRepo = getLocalPresetCatalog(window);
 			const {
 				presets,
 				addedPresets,
@@ -1199,7 +1197,7 @@ function useOnboardingFinish(input: OnboardingFinishInput): {
 				workspacePanelRefIds,
 			} = await importOnboardingPresets(
 				importOptions,
-				importPresetRepository,
+				importPresetRepo,
 				listDirectory,
 			);
 			logWorkspace("onboardingView:after-preset-import", {

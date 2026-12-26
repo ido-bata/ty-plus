@@ -11,8 +11,8 @@ import {
 /**
  * Storybook harness for the shared widget catalog panel (Issue #610).
  *
- * `AddWidgetCatalogPanel` is fully controlled — the dialog (`add-dialog.tsx`)
- * and the in-panel overlay (`picker-overlay.tsx`) own `query` /
+ * `AddWidgetCatalogPanel` is fully controlled — the dialog (`dialogs/add-dialog.tsx`)
+ * and the in-panel overlay (`dialogs/picker-overlay.tsx`) own `query` /
  * `selectedType`. This harness mirrors that contract so the catalog's
  * search, grouping, and list/icon view modes can be reviewed without a
  * dialog shell.

@@ -1,10 +1,12 @@
 # 2026-11-15 device-windows AE2027 dev 受入 suite 実行記録（拡張 suite）
 
+> **証跡ライフサイクル注記（#1049）**: 本書が参照する生の実行 artifact（`run.json`、スクリーンショット PNG、session dump、ae-diagnostics bundle 等の ephemeral 証跡）は #1049 で tracked tree から削除済み。削除前の内容は commit `35559378` の同パスで `git show 35559378:<path>` により参照できる。PASS/FAIL/BLOCKED の判定と観測値の正本は本書の記述である。
+
 ## 実行条件
 
 - Host: device-windows（Windows 11 Home / build 29708（DisplayVersion: Dev）/ x64、After Effects 2027 `27.0x78`、project `pv.aep` オープン状態）
 - Build: dev bundle（`release-0-10-2` @ `96009f955a51f6c1743dd4022cdcdced51869b3c`、ExtensionBundleId `app.ty-plus.dev` / ExtensionBundleVersion `0.10.1`。#106 theme write serialization・#107 host self-heal を含む）
-- Extension dir: `C:/Users/rebui/AppData/Roaming/Adobe/CEP/extensions/app.ty-plus.dev`（`bun run install:cep:dev` が作る junction → `D:\ty-plus\dist\cep-dev`）
+- Extension dir: `C:/Users/example/AppData/Roaming/Adobe/CEP/extensions/app.ty-plus.dev`（`bun run install:cep:dev` が作る junction → `D:\ty-plus\dist\cep-dev`）
 - Managed root: `D:/4_apps/adobe/Adobe After Effects 2027/Support Files/ty-plus`（実行中 AE 2027 の `ty-plus-init.json` supportRoot 配下）
 - Suites: `smoke` / `host` / `debug` / `catalog` / `widgets` / `settings` / `resilience`（Issue #108 の自動ケース群、PR #115 以降）
 - ビルド手順: `bun install --frozen-lockfile --ignore-scripts` → `bunx panda codegen` / `bunx panda cssgen` → `bun run build:cep:dev`（ExtendScript host + Vite CEP bundle + Rust operation worker release build）→ `bun run install:cep:dev`。toolchain は bun 1.4.4 / rustc 1.100.0
@@ -65,7 +67,7 @@
 ## 備考
 
 - `bun run build:cep:dev` は Windows で問題なく完了した（Rust operation worker の release build を含む）。`bun install --ignore-scripts` のみでは PandaCSS の `styled-system/` が生成されず `build:cep` が `styled-system/styles.css` 解決で失敗するため、`bunx panda codegen` / `bunx panda cssgen` の実行が必要。
-- 旧 dev bundle（`app.ty-plus` フォルダ。dev Extension Id を持つ旧ビルド）は新 dev bundle と ExtensionBundleId が重複するため、CEP extensions ディレクトリ外（`C:\Users\rebui\typlus-verify\bundle-backup\app.ty-plus-pre-0.10.2-dev`）へ退避した。CEP extensions 配下には `app.ty-plus.dev` のみ残している。
+- 旧 dev bundle（`app.ty-plus` フォルダ。dev Extension Id を持つ旧ビルド）は新 dev bundle と ExtensionBundleId が重複するため、CEP extensions ディレクトリ外（`C:\Users\example\typlus-verify\bundle-backup\app.ty-plus-pre-0.10.2-dev`）へ退避した。CEP extensions 配下には `app.ty-plus.dev` のみ残している。
 - harness の `--managed-root` は存在確認がなく、誤ったパスを渡すとそのディレクトリを `rm -rf` する。引用符漏れで `D:/4_apps/adobe/Adobe`（Adobe 共通設定）を対象にした実行が 1 回あり、runner 自身の snapshot から復元したうえでファイル数 5,381・合計 1,368,726,468 byte が snapshot と一致することを確認済み。managed root パスの事前検証の追加を推奨。
 - 証跡ファイル: `smoke/smoke-panel-1.png`（panel-1 スクリーンショット）、`debug/uc-g03-operation-worker.json`（operation worker verify の生データ）。
 - この記録は「パネル起動・host bridge・永続化ファイル・grid/theme 収束・debug console・operation worker・locale・破損耐性・preset stale 検出」の範囲。preset/`.ffx` 実行など AE 側の最終効果を伴う UC は引き続き未実施。

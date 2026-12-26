@@ -1,7 +1,7 @@
 //! `ty-plus app-root` — print the discovered After Effects install path.
 //!
 //! This is the first working subcommand. It replaces the ExtendScript call
-//! at `src/management/setting/onboarding/initialization.ts:39-65` with a
+//! at `src/management/setting/onboarding/init.ts:39-65` with a
 //! Rust read of either:
 //!   - the `--app-root` CLI flag,
 //!   - the `AE_INSTALL_PATH` env var, or

@@ -5,11 +5,11 @@
  * Management owns the bridge (HostAdapter) and IO (file read/write).
  * There is no centralized execution Runtime/ExecutionRequest ceremony.
  *
- * Read from: management/ae/host/contract.ts (HostAdapter)
+ * Read from: management/ae/host-contract.ts (HostAdapter)
  * Owns: src/function/preset/operation-contract.ts, src/function/preset/operations/index.ts
  */
 
-import type { HostAdapter } from "@/management/ae/host/contract";
+import type { HostAdapter } from "@/management/ae/host-contract";
 import type { PresetType } from "@/management/preset/contract";
 
 /**

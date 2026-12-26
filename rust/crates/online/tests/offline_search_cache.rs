@@ -95,7 +95,12 @@ fn query() -> CatalogQuery {
 }
 
 fn result() -> CatalogSearchResult {
-    CatalogSearchResult { items: Vec::new() }
+    CatalogSearchResult {
+        items: Vec::new(),
+        total: 0,
+        limit: 50,
+        offset: 0,
+    }
 }
 
 #[test]

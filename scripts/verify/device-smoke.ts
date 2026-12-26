@@ -13,7 +13,7 @@
  */
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { connect } from "./device-smoke-cdp";
+import { connect } from "./deviceSmokeCdp";
 
 const option = (name: string): string | undefined =>
 	process.argv

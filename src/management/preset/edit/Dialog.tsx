@@ -20,10 +20,10 @@ import {
 	useState,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { selectFile } from "@/management/ae/cep/dialog-shim/bolt";
+import { selectFile } from "@/management/ae/cep/bridge/bolt";
 import { readGroupJson } from "@/management/catalog/json-files";
 import { DialogShell } from "@/management/dialog";
-import { DialogFooterActions } from "@/management/dialog/shell/Footer";
+import { DialogFooterActions } from "@/management/dialog/shell/statusbar/Footer";
 import { useDialogClose } from "@/management/dialog/useClose";
 import {
 	coercePersistedPresetIcon,
@@ -34,10 +34,9 @@ import {
 import {
 	ArchiveDetailsSection,
 	type ArchiveDetailsSectionHandle,
-} from "@/management/preset/catalog-add/ArchiveDetailsSection";
+} from "@/management/preset/catalog-add/archive-browser/DetailsSection";
 import type { Preset, PresetIcon } from "@/management/preset/contract";
-import { askHostDeleteConfirm } from "@/management/preset/delete-confirm";
-import type { CodeEditorValue } from "@/management/preset/editor/Code";
+import type { CodeEditorValue } from "@/management/preset/editor/source/Code";
 import { Editor } from "@/management/preset/editor/View";
 import { traceExecute } from "@/management/preset/execution/lifecycle-trace";
 import {
@@ -45,11 +44,11 @@ import {
 	removeGroupEntry,
 	upsertGroupEntry,
 } from "@/management/preset/group/catalog";
-import { findGroupEntry } from "@/management/preset/group/catalog-helpers";
+import { findGroupEntry } from "@/management/preset/group/state/entries";
 import {
 	isGroupCatalogPreset,
 	synthesizeGroupPresetForTile,
-} from "@/management/preset/group/synthesize";
+} from "@/management/preset/group/state/synthesize";
 import { PresetIconEditor } from "@/management/preset/icon/Editor";
 import {
 	createPresetIconDraft,
@@ -60,15 +59,16 @@ import {
 	PRESET_ICON_DEFAULT_BG_COLOR,
 	PRESET_ICON_DEFAULT_FG_COLOR,
 } from "@/management/preset/literals/icon-colors";
+import { usePresetDeleteConfirm } from "@/management/preset/requests/delete-confirm";
 import {
 	glyphBoxCompactPadClass,
 	glyphBoxFillClass,
-} from "@/management/preset/workspace/glyph/classes";
-import { FramedPresetGlyph } from "@/management/preset/workspace/glyph/WorkspaceGlyph";
+} from "@/management/preset/workspace/glyph/canvas/classes";
+import { FramedPresetGlyph } from "@/management/preset/workspace/glyph/preset/Tile";
 import { readTextFile } from "@/management/storage";
 import { executeWorkspacePresetForWindow } from "@/management/workspace/core/runtime";
-import { openPresetEditSurface } from "@/management/workspace/hooks/preset";
-import { notifyPanelsAfterPresetSave } from "@/management/workspace/placement/notify-panels-after-preset-save";
+import { openPresetEditSurface } from "@/management/workspace/hooks/preset/surfaces";
+import { notifyPanelsAfterPresetSave } from "@/management/workspace/placement/disk/notifyPanelsAfterPresetSave";
 import { css } from "@/styled-system/css";
 
 export type PresetEditDialogProps = {
@@ -337,7 +337,13 @@ type DialogStatus =
 	| {
 			phase: "error";
 			message: string;
-			kind: "load" | "save" | "delete";
+			kind: "load" | "save";
+	  }
+	| {
+			phase: "error";
+			message: string;
+			kind: "delete";
+			preset: Preset;
 	  };
 
 type DialogAction =
@@ -349,7 +355,7 @@ type DialogAction =
 	| { type: "SAVE_ERROR"; message: string }
 	| { type: "DELETE_START" }
 	| { type: "DELETE_SUCCESS" }
-	| { type: "DELETE_ERROR"; message: string }
+	| { type: "DELETE_ERROR"; message: string; preset: Preset }
 	| { type: "RESET" };
 
 function dialogReducer(
@@ -374,7 +380,12 @@ function dialogReducer(
 		case "DELETE_SUCCESS":
 			return { phase: "done" };
 		case "DELETE_ERROR":
-			return { phase: "error", message: action.message, kind: "delete" };
+			return {
+				phase: "error",
+				message: action.message,
+				kind: "delete",
+				preset: action.preset,
+			};
 		case "RESET":
 			return { phase: "idle" };
 		default:
@@ -476,7 +487,7 @@ const GroupMemberItem = ({
 	disabled: boolean;
 	onRun: (id: string) => void;
 	onEdit: (id: string) => void;
-	onDelete: (id: string) => void;
+	onDelete: (preset: Preset) => void;
 }) => {
 	const { t } = useTranslation("presets");
 	const [member, setMember] = useState<Preset | null>(null);
@@ -545,7 +556,7 @@ const GroupMemberItem = ({
 					aria-label={t("edit.memberRun", {
 						name: member.title || member.id,
 					})}
-					title={t("common:actions.run")}
+					title={t("shared:actions.run")}
 					onClick={() => onRun(member.id)}
 				>
 					<Icon icon={Play} size={12} />
@@ -557,7 +568,7 @@ const GroupMemberItem = ({
 					aria-label={t("edit.memberEdit", {
 						name: member.title || member.id,
 					})}
-					title={t("common:actions.edit")}
+					title={t("shared:actions.edit")}
 					onClick={() => onEdit(member.id)}
 				>
 					<Icon icon={Pencil} size={12} />
@@ -569,8 +580,8 @@ const GroupMemberItem = ({
 					aria-label={t("edit.memberDelete", {
 						name: member.title || member.id,
 					})}
-					title={t("common:actions.delete")}
-					onClick={() => onDelete(member.id)}
+					title={t("shared:actions.delete")}
+					onClick={() => onDelete(member)}
 				>
 					<Icon icon={Trash2} size={12} />
 				</IconButton>
@@ -590,7 +601,7 @@ const GroupMembersList = ({
 	disabled: boolean;
 	onRun: (id: string) => void;
 	onEdit: (id: string) => void;
-	onDelete: (id: string) => void;
+	onDelete: (preset: Preset) => void;
 }) => {
 	return (
 		<>
@@ -614,12 +625,16 @@ const PresetEditFormFields = ({
 	busy,
 	preset,
 	detailsRef,
+	deletedMemberIds,
+	onDeleteMember,
 }: {
 	form: FormState;
 	dispatch: React.Dispatch<FormAction>;
 	busy: boolean;
 	preset: Preset;
 	detailsRef: React.Ref<ArchiveDetailsSectionHandle>;
+	deletedMemberIds: ReadonlySet<string>;
+	onDeleteMember: (preset: Preset) => void;
 }) => {
 	const { t } = useTranslation("presets");
 	const isGroupPreset = isGroupCatalogPreset(preset);
@@ -631,7 +646,9 @@ const PresetEditFormFields = ({
 		const groupData = preset.data as
 			| { groupId?: string; presetIds?: string[] }
 			| undefined;
-		const memberIds = groupData?.presetIds ?? [];
+		const memberIds = (groupData?.presetIds ?? []).filter(
+			(id) => !deletedMemberIds.has(id),
+		);
 
 		return (
 			<>
@@ -682,22 +699,7 @@ const PresetEditFormFields = ({
 								onEdit={async (id) => {
 									await openPresetEditSurface(window, "dialog-preset-edit", id);
 								}}
-								onDelete={async (id) => {
-									const p = await getPreset(id);
-									if (!p) return;
-									const confirmed = await askHostDeleteConfirm(
-										window,
-										p.title,
-										false,
-									);
-									if (!confirmed) return;
-									await removeLocalPreset(id);
-									await notifyPanelsAfterPresetSave(window, {
-										sourceSurfaceId: "dialog-preset-edit",
-										catalogRefIds: [id],
-										isDeletion: true,
-									});
-								}}
+								onDelete={onDeleteMember}
 							/>
 						)}
 					</ul>
@@ -958,7 +960,7 @@ const EditDialogFooter = ({
 				onClick={onCancel}
 				disabled={isBusy}
 			>
-				{t("common:buttons.cancel")}
+				{t("shared:buttons.cancel")}
 			</Button>
 			{showMutatingActions ? (
 				<Button
@@ -979,6 +981,10 @@ const EditDialogFooter = ({
 export function PresetEditDialog(props: PresetEditDialogProps): JSX.Element {
 	const { presetId, onSaved, onDeleted } = props;
 	const { t } = useTranslation("presets");
+	const { requestDelete, deleteConfirmation } = usePresetDeleteConfirm();
+	const [deletedMemberIds, setDeletedMemberIds] = useState<ReadonlySet<string>>(
+		() => new Set(),
+	);
 
 	const [dialogStatus, dispatchDialog] = useReducer(dialogReducer, {
 		phase: "idle",
@@ -1030,7 +1036,7 @@ export function PresetEditDialog(props: PresetEditDialogProps): JSX.Element {
 					codeContent = await readTextFile(window, p.filePath);
 				} catch {
 					const data = p.data;
-					if (data != null) {
+					if (data !== null && data !== undefined) {
 						if (typeof data.code === "string") codeContent = data.code;
 					}
 				}
@@ -1039,13 +1045,13 @@ export function PresetEditDialog(props: PresetEditDialogProps): JSX.Element {
 					codeContent = await readTextFile(window, p.filePath);
 				} catch {
 					const data = p.data;
-					if (data != null) {
+					if (data !== null && data !== undefined) {
 						if (typeof data.code === "string") codeContent = data.code;
 					}
 				}
 			} else {
 				const data = p.data;
-				if (data != null) {
+				if (data !== null && data !== undefined) {
 					if (typeof data.code === "string") codeContent = data.code;
 				}
 			}
@@ -1138,43 +1144,64 @@ export function PresetEditDialog(props: PresetEditDialogProps): JSX.Element {
 		}
 	}, [dialogStatus, form, onSaved, close, t]);
 
-	const handleDelete = useCallback(async () => {
-		if (dialogStatus.phase !== "loaded" || !dialogStatus.preset) return;
-		const preset = dialogStatus.preset;
-		const presetId = preset.id;
-		const isGroup = isGroupCatalogPreset(preset);
-
-		// Ask host confirm before deleting
-		const confirmed = await askHostDeleteConfirm(window, preset.title, isGroup);
-		if (!confirmed) return;
-
-		dispatchDialog({ type: "DELETE_START" });
-
+	const notifyDeletion = useCallback(async (id: string) => {
 		try {
-			if (isGroup) {
-				await removeGroupEntry(window, presetId);
-			} else {
-				await removeLocalPreset(presetId);
-			}
-			dispatchDialog({ type: "DELETE_SUCCESS" });
-
 			await notifyPanelsAfterPresetSave(window, {
 				sourceSurfaceId: "dialog-preset-edit",
-				catalogRefIds: [presetId],
+				catalogRefIds: [id],
 				isDeletion: true,
 			});
+		} catch (error) {
+			console.warn("preset-edit: post-delete refresh failed", error);
+		}
+	}, []);
 
+	const handleDeleteMember = useCallback(
+		(preset: Preset) => {
+			requestDelete(preset.title, false, async () => {
+				await removeLocalPreset(preset.id);
+				setDeletedMemberIds((ids) => new Set(ids).add(preset.id));
+				await notifyDeletion(preset.id);
+			});
+		},
+		[notifyDeletion, requestDelete],
+	);
+
+	const handleDelete = useCallback(() => {
+		if (
+			dialogStatus.phase !== "loaded" &&
+			!(dialogStatus.phase === "error" && dialogStatus.kind === "delete")
+		)
+			return;
+		const preset = dialogStatus.preset;
+		const isGroup = isGroupCatalogPreset(preset);
+
+		requestDelete(preset.title, isGroup, async () => {
+			dispatchDialog({ type: "DELETE_START" });
+			try {
+				if (isGroup) {
+					await removeGroupEntry(window, preset.id);
+				} else {
+					await removeLocalPreset(preset.id);
+				}
+			} catch (error) {
+				dispatchDialog({
+					type: "DELETE_ERROR",
+					preset,
+					message:
+						error instanceof Error
+							? error.message
+							: t("edit.status.deleteFailedFallback"),
+				});
+				return;
+			}
+
+			dispatchDialog({ type: "DELETE_SUCCESS" });
+			await notifyDeletion(preset.id);
 			if (onDeleted) onDeleted();
 			close();
-		} catch (e) {
-			let message = t("edit.status.deleteFailedFallback");
-			if (e instanceof Error) message = e.message;
-			dispatchDialog({
-				type: "DELETE_ERROR",
-				message,
-			});
-		}
-	}, [dialogStatus, onDeleted, close, t]);
+		});
+	}, [dialogStatus, onDeleted, close, t, notifyDeletion, requestDelete]);
 
 	const isBusy =
 		dialogStatus.phase === "saving" || dialogStatus.phase === "deleting";
@@ -1216,13 +1243,14 @@ export function PresetEditDialog(props: PresetEditDialogProps): JSX.Element {
 				<EditDialogFooter
 					status={dialogStatus}
 					canMutate={canMutate}
-					onDelete={() => void handleDelete()}
+					onDelete={handleDelete}
 					onSave={() => void handleSave()}
 					onCancel={() => close()}
 				/>
 			}
 		>
 			<DialogBody>
+				{deleteConfirmation}
 				{dialogStatus.phase === "loading" && (
 					<div className={emptyStateClass}>{t("edit.status.loading")}</div>
 				)}
@@ -1237,6 +1265,8 @@ export function PresetEditDialog(props: PresetEditDialogProps): JSX.Element {
 							busy={isBusy}
 							preset={dialogStatus.preset}
 							detailsRef={detailsRef}
+							deletedMemberIds={deletedMemberIds}
+							onDeleteMember={handleDeleteMember}
 						/>
 					</div>
 				)}

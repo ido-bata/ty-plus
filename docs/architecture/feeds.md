@@ -2,7 +2,7 @@
 
 - Status: Accepted（更新はGitHub Releases / 通知は当面静的JSON）
 - Date: 2026-11-12
-- 正本: #55、`docs/adr/ADR-0004-github-release-channels.md`（更新）/ #8（通知）
+- 正本: #55、`docs/adr/ADR-0004.md`（更新）/ #8（通知）
 
 ## 更新（GitHub Releases）
 

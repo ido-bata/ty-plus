@@ -6,9 +6,9 @@
  */
 
 import { buildCepDevBundle } from "../build/cep-dev";
-import { installCepDevBundle } from "../cep/install-cep-dev";
+import { installCepDevBundle } from "../cep/setup/installDev";
 import { launchAfterEffects } from "../lib/adobe-hosts";
-import { startMediaSurfaceDevServer } from "../lib/media-surface-dev-server";
+import { startMediaSurfaceDevServer } from "../lib/mediaSurfaceDevServer";
 
 const shouldLaunch = !process.argv.includes("--no-launch");
 

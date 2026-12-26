@@ -41,7 +41,7 @@ Issue 本文に明記されている。本解析はその判断材料を提供�
 | `src/management/panel/Main.test.tsx` | test | skeleton なし |
 | `src/management/panel/boot.tsx` | source | skeleton なし |
 | `src/management/panel/boot.test.tsx` | test | skeleton なし |
-| `src/management/panel/surfaces/SurfaceErrorBoundary.tsx` | source | skeleton なし (Error boundary のみ) |
+| `src/management/panel/SurfaceErrorBoundary.tsx` | source | skeleton なし (Error boundary のみ) |
 
 `src/management/panel/` 直下の全ファイル
 (`ls -la src/management/panel/` で列挙):
@@ -54,10 +54,10 @@ ErrorBoundary.test.tsx
 boot.tsx
 boot.test.tsx
 appearance-boot.ts
-cloud-gateway-boot.ts
-cloud-gateway-boot.test.tsx
+cloudGatewayBoot.ts
+cloudGatewayBoot.test.tsx
 inject-styles.ts
-thumbnail-gateway-boot.ts
+thumbnailGatewayBoot.ts
 control/         # Toolbar / StatusBar / state
 setting/         # geometry
 styles/

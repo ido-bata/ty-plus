@@ -1,0 +1,7 @@
+{
+	"artifact": "0003_publish_concurrency.sql",
+	"status": "active",
+	"decision": "keep",
+	"reason": "Persistent D1 migration for publish/revoke concurrency invariants (ADR-0009, Issue #1036): state_version optimistic locking, unique published contentId index, per-contentId revision sequences, and the package_assets ownership registry. Required for every environment that runs the dynamic publisher; applied migrations are never temporary.",
+	"decided_at": "2026-12-21"
+}

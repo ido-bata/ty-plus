@@ -25,12 +25,17 @@ const readCepNodeRequireFromWindow = (win: Window): CepNodeRequire | null => {
 export const parseJsonObject = (
 	raw: string | null | undefined,
 ): Record<string, unknown> | null => {
-	if (raw == null) return null;
+	if (raw === null || raw === undefined) return null;
 	const trimmed = raw.trim();
 	if (!trimmed) return null;
 	try {
 		const parsed = JSON.parse(trimmed);
-		if (parsed == null || typeof parsed !== "object" || Array.isArray(parsed)) {
+		if (
+			parsed === null ||
+			parsed === undefined ||
+			typeof parsed !== "object" ||
+			Array.isArray(parsed)
+		) {
 			return null;
 		}
 		return parsed as Record<string, unknown>;

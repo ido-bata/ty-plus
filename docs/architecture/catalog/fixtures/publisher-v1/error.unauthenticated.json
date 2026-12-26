@@ -1,0 +1,6 @@
+{
+	"error": {
+		"code": "unauthenticated",
+		"message": "A valid session is required."
+	}
+}

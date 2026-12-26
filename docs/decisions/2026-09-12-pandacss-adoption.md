@@ -16,7 +16,7 @@ bridge し、`mergePanelTheme` が `:root` に注入する二層構造を採っ�
 この度、**Tailwind CSS を完全に廃止**し、**PandaCSS** へ移行する。動機は次の通り:
 
 1. **トークンファーストの整合性。** 既存の design token システム
-   (`src/management/style/literals/design-tokens-defaults.ts` +
+   (`src/management/style/literals/designDefaults.ts` +
    `src/management/style/theme.css`) は既に CSS 変数による意味的階層を持っている。
    Tailwind の `@theme` はそれを `var(--ty-*)` で参照する**間接層**でしかなく、
    `--ty-surface-panel` → `--color-surface-panel` → `bg-surface-panel` のように
@@ -72,7 +72,7 @@ AGENTS.md §厳守事項 の現在文:
 ### 移行範囲
 
 - **327 ファイル / 2918 箇所の `className=`** を Panda の `css()` ベースに置換する。
-- `src/management/panel/styles/app.css` の `@import "tailwindcss";` を削除し、
+- `src/management/panel/app.css` の `@import "tailwindcss";` を削除し、
   Panda generated CSS (`styled-system/styles.css`) を import に差し替える。
 - `src/management/style/theme.css` は `@theme {}` block を持たなくなり
   (Panda がそれを管理する)、`@layer base {}` の scrollbar/html/body 設定

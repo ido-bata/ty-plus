@@ -14,8 +14,8 @@ import {
 } from "vitest";
 import { Align } from "../../../function/widget/core/align/Component";
 import { createInitialSurfaceState } from "../../workspace/core/state";
-import { DEFAULT_GRID } from "../../workspace/layout/default";
-import type { Layout } from "../../workspace/layout/grid-document";
+import { DEFAULT_GRID } from "../../workspace/layout/document/default";
+import type { Layout } from "../../workspace/layout/document/gridModel";
 import { getWidgetDescriptor } from "../registry";
 import { Widget } from "./TileContent";
 

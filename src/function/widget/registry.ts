@@ -27,7 +27,7 @@
  */
 
 import { createElement } from "react";
-import { ErrorBoundary } from "@/management/panel/ErrorBoundary";
+import { ErrorBoundary } from "@/management/panel/boundaries/ErrorBoundary";
 import { type RenderWidgetProps, renderDescriptor } from "./render";
 
 export type {

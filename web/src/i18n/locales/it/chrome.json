@@ -1,0 +1,33 @@
+{
+	"tagline": "I tuoi preset e strumenti, direttamente in Adobe After Effects.",
+	"metaDescription": "{{tagline}} Gratuito, open source e local-first.",
+	"skipToContent": "Vai al contenuto",
+	"languageLabel": "Lingua",
+	"nav": {
+		"primary": "Principale",
+		"menu": "Menu",
+		"download": "Scarica"
+	},
+	"navLinks": {
+		"features": "Funzionalità",
+		"download": "Scarica",
+		"docs": "Documentazione",
+		"changelog": "Changelog",
+		"support": "Supporto",
+		"catalog": "Catalogo"
+	},
+	"footer": {
+		"description": "Estensione gratuita e open source (MIT) per Adobe After Effects, local-first. Nessun account richiesto.",
+		"product": "Prodotto",
+		"resources": "Risorse",
+		"releases": "GitHub Releases",
+		"source": "Codice sorgente",
+		"userGuide": "Guida utente",
+		"copyright": "© contributori di ty-plus",
+		"bottom": "Licenza MIT · Funziona offline · Pannello CEP",
+		"legal": "Legal"
+	},
+	"notices": {
+		"stale": "I dati sulle release non sono temporaneamente disponibili; viene mostrato l'ultimo snapshot pubblicato. Controlla <1>GitHub Releases</1> per le build più recenti."
+	}
+}

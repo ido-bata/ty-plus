@@ -7,10 +7,10 @@ const { mockResolveAppRoot, mockReadInitState, mockIsInitComplete } =
 		mockIsInitComplete: vi.fn(),
 	}));
 
-vi.mock("@/management/setting/onboarding/initialization", () => ({
-	resolveInitializationAppRoot: mockResolveAppRoot,
-	readInitializationState: mockReadInitState,
-	isInitializationComplete: mockIsInitComplete,
+vi.mock("@/management/setting/onboarding/init", () => ({
+	resolveInitAppRoot: mockResolveAppRoot,
+	readInitState: mockReadInitState,
+	isInitComplete: mockIsInitComplete,
 }));
 
 import {

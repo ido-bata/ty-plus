@@ -7,7 +7,7 @@ body:
       value: |
         Thanks for helping improve ty-plus. 日本語でも英語でも報告できます。
 
-        Check the [installation guide](https://github.com/ido-bata/ty-plus/blob/main/docs/user-guide/installation/index.md) and [existing issues](https://github.com/ido-bata/ty-plus/issues) first.
+        Check the [installation guide](https://github.com/ido-bata/ty-plus/blob/main/docs/user-guide/installation.md) and [existing issues](https://github.com/ido-bata/ty-plus/issues) first.
 
         **Do not use this form for security vulnerabilities.** Use [private reporting](https://github.com/ido-bata/ty-plus/security/advisories/new).
         Never include credentials, personal data or private project files in logs.

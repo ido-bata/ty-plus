@@ -1,8 +1,8 @@
-import type { FilePickStep } from "@/function/onboarding/steps-data";
+import type { FilePickStep } from "@/function/onboarding/data/steps";
 import type { PresetType } from "@/management/preset/contract";
 import { coercePersistedPresetIcon } from "@/management/preset/icon/normalize";
+import type { FileEntry } from "@/management/storage/entries/FileEntryList";
 import { readScopedDirectory } from "@/management/storage/read/scoped-directory";
-import type { FileEntry } from "@/management/storage/ui/file-entry/FileEntryList";
 
 export type OnboardingDirectoryReadOptions = {
 	win: Window;

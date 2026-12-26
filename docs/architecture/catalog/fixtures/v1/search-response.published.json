@@ -1,0 +1,46 @@
+{
+	"items": [
+		{
+			"contentId": "vintage-film-look",
+			"revision": 2,
+			"type": "preset",
+			"title": "Vintage Film Look",
+			"description": "Film-emulation color preset set.",
+			"category": "color",
+			"tags": ["film", "color"],
+			"platforms": ["after-effects"],
+			"author": { "name": "ty-plus", "url": "https://ty-plus.example/docs" },
+			"license": { "id": "MIT" },
+			"files": [
+				{
+					"name": "vintage-film-look.zip",
+					"size": 1048576,
+					"sha256": "3f79bb7b435b05321651daefd374cdc681dc06faa65e374e38337b88ca046dea"
+				}
+			],
+			"publishedAt": "2026-12-01T00:00:00Z"
+		},
+		{
+			"contentId": "lower-third-pack",
+			"revision": 1,
+			"type": "plugin",
+			"title": "Lower Third Pack",
+			"category": "title",
+			"tags": ["title"],
+			"platforms": ["after-effects"],
+			"author": { "name": "ty-plus" },
+			"license": { "id": "MIT" },
+			"files": [
+				{
+					"name": "lower-third-pack.zip",
+					"size": 524288,
+					"sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+				}
+			],
+			"publishedAt": "2026-11-20T00:00:00Z"
+		}
+	],
+	"total": 2,
+	"limit": 50,
+	"offset": 0
+}

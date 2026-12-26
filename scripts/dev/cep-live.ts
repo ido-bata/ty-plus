@@ -1,11 +1,11 @@
 import path from "node:path";
 
 import { buildCepDevBundle } from "../build/cep-dev";
-import { installCepDevBundle } from "../cep/install-cep-dev";
+import { installCepDevBundle } from "../cep/setup/installDev";
 import { launchAfterEffects } from "../lib/adobe-hosts";
-import { startCepLiveServer } from "../lib/cep-live-server";
-import { startMediaSurfaceDevServer } from "../lib/media-surface-dev-server";
-import { normalizeCepDevEnv } from "../utils/load-root-env";
+import { startCepLiveServer } from "../lib/cepLiveServer";
+import { startMediaSurfaceDevServer } from "../lib/mediaSurfaceDevServer";
+import { normalizeCepDevEnv } from "./cepEnv";
 
 const shouldLaunchAfterEffects = process.argv.includes(
 	"--launch-after-effects",

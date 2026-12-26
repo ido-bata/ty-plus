@@ -1,18 +1,18 @@
 # エディタ / エージェント LSP セットアップ
 
 この文書は、プロジェクトローカルで動く LSP / MCP 構成を人間向けに整理する。
-正本は [`opencode.json`](../../opencode.json)（tracked）と
-[`docs/decisions/2026-08-09-agent-toolchain.md`](../decisions/2026-08-09-agent-toolchain.md)
+正本は [`opencode.jsonc`](../../../opencode.jsonc)（tracked）と
+`../../decisions/process/2026-08-09-agent-toolchain.md`
 の `### LSP / MCP integration` セクション。
 
 ## opencode を使う場合
 
-`opencode.json` を追加する追加作業はない。リポジトリルートで
+`opencode.jsonc` を追加する追加作業はない。リポジトリルートで
 `opencode` を起動すれば、LSP / MCP サーバが次の優先順で解決される:
 
 1. リモート組織設定（`.well-known/opencode`）
 2. グローバル `~/.config/opencode/opencode.json`
-3. プロジェクト `opencode.json` ← **ここで LSP と MCP を宣言**
+3. プロジェクト `opencode.jsonc` ← **ここで LSP と MCP を宣言**
 4. `.opencode/` ディレクトリ配下（plugin / agent / skill / tool 等）
 
 詳細は `opencode debug config` および `opencode docs/lsp`、`docs/mcp-servers`
@@ -101,7 +101,7 @@
   tsconfig.extendscript.json で緑になる。エディタ赤線は
   ignore するか、`typescript.tsdk` に同 tsconfig を
   認識させる設定が必要（VS Code 2026 では experimental）。
-- **CSS ファイルは Biome の対象外**。`src/management/panel/styles/app.css`
+- **CSS ファイルは Biome の対象外**。`src/management/panel/app.css`
   は Tailwind v4 の `@source` を記述する唯一の CSS で、
   Biome が干渉すると `@tailwindcss/vite` のビルド結果と
   ずれる可能性がある。`biome.languages` に CSS を入れないこと。
@@ -111,6 +111,6 @@
 
 ## 関連
 
-- [`docs/decisions/2026-08-09-agent-toolchain.md`](../decisions/2026-08-09-agent-toolchain.md) — ADR での LSP/MCP 採用根拠
-- [`AGENTS.md`](../../AGENTS.md) — プロジェクト全体の canonical contract
-- [`opencode.json`](../../opencode.json) — tracked な opencode 設定
+- `../../decisions/process/2026-08-09-agent-toolchain.md` — ADR での LSP/MCP 採用根拠
+- [`AGENTS.md`](../../../AGENTS.md) — プロジェクト全体の canonical contract
+- [`opencode.jsonc`](../../../opencode.jsonc) — tracked な opencode 設定

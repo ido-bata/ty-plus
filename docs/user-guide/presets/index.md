@@ -2,7 +2,7 @@
 
 プリセットは、After Effects の作業を再利用するための実行単位です。ファイル、スクリプト、フッテージ、イージング、テキストスタイルなどをワークスペースに登録して、タイルから実行します。
 
-![preset dialog](../assets/screenshots/preset-dialog.svg)
+![preset dialog](../screenshots/preset-dialog.svg)
 
 ## プリセットの種類
 
@@ -38,15 +38,15 @@ ty-plus では、次のプリセットを作成・管理します。
 
 ControlPanel から各プリセットの追加ダイアログを開けます。検証では、表示後に `Cancel` / `キャンセル` で閉じた場合、`presets.json`、`groups.json`、`widgets.json`、`workspace-1.json` は変更されませんでした。
 
-![Local Preset 追加](screenshots/presets-06-local-preset-dialog-visible.png)
+![Local Preset 追加](screenshots/set-a/presets06LocalPresetDialogVisible.webp)
 
-![Group Preset 追加](screenshots/presets-07-group-preset-dialog-visible.png)
+![Group Preset 追加](screenshots/set-a/presets07GroupPresetDialogVisible.webp)
 
-![Animation Preset 追加](screenshots/presets-08-animation-preset-dialog-visible.png)
+![Animation Preset 追加](screenshots/set-a/presets08AnimationPresetDialogVisible.webp)
 
-![Layer/Comp Preset 追加](screenshots/presets-09-layer-comp-preset-dialog-visible.png)
+![Layer/Comp Preset 追加](screenshots/set-b/presets09LayerCompPresetDialogVisible.webp)
 
-![Code Preset 追加](screenshots/presets-10-code-preset-dialog-visible.png)
+![Code Preset 追加](screenshots/set-b/presets10CodePresetDialogVisible.webp)
 
 注意点として、Local Preset、Layer/Comp Preset、Code Preset の一部パス入力欄は、画面上で先頭の `/` が詰まって見えることがあります。DOM 上の値または placeholder では `/Applications/...` として保持されていました。
 
@@ -85,27 +85,27 @@ ControlPanel から各プリセットの追加ダイアログを開けます。�
 | 種類 | `.ffx` Animation Preset |
 | 保存先 | `/Applications/Adobe After Effects 2026/ty-plus/presets/presets.json` |
 
-![プリセット追加の説明ステップ](screenshots/onboarding-09-adding-presets.png)
+![プリセット追加の説明ステップ](screenshots/set-a/onboarding09AddingPresets.webp)
 
 ワークスペースには `FFX 27` のグループタイルとして配置されます。
 
-![グループを開いた状態](screenshots/presets-01-group-opened.png)
+![グループを開いた状態](screenshots/set-a/presets01GroupOpened.webp)
 
 ## AE レイヤーへ適用する
 
 `.ffx` プリセットは、アクティブなコンポジションと対象レイヤーがある状態でタイルをダブルクリックして適用します。検証ではテキストレイヤーに Adobe Express の `.ffx` を適用し、Effect Controls に `Duration`、`Intensity`、`(Transform)` が追加されました。
 
-![適用先レイヤーを作成](screenshots/presets-03-ae-target-created.png)
+![適用先レイヤーを作成](screenshots/set-a/presets03AeTargetCreated.webp)
 
-![FFX 適用後](screenshots/presets-04-ffx-applied.png)
+![FFX 適用後](screenshots/set-a/presets04FfxApplied.webp)
 
 イージングウィジェットの Apply は `.ffx` タイルとは別機能です。アクティブコンポジションや選択キーフレームがない状態では、次のようなエラーが出ます。
 
-![適用条件不足のエラー](screenshots/presets-02-apply-without-target-error.png)
+![適用条件不足のエラー](screenshots/set-a/presets02ApplyWithoutTargetError.webp)
 
 保存済み AEP でキーフレームを選択している場合は、Easing の `適用` が成功します。検証では Position キーフレーム 2 点に適用し、補間タイプと influence が変化しました。
 
-![保存済み AEP で Easing を適用](screenshots/presets-11-easing-applied-to-saved-aep.png)
+![保存済み AEP で Easing を適用](screenshots/set-b/presets11EasingAppliedToSavedAep.webp)
 
 ## Layer/Comp Preset の注意
 
@@ -113,33 +113,33 @@ ControlPanel から各プリセットの追加ダイアログを開けます。�
 
 Composition 側も同じく失敗し、実体のない `COMP` 相当のタイルが残りました。この状態になった場合は、作成されたタイルを削除し、保存先に実ファイルがあるか確認してください。
 
-![Comp Preset 作成失敗](screenshots/presets-16-comp-preset-create-result.png)
+![Comp Preset 作成失敗](screenshots/set-b/presets16CompPresetCreateResult.webp)
 
 ## Code Preset の注意
 
 Code Preset も、検証時点では保存先フォルダを作成できず失敗しました。Layer Preset と違い、`presets.json` への壊れた登録は残りませんでした。
 
-![Code Preset 作成失敗](screenshots/presets-14-code-preset-create-result.png)
+![Code Preset 作成失敗](screenshots/set-b/presets14CodePresetCreateResult.webp)
 
 ## Animation Preset の注意
 
 Animation Preset も、検証時点では `/Applications/Adobe After Effects 2026/Presets/ty-plus/presets` を作成できず失敗しました。`presets.json` への壊れた登録は残りませんでした。
 
-![Animation Preset 作成失敗](screenshots/presets-15-animation-preset-create-result.png)
+![Animation Preset 作成失敗](screenshots/set-b/presets15AnimationPresetCreateResult.webp)
 
 ## Footage / Import / Text Style / Easing の注意
 
 右クリック相当の起動では、Footage、Import、Text Style、Easing の各ダイアログを表示できました。
 
-![Footage Preset ダイアログ](screenshots/presets-17-footage-dialog-visible.png)
+![Footage Preset ダイアログ](screenshots/set-b/presets17FootageDialogVisible.webp)
 
 Import Preset は作成に成功し、`type: "footage"` のプリセットとして登録され、ワークスペースにもタイルが追加されました。
 
-![Import Preset 作成](screenshots/presets-21-import-create-result.png)
+![Import Preset 作成](screenshots/set-c/presets21ImportCreateResult.webp)
 
 一方で、Footage Preset は `作成` 後に `保存中...` のまま停止し、登録されませんでした。Text Style Preset は deprecated 表示があり、`作成` 後にダイアログは閉じますが、登録は残りませんでした。Easing Preset は保存先フォルダが作成されず、登録も残りませんでした。
 
-![Easing Preset 作成失敗](screenshots/presets-26-easing-create-result.png)
+![Easing Preset 作成失敗](screenshots/set-c/presets26EasingCreateResult.webp)
 
 ## プリセット運用の注意
 

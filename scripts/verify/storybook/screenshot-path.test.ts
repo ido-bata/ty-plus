@@ -16,8 +16,8 @@ import {
  * passing POSIX run also verifies Windows drive handling.
  */
 
-const WINDOWS_ROOT = "C:\\Users\\dev\\ty-plus";
-const POSIX_ROOT = "/Users/dev/ty-plus";
+const WINDOWS_ROOT = "C:\\testbed\\dev\\ty-plus";
+const POSIX_ROOT = "/testbed/dev/ty-plus";
 
 describe("screenshotOutputRelativePath", () => {
 	it("produces a path relative to the project root, not an absolute one", () => {
@@ -43,23 +43,23 @@ describe("screenshotOutputRelativePath", () => {
 	it("resolves to the intended location on Windows", () => {
 		const out = screenshotOutputRelativePath("button--primary");
 		expect(path.win32.resolve(WINDOWS_ROOT, out)).toBe(
-			"C:\\Users\\dev\\ty-plus\\.tmp\\vitest-screenshots\\button--primary.png",
+			"C:\\testbed\\dev\\ty-plus\\.tmp\\vitest-screenshots\\button--primary.png",
 		);
 	});
 
 	it("resolves to the intended location on POSIX", () => {
 		const out = screenshotOutputRelativePath("button--primary");
 		expect(path.posix.resolve(POSIX_ROOT, out)).toBe(
-			"/Users/dev/ty-plus/.tmp/vitest-screenshots/button--primary.png",
+			"/testbed/dev/ty-plus/.tmp/vitest-screenshots/button--primary.png",
 		);
 	});
 
 	it("does not produce the doubled drive that broke the Windows run", () => {
 		// Reproduces the production failure: feeding `path.win32` the
 		// browser's `/C:/...` output puts a second `C:` on the front.
-		const broken = "/C:/Users/dev/ty-plus/.tmp/vitest-screenshots/a.png";
+		const broken = "/C:/testbed/dev/ty-plus/.tmp/vitest-screenshots/a.png";
 		expect(path.win32.resolve(WINDOWS_ROOT, broken)).toBe(
-			"C:\\C:\\Users\\dev\\ty-plus\\.tmp\\vitest-screenshots\\a.png",
+			"C:\\C:\\testbed\\dev\\ty-plus\\.tmp\\vitest-screenshots\\a.png",
 		);
 
 		// The relative path this module produces is immune to that.

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect } from "storybook/test";
 import { AfterEffectsFilesGatewayProvider } from "@/management/ae/files/gateway-context";
-import type { FileBrowserEntry } from "@/management/storage/file-browser-service";
+import type { FileBrowserEntry } from "@/management/storage/services/fileBrowserService";
 import { expectFirstImageLoaded } from "@/storybook/await-image";
 import { ThumbnailTile } from "./Tile";
 

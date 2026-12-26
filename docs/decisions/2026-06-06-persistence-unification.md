@@ -14,7 +14,7 @@ managed JSON files:
   with hand-rolled path resolution, file I/O, and an ExtendScript
   fallback chain (CEP Node fs → CEP Node fs legacy → ExtendScript
   new → ExtendScript legacy).
-- `src/management/workspace/layout/panel-json-files.ts` — its own
+- `src/management/workspace/layout/panelJsonFiles.ts` — its own
   set of `readNJson` / `writeNJson` / `readBackgroundJson` /
   `writeBackgroundJson` helpers that took a `supportRoot` argument
   explicitly.
@@ -120,7 +120,7 @@ Specifically:
 - `src/management/storage/persistence/` — new unified module
 - `src/management/storage/file.ts` — 319 → 187 lines
 - `src/management/workspace/persistence/store.ts` — 1,862 → 1,260 lines
-- `src/management/workspace/layout/panel-json-files.ts` — 400 → 44 lines
+- `src/management/workspace/layout/panelJsonFiles.ts` — 400 → 44 lines
 - Deleted: `workspace/store.ext.ts`, `layout-store.ext.ts`,
   `workspace-store.ts`, `workspace-layout-store.ts`,
   `migration.ts`, `migration.test.ts`,

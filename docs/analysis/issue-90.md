@@ -169,7 +169,7 @@ div.ty-shell-directory-browser                    // flex column, overflow-hidde
 
 The className `ty-shell-directory-up` is not declared anywhere in any `.css`
 file in the repository (`src/management/style/theme.css`,
-`src/management/panel/styles/app.css`). It is used purely as a stable DOM
+`src/management/panel/app.css`). It is used purely as a stable DOM
 identifier / E2E selector hook.
 
 ### 3.3 Comparison to the grid-mode 「上へ」 affordance

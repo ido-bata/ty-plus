@@ -1,7 +1,7 @@
 use std::{cell::RefCell, io::Cursor};
 
 use ty_plus_online::catalog::{CatalogClient, CatalogQuery, CatalogResponse, CatalogTransport};
-use ty_plus_online::config::SupabaseConfig;
+use ty_plus_online::config::CatalogConfig;
 use ty_plus_online::connectivity::{ConnectivityChecker, HealthProbe, ProbeError, ProbeResult};
 use ty_plus_online::download::{DownloadClient, DownloadResponse, DownloadTransport};
 use ty_plus_online::offline::OfflineCatalogSearch;
@@ -61,6 +61,35 @@ impl EventSink for FailingCommittingEvents {
             return Err(WorkerError::Protocol(
                 ty_plus_protocol::StableErrorCode::ProtocolViolation,
             ));
+        }
+        Ok(())
+    }
+}
+
+/// Mirrors the lifecycle `OutputCoordinator` contract: every progress event
+/// must advance a single `ProgressState` without a validation error. A sink
+/// that accepts anything cannot catch emitters that violate the wire
+/// invariant (e.g. dropping `total_units` after download progress).
+#[derive(Default)]
+struct ProgressValidatingEvents {
+    state: RefCell<Option<ty_plus_protocol::ProgressState>>,
+    violations: RefCell<Vec<String>>,
+}
+
+impl EventSink for ProgressValidatingEvents {
+    fn progress(&mut self, event: EventEnvelope) -> Result<(), WorkerError> {
+        let ty_plus_protocol::EventPayload::Progress(progress) = &event.payload else {
+            return Ok(());
+        };
+        let mut state = self.state.borrow_mut();
+        let result = match state.as_mut() {
+            None => ty_plus_protocol::ProgressState::start(progress.clone())
+                .map(|started| *state = Some(started)),
+            Some(current) => current.advance(progress.clone()),
+        };
+        if let Err(error) = result {
+            self.violations.borrow_mut().push(format!("{error:?}"));
+            return Err(WorkerError::Validation(error));
         }
         Ok(())
     }
@@ -152,6 +181,30 @@ impl DownloadTransport for DownloadBodyTransport {
 /// thread, which isolates tests from each other while keeping the path stable
 /// *inside* one test — `configured_fresh_search_persists_and_restart_offline_serves_cache`
 /// calls `invocation()` twice and has to see its own earlier writes.
+/// Wire-shape v1 catalog entry (`catalog-entry.schema.json`).
+fn v1_entry_json(content_id: &str) -> serde_json::Value {
+    serde_json::json!({
+        "contentId": content_id,
+        "revision": 1,
+        "type": "preset",
+        "title": "Fresh",
+        "platforms": ["after-effects"],
+        "author": { "name": "ty-plus" },
+        "license": { "id": "MIT" },
+        "files": [{
+            "name": format!("{content_id}.zip"),
+            "size": 1,
+            "sha256": "3f79bb7b435b05321651daefd374cdc681dc06faa65e374e38337b88ca046dea"
+        }],
+        "publishedAt": "2026-12-01T00:00:00Z"
+    })
+}
+
+fn v1_search_response(entries: Vec<serde_json::Value>) -> serde_json::Value {
+    let total = entries.len();
+    serde_json::json!({ "items": entries, "total": total, "limit": 50, "offset": 0 })
+}
+
 fn fixture_path(label: &str) -> std::path::PathBuf {
     std::env::temp_dir().join(format!(
         "ow-rust-003-{label}-{:?}",
@@ -187,7 +240,7 @@ fn offline_independent_operation_does_not_require_connectivity() {
         &MethodName::parse("online.catalog.cache.write").unwrap(),
         serde_json::json!({
             "query": {"q": "ease"},
-            "result": {"items": []}
+            "result": {"items": [], "total": 0, "limit": 50, "offset": 0}
         }),
         &mut events,
     );
@@ -204,7 +257,7 @@ fn search_cache_write_and_read_use_the_invocation_transaction_authority() {
         &MethodName::parse("online.catalog.cache.write").unwrap(),
         serde_json::json!({
             "query": {"q": "ease"},
-            "result": {"items": []}
+            "result": {"items": [], "total": 0, "limit": 50, "offset": 0}
         }),
         &mut events,
     )
@@ -216,7 +269,38 @@ fn search_cache_write_and_read_use_the_invocation_transaction_authority() {
         &mut events,
     )
     .unwrap();
-    assert_eq!(cached, serde_json::json!({"items": []}));
+    assert_eq!(
+        cached,
+        serde_json::json!({"items": [], "total": 0, "limit": 50, "offset": 0})
+    );
+}
+
+#[test]
+fn search_cache_round_trips_creator_id_provenance() {
+    let invocation = invocation();
+    let resolved = invocation.resolve().unwrap();
+    let mut events = Events;
+    let mut entry = v1_entry_json("grain-overlay");
+    entry["type"] = serde_json::json!("plugin");
+    entry["creatorId"] = serde_json::json!("grain-studio");
+    dispatch_online(
+        &resolved,
+        &MethodName::parse("online.catalog.cache.write").unwrap(),
+        serde_json::json!({
+            "query": {"q": "grain"},
+            "result": {"items": [entry], "total": 1, "limit": 50, "offset": 0}
+        }),
+        &mut events,
+    )
+    .unwrap();
+    let cached = dispatch_online(
+        &resolved,
+        &MethodName::parse("online.catalog.cache.read").unwrap(),
+        serde_json::json!({"q": "grain"}),
+        &mut events,
+    )
+    .unwrap();
+    assert_eq!(cached["items"][0]["creatorId"], "grain-studio");
 }
 
 #[test]
@@ -289,10 +373,10 @@ fn configured_fresh_search_persists_and_restart_offline_serves_cache() {
     let first_roots = first.resolve().unwrap();
     let root = first_roots.managed_root().managed_root().to_path_buf();
     drop(first_roots);
-    let config = SupabaseConfig::new("https://example.supabase.co".to_owned()).unwrap();
+    let config = CatalogConfig::new("https://catalog.example.com".to_owned()).unwrap();
     let response = CatalogResponse {
         status: 200,
-        body: r#"{"items":[{"preset_id":"fresh-1","name":"Fresh"}]}"#.to_owned(),
+        body: v1_search_response(vec![v1_entry_json("fresh-1")]).to_string(),
     };
     let first_search = OfflineCatalogSearch::new(
         CatalogClient::with_transport(config.clone(), ResponseCatalogTransport::new(Ok(response))),
@@ -320,7 +404,7 @@ fn configured_fresh_search_persists_and_restart_offline_serves_cache() {
         &mut events,
     )
     .unwrap();
-    assert_eq!(fresh["items"][0]["preset_id"], "fresh-1");
+    assert_eq!(fresh["items"][0]["contentId"], "fresh-1");
     drop(first_resolved);
     drop(first);
 
@@ -347,7 +431,110 @@ fn configured_fresh_search_persists_and_restart_offline_serves_cache() {
         &mut events,
     )
     .unwrap();
-    assert_eq!(cached["items"][0]["preset_id"], "fresh-1");
+    assert_eq!(cached["items"][0]["contentId"], "fresh-1");
+}
+
+#[test]
+fn catalog_download_checks_selected_asset_before_replacing_existing_bytes() {
+    let invocation = invocation();
+    let resolved_roots = invocation.resolve().unwrap();
+    let root = resolved_roots.managed_root().managed_root().to_path_buf();
+    drop(resolved_roots);
+
+    let destination = "downloads/preset-r2/preset.ffx";
+    let path = root.join(destination);
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    let digest = "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824";
+    let config = CatalogConfig::new("https://catalog.example.com".to_owned()).unwrap();
+    let method = MethodName::parse("online.download").unwrap();
+    let selected = serde_json::json!({
+        "revision": 2,
+        "fileName": "preset.ffx",
+        "sizeBytes": 5,
+        "sha256": digest
+    });
+    for (field, replacement, pinned) in [
+        ("revision", serde_json::json!(3), true),
+        ("fileName", serde_json::json!("another.ffx"), true),
+        ("sizeBytes", serde_json::json!(6), true),
+        ("sha256", serde_json::json!("0".repeat(64)), true),
+        ("revision", serde_json::json!(2), true),
+        ("revision", serde_json::json!(3), false),
+    ] {
+        std::fs::write(&path, b"previous asset").unwrap();
+        let mut descriptor = selected.clone();
+        descriptor[field] = replacement;
+        descriptor["url"] = serde_json::json!("https://media.example.com/preset.ffx");
+        let online = OnlineBoundary::with_components(
+            &root,
+            ConnectivityChecker::with_probe(config.clone(), OnlineProbe),
+            OfflineCatalogSearch::new(
+                CatalogClient::with_transport(
+                    config.clone(),
+                    ResponseCatalogTransport {
+                        responses: RefCell::new(Vec::new()),
+                    },
+                ),
+                SearchCache::new(PersistentSearchCacheStore::new(&root)),
+            ),
+            CatalogClient::with_transport(
+                config.clone(),
+                ResponseCatalogTransport::new(Ok(CatalogResponse {
+                    status: 200,
+                    body: descriptor.to_string(),
+                })),
+            ),
+            DownloadClient::with_transport(config.clone(), DownloadBodyTransport),
+        );
+        let resolved = resolve_invocation_with_online(&invocation, online).unwrap();
+        let mut request = serde_json::json!({"presetId": "preset", "destination": destination});
+        if pinned {
+            request["expected"] = selected.clone();
+        }
+        let result = dispatch_online(&resolved, &method, request, &mut Events);
+        if !pinned || descriptor[field] == selected[field] {
+            let receipt = result.unwrap();
+            assert_eq!(receipt["bytes_written"], 5);
+            assert_eq!(receipt["sha256"], digest);
+            assert_eq!(receipt["destination"], destination);
+            assert_eq!(std::fs::read(&path).unwrap(), b"hello");
+        } else {
+            assert_eq!(
+                result,
+                Err(OperationError::CatalogSelectionChanged),
+                "{field}"
+            );
+            assert_eq!(std::fs::read(&path).unwrap(), b"previous asset", "{field}");
+        }
+    }
+}
+
+#[test]
+fn selected_catalog_file_requires_a_catalog_source_and_matching_destination() {
+    let invocation = invocation();
+    let resolved = invocation.resolve().unwrap();
+    let method = MethodName::parse("online.download").unwrap();
+    let digest = "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824";
+    let selection = serde_json::json!({
+        "revision": 2, "fileName": "preset.ffx", "sizeBytes": 5, "sha256": digest
+    });
+    for payload in [
+        serde_json::json!({
+            "signed": {"url": "https://media.example.com/preset.ffx", "sha256": digest},
+            "destination": "downloads/preset-r2/preset.ffx",
+            "expected": selection,
+        }),
+        serde_json::json!({
+            "presetId": "preset",
+            "destination": "downloads/preset-r1/preset.ffx",
+            "expected": selection,
+        }),
+    ] {
+        assert!(matches!(
+            dispatch_online(&resolved, &method, payload, &mut Events),
+            Err(OperationError::InvalidPayload(_))
+        ));
+    }
 }
 
 #[test]
@@ -357,9 +544,7 @@ fn download_progress_sink_failure_aborts_transaction_without_commit() {
     let root = resolved_roots.managed_root().managed_root().to_path_buf();
     drop(resolved_roots);
 
-    let config = SupabaseConfig::new("https://example.supabase.co".to_owned())
-        .unwrap()
-        .with_media_base_url("https://media.example.com".to_owned());
+    let config = CatalogConfig::new("https://catalog.example.com".to_owned()).unwrap();
     let checker = ConnectivityChecker::with_probe(config.clone(), OnlineProbe);
     let search = OfflineCatalogSearch::new(
         CatalogClient::with_transport(config.clone(), UnusedCatalogTransport),
@@ -396,9 +581,7 @@ fn committing_flush_failure_keeps_download_mutation_at_zero() {
     let resolved_roots = invocation.resolve().unwrap();
     let root = resolved_roots.managed_root().managed_root().to_path_buf();
     drop(resolved_roots);
-    let config = SupabaseConfig::new("https://example.supabase.co".to_owned())
-        .unwrap()
-        .with_media_base_url("https://media.example.com".to_owned());
+    let config = CatalogConfig::new("https://catalog.example.com".to_owned()).unwrap();
     let online = OnlineBoundary::with_components(
         &root,
         ConnectivityChecker::with_probe(config.clone(), OnlineProbe),
@@ -428,6 +611,50 @@ fn committing_flush_failure_keeps_download_mutation_at_zero() {
 }
 
 #[test]
+fn download_committing_progress_preserves_total_units_invariant() {
+    // Regression: the committing progress event must keep the byte total the
+    // download progress established. `ProgressState` rejects a total that
+    // becomes absent, which used to poison the output coordinator and kill
+    // the worker before the response frame — surfacing as `worker_crashed`.
+    let invocation = invocation();
+    let resolved_roots = invocation.resolve().unwrap();
+    let root = resolved_roots.managed_root().managed_root().to_path_buf();
+    drop(resolved_roots);
+    let config = CatalogConfig::new("https://catalog.example.com".to_owned()).unwrap();
+    let online = OnlineBoundary::with_components(
+        &root,
+        ConnectivityChecker::with_probe(config.clone(), OnlineProbe),
+        OfflineCatalogSearch::new(
+            CatalogClient::with_transport(config.clone(), UnusedCatalogTransport),
+            SearchCache::new(PersistentSearchCacheStore::new(&root)),
+        ),
+        CatalogClient::with_transport(config.clone(), UnusedCatalogTransport),
+        DownloadClient::with_transport(config, DownloadBodyTransport),
+    );
+    let resolved = resolve_invocation_with_online(&invocation, online).unwrap();
+    let mut events = ProgressValidatingEvents::default();
+    let result = dispatch_online(
+        &resolved,
+        &MethodName::parse("online.download").unwrap(),
+        serde_json::json!({
+            "signed": {
+                "url": "https://media.example.com/preset.ffx",
+                "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+            },
+            "destination": "downloads/preset.ffx"
+        }),
+        &mut events,
+    );
+    assert!(result.is_ok(), "download failed: {result:?}");
+    assert!(root.join("downloads/preset.ffx").exists());
+    assert!(
+        events.violations.borrow().is_empty(),
+        "progress invariant violations: {:?}",
+        events.violations.borrow()
+    );
+}
+
+#[test]
 fn committing_flush_failure_keeps_cache_write_at_zero() {
     let invocation = invocation();
     let resolved = invocation.resolve().unwrap();
@@ -438,7 +665,7 @@ fn committing_flush_failure_keeps_cache_write_at_zero() {
         &MethodName::parse("online.catalog.cache.write").unwrap(),
         serde_json::json!({
             "query": {"q": "committing-cache-failure"},
-            "result": {"items": []}
+            "result": {"items": [], "total": 0, "limit": 50, "offset": 0}
         }),
         &mut events,
     );
@@ -523,8 +750,8 @@ fn cache_write_rejects_unknown_fields_inside_query_and_result_dtos() {
     let resolved = invocation.resolve().unwrap();
     let mut events = Events;
     for payload in [
-        serde_json::json!({"query": {"q": "ease", "unknown": true}, "result": {"items": []}}),
-        serde_json::json!({"query": {"q": "ease"}, "result": {"items": [], "unknown": true}}),
+        serde_json::json!({"query": {"q": "ease", "unknown": true}, "result": {"items": [], "total": 0, "limit": 50, "offset": 0}}),
+        serde_json::json!({"query": {"q": "ease"}, "result": {"items": [], "total": 0, "limit": 50, "offset": 0, "unknown": true}}),
     ] {
         let result = dispatch_online(
             &resolved,
@@ -537,8 +764,8 @@ fn cache_write_rejects_unknown_fields_inside_query_and_result_dtos() {
 }
 
 #[test]
-fn cache_write_rejects_item_missing_required_preset_id() {
-    // Production break caught: a missing required catalog item identifier must not
+fn cache_write_rejects_item_missing_required_content_id() {
+    // Production break caught: a missing required `contentId` must not
     // default to an empty string and reach persistence.
     let invocation = invocation();
     let resolved = invocation.resolve().unwrap();
@@ -548,7 +775,7 @@ fn cache_write_rejects_item_missing_required_preset_id() {
         &MethodName::parse("online.catalog.cache.write").unwrap(),
         serde_json::json!({
             "query": {"q": "ease"},
-            "result": {"items": [{"name": "Missing ID"}]}
+            "result": {"items": [{"title": "Missing ID"}], "total": 1, "limit": 50, "offset": 0}
         }),
         &mut events,
     );
@@ -556,18 +783,22 @@ fn cache_write_rejects_item_missing_required_preset_id() {
 }
 
 #[test]
-fn cache_write_rejects_item_missing_required_name() {
-    // Production break caught: a missing required catalog item name must not
+fn cache_write_rejects_item_missing_required_title() {
+    // Production break caught: a missing required `title` must not
     // default to an empty string and reach persistence.
     let invocation = invocation();
     let resolved = invocation.resolve().unwrap();
     let mut events = Events;
+    let mut item = v1_entry_json("preset-1");
+    item.as_object_mut()
+        .expect("catalog entry must be an object")
+        .remove("title");
     let result = dispatch_online(
         &resolved,
         &MethodName::parse("online.catalog.cache.write").unwrap(),
         serde_json::json!({
             "query": {"q": "ease"},
-            "result": {"items": [{"presetId": "preset-1"}]}
+            "result": {"items": [item], "total": 1, "limit": 50, "offset": 0}
         }),
         &mut events,
     );
@@ -586,7 +817,7 @@ fn cache_write_rejects_unknown_item_field_with_valid_surrounding_payload() {
         &MethodName::parse("online.catalog.cache.write").unwrap(),
         serde_json::json!({
             "query": {"q": "ease"},
-            "result": {"items": [{"presetId": "preset-1", "name": "Known", "legacy": true}]}
+            "result": {"items": [{"legacy": true}], "total": 1, "limit": 50, "offset": 0}
         }),
         &mut events,
     );

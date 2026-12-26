@@ -3,7 +3,7 @@ import {
 	type RuntimeRequestDispatcher,
 	type RuntimeRequestPort,
 	scopeRuntimeRequests,
-} from "../../ipc/request";
+} from "../../ipc/request/method";
 
 declare const afterEffectsFilesRuntimeScopeToken: unique symbol;
 

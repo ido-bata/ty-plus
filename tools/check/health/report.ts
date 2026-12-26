@@ -11,7 +11,7 @@ import type {
 	SensorStats,
 	Severity,
 	TrendEntry,
-} from "./types.ts";
+} from "./types";
 
 const WEIGHTS: Record<Severity, number> = {
 	critical: 8,

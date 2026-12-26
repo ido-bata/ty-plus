@@ -1,0 +1,7 @@
+{
+	"artifact": "porting-ledger.md",
+	"status": "active",
+	"decision": "keep",
+	"reason": "Permanent porting ledger referenced by AGENTS.md as a canonical authority (rebuildup/ty-plus#228, #230). It is a living document updated as porting decisions are confirmed, not a temporary migration artifact.",
+	"decided_at": "2026-12-19"
+}

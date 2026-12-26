@@ -23,8 +23,8 @@ Files in `src/shared/**` that import from `src/management/**`:
 | `src/shared/i18n/config.ts` | 75 | `import { DEFAULT_CEP_SHELL_LOCALE } from "../../management/i18n/locale-storage"` |
 | `src/shared/i18n/config.ts` | 79 | `} from "../../management/i18n/preference/i18n-preference-storage"` |
 | `src/shared/contract/index.ts` | 6 | `export * from "../../management/setting/workspace-shell"` |
-| `src/shared/style/index.ts` | 9 | `import { DESIGN_TOKENS_DEFAULTS } from "../../management/style/literals/design-tokens-defaults"` |
-| `src/shared/style/index.ts` | 15 | `} from "../../management/style/literals/design-tokens-defaults"` |
+| `src/shared/style/index.ts` | 9 | `import { DESIGN_TOKENS_DEFAULTS } from "../../management/style/literals/designDefaults"` |
+| `src/shared/style/index.ts` | 15 | `} from "../../management/style/literals/designDefaults"` |
 | `src/shared/style/index.ts` | 17 | `export { CEP_SHELL_THEME_UI_PRESETS } from "../../management/style/literals/theme-presets"` |
 | `src/shared/style/index.ts` | 22 | `} from "../../management/style/merge-theme"` |
 | `src/shared/context/I18nContext.tsx` | 16 | `import { loadCepShellLocale } from "../../management/i18n/locale-storage"` |

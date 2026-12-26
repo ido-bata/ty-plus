@@ -1,5 +1,7 @@
 # #337 実画像ビジュアルレビュー記録
 
+> **証跡ライフサイクル注記（#1049）**: 本書が参照する生の実行 artifact（`run.json`、スクリーンショット PNG、session dump、ae-diagnostics bundle 等の ephemeral 証跡）は #1049 で tracked tree から削除済み。削除前の内容は commit `35559378` の同パスで `git show 35559378:<path>` により参照できる。PASS/FAIL/BLOCKED の判定と観測値の正本は本書の記述である。
+
 レビュー実施: `opencode/nemotron-3.5-super-vl-free`（OpenCode free tier の画像対応モデル）。codex は利用上限、claude は課金停止のため opencode 経路を採用。モデルの指摘は実装・DOM と照合して採否を判断した。
 
 ## ラウンド1（`final/`、SHA `855747c0` 時点のビルド）

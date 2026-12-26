@@ -427,7 +427,7 @@ preview tile の右カラム側 (minmax(0,1fr)) を侵食して縮む可能性�
   grep しているだけ。
 - `icon-editor.test.ts` は `createPresetIconDraft` / `draftToIcon` の
   pure logic のみ。JSX の構造・レイアウトには触れていない。
-- `__e2e__/edit.test.tsx` は dialog の open / save / load のみ。
+- `flows/edit.test.tsx` は dialog の open / save / load のみ。
   preview tile の DOM 寸法 / 位置のアサートは無い。
 - Storybook stories (`IconEditor.stories.tsx`) は 5 variants 存在するが、
   visual regression test は CI で見当たらない (`bun run ci` の出力に

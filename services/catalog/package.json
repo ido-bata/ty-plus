@@ -1,0 +1,23 @@
+{
+	"name": "@ty-plus/catalog",
+	"private": true,
+	"version": "0.0.0",
+	"type": "module",
+	"scripts": {
+		"publish": "bun run scripts/publish.ts",
+		"build:worker": "bun run scripts/build-worker.ts",
+		"smoke:worker": "bun run scripts/smoke-worker.ts",
+		"build:output": "bun run scripts/build-output.ts",
+		"remote-smoke": "bun run scripts/remote-smoke.ts"
+	},
+	"exports": {
+		".": "./src/index.ts",
+		"./adapters/*": "./src/adapters/*.ts",
+		"./*": "./src/*"
+	},
+	"dependencies": {
+		"ajv": "^8.20.0",
+		"ajv-formats": "^3.0.1",
+		"saxes": "6.0.0"
+	}
+}

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect } from "storybook/test";
 import { FontViewerWidget } from "@/function/widget/utility/font-viewer/Component";
-import type { Layout } from "@/management/workspace/layout/grid-document";
+import type { Layout } from "@/management/workspace/layout/document/gridModel";
 import { boxWithin, measureBox } from "@/storybook/quality/layout";
 import { css } from "@/styled-system/css";
 

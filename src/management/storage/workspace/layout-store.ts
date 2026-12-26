@@ -6,10 +6,10 @@
 export {
 	readBackgroundJson,
 	writeBackgroundJson,
-} from "@/management/workspace/layout/panel-json-files";
+} from "@/management/workspace/layout/persistence/panelJsonFiles";
 
 export {
 	ensureLayoutFiles,
 	indexFromPanelId,
 	writeLayoutDocument,
-} from "@/management/workspace/layout/persistence";
+} from "@/management/workspace/layout/persistence/store";

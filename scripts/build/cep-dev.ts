@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 
-import { buildDevelopmentWorker } from "../cep/operation-worker-update";
+import { buildDevelopmentWorker } from "../cep/operationWorkerUpdate";
 
 export type BuildCepDevBundleOptions = {
 	/** Reserved for live CEP builds (`bun run live`); forwarded as env when set. */

@@ -1,6 +1,6 @@
 import type { JSX } from "react";
 
-import { DebugDialogRoot } from "@/management/debug/console/ui/dialog-root";
+import { DebugDialogRoot } from "@/management/debug/console/ui/overlays/dialog-root";
 import {
 	DialogRoot as ManagementDialogRoot,
 	type DialogRootProps as ManagementDialogRootProps,

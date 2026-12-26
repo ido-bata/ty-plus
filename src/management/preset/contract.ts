@@ -117,7 +117,7 @@ function isPlainRecord(v: unknown): v is Record<string, unknown> {
  * Migrate JSON / legacy objects (`value`, `lucide`, loose keys) to canonical `PresetIcon`.
  */
 export function coercePresetCatalogIcon(raw: unknown): PresetIcon | null {
-	if (raw == null) {
+	if (raw === null || raw === undefined) {
 		return null;
 	}
 	if (typeof raw === "string") {

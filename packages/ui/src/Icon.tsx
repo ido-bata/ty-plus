@@ -25,11 +25,11 @@ const SIZE_MAP = {
 } as const;
 
 function resolveLucidePixelSize(size: IconProps["size"]): number {
-	if (size == null) {
+	if (size === null || size === undefined) {
 		return SIZE_MAP[4];
 	}
 	const mapped = SIZE_MAP[size as keyof typeof SIZE_MAP];
-	if (mapped != null) {
+	if (mapped !== null && mapped !== undefined) {
 		return mapped;
 	}
 	if (

@@ -17,7 +17,7 @@ toggles, and right-click menus (5 builders) were copy-pasted, so the same
 gesture behaved differently per surface. The shell kit additionally kept
 quasi-controlled `viewMode` state (`useState(viewMode)` initial-only) and a
 dead `surface="onboarding"` branch, and imported preset-domain values
-(`PresetIcon` values, `image-src-for-browser`, sibling resolution) into a
+(`PresetIcon` values, `imageSrcForBrowser`, sibling resolution) into a
 generic kit.
 
 ## Decision
@@ -66,5 +66,5 @@ generic kit.
 
 - `docs/architecture/repository/source-ownership.md` (ownership, no
   `features/` bucket, UI under owning operation system)
-- `docs/architecture/agent-operations.md` (ticket branch per issue,
+- `docs/architecture/process/agent-operations.md` (ticket branch per issue,
   Draft PR to release branch)

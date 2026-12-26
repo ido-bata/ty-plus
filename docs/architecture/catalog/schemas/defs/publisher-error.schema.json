@@ -1,0 +1,34 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://ty-plus.dev/publisher/v1/error.schema.json",
+	"title": "Publisher error envelope",
+	"description": "Error envelope for /publisher/v1/* and /webhooks/github (ADR-0009). Clients depend on HTTP status and error.code only; message text is not contractual.",
+	"type": "object",
+	"required": ["error"],
+	"additionalProperties": false,
+	"properties": {
+		"error": {
+			"type": "object",
+			"required": ["code", "message"],
+			"additionalProperties": false,
+			"properties": {
+				"code": {
+					"enum": [
+						"invalid_parameter",
+						"unauthenticated",
+						"forbidden",
+						"invalid_signature",
+						"conflict",
+						"quota_exceeded",
+						"content_not_found",
+						"invalid_package",
+						"rate_limited",
+						"internal_error",
+						"service_unavailable"
+					]
+				},
+				"message": { "type": "string", "maxLength": 500 }
+			}
+		}
+	}
+}

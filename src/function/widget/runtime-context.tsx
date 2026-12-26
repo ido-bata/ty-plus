@@ -1,6 +1,6 @@
 import { createContext, useContext } from "react";
 
-import type { HostFunctionCaller } from "@/management/ae/host/contract";
+import type { HostFunctionCaller } from "@/management/ae/host-contract";
 
 export type WidgetRuntime = {
 	host: HostFunctionCaller;

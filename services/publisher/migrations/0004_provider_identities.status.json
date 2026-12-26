@@ -1,0 +1,7 @@
+{
+	"artifact": "0004_provider_identities.sql",
+	"status": "active",
+	"decision": "keep",
+	"reason": "Persistent D1 migration making creator accounts provider-neutral (ADR-0009, Issue #1060): rebuilds auth_creators around a (provider, subject) identity, backfills GitHub subjects from github_user_id, extends auth_oauth_states with provider/nonce/PKCE columns, and rebuilds auth_profiles/auth_sessions against the new table. Required for every environment that runs the dynamic publisher; applied migrations are never temporary.",
+	"decided_at": "2026-12-24"
+}

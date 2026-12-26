@@ -30,7 +30,7 @@ pub fn write_envelope<T: serde::Serialize>(envelope: &Envelope<T>) {
             // Serialization failure is a programmer error (the envelope is
             // meant to be infallible). Fall back to a minimal error envelope
             // and exit 1.
-            let err: TyPlusError = e.into();
+            let err: TyPlusError = e;
             let err_env: Envelope<()> = Envelope::err(&err);
             if let Ok(s) = err_env.to_json_string() {
                 let _ = io::stdout().write_all(s.as_bytes());

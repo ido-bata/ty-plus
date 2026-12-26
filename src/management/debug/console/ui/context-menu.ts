@@ -1,4 +1,4 @@
-import type { CepMenuPayload } from "@/management/dialog/unified-context-menu";
+import type { CepMenuPayload } from "@/management/dialog/popup/unifiedContextMenu";
 import { i18n } from "@/management/i18n/index";
 
 export const DEBUG_CTX_IDS = {
@@ -29,14 +29,14 @@ export function buildDebugConsoleContextMenu(
 		menu: [
 			{
 				id: DEBUG_CTX_IDS.copyMessage,
-				label: i18n.t("common:debugConsole.contextMenu.copyMessage", {
+				label: i18n.t("shared:debugConsole.contextMenu.copyMessage", {
 					defaultValue: "Copy message",
 				}),
 				enabled: true,
 			},
 			{
 				id: DEBUG_CTX_IDS.copyAllMessages,
-				label: i18n.t("common:debugConsole.contextMenu.copyAllMessages", {
+				label: i18n.t("shared:debugConsole.contextMenu.copyAllMessages", {
 					defaultValue: "Copy all messages",
 				}),
 				enabled: messageCount > 0,
@@ -44,23 +44,23 @@ export function buildDebugConsoleContextMenu(
 			{ label: "---" },
 			{
 				id: DEBUG_CTX_IDS.selectAll,
-				label: i18n.t("common:actions.selectAll"),
+				label: i18n.t("shared:actions.selectAll"),
 				enabled: messageCount > 0,
 			},
 			{ label: "---" },
 			{
 				id: DEBUG_CTX_IDS.clearMessages,
-				label: i18n.t("common:debugConsole.contextMenu.clearConsole", {
+				label: i18n.t("shared:debugConsole.contextMenu.clearConsole", {
 					defaultValue: "Clear console",
 				}),
 			},
 			{
 				id: DEBUG_CTX_IDS.toggleAutoScroll,
 				label: autoScroll
-					? i18n.t("common:debugConsole.contextMenu.disableAutoScroll", {
+					? i18n.t("shared:debugConsole.contextMenu.disableAutoScroll", {
 							defaultValue: "Disable auto-scroll",
 						})
-					: i18n.t("common:debugConsole.contextMenu.enableAutoScroll", {
+					: i18n.t("shared:debugConsole.contextMenu.enableAutoScroll", {
 							defaultValue: "Enable auto-scroll",
 						}),
 				checkable: true,
@@ -71,13 +71,13 @@ export function buildDebugConsoleContextMenu(
 				id: DEBUG_CTX_IDS.filterAll,
 				label:
 					filterLevel === "all"
-						? i18n.t("common:debugConsole.contextMenu.itemActive", {
-								level: i18n.t("common:debugConsole.levels.all", {
+						? i18n.t("shared:debugConsole.contextMenu.itemActive", {
+								level: i18n.t("shared:debugConsole.levels.all", {
 									defaultValue: "All",
 								}),
 								defaultValue: "{{level}} (active)",
 							})
-						: i18n.t("common:debugConsole.levels.all", {
+						: i18n.t("shared:debugConsole.levels.all", {
 								defaultValue: "All",
 							}),
 				checkable: true,
@@ -87,13 +87,13 @@ export function buildDebugConsoleContextMenu(
 				id: DEBUG_CTX_IDS.filterLog,
 				label:
 					filterLevel === "log"
-						? i18n.t("common:debugConsole.contextMenu.itemActive", {
-								level: i18n.t("common:debugConsole.levels.log", {
+						? i18n.t("shared:debugConsole.contextMenu.itemActive", {
+								level: i18n.t("shared:debugConsole.levels.log", {
 									defaultValue: "Log",
 								}),
 								defaultValue: "{{level}} (active)",
 							})
-						: i18n.t("common:debugConsole.levels.log", {
+						: i18n.t("shared:debugConsole.levels.log", {
 								defaultValue: "Log",
 							}),
 				checkable: true,
@@ -103,13 +103,13 @@ export function buildDebugConsoleContextMenu(
 				id: DEBUG_CTX_IDS.filterInfo,
 				label:
 					filterLevel === "info"
-						? i18n.t("common:debugConsole.contextMenu.itemActive", {
-								level: i18n.t("common:debugConsole.levels.info", {
+						? i18n.t("shared:debugConsole.contextMenu.itemActive", {
+								level: i18n.t("shared:debugConsole.levels.info", {
 									defaultValue: "Info",
 								}),
 								defaultValue: "{{level}} (active)",
 							})
-						: i18n.t("common:debugConsole.levels.info", {
+						: i18n.t("shared:debugConsole.levels.info", {
 								defaultValue: "Info",
 							}),
 				checkable: true,
@@ -119,13 +119,13 @@ export function buildDebugConsoleContextMenu(
 				id: DEBUG_CTX_IDS.filterWarn,
 				label:
 					filterLevel === "warn"
-						? i18n.t("common:debugConsole.contextMenu.itemActive", {
-								level: i18n.t("common:debugConsole.levels.warn", {
+						? i18n.t("shared:debugConsole.contextMenu.itemActive", {
+								level: i18n.t("shared:debugConsole.levels.warn", {
 									defaultValue: "Warn",
 								}),
 								defaultValue: "{{level}} (active)",
 							})
-						: i18n.t("common:debugConsole.levels.warn", {
+						: i18n.t("shared:debugConsole.levels.warn", {
 								defaultValue: "Warn",
 							}),
 				checkable: true,
@@ -135,13 +135,13 @@ export function buildDebugConsoleContextMenu(
 				id: DEBUG_CTX_IDS.filterError,
 				label:
 					filterLevel === "error"
-						? i18n.t("common:debugConsole.contextMenu.itemActive", {
-								level: i18n.t("common:debugConsole.levels.error", {
+						? i18n.t("shared:debugConsole.contextMenu.itemActive", {
+								level: i18n.t("shared:debugConsole.levels.error", {
 									defaultValue: "Error",
 								}),
 								defaultValue: "{{level}} (active)",
 							})
-						: i18n.t("common:debugConsole.levels.error", {
+						: i18n.t("shared:debugConsole.levels.error", {
 								defaultValue: "Error",
 							}),
 				checkable: true,

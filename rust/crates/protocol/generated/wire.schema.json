@@ -12,7 +12,11 @@
     "host_thumbnail_generate",
     "host_thumbnail_lookup_or_generate",
     "host_thumbnail_batch",
-    "update_install"
+    "update_install",
+    "online_package_install",
+    "online_package_list",
+    "online_package_check_updates",
+    "online_package_uninstall"
   ],
   "canonicalOperationPolicies": {
     "host_plugin_effect_scan": {
@@ -98,6 +102,34 @@
       "retryClass": "non-idempotent",
       "retryCrashBeforeAccept": false,
       "wireName": "online.download"
+    },
+    "online_package_check_updates": {
+      "cancellable": true,
+      "idempotencyKey": "optional",
+      "retryClass": "idempotent",
+      "retryCrashBeforeAccept": false,
+      "wireName": "online.package.check-updates"
+    },
+    "online_package_install": {
+      "cancellable": true,
+      "idempotencyKey": "forbidden",
+      "retryClass": "non-idempotent",
+      "retryCrashBeforeAccept": false,
+      "wireName": "online.package.install"
+    },
+    "online_package_list": {
+      "cancellable": true,
+      "idempotencyKey": "optional",
+      "retryClass": "idempotent",
+      "retryCrashBeforeAccept": false,
+      "wireName": "online.package.list"
+    },
+    "online_package_uninstall": {
+      "cancellable": true,
+      "idempotencyKey": "forbidden",
+      "retryClass": "non-idempotent",
+      "retryCrashBeforeAccept": false,
+      "wireName": "online.package.uninstall"
     },
     "update_install": {
       "cancellable": true,
@@ -261,6 +293,101 @@
         }
       },
       "title": "LookupThumbnailResponse",
+      "type": "object"
+    },
+    "onlineDownloadRequest": {
+      "$defs": {
+        "OnlineCatalogAssetSelection": {
+          "additionalProperties": false,
+          "properties": {
+            "fileName": {
+              "type": "string"
+            },
+            "revision": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "sha256": {
+              "type": "string"
+            },
+            "sizeBytes": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "revision",
+            "fileName",
+            "sizeBytes",
+            "sha256"
+          ],
+          "type": "object"
+        },
+        "OnlineSignedDownload": {
+          "additionalProperties": false,
+          "properties": {
+            "expiresIn": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "sha256": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "url",
+            "sha256"
+          ],
+          "type": "object"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "destination": {
+          "type": "string"
+        },
+        "expected": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OnlineCatalogAssetSelection"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Immutable selection from a catalog search row, supplied with `presetId`."
+        },
+        "presetId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "signed": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OnlineSignedDownload"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "destination"
+      ],
+      "title": "OnlineDownloadRequest",
       "type": "object"
     },
     "pluginEffectScanRequest": {
@@ -711,31 +838,40 @@
           ]
         },
         "StableErrorCode": {
-          "enum": [
-            "invalid_request",
-            "incompatible_protocol",
-            "protocol_violation",
-            "worker_crashed",
-            "worker_forced_termination",
-            "host_context_missing",
-            "host_context_stale",
-            "not_found",
-            "already_exists",
-            "permission_denied",
-            "elevation_declined",
-            "path_outside_allowed_scope",
-            "network_unavailable",
-            "timeout",
-            "remote_rejected",
-            "integrity_mismatch",
-            "storage_corrupt",
-            "migration_required",
-            "busy",
-            "conflict",
-            "cancelled",
-            "internal_error"
-          ],
-          "type": "string"
+          "oneOf": [
+            {
+              "enum": [
+                "invalid_request",
+                "incompatible_protocol",
+                "protocol_violation",
+                "worker_crashed",
+                "worker_forced_termination",
+                "host_context_missing",
+                "host_context_stale",
+                "not_found",
+                "already_exists",
+                "permission_denied",
+                "elevation_declined",
+                "path_outside_allowed_scope",
+                "network_unavailable",
+                "timeout",
+                "remote_rejected",
+                "integrity_mismatch",
+                "storage_corrupt",
+                "migration_required",
+                "busy",
+                "conflict",
+                "cancelled",
+                "internal_error"
+              ],
+              "type": "string"
+            },
+            {
+              "const": "invalid_package",
+              "description": "The published asset is not a valid package (fails archive\ninspection). Distinct from `remote_rejected`: the transport and\nintegrity checks succeeded, but the content itself violates the\npackage contract.",
+              "type": "string"
+            }
+          ]
         },
         "Warning": {
           "additionalProperties": false,
@@ -839,8 +975,8 @@
     "maxCapabilityNameBytes": 128,
     "maxDeadlineHorizonMs": 86400000,
     "maxFrameBytes": 1048576,
+    "maxIdBytes": 128,
     "maxIdempotencyKeyBytes": 256,
-    "maxIdentifierBytes": 128,
     "maxJsonDepth": 32,
     "maxMethodNameBytes": 128,
     "maxPendingRequests": 128,

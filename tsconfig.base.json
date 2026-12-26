@@ -25,8 +25,8 @@
 			"@ty-plus/management/ae/cep/runtime": [
 				"./src/management/ae/cep/runtime.ts"
 			],
-			"@ty-plus/management/ae/cep/host-executor": [
-				"./src/management/ae/cep/host-executor.ts"
+			"@/management/ae/cep/host/host-executor.ts": [
+				"./src/management/ae/cep/gateway/host-executor.ts"
 			],
 			"@ty-plus/management/ae/cep/transport/transport": [
 				"./src/management/ae/cep/transport/transport.ts"

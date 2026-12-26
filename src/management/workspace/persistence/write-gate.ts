@@ -14,13 +14,13 @@
  * re-enable exactly the overwrite the classification exists to prevent.
  */
 
-import type { LayoutRestorePlan } from "@/management/workspace/layout/restore-plan";
+import type { LayoutRestorePlan } from "@/management/workspace/layout/document/restore-plan";
 import {
 	isLayoutRestoreBlocked,
 	type LayoutRestoreNotice,
 	layoutRestoreNoticeFromPlan,
 	logLayoutRestoreBlocked,
-} from "@/management/workspace/layout/restore-plan";
+} from "@/management/workspace/layout/document/restore-plan";
 
 export type WorkspaceWriteGate = {
 	/**

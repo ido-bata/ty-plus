@@ -8,7 +8,7 @@ import {
 	executeCommand,
 	type LogMessage,
 	subscribe,
-} from "@/management/debug/console/interceptor";
+} from "@/management/debug/console/middleware/interceptor";
 import { type FilterLevel, Panel } from "@/management/debug/console/ui/Panel";
 
 export type DebugConsoleOptions = {

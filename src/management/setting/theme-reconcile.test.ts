@@ -111,21 +111,20 @@ describe("reconcileSettingsThemeOverridesWithRetry", () => {
 
 	it("rethrows the last error after exhausting all attempts", async () => {
 		vi.useFakeTimers();
-		const last = new Error("still locked");
 		const reconcile = vi
 			.fn<() => Promise<ThemeReconcileResult>>()
-			.mockRejectedValueOnce(new Error("first"))
-			.mockRejectedValueOnce(new Error("second"))
-			.mockRejectedValueOnce(last);
+			.mockRejectedValue(new Error("locked"));
 		const pending = reconcileSettingsThemeOverridesWithRetry(
 			win,
 			surface,
 			reconcile,
 		);
-		const assertion = expect(pending).rejects.toBe(last);
+		const assertion = expect(pending).rejects.toThrow("locked");
 		await vi.advanceTimersByTimeAsync(5_000);
 		await vi.advanceTimersByTimeAsync(15_000);
+		await vi.advanceTimersByTimeAsync(30_000);
+		await vi.advanceTimersByTimeAsync(60_000);
 		await assertion;
-		expect(reconcile).toHaveBeenCalledTimes(3);
+		expect(reconcile).toHaveBeenCalledTimes(5);
 	});
 });

@@ -22,8 +22,8 @@ struct InstalledWorker {
 }
 
 fn installed_worker() -> InstalledWorker {
-    let repository_root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../..");
-    let distribution_root = repository_root.join("dist/cep-dev");
+    let repo_root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../..");
+    let distribution_root = repo_root.join("dist/cep-dev");
     let manifest_path = distribution_root.join("worker/manifest.json");
     assert!(
         manifest_path.is_file(),
