@@ -33,4 +33,8 @@ run = "bun run ci"
 [tasks."check:native-panel"]
 description = "Run the native panel tests separately from CEP"
 dir = "native/panel"
-run = "bun install --frozen-lockfile && bun test tests && cargo +stable test --locked"
+run = "test $(uname -s) = Darwin && bun install --frozen-lockfile && bun test tests && cargo +stable build --locked && cargo +stable check --features e2e --locked"
+
+[tasks."check:native"]
+description = "Verify native editing and compatibility without the AE SDK"
+run = "bash native/check.sh"

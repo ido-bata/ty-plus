@@ -1,0 +1,18 @@
+[package]
+name = "ty-plus-tiles"
+version = "0.1.0"
+edition = "2021"
+publish = false
+license = "MIT"
+
+[workspace]
+
+[dependencies]
+ty-plus-commands = { path = "../commands" }
+ty-plus-workspace = { path = "../workspace" }
+
+tempfile = "3"
+
+[dev-dependencies]
+ty-plus-operations = { path = "../operations" }
+serde_json = "1"
