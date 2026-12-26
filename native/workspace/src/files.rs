@@ -34,7 +34,7 @@ pub(crate) fn root(path: &Path) -> io::Result<PathBuf> {
     path.canonicalize()
 }
 
-pub(crate) fn file(root: &Path, relative: &Path) -> io::Result<PathBuf> {
+pub fn file(root: &Path, relative: &Path) -> io::Result<PathBuf> {
     if !root.is_absolute() || !metadata(root)?.is_dir() {
         return Err(invalid("root"));
     }
@@ -79,7 +79,7 @@ pub(crate) fn managed<'a>(root: &Path, path: &'a Path) -> io::Result<&'a Path> {
 }
 
 /// Publication must not replace even an empty directory created by a concurrent migration.
-pub(crate) fn publish(from: &Path, to: &Path) -> io::Result<()> {
+pub fn publish(from: &Path, to: &Path) -> io::Result<()> {
     #[cfg(any(target_vendor = "apple", target_os = "linux"))]
     {
         use rustix::fs::{renameat_with, RenameFlags, CWD};

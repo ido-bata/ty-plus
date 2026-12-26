@@ -347,8 +347,8 @@ fn install_inner<B: PackageBackend>(
         .download_descriptor(content_id)
         .map_err(map_catalog_error)?;
     let signed = SignedDownload {
-        url: descriptor.url,
-        sha256: descriptor.sha256,
+        url: descriptor.url.clone(),
+        sha256: descriptor.sha256.clone(),
         expected_size: Some(descriptor.size_bytes),
     };
     signed
@@ -357,12 +357,12 @@ fn install_inner<B: PackageBackend>(
 
     fs::create_dir_all(staging).map_err(io_error("create staging dir"))?;
     let archive_path = staging.join("package.zip");
-    {
+    let receipt = {
         let mut file = fs::File::create(&archive_path).map_err(io_error("create archive file"))?;
         backend
             .download_archive(&signed, &mut file, hooks.cancel, hooks.on_progress)
-            .map_err(map_download_error)?;
-    }
+            .map_err(map_download_error)?
+    };
     if hooks.cancel.is_cancelled() {
         return Err(PackageOpError::Cancelled);
     }
@@ -401,6 +401,11 @@ fn install_inner<B: PackageBackend>(
     let revisions_dir = target.join("revisions");
     let revision_dir = revisions_dir.join(format!("r{}", descriptor.revision));
     fs::create_dir_all(&revisions_dir).map_err(io_error("create revisions dir"))?;
+    // The native client uses an empty staging root. Standard IPC clients
+    // keep the original disk format and do not request this evidence.
+    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--package-receipt")) {
+        write_archive_receipt(&target, &descriptor, &receipt)?;
+    }
     if revision_dir.exists() {
         fs::remove_dir_all(&revision_dir).map_err(io_error("replace revision dir"))?;
     }
@@ -437,6 +442,31 @@ fn install_inner<B: PackageBackend>(
     let _ = fs::remove_file(archive_path);
 
     Ok(record)
+}
+
+/// Separate from the payload and installed.json. Never persist a signed URL.
+fn write_archive_receipt(
+    target: &Path,
+    descriptor: &DownloadDescriptorDto,
+    receipt: &DownloadReceipt,
+) -> Result<(), PackageOpError> {
+    if receipt.bytes_written != descriptor.size_bytes
+        || !receipt.sha256.eq_ignore_ascii_case(&descriptor.sha256)
+    {
+        return Err(PackageOpError::Integrity("archive receipt mismatch".into()));
+    }
+    let evidence = serde_json::json!({
+        "revision": descriptor.revision,
+        "name": descriptor.file_name,
+        "size": receipt.bytes_written,
+        "sha256": receipt.sha256.to_ascii_lowercase(),
+    });
+    let mut output = fs::File::create_new(target.join("archive.json"))
+        .map_err(io_error("create archive receipt"))?;
+    output
+        .write_all(evidence.to_string().as_bytes())
+        .and_then(|()| output.sync_all())
+        .map_err(io_error("save archive receipt"))
 }
 
 /// Extracts the payload declared by `inspection` into `dest_dir`, verifying
@@ -945,9 +975,36 @@ mod tests {
         assert_eq!(fs::read_to_string(&payload).unwrap(), "// grain");
         let record_path = temp.0.join("packages/grain-overlay/installed.json");
         assert!(record_path.exists());
+        assert!(!record_path.with_file_name("archive.json").exists());
         assert!(progress_calls.get() > 0);
         // Staging is cleaned up.
         assert!(!temp.0.join("packages/.staging").exists());
+    }
+
+    #[test]
+    fn native_archive_receipt_checks_size_and_digest_and_excludes_urls() {
+        let temp = TempDir::new();
+        let descriptor = descriptor_for(b"abc", 2);
+        let mut receipt = DownloadReceipt {
+            bytes_written: 2,
+            sha256: descriptor.sha256.clone(),
+            final_url: "https://example.invalid/private".into(),
+        };
+        assert!(write_archive_receipt(&temp.0, &descriptor, &receipt).is_err());
+        receipt.bytes_written = 3;
+        receipt.sha256 = sha256_hex(b"bad");
+        assert!(write_archive_receipt(&temp.0, &descriptor, &receipt).is_err());
+        receipt.sha256 = descriptor.sha256.clone();
+        write_archive_receipt(&temp.0, &descriptor, &receipt).unwrap();
+        assert!(write_archive_receipt(&temp.0, &descriptor, &receipt).is_err());
+        let data = fs::read(temp.0.join("archive.json")).unwrap();
+        let evidence: serde_json::Value = serde_json::from_slice(&data).unwrap();
+        assert_eq!(
+            evidence,
+            serde_json::json!({
+                "revision": 2, "name": "pkg.zip", "size": 3, "sha256": descriptor.sha256,
+            })
+        );
     }
 
     #[test]

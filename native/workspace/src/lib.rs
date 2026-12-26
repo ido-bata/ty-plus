@@ -5,6 +5,7 @@ pub mod layout;
 mod lock;
 pub mod migration;
 pub mod presets;
+pub use files::{file as checked_file, publish as publish_directory};
 use serde_json::Value;
 
 /// Reflow filtered results without changing saved placement or catalog order.
