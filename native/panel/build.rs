@@ -42,7 +42,18 @@ fn main() {
         prepare_bridge(&scratch).expect("Prepare aepic script tools");
         scratch.as_path()
     };
-    for input in ["bun.lock", "package.json", "tsconfig.json"] {
+    // A new checkout may share a Cargo cache but lack its generated sources.
+    for input in [
+        "bun.lock",
+        "package.json",
+        "tsconfig.json",
+        "aepic.toml",
+        "scripts",
+        "src/generated/config.rs",
+        "src/generated/scripts.rs",
+        "src/generated/scripts.bundle.js",
+        "src/generated/fingerprint.txt",
+    ] {
         println!("cargo:rerun-if-changed={input}");
     }
     for directive in aepic_build::plugin::emit(project).expect("Generate aepic bridge") {
