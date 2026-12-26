@@ -108,6 +108,7 @@ type Reply = Result<Completion, Failed>;
 pub(crate) struct Session {
     pub settings: Option<Settings>,
     pub status: String,
+    info: Option<String>,
     pending: Option<Receiver<Reply>>,
     can_cancel: bool,
     last: Option<host::Observation>,
@@ -171,6 +172,10 @@ pub struct Controls<'a> {
 }
 
 impl Controls<'_> {
+    pub fn busy(&self) -> bool {
+        self.session.busy()
+    }
+
     pub fn changed(&self) -> bool {
         self.changed
     }
@@ -290,6 +295,24 @@ impl Controls<'_> {
     }
 
     pub(crate) fn layers(&mut self, ui: &mut cpui::Ui<'_>) {
+        if ui.button("Refresh info").w_fill().clicked()
+            || self.changed()
+            || self.session.info.is_none()
+        {
+            self.session.info = Some(self.inspect(|host| {
+                let ctx = host.ctx;
+                let unreadable = |_| unchanged("Cannot read project details.");
+                let name = ctx.project().and_then(|project| project.name(ctx)).map_err(unreadable)?;
+                let (width,height) = host.comp.dimensions(ctx).map_err(unreadable)?;
+                let fps = host.comp.fps(ctx).map_err(unreadable)?;
+                let seconds = host.comp.duration_secs(ctx).map_err(unreadable)?;
+                let layers = host.comp.num_layers(ctx).map_err(unreadable)?;
+                Ok(format!("{name}\n{width} × {height} · {fps:.3} fps\n{seconds:.3} s · {layers} layers"))
+            }).unwrap_or_else(reason));
+        }
+        if let Some(info) = &self.session.info {
+            ui.text(info).w_fill();
+        }
         ui.text(
             "Recall replaces the layer selection. Key and property selections are not restored.",
         )

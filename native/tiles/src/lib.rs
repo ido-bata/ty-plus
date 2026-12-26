@@ -1,11 +1,13 @@
 //! The panel and headless tests share the same input and asynchronous handoff.
 #![forbid(unsafe_code)]
 pub mod settings;
-pub mod workspace;
 use std::path::{Path, PathBuf};
 pub use ty_plus_commands::{Failed, Panel, Request};
 use ty_plus_workspace::presets::resolve_ffx;
 pub use ty_plus_workspace::presets::{load_ffx, FfxTile};
+
+/// Choose a workspace copy and manage its panel layouts.
+pub mod workspace;
 
 /// Deliberate opt-in for a migrated, isolated development copy only.
 pub fn test_copy(root: &Path) -> Result<PathBuf, Failed> {

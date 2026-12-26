@@ -6,6 +6,10 @@ use std::{
     path::{Path, PathBuf},
 };
 use ty_plus_workspace::migration;
+pub use ty_plus_workspace::{
+    board::{Board, Change},
+    layout::Rect,
+};
 
 pub enum Choice {
     Resume,
@@ -101,6 +105,9 @@ impl Location {
                 destination,
             } => {
                 empty_parent(&destination)?;
+                if !source.is_absolute() || !source.symlink_metadata().is_ok_and(|m| m.is_dir()) {
+                    return Err(unchanged("Choose the original folder using its full path."));
+                }
                 let source = source.canonicalize().map_err(unchanged)?;
                 if folder.starts_with(&source) {
                     return Err(unchanged("Preferences cannot be inside the source."));
@@ -145,14 +152,18 @@ mod tests {
         let new = folder.join("new");
         fs::create_dir(&new).unwrap();
         let loc = Location::Preferences(folder.join("preferences"));
-        assert!(loc.open(Choice::Resume, || true).is_err());
-        let copy = loc.open(Choice::New(new.clone()), || true).unwrap();
-        assert!(loc.open(Choice::New(new), || true).is_err());
-        assert_eq!(loc.open(Choice::Resume, || true).unwrap(), copy);
+        let open = std::cell::Cell::new(true);
+        let visible = || open.get();
+        assert!(loc.open(Choice::Resume, visible).is_err());
+        let copy = loc.open(Choice::New(new.clone()), visible).unwrap();
+        assert!(loc.open(Choice::New(new), visible).is_err());
+        assert_eq!(loc.open(Choice::Resume, visible).unwrap(), copy);
+        open.set(false);
         assert_eq!(
-            loc.open(Choice::Open(copy.clone()), || false),
+            loc.open(Choice::Open(copy.clone()), visible),
             Err(Failed::Expired)
         );
+        open.set(true);
         let src = folder.join("source");
         let dst = folder.join("output");
         fs::create_dir(&src).unwrap();
@@ -160,28 +171,28 @@ mod tests {
         let source = migration::create(&src).unwrap();
         let settings = source.join("settings/app.json");
         fs::write(&settings, b"{\"language\":\"ja\"}").unwrap();
-        assert!(loc.open(Choice::Open(source.clone()), || true).is_err());
-        assert_eq!(loc.open(Choice::Resume, || true).unwrap(), copy);
+        assert!(loc.open(Choice::Open(source.clone()), visible).is_err());
+        assert_eq!(loc.open(Choice::Resume, visible).unwrap(), copy);
         let imported = loc
             .open(
                 Choice::Import {
                     source: source.clone(),
                     destination: dst,
                 },
-                || true,
+                visible,
             )
             .unwrap();
-        assert_eq!(loc.open(Choice::Resume, || true).unwrap(), imported);
+        assert_eq!(loc.open(Choice::Resume, visible).unwrap(), imported);
         assert!(!source.join(".ty-plus-test-copy").exists());
         fs::write(imported.join("settings/app.json"), b"{").unwrap();
-        assert!(loc.open(Choice::Resume, || true).is_err());
+        assert!(loc.open(Choice::Resume, visible).is_err());
         assert_eq!(fs::read(&settings).unwrap(), b"{\"language\":\"ja\"}");
         let isolated = Location::Isolated(copy.clone());
-        assert_eq!(isolated.open(Choice::Resume, || true).unwrap(), copy);
-        assert!(isolated.open(Choice::Open(imported), || true).is_err());
+        assert_eq!(isolated.open(Choice::Resume, visible).unwrap(), copy);
+        assert!(isolated.open(Choice::Open(imported), visible).is_err());
         let file = folder.join("preferences/location");
         fs::write(&file, b"v9\nfuture").unwrap();
-        assert!(loc.open(Choice::Open(copy), || true).is_err());
+        assert!(loc.open(Choice::Open(copy), visible).is_err());
         assert_eq!(fs::read(file).unwrap(), b"v9\nfuture");
     }
 }

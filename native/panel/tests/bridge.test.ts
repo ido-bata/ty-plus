@@ -9,6 +9,8 @@ test("capture stable IDs and reject retargeting before applyPreset", () => {
 		return {
 			id,
 			name: "caption",
+			stretch: 100,
+			startTime: 0,
 			applyPreset() {
 				calls.push("apply");
 				if (fail) throw Error("AE failure");
@@ -40,6 +42,14 @@ test("capture stable IDs and reject retargeting before applyPreset", () => {
 		Object.assign(globalThis, host);
 		activeItem.selectedLayers = [layer(95), layer(9)];
 		const bound = selection();
+		const [first] = activeItem.selectedLayers;
+		first.stretch = 50;
+		expect(selection().revision).not.toEqual(bound.revision);
+		first.stretch = 100;
+		first.startTime = 1;
+		expect(selection().revision).not.toEqual(bound.revision);
+		first.startTime = 0;
+		expect(selection().revision).toEqual(bound.revision);
 		const apply = () =>
 			applyAnimation("a.ffx", bound.project, bound.comp, bound.layers);
 		expect(bound.layers).toEqual([9, 95]);

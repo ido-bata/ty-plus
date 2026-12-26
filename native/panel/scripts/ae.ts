@@ -46,7 +46,15 @@ export function selection(): {
 		if (!(id > 0)) throw Error("Cannot identify a layer.");
 		ids.push(id);
 		changes.push(
-			[id, layer.index, layer.inPoint, layer.outPoint, layer.locked].join("/"),
+			[
+				id,
+				layer.index,
+				layer.inPoint,
+				layer.outPoint,
+				layer.locked,
+				layer.stretch,
+				layer.startTime,
+			].join("/"),
 		);
 	}
 	var properties = comp.selectedProperties || [];
