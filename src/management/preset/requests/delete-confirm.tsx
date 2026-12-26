@@ -104,7 +104,7 @@ function DeleteConfirmation({
 	);
 }
 
-const surfaceHidden = (): boolean =>
+export const surfaceHidden = (): boolean =>
 	document.hidden || document.documentElement.style.visibility === "hidden";
 
 export function usePresetDeleteConfirm(): {
