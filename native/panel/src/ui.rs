@@ -17,6 +17,7 @@ type Reply = Result<Outcome, Failed>;
 #[derive(Clone, Copy, PartialEq)]
 enum Tool {
     Easing,
+    Motion,
     Layers,
     Presets,
 }
@@ -40,6 +41,7 @@ pub struct PanelApp {
     dock: crate::dock::Dock,
     editing: crate::editing::Session,
     easing: crate::easing::Editor,
+    motion: crate::motion::Editor,
     tool: Tool,
     panel: Panel,
     tiles: Vec<FfxTile>,
@@ -62,6 +64,7 @@ impl PanelApp {
             dock: crate::dock::Dock::new(),
             editing: crate::editing::Session::default(),
             easing: crate::easing::Editor::default(),
+            motion: crate::motion::Editor::default(),
             tool: Tool::Presets,
             panel: Panel::default(),
             tiles: vec![],
@@ -142,6 +145,7 @@ impl App for PanelApp {
             self.initial = true;
             self.editing = crate::editing::Session::default();
             self.easing = crate::easing::Editor::default();
+            self.motion = crate::motion::Editor::default();
             if !visible || !self.dock.watch(self.ctx.clone(), ui.waker()) {
                 return;
             }
@@ -151,6 +155,7 @@ impl App for PanelApp {
         let previous = self.tool;
         ui.row().gap(4).w_fill().children(|ui| {
             self.tool.choose(ui, Tool::Easing, "Easing");
+            self.tool.choose(ui, Tool::Motion, "Fade");
         });
         ui.row().gap(4).w_fill().children(|ui| {
             self.tool.choose(ui, Tool::Layers, "Layers");
@@ -185,6 +190,7 @@ impl App for PanelApp {
                 controls.show(ui);
                 match self.tool {
                     Tool::Easing => return self.easing.ui(ui, &mut controls),
+                    Tool::Motion => return self.motion.ui(ui, &mut controls),
                     Tool::Layers => return controls.layers(ui),
                     Tool::Presets => {}
                 }

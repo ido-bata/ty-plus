@@ -8,6 +8,7 @@ mod dock;
 mod easing;
 pub mod editing;
 mod host;
+mod motion;
 #[cfg(feature = "e2e")]
 mod probe;
 mod ui;

@@ -2,6 +2,7 @@
 #![forbid(unsafe_code)]
 
 pub mod easing;
+pub mod motion;
 pub mod selection;
 
 /// Bind an operation to exactly the input and proposed changes seen in its preview.
