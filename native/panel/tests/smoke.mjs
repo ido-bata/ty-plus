@@ -38,6 +38,16 @@ async function request(command) {
 
 const state = await request("state");
 assert.equal(state.pending, false);
+const mode = process.argv[2];
+if (mode) {
+	assert(["record", "preview", "ffx"].includes(mode));
+	assert.equal(state.editing?.busy, false);
+	const observation = await request("invoke observe");
+	const record = { ...observation, build };
+	if (mode !== "record") record.state = state;
+	console.log(JSON.stringify(record));
+	process.exit(0);
+}
 assert.equal(state.tiles.length, 2);
 const [first, second] = state.tiles;
 assert(first.w > 0 && first.h > 0 && second.w > 0 && second.h > 0);
@@ -58,8 +68,12 @@ while (Date.now() < end) {
 	assert.equal(after.length, before.length);
 	if (JSON.stringify(before) === JSON.stringify(after)) continue;
 	for (const [i, layer] of before.entries()) {
+		const types = after[i].effectTypes;
+		assert.equal(types.length, layer.effects + Number(layer.selected));
+		assert.deepEqual(types.slice(0, layer.effects), layer.effectTypes);
 		assert.deepEqual(after[i], {
 			...layer,
+			effectTypes: types,
 			effects: layer.effects + Number(layer.selected),
 		});
 	}

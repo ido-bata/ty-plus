@@ -1,7 +1,9 @@
 //! The panel and headless tests share the same input and asynchronous handoff.
 #![forbid(unsafe_code)]
 pub mod catalog;
+pub mod library;
 pub mod notifications;
+pub mod scripts;
 pub mod settings;
 mod worker;
 use std::path::{Path, PathBuf};
@@ -28,7 +30,7 @@ pub fn search<'a>(tiles: &'a [FfxTile], query: &str) -> impl Iterator<Item = &'a
     let query = query.trim().to_lowercase();
     tiles
         .iter()
-        .filter(move |tile| tile.title.to_lowercase().contains(&query))
+        .filter(move |tile| tile.current() && tile.title.to_lowercase().contains(&query))
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -73,6 +75,9 @@ impl Activation {
         if !double_clicked {
             return Ok(None);
         }
+        if !tile.current() {
+            return Err(Failed::Changed);
+        }
         if let Some(reason) = &tile.unavailable {
             return Err(Failed::Unchanged(reason.clone()));
         }
@@ -88,12 +93,13 @@ impl Activation {
 
     /// Run on the storage worker. resolve_ffx compares placement, record and asset bytes.
     pub fn resolve(self, root: &Path) -> Result<Ready, Failed> {
-        let file = resolve_ffx(root, 1, &self.tile)
+        let file = resolve_ffx(root, self.tile.panel, &self.tile)
             .map_err(|e| Failed::Unchanged(e.to_string()))?
             .into_os_string()
             .into_string()
             .map_err(|_| Failed::Unchanged("Invalid preset path.".into()))?;
         Ok(Ready {
+            tile: self.tile,
             file,
             request: self.request,
         })
@@ -101,6 +107,7 @@ impl Activation {
 }
 
 pub struct Ready {
+    tile: FfxTile,
     file: String,
     request: Request<Target>,
 }
@@ -112,8 +119,18 @@ impl Ready {
         read: impl FnOnce() -> Option<Target>,
         apply: impl FnOnce(String, Target) -> Result<String, Failed>,
     ) -> Result<String, Failed> {
-        self.request
-            .dispatch(|_| read(), |current| apply(self.file, current))
+        if !self.tile.current() {
+            return Err(Failed::Changed);
+        }
+        self.request.dispatch(
+            |_| read(),
+            |current| {
+                if !self.tile.current() {
+                    return Err(Failed::Changed);
+                }
+                apply(self.file, current)
+            },
+        )
     }
 }
 

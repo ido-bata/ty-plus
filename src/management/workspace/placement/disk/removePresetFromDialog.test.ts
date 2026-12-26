@@ -8,7 +8,9 @@ import {
 
 const storageMocks = vi.hoisted(() => ({
 	readNJson: vi.fn<() => Promise<string | null>>(async () => null),
-	writeNJson: vi.fn<() => Promise<void>>(async () => undefined),
+	writeNJson: vi.fn<
+		(win: Window, index: number, text: string) => Promise<void>
+	>(async () => undefined),
 }));
 
 const rootMock = vi.hoisted(() => ({
@@ -73,6 +75,19 @@ describe("tryPersistRemovePresetFromDialog (Issue #183 — failures keep their s
 
 		expect(result).toEqual({ status: "removed" });
 		expect(storageMocks.writeNJson).toHaveBeenCalledTimes(1);
+	});
+
+	it("removes duplicate placements for the deleted catalog entry and keeps other tiles", async () => {
+		const layout = JSON.parse(layoutWith("keep", "copy", "gone"));
+		layout.presetLayoutRoster = [{ placementId: "copy", presetRefId: "gone" }];
+		storageMocks.readNJson.mockResolvedValue(JSON.stringify(layout));
+		await tryPersistRemovePresetFromDialog(win, {
+			targetPanelId: "panel-2",
+			catalogRefIds: ["gone"],
+		});
+		expect(JSON.parse(storageMocks.writeNJson.mock.calls[0][2])).toEqual(
+			JSON.parse(layoutWith("keep")),
+		);
 	});
 
 	it("separates 'nothing to do' from 'could not do it'", async () => {

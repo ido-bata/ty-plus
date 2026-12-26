@@ -2784,6 +2784,7 @@ dependencies = [
  "sha2",
  "tempfile",
  "ty-plus-commands",
+ "ty-plus-operations",
  "ty-plus-protocol",
  "ty-plus-workspace",
 ]

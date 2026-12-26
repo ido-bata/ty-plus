@@ -79,6 +79,7 @@ import { readSettings } from "@/management/storage/workspace/store";
 import { executeWorkspacePresetForWindow } from "@/management/workspace/core/runtime";
 import { openPresetEditSurface } from "@/management/workspace/hooks/preset/surfaces";
 import { openPresetToolSurface } from "@/management/workspace/hooks/surfaces/dialogs";
+import { notifyPanelsAfterPresetSave } from "@/management/workspace/placement/disk/notifyPanelsAfterPresetSave";
 import { useCatalogViewMode } from "@/shared/util/catalogViewMode";
 import { useIconGridScale } from "@/shared/util/iconGridScale";
 import { useTileAspect } from "@/shared/util/tile-aspect";
@@ -1680,6 +1681,15 @@ export function PresetsDialog(): JSX.Element {
 						await removeLocalPreset(id);
 					}
 					dispatchLoad({ type: "ENTRY_DELETED", id });
+					try {
+						await notifyPanelsAfterPresetSave(window, {
+							sourceSurfaceId: PRESETS_DIALOG_SURFACE_ID,
+							catalogRefIds: [id],
+							isDeletion: true,
+						});
+					} catch (error) {
+						console.warn("preset-list: workspace refresh failed", error);
+					}
 					try {
 						await loadEverything();
 					} catch (error) {

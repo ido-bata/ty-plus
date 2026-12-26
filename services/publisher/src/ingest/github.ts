@@ -45,6 +45,7 @@ export interface GitHubReleaseInfo {
 export interface GitHubIngestDeps {
 	fetchImpl: typeof fetch;
 	apiBase?: string;
+	app?: { clientId: string; clientSecret: string };
 	/** Test hook: restrict asset download hosts (defaults to github.com). */
 	allowedAssetHosts?: string[];
 	maxAssetBytes?: number;
@@ -54,26 +55,32 @@ export function isValidRepoSlug(repo: string): boolean {
 	return REPO_PATTERN.test(repo);
 }
 
-function githubHeaders(token?: string): Record<string, string> {
+function githubHeaders(app?: GitHubIngestDeps["app"]): Record<string, string> {
 	return {
 		accept: "application/vnd.github+json",
 		"user-agent": "ty-plus-publisher",
 		"x-github-api-version": "2022-11-28",
-		...(token ? { authorization: `Bearer ${token}` } : {}),
+		...(app
+			? {
+					authorization: `Basic ${btoa(`${app.clientId}:${app.clientSecret}`)}`,
+				}
+			: {}),
 	};
 }
 
 async function githubApiGet(
 	deps: GitHubIngestDeps,
 	path: string,
-	token?: string,
 ): Promise<unknown> {
 	const base = deps.apiBase ?? GITHUB_API_BASE;
 	// Bare call, never `deps.fetchImpl(...)`: workerd's fetch rejects a
 	// foreign `this` with "Illegal invocation" (Issue #1045).
 	const fetchImpl = deps.fetchImpl;
 	const response = await fetchImpl(`${base}${path}`, {
-		headers: githubHeaders(token),
+		// Use the OAuth app quota only for public metadata. Neither custom
+		// origins nor release-asset redirects may receive this credential.
+		headers: githubHeaders(base === GITHUB_API_BASE ? deps.app : undefined),
+		redirect: "manual",
 	});
 	if (response.status === 404) {
 		return null;

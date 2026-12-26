@@ -60,7 +60,12 @@ vi.mock(
 vi.mock(
 	"@/management/workspace/placement/disk/removePresetFromDialog.ts",
 	() => ({
-		tryPersistRemovePresetFromDialog: async () => true,
+		tryPersistRemovePresetFromDialog: async (
+			_win: Window,
+			input: { targetPanelId: string },
+		) => ({
+			status: input.targetPanelId === "panel-4" ? "removed" : "unchanged",
+		}),
 	}),
 );
 
@@ -147,6 +152,22 @@ afterEach(() => {
 });
 
 describe("notifyPanelsAfterPresetSave", () => {
+	it("refreshes every workspace holding a deleted catalog entry", async () => {
+		await notifyPanelsAfterPresetSave(window, {
+			sourceSurfaceId: "dialog-presets",
+			catalogRefIds: ["deleted"],
+			isDeletion: true,
+		});
+		expect(publishMock).toHaveBeenCalledWith(
+			expect.objectContaining({
+				payload: expect.objectContaining({
+					kind: "reloadWorkspaceLayoutFromStorage",
+					panelIds: ["panel-1", "panel-4"],
+				}),
+			}),
+		);
+	});
+
 	it("threads dropPlacement into explicitPlacements of the presetPlacement payload", async () => {
 		await notifyPanelsAfterPresetSave(window, {
 			sourceSurfaceId: "panel-1",

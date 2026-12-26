@@ -6,8 +6,11 @@
 mod bookmark;
 pub mod catalog;
 mod dock;
+mod easing;
 pub mod editing;
 mod host;
+mod motion;
+pub mod presets;
 #[cfg(feature = "e2e")]
 mod probe;
 mod ui;
