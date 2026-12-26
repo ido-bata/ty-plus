@@ -45,11 +45,24 @@ export function verifyRecall(
 	sameFixture(saved, [moved, recalled]);
 	const wanted = selection(saved);
 	assert(wanted.size > 0);
-	assert.notDeepEqual(wanted, selection(moved));
-	assert.notDeepEqual(
-		saved.layers.map((l) => l.id),
-		moved.layers.map((l) => l.id),
+	const original = new Map(saved.layers.map((layer) => [layer.id, layer]));
+	assert.deepEqual(
+		new Set(moved.layers.map((layer) => layer.id)),
+		new Set(original.keys()),
 	);
+	assert(
+		moved.layers.some((layer) => {
+			const previous = original.get(layer.id);
+			return (
+				wanted.has(layer.id) &&
+				previous?.renamed === false &&
+				layer.renamed === true &&
+				previous.index !== layer.index
+			);
+		}),
+		"Rename and move at least one remembered layer before recall",
+	);
+	assert.notDeepEqual(wanted, selection(moved));
 	assert.deepEqual(selection(recalled), wanted);
 	assert.deepEqual(
 		recalled.layers,

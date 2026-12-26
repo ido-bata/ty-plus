@@ -8,6 +8,17 @@ pub fn visible(ae: &Ae) -> bool {
 }
 
 pub fn selection(ae: &Ae) -> Result<Target, Failed> {
+    observation(ae).map(|observed| observed.target)
+}
+
+#[derive(Clone, PartialEq)]
+pub struct Observation {
+    pub target: Target,
+    pub label: String,
+    revision: String,
+}
+
+pub fn observation(ae: &Ae) -> Result<Observation, Failed> {
     let current = scripts::selection(&ScriptContext::new(ae)).map_err(|_| Failed::NoTarget)?;
     fn id(n: f64) -> Result<u32, Failed> {
         if n > 0.0 && f64::from(n as u32) == n {
@@ -30,7 +41,11 @@ pub fn selection(ae: &Ae) -> Result<Target, Failed> {
     }
     #[cfg(feature = "e2e")]
     crate::probe::check(ae, &target)?;
-    Ok(target)
+    Ok(Observation {
+        target,
+        label: current.label,
+        revision: current.revision,
+    })
 }
 
 pub fn apply(ctx: &AeContext, lease: crate::dock::Lease, ready: Ready) -> Result<String, Failed> {

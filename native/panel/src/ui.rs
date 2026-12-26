@@ -9,14 +9,40 @@ use std::{
 use ty_plus_tiles::{load_ffx, reason, search, Activation, Failed, FfxTile, Panel};
 
 enum Outcome {
-    Loaded(Vec<FfxTile>),
+    Loaded(Vec<FfxTile>, ty_plus_tiles::settings::Settings),
     Applied(String),
 }
 type Reply = Result<Outcome, Failed>;
 
+#[derive(Clone, Copy, PartialEq)]
+enum Tool {
+    Easing,
+    Motion,
+    Layers,
+    Presets,
+}
+
+impl Tool {
+    fn choose(&mut self, ui: &mut Ui<'_>, tool: Self, title: &str) {
+        let button = ui.button(title).w_fill();
+        let button = if tool == *self {
+            button.primary()
+        } else {
+            button
+        };
+        if button.response().clicked() {
+            *self = tool;
+        }
+    }
+}
+
 pub struct PanelApp {
     ctx: AeContext,
     dock: crate::dock::Dock,
+    editing: crate::editing::Session,
+    easing: crate::easing::Editor,
+    motion: crate::motion::Editor,
+    tool: Tool,
     panel: Panel,
     tiles: Vec<FfxTile>,
     status: String,
@@ -36,6 +62,10 @@ impl PanelApp {
         Self {
             ctx,
             dock: crate::dock::Dock::new(),
+            editing: crate::editing::Session::default(),
+            easing: crate::easing::Editor::default(),
+            motion: crate::motion::Editor::default(),
+            tool: Tool::Presets,
             panel: Panel::default(),
             tiles: vec![],
             status: String::new(),
@@ -64,7 +94,9 @@ impl PanelApp {
                     .run(&root, |ready| host::apply(&ctx, lease, ready))
                     .map(Outcome::Applied),
                 None => load_ffx(&root, 1)
-                    .map(Outcome::Loaded)
+                    .map(|tiles| {
+                        Outcome::Loaded(tiles, ty_plus_tiles::settings::Settings::read(&root))
+                    })
                     .map_err(|e| Failed::Unchanged(e.to_string())),
             });
             if send.send(reply).is_ok() {
@@ -88,7 +120,8 @@ impl PanelApp {
         self.pending = None;
         self.status = match reply {
             Err(error) => reason(error),
-            Ok(Outcome::Loaded(tiles)) => {
+            Ok(Outcome::Loaded(tiles, settings)) => {
+                self.editing.settings = Some(settings);
                 self.tiles = tiles;
                 if self.tiles.is_empty() {
                     "No animation presets here."
@@ -110,34 +143,67 @@ impl App for PanelApp {
             self.panel.set_visible(false);
             self.pending = None;
             self.initial = true;
-            if !visible || !self.dock.watch(self.ctx.clone()) {
+            self.editing = crate::editing::Session::default();
+            self.easing = crate::easing::Editor::default();
+            self.motion = crate::motion::Editor::default();
+            if !visible || !self.dock.watch(self.ctx.clone(), ui.waker()) {
                 return;
             }
         }
         self.panel.set_visible(true);
         self.poll();
-        let reload = ui.button("Reload workspace").response().clicked();
-        if self.initial || (reload && self.pending.is_none()) {
+        let previous = self.tool;
+        ui.row().gap(4).w_fill().children(|ui| {
+            self.tool.choose(ui, Tool::Easing, "Easing");
+            self.tool.choose(ui, Tool::Motion, "Fade");
+        });
+        ui.row().gap(4).w_fill().children(|ui| {
+            self.tool.choose(ui, Tool::Layers, "Layers");
+            self.tool.choose(ui, Tool::Presets, "Presets");
+        });
+        let reload =
+            self.tool == Tool::Presets && ui.button("Reload workspace").response().clicked();
+        if self.initial || (reload && self.pending.is_none() && !self.editing.busy()) {
             self.initial = false;
+            self.editing.settings = None;
             self.tiles.clear();
             self.start(ui, None);
         }
-        ui.text(&self.status);
-        ui.text_input(&mut self.query)
-            .placeholder("Search presets")
-            .response();
+        if self.tool == Tool::Presets {
+            ui.text(&self.status).w_fill();
+            ui.text_input(&mut self.query)
+                .placeholder("Search presets")
+                .response();
+        }
         let mut action = Ok(None);
         #[cfg(feature = "e2e")]
         let mut regions = Vec::new();
         ui.scroll().fill().children(|ui| {
+            {
+                let mut controls = self.editing.controls(
+                    &self.ctx,
+                    &mut self.panel,
+                    &self.dock.lease,
+                    ui.waker(),
+                    previous != self.tool,
+                );
+                controls.show(ui);
+                match self.tool {
+                    Tool::Easing => return self.easing.ui(ui, &mut controls),
+                    Tool::Motion => return self.motion.ui(ui, &mut controls),
+                    Tool::Layers => return controls.layers(ui),
+                    Tool::Presets => {}
+                }
+            }
+            ui.text("Animation presets");
             for tile in search(&self.tiles, &self.query) {
-                let response = ui.button(&tile.title).response();
+                let response = ui.button(&tile.title).w_fill().response();
                 #[cfg(feature = "e2e")]
                 regions.push(crate::probe::region(tile, response.rect()));
                 if let Some(reason) = &tile.unavailable {
                     ui.text(reason);
                 }
-                if self.pending.is_none() && matches!(action, Ok(None)) {
+                if self.pending.is_none() && !self.editing.busy() && matches!(action, Ok(None)) {
                     action =
                         Activation::input(&mut self.panel, tile, response.double_clicked(), || {
                             self.ctx
@@ -153,6 +219,10 @@ impl App for PanelApp {
             Ok(None) => {}
         }
         #[cfg(feature = "e2e")]
-        crate::probe::publish(regions, &self.status, self.pending.is_some());
+        {
+            crate::probe::editing("busy", serde_json::json!(self.editing.busy()));
+            crate::probe::editing("status", serde_json::json!(self.editing.status));
+            crate::probe::publish(regions, &self.status, self.pending.is_some());
+        }
     }
 }

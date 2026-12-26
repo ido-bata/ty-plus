@@ -6,7 +6,7 @@ mkdir -p .tmp/runs/native
 export TMPDIR="$PWD/.tmp/runs/native"
 export CARGO_INCREMENTAL=0
 export CARGO_PROFILE_DEV_DEBUG=0
-for crate in workspace commands tiles; do
+for crate in workspace commands tiles operations; do
     (
         cd "native/$crate"
         cargo +stable fmt --check

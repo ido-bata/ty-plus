@@ -3,8 +3,12 @@
 // The panel embeds an AppKit view, so the plugin only exists on macOS.
 #![cfg(target_os = "macos")]
 
+mod bookmark;
 mod dock;
+mod easing;
+pub mod editing;
 mod host;
+mod motion;
 #[cfg(feature = "e2e")]
 mod probe;
 mod ui;
@@ -33,5 +37,6 @@ aepic_panel::plugin! {
     title: PANEL_TITLE,
     width: PANEL_DEFAULT_WIDTH,
     height: PANEL_DEFAULT_HEIGHT,
-    commands: &[],
+    commands: bookmark::COMMANDS,
+    init: bookmark::init,
 }

@@ -252,6 +252,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "ty-plus-operations"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "ty-plus-protocol"
 version = "0.1.0"
 dependencies = [
@@ -266,6 +274,7 @@ dependencies = [
  "serde_json",
  "tempfile",
  "ty-plus-commands",
+ "ty-plus-operations",
  "ty-plus-workspace",
 ]
 

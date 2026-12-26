@@ -9,6 +9,7 @@ export type Key = {
 };
 export type Layer = {
 	id: number;
+	renamed?: boolean;
 	index: number;
 	inPoint: number;
 	outPoint: number;

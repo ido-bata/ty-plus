@@ -8,6 +8,7 @@ use ty_plus_tiles::{Failed, FfxTile, Target};
 thread_local! {
     static CONTEXT: RefCell<Option<AeContext>> = const { RefCell::new(None) };
     static VIEW: RefCell<Value> = const { RefCell::new(Value::Null) };
+    static EDITING: RefCell<Value> = RefCell::new(json!({}));
     static OWNER: RefCell<Option<(String, u32)>> = const { RefCell::new(None) };
 }
 
@@ -66,9 +67,14 @@ pub fn init(ctx: &AeContext) {
 
 pub fn region(tile: &FfxTile, rect: cpui::Rect) -> Value {
     json!({"placement": tile.placement_id, "preset": tile.preset_id, "title": tile.title,
-           "x": rect.x, "y": rect.y, "w": rect.w, "h": rect.h})
+           "x": rect.x, "y": rect.y, "w": rect.w, "h": rect.h, "unavailable": tile.unavailable})
+}
+
+pub fn editing(name: &str, value: Value) {
+    EDITING.with(|data| data.borrow_mut()[name] = value);
 }
 
 pub fn publish(tiles: Vec<Value>, status: &str, pending: bool) {
-    VIEW.with(|view| view.replace(json!({"session": std::env::var("TY_PLUS_TEST_SESSION").ok(), "tiles": tiles, "status": status, "pending": pending})));
+    let editing = EDITING.with(|data| data.replace(json!({})));
+    VIEW.with(|view| view.replace(json!({"session": std::env::var("TY_PLUS_TEST_SESSION").ok(), "tiles": tiles, "status": status, "pending": pending, "editing": editing})));
 }

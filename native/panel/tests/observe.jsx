@@ -17,6 +17,9 @@
 			.property("ADBE Transform Group")
 			.property("ADBE Opacity");
 		var effects = layer.property("ADBE Effect Parade");
+		var effectTypes = [];
+		for (var e = 1; e <= effects.numProperties; e++)
+			effectTypes.push(effects.property(e).matchName);
 		var keys = [];
 		for (var k = 1; k <= opacity.numKeys; k++) {
 			var samples = [];
@@ -42,6 +45,7 @@
 		}
 		layers.push({
 			id: layer.id,
+			renamed: layer.name === "Recalled " + layer.id,
 			index: layer.index,
 			inPoint: layer.inPoint,
 			outPoint: layer.outPoint,
@@ -49,6 +53,7 @@
 			locked: layer.locked,
 			expression: opacity.expression !== "" || opacity.expressionEnabled,
 			effects: effects.numProperties,
+			effectTypes: effectTypes,
 			opacity: opacity.value,
 			keys: keys,
 		});

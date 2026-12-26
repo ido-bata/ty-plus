@@ -2736,7 +2736,16 @@ dependencies = [
  "cpui",
  "serde",
  "serde_json",
+ "ty-plus-operations",
  "ty-plus-tiles",
+]
+
+[[package]]
+name = "ty-plus-operations"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -2751,6 +2760,7 @@ dependencies = [
 name = "ty-plus-tiles"
 version = "0.1.0"
 dependencies = [
+ "tempfile",
  "ty-plus-commands",
  "ty-plus-workspace",
 ]

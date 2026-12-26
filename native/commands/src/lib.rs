@@ -106,6 +106,15 @@ impl<P: PartialEq> Request<P> {
         resolve: impl FnOnce(&P) -> Option<P>,
         apply: impl FnOnce(P) -> Result<T, Failed>,
     ) -> Result<T, Failed> {
+        self.try_dispatch(|previous| resolve(previous).ok_or(Failed::NoTarget), apply)
+    }
+
+    /// Preserve the reason a fresh plan is unavailable, without losing revocation.
+    pub fn try_dispatch<T>(
+        self,
+        resolve: impl FnOnce(&P) -> Result<P, Failed>,
+        apply: impl FnOnce(P) -> Result<T, Failed>,
+    ) -> Result<T, Failed> {
         if self
             .active
             .as_ref()
@@ -113,11 +122,13 @@ impl<P: PartialEq> Request<P> {
         {
             return Err(Failed::Expired);
         }
-        let current = match resolve(&self.plan) {
-            None => Err(Failed::NoTarget),
-            Some(current) if current != self.plan => Err(Failed::Changed),
-            Some(current) => Ok(current),
-        };
+        let current = resolve(&self.plan).and_then(|fresh| {
+            if fresh == self.plan {
+                Ok(fresh)
+            } else {
+                Err(Failed::Changed)
+            }
+        });
         // Expiration also takes precedence over stale resolver errors.
         self.claim()?;
         apply(current?)

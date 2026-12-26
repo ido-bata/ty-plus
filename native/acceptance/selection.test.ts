@@ -4,6 +4,7 @@ import { verifyRecall, verifyTransfer } from "./selection";
 function fixture() {
 	const layers = [12, 16, 19].map((id, index) => ({
 		id,
+		renamed: false,
 		index: index + 1,
 		inPoint: 0,
 		outPoint: 5,
@@ -41,10 +42,16 @@ test("recall follows IDs after reorder without modifying unselected layers", () 
 	for (const [i, l] of moved.layers.entries()) {
 		l.index = i + 1;
 		l.selected = i === 1;
+		l.renamed = l.id === 12;
 	}
 	const after = structuredClone(moved);
 	for (const layer of after.layers) layer.selected = layer.id === 12;
 	verifyRecall(saved, moved, after);
+	const unchangedNames = structuredClone(moved);
+	for (const layer of unchangedNames.layers) layer.renamed = false;
+	const justReordered = structuredClone(after);
+	for (const layer of justReordered.layers) layer.renamed = false;
+	expect(() => verifyRecall(saved, unchangedNames, justReordered)).toThrow();
 	after.layers[0].selected = true;
 	expect(() => verifyRecall(saved, moved, after)).toThrow();
 });
