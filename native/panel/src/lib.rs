@@ -5,6 +5,7 @@
 
 mod bookmark;
 mod dock;
+mod easing;
 pub mod editing;
 mod host;
 mod motion;
