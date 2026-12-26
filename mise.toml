@@ -29,3 +29,8 @@ run = "bun run ci:pr"
 [tasks."validate:release"]
 description = "Full release gate including storybook"
 run = "bun run ci"
+
+[tasks."check:native-panel"]
+description = "Run the native panel tests separately from CEP"
+dir = "native/panel"
+run = "cargo +stable test --locked"
