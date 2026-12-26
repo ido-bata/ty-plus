@@ -1,18 +1,23 @@
 "use client";
 
 import { Button } from "@ty-plus/ui";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 
 import { i18n } from "@/management/i18n/index";
 import { css } from "@/styled-system/css";
 
 const cardClass = css({
+	margin: "auto",
+	maxWidth: "calc(100% - 24px)",
+	maxHeight: "calc(100% - 24px)",
+	padding: "16px",
 	border: "1px solid var(--color-border-strong)",
 	borderRadius: "8px",
 	backgroundColor: "var(--color-surface-dialog)",
 	color: "var(--color-text-primary)",
-	padding: "16px",
-	margin: "8px 0",
+	"&::backdrop": {
+		backgroundColor: "var(--color-surface-overlay)",
+	},
 });
 
 const messageClass = css({
@@ -57,8 +62,38 @@ export function usePanelConfirm() {
 		setState(null);
 	}, []);
 
+	const isOpen = state !== null;
+	const dialogRef = useRef<HTMLDialogElement>(null);
+	useLayoutEffect(() => {
+		const dialog = dialogRef.current;
+		if (!dialog || !isOpen) return;
+		try {
+			dialog.showModal();
+		} catch {
+			// Environments without modal <dialog> support (some test DOMs)
+			// still render the card inline; dismissal stays button-driven.
+		}
+		return () => {
+			try {
+				dialog.close();
+			} catch {
+				// Already closed/unmounted.
+			}
+		};
+	}, [isOpen]);
+
 	const dialog = state ? (
-		<div role="alertdialog" aria-label={state.message} className={cardClass}>
+		<dialog
+			ref={dialogRef}
+			role="alertdialog"
+			aria-label={state.message}
+			className={cardClass}
+			onCancel={(event) => {
+				event.preventDefault();
+				settle(false);
+			}}
+			onClose={() => settle(false)}
+		>
 			<p className={messageClass}>{state.message}</p>
 			<div className={actionsClass}>
 				<Button variant="default" onClick={() => settle(false)}>
@@ -68,7 +103,7 @@ export function usePanelConfirm() {
 					{state.confirmLabel}
 				</Button>
 			</div>
-		</div>
+		</dialog>
 	) : null;
 
 	return { confirm, dialog };
