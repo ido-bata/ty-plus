@@ -81,17 +81,19 @@ export async function notifyPanelsAfterPresetSave(
 	if (input.isDeletion) {
 		// Catalog deletion is global. Serialize the writes under the shared
 		// persistence lock and refresh the opener even if it had no saved tile.
-		const panelIds: string[] = [];
-		for (const index of [1, 2, 3, 4, 5]) {
-			const panelId = `panel-${index}`;
-			const result = await tryPersistRemovePresetFromDialog(win, {
-				targetPanelId: panelId,
-				catalogRefIds: ids,
-			});
-			if (panelId === targetPanelId || result.status === "removed") {
-				panelIds.push(panelId);
-			}
-		}
+		const panels = ["panel-1", "panel-2", "panel-3", "panel-4", "panel-5"];
+		const results = await Promise.all(
+			panels.map((panelId) =>
+				tryPersistRemovePresetFromDialog(win, {
+					targetPanelId: panelId,
+					catalogRefIds: ids,
+				}),
+			),
+		);
+		const panelIds = panels.filter(
+			(panelId, index) =>
+				panelId === targetPanelId || results[index]?.status === "removed",
+		);
 		const payload: LayoutPayload = {
 			kind: "reloadWorkspaceLayoutFromStorage",
 			panelIds,
