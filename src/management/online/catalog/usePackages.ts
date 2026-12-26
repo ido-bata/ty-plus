@@ -1,5 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { evalScript } from "@/management/ae/cep/bridge/eval";
+import {
+	type ReactNode,
+	useCallback,
+	useEffect,
+	useMemo,
+	useState,
+} from "react";
 import { i18n } from "@/management/i18n/index";
 import {
 	CatalogPackageError,
@@ -14,6 +19,7 @@ import {
 	listInstalledPackages,
 	uninstallCatalogPackage,
 } from "@/management/online/packages";
+import { usePanelConfirm } from "@/management/preset/requests/panel-confirm";
 import { sanitizeOnlineErrorMessage } from "./sanitize-error";
 
 /**
@@ -87,6 +93,8 @@ export type CatalogPackageController = {
 	install: (item: PresetSearchItem) => Promise<void>;
 	/** Uninstall after a user confirmation. */
 	uninstall: (item: PresetSearchItem) => Promise<void>;
+	/** In-panel confirmation surface for destructive package operations. */
+	confirmDialog?: ReactNode;
 	/** Re-read installed records and update statuses. */
 	refresh: () => Promise<void>;
 };
@@ -165,6 +173,8 @@ export const derivePackageState = (args: {
 };
 
 export const useCatalogPackages = (): CatalogPackageController => {
+	const { confirm: confirmUninstall, dialog: confirmDialog } =
+		usePanelConfirm();
 	const [installed, setInstalled] = useState<
 		ReadonlyMap<string, InstalledPackage>
 	>(new Map());
@@ -251,15 +261,11 @@ export const useCatalogPackages = (): CatalogPackageController => {
 		async (item: PresetSearchItem) => {
 			const contentId = item.presetId;
 			if (busyIds.has(contentId)) return;
-			const confirmed = await evalScript(
-				window,
-				`confirm(${JSON.stringify(
-					i18n.t("online:catalog.package.uninstallConfirm", {
-						title: item.name,
-					}),
-				)})`,
+			const confirmed = await confirmUninstall(
+				i18n.t("online:catalog.package.uninstallConfirm", { title: item.name }),
+				i18n.t("shared:buttons.delete"),
 			);
-			if (String(confirmed).trim() !== "true") return;
+			if (!confirmed) return;
 			setBusy(contentId, true);
 			setMessage(contentId, undefined);
 			try {
@@ -275,7 +281,7 @@ export const useCatalogPackages = (): CatalogPackageController => {
 				await refresh();
 			}
 		},
-		[busyIds, refresh, setBusy, setMessage],
+		[busyIds, confirmUninstall, refresh, setBusy, setMessage],
 	);
 
 	const statusFor = useCallback(
@@ -301,7 +307,7 @@ export const useCatalogPackages = (): CatalogPackageController => {
 	);
 
 	return useMemo(
-		() => ({ statusFor, install, uninstall, refresh }),
-		[statusFor, install, uninstall, refresh],
+		() => ({ statusFor, install, uninstall, refresh, confirmDialog }),
+		[statusFor, install, uninstall, refresh, confirmDialog],
 	);
 };

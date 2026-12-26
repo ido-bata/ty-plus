@@ -5,6 +5,7 @@ import { selectFolder } from "@/management/ae/cep/bridge/bolt";
 import { useCep } from "@/management/ae/cep/contexts/CepContext";
 import { createCepSurfaceTransport } from "@/management/ae/cep/transport";
 import { i18n } from "@/management/i18n/index";
+import { usePanelConfirm } from "@/management/preset/requests/panel-confirm";
 import { useSettings } from "@/management/setting/context";
 import {
 	SettingsField,
@@ -14,9 +15,11 @@ import {
 import type { Settings } from "@/management/setting/models/settings";
 import { resolveInitAppRoot } from "@/management/setting/onboarding/init";
 import {
-	askHostDeleteSourceConfirm,
-	askHostPathChangeConfirm,
-	askHostSupportRootCopyConfirm,
+	askDeleteSourceConfirm,
+	askPathChangeConfirm,
+	askSupportRootCopyConfirm,
+	type PanelConfirmFn,
+	type PanelNotifyFn,
 	showSupportRootChangeCompleteAlert,
 	showSupportRootCopyCompleteAlert,
 } from "@/management/setting/persistence/locations/pathsChangeAlerts";
@@ -107,6 +110,8 @@ async function executePathChange({
 	setPathError,
 	setDraftPaths,
 	setIsApplying,
+	confirm,
+	notify,
 }: {
 	win: Window;
 	key: PathKey;
@@ -119,14 +124,16 @@ async function executePathChange({
 	setPathError: (error: string | null) => void;
 	setDraftPaths: (paths: Settings["core"]["paths"]) => void;
 	setIsApplying: (applying: boolean) => void;
+	confirm: PanelConfirmFn;
+	notify: PanelNotifyFn;
 }): Promise<boolean> {
 	if (commitInFlightRef.current) return false;
 	commitInFlightRef.current = true;
 	setPathError(null);
 	setIsApplying(true);
 	try {
-		const changeConfirm = await askHostPathChangeConfirm(
-			win,
+		const changeConfirm = await askPathChangeConfirm(
+			confirm,
 			PATH_LABELS[key],
 			previousValue,
 			normalizedValue,
@@ -143,7 +150,7 @@ async function executePathChange({
 				(await resolvePersistedSupportBrowseRoot(win))?.trim() ||
 				"";
 
-			const copyConfirm = await askHostSupportRootCopyConfirm(win);
+			const copyConfirm = await askSupportRootCopyConfirm(confirm);
 			if (copyConfirm === "cancel") {
 				setDraftPaths(previousPaths);
 				return false;
@@ -154,10 +161,10 @@ async function executePathChange({
 					fromSupportRoot: prevSupport,
 					toSupportRoot: normalizedValue,
 				});
-				await showSupportRootCopyCompleteAlert(win);
+				await showSupportRootCopyCompleteAlert(notify);
 
 				const shouldDeleteSource =
-					(await askHostDeleteSourceConfirm(win, prevSupport)) === "yes";
+					(await askDeleteSourceConfirm(confirm, prevSupport)) === "yes";
 				if (shouldDeleteSource) {
 					await deleteSupportRootRelocationSource(win, prevSupport);
 				}
@@ -195,6 +202,9 @@ export function PathsSection(): JSX.Element {
 	const { isCep } = useCep();
 	const [draftPaths, setDraftPaths] = useState(settings.core.paths);
 	const [pathError, setPathError] = useState<string | null>(null);
+	const [notice, setNotice] = useState<string | null>(null);
+	const { confirm, dialog: confirmDialog } = usePanelConfirm();
+	const notify = useCallback((message: string) => setNotice(message), []);
 	const [isApplying, setIsApplying] = useState(false);
 	const commitInFlightRef = useRef(false);
 
@@ -231,6 +241,8 @@ export function PathsSection(): JSX.Element {
 
 			const success = await executePathChange({
 				win: window,
+				confirm,
+				notify,
 				key,
 				normalizedValue: nextValue,
 				previousValue,
@@ -262,12 +274,12 @@ export function PathsSection(): JSX.Element {
 					nextPaths.supportRoot,
 				);
 				await showSupportRootChangeCompleteAlert(
-					window,
+					notify,
 					nextPaths.supportRoot.trim(),
 				);
 			}
 		},
-		[settings.core, updateSettings],
+		[settings.core, updateSettings, confirm, notify],
 	);
 
 	const handleDraftChange = useCallback((key: PathKey, value: string) => {
@@ -311,6 +323,8 @@ export function PathsSection(): JSX.Element {
 
 	return (
 		<>
+			{confirmDialog}
+			{notice ? <p style={{ whiteSpace: "pre-line" }}>{notice}</p> : null}
 			{pathError ? <p className={errorMessageStyle}>{pathError}</p> : null}
 			<SettingsGrid>
 				{PATH_KEYS.map((key) => {
