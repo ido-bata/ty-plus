@@ -90,6 +90,7 @@ dependencies = [
 name = "ty-plus-commands"
 version = "0.1.0"
 dependencies = [
+ "serde_json",
  "ty-plus-protocol",
 ]
 
