@@ -113,6 +113,12 @@ pub fn load_ffx(root: &Path, panel: u8) -> io::Result<Vec<FfxTile>> {
     Ok(tiles)
 }
 
+/// Keep cooperating writers out between validation and the return from AE.
+/// Call only on a worker. The callback must not wait for another storage operation.
+pub fn with_snapshot<T>(root: &Path, use_copy: impl FnOnce() -> T) -> io::Result<T> {
+    crate::lock::snapshot(&files::root(root)?, || Ok(use_copy()))
+}
+
 /// Re-read the selected placement, metadata and bytes. Never retarget an old click.
 pub fn resolve_ffx(root: &Path, panel: u8, expected: &FfxTile) -> io::Result<PathBuf> {
     let changed = || files::invalid("preset changed or removed; reload before applying");
