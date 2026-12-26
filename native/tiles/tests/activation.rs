@@ -167,14 +167,41 @@ fn unregister_revokes_every_copy_even_after_resolving_before_dispatch() {
     fs::write(&file, settings.to_string()).unwrap();
     let first = load_ffx(&root, 1).unwrap();
     let second = load_ffx(&root, 2).unwrap();
+    assert_eq!((first.len(), second.len()), (2, 1));
+    assert_eq!(second[0].panel, 2);
+    assert_eq!(first[1].preset_id, second[0].preset_id);
     let items = entries(&root).unwrap();
     let item = items.iter().find(|entry| entry.id == "p").unwrap();
     let mut editor = Panel::default();
     editor.set_visible(true);
+    let before = stored_files(&root);
     let ticket = request_removal(&mut editor, item).unwrap();
     assert!(editor.answer(&ticket, false).is_none());
+    assert_eq!(stored_files(&root), before);
     assert_eq!(entries(&root).unwrap(), items);
     assert_eq!(load_ffx(&root, 1).unwrap(), first);
+    let target = Target {
+        project: "A".into(),
+        comp: 1,
+        layers: vec![8],
+    };
+    let mut calls = Vec::new();
+    let from_second = Activation::input(&mut editor, &second[0], true, || Ok(target.clone()))
+        .unwrap()
+        .unwrap();
+    let partial = from_second.run(&root, |ready| {
+        ready.apply(
+            || Some(target.clone()),
+            |file, selected| {
+                calls.push((file, selected));
+                Err(Failed::Partial("Host stopped after one layer.".into()))
+            },
+        )
+    });
+    assert!(matches!(partial, Err(Failed::Partial(_))));
+    let file = root.join("downloads/motion-r1/sample.ffx");
+    assert_eq!(calls, [(file.to_str().unwrap().to_owned(), target.clone())]);
+    assert_eq!(stored_files(&root), before);
     let mut pending_panel = Panel::default();
     let mut ready_panel = Panel::default();
     pending_panel.set_visible(true);
@@ -190,7 +217,9 @@ fn unregister_revokes_every_copy_even_after_resolving_before_dispatch() {
         .unwrap()
         .unwrap()
     };
-    let pending = click(&mut pending_panel);
+    let pending = Activation::input(&mut pending_panel, &second[0], true, || Ok(target))
+        .unwrap()
+        .unwrap();
     let ready = click(&mut ready_panel).resolve(&root).unwrap();
     let mut racing_panel = Panel::default();
     racing_panel.set_visible(true);
@@ -216,6 +245,8 @@ fn unregister_revokes_every_copy_even_after_resolving_before_dispatch() {
         );
     }
     assert_eq!(search(&first, "").count(), 0);
+    assert_eq!(search(&second, "字幕").count(), 0);
+    assert_eq!(calls.len(), 1);
     assert!(pending
         .run(&root, |_| panic!("submitted stale edit"))
         .is_err());
@@ -304,6 +335,26 @@ fn current(root: &Path, key: &str) -> ty_plus_tiles::library::Entry {
         .unwrap()
 }
 
+fn stored_files(root: &Path) -> Vec<Vec<u8>> {
+    [
+        "presets/presets.json",
+        "groups/groups.json",
+        "settings/app.json",
+        "widgets/widgets.json",
+        "workspaces/workspace-1.json",
+        "workspaces/workspace-2.json",
+        "workspaces/workspace-3.json",
+        "workspaces/workspace-4.json",
+        "workspaces/workspace-5.json",
+        "downloads/motion-r1/sample.ffx",
+        "assets/workspace/scripts/sample.jsx",
+        "assets/workspace/meta/preview.png",
+    ]
+    .into_iter()
+    .map(|path| fs::read(root.join(path)).unwrap())
+    .collect()
+}
+
 #[test]
 fn copy_group_relink_and_duplicate_tiles_never_replace_an_original() {
     use ty_plus_tiles::library::{self, Edit, New};
@@ -312,6 +363,14 @@ fn copy_group_relink_and_duplicate_tiles_never_replace_an_original() {
     let key = library::edit(&root, &original, Edit::Duplicate("Other".into())).unwrap();
     assert_ne!(key, "p");
     assert!(library::edit(&root, &original, Edit::Rename("Outdated".into())).is_err());
+    library::edit(
+        &root,
+        &current(&root, &key),
+        Edit::Rename("Other title".into()),
+    )
+    .unwrap();
+    assert_eq!(current(&root, &key).title, "Other title");
+    assert_eq!(current(&root, "p").title, original.title);
     library::edit(&root, &current(&root, &key), Edit::Place(1)).unwrap();
     library::edit(&root, &current(&root, &key), Edit::Place(1)).unwrap();
     library::edit(&root, &current(&root, &key), Edit::Place(2)).unwrap();
@@ -490,6 +549,23 @@ fn scripts_only_submit_the_reviewed_text_with_one_fresh_approval() {
         assert!(Review::inspect(&root, entry.clone(), target()).is_err());
     }
     fs::write(&path, code).unwrap();
+    let (_, unrelated) = approve(&mut panel);
+    let other = Review::inspect(
+        &root,
+        entry.clone(),
+        Target {
+            comp: 99,
+            ..target()
+        },
+    )
+    .unwrap();
+    assert_eq!(
+        other.run(&root, unrelated, |ready| ready.apply(
+            || panic!("unrelated approval read the host"),
+            |_| panic!("unrelated approval executed a script")
+        )),
+        Err(Failed::Changed)
+    );
     let (proposal, approval) = approve(&mut panel);
     assert_eq!(
         proposal.run(&root, approval, |ready| ready.apply(
@@ -525,4 +601,238 @@ fn scripts_only_submit_the_reviewed_text_with_one_fresh_approval() {
         )),
         Err(Failed::Expired)
     );
+}
+
+#[test]
+fn unregister_script_revokes_old_reviews_approvals_and_queued_dispatch_on_all_panels() {
+    use std::cell::Cell;
+    use ty_plus_tiles::{
+        library::{self, Edit},
+        scripts::Review,
+    };
+    let (_run, root) = library_fixture();
+    let file = root.join("assets/workspace/scripts/sample.jsx");
+    let source = "// test comment only";
+    fs::write(&file, source).unwrap();
+    for panel in [1, 2, 3, 4, 5, 5] {
+        library::edit(&root, &current(&root, "s"), Edit::Place(panel)).unwrap();
+    }
+    let row = current(&root, "s");
+    assert_eq!(row.panels, [1, 2, 3, 3, 4, 5, 5]);
+    let group = current(&root, "g");
+    let target = Target {
+        project: "reviewed project".into(),
+        comp: 4,
+        layers: vec![42],
+    };
+    let open = || {
+        let mut panel = Panel::default();
+        panel.set_visible(true);
+        panel
+    };
+    let mut editor = open();
+    let before = stored_files(&root);
+    let ticket = library::request_removal(&mut editor, &row).unwrap();
+    assert!(editor.answer(&ticket, false).is_none());
+    assert_eq!(stored_files(&root), before);
+    let review = || Review::inspect(&root, row.clone(), target.clone()).unwrap();
+    let approve = |panel: &mut Panel| {
+        let proposal = review();
+        let ticket = proposal.ask(panel).unwrap();
+        (proposal, panel.answer(&ticket, true).unwrap())
+    };
+    let (proposal, approval) = approve(&mut editor);
+    let calls = Cell::new(0);
+    let execute = |text: &str| {
+        calls.set(calls.get() + 1);
+        assert_eq!(text, source);
+        Ok("Verified".to_owned())
+    };
+    let result = proposal.run(&root, approval, |ready| {
+        ready.apply(|| Some(target.clone()), execute)
+    });
+    assert_eq!(result, Ok("Verified".into()));
+    assert_eq!(calls.get(), 1);
+    let mut pending = open();
+    let awaiting_review = review();
+    let prompted = review();
+    let ticket = prompted.ask(&mut pending).unwrap();
+    let mut approved = open();
+    let (proposal, approval) = approve(&mut approved);
+    let mut dispatched = open();
+    let (queued, accepted) = approve(&mut dispatched);
+    let mut delayed = None;
+    let result = queued.run(&root, accepted, |ready| {
+        delayed = Some(ready);
+        Err(Failed::Unknown("Dispatch not acknowledged".into()))
+    });
+    assert!(matches!(result, Err(Failed::Unknown(_))));
+    let remove = library::request_removal(&mut editor, &row).unwrap();
+    library::confirm_removal(&root, editor.answer(&remove, true).unwrap()).unwrap();
+    assert!(!row.visible());
+    assert!(!group.visible());
+    assert!(library::request_removal(&mut editor, &row).is_err());
+    assert!(awaiting_review.ask(&mut editor).is_err());
+    assert!(Review::inspect_with(&root, row.clone(), || panic!("read stale selection")).is_err());
+    let answered = pending.answer(&ticket, true).unwrap();
+    for (review, approved) in [(prompted, answered), (proposal, approval)] {
+        assert!(review
+            .run(&root, approved, |_| panic!("submitted a removed script"))
+            .is_err());
+    }
+    assert!(delayed
+        .unwrap()
+        .apply(|| panic!("read stale selection"), execute)
+        .is_err());
+    assert_eq!(calls.get(), 1);
+    assert_eq!(fs::read_to_string(&file).unwrap(), source);
+    let restarted = library::entries(&root).unwrap();
+    assert!(restarted.iter().all(|item| item.id != "s"));
+    assert_eq!(current(&root, "g").members, ["p"]);
+    assert_eq!(current(&root, "p").panels, [1, 1, 2]);
+    for panel in 1..=5 {
+        let raw = fs::read(root.join(format!("workspaces/workspace-{panel}.json"))).unwrap();
+        let doc: serde_json::Value = serde_json::from_slice(&raw).unwrap();
+        assert!(doc["presetLayoutRoster"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .all(|link| link["presetRefId"] != "s"));
+    }
+    assert_eq!(load_ffx(&root, 1).unwrap().len(), 2);
+    assert_eq!(load_ffx(&root, 2).unwrap().len(), 1);
+}
+
+#[test]
+fn managed_js_registration_binds_the_file_until_explicit_relink() {
+    use ty_plus_tiles::{
+        library::{self, Edit, New},
+        scripts::Review,
+    };
+    let (_run, root) = library_fixture();
+    let path = "assets/workspace/scripts/local.js";
+    let file = root.join(path);
+    fs::write(&file, "// trusted").unwrap();
+    let id = library::create(&root, "Local", New::Local(path.into())).unwrap();
+    let entry = current(&root, &id);
+    assert!(entry.panels.is_empty());
+    assert_eq!(entry.path.as_deref(), Some(path));
+    let target = Target {
+        project: "local".into(),
+        comp: 3,
+        layers: vec![4],
+    };
+    let review = Review::inspect(&root, entry.clone(), target.clone()).unwrap();
+    assert_eq!(Some(&review.asset().revision), entry.digest.as_ref());
+    let mut panel = Panel::default();
+    panel.set_visible(true);
+    let prompt = review.ask(&mut panel).unwrap();
+    let approval = panel.answer(&prompt, true).unwrap();
+    fs::write(&file, "// replacement").unwrap();
+    assert!(review
+        .run(&root, approval, |_| panic!("submitted replacement"))
+        .is_err());
+    assert!(Review::inspect_with(&root, entry.clone(), || panic!("read stale target")).is_err());
+    library::edit(&root, &entry, Edit::Relink(path.into())).unwrap();
+    let relinked = current(&root, &id);
+    assert_ne!(relinked.digest, entry.digest);
+    assert!(!entry.visible());
+    assert!(Review::inspect(&root, relinked, target).is_ok());
+}
+
+#[test]
+fn restored_definitions_build_new_editable_plans_and_removed_copies_cannot_restore() {
+    use ty_plus_operations::{
+        easing::{Curve, Handle, Key, Kind, Segment, Side},
+        motion::{Motion, Snapshot, Source},
+        selection::Selection,
+        Definition,
+    };
+    use ty_plus_tiles::{
+        library::{self, Edit},
+        settings::Settings,
+    };
+    let (_run, root) = library_fixture();
+    let fade = Motion::default().save().unwrap();
+    let curve = Curve {
+        incoming: Handle::LINEAR,
+        outgoing: Handle {
+            kind: Kind::Bezier,
+            slope: 0.5,
+            influence: 25.,
+        },
+    }
+    .save()
+    .unwrap();
+    let mut panel = Panel::default();
+    panel.set_visible(true);
+    for (kind, bytes) in [("motion", fade), ("easing", curve)] {
+        let active = || root.join(".ty-plus-test-copy").exists();
+        Settings::read(&root).replace(kind, &bytes, active).unwrap();
+        let id = library::capture_settings(&root, "Reusable", kind).unwrap();
+        let copy =
+            library::edit(&root, &current(&root, &id), Edit::Duplicate("Copy".into())).unwrap();
+        for number in [2, 5] {
+            library::edit(&root, &current(&root, &copy), Edit::Place(number)).unwrap();
+        }
+        let row = current(&root, &copy);
+        assert_eq!(row.panels, [2, 5]);
+        library::restore_settings(&root, &row, active).unwrap();
+        let settings = Settings::read(&root);
+        let restored = settings.get(kind).unwrap().unwrap();
+        let target = Selection::new("other project".into(), 7, &[13]).unwrap();
+        if kind == "motion" {
+            let mut motion = Motion::load(restored).unwrap();
+            motion.duration = 12;
+            let plan = motion
+                .plan(&Snapshot {
+                    target: target.clone(),
+                    fps: 24.,
+                    duration: 5.,
+                    layers: vec![Source {
+                        id: 13,
+                        index: 0,
+                        in_point: 1.,
+                        out_point: 4.,
+                        opacity: Ok(80.),
+                    }],
+                })
+                .unwrap();
+            assert_eq!(plan.target, target);
+            assert_eq!(plan.changes.fades[0].end, 1.5);
+        } else {
+            let mut curve = Curve::load(restored).unwrap();
+            curve.outgoing.slope = 0.75;
+            let side = Side {
+                kind: Kind::Linear,
+                speed: 0.,
+                influence: 30.,
+            };
+            let key = |index, time, value| Key {
+                index,
+                time,
+                value,
+                incoming: side,
+                outgoing: side,
+            };
+            let destination = Segment {
+                stream: "Opacity".to_owned(),
+                first: key(1., 0., 90.),
+                last: key(2., 2., 50.),
+                samples: [80., 70., 60.],
+            };
+            let plan = curve.preview(target.clone(), destination).unwrap();
+            assert_eq!(plan.target, target);
+            assert_eq!(plan.changes.outgoing.speed, -15.);
+        }
+        let ticket = library::request_removal(&mut panel, &row).unwrap();
+        library::confirm_removal(&root, panel.answer(&ticket, true).unwrap()).unwrap();
+        assert!(!row.visible());
+        assert_eq!(
+            library::restore_settings(&root, &row, active),
+            Err(Failed::Changed)
+        );
+        assert_eq!(Settings::read(&root).get(kind).unwrap().unwrap(), bytes);
+        assert_eq!(current(&root, &id).definition.unwrap().as_bytes(), bytes);
+    }
 }

@@ -108,17 +108,17 @@ impl Action {
                 "Removed every placement. Original files are unchanged."
             }
             Self::Inspect(entry, Connection { ctx, lease }) => {
-                let target = ctx
-                    .call(move |ae| {
+                return Review::inspect_with(root, entry, || {
+                    ctx.call(move |ae| {
                         if !lease.observe(ae) {
                             return Ok(Err(Failed::Hidden));
                         }
                         Ok(host::selection(ae))
                     })
-                    .map_err(|_| Failed::NoTarget)??;
-                return Review::inspect(root, entry, target)
-                    .map(Box::new)
-                    .map(Outcome::Review);
+                    .map_err(|_| Failed::NoTarget)?
+                })
+                .map(Box::new)
+                .map(Outcome::Review);
             }
             Self::Run(review, approval, connection) => {
                 return review
@@ -520,6 +520,24 @@ impl Editor {
             ui.text("Load an isolated workspace first.").w_fill();
             return changed;
         };
+        if !self.busy() && self.entries.iter().any(|entry| !entry.visible()) {
+            self.entries.retain(Entry::visible);
+            if self
+                .selected
+                .as_ref()
+                .is_some_and(|id| !self.entries.iter().any(|entry| &entry.id == id))
+            {
+                self.panel.cancel();
+                self.confirm = None;
+                self.script = None;
+                self.selected = None;
+            }
+            if self.selected.is_none() && !self.creating {
+                self.started = false;
+            } else {
+                self.status = "Registration changed. Reload the library after editing.".into();
+            }
+        }
         if !self.started {
             self.start(ui, root, Action::Load);
         }

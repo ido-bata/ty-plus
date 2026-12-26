@@ -20,6 +20,9 @@ fn removal(entry: &Entry) -> Action {
 }
 
 pub fn request_removal(panel: &mut Panel, entry: &Entry) -> Result<Ticket, Failed> {
+    if !entry.visible() {
+        return Err(Failed::Changed);
+    }
     panel.ask(removal(entry)).ok_or(Failed::Busy)
 }
 
