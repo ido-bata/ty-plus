@@ -425,6 +425,10 @@ jobs:
       - name: Generate PandaCSS runtime + styles
         run: bunx panda codegen --silent && bunx panda cssgen --silent
 
+      # The Linux static job cannot build the platform filesystem dependency.
+      - name: Test the Windows operation worker
+        run: cargo test --locked --manifest-path rust/Cargo.toml -p ty-plus-operation-worker --all-features
+
       - name: Build unsigned Windows worker
         run: bun run build:operation-worker -- --target x86_64-pc-windows-msvc
 
@@ -442,7 +446,7 @@ jobs:
         run: bun run verify:operation-worker:process
 
       - name: Test real Windows operation worker process
-        run: bun run vitest run scripts/verify/operation-worker/operation-worker-process.test.ts
+        run: bun run vitest run scripts/verify/operation-worker/process.test.ts
 
       - name: Upload Windows operation worker verification evidence
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -491,6 +495,11 @@ jobs:
           mkdir -p "$TMPDIR"
           cargo test --manifest-path rust/Cargo.toml -p ty-plus-host-filesystem --all-features
 
+      - name: Test the macOS operation worker
+        env:
+          TMPDIR: ${{ github.workspace }}/.tmp/macos-rust-tests
+        run: cargo test --locked --manifest-path rust/Cargo.toml -p ty-plus-operation-worker --all-features
+
       - name: Build unsigned universal macOS worker
         run: >-
           bun run build:operation-worker --
@@ -517,7 +526,7 @@ jobs:
         run: bun run verify:operation-worker:process
 
       - name: Test real macOS operation worker process
-        run: bun run vitest run scripts/verify/operation-worker/operation-worker-process.test.ts
+        run: bun run vitest run scripts/verify/operation-worker/process.test.ts
 
       - name: Upload macOS operation worker verification evidence
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
