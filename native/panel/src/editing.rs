@@ -1,0 +1,321 @@
+//! Resolve fresh typed host objects within one main-thread dispatch.
+use crate::{dock::Lease, generated::scripts, host};
+use aepic_core::{Ae, AeContext, Comp, Layer, ScriptContext};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    sync::mpsc::{channel, Receiver, TryRecvError},
+};
+use ty_plus_operations::{selection::Selection, Definition};
+pub use ty_plus_tiles::Failed;
+use ty_plus_tiles::{reason, settings::Settings, Panel, Request};
+
+pub struct Host<'a> {
+    pub ae: &'a Ae,
+    pub ctx: &'a AeContext,
+    pub comp: Comp,
+    pub target: Selection,
+    pub layers: BTreeMap<u32, Layer>,
+}
+
+pub fn unchanged(message: &str) -> Failed {
+    Failed::Unchanged(message.to_owned())
+}
+
+impl<'a> Host<'a> {
+    pub(crate) fn current(ae: &'a Ae, ctx: &'a AeContext) -> Result<Self, Failed> {
+        let current = host::selection(ae)?;
+        let target =
+            Selection::new(current.project, current.comp, &current.layers).map_err(unchanged)?;
+        let comp = ctx.active_comp().map_err(|_| Failed::NoTarget)?;
+        let mut host = Self {
+            ae,
+            ctx,
+            comp,
+            target,
+            layers: BTreeMap::new(),
+        };
+        host.layers = host.resolve(&host.target.layers)?;
+        // A key or property selection need not be returned as a layer collection item.
+        // Any explicit layer item must nevertheless agree with the viewer.
+        let selected = host
+            .comp
+            .selected_layers(ctx)
+            .map_err(|_| Failed::NoTarget)?;
+        let indices: BTreeSet<_> = host
+            .layers
+            .values()
+            .map(|layer| layer.index(ctx))
+            .collect::<Result<_, _>>()
+            .map_err(|_| Failed::Changed)?;
+        for layer in selected {
+            if !indices.contains(&layer.index(ctx).map_err(|_| Failed::Changed)?) {
+                return Err(Failed::Changed);
+            }
+        }
+        Ok(host)
+    }
+
+    pub(crate) fn resolve(&self, ids: &BTreeSet<u32>) -> Result<BTreeMap<u32, Layer>, Failed> {
+        let (width, height) = self
+            .comp
+            .dimensions(self.ctx)
+            .map_err(|_| Failed::NoTarget)?;
+        let indices = scripts::layer_indices(
+            &ScriptContext::new(self.ae),
+            f64::from(self.target.comp.id),
+            self.comp.name(self.ctx).map_err(|_| Failed::NoTarget)?,
+            f64::from(width), f64::from(height), ids.iter().copied().map(f64::from).collect(),
+        ).map_err(|_| unchanged("Cannot match all layers to one open composition. Check the viewer and duplicate comp names."))?;
+        if indices.len() != ids.len() {
+            return Err(Failed::Changed);
+        }
+        let mut seen = BTreeSet::new();
+        let mut layers = BTreeMap::new();
+        for (&id, index) in ids.iter().zip(indices) {
+            let position = index as i32;
+            if position < 0 || f64::from(position) != index || !seen.insert(position) {
+                return Err(Failed::Changed);
+            }
+            let layer = self
+                .comp
+                .layer(self.ctx, position)
+                .map_err(|_| Failed::Changed)?;
+            layers.insert(id, layer);
+        }
+        Ok(layers)
+    }
+}
+
+type Resolve<P> = fn(&Host<'_>, &P) -> Result<P, Failed>;
+type Apply<P> = fn(&Host<'_>, P) -> Result<String, Failed>;
+
+pub(crate) fn dispatch<P: PartialEq>(
+    request: Request<P>,
+    host: &Host<'_>,
+    resolve: Resolve<P>,
+    apply: Apply<P>,
+) -> Result<String, Failed> {
+    request.try_dispatch(|previous| resolve(host, previous), |plan| apply(host, plan))
+}
+
+enum Completion {
+    Applied(String),
+    Saved(Settings),
+}
+type Reply = Result<Completion, Failed>;
+
+#[derive(Default)]
+pub(crate) struct Session {
+    pub settings: Option<Settings>,
+    pub status: String,
+    pending: Option<Receiver<Reply>>,
+    can_cancel: bool,
+    last: Option<host::Observation>,
+}
+
+impl Session {
+    fn poll(&mut self) -> bool {
+        let Some(rx) = &self.pending else {
+            return false;
+        };
+        let result = match rx.try_recv() {
+            Err(TryRecvError::Empty) => return false,
+            Err(TryRecvError::Disconnected) => Err(Failed::Unknown("Operation stopped.".into())),
+            Ok(result) => result,
+        };
+        self.pending = None;
+        self.status = match result {
+            Ok(Completion::Applied(message)) => message,
+            Ok(Completion::Saved(settings)) => {
+                self.settings = Some(settings);
+                "Saved to this workspace.".into()
+            }
+            Err(error) => reason(error),
+        };
+        true
+    }
+
+    pub fn busy(&self) -> bool {
+        self.pending.is_some()
+    }
+
+    pub fn controls<'a>(
+        &'a mut self,
+        ctx: &'a AeContext,
+        panel: &'a mut Panel,
+        lease: &'a Lease,
+        wake: cpui::Waker,
+        switched: bool,
+    ) -> Controls<'a> {
+        let current = lease.target();
+        let changed = self.poll() || switched || self.last != current;
+        self.last = current;
+        Controls {
+            ctx,
+            panel,
+            lease,
+            wake,
+            session: self,
+            changed,
+        }
+    }
+}
+
+pub struct Controls<'a> {
+    ctx: &'a AeContext,
+    panel: &'a mut Panel,
+    lease: &'a Lease,
+    wake: cpui::Waker,
+    session: &'a mut Session,
+    changed: bool,
+}
+
+impl Controls<'_> {
+    pub fn changed(&self) -> bool {
+        self.changed
+    }
+
+    pub fn inspect<T: Send + 'static>(
+        &self,
+        read: impl FnOnce(&Host<'_>) -> Result<T, Failed> + Send + 'static,
+    ) -> Result<T, Failed> {
+        let ctx = self.ctx.clone();
+        let lease = self.lease.clone();
+        self.ctx
+            .call(move |ae| {
+                if !lease.observe(ae) {
+                    return Ok(Err(Failed::Hidden));
+                }
+                Ok(Host::current(ae, &ctx).and_then(|host| read(&host)))
+            })
+            .map_err(|_| Failed::NoTarget)?
+    }
+
+    fn schedule(
+        &mut self,
+        can_cancel: bool,
+        task: impl FnOnce() -> Reply + Send + 'static,
+    ) -> Result<(), Failed> {
+        if self.session.busy() {
+            return Err(Failed::Busy);
+        }
+        let (send, recv) = channel();
+        let wake = self.wake.clone();
+        std::thread::Builder::new()
+            .spawn(move || {
+                if send.send(task()).is_ok() {
+                    wake.wake();
+                }
+            })
+            .map_err(|_| unchanged("Cannot start the operation."))?;
+        self.session.pending = Some(recv);
+        self.session.can_cancel = can_cancel;
+        self.session.status = "Working…".into();
+        Ok(())
+    }
+
+    pub fn submit<P: PartialEq + Send + 'static>(
+        &mut self,
+        plan: P,
+        resolve: Resolve<P>,
+        apply: Apply<P>,
+    ) -> Result<(), Failed> {
+        let request = self.panel.begin(plan)?;
+        let ctx = self.ctx.clone();
+        let lease = self.lease.clone();
+        self.schedule(true, move || {
+            let main = ctx.clone();
+            ctx.call(move |ae| {
+                if !lease.observe(ae) {
+                    return Ok(Err(Failed::Hidden));
+                }
+                Ok(Host::current(ae, &main)
+                    .and_then(|host| dispatch(request, &host, resolve, apply)))
+            })
+            .map_err(|_| Failed::Unknown("Host unavailable.".into()))?
+            .map(Completion::Applied)
+        })
+    }
+
+    fn settings(&self) -> Result<&Settings, Failed> {
+        self.session
+            .settings
+            .as_ref()
+            .ok_or_else(|| unchanged("Load an isolated workspace first."))
+    }
+
+    pub fn load<D: Definition>(&self) -> Result<D, Failed> {
+        let bytes = self
+            .settings()?
+            .get(D::OPERATION)?
+            .ok_or_else(|| unchanged("No saved settings yet."))?;
+        D::load(bytes).map_err(unchanged)
+    }
+
+    pub fn save<D: Definition>(&mut self, definition: &D) -> Result<(), Failed> {
+        let settings = self.settings()?.clone();
+        if let Some(previous) = settings.get(D::OPERATION)? {
+            D::load(previous).map_err(unchanged)?;
+        }
+        let bytes = definition.save().map_err(unchanged)?;
+        let lease = self.lease.clone();
+        self.schedule(false, move || {
+            settings
+                .replace(D::OPERATION, &bytes, || lease.active())
+                .map(Completion::Saved)
+        })
+    }
+
+    pub(crate) fn show(&mut self, ui: &mut cpui::Ui<'_>) {
+        if let Some(target) = &self.session.last {
+            ui.text(format!(
+                "{} · {} selected layers",
+                target.label,
+                target.target.layers.len()
+            ))
+            .w_fill();
+        } else {
+            ui.text("Open a composition to edit layers.");
+        }
+        if self.session.busy()
+            && self.session.can_cancel
+            && ui.button("Cancel pending edit").response().clicked()
+        {
+            self.panel.cancel();
+            self.session.can_cancel = false;
+        }
+        if !self.session.status.is_empty() {
+            ui.text(&self.session.status).w_fill();
+        }
+    }
+
+    pub(crate) fn layers(&mut self, ui: &mut cpui::Ui<'_>) {
+        ui.text(
+            "Recall replaces the layer selection. Key and property selections are not restored.",
+        )
+        .w_fill();
+        for (command, label) in [
+            (
+                crate::bookmark::Command::Remember,
+                "Remember selected layers",
+            ),
+            (crate::bookmark::Command::Recall, "Recall layers only"),
+        ] {
+            let disabled = self.session.busy()
+                || self.session.last.as_ref().is_none_or(|view| {
+                    command == crate::bookmark::Command::Remember && view.target.layers.is_empty()
+                });
+            if ui
+                .button(label)
+                .w_fill()
+                .disabled(disabled)
+                .response()
+                .clicked()
+            {
+                if let Err(error) = crate::bookmark::from_panel(self, command) {
+                    self.session.status = reason(error);
+                }
+            }
+        }
+    }
+}
