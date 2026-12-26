@@ -1,6 +1,11 @@
 //! The panel and headless tests share the same input and asynchronous handoff.
 #![forbid(unsafe_code)]
+pub mod catalog;
+pub mod library;
+pub mod notifications;
+pub mod scripts;
 pub mod settings;
+mod worker;
 use std::path::{Path, PathBuf};
 pub use ty_plus_commands::{Failed, Panel, Request};
 use ty_plus_workspace::presets::resolve_ffx;
@@ -28,7 +33,7 @@ pub fn search<'a>(tiles: &'a [FfxTile], query: &str) -> impl Iterator<Item = &'a
     let query = query.trim().to_lowercase();
     tiles
         .iter()
-        .filter(move |tile| tile.title.to_lowercase().contains(&query))
+        .filter(move |tile| tile.current() && tile.title.to_lowercase().contains(&query))
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -73,6 +78,9 @@ impl Activation {
         if !double_clicked {
             return Ok(None);
         }
+        if !tile.current() {
+            return Err(Failed::Changed);
+        }
         if let Some(reason) = &tile.unavailable {
             return Err(Failed::Unchanged(reason.clone()));
         }
@@ -94,6 +102,7 @@ impl Activation {
             .into_string()
             .map_err(|_| Failed::Unchanged("Invalid preset path.".into()))?;
         Ok(Ready {
+            tile: self.tile,
             file,
             request: self.request,
         })
@@ -101,6 +110,7 @@ impl Activation {
 }
 
 pub struct Ready {
+    tile: FfxTile,
     file: String,
     request: Request<Target>,
 }
@@ -112,8 +122,18 @@ impl Ready {
         read: impl FnOnce() -> Option<Target>,
         apply: impl FnOnce(String, Target) -> Result<String, Failed>,
     ) -> Result<String, Failed> {
-        self.request
-            .dispatch(|_| read(), |current| apply(self.file, current))
+        if !self.tile.current() {
+            return Err(Failed::Changed);
+        }
+        self.request.dispatch(
+            |_| read(),
+            |current| {
+                if !self.tile.current() {
+                    return Err(Failed::Changed);
+                }
+                apply(self.file, current)
+            },
+        )
     }
 }
 

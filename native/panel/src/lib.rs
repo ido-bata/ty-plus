@@ -4,9 +4,11 @@
 #![cfg(target_os = "macos")]
 
 mod bookmark;
+pub mod catalog;
 mod dock;
 pub mod editing;
 mod host;
+pub mod presets;
 #[cfg(feature = "e2e")]
 mod probe;
 mod ui;

@@ -225,20 +225,36 @@ impl Controls<'_> {
         resolve: Resolve<P>,
         apply: Apply<P>,
     ) -> Result<(), Failed> {
+        self.submit_from(None, plan, resolve, apply)
+    }
+
+    pub fn submit_from<P: PartialEq + Send + 'static>(
+        &mut self,
+        recipe: Option<ty_plus_tiles::library::Recipe>,
+        plan: P,
+        resolve: Resolve<P>,
+        apply: Apply<P>,
+    ) -> Result<(), Failed> {
         let request = self.panel.begin(plan)?;
         let ctx = self.ctx.clone();
         let lease = self.lease.clone();
         self.schedule(true, move || {
-            let main = ctx.clone();
-            ctx.call(move |ae| {
-                if !lease.observe(ae) {
-                    return Ok(Err(Failed::Hidden));
-                }
-                Ok(Host::current(ae, &main)
-                    .and_then(|host| dispatch(request, &host, resolve, apply)))
-            })
-            .map_err(|_| Failed::Unknown("Host unavailable.".into()))?
-            .map(Completion::Applied)
+            let dispatch_plan = || {
+                let main = ctx.clone();
+                ctx.call(move |ae| {
+                    if !lease.observe(ae) {
+                        return Ok(Err(Failed::Hidden));
+                    }
+                    Ok(Host::current(ae, &main)
+                        .and_then(|host| dispatch(request, &host, resolve, apply)))
+                })
+                .map_err(|_| Failed::Unknown("Host unavailable.".into()))?
+                .map(Completion::Applied)
+            };
+            match recipe {
+                Some(preset) => preset.run(dispatch_plan),
+                None => dispatch_plan(),
+            }
         })
     }
 
@@ -246,7 +262,7 @@ impl Controls<'_> {
         self.session
             .settings
             .as_ref()
-            .ok_or_else(|| unchanged("Load an isolated workspace first."))
+            .ok_or_else(|| unchanged("Choose a workspace first."))
     }
 
     pub fn load<D: Definition>(&self) -> Result<D, Failed> {

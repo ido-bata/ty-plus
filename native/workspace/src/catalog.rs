@@ -37,8 +37,12 @@ fn records(root: &Path, path: &str, key: &str, required: bool) -> io::Result<Vec
     }
 }
 
-fn id(value: &Value) -> io::Result<&str> {
-    let mut key = value.as_str().ok_or_else(|| invalid("record ID"))?.trim();
+pub(crate) fn id(value: &Value) -> io::Result<&str> {
+    key(value.as_str().ok_or_else(|| invalid("record ID"))?)
+}
+
+pub(crate) fn key(raw: &str) -> io::Result<&str> {
+    let mut key = raw.trim();
     for _ in 0..4 {
         if key.get(..4).is_some_and(|prefix| {
             matches!(

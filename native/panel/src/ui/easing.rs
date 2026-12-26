@@ -164,6 +164,7 @@ fn edit_handle(ui: &mut Ui<'_>, title: &str, handle: &mut Handle) {
 
 #[derive(Default)]
 pub struct Editor {
+    pub binding: Option<ty_plus_tiles::library::Recipe>,
     source: String,
     curve: Option<Curve>,
     pending: Option<EasingPlan>,
@@ -172,6 +173,7 @@ pub struct Editor {
 
 impl Editor {
     pub fn use_curve(&mut self, curve: Curve, source: String) {
+        self.binding = None;
         self.pending = None;
         self.source = source;
         self.curve = Some(curve);
@@ -179,6 +181,14 @@ impl Editor {
     }
 
     pub fn ui(&mut self, ui: &mut Ui<'_>, controls: &mut Controls<'_>) {
+        if self.binding.as_ref().is_some_and(|p| !p.visible()) {
+            ui.text("This preset changed or was removed. Reopen it from Presets.")
+                .w_fill();
+            if ui.button("Reset curve").w_fill().clicked() {
+                *self = Self::default();
+            }
+            return;
+        }
         if controls.changed() && self.pending.take().is_some() {
             self.status = "Preview the target again before applying.".into();
         }
@@ -295,7 +305,7 @@ impl Editor {
                 self.status = "Cancelled. Keys unchanged.".into();
             } else if commit {
                 let plan = self.pending.take().ok_or(Failed::Expired)?;
-                controls.submit(plan, resolve, apply)?;
+                controls.submit_from(self.binding.clone(), plan, resolve, apply)?;
                 self.status.clear();
             }
         }

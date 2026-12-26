@@ -200,6 +200,7 @@ fn apply(host: &Host<'_>, plan: MotionPlan) -> Result<String, Failed> {
 
 #[derive(Default)]
 pub struct Editor {
+    pub binding: Option<ty_plus_tiles::library::Recipe>,
     definition: Motion,
     preview: Option<Result<Snapshot, String>>,
     status: String,
@@ -260,6 +261,7 @@ fn show_preview(ui: &mut cpui::Ui<'_>, plan: &MotionPlan) {
 
 impl Editor {
     pub fn use_saved(&mut self, definition: Motion) {
+        self.binding = None;
         self.definition = definition;
         self.preview = None;
         self.status.clear();
@@ -306,6 +308,17 @@ impl Editor {
     }
 
     pub fn ui(&mut self, ui: &mut cpui::Ui<'_>, controls: &mut Controls<'_>) {
+        if let Some(placement) = &self.binding {
+            if !placement.visible() {
+                ui.text("This preset changed or was removed. Reopen it from Presets.")
+                    .w_fill();
+                if ui.button("Reset fade").w_fill().clicked() {
+                    *self = Self::default();
+                }
+                return;
+            }
+            ui.text(placement.title()).w_fill();
+        }
         let displayed = self.definition;
         ui.heading("Fade in from each layer’s IN").w_fill();
         self.saved(ui, controls);
@@ -365,7 +378,7 @@ impl Editor {
             if let Ok(plan) = preview {
                 self.preview = None;
                 self.status = controls
-                    .submit(plan, resolve, apply)
+                    .submit_from(self.binding.clone(), plan, resolve, apply)
                     .err()
                     .map(reason)
                     .unwrap_or_default();

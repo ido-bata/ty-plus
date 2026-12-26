@@ -1,7 +1,7 @@
 mod alignment;
 mod easing;
 mod motion;
-mod navigation;
+pub(crate) mod navigation;
 mod shelf;
 
 use crate::host;
@@ -24,6 +24,9 @@ pub struct PanelApp {
     rendered: Option<Tool>,
     panel: Panel,
     shelf: Shelf,
+    library: crate::presets::Editor,
+    catalog: crate::catalog::Editor,
+    refresh: bool,
     chosen: Option<FfxTile>,
     pending: Option<Receiver<Result<String, Failed>>>,
     initial: bool,
@@ -48,6 +51,9 @@ impl PanelApp {
             rendered: None,
             panel: Panel::default(),
             shelf: Shelf::default(),
+            library: Default::default(),
+            catalog: Default::default(),
+            refresh: false,
             chosen: None,
             pending: None,
             initial: true,
@@ -83,9 +89,17 @@ impl PanelApp {
     }
 
     fn poll(&mut self) {
+        self.refresh |= self.library.poll();
+        if self.catalog.poll() {
+            self.library.invalidate_listing();
+            self.refresh = true;
+        }
         let previous = self.shelf.root.clone();
         if let Some(settings) = self.shelf.poll() {
             if previous.is_some() && previous != self.shelf.root {
+                self.library = Default::default();
+                self.catalog = Default::default();
+                self.refresh = false;
                 self.editing = Default::default();
                 self.motion = Default::default();
                 self.easing = Default::default();
@@ -93,7 +107,7 @@ impl PanelApp {
             }
             self.editing.settings = Some(settings);
             self.chosen = None;
-            if self.tool == Tool::Workspace {
+            if self.tool == Tool::Workspace && previous != self.shelf.root {
                 self.tool = Tool::Presets;
             }
         }
@@ -108,7 +122,7 @@ impl PanelApp {
     }
 
     fn busy(&self) -> bool {
-        self.pending.is_some() || self.shelf.busy() || self.editing.busy()
+        self.pending.is_some() || self.shelf.busy() || self.editing.busy() || self.library.busy()
     }
 }
 
@@ -123,6 +137,9 @@ impl App for PanelApp {
             self.rendered = None;
             self.chosen = None;
             self.shelf = Shelf::default();
+            self.library = Default::default();
+            self.catalog = Default::default();
+            self.refresh = false;
             self.editing = Default::default();
             self.motion = Default::default();
             self.alignment = Default::default();
@@ -134,6 +151,15 @@ impl App for PanelApp {
         self.panel.set_visible(true);
         let resuming = self.shelf.busy() || self.pending.is_some();
         self.poll();
+        if self.refresh && !self.busy() {
+            self.refresh = false;
+            self.chosen = None;
+            self.shelf.start(
+                ui.waker(),
+                self.dock.lease.clone(),
+                Request::Switch(self.shelf.number),
+            );
+        }
         if self.initial {
             self.initial = false;
             self.shelf.start(
@@ -167,7 +193,31 @@ impl App for PanelApp {
                         ui.text(&self.shelf.status).w_fill();
                         return;
                     }
+                    if self.library.busy() && self.tool != Tool::Library {
+                        ui.text("Finishing a library operation…").w_fill();
+                        return;
+                    }
                     match self.tool {
+                        Tool::Online => {
+                            if self.catalog.ui(ui,self.shelf.root.as_deref(),ty_plus_tiles::library::register_download) {
+                                self.library.invalidate_listing();
+                                self.refresh = true;
+                                ui.waker().wake();
+                            }
+                            return;
+                        }
+                        Tool::Library => {
+                            if controls.busy() {
+                                ui.text("Wait for the edit to finish.").w_fill();
+                                return;
+                            }
+                            self.library.bind(&self.ctx,&self.dock.lease);
+                            if self.library.ui(ui,self.shelf.root.as_deref(),self.shelf.number) {
+                                self.refresh = true;
+                                ui.waker().wake();
+                            }
+                            return;
+                        }
                         Tool::Motion => return self.motion.ui(ui, &mut controls),
                         Tool::Easing => return self.easing.ui(ui, &mut controls),
                         Tool::Layers => return controls.layers(ui),
@@ -206,7 +256,10 @@ impl App for PanelApp {
                 }
                 ui.text(&self.shelf.status).w_fill();
                 if self.tool == Tool::Workspace || self.shelf.root.is_none() {
-                    request = self.shelf.chooser(ui, busy);
+                    if self.catalog.busy() {
+                        ui.text("A catalog request is in progress. Finish or cancel it before switching workspaces.").w_fill();
+                    }
+                    request = self.shelf.chooser(ui, busy || self.catalog.busy());
                     return;
                 }
                 request = self.shelf.tabs(ui, busy);
@@ -233,6 +286,34 @@ impl App for PanelApp {
                             return;
                         }
                     }
+                }
+                match &self.shelf.recipes {
+                    Ok(items) => {
+                        let needle=self.shelf.query().trim().to_lowercase();
+                        for (index,recipe) in items.iter().enumerate().filter(|(_,p)|p.visible() && p.title().to_lowercase().contains(&needle)) {
+                            let label=format!("Review · {}",recipe.title());
+                            let response=ui.key((index,recipe.identity()),|ui|preset(ui,&label,false,busy));
+                            if response.clicked() && !busy {
+                                use ty_plus_tiles::library::Parameters;
+                                match recipe.parameters() {
+                                    Ok(Parameters::Fade(parameters))=>{
+                                        self.motion.use_saved(parameters);
+                                        self.motion.binding=Some(recipe.clone());
+                                        self.tool=Tool::Motion;
+                                    }
+                                    Ok(Parameters::Easing(parameters))=>{
+                                        self.easing.use_curve(parameters,recipe.title().to_owned());
+                                        self.easing.binding=Some(recipe.clone());
+                                        self.tool=Tool::Easing;
+                                    }
+                                    Err(error)=>self.shelf.status=reason(error),
+                                }
+                                ui.waker().wake();
+                                return;
+                            }
+                        }
+                    }
+                    Err(error)=>{ui.text(reason(error.clone())).w_fill();}
                 }
                 ui.heading("Animation presets").w_fill();
                 let mut found = false;
@@ -265,7 +346,7 @@ impl App for PanelApp {
                     }
                 }
                 if !found {
-                    ui.text("No matching presets.").w_fill();
+                    ui.text("No matching animation presets.").w_fill();
                 }
                 if selected.is_none() {
                     self.chosen = None;
@@ -292,6 +373,10 @@ impl App for PanelApp {
                 }
             }
         }
+        // The editor can finish a pending operation during controls.show().
+        if self.refresh && !self.busy() {
+            ui.waker().wake();
+        }
         #[cfg(feature = "e2e")]
         {
             crate::probe::editing("tool", serde_json::json!(format!("{:?}", self.tool)));
@@ -304,7 +389,11 @@ impl App for PanelApp {
             crate::probe::publish(
                 regions,
                 &self.shelf.status,
-                self.pending.is_some() || self.shelf.busy(),
+                self.pending.is_some()
+                    || self.shelf.busy()
+                    || self.library.busy()
+                    || self.refresh
+                    || self.catalog.busy(),
             );
         }
     }

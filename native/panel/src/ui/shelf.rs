@@ -11,7 +11,7 @@ use std::{
 use ty_plus_tiles::{
     load_ffx, reason,
     settings::Settings,
-    workspace::{Board, Change, Choice, Location, Rect},
+    workspace::{Board, Change, Channel, Choice, Location, Rect, Subscription},
     Failed, FfxTile,
 };
 
@@ -24,12 +24,15 @@ struct Tab {
 }
 
 pub enum Request {
+    Subscribe(Subscription, Channel),
     Switch(u8),
     Choose(Choice),
     Edit(Change),
 }
 
 struct Page {
+    subscription: Result<Subscription, String>,
+    recipes: Result<Vec<ty_plus_tiles::library::Recipe>, Failed>,
     root: PathBuf,
     number: u8,
     tiles: Vec<FfxTile>,
@@ -55,8 +58,12 @@ fn read(
         }
     }
     let tiles = load_ffx(&root, number).map_err(storage_error)?;
+    let recipes = ty_plus_tiles::library::recipes(&root, number);
     let settings = Settings::read(&root);
+    let subscription = Subscription::read(&root).map_err(|error| error.to_string());
     Ok(Page {
+        subscription,
+        recipes,
         root,
         number,
         tiles,
@@ -81,6 +88,9 @@ fn location() -> Result<Location, Failed> {
 }
 
 pub struct Shelf {
+    subscription: Option<Result<Subscription, String>>,
+    next_channel: Option<Channel>,
+    pub recipes: Result<Vec<ty_plus_tiles::library::Recipe>, Failed>,
     pub root: Option<PathBuf>,
     pub tiles: Vec<FfxTile>,
     pub number: u8,
@@ -95,8 +105,11 @@ pub struct Shelf {
 impl Default for Shelf {
     fn default() -> Self {
         Self {
+            subscription: None,
+            next_channel: None,
             root: None,
             tiles: vec![],
+            recipes: Ok(vec![]),
             number: 1,
             status: String::new(),
             widgets: Vec::new(),
@@ -127,7 +140,7 @@ impl Shelf {
             Request::Switch(_) => return,
             Request::Choose(_) => 1,
             Request::Edit(_) if !self.tab().unlocked => return,
-            Request::Edit(_) => self.number,
+            Request::Edit(_) | Request::Subscribe(_, _) => self.number,
         };
         let mut previous = if matches!(request, Request::Choose(_)) {
             None
@@ -147,7 +160,15 @@ impl Shelf {
                     let path =
                         root.ok_or_else(|| Failed::Unchanged("Choose a workspace first.".into()))?;
                     let path = ty_plus_tiles::test_copy(&path)?;
-                    if let Request::Edit(change) = other {
+                    if let Request::Subscribe(settings, channel) = other {
+                        settings
+                            .save(&path, channel, active)
+                            .map_err(|error| Failed::Unchanged(error.to_string()))?;
+                        notice = format!(
+                            "Saved the {} subscription. No update installed.",
+                            channel.key()
+                        );
+                    } else if let Request::Edit(change) = other {
                         let mut board = previous.as_deref().ok_or(Failed::Expired)?.clone();
                         let snapshot = matches!(change, Change::SaveSnapshot);
                         notice = match board.edit(&path, change, active) {
@@ -200,6 +221,12 @@ impl Shelf {
             }
             Ok(page) => page,
         };
+        if self.root.as_ref() != Some(&page.root)
+            || self.subscription.as_ref() != Some(&page.subscription)
+        {
+            self.next_channel = None;
+        }
+        self.subscription = Some(page.subscription);
         if self.root.as_ref() != Some(&page.root) {
             self.tabs = Default::default();
             self.source.clear();
@@ -208,6 +235,7 @@ impl Shelf {
         self.number = page.number;
         self.root = Some(page.root);
         self.tiles = page.tiles;
+        self.recipes = page.recipes;
         self.widgets = page
             .board
             .as_ref()
@@ -236,6 +264,48 @@ impl Shelf {
     }
 
     pub fn chooser(&mut self, ui: &mut Ui<'_>, busy: bool) -> Option<Request> {
+        match &self.subscription {
+            Some(Ok(state)) => {
+                ui.heading("Update channel").w_fill();
+                ui.text(format!(
+                    "Using {}",
+                    state
+                        .current
+                        .map(Channel::key)
+                        .unwrap_or("the installed channel")
+                ))
+                .w_fill();
+                ui.text("Stable only, Beta and stable, or Insider and all earlier channels. This only saves a preference.").w_fill();
+                ui.row().gap(4).w_fill().children(|ui| {
+                    for channel in [Channel::Stable, Channel::Beta, Channel::Insider] {
+                        let button = ui.button(channel.key()).disabled(busy).w_fill();
+                        let button = if Some(channel) == self.next_channel.or(state.current) {
+                            button.primary()
+                        } else {
+                            button
+                        };
+                        if button.clicked() {
+                            self.next_channel = Some(channel);
+                        }
+                    }
+                });
+                if let Some(channel) = self.next_channel.filter(|&ch| Some(ch) != state.current) {
+                    if ui
+                        .button("Save update channel")
+                        .w_fill()
+                        .disabled(busy)
+                        .clicked()
+                    {
+                        return Some(Request::Subscribe(state.clone(), channel));
+                    }
+                }
+            }
+            Some(Err(error)) => {
+                ui.text(format!("Update preference unavailable. {error}"))
+                    .w_fill();
+            }
+            None => (),
+        }
         ui.heading("Workspace").w_fill();
         if let Some(path) = &self.root {
             ui.text(path.display().to_string()).w_fill();
@@ -290,20 +360,9 @@ impl Shelf {
     }
 
     pub fn tabs(&mut self, ui: &mut Ui<'_>, busy: bool) -> Option<Request> {
-        let mut next = None;
-        ui.row().gap(3).w_fill().children(|ui| {
-            for panel in 1..=5 {
-                let button = ui.button(panel.to_string()).disabled(busy).w_fill();
-                let button = if panel == self.number {
-                    button.primary()
-                } else {
-                    button
-                };
-                if button.clicked() {
-                    next = Some(Request::Switch(panel));
-                }
-            }
-        });
+        let mut next = super::navigation::panels(ui, self.number, busy)
+            .0
+            .map(Request::Switch);
         super::navigation::search_input(ui, &mut self.tab().query);
         if ui
             .button("Reload workspace")
@@ -359,7 +418,11 @@ impl Shelf {
                 "{id} · {},{} · {}×{}",
                 rect.x, rect.y, rect.width, rect.height
             );
-            if ui.button(title).w_fill().disabled(busy).clicked() {
+            let selected = tab
+                .selected
+                .as_ref()
+                .is_some_and(|(current, _)| current == id);
+            if super::navigation::preset(ui, &title, selected, busy).clicked() {
                 tab.selected = Some((id.to_string(), rect));
             }
         }

@@ -9,6 +9,7 @@ use ty_plus_workspace::migration;
 pub use ty_plus_workspace::{
     board::{Board, Change},
     layout::Rect,
+    subscription::{Channel, Subscription},
 };
 
 pub enum Choice {

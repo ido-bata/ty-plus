@@ -9,15 +9,19 @@ pub enum Tool {
     Presets,
     Alignment,
     Workspace,
+    Library,
+    Online,
 }
 
-const TOOLS: [(Tool, &str); 6] = [
+const TOOLS: [(Tool, &str); 8] = [
     (Tool::Motion, "Fade"),
     (Tool::Easing, "Easing"),
     (Tool::Layers, "Layers"),
     (Tool::Presets, "Presets"),
     (Tool::Alignment, "Align time"),
     (Tool::Workspace, "Workspace"),
+    (Tool::Library, "Library"),
+    (Tool::Online, "Online"),
 ];
 
 impl Tool {
@@ -47,6 +51,28 @@ impl Tool {
         });
         regions
     }
+}
+
+/// Picking a destination does not place a tile or run a preset.
+pub fn panels(ui: &mut Ui<'_>, current: u8, busy: bool) -> (Option<u8>, [Rect; 5]) {
+    let mut next = None;
+    let mut regions = [Rect::default(); 5];
+    ui.row().gap(3).w_fill().children(|ui| {
+        for panel in 1..=5 {
+            let button = ui.button(panel.to_string()).disabled(busy).w_fill();
+            let button = if panel == current {
+                button.primary()
+            } else {
+                button
+            };
+            let response = button.response();
+            regions[usize::from(panel - 1)] = response.rect();
+            if response.clicked() && !busy {
+                next = Some(panel);
+            }
+        }
+    });
+    (next, regions)
 }
 
 pub fn search_input(ui: &mut Ui<'_>, query: &mut String) -> [Rect; 2] {
@@ -99,6 +125,7 @@ mod tests {
     use super::*;
     use cpui::{App, Context, Offscreen, Theme};
     struct Fixture {
+        destination: u8,
         regions: Vec<Rect>,
         title: String,
         query: String,
@@ -110,6 +137,11 @@ mod tests {
             self.regions = tool.navigation(ui).to_vec();
             ui.scroll().fill().px(8).py(4).gap(6).children(|ui| {
                 ui.text("Titles · 3 selected layers").w_fill();
+                let (selection, tabs) = panels(ui, self.destination, false);
+                self.regions.extend(tabs);
+                if let Some(panel) = selection {
+                    self.destination = panel;
+                }
                 self.regions.extend(search_input(ui, &mut self.query));
                 ui.heading("Animation presets").w_fill();
                 for (index, name) in [self.title.as_str(), "字幕 · Subtitle fade"]
@@ -147,6 +179,7 @@ mod tests {
     #[test]
     fn committing_a_search_or_clearing_it_never_activates_the_selected_preset() {
         let mut app = Fixture {
+            destination: 1,
             regions: Vec::new(),
             title: "字幕".to_owned(),
             query: String::new(),
@@ -157,7 +190,8 @@ mod tests {
         for _ in 0..3 {
             ctx.frame(&mut target, &mut app);
         }
-        click(&mut ctx, &mut target, &mut app, TOOLS.len());
+        let search = TOOLS.len() + 5;
+        click(&mut ctx, &mut target, &mut app, search);
         ctx.input.preedit = "じまく".into();
         ctx.frame(&mut target, &mut app);
         assert!(app.query.is_empty());
@@ -167,11 +201,15 @@ mod tests {
         ctx.frame(&mut target, &mut app);
         ctx.frame(&mut target, &mut app);
         assert_eq!(app.query, "字幕");
-        click(&mut ctx, &mut target, &mut app, TOOLS.len() + 1);
+        click(&mut ctx, &mut target, &mut app, search + 1);
         assert!(app.query.is_empty());
-        click(&mut ctx, &mut target, &mut app, TOOLS.len() + 2);
+        for index in [3, 4, 1, 2, 0] {
+            click(&mut ctx, &mut target, &mut app, TOOLS.len() + index);
+            assert_eq!(usize::from(app.destination), index + 1);
+        }
+        click(&mut ctx, &mut target, &mut app, search + 2);
         assert_eq!(app.applied, 0);
-        click(&mut ctx, &mut target, &mut app, TOOLS.len() + 4);
+        click(&mut ctx, &mut target, &mut app, search + 4);
         ctx.frame(&mut target, &mut app);
         assert_eq!(app.applied, 1);
     }
@@ -179,6 +217,7 @@ mod tests {
     #[test]
     fn controls_fit_and_do_not_overlap_at_dock_widths() {
         let mut app = Fixture {
+            destination: 1,
             regions: Vec::new(),
             title: "字幕のフェードと表示位置を調整するプリセット".repeat(2),
             // Measure the clickable Clear button. A disabled CPUI response
@@ -199,10 +238,11 @@ mod tests {
                 assert_eq!((shot.width, shot.height), (width * scale, height * scale));
                 assert!(shot.pixels.windows(2).any(|pair| pair[0] != pair[1]));
                 for (index, r) in app.regions.iter().enumerate() {
+                    let is_tab = (TOOLS.len()..TOOLS.len() + 5).contains(&index);
                     assert!(
                         r.x >= 0.
                             && r.y >= 0.
-                            && r.w >= 64.
+                            && r.w >= if is_tab { 36. } else { 64. }
                             && r.h > 0.
                             && r.right() <= width as f32 + 0.5
                             && r.bottom() <= height as f32 + 0.5,

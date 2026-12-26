@@ -585,6 +585,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f079e83a288787bcd14a6aea84cee5c87a67c5a3e660c30f557a3d24761b3527"
 
 [[package]]
+name = "chrono"
+version = "0.4.45"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1aa79e62e7697b8e29b513a68abacf485adcd1fe8284a4316c5ae868e6633327"
+dependencies = [
+ "num-traits",
+]
+
+[[package]]
 name = "clang-sys"
 version = "1.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1462,6 +1471,15 @@ checksum = "d273983c5a657a70a3e8f2a01329822f3b8c8172b73826411a55751e404a0a4a"
 dependencies = [
  "memchr",
  "minimal-lexical",
+]
+
+[[package]]
+name = "num-traits"
+version = "0.2.19"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "071dfc062690e90b734c0b2273ce72ad0ffa95f0c74596bc250dcfd960262841"
+dependencies = [
+ "autocfg",
 ]
 
 [[package]]
@@ -2734,6 +2752,7 @@ dependencies = [
  "aepic-panel",
  "aepic-sys",
  "cpui",
+ "libc",
  "serde",
  "serde_json",
  "ty-plus-operations",
@@ -2760,8 +2779,13 @@ dependencies = [
 name = "ty-plus-tiles"
 version = "0.1.0"
 dependencies = [
+ "chrono",
+ "serde_json",
+ "sha2",
  "tempfile",
  "ty-plus-commands",
+ "ty-plus-operations",
+ "ty-plus-protocol",
  "ty-plus-workspace",
 ]
 

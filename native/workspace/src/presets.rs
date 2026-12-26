@@ -3,6 +3,7 @@ use crate::{
     catalog::Catalog,
     files,
     layout::{geometry, Layout, Rect},
+    library::Visibility,
 };
 use sha2::{Digest, Sha256};
 use std::{
@@ -15,12 +16,19 @@ use std::{
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FfxTile {
     pub panel: u8,
+    visible: Visibility,
     pub placement_id: String,
     pub preset_id: String,
     pub title: String,
     pub rect: Rect,
     pub revision: String,
     pub unavailable: Option<String>,
+}
+
+impl FfxTile {
+    pub fn current(&self) -> bool {
+        self.visible.current()
+    }
 }
 
 fn fingerprint(
@@ -37,10 +45,18 @@ fn fingerprint(
     hash.update([0]);
     hash.update(record.to_string().as_bytes());
     hash.update([0]);
-    let size = io::copy(&mut File::open(&asset)?, &mut hash)?;
+    let mut bytes = Sha256::new();
+    let size = io::copy(&mut File::open(&asset)?, &mut bytes)?;
     if size == 0 {
         return Err(files::invalid("empty animation preset"));
     }
+    let digest = bytes.finalize();
+    if let Some(expected) = record.get("nativeSha256") {
+        if expected.as_str() != Some(format!("{digest:x}").as_str()) {
+            return Err(files::invalid("changed preset bytes"));
+        }
+    }
+    hash.update(digest);
     Ok((asset, format!("{:x}", hash.finalize())))
 }
 
@@ -93,6 +109,7 @@ fn inspect(
         result.push((
             FfxTile {
                 panel,
+                visible: Visibility::bind(&root, preset_id),
                 placement_id: placement_id.to_owned(),
                 preset_id: preset_id.to_owned(),
                 title: title.to_owned(),
@@ -124,6 +141,9 @@ pub fn with_snapshot<T>(root: &Path, use_copy: impl FnOnce() -> T) -> io::Result
 /// Re-read the selected placement, metadata and bytes. Never retarget an old click.
 pub fn resolve_ffx(root: &Path, panel: u8, expected: &FfxTile) -> io::Result<PathBuf> {
     let changed = || files::invalid("preset changed or removed; reload before applying");
+    if !expected.current() {
+        return Err(changed());
+    }
     let (current, path) = inspect(root, panel, Some(&expected.placement_id))?
         .pop()
         .ok_or_else(changed)?;
