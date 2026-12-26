@@ -33,4 +33,4 @@ run = "bun run ci"
 [tasks."check:native-panel"]
 description = "Run the native panel tests separately from CEP"
 dir = "native/panel"
-run = "cargo +stable test --locked"
+run = "bun install --frozen-lockfile && bun test tests && cargo +stable test --locked"

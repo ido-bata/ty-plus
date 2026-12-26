@@ -1,0 +1,17 @@
+[plugin]
+name = "Ty Plus Dev"
+match_name = "AEpic_TyPlusDev"
+identifier = "io.github.ido-bata.ty-plus-dev"
+version = "0.1.0"
+
+[panel]
+title = "Ty Plus Dev"
+menu = "Window"
+default_size = [320, 480]
+
+[scripts]
+entry = "scripts/ae.ts"
+target = "es3"
+
+[dev]
+ae_plugins_dir = "auto"
