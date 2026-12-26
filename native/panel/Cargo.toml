@@ -16,8 +16,9 @@ plugin-bundle = []
 e2e = ["plugin-bundle", "aepic-panel/e2e"]
 
 [dependencies]
-# Framework crates resolve from crates.io at the version matching the
-# CLI that scaffolded this project (`aepic --version`).
+# Pin the official release, including code generation and host bindings.
+ty-plus-tiles = { path = "../tiles" }
+ty-plus-operations = { path = "../operations" }
 aepic-core = { git = "https://github.com/ido-bata/aepic", tag = "v0.2.0" }
 aepic-panel = { git = "https://github.com/ido-bata/aepic", tag = "v0.2.0" }
 aepic-sys = { git = "https://github.com/ido-bata/aepic", tag = "v0.2.0" }
