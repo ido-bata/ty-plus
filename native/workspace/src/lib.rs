@@ -1,6 +1,10 @@
 //! Native workspace operations. No AE handles or host undo groups.
+mod catalog;
+mod files;
 pub mod layout;
+mod lock;
 pub mod migration;
+pub mod presets;
 use serde_json::Value;
 
 /// Reflow filtered results without changing saved placement or catalog order.

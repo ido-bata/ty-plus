@@ -1,119 +1,232 @@
-//! Runs in the storage worker with the source and destination writers quiesced.
+//! Copy a quiescent workspace on a storage worker. Only the verified copy is published.
+use crate::{
+    catalog::{Catalog, GROUPS, PRESETS},
+    files::{self, invalid},
+    layout::Layout,
+    lock,
+};
 use serde_json::Value;
 use std::{
     fs,
-    io::{self, Error, ErrorKind},
+    io::{self, Error, ErrorKind, Read},
     path::{Path, PathBuf},
 };
 
-fn invalid(path: &Path) -> Error {
-    Error::new(
-        ErrorKind::InvalidData,
-        format!("Unsupported workspace entry: {}", path.display()),
-    )
-}
-
-fn document(path: &Path) -> io::Result<Value> {
-    serde_json::from_slice(&fs::read(path)?).map_err(|_| invalid(path))
-}
-
-fn validate(root: &Path) -> io::Result<()> {
-    let mut targets = std::collections::HashSet::new();
-    let mut members = vec![];
-    for key in ["presets", "groups", "widgets"] {
-        let path = root.join(format!("{key}/{key}.json"));
-        let doc = document(&path)?;
-        if doc["version"] != 1 {
-            return Err(invalid(&path));
+/// Never follow a reference outside the original managed tree. Preserve such
+/// authoring paths for relinking; only managed paths become portable.
+fn relocate(value: &mut Value, original: &Path, source: &Path, stage: &Path) -> io::Result<()> {
+    let Some(raw) = value.as_str() else {
+        return Ok(());
+    };
+    let path = Path::new(raw);
+    let relative = path
+        .strip_prefix(original)
+        .or_else(|_| path.strip_prefix(source))
+        .unwrap_or(path);
+    if path.is_absolute() && relative == path {
+        if path.starts_with(stage.with_file_name("ty-plus")) {
+            return Err(invalid("external reference to the migration destination"));
         }
-        let mut ids = std::collections::HashSet::new();
-        for item in doc[key].as_array().ok_or_else(|| invalid(&path))? {
-            let id = item["id"].as_str().ok_or_else(|| invalid(&path))?;
-            targets.insert(id.to_owned());
-            if key == "groups" {
-                for member in item["presetIds"].as_array().ok_or_else(|| invalid(&path))? {
-                    members.push(member.as_str().ok_or_else(|| invalid(&path))?.to_owned());
-                }
-            }
-            if id.is_empty() || !ids.insert(id) {
-                return Err(invalid(&path));
+        return Ok(());
+    }
+    match files::managed(stage, relative) {
+        Ok(asset) => {
+            files::file(stage, asset)?;
+            if path.is_absolute() {
+                *value = asset
+                    .to_str()
+                    .ok_or_else(|| invalid("asset encoding"))?
+                    .replace(std::path::MAIN_SEPARATOR, "/")
+                    .into();
             }
         }
+        Err(e) if e.kind() == ErrorKind::PermissionDenied => (),
+        Err(e) => return Err(e),
     }
-    if members.iter().any(|id| !targets.contains(id)) {
-        return Err(invalid(&root.join("groups/groups.json")));
-    }
-    for panel in 1..=5 {
-        let path = root.join(format!("workspaces/workspace-{panel}.json"));
-        let doc = document(&path)?;
-        if !crate::layout::valid_layout(&doc)
-            || doc.get("version").is_some()
-            || doc["gridCells"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .any(|c| !targets.contains(c["id"].as_str().unwrap()))
-        {
-            return Err(invalid(&path));
+    Ok(())
+}
+
+fn write_changed(stage: &Path, file: &str, before: &Value, doc: &Value) -> io::Result<()> {
+    if doc != before {
+        let mut output = fs::File::create(stage.join(file))?;
+        serde_json::to_writer(&mut output, doc)?;
+        output.sync_all()?;
+        if files::document(stage, file)? != *doc {
+            return Err(invalid(file));
         }
     }
     Ok(())
 }
 
-fn copy_tree(from: &Path, to: &Path, depth: u32) -> io::Result<()> {
-    if depth > 64 {
-        return Err(invalid(from));
+fn rewrite_icon(row: &mut Value, original: &Path, source: &Path, stage: &Path) -> io::Result<()> {
+    let Some(icon) = row.get_mut("icon") else {
+        return Ok(());
+    };
+    if icon.is_string() {
+        return relocate(icon, original, source, stage);
     }
-    for entry in fs::read_dir(from)? {
-        let entry = entry?;
-        let kind = entry.file_type()?;
-        let source = entry.path();
-        let dest = to.join(entry.file_name());
-        if kind.is_dir() {
-            fs::create_dir(&dest)?;
-            copy_tree(&source, &dest, depth + 1)?;
-        } else if kind.is_file() {
-            let mut output = fs::File::create_new(&dest)?;
-            io::copy(&mut fs::File::open(&source)?, &mut output)?;
-            output.sync_all()?;
-            let mut original = fs::File::open(&source)?;
-            let mut copied = fs::File::open(&dest)?;
-            use std::io::Read;
-            let mut a = [0; 16384];
-            let mut b = [0; 16384];
-            loop {
-                let n = original.read(&mut a)?;
-                if n == 0 {
-                    break;
-                }
-                copied.read_exact(&mut b[..n])?;
-                if a[..n] != b[..n] {
-                    return Err(invalid(&source));
+    if icon["type"] == "image" {
+        for pointer in [
+            "/param/src",
+            "/param/url",
+            "/param/href",
+            "/param/value",
+            "/value",
+            "/data",
+            "/imagePath",
+            "/src",
+            "/url",
+            "/href",
+        ] {
+            if let Some(value) = icon.pointer_mut(pointer) {
+                relocate(value, original, source, stage)?;
+            }
+        }
+    }
+    Ok(())
+}
+
+fn rewrite_assets(original: &Path, source: &Path, stage: &Path) -> io::Result<()> {
+    for (file, field) in [(PRESETS, "presets"), (GROUPS, "groups")] {
+        let mut doc = files::document(stage, file)?;
+        let before = doc.clone();
+        for row in doc
+            .get_mut(field)
+            .and_then(Value::as_array_mut)
+            .ok_or_else(|| invalid(file))?
+        {
+            for pointer in ["/filePath", "/descriptionImage"] {
+                if let Some(value) = row.pointer_mut(pointer) {
+                    relocate(value, original, source, stage)?;
                 }
             }
-            if copied.read(&mut b)? != 0 {
-                return Err(invalid(&source));
+            rewrite_icon(row, original, source, stage)?;
+            if let Some(rules) = row.get_mut("iconRules").and_then(Value::as_array_mut) {
+                for rule in rules {
+                    rewrite_icon(rule, original, source, stage)?;
+                }
             }
+        }
+        write_changed(stage, file, &before, &doc)?;
+    }
+    for panel in 1..=5 {
+        let file = format!("workspaces/background/background-{panel}.json");
+        let mut doc = match files::document(stage, &file) {
+            Err(e) if e.kind() == ErrorKind::NotFound => continue,
+            other => other?,
+        };
+        let before = doc.clone();
+        if doc["type"] == "image" {
+            for key in ["path", "value"] {
+                if let Some(path) = doc.get_mut(key) {
+                    relocate(path, original, source, stage)?;
+                }
+            }
+        }
+        if let Some(layers) = doc.get_mut("layers").and_then(Value::as_array_mut) {
+            for layer in layers {
+                if let Some(path) = layer.get_mut("imagePath") {
+                    relocate(path, original, source, stage)?;
+                }
+            }
+        }
+        write_changed(stage, &file, &before, &doc)?;
+    }
+    Ok(())
+}
+
+fn validate(root: &Path) -> io::Result<()> {
+    let catalog = Catalog::read(root, true)?;
+    let settings = match files::document(root, "settings/app.json") {
+        Err(e) if e.kind() == ErrorKind::NotFound => Value::Null,
+        Ok(doc) if !doc.is_object() => return Err(invalid("settings/app.json")),
+        other => other?,
+    };
+    for panel in 1..=5 {
+        if let Some(layout) = Layout::read(root, panel)? {
+            catalog.placements(&layout)?;
         } else {
-            return Err(invalid(&source));
+            let state = &settings["workspace"]["workspacePanels"][format!("panel{panel}")];
+            for key in ["presetIds", "panelPresetIds"] {
+                if state
+                    .get(key)
+                    .is_some_and(|ids| ids.as_array().is_none_or(|items| !items.is_empty()))
+                {
+                    return Err(invalid("missing panel layout with saved presets"));
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+fn transient(relative: &Path) -> bool {
+    let name = relative.file_name().unwrap().to_string_lossy();
+    [
+        "locks",
+        "tool-handoff",
+        "cache/layout-undo",
+        "control/operation.lock",
+    ]
+    .iter()
+    .any(|entry| relative.starts_with(entry))
+        || name.contains(".json.tmp-")
+        || name.starts_with(".migration-")
+}
+
+fn copy_tree(source: &Path, stage: &Path) -> io::Result<()> {
+    let mut pending = vec![PathBuf::new()];
+    while let Some(relative) = pending.pop() {
+        if relative.components().count() > 64 {
+            return Err(invalid("directory depth"));
+        }
+        for entry in fs::read_dir(source.join(&relative))? {
+            let key = relative.join(entry?.file_name());
+            if transient(&key) {
+                continue;
+            }
+            let from = source.join(&key);
+            let to = stage.join(&key);
+            if files::metadata(&from)?.is_dir() {
+                fs::create_dir(&to)?;
+                pending.push(key);
+            } else {
+                let mut output = fs::File::create_new(&to)?;
+                io::copy(&mut fs::File::open(&from)?, &mut output)?;
+                output.sync_all()?;
+                let mut original = fs::File::open(&from)?;
+                let mut copied = fs::File::open(&to)?;
+                let mut a = [0; 16384];
+                let mut b = [0; 16384];
+                loop {
+                    let n = original.read(&mut a)?;
+                    if n == 0 {
+                        break;
+                    }
+                    copied.read_exact(&mut b[..n])?;
+                    if a[..n] != b[..n] {
+                        return Err(invalid("copy contents"));
+                    }
+                }
+                if copied.read(&mut b)? != 0 {
+                    return Err(invalid("copy length"));
+                }
+            }
         }
     }
     Ok(())
 }
 
 /// Publish a new root by sibling rename. An existing root is never overwritten.
-/// The caller supplies an isolated, private native session directory.
-pub fn migrate(source: &Path, native_session: &Path) -> io::Result<PathBuf> {
-    if !source.is_absolute() || !native_session.is_absolute() {
-        return Err(invalid(source));
-    }
-    let source = source.canonicalize()?;
-    let parent = native_session.canonicalize()?;
+/// The caller supplies an isolated, private native session with writers stopped.
+pub fn migrate(original: &Path, native_session: &Path) -> io::Result<PathBuf> {
+    let source = files::root(original)?;
+    let parent = files::root(native_session)?;
     if parent.starts_with(&source) || source.starts_with(&parent) {
-        return Err(invalid(&parent));
+        return Err(invalid("nested source and destination"));
     }
     let dest = parent.join("ty-plus");
-    if fs::symlink_metadata(&dest).is_ok() {
+    if dest.try_exists()? {
         return Err(Error::new(
             ErrorKind::AlreadyExists,
             "Native workspace already exists",
@@ -122,8 +235,9 @@ pub fn migrate(source: &Path, native_session: &Path) -> io::Result<PathBuf> {
     let stage = tempfile::Builder::new()
         .prefix(".migration-")
         .tempdir_in(parent)?;
-    copy_tree(&source, stage.path(), 0)?;
+    lock::snapshot(&source, || copy_tree(&source, stage.path()))?;
+    rewrite_assets(original, &source, stage.path())?;
     validate(stage.path())?;
-    fs::rename(stage.path(), &dest)?;
+    files::publish(stage.path(), &dest)?;
     Ok(dest)
 }

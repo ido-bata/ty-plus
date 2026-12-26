@@ -1,7 +1,7 @@
-use serde_json::Value;
-use std::{collections::HashSet, io};
+use serde_json::{json, Value};
+use std::{collections::HashSet, fs, io, path::Path};
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Rect {
     pub x: u32,
     pub y: u32,
@@ -23,23 +23,56 @@ impl Rect {
     }
 }
 
-pub(crate) fn valid_layout(doc: &Value) -> bool {
-    let Some(cells) = doc["gridCells"].as_array() else {
-        return false;
-    };
+fn normalize(mut doc: Value) -> Option<Value> {
+    if doc.is_array() {
+        doc = json!({"gridCells":doc});
+    } else {
+        let object = doc.as_object_mut()?;
+        if object.contains_key("items") && object.contains_key("gridCells") {
+            return None;
+        }
+        if let Some(items) = object.remove("items") {
+            object.insert("gridCells".into(), items);
+        }
+        object.remove("version");
+    }
     let mut ids = HashSet::new();
-    for cell in cells {
-        let Some(id) = cell["id"].as_str() else {
-            return false;
-        };
-        if id.is_empty() || !ids.insert(id) || geometry(cell).is_none() {
-            return false;
+    for cell in doc["gridCells"].as_array_mut()? {
+        let id = cell["id"].as_str()?.trim().to_owned();
+        if id.is_empty() || !ids.insert(id.clone()) {
+            return None;
+        }
+        cell["id"] = id.into();
+        for key in ["x", "y", "width", "height"] {
+            let min = if matches!(key, "width" | "height") {
+                1.0
+            } else {
+                0.0
+            };
+            let n = cell[key].as_f64()?.round().max(min);
+            if n > u32::MAX as f64 {
+                return None;
+            }
+            cell[key] = (n as u32).into();
+        }
+        geometry(cell)?;
+    }
+    if let Some(rows) = doc.get_mut("presetLayoutRoster") {
+        let mut seen = HashSet::new();
+        for row in rows.as_array_mut()? {
+            let placement = row["placementId"].as_str()?.trim().to_owned();
+            let preset = row["presetRefId"].as_str()?.trim().to_owned();
+            if preset.is_empty() || !ids.contains(&placement) || !seen.insert(placement.clone()) {
+                return None;
+            }
+            row["placementId"] = placement.into();
+            row["presetRefId"] = preset.into();
         }
     }
-    true
+    Some(doc)
 }
 
-fn geometry(cell: &Value) -> Option<Rect> {
+pub(crate) fn geometry(cell: &Value) -> Option<Rect> {
     let n = |key: &str| u32::try_from(cell[key].as_u64()?).ok();
     let rect = Rect {
         x: n("x")?,
@@ -57,9 +90,32 @@ pub struct Layout {
     redo: Vec<Value>,
 }
 impl Layout {
+    /// A missing or blank panel has never been used. An unreadable panel is an error.
+    pub fn read(root: &Path, panel: u8) -> io::Result<Option<Self>> {
+        if !(1..=5).contains(&panel) {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "Invalid panel number",
+            ));
+        }
+        let path = format!("workspaces/workspace-{panel}.json");
+        let raw = match crate::files::file(root, Path::new(&path)) {
+            Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
+            result => fs::read_to_string(result?)?,
+        };
+        if raw.trim().is_empty() {
+            return Ok(None);
+        }
+        serde_json::from_str(&raw)
+            .ok()
+            .and_then(Self::load)
+            .map(Some)
+            .ok_or_else(|| crate::files::invalid(&path))
+    }
+
     pub fn load(doc: Value) -> Option<Self> {
-        valid_layout(&doc).then_some(Self {
-            current: doc,
+        Some(Self {
+            current: normalize(doc)?,
             undo: vec![],
             redo: vec![],
         })
