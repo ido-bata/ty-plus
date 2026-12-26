@@ -1,4 +1,6 @@
 //! Read-only test observations. Never create, mutate or close a project for setup.
+mod observation;
+
 use crate::generated::config::{PLUGIN_ID, PLUGIN_VERSION};
 use aepic_core::{harness, script::execute_script, Ae, AeContext};
 use serde_json::{json, Value};
@@ -16,11 +18,7 @@ thread_local! {
 // project, even if it contains the same composition ID or name.
 pub fn check(ae: &Ae, target: &Target) -> Result<(), Failed> {
     let token = std::env::var("TY_PLUS_TEST_SESSION").map_err(|_| Failed::Expired)?;
-    if token.len() < 16
-        || !token
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b == b'-')
-    {
+    if !observation::valid_session(&token) {
         return Err(Failed::Expired);
     }
     let name = execute_script(ae, "app.project.activeItem.name")
@@ -53,13 +51,8 @@ pub fn init(ctx: &AeContext) {
                 .ok()
                 .flatten()
                 .ok_or_else(|| aepic_core::AeError::local("Cannot inspect fixture"))?;
-            let mut observation: Value = serde_json::from_str(&data)
-                .map_err(|_| aepic_core::AeError::local("Invalid fixture"))?;
-            if !observation["layers"].is_array() {
-                return Err(aepic_core::AeError::local("Missing fixture layers"));
-            }
-            observation["session"] = json!(std::env::var("TY_PLUS_TEST_SESSION").ok());
-            Ok(observation)
+            observation::read(&data, std::env::var("TY_PLUS_TEST_SESSION").ok())
+                .map_err(aepic_core::AeError::local)
         })
         .map_err(|error| error.to_string())
     });
