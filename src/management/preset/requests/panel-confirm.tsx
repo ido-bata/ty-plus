@@ -5,7 +5,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from "react";
 
 import { i18n } from "@/management/i18n/index";
 import { css } from "@/styled-system/css";
-import { dialogClass } from "./delete-confirm";
+import { dialogClass, surfaceHidden } from "./delete-confirm";
 
 const messageClass = css({
 	margin: "0 0 16px",
@@ -19,6 +19,12 @@ const actionsClass = css({
 	justifyContent: "flex-end",
 });
 
+type ConfirmRequest = {
+	message: string;
+	confirmLabel: string;
+	resolve: (accepted: boolean) => void;
+};
+
 /**
  * In-panel confirmation card (ty-plus own UI, #1066).
  *
@@ -29,27 +35,71 @@ const actionsClass = css({
  * "do not proceed".
  */
 export function usePanelConfirm() {
-	const [state, setState] = useState<{
-		message: string;
-		confirmLabel: string;
-	} | null>(null);
-	const resolverRef = useRef<(value: boolean) => void>(() => {});
+	const [request, setRequest] = useState<ConfirmRequest | null>(null);
+	const pending = useRef<ConfirmRequest | null>(null);
+	const mounted = useRef(false);
+	const pageHidden = useRef(false);
 
 	const confirm = useCallback(
 		(nextMessage: string, confirmLabel: string): Promise<boolean> =>
 			new Promise((resolve) => {
-				resolverRef.current = resolve;
-				setState({ message: nextMessage, confirmLabel });
+				if (
+					!mounted.current ||
+					pending.current ||
+					pageHidden.current ||
+					surfaceHidden()
+				) {
+					resolve(false);
+					return;
+				}
+				const next = { message: nextMessage, confirmLabel, resolve };
+				pending.current = next;
+				setRequest(next);
 			}),
 		[],
 	);
 
-	const settle = useCallback((value: boolean) => {
-		resolverRef.current(value);
-		setState(null);
+	const settle = useCallback((current: ConfirmRequest, accepted: boolean) => {
+		if (pending.current !== current) return;
+		pending.current = null;
+		setRequest(null);
+		current.resolve(accepted && !pageHidden.current && !surfaceHidden());
 	}, []);
 
-	const isOpen = state !== null;
+	useLayoutEffect(() => {
+		mounted.current = true;
+		const abandon = () => {
+			const current = pending.current;
+			if (current) settle(current, false);
+		};
+		const onPageHide = () => {
+			pageHidden.current = true;
+			abandon();
+		};
+		const onPageShow = () => {
+			pageHidden.current = false;
+		};
+		const onVisibilityChange = () => {
+			if (surfaceHidden()) abandon();
+		};
+		// The keep-alive CEP close path dispatches beforeunload before parking.
+		window.addEventListener("beforeunload", abandon);
+		window.addEventListener("pagehide", onPageHide);
+		window.addEventListener("pageshow", onPageShow);
+		document.addEventListener("visibilitychange", onVisibilityChange);
+		return () => {
+			mounted.current = false;
+			const current = pending.current;
+			pending.current = null;
+			current?.resolve(false);
+			window.removeEventListener("beforeunload", abandon);
+			window.removeEventListener("pagehide", onPageHide);
+			window.removeEventListener("pageshow", onPageShow);
+			document.removeEventListener("visibilitychange", onVisibilityChange);
+		};
+	}, [settle]);
+
+	const isOpen = request !== null;
 	const dialogRef = useRef<HTMLDialogElement>(null);
 	useLayoutEffect(() => {
 		const dialog = dialogRef.current;
@@ -69,25 +119,25 @@ export function usePanelConfirm() {
 		};
 	}, [isOpen]);
 
-	const dialog = state ? (
+	const dialog = request ? (
 		<dialog
 			ref={dialogRef}
 			role="alertdialog"
-			aria-label={state.message}
+			aria-label={request.message}
 			className={dialogClass}
 			onCancel={(event) => {
 				event.preventDefault();
-				settle(false);
+				settle(request, false);
 			}}
-			onClose={() => settle(false)}
+			onClose={() => settle(request, false)}
 		>
-			<p className={messageClass}>{state.message}</p>
+			<p className={messageClass}>{request.message}</p>
 			<div className={actionsClass}>
-				<Button variant="default" onClick={() => settle(false)}>
+				<Button variant="default" onClick={() => settle(request, false)}>
 					{i18n.t("shared:buttons.cancel")}
 				</Button>
-				<Button variant="danger" onClick={() => settle(true)}>
-					{state.confirmLabel}
+				<Button variant="danger" onClick={() => settle(request, true)}>
+					{request.confirmLabel}
 				</Button>
 			</div>
 		</dialog>
