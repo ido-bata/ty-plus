@@ -79,21 +79,22 @@ export async function notifyPanelsAfterPresetSave(
 	// notify-local phase — always succeeds (modulo genuine write failures,
 	// which propagate to the caller as before). Cloud-independent.
 	if (input.isDeletion) {
-		// The result carries the stage that failed; the removal itself logs it
-		// to the Debug Console, so the reload broadcast below stays
-		// unconditional — a failed removal still wants a refresh, and the
-		// previous `Promise<boolean>` gave this call site nothing to act on
-		// either way (Issue #183).
-		await tryPersistRemovePresetFromDialog(win, {
-			targetPanelId,
-			catalogRefIds: ids,
-		});
-
-		// Always broadcast a reload signal so panels refresh even when tiles
-		// were already absent from the layout or persistence root was unavailable.
+		// Catalog deletion is global. Serialize the writes under the shared
+		// persistence lock and refresh the opener even if it had no saved tile.
+		const panelIds: string[] = [];
+		for (const index of [1, 2, 3, 4, 5]) {
+			const panelId = `panel-${index}`;
+			const result = await tryPersistRemovePresetFromDialog(win, {
+				targetPanelId: panelId,
+				catalogRefIds: ids,
+			});
+			if (panelId === targetPanelId || result.status === "removed") {
+				panelIds.push(panelId);
+			}
+		}
 		const payload: LayoutPayload = {
 			kind: "reloadWorkspaceLayoutFromStorage",
-			panelIds: [targetPanelId],
+			panelIds,
 			layoutReadSupportRoot: undefined,
 			sourceSurfaceId: input.sourceSurfaceId,
 		};

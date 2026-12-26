@@ -30,11 +30,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Preset } from "@/management/preset/contract";
 
 const {
+	notifyDeletion,
 	storage,
 	readGroupJson,
 	bootBoundaryCalls,
 	executeWorkspacePresetForWindow,
 } = vi.hoisted(() => ({
+	notifyDeletion: vi.fn(async () => undefined),
 	storage: {
 		readJsonText: vi.fn(),
 		writePresetsJson: vi.fn(),
@@ -45,6 +47,18 @@ const {
 		(_win: Window, _hostCode: string, _preset: unknown): Promise<void> =>
 			Promise.resolve(),
 	),
+}));
+
+vi.mock(
+	"@/management/workspace/placement/disk/notifyPanelsAfterPresetSave",
+	() => ({
+		notifyPanelsAfterPresetSave: notifyDeletion,
+	}),
+);
+
+vi.mock("@/management/storage/lock/persistence", () => ({
+	withManagedRootPersistenceLock: (_win: Window, run: () => Promise<unknown>) =>
+		run(),
 }));
 
 vi.mock("@/management/storage", () => ({
@@ -256,6 +270,31 @@ afterEach(() => {
 });
 
 describe("Preset List with the cloud gateway not booted (#145)", () => {
+	it("only removes workspace tiles after a confirmed catalog deletion", async () => {
+		storage.readJsonText.mockResolvedValue(catalogText([ALPHA]));
+		notifyDeletion.mockClear();
+		await renderDialog();
+		const remove = await screen.findByRole("button", { name: "Delete preset" });
+		fireEvent.click(remove);
+		fireEvent.click(
+			within(screen.getByRole("alertdialog")).getByText("Cancel"),
+		);
+		expect(notifyDeletion).not.toHaveBeenCalled();
+		expect(storage.writePresetsJson).not.toHaveBeenCalled();
+		fireEvent.click(remove);
+		fireEvent.click(
+			within(screen.getByRole("alertdialog")).getByText("Delete"),
+		);
+		await waitFor(() => expect(storage.writePresetsJson).toHaveBeenCalled());
+		await waitFor(() =>
+			expect(notifyDeletion).toHaveBeenCalledWith(window, {
+				sourceSurfaceId: "dialog-presets",
+				catalogRefIds: [ALPHA.id],
+				isDeletion: true,
+			}),
+		);
+	});
+
 	it("lists the local presets", async () => {
 		storage.readJsonText.mockResolvedValue(catalogText([ALPHA, BETA]));
 
