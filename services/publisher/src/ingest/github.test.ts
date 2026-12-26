@@ -38,6 +38,32 @@ const RELEASE_BODY = {
 };
 
 describe("GitHub ingest fetch invocation", () => {
+	it("authenticates only public release metadata on the fixed GitHub API origin", async () => {
+		const calls: Request[] = [];
+		const deps: GitHubIngestDeps = {
+			app: { clientId: "app", clientSecret: "fixture" },
+			fetchImpl: (async (url: string, init: RequestInit) => {
+				calls.push(new Request(url, init));
+				return Response.json(RELEASE_BODY);
+			}) as typeof fetch,
+		};
+		await fetchGitHubRelease(deps, "owner/repo", "v0.1.0");
+		await fetchGitHubRelease(
+			{ ...deps, apiBase: "https://example.test" },
+			"owner/repo",
+		);
+		await downloadReleaseAsset(deps, RELEASE_BODY.assets[0]);
+		expect(calls[0].url).toBe(
+			"https://api.github.com/repos/owner/repo/releases/tags/v0.1.0",
+		);
+		expect(calls[0].headers.get("authorization")).toBe(
+			"Basic " + btoa("app:fixture"),
+		);
+		expect(calls[0].redirect).toBe("error");
+		expect(calls[1].headers.has("authorization")).toBe(false);
+		expect(calls[2].headers.has("authorization")).toBe(false);
+	});
+
 	it("fetchGitHubRelease calls fetchImpl without a receiver", async () => {
 		const deps: GitHubIngestDeps = {
 			fetchImpl: thisCheckedFetch(() => Response.json(RELEASE_BODY)),
