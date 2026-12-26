@@ -23,12 +23,15 @@ export type Layer = {
 export type Observation = {
 	session: string;
 	build: string;
+	ae?: string;
+	os?: string;
 	comp: number;
 	fps: number;
 	layers: Layer[];
 };
 type Preview = {
 	session: string;
+	pending: boolean;
 	editing: {
 		busy: boolean;
 		motion: {
@@ -78,6 +81,7 @@ export function verifyMotion(
 	assert.deepEqual(during, before, "Planning must be read-only");
 	assert.deepEqual(undo, before, "Undo must restore the original layers");
 	assert.equal(state.session, before.session);
+	assert.equal(state.pending, false, "Wait for the panel to finish loading");
 	assert.equal(state.editing.busy, false);
 	const motion = state.editing.motion;
 	assert.deepEqual(motion.arguments, {
@@ -85,7 +89,10 @@ export function verifyMotion(
 		duration: 6,
 		order: "topFirst",
 	});
-	assert(motion.apply.enabled && motion.apply.w > 0 && motion.apply.h > 0);
+	assert.equal(motion.apply.enabled, true);
+	for (const size of [motion.apply.w, motion.apply.h]) {
+		assert(Number.isFinite(size) && size > 0);
+	}
 	assert.equal(motion.preview.comp, before.comp);
 	assert.equal(motion.preview.fps, before.fps);
 	assert.equal(motion.preview.layers.length, 3);
