@@ -4,4 +4,4 @@ aepic の公式 Git タグ v0.2.0 から core、panel、sys、build を取得す
 
 SDK のない環境ではプロジェクトルートで `mise run check:native` を使う。Apple Silicon Mac で SDK と aepic CLI v0.2.0 がある場合は `mise run check:native-panel` と、このディレクトリでの `RUSTUP_TOOLCHAIN=stable aepic build` で実装を確認する。ビルドによる検査は AE の実行を含まない。
 
-TY_PLUS_NATIVE_ROOT は空の通常ファイル `.ty-plus-test-copy` を直下に置いた試験用の移行コピーの絶対パスに限定する。先頭パネルの配置順に読み、名前を画像の代わりに表示する。通常の保存先を探索しない。実機で使う前に #1097 の隔離と停止条件を満たすこと。
+TY_PLUS_NATIVE_ROOT は空の通常ファイル `.ty-plus-test-copy` を直下に置いた試験用の移行コピーの絶対パスに限定する。先頭パネルの配置順に読み、名前を画像の代わりに表示する。通常の保存先を探索しない。実機で使う前に #1120 の隔離と停止条件を満たすこと。
