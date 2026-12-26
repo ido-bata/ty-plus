@@ -29,11 +29,13 @@ function sameFixture(first: Observation, rest: Observation[]) {
 	}
 }
 
-const selection = (frame: Observation) =>
-	frame.layers
-		.filter((layer) => layer.selected)
-		.map((layer) => layer.id)
-		.sort((a, b) => a - b);
+function selection(frame: Observation) {
+	const ids = new Set<number>();
+	for (const layer of frame.layers) {
+		if (layer.selected) ids.add(layer.id);
+	}
+	return ids;
+}
 
 export function verifyRecall(
 	saved: Observation,
@@ -42,7 +44,7 @@ export function verifyRecall(
 ) {
 	sameFixture(saved, [moved, recalled]);
 	const wanted = selection(saved);
-	assert(wanted.length > 0);
+	assert(wanted.size > 0);
 	assert.notDeepEqual(wanted, selection(moved));
 	assert.notDeepEqual(
 		saved.layers.map((l) => l.id),
@@ -53,7 +55,7 @@ export function verifyRecall(
 		recalled.layers,
 		moved.layers.map((layer) => ({
 			...layer,
-			selected: wanted.includes(layer.id),
+			selected: wanted.has(layer.id),
 		})),
 	);
 }
