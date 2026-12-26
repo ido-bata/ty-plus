@@ -1,6 +1,7 @@
 //! The panel and headless tests share the same input and asynchronous handoff.
 #![forbid(unsafe_code)]
 pub mod settings;
+pub mod workspace;
 use std::path::{Path, PathBuf};
 pub use ty_plus_commands::{Failed, Panel, Request};
 use ty_plus_workspace::presets::resolve_ffx;
@@ -85,7 +86,7 @@ impl Activation {
 
     /// Run on the storage worker. resolve_ffx compares placement, record and asset bytes.
     pub fn resolve(self, root: &Path) -> Result<Ready, Failed> {
-        let file = resolve_ffx(root, 1, &self.tile)
+        let file = resolve_ffx(root, self.tile.panel, &self.tile)
             .map_err(|e| Failed::Unchanged(e.to_string()))?
             .into_os_string()
             .into_string()

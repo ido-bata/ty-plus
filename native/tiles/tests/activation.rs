@@ -64,6 +64,18 @@ fn copied_tiles_cannot_retarget_repeat_or_survive_dismissal() {
     };
     let mut panel = Panel::default();
     panel.set_visible(true);
+    let second = load_ffx(&copy, 2).unwrap();
+    assert_eq!(second.len(), 1);
+    assert_eq!(second[0].panel, 2);
+    assert_eq!(second[0].preset_id, matches[0].preset_id);
+    let from_second = Activation::input(&mut panel, &second[0], true, || Ok(target()))
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        from_second.run(&copy, |ready| ready
+            .apply(|| Some(target()), |_, _| Ok("Applied".into()))),
+        Ok("Applied".into())
+    );
     let click = |panel: &mut Panel| {
         Activation::input(panel, matches[1], true, || Ok(target()))
             .unwrap()

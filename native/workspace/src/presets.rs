@@ -14,6 +14,7 @@ use std::{
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FfxTile {
+    pub panel: u8,
     pub placement_id: String,
     pub preset_id: String,
     pub title: String,
@@ -91,6 +92,7 @@ fn inspect(
         };
         result.push((
             FfxTile {
+                panel,
                 placement_id: placement_id.to_owned(),
                 preset_id: preset_id.to_owned(),
                 title: title.to_owned(),
