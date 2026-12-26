@@ -441,11 +441,15 @@ jobs:
       - name: Build CEP development bundle
         run: bun run build:cep:dev
 
+      # executable_process loads the worker and manifest from dist/cep-dev.
+      - name: Test the Windows operation worker
+        run: cargo test --locked --manifest-path rust/Cargo.toml -p ty-plus-operation-worker --all-features
+
       - name: Verify packaged Windows operation worker
         run: bun run verify:operation-worker:process
 
       - name: Test real Windows operation worker process
-        run: bun run vitest run scripts/verify/operation-worker/operation-worker-process.test.ts
+        run: bun run vitest run scripts/verify/operation-worker/process.test.ts
 
       - name: Upload Windows operation worker verification evidence
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -516,11 +520,17 @@ jobs:
       - name: Check macOS worker executable bit
         run: test -x "$(find dist/cep-dev/worker/versions -type f -name operation-worker -print -quit)"
 
+      # executable_process loads the worker and manifest from dist/cep-dev.
+      - name: Test the macOS operation worker
+        env:
+          TMPDIR: ${{ github.workspace }}/.tmp/macos-rust-tests
+        run: cargo test --locked --manifest-path rust/Cargo.toml -p ty-plus-operation-worker --all-features
+
       - name: Verify packaged macOS operation worker
         run: bun run verify:operation-worker:process
 
       - name: Test real macOS operation worker process
-        run: bun run vitest run scripts/verify/operation-worker/operation-worker-process.test.ts
+        run: bun run vitest run scripts/verify/operation-worker/process.test.ts
 
       - name: Upload macOS operation worker verification evidence
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

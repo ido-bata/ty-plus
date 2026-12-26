@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { fileURLToPath } from "node:url";
 import schema from "../../rust/crates/protocol/generated/wire.schema.json";
 import {
 	nativeArchiveName,
@@ -47,17 +48,27 @@ test("only the native ZIP belongs to this provider", () => {
 	}
 });
 
+type Dependencies = Record<string, string | { features?: string[] }>;
+type Build = {
+	dependencies?: Dependencies;
+	"build-dependencies"?: Dependencies;
+};
+
 test("the normal plugin build cannot enable the diagnostic command channel", async () => {
 	const manifest = Bun.TOML.parse(
 		await Bun.file(new URL("../panel/Cargo.toml", import.meta.url)).text(),
-	) as {
+	) as Build & {
 		features: Record<string, string[]>;
-		dependencies: Record<string, string | { features?: string[] }>;
+		target?: Record<string, Build>;
 	};
 	const enabled = new Set(["default", "plugin-bundle"]);
-	for (const dependency of Object.values(manifest.dependencies)) {
-		if (typeof dependency !== "string") {
-			for (const name of dependency.features ?? []) enabled.add(name);
+	for (const build of [manifest, ...Object.values(manifest.target ?? {})]) {
+		for (const group of [build.dependencies, build["build-dependencies"]]) {
+			for (const dependency of Object.values(group ?? {})) {
+				if (typeof dependency !== "string") {
+					for (const name of dependency.features ?? []) enabled.add(name);
+				}
+			}
 		}
 	}
 	for (const name of enabled) {
@@ -67,4 +78,28 @@ test("the normal plugin build cannot enable the diagnostic command channel", asy
 	expect([...enabled].some((feature) => /(^|\/)e2e$/.test(feature))).toBe(
 		false,
 	);
+});
+
+test("command registration and test session inputs stay inside the e2e module", async () => {
+	const src = new URL("../panel/src/", import.meta.url);
+	const root = await Bun.file(new URL("lib.rs", src)).text();
+	expect(root).toMatch(/^#\[cfg\(feature\s*=\s*"e2e"\)\]\s*mod probe;/m);
+	const probe = fileURLToPath(new URL("probe.rs", src));
+	const commands: string[] = [];
+	for await (const path of new Bun.Glob("**/*.rs").scan({
+		cwd: fileURLToPath(src),
+		absolute: true,
+	})) {
+		const source = await Bun.file(path).text();
+		if (path === probe) {
+			for (const [, name] of source.matchAll(/register_invoker\(\s*"(\w+)"/g)) {
+				commands.push(name);
+			}
+		} else {
+			expect(source).not.toMatch(
+				/\b(?:register_invoker|TY_PLUS_TEST_SESSION|AE_E2E_TRIGGER)\b|\bharness\s*::/,
+			);
+		}
+	}
+	expect(commands.sort()).toEqual(["diagnostics", "observe"]);
 });

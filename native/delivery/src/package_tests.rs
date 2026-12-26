@@ -66,6 +66,25 @@ fn archive_contract_rejects_extra_files_and_declared_or_embedded_test_features()
 }
 
 #[test]
+fn release_metadata_cannot_override_a_test_channel_in_the_image() {
+    for (target, plugin) in [
+        (Target::MacArm64, MAC),
+        (Target::MacX64, MAC),
+        (Target::WindowsX64, WIN),
+    ] {
+        for marker in ["AE_E2E_TRIGGER", "TY_PLUS_TEST_SESSION"] {
+            let mut files = package(target, VERSION);
+            let image = files.get_mut(plugin).unwrap();
+            image.extend_from_slice(marker.as_bytes());
+            let hash = digest(image);
+            edit(&mut files, "native.json", |doc| doc["plugin"] = json!(hash));
+            let error = check(target, files).unwrap_err();
+            assert!(error.to_string().contains("distribution contents"));
+        }
+    }
+}
+
+#[test]
 fn reject_wrong_image_even_after_recomputing_both_digests() {
     for (target, path, byte) in [
         (Target::MacArm64, MAC, 7),    // Missing slice

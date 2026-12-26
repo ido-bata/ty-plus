@@ -22,6 +22,7 @@ import {
 	type AuthHandlerFromEnvDeps,
 	type AuthServiceEnv,
 	createAuthHandlerFromEnv,
+	oauthConfigFromEnv,
 } from "./auth/env";
 import {
 	createPublisherHandler,
@@ -216,6 +217,7 @@ export function createPublisherHandlerFromEnv(
 	});
 	const config: PublisherConfig = {
 		githubWebhookSecret: env.GITHUB_WEBHOOK_SECRET,
+		githubApp: oauthConfigFromEnv(env),
 	};
 	const officialCatalog: OfficialCatalogUpstream =
 		createOfficialCatalogUpstream({
