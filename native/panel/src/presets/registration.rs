@@ -1,5 +1,5 @@
 //! A registration can have many placements. Opening its details never runs it.
-use super::{tr, Action, Editor};
+use super::{tr, Action, Confirm, Editor};
 use crate::ui::navigation::tab;
 use cpui::{Locale, Ui};
 use std::{collections::BTreeMap, path::PathBuf};
@@ -456,7 +456,18 @@ impl Editor {
         }
         if ui.button(tr(ui, "Remove…")).w_fill().clicked() {
             match library::request_removal(&mut self.panel, &entry) {
-                Ok(ticket) => self.confirm = Some((ticket, entry.title)),
+                Ok(ticket) => self.confirm = Some(Confirm::Removal(ticket, entry.title.clone())),
+                Err(error) => self.status = ty_plus_tiles::reason(error),
+            }
+        }
+        if entry
+            .path
+            .as_deref()
+            .is_some_and(|path| path.starts_with("assets/workspace/"))
+            && ui.button("Delete original…").w_fill().clicked()
+        {
+            match library::request_deletion(&mut self.panel, &entry) {
+                Ok(ticket) => self.confirm = Some(Confirm::Deletion(ticket, entry.title.clone())),
                 Err(error) => self.status = ty_plus_tiles::reason(error),
             }
         }
