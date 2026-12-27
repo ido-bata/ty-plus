@@ -204,6 +204,7 @@ impl Dock {
         let initial = self.host.applied().len();
         self.task = "place-operation";
         self.press("Library");
+        self.press("Back to library");
         let fade = self.register_operation(root, "Cue", "Copy saved Fade settings");
         self.press("Place on panel 1");
         self.press("Place on panel 1");
