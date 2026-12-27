@@ -366,8 +366,12 @@ impl Shelf {
             next = Some(Request::Switch(self.number));
         }
         if self.tab().board.is_some() {
-            ui.checkbox(&mut self.tab().unlocked, "Edit layout")
-                .disabled(busy);
+            let label = if self.tab().unlocked {
+                "Editing layout"
+            } else {
+                "Edit layout"
+            };
+            ui.checkbox(&mut self.tab().unlocked, label).disabled(busy);
         }
         next
     }
