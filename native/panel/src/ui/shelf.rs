@@ -85,7 +85,7 @@ pub struct Shelf {
     pub tiles: Vec<FfxTile>,
     pub number: u8,
     pub status: String,
-    tabs: [Tab; 5],
+    pub(crate) tabs: [Tab; 5],
     source: String,
     destination: String,
     pending: Option<Receiver<Result<Page, Failed>>>,
@@ -196,6 +196,15 @@ impl Shelf {
         } else {
             self.status = "Cannot start workspace reader.".into();
         }
+    }
+
+    /// Proof harness hook: keep the workspace reader pending so the busy
+    /// presentation can be rendered without a live worker.
+    #[doc(hidden)]
+    pub fn hold_pending(&mut self) {
+        let (send, receive) = channel();
+        std::mem::forget(send);
+        self.pending = Some(receive);
     }
 
     pub fn poll(&mut self) -> Option<Settings> {

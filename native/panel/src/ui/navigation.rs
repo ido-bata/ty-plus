@@ -1,5 +1,5 @@
 //! Real CPUI controls shared with the windowless layout test.
-use cpui::{Rect, Response, Ui};
+use cpui::{IconName, Rect, Response, Ui};
 
 #[derive(Clone, Copy, PartialEq, Hash, Debug)]
 pub enum Tool {
@@ -13,40 +13,43 @@ pub enum Tool {
     Online,
 }
 
-const TOOLS: [(Tool, &str); 8] = [
-    (Tool::Motion, "Fade"),
-    (Tool::Easing, "Easing"),
-    (Tool::Layers, "Quick"),
-    (Tool::Presets, "Presets"),
-    (Tool::Alignment, "Align"),
-    (Tool::Workspace, "Workspace"),
-    (Tool::Library, "Library"),
-    (Tool::Online, "Online"),
+/// Ordered by how often a person reaches for the screen: apply first, then
+/// adjust, then manage. Icons carry the label; `title` stays the accessible
+/// name and tooltip.
+const TOOLS: [(Tool, &str, IconName); 8] = [
+    (Tool::Presets, "Presets", IconName::Layers),
+    (Tool::Layers, "Quick", IconName::Zap),
+    (Tool::Alignment, "Align", IconName::AlignCenter),
+    (Tool::Motion, "Fade", IconName::Droplet),
+    (Tool::Easing, "Easing", IconName::PenTool),
+    (Tool::Workspace, "Workspace", IconName::Folder),
+    (Tool::Library, "Library", IconName::Files),
+    (Tool::Online, "Online", IconName::Globe),
 ];
 
 impl Tool {
     pub fn navigation(&mut self, ui: &mut Ui<'_>) -> [Rect; TOOLS.len()] {
         let mut regions = [Rect::default(); TOOLS.len()];
-        let columns = if ui.available_width() >= 392.0 { 4 } else { 2 };
-        ui.column().w_fill().p(8).gap(4).children(|ui| {
-            for (r, row) in TOOLS.chunks(columns).enumerate() {
-                ui.row().gap(4).w_fill().children(|ui| {
-                    for (c, &(tool, title)) in row.iter().enumerate() {
-                        let response = ui.key(tool, |ui| {
-                            let button = ui.button(title).w_fill();
-                            let button = if tool == *self {
-                                button.primary()
-                            } else {
-                                button
-                            };
-                            button.response()
-                        });
-                        regions[r * columns + c] = response.rect();
-                        if response.clicked() {
-                            *self = tool;
-                        }
-                    }
+        ui.row().gap(2).w_fill().children(|ui| {
+            for (index, &(tool, title, icon)) in TOOLS.iter().enumerate() {
+                let response = ui.key(tool, |ui| {
+                    let button = ui
+                        .button(title)
+                        .icon(icon)
+                        .icon_only()
+                        .small()
+                        .ghost();
+                    let button = if tool == *self {
+                        button.primary()
+                    } else {
+                        button
+                    };
+                    button.tooltip(title).response()
                 });
+                regions[index] = response.rect();
+                if response.clicked() {
+                    *self = tool;
+                }
             }
         });
         regions
@@ -59,7 +62,7 @@ pub fn panels(ui: &mut Ui<'_>, current: u8, busy: bool) -> (Option<u8>, [Rect; 5
     let mut regions = [Rect::default(); 5];
     ui.row().gap(3).w_fill().children(|ui| {
         for panel in 1..=5 {
-            let button = ui.button(panel.to_string()).disabled(busy).w_fill();
+            let button = ui.button(panel.to_string()).small().disabled(busy).w_fill();
             let button = if panel == current {
                 button.primary()
             } else {
@@ -100,6 +103,7 @@ pub fn search_input(ui: &mut Ui<'_>, query: &mut String, focus: bool) -> [Rect; 
 
 pub fn apply_selected(ui: &mut Ui<'_>, busy: bool) -> Response {
     ui.button("Apply selected preset")
+        .icon(IconName::Play)
         .w_fill()
         .disabled(busy)
         .response()
@@ -244,10 +248,17 @@ mod tests {
                 assert!(shot.pixels.windows(2).any(|pair| pair[0] != pair[1]));
                 for (index, r) in app.regions.iter().enumerate() {
                     let is_tab = (TOOLS.len()..TOOLS.len() + 5).contains(&index);
+                    let is_tool = index < TOOLS.len();
                     assert!(
                         r.x >= 0.
                             && r.y >= 0.
-                            && r.w >= if is_tab { 36. } else { 64. }
+                            && r.w >= if is_tab {
+                                36.
+                            } else if is_tool {
+                                24.
+                            } else {
+                                64.
+                            }
                             && r.h > 0.
                             && r.right() <= width as f32 + 0.5
                             && r.bottom() <= height as f32 + 0.5,
