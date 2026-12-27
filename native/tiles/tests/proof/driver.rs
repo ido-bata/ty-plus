@@ -12,6 +12,9 @@ use ty_plus_tiles::{
     workspace::{Board, Channel, Choice, Location, Subscription},
 };
 
+#[path = "personal.rs"]
+mod personal;
+
 struct Dock {
     ctx: Context,
     app: PanelApp,
@@ -661,5 +664,6 @@ fn production_tasks() {
         );
         dock.start_empty(_run.path().join("fresh"));
         dock.import_copy(_run.path(), light);
+        dock.personal_preset(_run.path(), light);
     }
 }
