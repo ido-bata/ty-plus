@@ -102,12 +102,8 @@ pub fn confirm_deletion(root: &Path, approval: Approval) -> Result<(), Failed> {
         .dispatch(
             |action| find(action).map(deletion),
             |action| {
-                library::delete_original(
-                    root,
-                    find(&action).ok_or(Failed::Changed)?,
-                    || true,
-                )
-                .map_err(failure)
+                library::delete_original(root, find(&action).ok_or(Failed::Changed)?, || true)
+                    .map_err(failure)
             },
         )
         .map_err(|error| {

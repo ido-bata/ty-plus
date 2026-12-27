@@ -442,9 +442,7 @@ impl Editor {
         }
         if ui.button(tr(ui, "Remove…")).w_fill().clicked() {
             match library::request_removal(&mut self.panel, &entry) {
-                Ok(ticket) => {
-                    self.confirm = Some(Confirm::Removal(ticket, entry.title.clone()))
-                }
+                Ok(ticket) => self.confirm = Some(Confirm::Removal(ticket, entry.title.clone())),
                 Err(error) => self.status = ty_plus_tiles::reason(error),
             }
         }
@@ -455,9 +453,7 @@ impl Editor {
             && ui.button("Delete original…").w_fill().clicked()
         {
             match library::request_deletion(&mut self.panel, &entry) {
-                Ok(ticket) => {
-                    self.confirm = Some(Confirm::Deletion(ticket, entry.title.clone()))
-                }
+                Ok(ticket) => self.confirm = Some(Confirm::Deletion(ticket, entry.title.clone())),
                 Err(error) => self.status = ty_plus_tiles::reason(error),
             }
         }
