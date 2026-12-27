@@ -1,3 +1,4 @@
+use super::navigation;
 mod curve_review;
 pub(super) mod easing;
 mod fade;

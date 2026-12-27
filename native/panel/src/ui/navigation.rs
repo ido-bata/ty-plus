@@ -1,8 +1,11 @@
 //! Real CPUI controls shared with the windowless layout test.
+#[path = "preferences/labels.rs"]
+pub mod labels;
 #[path = "mark.rs"]
 mod mark;
 
 use cpui::{IconName, Rect, Response, Ui};
+use labels::tr;
 
 #[derive(Clone, Copy, PartialEq, Hash, Debug)]
 pub enum Tool {
@@ -37,6 +40,7 @@ impl Tool {
         ui.row().gap(gap).w_fill().children(|ui| {
             for (index, &(tool, title, icon)) in TOOLS.iter().enumerate() {
                 let response = ui.key(tool, |ui| {
+                    let title = tr(ui, title);
                     let button = ui.button(title).icon(icon).icon_only().small().ghost();
                     let button = if tool == *self {
                         button.primary()
@@ -80,9 +84,10 @@ pub fn panels(ui: &mut Ui<'_>, current: u8, busy: bool) -> (Option<u8>, [Rect; 5
 
 pub fn search_input(ui: &mut Ui<'_>, query: &mut String, focus: bool) -> [Rect; 2] {
     ui.row().gap(4).w_fill().children(|ui| {
+        let placeholder = tr(ui, "Search presets");
         let input = ui
             .text_input(query)
-            .placeholder("Search presets")
+            .placeholder(placeholder)
             .w_fill()
             .response();
         if focus {
@@ -90,7 +95,7 @@ pub fn search_input(ui: &mut Ui<'_>, query: &mut String, focus: bool) -> [Rect; 
             ui.scroll_into_view(&input);
         }
         let clear = ui
-            .button("Clear")
+            .button(tr(ui, "Clear"))
             .w(64)
             .disabled(query.is_empty())
             .response();
@@ -102,7 +107,7 @@ pub fn search_input(ui: &mut Ui<'_>, query: &mut String, focus: bool) -> [Rect; 
 }
 
 pub fn apply_selected(ui: &mut Ui<'_>, busy: bool) -> Response {
-    ui.button("Apply selected preset")
+    ui.button(tr(ui, "Apply selected preset"))
         .icon(IconName::Play)
         .w_fill()
         .disabled(busy)
@@ -221,6 +226,62 @@ mod tests {
         click(&mut ctx, &mut target, &mut app, search + 4);
         ctx.frame(&mut target, &mut app);
         assert_eq!(app.applied, 1);
+    }
+
+    #[test]
+    fn changing_the_locale_renames_all_tools_without_moving_their_targets() {
+        let mut app = Fixture {
+            destination: 1,
+            regions: Vec::new(),
+            title: "Fade".into(),
+            query: String::new(),
+            applied: 0,
+        };
+        let mut target = Offscreen::new(240., 480., 1.).unwrap();
+        let mut context = Context::new(Theme::dark());
+        let mut initial = Vec::new();
+        for (locale, expected) in [
+            (cpui::Locale::en(), TOOLS.map(|(_, name, _)| name)),
+            (
+                cpui::Locale::ja(),
+                [
+                    "プリセット",
+                    "クイック",
+                    "整列",
+                    "フェード",
+                    "イーズ",
+                    "作業環境",
+                    "ライブラリ",
+                    "オンライン",
+                ],
+            ),
+        ] {
+            context.set_locale(locale);
+            for _ in 0..3 {
+                context.frame(&mut target, &mut app);
+            }
+            let nodes = context.accessibility().nodes;
+            for title in expected {
+                assert!(
+                    nodes
+                        .iter()
+                        .any(|(_, node)| node.role() == cpui::accesskit::Role::Button
+                            && node.label() == Some(title)),
+                    "missing tool {title}"
+                );
+            }
+            let bounds: Vec<_> = app.regions[..TOOLS.len()]
+                .iter()
+                .map(|r| (r.x, r.y, r.w, r.h))
+                .collect();
+            assert!(bounds.iter().all(|r| r.1 == bounds[0].1 && r.3 == 24.));
+            if initial.is_empty() {
+                initial = bounds;
+            } else {
+                assert_eq!(initial, bounds);
+            }
+        }
+        assert_eq!(app.applied, 0);
     }
 
     #[test]

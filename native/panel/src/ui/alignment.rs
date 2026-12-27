@@ -4,6 +4,7 @@ pub(super) mod arrange;
 mod spatial;
 
 use self::arrange::Mode;
+use super::navigation::labels::tr;
 use crate::{
     editing::{unchanged, Controls, Failed, Host},
     generated::scripts::{self, TsLayerTiming},
@@ -164,8 +165,8 @@ impl Editor {
         if self.mode != Mode::Time {
             return ui.key(self.mode, |ui| self.geometry.ui(ui, controls, self.mode));
         }
-        ui.heading("Align time").w_fill();
-        let refresh = ui.button("Refresh timing").w_fill().clicked()
+        ui.heading(tr(ui, "Align time")).w_fill();
+        let refresh = ui.button(tr(ui, "Refresh timing")).w_fill().clicked()
             || controls.changed()
             || self.plans.is_empty();
         if refresh {
@@ -182,7 +183,7 @@ impl Editor {
         }
         for (index, (_, title)) in MODES.iter().enumerate() {
             let button = ui
-                .button(title)
+                .button(tr(ui, title))
                 .w_fill()
                 .disabled(self.plans[index].is_err());
             let button = if self.selected == index {
@@ -204,11 +205,14 @@ impl Editor {
         };
         let trim = plan.definition == Alignment::TrimShortest;
         ui.text(reference(plan)).w_fill();
-        ui.text(if trim {
-            "Shorten OUT only. IN and key times stay fixed."
-        } else {
-            "Slide entire layers with their keys. Keep duration."
-        })
+        ui.text(tr(
+            ui,
+            if trim {
+                "Shorten OUT only. IN and key times stay fixed."
+            } else {
+                "Slide entire layers with their keys. Keep duration."
+            },
+        ))
         .w_fill();
         for edit in &plan.changes.edits {
             let (a, b) = (edit.before, edit.after);
@@ -231,7 +235,7 @@ impl Editor {
             ui.text(&self.status).w_fill();
         }
         if ui.key((self.revision, self.selected), |ui| {
-            ui.button("Apply timing")
+            ui.button(tr(ui, "Apply timing"))
                 .primary()
                 .w_fill()
                 .disabled(controls.busy())

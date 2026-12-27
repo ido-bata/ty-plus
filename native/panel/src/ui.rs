@@ -7,6 +7,7 @@ pub(crate) mod details;
 mod grid;
 pub(crate) mod navigation;
 mod position;
+mod preferences;
 mod quick;
 mod shelf;
 
@@ -14,7 +15,7 @@ use crate::host;
 use aepic_core::{plugin::PluginState, AeContext};
 use aepic_sys::AEGP_GlobalRefcon;
 use cpui::{App, Ui};
-use navigation::Tool;
+use navigation::{labels::tr, Tool};
 use shelf::{Request, Shelf};
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
 use ty_plus_tiles::{reason, workspace::Choice, Activation, Failed, FfxTile, Panel};
@@ -129,6 +130,15 @@ impl PanelApp {
             if self.tool == Tool::Workspace && previous != self.shelf.root {
                 self.tool = Tool::Presets;
             }
+        } else if previous.is_some() && self.shelf.root.is_none() {
+            self.editing = Default::default();
+            self.library = Default::default();
+            self.catalog = Default::default();
+            self.motion = Default::default();
+            self.easing = Default::default();
+            self.alignment = Default::default();
+            self.refresh = false;
+            self.tool = Tool::Workspace;
         }
         let Some(rx) = &self.pending else { return };
         let reply = match rx.try_recv() {
@@ -191,6 +201,7 @@ impl App for PanelApp {
                 Request::Choose(Choice::Resume),
             );
         }
+        self.shelf.appearance.apply(ui);
         let _tools = self.tool.navigation(ui);
         let switched = self.rendered.replace(self.tool) != Some(self.tool);
         let mut request = None;
@@ -198,9 +209,9 @@ impl App for PanelApp {
         #[cfg(feature = "e2e")]
         let mut regions = Vec::new();
         let busy = self.busy();
+        let workspace_busy = self.shelf.busy() || self.pending.is_some();
         ui.key(self.tool, |ui| {
-            ui.scroll().fill().px(8).py(4).gap(6).children(|ui| {
-                let workspace_busy = self.shelf.busy() || self.pending.is_some();
+            shelf::workspace_body(ui, self.tool, workspace_busy, |ui, status_only| {
                 {
                     let mut controls = self.editing.controls(
                         &self.ctx,
@@ -212,15 +223,13 @@ impl App for PanelApp {
                     );
                     controls.show(ui);
                     if workspace_busy {
-                        ui.text(&self.shelf.status).w_fill();
-                        // Library and Online keep their own busy surfaces;
-                        // every other screen stays visible but disabled.
-                        if matches!(self.tool, Tool::Library | Tool::Online) {
+                        ui.text(tr(ui, &self.shelf.status)).w_fill();
+                        if status_only {
                             return;
                         }
                     }
                     if self.library.busy() && self.tool != Tool::Library && !workspace_busy {
-                        ui.text("Finishing a library operation…").w_fill();
+                        ui.text(tr(ui, "Finishing a library operation…")).w_fill();
                         return;
                     }
                     match self.tool {
@@ -234,7 +243,7 @@ impl App for PanelApp {
                         }
                         Tool::Library => {
                             if controls.busy() {
-                                ui.text("Wait for the edit to finish.").w_fill();
+                                ui.text(tr(ui, "Wait for the edit to finish.")).w_fill();
                                 return;
                             }
                             self.library.bind(&self.ctx,&self.dock.lease);
@@ -249,11 +258,8 @@ impl App for PanelApp {
                         Tool::Alignment => return self.alignment.ui(ui, &mut controls),
                         Tool::Presets | Tool::Layers => {
                             let quick = self.tool == Tool::Layers;
-                            if quick {
-                                ui.heading("Quick actions").w_fill();
-                                ui.text("Review the current selection before applying.").w_fill();
-                            } else {
-                                ui.heading("Presets").w_fill();
+                            if !quick {
+                                ui.heading(tr(ui, "Presets")).w_fill();
                             }
                             if let Some(choice) = quick::saved(
                                 ui, controls.settings(), quick, busy, |_, _| {},
@@ -262,15 +268,7 @@ impl App for PanelApp {
                                 return;
                             }
                             if quick {
-                                ui.heading("Named operations").w_fill();
-                                if self.shelf.named.as_ref().is_ok_and(|items| items.is_empty()) {
-                                    ui.text("Name a saved operation in Library.").w_fill();
-                                } else if self.shelf.named.is_ok() {
-                                    ui.text_input(&mut self.shelf.operation_query)
-                                        .placeholder("Find an operation")
-                                        .w_fill()
-                                        .response();
-                                }
+                                quick::search(ui, self.shelf.named.as_deref(), &mut self.shelf.operation_query);
                                 if let Some(choice) = quick::named(
                                     ui, self.shelf.named.as_deref(), &self.shelf.operation_query, busy, |_, _| {},
                                 ) {
@@ -285,11 +283,11 @@ impl App for PanelApp {
                     }
                 }
                 if !workspace_busy {
-                    ui.text(&self.shelf.status).w_fill();
+                    ui.text(tr(ui, &self.shelf.status)).w_fill();
                 }
                 if self.tool == Tool::Workspace || self.shelf.root.is_none() {
                     if self.catalog.busy() {
-                        ui.text("A catalog request is in progress. Finish or cancel it before switching workspaces.").w_fill();
+                        ui.text(tr(ui, "A catalog request is in progress. Finish or cancel it before switching workspaces.")).w_fill();
                     }
                     request = self.shelf.chooser(ui, busy || self.catalog.busy());
                     return;

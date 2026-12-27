@@ -1,6 +1,6 @@
 //! Catalog UI. Only a confirmation can send a download, install or removal.
 //! File access, network, verification, extraction and registration stay off the UI thread.
-use crate::ui::navigation::preset;
+use crate::ui::navigation::{labels::tr, preset};
 use cpui::Ui;
 use std::{
     ffi::{CStr, OsStr},
@@ -248,7 +248,7 @@ impl Editor {
     }
 
     pub fn ui(&mut self, ui: &mut Ui<'_>, root: Option<&Path>, register: Register) -> bool {
-        ui.heading("Online").w_fill();
+        ui.heading(tr(ui, "Online")).w_fill();
         if self.workspace.as_deref() != root {
             *self = Self {
                 workspace: root.map(Path::to_owned),
