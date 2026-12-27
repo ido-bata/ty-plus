@@ -165,8 +165,8 @@ fn verify(root: &Path, dock: &mut Dock, slot: Slot) {
         .labels()
         .iter()
         .any(|s| { s.contains("Added two opacity keys") || s.contains("Applied easing") }));
-        dock.press("Adjust");
-        dock.press("Quick");
+    dock.press("Adjust");
+    dock.press("Quick");
     dock.press(slot.title());
     dock.press(apply);
     assert_eq!(dock.host.applied().len(), 2);
