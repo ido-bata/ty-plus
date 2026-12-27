@@ -148,6 +148,7 @@ impl Session {
         lease: &'a Lease,
         wake: cpui::Waker,
         switched: bool,
+        workspace_busy: bool,
     ) -> Controls<'a> {
         let current = lease.target();
         let changed = self.poll() || switched || self.last != current;
@@ -159,6 +160,7 @@ impl Session {
             wake,
             session: self,
             changed,
+            workspace_busy,
         }
     }
 }
@@ -170,11 +172,12 @@ pub struct Controls<'a> {
     wake: cpui::Waker,
     session: &'a mut Session,
     changed: bool,
+    workspace_busy: bool,
 }
 
 impl Controls<'_> {
     pub fn busy(&self) -> bool {
-        self.session.busy()
+        self.session.busy() || self.workspace_busy
     }
 
     pub fn changed(&self) -> bool {
