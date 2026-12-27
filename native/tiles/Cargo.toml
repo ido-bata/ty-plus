@@ -20,3 +20,7 @@ ty-plus-protocol = { path = "../../rust/crates/protocol" }
 
 [dev-dependencies]
 cpui = "=0.1.4"
+
+[lints.rust]
+# The shared dock modules also compile in the panel crate, which owns this feature.
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(feature, values("e2e"))'] }

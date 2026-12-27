@@ -1,6 +1,4 @@
 //! Use the actual dock controls without a window, an AE session or a network.
-// The panel declares e2e in its own manifest. These tests do not start AE.
-#[allow(unexpected_cfgs)]
 #[path = "proof/ui.rs"]
 pub mod ui;
 
