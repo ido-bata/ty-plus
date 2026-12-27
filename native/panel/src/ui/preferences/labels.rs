@@ -145,6 +145,7 @@ pub fn tr<'s>(ui: &Ui<'_>, message: &'s str) -> &'s str {
         "Reload workspace" => "作業環境を再読込",
         "Checking workspace…" => "作業環境を確認しています。",
         "Edit layout" => "配置を編集",
+        "Editing layout" => "配置を編集中",
         "Undo layout" => "配置を元に戻す",
         "Redo layout" => "配置をやり直す",
         "One position snapshot per panel. Saving replaces the previous snapshot." => "位置は各パネルに1件保存できます。保存すると前の位置を上書きします。",

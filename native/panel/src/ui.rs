@@ -210,8 +210,10 @@ impl App for PanelApp {
         #[cfg(feature = "e2e")]
         let mut regions = Vec::new();
         let busy = self.busy();
+        let workspace_busy = self.shelf.busy() || self.pending.is_some();
         ui.key(self.tool, |ui| {
-            ui.scroll().fill().px(8).py(4).gap(6).children(|ui| {
+            let keep_view = matches!(self.tool, Tool::Presets | Tool::Workspace | Tool::Layers);
+            shelf::workspace_body(ui, workspace_busy && keep_view, |ui| {
                 {
                     let mut controls = self.editing.controls(
                         &self.ctx,
@@ -221,11 +223,15 @@ impl App for PanelApp {
                         resuming || switched,
                     );
                     controls.show(ui);
-                    if self.shelf.busy() || self.pending.is_some() {
+                    if workspace_busy {
                         ui.text(tr(ui, &self.shelf.status)).w_fill();
-                        return;
+                        // Editor screens keep their own busy contract; the
+                        // canvas screens below stay visible but disabled.
+                        if !keep_view {
+                            return;
+                        }
                     }
-                    if self.library.busy() && self.tool != Tool::Library {
+                    if self.library.busy() && self.tool != Tool::Library && !workspace_busy {
                         ui.text(tr(ui, "Finishing a library operation…")).w_fill();
                         return;
                     }
@@ -276,7 +282,9 @@ impl App for PanelApp {
                         Tool::Workspace => {}
                     }
                 }
-                ui.text(tr(ui, &self.shelf.status)).w_fill();
+                if !workspace_busy {
+                    ui.text(tr(ui, &self.shelf.status)).w_fill();
+                }
                 if self.tool == Tool::Workspace || self.shelf.root.is_none() {
                     if self.catalog.busy() {
                         ui.text(tr(ui, "A catalog request is in progress. Finish or cancel it before switching workspaces.")).w_fill();

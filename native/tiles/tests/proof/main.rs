@@ -245,17 +245,17 @@ impl App for Proof {
                 .start(ui.waker(), self.lease.clone(), Request::Switch(1));
         }
         let busy = self.shelf.busy();
+        self.hits.clear();
         self.shelf.appearance.apply(ui);
         let tools = self.tool.navigation(ui);
         self.nav_regions = tools;
         let mut request = None;
         ui.key(self.tool, |ui| {
-            ui.scroll().fill().px(8).py(4).gap(6).children(|ui| {
+            ui::shelf::workspace_body(ui, busy, |ui| {
                 // `Controls::show` with no host observation.
                 ui.text("Open a composition to edit layers.");
                 if busy {
                     ui.text(&self.shelf.status).w_fill();
-                    return;
                 }
                 match self.tool {
                     Tool::Layers => {
@@ -263,7 +263,7 @@ impl App for Proof {
                             .settings
                             .as_ref()
                             .ok_or_else(|| Failed::Unchanged("Choose a workspace first.".into()));
-                        let _ = ui::quick::saved(ui, settings, true, false, |_, _| {});
+                        let _ = ui::quick::saved(ui, settings, true, busy, |_, _| {});
                         ui::quick::search(
                             ui,
                             self.shelf.named.as_deref(),
@@ -271,7 +271,7 @@ impl App for Proof {
                         );
                         let named = self.shelf.named.as_deref();
                         let query = self.shelf.operation_query.clone();
-                        let _ = ui::quick::named(ui, named, &query, false, |_, _| {});
+                        let _ = ui::quick::named(ui, named, &query, busy, |_, _| {});
                         ui.text("Project and layers (host-bound, not rendered offscreen)")
                             .w_fill();
                         return;
@@ -286,16 +286,18 @@ impl App for Proof {
                         return;
                     }
                 }
-                ui.text(&self.shelf.status).w_fill();
+                if !busy {
+                    ui.text(&self.shelf.status).w_fill();
+                }
                 if self.tool == Tool::Workspace || self.shelf.root.is_none() {
-                    request = self.shelf.chooser(ui, false);
+                    request = self.shelf.chooser(ui, busy);
                     return;
                 }
-                request = self.shelf.tabs(ui, false);
+                request = self.shelf.tabs(ui, busy);
                 if request.is_some() {
                     return;
                 }
-                let grid = self.shelf.grid(ui, false);
+                let grid = self.shelf.grid(ui, busy);
                 self.hits = grid
                     .hits
                     .iter()
@@ -319,7 +321,7 @@ impl App for Proof {
                 if let Some(tile) = self.shelf.chosen() {
                     let title = tile.title.clone();
                     ui.text(&title).w_fill();
-                    let response = ui::navigation::apply_selected(ui, false);
+                    let response = ui::navigation::apply_selected(ui, busy);
                     self.apply_rect = Some(response.rect());
                     if response.clicked() {
                         self.record("apply-preset", "apply-selected", json!({"tile": title}));
@@ -333,8 +335,8 @@ impl App for Proof {
                     .as_ref()
                     .map(|items| items.recipes.as_slice());
                 let query = self.shelf.query().to_owned();
-                let _ = ui::quick::named(ui, recipes, &query, false, |_, _| {});
-                if let Some(edit) = self.shelf.layout(ui, false) {
+                let _ = ui::quick::named(ui, recipes, &query, busy, |_, _| {});
+                if let Some(edit) = self.shelf.layout(ui, busy) {
                     request = Some(edit);
                 }
             })
@@ -433,6 +435,7 @@ fn run_screen(screen: Screen, root: Option<&Path>) {
             let mut surface = Offscreen::new(width, HEIGHT, scale).unwrap();
             app.settle_frames(&mut ctx, &mut surface, screen);
             if screen == Screen::Busy && pending.is_none() {
+                app.shelf.status = "Checking workspace…".into();
                 pending = Some(app.shelf.hold_pending());
             }
             shot(&mut ctx, &mut surface, &mut app, screen, width, scale);
@@ -500,6 +503,50 @@ fn proof_renders() {
 }
 
 #[test]
+fn reloading_the_same_panel_rereads_the_language_without_applying_a_preset() {
+    fn reload(ctx: &Context, label: &str) -> Rect {
+        let tree = ctx.accessibility();
+        let (_, button) = tree
+            .nodes
+            .iter()
+            .find(|(_, n)| n.role() == cpui::accesskit::Role::Button && n.label() == Some(label))
+            .unwrap_or_else(|| panic!("missing button {label}"));
+        let b = button.bounds().unwrap();
+        assert!(b.x0 >= 0. && b.x1 <= 240. && b.y0 >= 0. && b.y1 <= f64::from(HEIGHT));
+        Rect {
+            x: b.x0 as f32,
+            y: b.y0 as f32,
+            w: (b.x1 - b.x0) as f32,
+            h: (b.y1 - b.y0) as f32,
+        }
+    }
+
+    let (_run, root) = workspace();
+    let mut app = Proof::new(Screen::Presets, Some(root.clone()));
+    let mut ctx = Context::new(Theme::dark());
+    let mut surface = Offscreen::new(240., HEIGHT, 1.).unwrap();
+    app.wait_for_panel(&mut ctx, &mut surface, 1);
+    let english = reload(&ctx, "Reload workspace");
+    for (japanese, label) in [(true, "作業環境を再読込"), (false, "Reload workspace")] {
+        let snapshot = ty_plus_workspace::preferences::Snapshot::read(&root).unwrap();
+        let mut next = snapshot.current().unwrap();
+        next.japanese = japanese;
+        snapshot
+            .edit(next)
+            .apply(&root, || {
+                app.shelf.root.as_ref() == Some(&root) && app.lease.active()
+            })
+            .unwrap();
+        click(&mut ctx, &mut surface, &mut app, english);
+        app.wait_for_panel(&mut ctx, &mut surface, 1);
+        let button = reload(&ctx, label);
+        assert_eq!(button, english);
+        assert!(app.tile_rect("tile-fade").is_some());
+        assert!(app.operations.is_empty());
+    }
+}
+
+#[test]
 fn proof_operations() {
     let (_run, root) = workspace();
     let mut app = Proof::new(Screen::Presets, Some(root.clone()));
@@ -534,6 +581,21 @@ fn proof_operations() {
             (Some("double-click"), Some("Ease out title"))
         ]
     );
+
+    // A pending reader must leave the grid visible without accepting old input.
+    let previous = app.hits.len();
+    let intents = app.operations.len();
+    let disconnect = app.shelf.hold_pending();
+    settle(&mut ctx, &mut surface, &mut app, 3);
+    assert_eq!(app.hits.len(), previous);
+    assert!(app.tile_rect("tile-fade").is_some());
+    double_click(&mut ctx, &mut surface, &mut app, fade);
+    click(&mut ctx, &mut surface, &mut app, apply);
+    assert!(app.shelf.busy());
+    assert_eq!(app.operations.len(), intents);
+    disconnect();
+    settle(&mut ctx, &mut surface, &mut app, 3);
+    assert!(!app.shelf.busy());
 
     // Task: switch to panel 2 through the numbered tabs' request.
     let waker = app.waker.clone().expect("waker");
