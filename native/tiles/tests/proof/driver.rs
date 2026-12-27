@@ -117,13 +117,21 @@ impl Dock {
     fn point(&mut self, text: &str) -> (f32, f32) {
         for _ in 0..20 {
             let tree = self.ctx.accessibility();
-            let node = tree.nodes.iter().map(|(_, n)| n).find(|n| {
-                !matches!(n.role(), Role::Label | Role::Heading)
-                    && [n.label(), n.placeholder()].into_iter().flatten().any(|s| {
-                        text.strip_prefix('*')
-                            .map_or(s == text, |part| s.contains(part))
-                    })
-            });
+            let node = if let Some(index) = text.strip_prefix("spin:") {
+                tree.nodes
+                    .iter()
+                    .map(|(_, n)| n)
+                    .filter(|n| n.role() == Role::SpinButton)
+                    .nth(index.parse().unwrap())
+            } else {
+                tree.nodes.iter().map(|(_, n)| n).find(|n| {
+                    !matches!(n.role(), Role::Label | Role::Heading)
+                        && [n.label(), n.placeholder()].into_iter().flatten().any(|s| {
+                            text.strip_prefix('*')
+                                .map_or(s == text, |part| s.contains(part))
+                        })
+                })
+            };
             let mut delta = 100.;
             if let Some(n) = node {
                 let r = n.bounds().unwrap();

@@ -30,7 +30,7 @@ fn cells(root: &Path, panel: u8, registration: &str) -> Vec<(String, Rect)> {
 
 impl Dock {
     fn register_operation(&mut self, root: &Path, title: &str, action: &str) -> Entry {
-        self.press("Add to library");
+        self.press("New");
         self.press("Operation");
         self.enter("Title", title);
         self.press(action);
@@ -96,7 +96,7 @@ impl Dock {
         self.task = "edit-operation";
         let writes = self.host.applied();
         let (id, cell) = original;
-        self.press("Presets");
+        self.press("Board");
         self.press("Edit layout");
         self.press("Fade · Cue");
         self.key(cpui::Key::Space);
@@ -118,12 +118,12 @@ impl Dock {
         self.press("Redo layout");
         assert_eq!(reread(), [(id.clone(), changed)]);
         self.press("Restore positions");
-        self.press("Reload workspace");
         assert_eq!(reread(), std::slice::from_ref(original));
         self.press("Detach this tile");
         self.press("Confirm detach");
         assert!(reread().is_empty());
-        self.press("Editing layout");
+        self.press("Done");
+        self.press("Adjust");
         self.press("Fade");
         self.expect("This preset changed or was removed");
         self.shot("operation-detached");
@@ -168,7 +168,7 @@ impl Dock {
         self.key(cpui::Key::Tab);
         self.key(cpui::Key::Enter);
         self.expect(&format!("Position and size · {}", first[1].0));
-        self.press("Editing layout");
+        self.press("Done");
         assert_eq!(self.host.applied(), writes);
     }
 
@@ -177,7 +177,7 @@ impl Dock {
         let writes = self.host.applied();
         self.press("Library");
         self.press("Back to library");
-        self.press("Clear search");
+        self.press("Clear");
         self.enter("Find a preset or group", &fade.title);
         self.press("*Cue");
         self.expect(&fade.id);
@@ -193,6 +193,7 @@ impl Dock {
             .unwrap()
             .iter()
             .any(|entry| entry.id == fade.id));
+        self.press("Adjust");
         self.press("Fade");
         self.expect("This preset changed or was removed");
         self.press("Quick");
@@ -206,6 +207,7 @@ impl Dock {
         self.press("Library");
         self.press("Back to library");
         let fade = self.register_operation(root, "Cue", "Copy saved Fade settings");
+        self.press("1");
         self.press("Place on panel 1");
         self.press("Place on panel 1");
         self.expect("2 on panel 1");
@@ -265,7 +267,7 @@ impl Dock {
         self.mixed_grid(&first);
         self.press("Fade · Cue");
         self.apply_fade(&fade, 23);
-        self.press("Presets");
+        self.press("Board");
         self.press("Easing · Arc");
         self.expect(&curve.id);
         self.host.select(vec![27]);
@@ -288,6 +290,7 @@ impl Dock {
         );
         assert_eq!(self.host.applied().len(), initial + 4);
         self.task = "quick-operation";
+        self.press("Adjust");
         self.press("Quick");
         assert_eq!(self.labels().iter().filter(|s| *s == "Cue").count(), 1);
         self.enter("Find an operation", "Cue");
