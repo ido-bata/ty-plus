@@ -1,8 +1,11 @@
 //! The panel and headless tests share the same input and asynchronous handoff.
 #![forbid(unsafe_code)]
+pub mod catalog;
 pub mod library;
+pub mod notifications;
 pub mod scripts;
 pub mod settings;
+mod worker;
 use std::path::{Path, PathBuf};
 pub use ty_plus_commands::{Failed, Panel, Request};
 use ty_plus_workspace::presets::resolve_ffx;

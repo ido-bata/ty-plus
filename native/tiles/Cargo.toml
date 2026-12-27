@@ -12,7 +12,8 @@ ty-plus-commands = { path = "../commands" }
 ty-plus-operations = { path = "../operations" }
 ty-plus-workspace = { path = "../workspace" }
 
+chrono = { version = "0.4", default-features = false, features = ["std"] }
 tempfile = "3"
-
-[dev-dependencies]
 serde_json = "1"
+sha2 = "0.10"
+ty-plus-protocol = { path = "../../rust/crates/protocol" }

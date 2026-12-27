@@ -418,7 +418,10 @@ fn loose_download_registration_is_verified_idempotent_and_does_not_revive_a_tile
     use ty_plus_tiles::library::{self, Edit};
     let (_run, root) = library_fixture();
     let digest = "f16d05ec6b29248d2c61adb1e9263f78e4f7bace1b955014a2d17872cfe4064d";
-    let file = Path::new("downloads/motion-r1/sample.ffx");
+    let local = Path::new("downloads/motion-r1/sample.ffx");
+    assert!(library::register_download(&root, "motion-r1", "New preset", local, digest).is_err());
+    let file = Path::new("downloads/motion-r1/new.ffx");
+    fs::write(root.join(file), b"fixture").unwrap();
     let register =
         |key: &str, hash: &str| library::register_download(&root, key, "New preset", file, hash);
     assert!(register("wrong-r2", digest).is_err());

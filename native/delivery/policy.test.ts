@@ -84,7 +84,7 @@ test("command registration and test session inputs stay inside the e2e module", 
 	const src = new URL("../panel/src/", import.meta.url);
 	const root = await Bun.file(new URL("lib.rs", src)).text();
 	expect(root).toMatch(/^#\[cfg\(feature\s*=\s*"e2e"\)\]\s*mod probe;/m);
-	const probe = fileURLToPath(new URL("probe.rs", src));
+	const probe = fileURLToPath(new URL("probe/mod.rs", src));
 	const commands: string[] = [];
 	for await (const path of new Bun.Glob("**/*.rs").scan({
 		cwd: fileURLToPath(src),

@@ -7,7 +7,7 @@ use serde_json::{json, Value};
 use std::cell::RefCell;
 use ty_plus_tiles::{Failed, FfxTile, Target};
 
-#[path = "../../delivery/src/diagnostics.rs"]
+#[path = "../../../delivery/src/diagnostics.rs"]
 mod diagnostics;
 
 thread_local! {
@@ -61,7 +61,7 @@ fn read_observation() -> Result<Value, String> {
         .ok_or("Missing test panel")?;
     ctx.call(|ae| {
         crate::host::selection(ae).map_err(|_| aepic_core::AeError::local("Lost fixture"))?;
-        let data = execute_script(ae, include_str!("../tests/observe.jsx"))
+        let data = execute_script(ae, include_str!("../../tests/observe.jsx"))
             .ok()
             .flatten()
             .ok_or_else(|| aepic_core::AeError::local("Cannot inspect fixture"))?;

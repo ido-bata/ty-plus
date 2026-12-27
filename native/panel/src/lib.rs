@@ -4,6 +4,7 @@
 #![cfg(target_os = "macos")]
 
 mod bookmark;
+pub mod catalog;
 mod dock;
 mod easing;
 pub mod editing;
