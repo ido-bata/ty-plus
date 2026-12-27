@@ -2,7 +2,7 @@
 //! frame, retaining the original image reference for the user's next edit.
 use crate::{
     library::{self, Edit, Entry},
-    test_copy, Failed,
+    selected_root, Failed,
 };
 use image::{DynamicImage, ImageDecoder, ImageFormat, ImageReader, Limits};
 use sha2::{Digest, Sha256};
@@ -80,7 +80,7 @@ fn decode(root: &Path, path: &Path) -> Result<Preview, Failed> {
 /// An explicit image wins over a derived sibling. Do not silently substitute a
 /// different file when the chosen image is missing, corrupt or unsupported.
 pub fn read(root: &Path, entry: &Entry) -> Result<Option<Preview>, Failed> {
-    let root = test_copy(root)?;
+    let root = selected_root(root)?;
     if let Some(image) = entry.picture.as_deref().or(entry.icon.as_deref()) {
         return decode(&root, Path::new(image)).map(Some);
     }
@@ -94,7 +94,7 @@ pub fn read(root: &Path, entry: &Entry) -> Result<Option<Preview>, Failed> {
 }
 
 pub fn replace(root: &Path, entry: &Entry, path: &Path, icon: bool) -> Result<String, Failed> {
-    let preview = decode(&test_copy(root)?, path)?;
+    let preview = decode(&selected_root(root)?, path)?;
     library::edit(
         root,
         entry,

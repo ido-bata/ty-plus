@@ -75,4 +75,4 @@
 
 監査時の `f538861d` に試験境界を加えた `a52bd490` と、そこに `a29d29a3` のマークとナビを重ねた版でも同じ 7 条件を記録した。幅 360・高さ 480 ではともに入力 53 回、スクロール 13 回。取得後の再検索を省いた 4 操作分は #1130 で既に短縮されている。
 
-各リビジョンの `native/tiles` で `TY_PLUS_PROOF_TAG=review1 cargo +stable test --locked --test proof production_tasks` を実行する。タグには未使用の英数字を使う。各条件の全画面と入力列は `.tmp/runs/panel-proof/` に出力される。[試験手順](../../native/tiles/tests/proof/README.md) と [統合先の PR #1150](https://github.com/ido-bata/ty-plus/pull/1150) を参照。実ドック、OS の入力、AE での適用結果と Undo は #1120 / #1101 の確認範囲。配布と公開は対象外。
+各リビジョンの `native/tiles` で `TY_PLUS_PROOF_TAG=review1 cargo +stable test --locked --test proof production_tasks` を実行する。タグには未使用の英数字を使う。各条件の全画面と入力列は `.tmp/runs/panel-proof/` に出力される。[試験手順](../../native/tiles/tests/proof/guide.md) と [統合先の PR #1150](https://github.com/ido-bata/ty-plus/pull/1150) を参照。実ドック、OS の入力、AE での適用結果と Undo は #1120 / #1101 の確認範囲。配布と公開は対象外。

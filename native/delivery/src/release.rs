@@ -97,6 +97,43 @@ impl Candidate {
         Ok(available.pop_last().map(|(_, candidate)| candidate))
     }
 
+    fn archive_name(tag: &str, target: Target) -> Option<String> {
+        Some(
+            policy()["archive"][target.platform()]
+                .as_str()?
+                .replace("{tag}", tag),
+        )
+    }
+
+    /// Reconstruct the only permissible URL from local approval data. This
+    /// does not assert that the release exists or is still publicly available.
+    pub(crate) fn archive(
+        text: &str,
+        hash: &str,
+        subscription: &str,
+        installed: &str,
+        target: Target,
+    ) -> Option<Self> {
+        let (candidate, channel) = version(text)?;
+        let accepted = policy()["subscriptions"].get(subscription)?.as_array()?;
+        if !accepted.iter().any(|item| item == channel)
+            || candidate <= version(installed)?.0
+            || hash.len() != 64
+            || !hash.bytes().all(|b| b.is_ascii_hexdigit())
+            || hash.bytes().all(|b| b == b'0')
+        {
+            return None;
+        }
+        let tag = format!("v{text}");
+        let name = Self::archive_name(&tag, target)?;
+        Some(Self {
+            version: candidate,
+            target,
+            url: format!("{RELEASES}/download/{tag}/{name}"),
+            sha256: hash.to_ascii_lowercase(),
+        })
+    }
+
     /// Only the exact uploaded asset on the selected public release is eligible.
     /// This describes a download, not a verified installation.
     pub fn select(
@@ -106,42 +143,29 @@ impl Candidate {
         target: Target,
     ) -> Option<Self> {
         let tag = release["tag_name"].as_str()?;
-        let (candidate, channel) = version(tag.strip_prefix('v')?)?;
-        let accepted = policy()["subscriptions"].get(subscription)?.as_array()?;
-        if !accepted.iter().any(|item| item == channel)
-            || candidate <= version(installed)?.0
-            || release["draft"] != false
-            || release["prerelease"] != (channel != "stable")
+        let text = tag.strip_prefix('v')?;
+        if release["draft"] != false
+            || release["prerelease"] != text.contains('-')
             || release["published_at"].as_str()?.trim().is_empty()
             || release["html_url"] != format!("{RELEASES}/tag/{tag}")
         {
             return None;
         }
-        let name = policy()["archive"][target.platform()]
-            .as_str()?
-            .replace("{tag}", tag);
+        let name = Self::archive_name(tag, target)?;
         let mut matching = release["assets"]
             .as_array()?
             .iter()
             .filter(|a| a["name"] == name);
         let asset = matching.next()?;
-        let url = format!("{RELEASES}/download/{tag}/{name}");
         let hash = asset["digest"].as_str()?.strip_prefix("sha256:")?;
+        let candidate = Self::archive(text, hash, subscription, installed, target)?;
         if matching.next().is_some()
             || asset["state"] != "uploaded"
-            || asset["browser_download_url"] != url
-            || hash.len() != 64
-            || !hash.bytes().all(|b| b.is_ascii_hexdigit())
-            || hash.bytes().all(|b| b == b'0')
+            || asset["browser_download_url"] != candidate.url()
         {
             return None;
         }
-        Some(Self {
-            version: candidate,
-            target,
-            url,
-            sha256: hash.to_ascii_lowercase(),
-        })
+        Some(candidate)
     }
 
     pub fn url(&self) -> &str {

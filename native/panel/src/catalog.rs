@@ -23,16 +23,12 @@ use ty_plus_tiles::{
 
 // Locate the loaded plugin, not the host executable or current directory.
 #[cfg(all(unix, not(test)))]
-fn resources() -> Option<PathBuf> {
+pub(crate) fn image() -> Option<PathBuf> {
     let mut info = std::mem::MaybeUninit::<libc::Dl_info>::uninit();
     // SAFETY: dladdr receives the address of a live function in this module.
     // Its image name is copied while the module is still loaded.
     let image = unsafe {
-        if libc::dladdr(
-            resources as *const () as *const libc::c_void,
-            info.as_mut_ptr(),
-        ) == 0
-        {
+        if libc::dladdr(image as *const () as *const libc::c_void, info.as_mut_ptr()) == 0 {
             return None;
         }
         let name = info.assume_init().dli_fname;
@@ -44,7 +40,17 @@ fn resources() -> Option<PathBuf> {
     if !image.is_absolute() || !image.parent()?.ends_with("MacOS") {
         return None;
     }
-    Some(image.parent()?.parent()?.join("Resources"))
+    Some(image)
+}
+
+#[cfg(test)]
+pub(crate) fn image() -> Option<PathBuf> {
+    None
+}
+
+#[cfg(not(test))]
+fn resources() -> Option<PathBuf> {
+    Some(image()?.parent()?.parent()?.join("Resources"))
 }
 
 enum Task {
