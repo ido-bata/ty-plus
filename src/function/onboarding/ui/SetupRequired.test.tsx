@@ -71,7 +71,8 @@ vi.mock("@/management/online/public-link/useDocUrl", () => ({
 	}),
 }));
 
-vi.mock("@ty-plus/ui", () => ({
+vi.mock("@ty-plus/ui", async (importOriginal) => ({
+	BrandMark: (await importOriginal<typeof import("@ty-plus/ui")>()).BrandMark,
 	Button: ({
 		children,
 		variant: _variant,
