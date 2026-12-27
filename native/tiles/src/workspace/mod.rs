@@ -4,9 +4,11 @@ use std::{
     fs::{self, File},
     io::{self, Read, Write},
     path::{Path, PathBuf},
+    sync::OnceLock,
 };
 pub use ty_plus_workspace::{
     board::{Board, Change, Grid, Widget},
+    generation::Running,
     layout::Rect,
     subscription::{Channel, Subscription},
 };
@@ -30,8 +32,23 @@ pub enum Choice {
 /// The isolated harness neither reads nor changes the operator's location.
 #[derive(Clone)]
 pub enum Location {
+    Installed(PathBuf),
     Isolated(PathBuf),
     Preferences(PathBuf),
+}
+
+// A plugin image belongs to one generation for its entire process lifetime.
+// Closing one of several panels must not unlock an installation still used by AE.
+static RUNNING: OnceLock<(PathBuf, Running)> = OnceLock::new();
+
+#[cfg(test)]
+pub(crate) mod installed;
+
+pub fn running() -> Result<&'static Running, Failed> {
+    RUNNING
+        .get()
+        .map(|(_, generation)| generation)
+        .ok_or(Failed::Expired)
 }
 
 fn unchanged(e: impl std::fmt::Display) -> Failed {
@@ -77,10 +94,40 @@ fn read_location(file: &Path) -> Result<Option<PathBuf>, Failed> {
 }
 
 impl Location {
-    /// Read only the already selected copy's settings before catalog validation.
-    /// A damaged settings file cannot authorize opening another directory.
     pub fn settings_root(&self) -> Result<PathBuf, Failed> {
+        self.settings_root_while(|| true)
+    }
+
+    /// Verify the installed image and bundled worker before any settings read.
+    /// A damaged document may need repair before the full catalog can open.
+    pub fn settings_root_while(&self, active: impl Fn() -> bool) -> Result<PathBuf, Failed> {
+        if !active() {
+            return Err(Failed::Expired);
+        }
+        if cfg!(feature = "installed") {
+            let Self::Installed(image) = self else {
+                return Err(Failed::Expired);
+            };
+            if RUNNING.get().is_none() {
+                let candidate = crate::worker::attach(image, &active)?;
+                if !active() {
+                    return Err(Failed::Expired);
+                }
+                let _ = RUNNING.set((image.clone(), candidate));
+            }
+            // Several docks may attach concurrently. Only the loaded image
+            // that acquired the process lease can use it, including on reload.
+            let (loaded, generation) = RUNNING.get().ok_or(Failed::Expired)?;
+            if loaded != image || !active() {
+                return Err(Failed::Expired);
+            }
+            return generation
+                .workspace()
+                .map(Path::to_path_buf)
+                .map_err(|_| Failed::Expired);
+        }
         let folder = match self {
+            Self::Installed(_) => return Err(Failed::Expired),
             Self::Isolated(path) => return test_copy(path),
             Self::Preferences(folder) => folder,
         };
@@ -124,6 +171,20 @@ impl Location {
 
     pub fn open(&self, choice: Choice, active: impl Fn() -> bool) -> Result<PathBuf, Failed> {
         if !active() {
+            return Err(Failed::Expired);
+        }
+        if let Self::Installed(_) = self {
+            if !matches!(choice, Choice::Resume) {
+                return Err(Failed::Expired);
+            }
+            let path = self.settings_root_while(&active)?;
+            migration::validate(&path).map_err(unchanged)?;
+            if !active() {
+                return Err(Failed::Expired);
+            }
+            return crate::selected_root(&path);
+        }
+        if cfg!(feature = "installed") {
             return Err(Failed::Expired);
         }
         let Self::Preferences(folder) = self else {

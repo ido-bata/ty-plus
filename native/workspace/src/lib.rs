@@ -1,9 +1,12 @@
 //! Native workspace operations. No AE handles or host undo groups.
+#[cfg(windows)]
+pub use generation::authenticode;
 pub use pack::assets;
 pub mod board;
 mod catalog;
 pub use catalog::downloads;
 mod files;
+pub mod generation;
 pub mod layout;
 pub mod library;
 mod lock;

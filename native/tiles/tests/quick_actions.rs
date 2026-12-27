@@ -808,3 +808,34 @@ fn a_pointer_press_for_the_old_preview_cannot_confirm_the_new_destination() {
     dock.click(&mut view, "apply");
     assert_eq!((view.calls, view.writes), (1, 1));
 }
+
+#[test]
+fn workspace_access_must_still_be_valid_when_a_saved_or_named_edit_is_confirmed() {
+    for quick in [true, false] {
+        for slot in [Slot::Fade, Slot::Easing] {
+            let (_dir, root, fade, easing) = workspace();
+            let id = match slot {
+                Slot::Fade => fade,
+                Slot::Easing => easing,
+            };
+            let mut saved = View::open(&root, quick);
+            let mut named = View::open(&root, quick);
+            let mut first = Dock::new(&mut saved, 360.);
+            let mut second = Dock::new(&mut named, 360.);
+            first.click(&mut saved, slot.kind());
+            second.click(&mut named, &id);
+            assert!(saved.choice.is_some() && named.choice.is_some());
+
+            // Only the isolated copy loses access. The recipe and slot are unchanged.
+            fs::write(root.join(".ty-plus-test-copy"), b"invalid").unwrap();
+            first.click(&mut saved, "apply");
+            second.click(&mut named, "apply");
+            for view in [saved, named] {
+                assert!(matches!(view.outcome, Some(Err(Failed::Unchanged(_)))));
+                assert_eq!((view.calls, view.writes), (0, 0));
+                assert!(view.timeline.0.is_empty());
+                assert_eq!(view.keys, interval());
+            }
+        }
+    }
+}

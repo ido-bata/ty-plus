@@ -1,5 +1,13 @@
 //! The panel and headless tests share the same input and asynchronous handoff.
 #![forbid(unsafe_code)]
+#[cfg(all(test, feature = "installed"))]
+extern crate self as ty_plus_tiles;
+#[cfg(all(test, feature = "installed"))]
+#[path = "../tests/proof/appearance.rs"]
+pub mod appearance;
+#[cfg(all(test, feature = "installed"))]
+pub use appearance::dock;
+
 pub mod catalog;
 pub mod library;
 pub mod notifications;
@@ -7,18 +15,45 @@ pub mod preview;
 pub mod reuse;
 pub mod scripts;
 pub mod settings;
+pub mod updates;
 mod worker;
 use std::path::{Path, PathBuf};
 pub use ty_plus_commands::{Failed, Panel, Request};
 pub use ty_plus_workspace::preferences;
 use ty_plus_workspace::presets::resolve_ffx;
-pub use ty_plus_workspace::presets::{load_ffx, FfxTile};
+pub use ty_plus_workspace::presets::FfxTile;
+
+/// Resolve the storage authority before opening a layout or its lock.
+pub fn load_ffx(root: &Path, panel: u8) -> std::io::Result<Vec<FfxTile>> {
+    let root = selected_root(root).map_err(|error| std::io::Error::other(reason(error)))?;
+    ty_plus_workspace::presets::load_ffx(&root, panel)
+}
 
 /// Choose a workspace copy and manage its panel layouts.
 pub mod workspace;
 
+/// Product builds never consult a marker or a developer's preference.
+pub fn selected_root(root: &Path) -> Result<PathBuf, Failed> {
+    if cfg!(feature = "installed") {
+        return workspace::running()?
+            .workspace()
+            .map_err(|_| Failed::Expired)
+            .and_then(|selected| {
+                if selected == root {
+                    Ok(selected.to_owned())
+                } else {
+                    Err(Failed::Expired)
+                }
+            });
+    }
+    test_copy(root)
+}
+
 /// Deliberate opt-in for a migrated, isolated development copy only.
 pub fn test_copy(root: &Path) -> Result<PathBuf, Failed> {
+    if cfg!(feature = "installed") {
+        return Err(Failed::Expired);
+    }
     let missing = || Failed::Unchanged("Choose a marked, isolated test copy.".into());
     let marker = root.join(".ty-plus-test-copy");
     if !root.is_absolute()
@@ -59,9 +94,10 @@ impl Activation {
         root: &Path,
         dispatch: impl FnOnce(Ready) -> Result<String, Failed>,
     ) -> Result<String, Failed> {
+        let root = selected_root(root)?;
         let mut submitted = false;
-        ty_plus_workspace::presets::with_snapshot(root, || {
-            let ready = self.resolve(root)?;
+        ty_plus_workspace::presets::with_snapshot(&root, || {
+            let ready = self.resolve_selected(&root)?;
             submitted = true;
             dispatch(ready)
         })
@@ -104,11 +140,18 @@ impl Activation {
 
     /// Run on the storage worker. resolve_ffx compares placement, record and asset bytes.
     pub fn resolve(self, root: &Path) -> Result<Ready, Failed> {
+        self.resolve_selected(&selected_root(root)?)
+    }
+
+    fn resolve_selected(self, root: &Path) -> Result<Ready, Failed> {
         let file = resolve_ffx(root, self.tile.panel, &self.tile)
             .map_err(|e| Failed::Unchanged(e.to_string()))?
             .into_os_string()
             .into_string()
             .map_err(|_| Failed::Unchanged("Invalid preset path.".into()))?;
+        // Hashing may outlive the selected generation. Recheck on the
+        // storage worker before handing a single request to the AE thread.
+        selected_root(root)?;
         Ok(Ready {
             tile: self.tile,
             file,
