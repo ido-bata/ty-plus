@@ -1,19 +1,26 @@
 //! Resolve fresh typed host objects within one main-thread dispatch.
-use crate::{dock::Lease, generated::scripts, host};
+#[cfg(test)]
+use crate::fixture::{Ae, AeContext};
+#[cfg(not(test))]
+use crate::generated::scripts;
+use crate::{dock::Lease, host};
+#[cfg(not(test))]
 use aepic_core::{Ae, AeContext, Comp, Layer, ScriptContext};
-use std::{
-    collections::{BTreeMap, BTreeSet},
-    sync::mpsc::{channel, Receiver, TryRecvError},
-};
+#[cfg(not(test))]
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::mpsc::{channel, Receiver, TryRecvError};
 use ty_plus_operations::{selection::Selection, Definition};
 pub use ty_plus_tiles::Failed;
 use ty_plus_tiles::{reason, settings::Settings, Panel, Request};
 
 pub struct Host<'a> {
     pub ae: &'a Ae,
+    #[cfg(not(test))]
     pub ctx: &'a AeContext,
+    #[cfg(not(test))]
     pub comp: Comp,
     pub target: Selection,
+    #[cfg(not(test))]
     pub layers: BTreeMap<u32, Layer>,
 }
 
@@ -22,10 +29,19 @@ pub fn unchanged(message: &str) -> Failed {
 }
 
 impl<'a> Host<'a> {
-    pub(crate) fn current(ae: &'a Ae, ctx: &'a AeContext) -> Result<Self, Failed> {
+    pub(crate) fn current(ae: &'a Ae, _ctx: &'a AeContext) -> Result<Self, Failed> {
         let current = host::selection(ae)?;
         let target =
             Selection::new(current.project, current.comp, &current.layers).map_err(unchanged)?;
+        #[cfg(test)]
+        let host = Self { ae, target };
+        #[cfg(not(test))]
+        let host = Self::resolve_current(ae, _ctx, target)?;
+        Ok(host)
+    }
+
+    #[cfg(not(test))]
+    fn resolve_current(ae: &'a Ae, ctx: &'a AeContext, target: Selection) -> Result<Self, Failed> {
         let comp = ctx.active_comp().map_err(|_| Failed::NoTarget)?;
         let mut host = Self {
             ae,
@@ -55,6 +71,7 @@ impl<'a> Host<'a> {
         Ok(host)
     }
 
+    #[cfg(not(test))]
     pub(crate) fn resolve(&self, ids: &BTreeSet<u32>) -> Result<BTreeMap<u32, Layer>, Failed> {
         let (width, height) = self
             .comp
@@ -205,7 +222,7 @@ impl Controls<'_> {
         can_cancel: bool,
         task: impl FnOnce() -> Reply + Send + 'static,
     ) -> Result<(), Failed> {
-        if self.session.busy() {
+        if self.busy() {
             return Err(Failed::Busy);
         }
         let (send, recv) = channel();
@@ -239,6 +256,9 @@ impl Controls<'_> {
         resolve: Resolve<P>,
         apply: Apply<P>,
     ) -> Result<(), Failed> {
+        if self.busy() {
+            return Err(Failed::Busy);
+        }
         let request = self.panel.begin(plan)?;
         let ctx = self.ctx.clone();
         let lease = self.lease.clone();
@@ -325,37 +345,41 @@ impl Controls<'_> {
         {
             self.session.info = Some(
                 self.inspect(move |host| {
-                    use crate::ui::details::{Composition, Layer};
-                    let ctx = host.ctx;
-                    let unreadable = |_| unchanged("Cannot read project details.");
-                    let mut selected = Vec::new();
-                    if show_times {
-                        for (&id, layer) in &host.layers {
-                            selected.push(Layer {
-                                id,
-                                name: layer.name(ctx).map_err(unreadable)?,
-                                index: layer.index(ctx).map_err(unreadable)?,
-                                start: layer.in_point_secs(ctx).map_err(unreadable)?,
-                                duration: layer.duration_secs(ctx).map_err(unreadable)?,
-                                locked: layer.locked(ctx).map_err(unreadable)?,
-                            });
+                    #[cfg(test)]
+                    let details = crate::fixture::details(host, show_times);
+                    #[cfg(not(test))]
+                    let details = {
+                        use crate::ui::details::{Composition, Layer};
+                        let ctx = host.ctx;
+                        let unreadable = |_| unchanged("Cannot read project details.");
+                        let mut selected = Vec::new();
+                        if show_times {
+                            for (&id, layer) in &host.layers {
+                                selected.push(Layer {
+                                    id,
+                                    name: layer.name(ctx).map_err(unreadable)?,
+                                    index: layer.index(ctx).map_err(unreadable)?,
+                                    start: layer.in_point_secs(ctx).map_err(unreadable)?,
+                                    duration: layer.duration_secs(ctx).map_err(unreadable)?,
+                                    locked: layer.locked(ctx).map_err(unreadable)?,
+                                });
+                            }
                         }
-                    }
-                    Composition {
-                        project: ctx
-                            .project()
-                            .and_then(|project| project.name(ctx))
-                            .map_err(unreadable)?,
-                        name: host.comp.name(ctx).map_err(unreadable)?,
-                        id: host.target.comp.id,
-                        dimensions: host.comp.dimensions(ctx).map_err(unreadable)?,
-                        fps: host.comp.fps(ctx).map_err(unreadable)?,
-                        seconds: host.comp.duration_secs(ctx).map_err(unreadable)?,
-                        count: host.comp.num_layers(ctx).map_err(unreadable)?,
-                        selected,
-                    }
-                    .summary()
-                    .map_err(unchanged)
+                        Composition {
+                            project: ctx
+                                .project()
+                                .and_then(|project| project.name(ctx))
+                                .map_err(unreadable)?,
+                            name: host.comp.name(ctx).map_err(unreadable)?,
+                            id: host.target.comp.id,
+                            dimensions: host.comp.dimensions(ctx).map_err(unreadable)?,
+                            fps: host.comp.fps(ctx).map_err(unreadable)?,
+                            seconds: host.comp.duration_secs(ctx).map_err(unreadable)?,
+                            count: host.comp.num_layers(ctx).map_err(unreadable)?,
+                            selected,
+                        }
+                    };
+                    details.summary().map_err(unchanged)
                 })
                 .unwrap_or_else(reason),
             );

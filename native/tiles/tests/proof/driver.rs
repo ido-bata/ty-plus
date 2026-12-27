@@ -1,0 +1,403 @@
+use crate::{fixture, ui::PanelApp, workspace::workspace};
+use cpui::{accesskit::Role, Context, Offscreen, Theme};
+use serde_json::json;
+use std::{
+    fs,
+    io::Write,
+    path::{Path, PathBuf},
+    time::{Duration, Instant},
+};
+use ty_plus_tiles::{
+    settings::Settings,
+    workspace::{Board, Channel, Choice, Location, Subscription},
+};
+
+struct Dock {
+    ctx: Context,
+    app: PanelApp,
+    host: fixture::AeContext,
+    surface: Offscreen,
+    output: Option<PathBuf>,
+    width: f32,
+    height: f32,
+    step: usize,
+    task: &'static str,
+}
+
+impl Dock {
+    fn frame(&mut self) {
+        self.ctx.frame(&mut self.surface, &mut self.app);
+    }
+
+    fn settle(&mut self) {
+        let start = Instant::now();
+        for _ in 0..3 {
+            self.frame();
+            while self.app.pending() {
+                assert!(start.elapsed() < Duration::from_secs(10), "{}", self.task);
+                std::thread::sleep(Duration::from_millis(2));
+                self.frame();
+            }
+        }
+    }
+
+    fn labels(&self) -> Vec<String> {
+        self.ctx
+            .accessibility()
+            .nodes
+            .iter()
+            .filter_map(|(_, n)| {
+                n.label()
+                    .or(n.placeholder())
+                    .or(n.value())
+                    .map(str::to_owned)
+            })
+            .collect()
+    }
+
+    fn expect(&self, text: &str) {
+        let labels = self.labels();
+        assert!(
+            labels.iter().any(|s| s.contains(text)),
+            "{text}: {labels:?}"
+        );
+    }
+
+    fn log(&mut self, action: &str, label: &str, elapsed: Duration) {
+        self.step += 1;
+        if let Some(dir) = &self.output {
+            let mut file = fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(dir.join("inputs.jsonl"))
+                .unwrap();
+            writeln!(
+                file,
+                "{}",
+                json!({"task": self.task, "step":self.step, "action":action, "target":label,
+                       "elapsed_us": elapsed.as_micros(), "host_results":self.host.applied()})
+            )
+            .unwrap();
+        }
+    }
+
+    fn shot(&self, name: &str) {
+        if let Some(dir) = &self.output {
+            let image = self.surface.snapshot();
+            let mut bytes = format!("P6\n{} {}\n255\n", image.width, image.height).into_bytes();
+            for pixel in &image.pixels {
+                bytes.extend_from_slice(&pixel.to_be_bytes()[1..]);
+            }
+            fs::write(dir.join(format!("{name}.ppm")), bytes).unwrap();
+        }
+    }
+
+    fn point(&mut self, text: &str) -> (f32, f32) {
+        for _ in 0..20 {
+            let tree = self.ctx.accessibility();
+            let node = if let Some(index) = text.strip_prefix("spin:") {
+                tree.nodes
+                    .iter()
+                    .map(|(_, n)| n)
+                    .filter(|n| n.role() == Role::SpinButton)
+                    .nth(index.parse().unwrap())
+            } else {
+                tree.nodes.iter().map(|(_, n)| n).find(|n| {
+                    !matches!(n.role(), Role::Label | Role::Heading)
+                        && [n.label(), n.placeholder()].into_iter().flatten().any(|s| {
+                            text.strip_prefix('*')
+                                .map_or(s == text, |part| s.contains(part))
+                        })
+                })
+            };
+            let mut delta = 100.;
+            if let Some(n) = node {
+                let r = n.bounds().unwrap();
+                let x = ((r.x0 + r.x1) / 2.) as f32;
+                let y = ((r.y0 + r.y1) / 2.) as f32;
+                // AccessKit reports full bounds even under the fixed tool strip.
+                let top = if matches!(
+                    text,
+                    "Presets" | "Quick" | "Easing" | "Fade" | "Online" | "Library" | "Workspace"
+                ) {
+                    0.
+                } else {
+                    24.
+                };
+                if y > top && y < self.height && x > 0. && x < self.width {
+                    assert!(!n.is_disabled(), "disabled: {text} {:?}", self.labels());
+                    return (x, y);
+                }
+                if y <= top {
+                    delta = -100.;
+                }
+            }
+            let start = Instant::now();
+            self.ctx.input.pointer = Some((self.width - 12., self.height - 25.));
+            self.ctx.input.scroll = delta;
+            self.settle();
+            self.log("scroll", text, start.elapsed());
+        }
+        self.shot("failure");
+        panic!("{}: cannot reach {text}: {:?}", self.task, self.labels());
+    }
+
+    fn click(&mut self, text: &str) {
+        let point = self.point(text);
+        let start = Instant::now();
+        self.ctx.input.pointer = Some(point);
+        self.ctx.input.down = true;
+        self.ctx.input.pressed = true;
+        self.frame();
+        self.ctx.input.down = false;
+        self.ctx.input.released = true;
+        self.frame();
+        self.log("click", text, start.elapsed());
+    }
+
+    fn press(&mut self, text: &str) {
+        self.click(text);
+        let start = Instant::now();
+        self.settle();
+        self.log("settle", text, start.elapsed());
+    }
+
+    fn enter(&mut self, label: &str, value: &str) {
+        self.press(label);
+        let start = Instant::now();
+        self.ctx.input.text.push_str(value);
+        self.settle();
+        self.log("text", label, start.elapsed());
+    }
+
+    fn increment(&mut self, field: &str) {
+        self.press(field);
+        let start = Instant::now();
+        self.ctx.input.push_key(cpui::Key::Up);
+        self.settle();
+        self.log("key", "Up", start.elapsed());
+    }
+
+    fn applied(&mut self, kind: &str) {
+        self.settle();
+        let writes = self.host.applied();
+        assert!(
+            writes.last().is_some_and(|v| v.contains(kind)),
+            "{writes:?} {:?}",
+            self.labels()
+        );
+        self.log("result", kind, Duration::ZERO);
+    }
+
+    fn tasks(&mut self, root: &Path) {
+        self.settle();
+        self.shot("first");
+        self.enter("Original or native folder", root.to_str().unwrap());
+        self.press("Open native copy");
+        self.expect("Fade in");
+        self.shot("board");
+        let fade = "*Fade in";
+        let hover = self.point(fade);
+        self.ctx.input.pointer = Some(hover);
+        self.settle();
+        self.shot("hover");
+        self.press(fade);
+        self.shot("selected");
+        assert!(self.host.applied().is_empty());
+        self.press("Apply selected preset");
+        self.applied("ffx");
+        assert_eq!(self.host.applied().len(), 1);
+        self.task = "repeat";
+        self.press("Apply selected preset");
+        self.applied("ffx");
+        assert_eq!(self.host.applied().len(), 2);
+        self.shot("repeat");
+        self.press("2");
+        self.expect("Fade in");
+        assert!(!self.labels().iter().any(|s| s.contains("Ease out title")));
+        self.press("3");
+        self.shot("empty");
+        self.press("2");
+        self.task = "layout";
+        self.press("Edit layout");
+        self.press(fade);
+        self.expect("Save position and size");
+        self.shot("edit");
+        self.increment("spin:1");
+        self.increment("spin:2");
+        self.press("Save position and size");
+        self.shot("saved");
+        let board = Board::read(root, 2).unwrap().unwrap();
+        assert!(board
+            .cells()
+            .any(|(id, r)| id == "tile-fade2" && r.y == 1 && r.width == 2));
+        self.press("Editing layout");
+        self.press("1");
+        self.expect("Ease out title");
+        assert_eq!(self.host.applied().len(), 2);
+
+        self.task = "fade";
+        self.press("Fade");
+        self.shot("fade");
+        let saved = Settings::read(root);
+        self.press("Use saved");
+        self.press("Bottom layer first");
+        self.press("Apply fade");
+        self.applied("fade");
+        self.press("Save fade");
+        let current = Settings::read(root);
+        assert_ne!(saved.get("motion").unwrap(), current.get("motion").unwrap());
+        self.press("Quick");
+        self.shot("quick");
+        self.press("Saved fade");
+        self.press("Apply fade");
+        self.applied("fade");
+        assert_eq!(self.host.applied().len(), 4);
+        self.task = "target";
+        self.host.select(vec![]);
+        self.settle();
+        self.shot("no-target");
+        assert!(!self
+            .ctx
+            .accessibility()
+            .nodes
+            .iter()
+            .any(|(_, n)| n.label() == Some("Apply fade") && !n.is_disabled()));
+        assert_eq!(self.host.applied().len(), 4);
+        self.host.select(vec![1]);
+        self.settle();
+        self.task = "easing";
+        self.press("Easing");
+        self.press("Use saved");
+        self.press("Ease both ends");
+        self.shot("curve");
+        self.press("Preview target");
+        self.press("Apply to two keys");
+        self.applied("easing");
+        self.press("Save curve");
+        let reread = Settings::read(root);
+        assert_ne!(
+            current.get("easing").unwrap(),
+            reread.get("easing").unwrap()
+        );
+        self.press("Quick");
+        self.press("Saved easing");
+        self.press("Apply to two keys");
+        self.applied("easing");
+        assert_eq!(self.host.applied().len(), 6);
+
+        self.task = "recovery";
+        self.press("Online");
+        fixture::network("offline");
+        self.press("Search catalog");
+        self.expect("Offline");
+        self.shot("offline");
+        fixture::network("wait");
+        self.click("Search catalog");
+        self.frame();
+        self.shot("pending");
+        self.press("Cancel request");
+        self.expect("Cancel");
+        self.shot("cancel");
+        fixture::network("online");
+        self.task = "acquire";
+        self.press("Search catalog");
+        self.shot("results");
+        // The baseline cuts off the only match at 240 px. Verify identity
+        // on the detail screen before approving any storage operation.
+        self.press("*Studi");
+        self.expect("Studio fade");
+        self.shot("offer");
+        self.press("Download and register");
+        self.shot("registered");
+        assert!(ty_plus_tiles::library::entries(root)
+            .unwrap()
+            .iter()
+            .any(|e| e.title == "Studio fade"));
+        self.press("Library");
+        self.shot("library");
+        self.enter("Find a preset or group", "Studio");
+        self.press("*Studio fade");
+        self.shot("detail");
+        self.press("Place on panel 1");
+        let entries = ty_plus_tiles::library::entries(root).unwrap();
+        let entry = entries.iter().find(|e| e.title == "Studio fade").unwrap();
+        assert!(entry.panels.contains(&1));
+        let board = Board::read(root, 1).unwrap().unwrap();
+        assert!(board
+            .cells()
+            .any(|(k, _)| board.registration(k) == Some(entry.id.as_str())));
+        assert_eq!(self.host.applied().len(), 6);
+        self.press("Presets");
+        self.press("*Studio fade");
+        self.press("Apply selected preset");
+        self.applied("ffx");
+        assert_eq!(self.host.applied().len(), 7);
+        self.shot("placed");
+        self.task = "settings";
+        self.press("Workspace");
+        self.shot("settings");
+        self.press("beta");
+        self.press("Save update channel");
+        self.expect("Saved the");
+        assert_eq!(
+            Subscription::read(root).unwrap().current,
+            Some(Channel::Beta)
+        );
+    }
+}
+
+#[test]
+fn production_tasks() {
+    let capture = std::env::var_os("TY_PLUS_PROOF_TAG").map(|tag| {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.tmp/runs/panel-proof");
+        assert!(tag
+            .to_str()
+            .unwrap()
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-'));
+        fs::create_dir_all(&dir).unwrap();
+        let run = dir.join(tag);
+        fs::create_dir(&run).expect("use a fresh run tag");
+        run
+    });
+    let mut sizes = vec![(360, 480, 1, false)];
+    if capture.is_some() {
+        sizes.extend([
+            (240, 480, 1, false),
+            (600, 480, 1, false),
+            (240, 480, 2, false),
+            (360, 480, 2, false),
+            (600, 480, 2, false),
+            (360, 320, 1, true),
+        ]);
+    }
+    for (w, h, s, light) in sizes {
+        let (_run, root) = workspace();
+        let home = _run.path().join("preferences");
+        std::env::set_var("TY_PLUS_PROOF_HOME", &home);
+        let host = fixture::AeContext::default();
+        let mut dock = Dock {
+            ctx: Context::new(if light { Theme::light() } else { Theme::dark() }),
+            app: PanelApp::offscreen(host.clone()),
+            host,
+            surface: Offscreen::new(w as f32, h as f32, s as f32).unwrap(),
+            output: capture.as_ref().map(|dir| {
+                let path = dir.join(format!("{w}-{h}-{s}x"));
+                fs::create_dir(&path).unwrap();
+                path
+            }),
+            width: w as f32,
+            height: h as f32,
+            step: 0,
+            task: "first",
+        };
+        dock.tasks(&root);
+        assert_eq!(
+            Location::Preferences(home)
+                .open(Choice::Resume, || root.join(".ty-plus-test-copy").is_file())
+                .unwrap(),
+            root
+        );
+    }
+}

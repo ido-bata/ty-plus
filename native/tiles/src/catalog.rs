@@ -1,9 +1,11 @@
 //! Approval binds a catalog row to one request. Only a verified, published
 //! loose asset reaches the library. No branch here dispatches an AE command.
 mod package;
+#[doc(hidden)]
+pub use crate::worker::Endpoint;
 use crate::{
     test_copy,
-    worker::{digest, is_digest, Endpoint, Worker},
+    worker::{digest, is_digest, Worker},
     Failed, Panel,
 };
 use package::{install, Removal};
@@ -17,10 +19,10 @@ use std::{
     sync::atomic::{AtomicBool, Ordering},
 };
 use ty_plus_commands::{catalog::Selection, Action, Ticket};
+#[doc(hidden)]
+pub use ty_plus_protocol::CanonicalMethod as Method;
 pub use ty_plus_protocol::OnlineCatalogSearchItem as Item;
-use ty_plus_protocol::{
-    CanonicalMethod as Method, OnlineCatalogSearchResult, OnlineDownloadRequest,
-};
+use ty_plus_protocol::{OnlineCatalogSearchResult, OnlineDownloadRequest};
 use ty_plus_workspace::{checked_file, downloads, presets::with_snapshot, publish_directory};
 
 pub type Register = fn(&Path, &str, &str, &Path, &str) -> io::Result<String>;
@@ -221,7 +223,8 @@ impl Job {
         self.execute(root, &Worker(resources), register, cancel)
     }
 
-    fn execute(
+    #[doc(hidden)]
+    pub fn execute(
         self,
         root: &Path,
         worker: &impl Endpoint,

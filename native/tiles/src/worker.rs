@@ -22,7 +22,7 @@ use ty_plus_protocol::{
     MAX_FRAME_BYTES,
 };
 
-pub(crate) trait Endpoint {
+pub trait Endpoint {
     fn host_version(&self) -> Option<String> {
         None
     }

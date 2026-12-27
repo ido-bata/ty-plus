@@ -85,7 +85,8 @@ pub struct Shelf {
     pub tiles: Vec<FfxTile>,
     pub number: u8,
     pub status: String,
-    pub(crate) tabs: [Tab; 5],
+    tabs: [Tab; 5],
+    location: fn() -> Result<Location, Failed>,
     source: String,
     destination: String,
     pending: Option<Receiver<Result<Page, Failed>>>,
@@ -104,6 +105,7 @@ impl Default for Shelf {
             number: 1,
             status: String::new(),
             tabs: Default::default(),
+            location,
             source: String::new(),
             destination: String::new(),
             pending: None,
@@ -112,6 +114,14 @@ impl Default for Shelf {
 }
 
 impl Shelf {
+    #[cfg(test)]
+    pub(super) fn with_location(location: fn() -> Result<Location, Failed>) -> Self {
+        Self {
+            location,
+            ..Self::default()
+        }
+    }
+
     fn tab(&mut self) -> &mut Tab {
         &mut self.tabs[usize::from(self.number - 1)]
     }
@@ -125,6 +135,7 @@ impl Shelf {
             return;
         }
         let root = self.root.clone();
+        let location = self.location;
         let number = match &request {
             Request::Switch(n @ 1..=5) => *n,
             Request::Switch(_) => return,
@@ -196,16 +207,6 @@ impl Shelf {
         } else {
             self.status = "Cannot start workspace reader.".into();
         }
-    }
-
-    /// Proof harness hook: keep the workspace reader pending so the busy
-    /// presentation can be rendered without a live worker.
-    #[doc(hidden)]
-    #[allow(dead_code)]
-    pub fn hold_pending(&mut self) {
-        let (send, receive) = channel();
-        std::mem::forget(send);
-        self.pending = Some(receive);
     }
 
     pub fn poll(&mut self) -> Option<Settings> {
@@ -299,7 +300,7 @@ impl Shelf {
         if let Some(path) = &self.root {
             ui.text(path.display().to_string()).w_fill();
         }
-        if !matches!(location(), Ok(Location::Preferences(_))) {
+        if !matches!((self.location)(), Ok(Location::Preferences(_))) {
             ui.text("Test session · fixed folder").w_fill();
             return None;
         }
@@ -348,7 +349,7 @@ impl Shelf {
         None
     }
 
-    pub fn tabs(&mut self, ui: &mut Ui<'_>, busy: bool) -> Option<Request> {
+    pub(super) fn tabs(&mut self, ui: &mut Ui<'_>, busy: bool) -> Option<Request> {
         let mut next = super::navigation::panels(ui, self.number, busy)
             .0
             .map(Request::Switch);

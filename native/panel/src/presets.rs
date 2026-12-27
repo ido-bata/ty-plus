@@ -1,6 +1,9 @@
 //! Library edits run off the AE and UI threads. No operation runs on registration.
+#[cfg(test)]
+use crate::fixture::AeContext;
 use crate::{dock::Lease, host, ui::navigation::preset};
-use aepic_core::{script::execute_script, AeContext};
+#[cfg(not(test))]
+use aepic_core::AeContext;
 use cpui::Ui;
 use std::{
     path::{Path, PathBuf},
@@ -35,6 +38,15 @@ struct Connection {
     lease: Lease,
 }
 
+#[cfg(not(test))]
+fn run_script(ae: &aepic_core::Ae, source: &str) -> Result<String, Failed> {
+    aepic_core::script::execute_script(ae, source)
+        .map(|_| "Script returned. Verify the result in AE.".into())
+        .map_err(|_| {
+            Failed::Unknown("Script may have changed the project. Check AE before retrying.".into())
+        })
+}
+
 impl Connection {
     fn submit(self, ready: ty_plus_tiles::scripts::Ready) -> Result<String, Failed> {
         let Self { ctx, lease } = self;
@@ -45,14 +57,10 @@ impl Connection {
             Ok(ready.apply(
                 || host::selection(ae).ok(),
                 |source| {
-                    execute_script(ae, source)
-                        .map(|_| "Script returned. Verify the result in AE.".into())
-                        .map_err(|_| {
-                            Failed::Unknown(
-                                "Script may have changed the project. Check AE before retrying."
-                                    .into(),
-                            )
-                        })
+                    #[cfg(test)]
+                    return crate::fixture::run_script(ae, source);
+                    #[cfg(not(test))]
+                    run_script(ae, source)
                 },
             ))
         })
