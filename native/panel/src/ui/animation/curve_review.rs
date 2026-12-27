@@ -38,13 +38,30 @@ pub fn summary(plan: &EasingPlan) -> [String; 3] {
 }
 
 pub fn confirm(ui: &mut Ui<'_>, plan: &EasingPlan, busy: bool) -> [Response; 2] {
-    for line in summary(plan) {
-        ui.text(line).w_fill();
+    let [target, outgoing, incoming] = summary(plan);
+    ui.text(target).text_sm().muted().w_fill();
+    if ui.available_width() >= 304. {
+        ui.text(format!("{outgoing} · {incoming}"))
+            .text_sm()
+            .muted()
+            .w_fill();
+    } else {
+        for line in [outgoing, incoming] {
+            ui.text(line).text_sm().muted().w_fill();
+        }
     }
-    ui.text(tr(ui, "Only this interval · One Undo")).w_fill();
+    ui.text(tr(ui, "Only this interval · One Undo"))
+        .text_sm()
+        .muted()
+        .w_fill();
     [
-        ui.button(tr(ui, "Cancel")).w_fill().response(),
+        ui.button(tr(ui, "Cancel"))
+            .small()
+            .ghost()
+            .w_fill()
+            .response(),
         ui.button(tr(ui, "Apply to two keys"))
+            .small()
             .primary()
             .w_fill()
             .disabled(busy)

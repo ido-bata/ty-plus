@@ -117,21 +117,13 @@ impl Dock {
     fn point(&mut self, text: &str) -> (f32, f32) {
         for _ in 0..20 {
             let tree = self.ctx.accessibility();
-            let node = if let Some(index) = text.strip_prefix("spin:") {
-                tree.nodes
-                    .iter()
-                    .map(|(_, n)| n)
-                    .filter(|n| n.role() == Role::SpinButton)
-                    .nth(index.parse().unwrap())
-            } else {
-                tree.nodes.iter().map(|(_, n)| n).find(|n| {
-                    !matches!(n.role(), Role::Label | Role::Heading)
-                        && [n.label(), n.placeholder()].into_iter().flatten().any(|s| {
-                            text.strip_prefix('*')
-                                .map_or(s == text, |part| s.contains(part))
-                        })
-                })
-            };
+            let node = tree.nodes.iter().map(|(_, n)| n).find(|n| {
+                !matches!(n.role(), Role::Label | Role::Heading)
+                    && [n.label(), n.placeholder()].into_iter().flatten().any(|s| {
+                        text.strip_prefix('*')
+                            .map_or(s == text, |part| s.contains(part))
+                    })
+            });
             let mut delta = 100.;
             if let Some(n) = node {
                 let r = n.bounds().unwrap();
@@ -140,11 +132,26 @@ impl Dock {
                 // AccessKit reports full bounds even under the fixed tool strip.
                 let top = if matches!(
                     text,
-                    "Presets" | "Quick" | "Easing" | "Fade" | "Online" | "Library" | "Workspace"
+                    "Board"
+                        | "Adjust"
+                        | "Library"
+                        | "Setup"
+                        | "Local"
+                        | "Online"
+                        | "Fade"
+                        | "Easing"
+                        | "Quick"
+                        | "Align"
                 ) {
                     0.
+                } else if tree
+                    .nodes
+                    .iter()
+                    .any(|(_, n)| matches!(n.label(), Some("Local" | "Quick")))
+                {
+                    54.
                 } else {
-                    self.app.viewport_top
+                    self.app.viewport_top.max(28.)
                 };
                 if y > top && y < self.height && x > 0. && x < self.width {
                     assert!(!n.is_disabled(), "disabled: {text} {:?}", self.labels());
@@ -192,12 +199,29 @@ impl Dock {
         self.log("text", label, start.elapsed());
     }
 
-    fn increment(&mut self, field: &str) {
-        self.press(field);
+    fn drag(&mut self, label: &str, resize: bool, delta: (f32, f32), name: &str) {
+        let (x, y) = self.point(label);
+        // The reference fixture uses a 48 px cell and a 4 px gutter.
+        let inset = if resize { 19. } else { 0. };
         let start = Instant::now();
-        self.ctx.input.push_key(cpui::Key::Up);
+        self.ctx.input.pointer = Some((x + inset, y + inset));
+        self.ctx.input.down = true;
+        self.ctx.input.pressed = true;
+        self.frame();
+        for fraction in [0.25, 0.5, 0.75, 1.] {
+            self.ctx.input.pointer = Some((
+                x + inset + delta.0 * fraction,
+                y + inset + delta.1 * fraction,
+            ));
+            self.frame();
+        }
+        self.frame();
+        self.shot(name);
+        self.ctx.input.down = false;
+        self.ctx.input.released = true;
+        self.frame();
         self.settle();
-        self.log("key", "Up", start.elapsed());
+        self.log("drag", name, start.elapsed());
     }
 
     fn applied(&mut self, kind: &str) {
@@ -245,21 +269,25 @@ impl Dock {
         self.press(fade);
         self.expect("Save position and size");
         self.shot("edit");
-        self.increment("spin:1");
-        self.increment("spin:2");
+        self.drag(fade, false, (0., 52.), "move");
+        self.drag(fade, true, (52., 0.), "resize");
+        let original = Board::read(root, 2).unwrap().unwrap();
+        assert!(original
+            .cells()
+            .any(|(id, r)| id == "tile-fade2" && r.y == 0 && r.width == 1));
         self.press("Save position and size");
         self.shot("saved");
         let board = Board::read(root, 2).unwrap().unwrap();
         assert!(board
             .cells()
             .any(|(id, r)| id == "tile-fade2" && r.y == 1 && r.width == 2));
-        self.press("Editing layout");
+        self.press("Done");
         self.press("1");
         self.expect("Ease out title");
         assert_eq!(self.host.applied().len(), 2);
 
         self.task = "fade";
-        self.press("Fade");
+        self.press("Adjust");
         self.shot("fade");
         let saved = Settings::read(root);
         self.press("Use saved");
@@ -276,8 +304,16 @@ impl Dock {
         self.applied("fade");
         assert_eq!(self.host.applied().len(), 4);
         self.task = "target";
+        let target = self.point("Apply fade");
+        self.ctx.input.pointer = Some(target);
+        self.ctx.input.down = true;
+        self.ctx.input.pressed = true;
+        self.frame();
         self.host.select(vec![]);
+        self.ctx.input.down = false;
+        self.ctx.input.released = true;
         self.settle();
+        self.log("cancelled-press", "Apply fade", Duration::ZERO);
         self.shot("no-target");
         assert!(!self
             .ctx
@@ -309,7 +345,10 @@ impl Dock {
         assert_eq!(self.host.applied().len(), 6);
 
         self.task = "recovery";
+        self.press("Library");
+        self.shot("library");
         self.press("Online");
+        let before = ty_plus_tiles::library::entries(root).unwrap();
         fixture::network("offline");
         self.press("Search catalog");
         self.expect("Offline");
@@ -322,13 +361,12 @@ impl Dock {
         self.press("Cancel request");
         self.expect("Cancel");
         self.shot("cancel");
+        assert_eq!(before, ty_plus_tiles::library::entries(root).unwrap());
         fixture::network("online");
         self.task = "acquire";
         self.press("Search catalog");
         self.shot("results");
-        // The baseline cuts off the only match at 240 px. Verify identity
-        // on the detail screen before approving any storage operation.
-        self.press("*Studi");
+        self.press("*Studio fade");
         self.expect("Studio fade");
         self.shot("offer");
         self.press("Download and register");
@@ -381,47 +419,8 @@ impl Dock {
         self.visible("Studio composition");
         self.visible("Applied preset.");
         self.shot("placed");
-        self.task = "reuse";
-        self.host.select(vec![8]);
-        self.settle();
-        self.press("Apply selected preset");
-        self.applied("ffx");
-        let writes = self.host.presets();
-        assert_eq!(writes.len(), 4);
-        assert_eq!(writes[3].0, path);
-        assert_eq!(writes[3].1.layers, [8]);
-        self.visible("Studio composition");
-        self.visible("Applied preset.");
-        self.shot("reused");
-
-        // Find the same registration independently. Editing metadata is not an application.
-        self.task = "organize";
-        self.press("Library");
-        self.press("Back to library");
-        self.enter("Find a preset or group", "Studio");
-        self.shot("library");
-        self.press("*Studio fade");
-        self.expect(&original.id);
-        self.press("Edit registration");
-        self.shot("metadata");
-        self.press("Back to library");
-        assert_eq!(ty_plus_tiles::library::entries(root).unwrap(), entries);
-        assert_eq!(self.host.applied().len(), 8);
-        self.task = "layout-return";
-        self.press("Presets");
-        self.press("Edit layout");
-        self.press("Library");
-        self.press("*Studio fade");
-        self.press("Show on panel 1");
-        self.expect("Editing layout");
-        assert!(!self.labels().iter().any(|s| s == "Apply selected preset"));
-        self.expect("Exit layout editing");
-        self.shot("locked");
-        self.press("Editing layout");
-        self.expect("Apply selected preset");
-        assert_eq!(self.host.applied().len(), 8);
         self.task = "settings";
-        self.press("Workspace");
+        self.press("Setup");
         self.shot("settings");
         self.press("beta");
         self.press("Save update channel");
@@ -431,6 +430,171 @@ impl Dock {
             Some(Channel::Beta)
         );
         self.package_migration(root);
+        self.task = "guardrails";
+        self.press("Board");
+        self.press("2");
+        self.press("Edit layout");
+        self.press(fade);
+        self.drag(fade, false, (0., -52.), "occupied");
+        self.expect("occupied");
+        assert!(!self
+            .ctx
+            .accessibility()
+            .nodes
+            .iter()
+            .any(|(_, n)| { n.label() == Some("Save position and size") && !n.is_disabled() }));
+        self.press("Cancel changes");
+        let reread = Board::read(root, 2).unwrap().unwrap();
+        assert!(reread
+            .cells()
+            .any(|(id, r)| id == "tile-fade2" && r.y == 1 && r.width == 2));
+        self.press("Add widget");
+        self.press("Layer info");
+        self.press("Done");
+        self.press("1");
+        self.press("2");
+        self.expect("Project and layer info");
+        self.shot("widget");
+        self.press("*Project and layer info");
+        self.expect("Project and layers");
+        self.shot("layers");
+        self.press("Library");
+        self.press("Back to library");
+        self.enter("Find a preset or group", "Studio");
+        self.press("*Studio fade");
+        self.expect(&original.id);
+        self.press("Edit registration");
+        self.shot("modify");
+        let before_removal = ty_plus_tiles::library::entries(root).unwrap();
+        self.press("Remove…");
+        self.shot("confirm");
+        self.press("Cancel");
+        assert_eq!(
+            before_removal,
+            ty_plus_tiles::library::entries(root).unwrap()
+        );
+        assert_eq!(self.host.applied().len(), 7);
+    }
+
+    fn start_empty(&mut self, home: PathBuf) {
+        self.task = "new-workspace";
+        std::env::set_var("TY_PLUS_PROOF_HOME", &home);
+        self.host = fixture::AeContext::default();
+        self.app = PanelApp::offscreen(self.host.clone());
+        self.settle();
+        self.press("Start empty");
+        let root = Location::Preferences(home.clone())
+            .open(Choice::Resume, || home.is_dir())
+            .unwrap();
+        assert!(ty_plus_tiles::library::entries(&root).unwrap().is_empty());
+        self.shot("created");
+        self.press("Browse online");
+        self.press("Search catalog");
+        self.press("*Studio fade");
+        self.press("Download and register");
+        self.press("Open in Library");
+        self.press("Place on panel 1");
+        assert!(self.host.applied().is_empty());
+        self.press("Show on panel 1");
+        self.expect("Studio fade selected");
+        self.press("Apply selected preset");
+        self.applied("ffx");
+        assert_eq!(self.host.applied().len(), 1);
+        self.shot("first-apply");
+        self.task = "retarget";
+        self.host.select(vec![2]);
+        self.settle();
+        self.press("Apply selected preset");
+        self.applied("ffx");
+        assert_eq!(
+            self.host
+                .presets()
+                .into_iter()
+                .map(|(_, t)| t.layers)
+                .collect::<Vec<_>>(),
+            [vec![1], vec![2]]
+        );
+        self.shot("retarget");
+        self.visible("Studio composition");
+        self.visible("Applied preset.");
+        self.task = "layout-return";
+        self.press("Edit layout");
+        self.press("Library");
+        self.press("Show on panel 1");
+        self.expect("Editing layout");
+        assert!(!self.labels().iter().any(|s| s == "Apply selected preset"));
+        self.expect("Exit layout editing");
+        self.shot("locked");
+        self.press("Done");
+        self.expect("Apply selected preset");
+        assert_eq!(self.host.applied().len(), 2);
+    }
+
+    fn import_copy(&mut self, parent: &Path, light: bool) {
+        self.task = "import";
+        let (_original, source) = workspace(light);
+        let home = parent.join("import-location");
+        let destination = parent.join("destination");
+        fs::create_dir(&destination).unwrap();
+        let file = source.join("workspaces/workspace-1.json");
+        let original = fs::read(&file).unwrap();
+        std::env::set_var("TY_PLUS_PROOF_HOME", &home);
+        self.host = fixture::AeContext::default();
+        self.app = PanelApp::offscreen(self.host.clone());
+        self.settle();
+        self.enter("Original or native folder", source.to_str().unwrap());
+        self.enter("Empty destination folder", destination.to_str().unwrap());
+        self.press("Copy from original");
+        self.expect("Fade in");
+        let copy = Location::Preferences(home)
+            .open(Choice::Resume, || source.is_dir())
+            .unwrap();
+        assert_eq!(copy, destination.join("ty-plus").canonicalize().unwrap());
+        self.click("*Fade in");
+        self.click("*Fade in");
+        self.applied("ffx");
+        assert_eq!(
+            self.host
+                .presets()
+                .into_iter()
+                .map(|(_, t)| t.layers)
+                .collect::<Vec<_>>(),
+            [vec![1]]
+        );
+        assert_eq!(fs::read(file).unwrap(), original);
+        self.shot("imported");
+        self.task = "appearance";
+        self.press("Setup");
+        let mut reload = "Reload workspace";
+        for (japanese, label) in [(true, "作業環境を再読込"), (false, "Reload workspace")] {
+            let snapshot = ty_plus_tiles::preferences::Snapshot::read(&copy).unwrap();
+            let mut next = snapshot.current().unwrap();
+            next.japanese = japanese;
+            snapshot.edit(next).apply(&copy, || copy.is_dir()).unwrap();
+            self.press(reload);
+            self.expect(label);
+            if japanese {
+                self.shot("japanese");
+            }
+            reload = label;
+        }
+        self.press("Board");
+        self.expect("Fade in");
+        let release = self.app.hold_workspace();
+        self.frame();
+        self.frame();
+        self.expect("Fade in");
+        self.shot("busy");
+        release();
+        self.settle();
+        assert_eq!(
+            self.host
+                .presets()
+                .into_iter()
+                .map(|(_, t)| t.layers)
+                .collect::<Vec<_>>(),
+            [vec![1]]
+        );
     }
 }
 
@@ -479,6 +643,7 @@ fn production_tasks() {
             step: 0,
             task: "first",
         };
+        dock.ctx.set_system_dark(!light);
         dock.tasks(&root);
         assert_eq!(
             Location::Preferences(home)
@@ -486,5 +651,7 @@ fn production_tasks() {
                 .unwrap(),
             root
         );
+        dock.start_empty(_run.path().join("fresh"));
+        dock.import_copy(_run.path(), light);
     }
 }

@@ -54,9 +54,9 @@ impl Revision {
         let stamp = relative.join("installed.rev.json");
         let transaction_sha256 = if exists(&managed.join(&stamp))? {
             let (transaction, transaction_sha256) = read_bound(managed, &stamp)?;
-            if !transaction["revision"]
+            if transaction["revision"]
                 .as_str()
-                .is_some_and(|s| s.rsplit('-').nth(1) == Some(installed_sha256.as_str()))
+                .is_none_or(|s| s.rsplit('-').nth(1) != Some(installed_sha256.as_str()))
                 || !transaction["timestamp"].is_string()
             {
                 return Err(mismatch());
@@ -100,7 +100,7 @@ impl Revision {
         let size = receipt["size"].as_u64().ok_or_else(mismatch)?;
         let sha256 = receipt["sha256"].as_str().ok_or_else(mismatch)?;
         if receipt["revision"] != revision
-            || !receipt.as_object().is_some_and(|fields| fields.len() == 4)
+            || receipt.as_object().is_none_or(|fields| fields.len() != 4)
             || name.is_empty()
             || name.contains(['/', '\\'])
             || size == 0

@@ -44,6 +44,8 @@ pub fn saved(
         let bytes = settings.get(slot.kind()).ok().flatten();
         let response = ui.key((slot, bytes), |ui| {
             ui.button(tr(ui, slot.title()))
+                .small()
+                .ghost()
                 .w_fill()
                 .disabled(busy || parameters.is_err())
                 .response()

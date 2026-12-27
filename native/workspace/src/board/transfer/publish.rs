@@ -56,6 +56,26 @@ impl Document {
         }))
     }
 
+    pub(super) fn widgets(root: &Path) -> io::Result<Self> {
+        let name = crate::catalog::WIDGETS;
+        let before = read(root, name)?;
+        let mut value: Value = match &before {
+            Some(raw) => serde_json::from_slice(raw).map_err(|_| invalid(name))?,
+            None => json!({"version": 1, "widgets": []}),
+        };
+        if value.get("version").is_none() && value["id"].is_string() {
+            value = json!({"version": 1, "widgets": [value]});
+        }
+        if value["version"] != 1 || !value["widgets"].is_array() {
+            return Err(invalid("widget catalog changed; reload before adding"));
+        }
+        Ok(Self {
+            name: name.into(),
+            before,
+            value,
+        })
+    }
+
     fn check(&self, root: &Path) -> io::Result<()> {
         if read(root, &self.name)? != self.before {
             return Err(invalid("workspace changed; reload the panels"));
@@ -100,6 +120,33 @@ pub(super) fn commit(
     changes: Vec<Document>,
     active: impl FnOnce() -> bool,
 ) -> io::Result<()> {
+    commit_with_recovery(
+        root,
+        changes,
+        active,
+        "The source remains. Reload both panels and check for a second copy.",
+    )
+}
+
+pub(super) fn commit_widget(
+    root: &Path,
+    changes: Vec<Document>,
+    active: impl FnOnce() -> bool,
+) -> io::Result<()> {
+    commit_with_recovery(
+        root,
+        changes,
+        active,
+        "The widget may be registered without a tile. Reload the workspace before retrying.",
+    )
+}
+
+fn commit_with_recovery(
+    root: &Path,
+    changes: Vec<Document>,
+    active: impl FnOnce() -> bool,
+    recovery: &str,
+) -> io::Result<()> {
     let staged = prepare(root, changes)?;
     if !active() {
         return Err(invalid("panel closed"));
@@ -107,10 +154,10 @@ pub(super) fn commit(
     for item in &staged {
         item.doc.check(root)?;
     }
-    publish(root, staged)
+    publish(root, staged, recovery)
 }
 
-fn publish(root: &Path, staged: Vec<Staged>) -> io::Result<()> {
+fn publish(root: &Path, staged: Vec<Staged>, recovery: &str) -> io::Result<()> {
     for (index, Staged { doc, path, stage }) in staged.into_iter().enumerate() {
         let result = doc.check(root).and_then(|()| {
             let saved = if doc.before.is_some() {
@@ -125,7 +172,7 @@ fn publish(root: &Path, staged: Vec<Staged>) -> io::Result<()> {
                 return Err(error);
             }
             return Err(io::Error::other(format!(
-                "Incomplete placement change. The source remains. Reload both panels and check for a second copy. {error}"
+                "Incomplete placement change. {recovery} {error}"
             )));
         }
     }
@@ -152,7 +199,7 @@ fn interrupted_publication_preserves_the_source_and_the_concurrent_settings() {
     let pending = prepare(root, vec![target, settings, source]).unwrap();
     let concurrent = br#"{"ui":{"language":"ja"}}"#;
     fs::write(root.join(app), concurrent).unwrap();
-    let error = publish(root, pending).unwrap_err();
+    let error = publish(root, pending, "The source remains.").unwrap_err();
     assert!(error.to_string().contains("Incomplete placement change"));
     assert_eq!(fs::read(root.join(from)).unwrap(), original);
     assert_eq!(fs::read(root.join(app)).unwrap(), concurrent);

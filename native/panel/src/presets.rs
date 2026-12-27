@@ -272,6 +272,7 @@ pub struct Editor {
     confirm: Option<(Ticket, String)>,
     started: bool,
     creating: bool,
+    on_panel: bool,
     editing: bool,
     kind: Creation,
     show: Option<(u8, Entry)>,
@@ -303,6 +304,7 @@ impl Default for Editor {
             connection: None,
             started: false,
             creating: false,
+            on_panel: false,
             editing: false,
             kind: Creation::File,
             show: None,
@@ -557,8 +559,8 @@ impl Editor {
             ui.text("Scripts run with AE permissions. They can change files and projects beyond this selection. Undo is not guaranteed.").w_fill();
             let (cancel, run) = ui.row().w_fill().gap(4).children(|ui| {
                 (
-                    ui.button("Cancel").clicked(),
-                    ui.button("Trust and run").w_fill().clicked(),
+                    ui.button(tr(ui, "Cancel")).clicked(),
+                    ui.button(tr(ui, "Trust and run")).w_fill().clicked(),
                 )
             });
             if cancel || run {
@@ -589,9 +591,8 @@ impl Editor {
 
     pub fn ui(&mut self, ui: &mut Ui<'_>, root: Option<&Path>, panel: u8) -> bool {
         let changed = self.poll();
-        ui.heading(tr(ui, "Library")).w_fill();
         let Some(root) = root else {
-            ui.text("Choose a workspace first.").w_fill();
+            ui.text(tr(ui, "Choose a workspace first.")).w_fill();
             return changed;
         };
         if !self.busy() && self.entries.iter().any(|entry| !entry.visible()) {
@@ -617,11 +618,11 @@ impl Editor {
             self.start(ui, root, Action::Load);
         }
         if !self.status.is_empty() {
-            ui.text(&self.status).w_fill();
+            ui.text(tr(ui, &self.status)).text_sm().muted().w_fill();
         }
         if self.scanning
             && self.active.load(Ordering::Acquire)
-            && ui.button("Cancel scan").w_fill().clicked()
+            && ui.button(tr(ui, "Cancel scan")).small().w_fill().clicked()
         {
             self.active.store(false, Ordering::Release);
             self.status = "Stopping the scan. Checking what was saved…".into();

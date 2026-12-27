@@ -5,32 +5,38 @@ use ty_plus_operations::easing::{Curve, EasingPlan, Handle, Kind, Side};
 use ty_plus_tiles::Failed;
 
 pub fn shape(ui: &mut Ui<'_>, curve: &mut Curve, busy: bool) -> [Response; 2] {
-    let reverse = ui
-        .button("Reverse curve")
-        .disabled(busy)
-        .w_fill()
-        .response();
-    if reverse.clicked() {
-        // (x, y) -> (1 - x, 1 - y) exchanges the two normalized handles.
-        std::mem::swap(&mut curve.outgoing, &mut curve.incoming);
-    }
-    let ease = ui
-        .button("Ease both ends")
-        .disabled(busy)
-        .w_fill()
-        .response();
-    if ease.clicked() {
-        let handle = Handle {
-            kind: Kind::Bezier,
-            slope: 0.,
-            ..Handle::LINEAR
-        };
-        *curve = Curve {
-            outgoing: handle,
-            incoming: handle,
-        };
-    }
-    [reverse, ease]
+    ui.row().w_fill().gap(4).children(|ui| {
+        let reverse = ui
+            .button("Reverse curve")
+            .small()
+            .ghost()
+            .disabled(busy)
+            .w_fill()
+            .response();
+        if reverse.clicked() {
+            // (x, y) -> (1 - x, 1 - y) exchanges the two normalized handles.
+            std::mem::swap(&mut curve.outgoing, &mut curve.incoming);
+        }
+        let ease = ui
+            .button("Ease both ends")
+            .small()
+            .ghost()
+            .disabled(busy)
+            .w_fill()
+            .response();
+        if ease.clicked() {
+            let handle = Handle {
+                kind: Kind::Bezier,
+                slope: 0.,
+                ..Handle::LINEAR
+            };
+            *curve = Curve {
+                outgoing: handle,
+                incoming: handle,
+            };
+        }
+        [reverse, ease]
+    })
 }
 
 fn interpolation(side: Side) -> String {
@@ -112,7 +118,7 @@ impl Preview {
     pub fn review(&self, ui: &mut Ui<'_>, busy: bool) -> Option<[Response; 2]> {
         let plan = self.plan()?;
         for line in handles(plan) {
-            ui.text(line).w_fill();
+            ui.text(line).text_sm().muted().w_fill();
         }
         Some(ui.key(self.revision, |ui| curve_review::confirm(ui, plan, busy)))
     }

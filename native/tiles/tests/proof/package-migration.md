@@ -51,7 +51,7 @@
 - 既存の `fade-in` は 1 面と 2 面に残る。旧版の 2 ファイル、新版の 5 ファイル、Library 内の `a.ffx` と `refs/help.txt` を名前と内容で照合した。復元で取得回数は増えない。明示的な「Apply selected preset」だけが、先行タスクを含めた模擬ホストへの書き込みを 8 回から 9 回、10 回に増やした。
 - 通信、配布サーバー、AE への読み込み、実際の効果や Undo は未検査。ファイルは試験用の短いバイト列で、実際の FFX ではない。
 
-[記録方法](README.md) に従い `native/tiles` で未使用の名前を指定して再実行できる。
+[記録方法](guide.md) に従い `native/tiles` で未使用の名前を指定して再実行できる。
 
 ```sh
 TY_PLUS_PROOF_TAG=package-review-1 cargo +stable test --locked --test proof production_tasks
