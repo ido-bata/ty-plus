@@ -27,6 +27,21 @@ try {
 
 const manifestPath = path.join(distRoot, "CSXS", "manifest.xml");
 const manifest = readFileSync(manifestPath, "utf8");
+// All panel and modeless entries share the four host icon states.
+const icons = [...manifest.matchAll(/<Icon Type="(\w+)">([^<]+)<\/Icon>/g)];
+for (const state of ["Normal", "RollOver", "DarkNormal", "DarkRollOver"]) {
+	const tone = state.startsWith("Dark") ? "light" : "dark";
+	const asset = `./brand/${tone}.png`;
+	const entries = icons.filter((match) => match[1] === state);
+	if (!entries.length || entries.some((match) => match[2] !== asset)) {
+		fail(`Expected ${state} to use ${asset}`);
+	}
+	const source = readFileSync(path.join("public", asset));
+	if (!readFileSync(path.join(distRoot, asset)).equals(source)) {
+		fail(`Stale CEP icon: ${asset}`);
+	}
+}
+
 const mainPaths = [...manifest.matchAll(/<MainPath>([^<]+)<\/MainPath>/g)].map(
 	(match) => match[1],
 );
