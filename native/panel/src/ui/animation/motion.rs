@@ -318,11 +318,16 @@ impl Editor {
             ui.text(placement.title()).w_fill();
         }
         let displayed = self.definition;
-        ui.heading(tr(ui, "Fade in from each layer’s IN")).w_fill();
+        ui.text(tr(ui, "Fade in from each layer’s IN")).w_fill();
         self.draft.explain(ui, Slot::Fade);
         self.saved(ui, controls);
         super::fade::parameters(ui, &mut self.definition);
-        let refreshed = ui.button(tr(ui, "Refresh selection")).clicked()
+        let refreshed = ui
+            .button(tr(ui, "Refresh selection"))
+            .small()
+            .ghost()
+            .disabled(controls.busy())
+            .clicked()
             || controls.changed()
             || self.preview.is_none();
         if refreshed {

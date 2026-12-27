@@ -4,8 +4,13 @@ mod settings;
 #[cfg(test)]
 mod tests;
 
-use super::{name, Board, Rect};
-use crate::{catalog::key, files::invalid, library::Visibility, lock};
+use super::{name, Board, Rect, Widget};
+use crate::{
+    catalog::{key, Catalog},
+    files::invalid,
+    library::Visibility,
+    lock,
+};
 use publish::Document;
 use serde_json::{json, Value};
 use std::{io, path::Path};
@@ -142,7 +147,101 @@ impl Tile {
     }
 }
 
+pub(super) enum WidgetRequest<'a> {
+    Existing(&'a str),
+    New(Widget),
+}
+
 impl Board {
+    pub(super) fn add_widget(
+        &mut self,
+        root: &Path,
+        selection: WidgetRequest<'_>,
+        active: impl FnOnce() -> bool,
+    ) -> io::Result<bool> {
+        let updated = lock::snapshot(root, || {
+            let mut catalog = Catalog::read(root, false)?;
+            let mut panel = Document::layout(root, name(self.panel)?)?;
+            let latest = Self::from_catalog(root, self.panel, panel.value.clone(), &catalog)?;
+            if !self.same_source(&latest) {
+                return Err(invalid("layout or widgets changed; reload before adding"));
+            }
+            let revision = advance(&mut panel.value)?;
+            let mut documents = Vec::new();
+            let id = match selection {
+                WidgetRequest::Existing(id) if self.available_widgets.contains_key(id) => {
+                    id.to_owned()
+                }
+                WidgetRequest::Existing(_) => return Err(invalid("widget no longer registered")),
+                WidgetRequest::New(kind) => {
+                    if latest
+                        .available_widgets()
+                        .any(|(_, existing)| existing == kind.kind())
+                    {
+                        return Err(invalid(
+                            "widget kind already registered; reload before adding",
+                        ));
+                    }
+                    let mut widgets = Document::widgets(root)?;
+                    let limit = catalog
+                        .record_count()
+                        .checked_add(latest.cells().count())
+                        .ok_or_else(|| invalid("widget count"))?;
+                    let id = (0..=limit)
+                        .map(|n| format!("native-{}-{}-{revision}-{n}", kind.kind(), self.panel))
+                        .find(|id| {
+                            !catalog.contains(id)
+                                && !latest
+                                    .cells()
+                                    .any(|(other, _)| key(other).ok() == Some(id.as_str()))
+                        })
+                        .ok_or_else(|| invalid("widget ID"))?;
+                    let record = json!({"id": id, "type": kind.kind()});
+                    widgets.value["widgets"]
+                        .as_array_mut()
+                        .unwrap()
+                        .push(record.clone());
+                    catalog.add_widget(record)?;
+                    documents.push(widgets);
+                    id
+                }
+            };
+            if latest
+                .cells()
+                .any(|(other, _)| key(other).ok() == Some(id.as_str()))
+            {
+                return Err(invalid("widget already on this panel"));
+            }
+            let y = latest
+                .cells()
+                .map(|(_, rect)| rect.y + rect.height)
+                .max()
+                .unwrap_or(0);
+            let bottom = y
+                .checked_add(1)
+                .ok_or_else(|| invalid("full destination panel"))?;
+            let step = latest
+                .grid
+                .cell
+                .checked_add(latest.grid.gap)
+                .ok_or_else(|| invalid("grid dimensions"))?;
+            if bottom
+                .checked_mul(step)
+                .is_none_or(|pixels| pixels >= 1 << 23)
+            {
+                return Err(invalid("full destination panel"));
+            }
+            cells(&mut panel.value)?
+                .push(json!({"id":format!("wsi:{id}"),"x":0,"y":y,"width":1,"height":1}));
+            let next = Self::from_catalog(root, self.panel, panel.value.clone(), &catalog)?;
+            documents.push(panel);
+            publish::commit_widget(root, documents, active)?;
+            Ok(next)
+        })?;
+        *self = updated;
+        Ok(true)
+    }
+
     pub(super) fn transfer(
         &mut self,
         root: &Path,
