@@ -25,6 +25,8 @@ pub struct Entry {
     pub digest: Option<String>,
     /// Keep the exact UTF-8 recipe. Re-encoding its f64 values can lose precision.
     pub definition: Option<String>,
+    /// Opaque operations remain searchable. Their original rows stay in Documents.
+    pub unavailable: Option<&'static str>,
     pub panels: Vec<u8>,
 }
 
@@ -38,6 +40,7 @@ impl Entry {
 
 #[derive(Debug)]
 pub enum ChangeError {
+    Expired,
     Unchanged(io::Error),
     Partial(io::Error),
     Unknown(io::Error),
@@ -52,6 +55,30 @@ impl From<io::Error> for ChangeError {
 pub fn entries(root: &Path) -> io::Result<Vec<Entry>> {
     let root = files::root(root)?;
     lock::snapshot(&root, || Documents::open(&root)?.entries(&root))
+}
+
+/// Open exactly the row returned by Online, including legacy records with no
+/// saved digest. A matching title, path or reused ID alone is insufficient.
+pub fn downloaded(
+    root: &Path,
+    id: &str,
+    key: &str,
+    path: &Path,
+    sha256: &str,
+) -> io::Result<Entry> {
+    let root = files::root(root)?;
+    lock::snapshot(&root, || {
+        if crate::downloads::owner(&root, key, path, sha256)?.as_deref() != Some(id)
+            || records::source(&root, path)?["nativeSha256"] != sha256
+        {
+            return Err(files::invalid("changed download registration"));
+        }
+        Documents::open(&root)?
+            .entries(&root)?
+            .into_iter()
+            .find(|e| e.id == id)
+            .ok_or_else(|| files::invalid("missing download registration"))
+    })
 }
 
 pub(crate) fn validate_unlocked(root: &Path) -> io::Result<()> {
@@ -190,19 +217,34 @@ fn modify<T>(
     revoke: bool,
     update: impl FnOnce(&mut Documents, &Path) -> io::Result<T>,
 ) -> Result<T, ChangeError> {
+    modify_while(root, expected, revoke, &|| true, update)
+}
+
+fn modify_while<T>(
+    root: &Path,
+    expected: Option<&Entry>,
+    revoke: bool,
+    active: &dyn Fn() -> bool,
+    update: impl FnOnce(&mut Documents, &Path) -> io::Result<T>,
+) -> Result<T, ChangeError> {
     let root = files::root(root)?;
     let mut attempted = false;
     lock::snapshot(&root, || {
         let mut docs = Documents::open(&root)?;
         let previous = docs.entries(&root)?;
-        if expected.is_some_and(|entry| !previous.contains(entry)) {
+        if expected.is_some_and(|entry| entry.unavailable.is_some() || !previous.contains(entry)) {
             return Err(files::invalid("changed preset registration"));
         }
         let result = update(&mut docs, &root)?;
         docs.entries(&root)?;
         attempted = true;
-        let outcome = docs.commit(&root);
-        if revoke && !matches!(outcome, Err(ChangeError::Unchanged(_))) {
+        let outcome = docs.commit(&root, active);
+        if revoke
+            && !matches!(
+                outcome,
+                Err(ChangeError::Unchanged(_) | ChangeError::Expired)
+            )
+        {
             if let Some(entry) = expected {
                 Visibility::revoke(&root, &entry.id);
                 for group in previous
@@ -218,6 +260,8 @@ fn modify<T>(
     .map_err(|error| {
         if attempted {
             ChangeError::Unknown(error)
+        } else if !active() {
+            ChangeError::Expired
         } else {
             ChangeError::Unchanged(error)
         }
@@ -236,8 +280,21 @@ pub fn edit(root: &Path, entry: &Entry, edit: Edit) -> Result<String, ChangeErro
 }
 
 pub fn create(root: &Path, title: &str, source: New) -> Result<String, ChangeError> {
-    modify(root, None, false, |docs, root| {
-        docs.create(root, title, source)
+    create_while(root, title, source, || true)
+}
+
+/// A request can outlive its editor or workspace while walking managed folders.
+pub fn create_while(
+    root: &Path,
+    title: &str,
+    source: New,
+    active: impl Fn() -> bool,
+) -> Result<String, ChangeError> {
+    if !active() {
+        return Err(ChangeError::Expired);
+    }
+    modify_while(root, None, false, &active, |docs, root| {
+        docs.create(root, title, source, &active)
     })
 }
 

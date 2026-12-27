@@ -13,7 +13,12 @@ use std::{
     path::{Path, PathBuf},
 };
 
-fn scan(root: &Path, folder: &Path, recursive: bool) -> io::Result<Vec<PathBuf>> {
+fn scan(
+    root: &Path,
+    folder: &Path,
+    recursive: bool,
+    active: &dyn Fn() -> bool,
+) -> io::Result<Vec<PathBuf>> {
     let mut pending = vec![folder.to_owned()];
     let mut paths = vec![];
     while let Some(relative) = pending.pop() {
@@ -21,6 +26,9 @@ fn scan(root: &Path, folder: &Path, recursive: bool) -> io::Result<Vec<PathBuf>>
             return Err(invalid("folder depth"));
         }
         for item in fs::read_dir(directory(root, &relative)?)? {
+            if !active() {
+                return Err(io::ErrorKind::Interrupted.into());
+            }
             let item = item?;
             if item.file_name().to_string_lossy().starts_with("._") {
                 continue;
@@ -55,9 +63,10 @@ impl Documents {
         path: &Path,
         label: &str,
         recursive: bool,
+        active: &dyn Fn() -> bool,
     ) -> io::Result<String> {
         let folder = files::managed(root, path)?;
-        let paths = scan(root, folder, recursive)?;
+        let paths = scan(root, folder, recursive, active)?;
         let mut known = BTreeMap::<PathBuf, Vec<Value>>::new();
         for row in self.records(PRESETS)?.iter() {
             let source = Path::new(
@@ -76,6 +85,9 @@ impl Documents {
         }
         let mut groups = BTreeMap::<PathBuf, Vec<String>>::new();
         for file in paths {
+            if !active() {
+                return Err(io::ErrorKind::Interrupted.into());
+            }
             let verified = source(root, &file)?;
             let key = match known.get(&file).map(Vec::as_slice) {
                 Some([row])

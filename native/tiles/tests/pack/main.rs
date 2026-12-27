@@ -458,3 +458,5 @@ fn links_cannot_expand_the_folder_or_pack_boundary() {
     assert!(library::create(&fixture.root, "Link", New::Local(link)).is_err());
     assert_eq!(fs::read(outside).unwrap(), b"private");
 }
+
+mod review;

@@ -1,10 +1,10 @@
 //! Metadata-only edits. Groups hold ordered IDs; they are never executable batches.
 use super::{
-    documents::{Documents, RECIPES},
+    documents::{supported, Documents},
     modify, ChangeError, Entry,
 };
 use crate::{
-    catalog::{id, GROUPS, PRESETS},
+    catalog::{id, GROUPS, PRESETS, RECIPES},
     downloads,
     files::{self, invalid},
 };
@@ -115,10 +115,16 @@ impl Documents {
         Ok(key)
     }
 
-    pub fn create(&mut self, root: &Path, label: &str, kind: New) -> io::Result<String> {
+    pub fn create(
+        &mut self,
+        root: &Path,
+        label: &str,
+        kind: New,
+        active: &dyn Fn() -> bool,
+    ) -> io::Result<String> {
         match kind {
             New::Local(path) => self.insert(PRESETS, source(root, &path)?, label),
-            New::Folder { path, recursive } => self.folder(root, &path, label, recursive),
+            New::Folder { path, recursive } => self.folder(root, &path, label, recursive, active),
             New::Group(selected) => {
                 let ids = members(self, root, &selected)?;
                 self.insert(GROUPS, json!({"presetIds":ids}), label)
@@ -126,11 +132,16 @@ impl Documents {
             New::Recipe {
                 operation,
                 definition,
-            } => self.insert(
-                RECIPES,
-                json!({"type":operation,"definition":definition,"panels":[]}),
-                label,
-            ),
+            } => {
+                if !supported(&operation, &definition) {
+                    return Err(invalid("unsupported operation or version"));
+                }
+                self.insert(
+                    RECIPES,
+                    json!({"type":operation,"definition":definition,"panels":[]}),
+                    label,
+                )
+            }
         }
     }
 
@@ -183,7 +194,9 @@ impl Documents {
                     self.place(entry, panel)?;
                 }
             }
-            Edit::Replace(definition) if name == RECIPES => row["definition"] = json!(definition),
+            Edit::Replace(definition) if name == RECIPES && supported(&entry.kind, &definition) => {
+                row["definition"] = json!(definition);
+            }
             Edit::Members(selected) if name == GROUPS => {
                 row["presetIds"] = json!(members(self, root, &selected)?)
             }
@@ -232,6 +245,7 @@ pub fn register_download(
         docs.insert(PRESETS, row, label)
     })
     .map_err(|error| match error {
+        ChangeError::Expired => io::Error::other("Download registration expired."),
         ChangeError::Unchanged(error) => error,
         ChangeError::Partial(_) | ChangeError::Unknown(_) => {
             io::Error::other("Check the download registration before retrying.")

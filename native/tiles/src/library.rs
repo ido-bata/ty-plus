@@ -20,6 +20,9 @@ fn removal(entry: &Entry) -> Action {
 }
 
 pub fn request_removal(panel: &mut Panel, entry: &Entry) -> Result<Ticket, Failed> {
+    if let Some(reason) = entry.unavailable {
+        return Err(Failed::Unchanged(reason.into()));
+    }
     if !entry.visible() {
         return Err(Failed::Changed);
     }
@@ -28,6 +31,7 @@ pub fn request_removal(panel: &mut Panel, entry: &Entry) -> Result<Ticket, Faile
 
 fn failure(error: ChangeError) -> Failed {
     match error {
+        ChangeError::Expired => Failed::Expired,
         ChangeError::Unchanged(error) => Failed::Unchanged(error.to_string()),
         ChangeError::Partial(error) => Failed::Partial(format!(
             "Some references changed. Reload the library. {error}"
@@ -78,6 +82,9 @@ pub enum Destination {
 
 /// The Place button, storage command and panel must agree on how a tile opens.
 pub fn destination(entry: &Entry) -> Result<Destination, &'static str> {
+    if let Some(reason) = entry.unavailable {
+        return Err(reason);
+    }
     let extension = entry
         .path
         .as_deref()
@@ -216,6 +223,15 @@ fn saved(root: &Path, kind: &str) -> Result<String, Failed> {
 }
 
 pub fn create(root: &Path, title: &str, new: New) -> Result<String, Failed> {
+    create_while(root, title, new, || true)
+}
+
+pub fn create_while(
+    root: &Path,
+    title: &str,
+    new: New,
+    active: impl Fn() -> bool,
+) -> Result<String, Failed> {
     let root = test_copy(root)?;
     if let New::Recipe {
         operation,
@@ -224,7 +240,13 @@ pub fn create(root: &Path, title: &str, new: New) -> Result<String, Failed> {
     {
         validate(operation, definition.as_bytes())?;
     }
-    library::create(&root, title, new).map_err(failure)
+    let folder = matches!(new, New::Folder { .. });
+    library::create_while(&root, title, new, active).map_err(|error| match error {
+        ChangeError::Partial(error) if folder => Failed::Partial(format!(
+            "Presets registered, groups incomplete. Reload and register the same folder again to finish. {error}"
+        )),
+        other => failure(other),
+    })
 }
 
 pub fn edit(root: &Path, record: &Entry, change: Edit) -> Result<String, Failed> {

@@ -19,6 +19,7 @@ use ty_plus_tiles::{
 pub enum Request {
     Subscribe(Subscription, Channel),
     Switch(u8),
+    Show(u8, Box<ty_plus_tiles::library::Entry>),
     Choose(Choice),
     Export(PathBuf),
     Edit(Change),
@@ -34,6 +35,7 @@ struct Page {
     settings: Settings,
     board: Option<Arc<Board>>,
     notice: String,
+    focus: Option<FfxTile>,
 }
 
 fn read(
@@ -59,6 +61,7 @@ fn read(
         settings,
         board,
         notice,
+        focus: None,
     })
 }
 
@@ -127,12 +130,15 @@ impl Shelf {
         }
         let root = self.root.clone();
         let number = match &request {
-            Request::Switch(n @ 1..=5) => *n,
-            Request::Switch(_) => return,
+            Request::Switch(n @ 1..=5) | Request::Show(n @ 1..=5, _) => *n,
+            Request::Switch(_) | Request::Show(..) => return,
             Request::Choose(_) => 1,
             Request::Edit(_) if !self.tab().unlocked => return,
             Request::Edit(_) | Request::Subscribe(_, _) | Request::Export(_) => self.number,
         };
+        if matches!(request, Request::Show(..)) {
+            self.tab().chosen = None;
+        }
         let mut previous = if matches!(request, Request::Choose(_)) {
             None
         } else {
@@ -145,13 +151,16 @@ impl Shelf {
                 return Err(Failed::Expired);
             }
             let mut notice = String::new();
+            let mut show = None;
             let root = match request {
                 Request::Choose(choice) => location()?.open(choice, active)?,
                 other => {
                     let path =
                         root.ok_or_else(|| Failed::Unchanged("Choose a workspace first.".into()))?;
                     let path = ty_plus_tiles::test_copy(&path)?;
-                    if let Request::Export(destination) = other {
+                    if let Request::Show(_, entry) = other {
+                        show = Some(entry);
+                    } else if let Request::Export(destination) = other {
                         let saved = location()?.export(&path, &destination, active)?;
                         notice = format!("Library pack saved to {}.", saved.display());
                     } else if let Request::Subscribe(settings, channel) = other {
@@ -185,7 +194,22 @@ impl Shelf {
                     path
                 }
             };
-            read(root, number, previous, notice)
+            let mut page = read(root, number, previous, notice)?;
+            if let Some(entry) = show {
+                if !ty_plus_tiles::library::entries(&page.root)?.contains(&entry) {
+                    return Err(Failed::Changed);
+                }
+                let tile = page
+                    .tiles
+                    .iter()
+                    .find(|tile| tile.current() && tile.preset_id == entry.id)
+                    .ok_or(Failed::Changed)?;
+                page.notice = tile.unavailable.clone().unwrap_or_else(|| {
+                    format!("{} selected. Check the layers before applying.", tile.title)
+                });
+                page.focus = Some(tile.clone());
+            }
+            Ok(page)
         };
         self.status = "Checking workspace…".into();
         if std::thread::Builder::new()
@@ -236,6 +260,11 @@ impl Shelf {
         self.tiles = page.tiles;
         self.items = page.items;
         self.tabs[usize::from(self.number - 1)].install(page.board, &self.tiles);
+        if let Some(tile) = page.focus {
+            let tab = self.tab();
+            tab.query.clear();
+            tab.chosen = Some(tile);
+        }
         self.status = if !page.notice.is_empty() {
             page.notice
         } else if self.tiles.is_empty() {

@@ -3,7 +3,7 @@
 pub mod assets;
 use crate::{
     assets::portable,
-    catalog::{GROUPS, PRESETS},
+    catalog::{GROUPS, PRESETS, RECIPES},
     files::{self, invalid},
     library, lock, migration,
 };
@@ -248,7 +248,7 @@ impl Transfer<'_> {
         for name in [PRESETS, GROUPS, "widgets/widgets.json"] {
             self.document(name, false)?;
         }
-        self.document(".ty-plus-library.json", true)?;
+        self.document(RECIPES, true)?;
         for panel in 1..=5 {
             self.document(&format!("workspaces/workspace-{panel}.json"), true)?;
         }
