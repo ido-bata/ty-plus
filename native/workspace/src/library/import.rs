@@ -32,9 +32,9 @@ fn fingerprint(input: &mut File) -> io::Result<(u64, String)> {
 
 fn open_source(path: &Path) -> io::Result<File> {
     if !path.is_absolute()
-        || !path
+        || path
             .to_str()
-            .is_some_and(|value| !value.contains(char::is_control))
+            .is_none_or(|value| value.contains(char::is_control))
         || !path
             .extension()
             .is_some_and(|ext| ext.eq_ignore_ascii_case("ffx"))

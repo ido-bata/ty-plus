@@ -1,6 +1,7 @@
 //! A registration can have many placements. Opening its details never runs it.
-use super::{Action, Editor};
-use cpui::Ui;
+use super::{tr, Action, Editor};
+use crate::ui::navigation::tab;
+use cpui::{Locale, Ui};
 use std::{collections::BTreeMap, path::PathBuf};
 use ty_plus_tiles::library::{self, Destination, Edit, Entry, New};
 
@@ -16,11 +17,21 @@ pub(super) enum Creation {
 impl Editor {
     pub(super) fn browse(&mut self, ui: &mut Ui<'_>, panel: u8) -> Option<Action> {
         if self.selected.is_none() && !self.creating {
-            let import = ui.button("Import .ffx").primary().w_fill().clicked();
-            let (add, reload) = ui.row().w_fill().gap(4).children(|ui| {
+            let hint = tr(ui, "Find a preset or group");
+            ui.text_input(&mut self.query)
+                .placeholder(hint)
+                .w_fill()
+                .response();
+            let (add, import, reload) = ui.row().w_fill().gap(2).children(|ui| {
+                for (filter, label) in [(false, "All"), (true, "On panel")] {
+                    if tab(ui, label, self.on_panel == filter, false).clicked() {
+                        self.on_panel = filter;
+                    }
+                }
                 (
-                    ui.button("Add to library").w_fill().clicked(),
-                    ui.button(super::tr(ui, "Reload library")).small().clicked(),
+                    tab(ui, "New", false, false).clicked(),
+                    tab(ui, tr(ui, "Import .ffx"), false, false).clicked(),
+                    tab(ui, "Reload", false, false).clicked(),
                 )
             });
             if reload {
@@ -38,7 +49,12 @@ impl Editor {
             self.creating = true;
             self.status.clear();
         }
-        if ui.button("Back to library").small().clicked() {
+        if ui
+            .button(tr(ui, "Back to library"))
+            .small()
+            .ghost()
+            .clicked()
+        {
             self.import.dismiss();
             self.selected = None;
             self.destination = None;
@@ -64,7 +80,7 @@ impl Editor {
             .find(|entry| Some(&entry.id) == self.selected.as_ref())?
             .clone();
         ui.heading(&entry.title).w_fill();
-        ui.text(format!("{} · ID {}", entry.kind, entry.id))
+        ui.text(format!("{} · ID {}", tr(ui, &entry.kind), entry.id))
             .text_sm()
             .muted()
             .w_fill();
@@ -102,7 +118,13 @@ impl Editor {
                 }
             }
         }
-        if ui.button("Edit registration").w_fill().clicked() {
+        if ui
+            .button(tr(ui, "Edit registration"))
+            .small()
+            .ghost()
+            .w_fill()
+            .clicked()
+        {
             self.editing = true;
             self.status.clear();
             return None;
@@ -128,7 +150,10 @@ impl Editor {
         kind: Destination,
     ) -> Option<Action> {
         let current = self.destination.unwrap_or(panel);
-        ui.text("Destination panel").w_fill();
+        ui.text(tr(ui, "Destination panel"))
+            .text_sm()
+            .muted()
+            .w_fill();
         if let (Some(number), _) = crate::ui::navigation::panels(ui, current, false) {
             self.destination = Some(number);
         }
@@ -140,15 +165,16 @@ impl Editor {
             ))
             .text_sm()
             .w_fill();
-            if kind == Destination::Animation
-                && ui
-                    .button(format!("Show on panel {destination}"))
-                    .primary()
-                    .w_fill()
-                    .clicked()
-            {
-                self.show = Some((destination, entry.clone()));
-                return None;
+            if kind == Destination::Animation {
+                let label = if ui.locale() == Locale::ja() {
+                    format!("パネル {destination} に表示")
+                } else {
+                    format!("Show on panel {destination}")
+                };
+                if ui.button(label).small().primary().w_fill().clicked() {
+                    self.show = Some((destination, entry.clone()));
+                    return None;
+                }
             }
         }
         if (count == 0 || kind != Destination::Group)
@@ -160,14 +186,24 @@ impl Editor {
             Destination::Script => {
                 ui.text("Only standalone UTF-8 JS or JSX can run. Packs exclude dependencies. Review the file and layer selection first.").w_fill();
                 if let Some(connection) = &self.connection {
-                    if ui.button("Review script…").w_fill().clicked() {
+                    if ui
+                        .button(tr(ui, "Review script…"))
+                        .small()
+                        .w_fill()
+                        .clicked()
+                    {
                         return Some(Action::Inspect(entry.clone(), connection.clone()));
                     }
                 }
             }
             Destination::Recipe => {
                 ui.text("Preview this operation from Quick or its panel. Restore replaces saved editor settings only.").w_fill();
-                if ui.button("Restore to editor").w_fill().clicked() {
+                if ui
+                    .button(tr(ui, "Restore to editor"))
+                    .small()
+                    .w_fill()
+                    .clicked()
+                {
                     return Some(Action::Restore(entry.clone()));
                 }
             }
@@ -181,24 +217,26 @@ impl Editor {
     }
 
     fn list(&mut self, ui: &mut Ui<'_>, panel: u8) {
-        ui.text_input(&mut self.query)
-            .placeholder("Find a preset or group")
-            .w_fill()
-            .response();
-        ui.text("Search titles, descriptions, paths and group members.")
-            .text_sm()
-            .muted()
-            .w_fill();
-        if !self.query.is_empty() && ui.button("Clear search").small().clicked() {
+        if !self.query.is_empty() && ui.button(tr(ui, "Clear")).small().ghost().clicked() {
             self.query.clear();
         }
-        let matches = library::matching(&self.entries, &self.query);
+        let mut matches = library::matching(&self.entries, &self.query);
+        if self.on_panel {
+            matches.retain(|entry| entry.panels.contains(&panel));
+        }
         if matches.is_empty() {
-            ui.text(if self.entries.is_empty() {
-                "Import your first .ffx, or add a managed file, FFX folder or saved operation."
-            } else {
-                "No matches. Try another name or clear the search."
-            })
+            ui.text(tr(
+                ui,
+                if self.entries.is_empty() {
+                    "Import your first .ffx, or add a managed file, FFX folder or saved operation."
+                } else if self.on_panel {
+                    "No matching registrations on this panel."
+                } else {
+                    "No matches. Try another name or clear the search."
+                },
+            ))
+            .text_sm()
+            .muted()
             .w_fill();
             return;
         }
@@ -212,13 +250,8 @@ impl Editor {
             *counts.entry(&entry.title).or_insert(0usize) += 1;
         }
         for entry in matches {
-            let label = match entry.kind.as_str() {
-                "group" => format!("{} · Group ({})", entry.title, entry.members.len()),
-                "motion" if entry.definition.is_some() => format!("{} · Fade", entry.title),
-                _ => format!("{} · {}", entry.title, entry.kind),
-            };
             if ui.key((&entry.id, &entry.revision), |ui| {
-                self.row(ui, entry, &label)
+                self.row(ui, entry, &entry.title)
             }) {
                 self.select(entry.clone());
                 self.status.clear();
@@ -230,16 +263,29 @@ impl Editor {
                     .muted()
                     .w_fill();
             }
-            if let Err(reason) = library::destination(entry) {
-                ui.text(reason).text_sm().w_fill();
+            let panels = entry
+                .panels
+                .iter()
+                .copied()
+                .collect::<std::collections::BTreeSet<_>>();
+            let placement = if panels.is_empty() {
+                tr(ui, "Not placed").to_owned()
             } else {
-                let count = entry.panels.iter().filter(|&&n| n == panel).count();
-                if count > 0 {
-                    ui.text(format!("Panel {panel} · {count}"))
-                        .text_sm()
-                        .muted()
-                        .w_fill();
-                }
+                let label = tr(ui, "Panel");
+                let numbers = panels
+                    .into_iter()
+                    .map(|n| n.to_string())
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                format!("{label} {numbers}")
+            };
+            let kind = tr(ui, &entry.kind);
+            ui.text(format!("{kind} · {placement}"))
+                .text_sm()
+                .muted()
+                .w_fill();
+            if let Err(reason) = library::destination(entry) {
+                ui.text(tr(ui, reason)).text_sm().w_fill();
             }
         }
     }
@@ -255,7 +301,7 @@ impl Editor {
         ] {
             ui.row().gap(4).w_fill().children(|ui| {
                 for (kind, name) in row {
-                    let button = ui.button(name).w_fill();
+                    let button = ui.button(tr(ui, name)).small().w_fill();
                     let button = if kind == self.kind {
                         button.primary()
                     } else {
@@ -293,7 +339,7 @@ impl Editor {
                     ui.text("Media and plugin files support registration only.")
                         .w_fill();
                     if ui
-                        .button("Verify and register")
+                        .button(tr(ui, "Verify and register"))
                         .w_fill()
                         .disabled(path.is_empty() || unnamed)
                         .clicked()
@@ -307,7 +353,7 @@ impl Editor {
                     )
                     .w_fill();
                     if ui
-                        .button("Register FFX folder")
+                        .button(tr(ui, "Register FFX folder"))
                         .w_fill()
                         .disabled(path.is_empty())
                         .clicked()
@@ -325,7 +371,7 @@ impl Editor {
             Creation::Group => {
                 let selected = self.group(ui);
                 if ui
-                    .button("Create group")
+                    .button(tr(ui, "Create group"))
                     .w_fill()
                     .disabled(unnamed)
                     .clicked()
@@ -340,7 +386,12 @@ impl Editor {
                     ("motion", "Copy saved Fade settings"),
                     ("easing", "Copy saved Easing curve"),
                 ] {
-                    if ui.button(label).w_fill().disabled(unnamed).clicked() {
+                    if ui
+                        .button(tr(ui, label))
+                        .w_fill()
+                        .disabled(unnamed)
+                        .clicked()
+                    {
                         return Some(Action::Save(self.title.clone(), kind));
                     }
                 }
@@ -350,7 +401,7 @@ impl Editor {
     }
 
     fn metadata(&mut self, ui: &mut Ui<'_>, entry: Entry) -> Option<Action> {
-        if ui.button("Cancel edit").w_fill().clicked() {
+        if ui.button(tr(ui, "Cancel edit")).small().w_fill().clicked() {
             self.select(entry);
             self.status.clear();
             return None;
@@ -362,11 +413,16 @@ impl Editor {
         let unnamed = self.title.trim().is_empty();
         let (rename, duplicate) = ui.row().w_fill().gap(4).children(|ui| {
             (
-                ui.button("Rename")
+                ui.button(tr(ui, "Rename"))
+                    .small()
                     .w_fill()
                     .disabled(unnamed || self.title.trim() == entry.title)
                     .clicked(),
-                ui.button("Duplicate").w_fill().disabled(unnamed).clicked(),
+                ui.button(tr(ui, "Duplicate"))
+                    .small()
+                    .w_fill()
+                    .disabled(unnamed)
+                    .clicked(),
             )
         });
         if rename {
@@ -376,7 +432,7 @@ impl Editor {
             return Some(Action::Edit(entry, Edit::Duplicate(self.title.clone())));
         }
         if entry.definition.is_some() {
-            if ui.button("Replace from editor").w_fill().clicked() {
+            if ui.button(tr(ui, "Replace from editor")).w_fill().clicked() {
                 return Some(Action::Update(entry));
             }
         } else {
@@ -385,7 +441,7 @@ impl Editor {
             }
             if entry.kind == "group" {
                 let selected = self.group(ui);
-                if ui.button("Save group members").w_fill().clicked() {
+                if ui.button(tr(ui, "Save group members")).w_fill().clicked() {
                     return Some(Action::Edit(entry, Edit::Members(selected)));
                 }
             } else if entry.path.is_some() {
@@ -393,12 +449,12 @@ impl Editor {
                     .placeholder("Managed asset path")
                     .w_fill()
                     .response();
-                if ui.button("Verify and relink").w_fill().clicked() {
+                if ui.button(tr(ui, "Verify and relink")).w_fill().clicked() {
                     return Some(Action::Edit(entry, Edit::Relink(PathBuf::from(&self.path))));
                 }
             }
         }
-        if ui.button("Remove…").w_fill().clicked() {
+        if ui.button(tr(ui, "Remove…")).w_fill().clicked() {
             match library::request_removal(&mut self.panel, &entry) {
                 Ok(ticket) => self.confirm = Some((ticket, entry.title)),
                 Err(error) => self.status = ty_plus_tiles::reason(error),
@@ -424,7 +480,7 @@ impl Editor {
             .w_fill()
             .response();
         if ui
-            .button("Save description")
+            .button(tr(ui, "Save description"))
             .w_fill()
             .disabled(self.description == entry.description)
             .clicked()
@@ -448,7 +504,7 @@ impl Editor {
             .response();
         for (label, icon) in [("Set description image", false), ("Set icon", true)] {
             if ui
-                .button(label)
+                .button(tr(ui, label))
                 .w_fill()
                 .disabled(self.image.is_empty())
                 .clicked()

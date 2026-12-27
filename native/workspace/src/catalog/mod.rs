@@ -13,13 +13,13 @@ use std::{
 
 pub(crate) const PRESETS: &str = "presets/presets.json";
 pub(crate) const GROUPS: &str = "groups/groups.json";
+pub(crate) const WIDGETS: &str = "widgets/widgets.json";
 pub(crate) const RECIPES: &str = ".ty-plus-library.json";
-const WIDGETS: &str = "widgets/widgets.json";
 
 pub(crate) struct Catalog {
     pub presets: HashMap<String, Value>,
     other: HashSet<String>,
-    widgets: HashMap<String, String>,
+    widgets: HashMap<String, Value>,
     operations: HashSet<String>,
 }
 
@@ -121,7 +121,7 @@ impl Catalog {
             {
                 return Err(invalid(WIDGETS));
             }
-            widgets.insert(key.to_owned(), widget["type"].as_str().unwrap().to_owned());
+            widgets.insert(key.to_owned(), widget);
         }
         // Only a known envelope can supply operation IDs for explicit grid
         // references. A future envelope must not hide unrelated legacy FFX.
@@ -151,7 +151,31 @@ impl Catalog {
     }
 
     pub fn widget(&self, cell: &Value) -> Option<&str> {
-        self.widgets.get(id(&cell["id"]).ok()?).map(String::as_str)
+        self.widgets.get(id(&cell["id"]).ok()?)?["type"].as_str()
+    }
+
+    pub fn widgets(&self) -> impl Iterator<Item = (&str, &Value)> {
+        self.widgets
+            .iter()
+            .map(|(id, record)| (id.as_str(), record))
+    }
+
+    pub fn contains(&self, id: &str) -> bool {
+        self.presets.contains_key(id) || self.other.contains(id) || self.operations.contains(id)
+    }
+
+    pub fn record_count(&self) -> usize {
+        self.presets.len() + self.other.len() + self.operations.len()
+    }
+
+    pub fn add_widget(&mut self, record: Value) -> io::Result<()> {
+        let key = id(&record["id"])?.to_owned();
+        if self.contains(&key) {
+            return Err(invalid("widget ID already exists"));
+        }
+        self.other.insert(key.clone());
+        self.widgets.insert(key, record);
+        Ok(())
     }
 
     /// Preserve distinct placements even when multiple cells share a catalog row.
