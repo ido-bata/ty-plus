@@ -9,12 +9,21 @@ use ty_plus_tiles::{
     settings::Settings,
 };
 
-pub fn workspace() -> (tempfile::TempDir, PathBuf) {
+pub fn workspace(light: bool) -> (tempfile::TempDir, PathBuf) {
     let scratch = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.tmp/runs/proof");
     fs::create_dir_all(&scratch).unwrap();
     let run = tempfile::tempdir_in(scratch.canonicalize().unwrap()).unwrap();
     let root = ty_plus_workspace::migration::create(run.path()).unwrap();
     fs::write(root.join(".ty-plus-test-copy"), []).unwrap();
+    // Opening the workspace reapplies its appearance, overriding the initial context.
+    let snapshot = ty_plus_tiles::preferences::Snapshot::read(&root).unwrap();
+    let mut settings = snapshot.current().unwrap();
+    use ty_plus_tiles::preferences::Mode;
+    settings.palette.mode = if light { Mode::Light } else { Mode::Dark };
+    snapshot
+        .edit(settings)
+        .apply(&root, || run.path().is_dir())
+        .unwrap();
     fs::create_dir_all(root.join("assets/workspace")).unwrap();
     for name in ["fade-in", "ease-out", "subtitle"] {
         fs::write(

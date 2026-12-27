@@ -123,33 +123,6 @@ impl Documents {
         })
     }
 
-    fn placement_panels(&self) -> io::Result<BTreeMap<String, Vec<u8>>> {
-        let mut panels = BTreeMap::<String, Vec<u8>>::new();
-        for panel in 1..=5 {
-            let Some(raw) = self.data.get(&panel_path(panel)) else {
-                continue;
-            };
-            let layout = Layout::load(raw.clone()).ok_or_else(|| invalid("panel layout"))?;
-            let doc = layout.document();
-            let mut bindings = BTreeMap::new();
-            for row in doc["presetLayoutRoster"].as_array().into_iter().flatten() {
-                let cell = row["placementId"]
-                    .as_str()
-                    .ok_or_else(|| invalid("placement"))?;
-                bindings.insert(cell, id(&row["presetRefId"])?);
-            }
-            for cell in doc["gridCells"].as_array().ok_or_else(|| invalid("grid"))? {
-                let value = cell["id"].as_str().ok_or_else(|| invalid("cell ID"))?;
-                let registration = bindings.get(value).copied().unwrap_or(key(value)?);
-                panels
-                    .entry(registration.to_owned())
-                    .or_default()
-                    .push(panel);
-            }
-        }
-        Ok(panels)
-    }
-
     pub fn entries(&self, root: &Path) -> io::Result<Vec<Entry>> {
         let mut hash = Sha256::new();
         hash.update(root.as_os_str().as_encoded_bytes());
@@ -191,10 +164,19 @@ impl Documents {
                 };
                 let mut panels = placements.remove(key).unwrap_or_default();
                 let mut definition = None;
+                let mut operation_revision = None;
                 let mut unavailable = None;
                 if path == RECIPES {
                     if let Some(text) = row["definition"].as_str().filter(|s| supported(kind, s)) {
                         definition = Some(text.to_owned());
+                        let mut registration = row.clone();
+                        registration["panels"] = json!([]);
+                        let mut digest = Sha256::new();
+                        digest.update(root.as_os_str().as_encoded_bytes());
+                        digest.update([0]);
+                        serde_json::to_writer(&mut digest, &registration)
+                            .map_err(io::Error::other)?;
+                        operation_revision = Some(format!("{:x}", digest.finalize()));
                     } else {
                         unavailable = Some(
                             "Unsupported operation or version. Preserved for a compatible editor.",
@@ -211,15 +193,11 @@ impl Documents {
                                 .ok_or_else(|| invalid(RECIPES))
                         })
                         .collect::<io::Result<Vec<_>>>()?;
-                    if !legacy.is_empty() {
-                        if !panels.is_empty() {
-                            return Err(invalid("ambiguous operation placements"));
-                        }
-                        panels = legacy;
-                    }
+                    panels = super::placements::combine(panels, legacy);
                 }
                 result.push(Entry {
                     visible: Visibility::bind(root, key),
+                    operation_revision,
                     description: row["description"].as_str().unwrap_or_default().to_owned(),
                     picture: row["descriptionImage"].as_str().map(str::to_owned),
                     icon: crate::assets::icon(row).map(str::to_owned),
@@ -353,7 +331,8 @@ impl Documents {
         {
             return Err(invalid("duplicate placement"));
         }
-        grid.push(json!({"id":placement,"x":0,"y":y,"height":1,"width":1}));
+        let width = if entry.definition.is_some() { 2 } else { 1 };
+        grid.push(json!({"id":placement,"x":0,"y":y,"height":1,"width":width}));
         if entry.kind != "group" {
             doc.as_object_mut()
                 .unwrap()
@@ -364,17 +343,37 @@ impl Documents {
                 .push(json!({"placementId":placement,"presetRefId":entry.id}));
         }
         Layout::load(doc.clone()).ok_or_else(|| invalid("new layout"))?;
+        self.remember(entry, panel)
+    }
+
+    pub(super) fn remember(&mut self, entry: &Entry, panel: u8) -> io::Result<()> {
         if let Some(settings) = self.data.get_mut(SETTINGS) {
             let name = format!("panel{panel}");
+            if settings
+                .get("workspace")
+                .is_some_and(|state| !state.is_object())
+                || settings["workspace"]
+                    .get("workspacePanels")
+                    .is_some_and(|state| !state.is_object())
+            {
+                return Err(invalid("workspace settings"));
+            }
             if let Some(state) = settings
                 .get_mut("workspace")
                 .and_then(|v| v.get_mut("workspacePanels"))
                 .and_then(|p| p.get_mut(&name))
             {
+                if !state.is_object() {
+                    return Err(invalid("panel settings"));
+                }
                 for key in ["presetIds", "panelPresetIds"] {
                     if let Some(ids) = state.get_mut(key) {
                         let ids = ids.as_array_mut().ok_or_else(|| invalid("panel roster"))?;
-                        if !ids.iter().any(|v| id(v).ok() == Some(&entry.id)) {
+                        let mut present = false;
+                        for value in ids.iter() {
+                            present |= id(value)? == entry.id;
+                        }
+                        if !present {
                             ids.push(json!(entry.id));
                         }
                     }
@@ -408,7 +407,7 @@ impl Documents {
             staged_file.as_file().sync_all()?;
             let priority = match name.as_str() {
                 PRESETS if adding => 0,
-                GROUPS => 1,
+                GROUPS | SETTINGS => 1,
                 PRESETS | RECIPES => 2,
                 _ => 0,
             };

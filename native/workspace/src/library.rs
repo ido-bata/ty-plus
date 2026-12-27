@@ -1,11 +1,15 @@
 //! Workspace-level preset registration and references. Never delete the asset.
 mod documents;
 mod folders;
+mod import;
+mod placements;
+pub use import::AnimationImport;
 mod records;
 mod visibility;
 
 use crate::{files, lock};
 use documents::Documents;
+pub use placements::prepare_placements;
 pub use records::{register_download, Edit, New};
 use std::{io, path::Path};
 pub use visibility::Generation;
@@ -14,6 +18,8 @@ pub(crate) use visibility::Visibility;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Entry {
     visible: Visibility,
+    /// Named operation content, independent of the set of panels using it.
+    operation_revision: Option<String>,
     pub id: String,
     pub title: String,
     pub description: String,
@@ -92,6 +98,13 @@ pub(crate) fn validate_unlocked(root: &Path) -> io::Result<()> {
 pub struct Placement {
     root: std::path::PathBuf,
     entry: Entry,
+    cell: Option<Cell>,
+}
+
+#[derive(Clone)]
+struct Cell {
+    panel: u8,
+    placement: String,
     visible: Visibility,
 }
 
@@ -104,16 +117,51 @@ impl Placement {
         &self.entry
     }
 
+    pub fn placement_id(&self) -> Option<&str> {
+        self.cell.as_ref().map(|cell| cell.placement.as_str())
+    }
+
+    pub fn registration_revision(&self) -> &str {
+        self.entry
+            .operation_revision
+            .as_deref()
+            .unwrap_or(&self.entry.revision)
+    }
+
     pub fn visible(&self) -> bool {
-        self.visible.current()
+        self.entry.visible() && self.cell.as_ref().is_none_or(|cell| cell.visible.current())
+    }
+
+    fn still_bound(&self) -> io::Result<bool> {
+        if !self.visible() {
+            return Ok(false);
+        }
+        let docs = Documents::open(&self.root)?;
+        // Editing another placement must not invalidate a pending Quick action.
+        // A new definition or a different binding for this placement must.
+        let matches = docs.entries(&self.root)?.iter().any(|entry| {
+            if let Some(revision) = &self.entry.operation_revision {
+                entry.id == self.entry.id && entry.operation_revision.as_ref() == Some(revision)
+            } else {
+                entry == &self.entry
+            }
+        });
+        if !matches {
+            return Ok(false);
+        }
+        let Some(cell) = &self.cell else {
+            return Ok(true);
+        };
+        Ok(docs
+            .grid_references(cell.panel)?
+            .iter()
+            .any(|(id, registration)| id == &cell.placement && registration == &self.entry.id))
     }
 
     /// Revalidate on the storage worker. A registration edit cannot pass
     /// between the revision check and dispatch of the approved plan.
     pub fn with_current<T>(&self, apply: impl FnOnce() -> T) -> io::Result<Option<T>> {
-        lock::snapshot(&self.root, || {
-            Ok((self.visible() && current(&self.root, &self.entry)).then(apply))
-        })
+        lock::snapshot(&self.root, || Ok(self.still_bound()?.then(apply)))
     }
 }
 
@@ -123,12 +171,22 @@ pub fn panel_placements(root: &Path, panel: u8) -> io::Result<Vec<Placement>> {
         return Err(files::invalid("panel number"));
     }
     lock::snapshot(&root, || {
+        let docs = Documents::open(&root)?;
+        let rows = docs.entries(&root)?;
+        let by_id = rows
+            .iter()
+            .map(|e| (e.id.as_str(), e))
+            .collect::<std::collections::BTreeMap<_, _>>();
         let mut placements = Vec::new();
-        for entry in Documents::open(&root)?.entries(&root)? {
-            for _ in entry.panels.iter().filter(|&&n| n == panel) {
+        for (placement, registration) in docs.grid_references(panel)? {
+            if let Some(&entry) = by_id.get(registration.as_str()) {
                 placements.push(Placement {
                     root: root.clone(),
-                    visible: Visibility::bind(&root, &entry.id),
+                    cell: Some(Cell {
+                        visible: Visibility::placement(&root, panel, &placement),
+                        panel,
+                        placement,
+                    }),
                     entry: entry.clone(),
                 });
             }
@@ -147,7 +205,7 @@ pub fn named_recipes(root: &Path) -> io::Result<Vec<Placement>> {
             .filter(|entry| entry.definition.is_some())
             .map(|entry| Placement {
                 root: root.clone(),
-                visible: Visibility::bind(&root, &entry.id),
+                cell: None,
                 entry,
             })
             .collect())

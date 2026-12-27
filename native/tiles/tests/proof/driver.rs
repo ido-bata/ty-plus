@@ -12,6 +12,11 @@ use ty_plus_tiles::{
     workspace::{Board, Channel, Choice, Location, Subscription},
 };
 
+#[path = "operations.rs"]
+mod operations;
+#[path = "personal.rs"]
+mod personal;
+
 struct Dock {
     ctx: Context,
     app: PanelApp,
@@ -94,7 +99,7 @@ impl Dock {
                 file,
                 "{}",
                 json!({"task": self.task, "step":self.step, "action":action, "target":label,
-                       "elapsed_us": elapsed.as_micros(), "host_results":self.host.applied()})
+                       "elapsed_us": elapsed.as_micros(), "host_results":self.host.applied(), "changes":self.host.changes()})
             )
             .unwrap();
         }
@@ -114,13 +119,21 @@ impl Dock {
     fn point(&mut self, text: &str) -> (f32, f32) {
         for _ in 0..20 {
             let tree = self.ctx.accessibility();
-            let node = tree.nodes.iter().map(|(_, n)| n).find(|n| {
-                !matches!(n.role(), Role::Label | Role::Heading)
-                    && [n.label(), n.placeholder()].into_iter().flatten().any(|s| {
-                        text.strip_prefix('*')
-                            .map_or(s == text, |part| s.contains(part))
-                    })
-            });
+            let node = if let Some(index) = text.strip_prefix("spin:") {
+                tree.nodes
+                    .iter()
+                    .map(|(_, n)| n)
+                    .filter(|n| n.role() == Role::SpinButton)
+                    .nth(index.parse().unwrap())
+            } else {
+                tree.nodes.iter().map(|(_, n)| n).find(|n| {
+                    !matches!(n.role(), Role::Label | Role::Heading)
+                        && [n.label(), n.placeholder()].into_iter().flatten().any(|s| {
+                            text.strip_prefix('*')
+                                .map_or(s == text, |part| s.contains(part))
+                        })
+                })
+            };
             let mut delta = 100.;
             if let Some(n) = node {
                 let r = n.bounds().unwrap();
@@ -161,7 +174,12 @@ impl Dock {
             let start = Instant::now();
             self.ctx.input.pointer = Some((self.width - 12., self.height - 25.));
             self.ctx.input.scroll = delta;
-            self.settle();
+            if self.app.pending() {
+                self.frame();
+                self.frame();
+            } else {
+                self.settle();
+            }
             self.log("scroll", text, start.elapsed());
         }
         self.shot("failure");
@@ -194,6 +212,14 @@ impl Dock {
         self.ctx.input.text.push_str(value);
         self.settle();
         self.log("text", label, start.elapsed());
+    }
+
+    fn increment(&mut self, field: &str) {
+        self.press(field);
+        let start = Instant::now();
+        self.ctx.input.push_key(cpui::Key::Up);
+        self.settle();
+        self.log("key", "Up", start.elapsed());
     }
 
     fn drag(&mut self, label: &str, resize: bool, delta: (f32, f32), name: &str) {
@@ -526,9 +552,9 @@ impl Dock {
         assert_eq!(self.host.applied().len(), 2);
     }
 
-    fn import_copy(&mut self, parent: &Path) {
+    fn import_copy(&mut self, parent: &Path, light: bool) {
         self.task = "import";
-        let (_original, source) = workspace();
+        let (_original, source) = workspace(light);
         let home = parent.join("import-location");
         let destination = parent.join("destination");
         fs::create_dir(&destination).unwrap();
@@ -594,8 +620,15 @@ impl Dock {
     }
 }
 
+// The test process shares the host preference path across storage workers.
+static HOME: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+#[path = "overwrite.rs"]
+mod overwrite;
+
 #[test]
 fn production_tasks() {
+    let _home = HOME.lock().unwrap_or_else(|e| e.into_inner());
     let capture = std::env::var_os("TY_PLUS_PROOF_TAG").map(|tag| {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.tmp/runs/panel-proof");
         assert!(tag
@@ -620,7 +653,7 @@ fn production_tasks() {
         ]);
     }
     for (w, h, s, light) in sizes {
-        let (_run, root) = workspace();
+        let (_run, root) = workspace(light);
         let home = _run.path().join("preferences");
         std::env::set_var("TY_PLUS_PROOF_HOME", &home);
         let host = fixture::AeContext::default();
@@ -641,6 +674,7 @@ fn production_tasks() {
         };
         dock.ctx.set_system_dark(!light);
         dock.tasks(&root);
+        dock.operations(&root);
         assert_eq!(
             Location::Preferences(home)
                 .open(Choice::Resume, || root.join(".ty-plus-test-copy").is_file())
@@ -648,6 +682,7 @@ fn production_tasks() {
             root
         );
         dock.start_empty(_run.path().join("fresh"));
-        dock.import_copy(_run.path());
+        dock.import_copy(_run.path(), light);
+        dock.personal_preset(_run.path(), light);
     }
 }
