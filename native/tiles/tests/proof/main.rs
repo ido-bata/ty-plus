@@ -254,7 +254,11 @@ impl App for Proof {
                 ui.text("Open a composition to edit layers.");
                 if busy {
                     ui.text(&self.shelf.status).w_fill();
-                    return;
+                    // Mirrors PanelApp::ui: canvas screens stay visible but
+                    // disabled while a workspace operation is in flight.
+                    if !matches!(self.tool, Tool::Presets | Tool::Workspace | Tool::Layers) {
+                        return;
+                    }
                 }
                 match self.tool {
                     Tool::Layers => {
@@ -265,7 +269,7 @@ impl App for Proof {
                             .settings
                             .as_ref()
                             .ok_or_else(|| Failed::Unchanged("Choose a workspace first.".into()));
-                        let _ = ui::quick::saved(ui, settings, true, false, |_, _| {});
+                        let _ = ui::quick::saved(ui, settings, true, busy, |_, _| {});
                         ui.heading("Named operations").w_fill();
                         if self
                             .shelf
@@ -282,7 +286,7 @@ impl App for Proof {
                         }
                         let named = self.shelf.named.as_deref();
                         let query = self.shelf.operation_query.clone();
-                        let _ = ui::quick::named(ui, named, &query, false, |_, _| {});
+                        let _ = ui::quick::named(ui, named, &query, busy, |_, _| {});
                         ui.text("Project and layers (host-bound, not rendered offscreen)")
                             .w_fill();
                         return;
@@ -297,16 +301,18 @@ impl App for Proof {
                         return;
                     }
                 }
-                ui.text(&self.shelf.status).w_fill();
+                if !busy {
+                    ui.text(&self.shelf.status).w_fill();
+                }
                 if self.tool == Tool::Workspace || self.shelf.root.is_none() {
-                    request = self.shelf.chooser(ui, false);
+                    request = self.shelf.chooser(ui, busy);
                     return;
                 }
-                request = self.shelf.tabs(ui, false);
+                request = self.shelf.tabs(ui, busy);
                 if request.is_some() {
                     return;
                 }
-                let grid = self.shelf.grid(ui, false);
+                let grid = self.shelf.grid(ui, busy);
                 self.hits = grid
                     .hits
                     .iter()
@@ -330,7 +336,7 @@ impl App for Proof {
                 if let Some(tile) = self.shelf.chosen() {
                     let title = tile.title.clone();
                     ui.text(&title).w_fill();
-                    let response = ui::navigation::apply_selected(ui, false);
+                    let response = ui::navigation::apply_selected(ui, busy);
                     self.apply_rect = Some(response.rect());
                     if response.clicked() {
                         self.record("apply-preset", "apply-selected", json!({"tile": title}));
@@ -344,8 +350,8 @@ impl App for Proof {
                     .as_ref()
                     .map(|items| items.recipes.as_slice());
                 let query = self.shelf.query().to_owned();
-                let _ = ui::quick::named(ui, recipes, &query, false, |_, _| {});
-                if let Some(edit) = self.shelf.layout(ui, false) {
+                let _ = ui::quick::named(ui, recipes, &query, busy, |_, _| {});
+                if let Some(edit) = self.shelf.layout(ui, busy) {
                     request = Some(edit);
                 }
             })
