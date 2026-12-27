@@ -25,6 +25,26 @@ use ty_plus_workspace::{checked_file, downloads, presets::with_snapshot, publish
 
 pub type Register = fn(&Path, &str, &str, &Path, &str) -> io::Result<String>;
 
+/// No transport, consent or registration on this path. Reopen the exact loose
+/// file acknowledged by the worker, even if a second row has the same title.
+pub fn registered(root: &Path, id: &str, item: &Item) -> Result<crate::library::Entry, Failed> {
+    let selected = Selection::from_detail(item, 0).ok_or_else(mismatch)?;
+    let (content, file) = selected.detail();
+    let key = format!("{content}-r{}", file.revision);
+    ty_plus_workspace::library::downloaded(
+        &test_copy(root)?,
+        id,
+        &key,
+        Path::new(&selected.destination()),
+        &file.sha256.to_ascii_lowercase(),
+    )
+    .map_err(|_| {
+        Failed::Unchanged(
+            "Registration changed. Open Saved downloads and review this revision again.".into(),
+        )
+    })
+}
+
 fn mismatch() -> Failed {
     Failed::Unchanged("Catalog details, saved receipt or file changed. Refresh and review.".into())
 }

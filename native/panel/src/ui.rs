@@ -239,6 +239,12 @@ impl App for PanelApp {
                                 self.refresh = true;
                                 ui.waker().wake();
                             }
+                            if let (Some((id, item)), Some(root)) = (self.catalog.take_registration(), self.shelf.root.as_deref()) {
+                                self.library.bind(&self.ctx, &self.dock.lease);
+                                self.library.open_download(ui, root, id, item);
+                                self.tool = Tool::Library;
+                                ui.waker().wake();
+                            }
                             return;
                         }
                         Tool::Library => {
@@ -249,6 +255,11 @@ impl App for PanelApp {
                             self.library.bind(&self.ctx,&self.dock.lease);
                             if self.library.ui(ui,self.shelf.root.as_deref(),self.shelf.number) {
                                 self.refresh = true;
+                                ui.waker().wake();
+                            }
+                            if let Some((panel, entry)) = self.library.take_panel() {
+                                request = Some(Request::Show(panel, Box::new(entry)));
+                                self.tool = Tool::Presets;
                                 ui.waker().wake();
                             }
                             return;
