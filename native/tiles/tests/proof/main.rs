@@ -262,6 +262,11 @@ impl App for Proof {
                 ui.text("Open a composition to edit layers.");
                 if busy {
                     ui.text(&self.shelf.status).w_fill();
+                    // Mirrors PanelApp::ui: canvas screens stay visible but
+                    // disabled while a workspace operation is in flight.
+                    if !matches!(self.tool, Tool::Presets | Tool::Workspace | Tool::Layers) {
+                        return;
+                    }
                 }
                 match self.tool {
                     Tool::Layers => {
