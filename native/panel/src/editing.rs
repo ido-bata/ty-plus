@@ -299,7 +299,7 @@ impl Controls<'_> {
             ))
             .w_fill();
         } else {
-            ui.text(tr(ui, "Open a composition to edit layers."));
+            ui.text(tr(ui, "Open a composition."));
         }
         if self.session.busy()
             && self.session.can_cancel

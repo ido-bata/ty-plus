@@ -122,7 +122,7 @@ pub fn tr<'s>(ui: &Ui<'_>, message: &'s str) -> &'s str {
         "Slide entire layers with their keys. Keep duration." => "長さを保ち、レイヤー全体をキーと一緒に移動します。",
         "Two linear opacity keys per layer · One Undo" => "レイヤーごとに不透明度のリニアキーを2つ作成します。1回で取り消せます。",
         "This preset changed or was removed. Reopen it from Presets." => "プリセットが変更または削除されました。一覧から開き直してください。",
-        "Open a composition to edit layers." => "コンポを開いてください。",
+        "Open a composition." => "コンポを開いてください。",
         "Cancel pending edit" => "待機中の編集を取り消す",
         "Refresh info" => "情報を更新",
         "Remember selected layers" => "選択レイヤーを記憶",

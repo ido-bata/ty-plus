@@ -253,10 +253,7 @@ impl App for Proof {
         ui.key(self.tool, |ui| {
             ui::shelf::workspace_body(ui, self.tool, busy, |ui, status_only| {
                 // `Controls::show` with no host observation.
-                ui.text(ui::navigation::labels::tr(
-                    ui,
-                    "Open a composition to edit layers.",
-                ));
+                ui.text(ui::navigation::labels::tr(ui, "Open a composition."));
                 if busy {
                     ui.text(ui::navigation::labels::tr(ui, &self.shelf.status))
                         .w_fill();
