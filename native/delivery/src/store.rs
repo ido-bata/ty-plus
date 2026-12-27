@@ -2,6 +2,8 @@
 //! record is replaced. The caller must stop AE and all data writers before switching.
 use crate::{digest, invalid, package, release, signature, Candidate, Target};
 use serde_json::{json, Value};
+mod reservation;
+pub use reservation::Review;
 #[cfg(test)]
 #[path = "trial.rs"]
 mod trial;

@@ -8,7 +8,7 @@ use std::{
     path::Path,
     process::{Command, Stdio},
 };
-use ty_plus_workspace::checked_file;
+use ty_plus_workspace::{checked_file, generation::Running};
 
 pub(super) fn version() -> String {
     let package: Value =
@@ -65,7 +65,13 @@ pub(super) fn artifact(manifest: &Value, windows: bool) -> Result<(String, Strin
             .collect::<BTreeSet<_>>()
             != required
         || manifest["trust"]["mode"] != "release"
-        || (manifest["trust"].get("signature").is_some() && !signature(&manifest["trust"], windows))
+        || manifest["trust"].get("signature").is_some_and(|declared| {
+            !signature(&manifest["trust"], windows)
+                || !declared["certificateSha256"]
+                    .as_str()
+                    .zip(file["signature"]["certificateSha256"].as_str())
+                    .is_some_and(|(a, b)| a.eq_ignore_ascii_case(b))
+        })
         || manifest["workers"].as_object().is_none_or(|v| v.len() != 1)
         || file["relativePath"] != path
         || !signature(file, windows)
@@ -77,24 +83,13 @@ pub(super) fn artifact(manifest: &Value, windows: bool) -> Result<(String, Strin
 
 // Refuse scripts or the wrong target before spawn. The worker also checks its embedded identity.
 pub(super) fn executable(mut file: impl Read + Seek, windows: bool) -> io::Result<bool> {
+    if windows {
+        return pe(file, false);
+    }
     let length = file.seek(SeekFrom::End(0))?;
     file.rewind()?;
     let mut head = [0u8; 64];
     file.read_exact(&mut head)?;
-    if windows {
-        if &head[..2] != b"MZ" {
-            return Ok(false);
-        }
-        let offset = u64::from(u32::from_le_bytes(head[60..64].try_into().unwrap()));
-        if offset < 64 || offset + 26 > length {
-            return Ok(false);
-        }
-        file.seek(SeekFrom::Start(offset))?;
-        file.read_exact(&mut head[..26])?;
-        return Ok(&head[..6] == b"PE\0\0\x64\x86"
-            && head[22] & 2 != 0
-            && head[24..26] == [0x0b, 0x02]);
-    }
     if head[..4] != [0xca, 0xfe, 0xba, 0xbe] {
         return Ok(false);
     }
@@ -124,6 +119,26 @@ pub(super) fn executable(mut file: impl Read + Seek, windows: bool) -> io::Resul
         arches.insert(cpu);
     }
     Ok(arches.contains(&0x0100_0007) && arches.contains(&0x0100_000c))
+}
+
+fn pe(mut file: impl Read + Seek, plugin: bool) -> io::Result<bool> {
+    let length = file.seek(SeekFrom::End(0))?;
+    file.rewind()?;
+    let mut head = [0u8; 64];
+    file.read_exact(&mut head)?;
+    let offset = u64::from(u32::from_le_bytes(head[60..64].try_into().unwrap()));
+    if &head[..2] != b"MZ" || offset < 64 || offset + 26 > length {
+        return Ok(false);
+    }
+    file.seek(SeekFrom::Start(offset))?;
+    file.read_exact(&mut head[..26])?;
+    let optional = u64::from(u16::from_le_bytes([head[20], head[21]]));
+    Ok(&head[..6] == b"PE\0\0\x64\x86"
+        && optional >= 112
+        && offset + 24 + optional <= length
+        && head[22] & 2 != 0
+        && (head[23] & 0x20 != 0) == plugin
+        && head[24..26] == [0x0b, 0x02])
 }
 
 // The manifest is not a trust root. Bind its digest to the signed bundle
@@ -164,25 +179,59 @@ fn verify_origin(
         }
         digest(&work.path().join("codesign0")).map_err(|_| untrusted())
     };
-    let signer = certificate(bundle)?;
-    let expected = manifest["workers"]["macos"]["signature"]["certificateSha256"]
+    verify_pair(bundle, copy, &manifest["workers"]["macos"], certificate)
+}
+
+#[cfg(any(target_os = "macos", all(windows, target_arch = "x86_64"), test))]
+fn verify_pair(
+    plugin: &Path,
+    copy: &Path,
+    worker: &Value,
+    certificate: impl Fn(&Path) -> Result<String, Failed>,
+) -> Result<(), Failed> {
+    let signer = certificate(plugin)?;
+    let expected = worker["signature"]["certificateSha256"]
         .as_str()
         .ok_or_else(untrusted)?;
-    if signer != certificate(copy)? || !signer.eq_ignore_ascii_case(expected) {
+    if !is_digest(&signer)
+        || !signer.eq_ignore_ascii_case(expected)
+        || !signer.eq_ignore_ascii_case(&certificate(copy)?)
+    {
         return Err(untrusted());
     }
     Ok(())
 }
 
-// No native Authenticode verifier is connected to the panel yet.
-#[cfg(not(target_os = "macos"))]
+#[cfg(all(windows, target_arch = "x86_64"))]
+fn verify_origin(resources: &Path, copy: &Path, _: &Path, manifest: &Value) -> Result<(), Failed> {
+    let plugin = checked_file(resources, Path::new("TyPlus.aex")).map_err(|_| untrusted())?;
+    verify_pair(&plugin, copy, &manifest["workers"]["windows"], |path| {
+        ty_plus_workspace::authenticode::signer(path).map_err(|_| untrusted())
+    })
+}
+
+#[cfg(not(any(target_os = "macos", all(windows, target_arch = "x86_64"))))]
 fn verify_origin(_: &Path, _: &Path, _: &Path, _: &Value) -> Result<(), Failed> {
     Err(untrusted())
 }
 
 // The worker acquires a writable installation lease. Run a byte-verified copy
 // in private scratch so the signed bundle and its parent remain read-only.
-pub(super) fn command(resources: &Path, scratch: &Path) -> Result<Command, Failed> {
+pub(super) fn command(
+    resources: &Path,
+    scratch: &Path,
+    current: Option<&Running>,
+) -> Result<Command, Failed> {
+    prepare(resources, scratch, current, cfg!(windows), verify_origin)
+}
+
+fn prepare(
+    resources: &Path,
+    scratch: &Path,
+    current: Option<&Running>,
+    windows: bool,
+    verify: impl FnOnce(&Path, &Path, &Path, &Value) -> Result<(), Failed>,
+) -> Result<Command, Failed> {
     let path =
         checked_file(resources, Path::new("worker/manifest.json")).map_err(|_| untrusted())?;
     let file = fs::File::open(path).map_err(|_| untrusted())?;
@@ -190,7 +239,21 @@ pub(super) fn command(resources: &Path, scratch: &Path) -> Result<Command, Faile
         return Err(untrusted());
     }
     let manifest = serde_json::from_reader(file).map_err(|_| untrusted())?;
-    let (relative, sha) = artifact(&manifest, cfg!(windows))?;
+    let (relative, sha) = artifact(&manifest, windows)?;
+    if windows {
+        let plugin = checked_file(resources, Path::new("TyPlus.aex")).map_err(|_| untrusted())?;
+        if !fs::File::open(plugin)
+            .and_then(|f| pe(f, true))
+            .unwrap_or(false)
+        {
+            return Err(untrusted());
+        }
+    }
+    if let Some(running) = current {
+        running
+            .verify_worker(resources, &sha)
+            .map_err(|_| untrusted())?;
+    }
     let source = checked_file(resources, Path::new(&relative)).map_err(|_| untrusted())?;
     let copy = scratch.join("install").join(&relative);
     fs::create_dir_all(copy.parent().ok_or_else(untrusted)?).map_err(|_| untrusted())?;
@@ -199,12 +262,12 @@ pub(super) fn command(resources: &Path, scratch: &Path) -> Result<Command, Faile
         return Err(untrusted());
     }
     if !fs::File::open(&copy)
-        .and_then(|f| executable(f, cfg!(windows)))
+        .and_then(|f| executable(f, windows))
         .unwrap_or(false)
     {
         return Err(untrusted());
     }
-    verify_origin(resources, &copy, scratch, &manifest)?;
+    verify(resources, &copy, scratch, &manifest)?;
     let mut cmd = Command::new(copy);
     #[cfg(windows)]
     {
@@ -218,3 +281,7 @@ pub(super) fn command(resources: &Path, scratch: &Path) -> Result<Command, Faile
         .stderr(Stdio::null());
     Ok(cmd)
 }
+
+#[cfg(test)]
+#[path = "bundle_tests.rs"]
+mod tests;

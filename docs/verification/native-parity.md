@@ -1,6 +1,6 @@
 # AE クライアント移行の受入表
 
-[現行の検証記録](e2e-acceptance/use-case-matrix.md) にある 91 件を、#1086 の監査起点 a34cf4ab と #1113・#1116・#1117・#1118・#1115 の変更に対応付けた。#1121〜#1124・#1143 の作業分はこのブランチで確認できる範囲を記載した。現行結果は CEP 版の記録で、右端はネイティブ版の macOS と Windows の実測を示す。#1120 の Mac 先行実証、#1101 の両 OS での受入、公開判断はそれぞれ別に行う。
+[現行の検証記録](e2e-acceptance/use-case-matrix.md) にある 91 件を、#1086 の監査起点 a34cf4ab と #1113・#1116・#1117・#1118・#1115 の変更に対応付けた。#1121〜#1125・#1143 の作業分はこのブランチで確認できる範囲を記載した。現行結果は CEP 版の記録で、右端はネイティブ版の macOS と Windows の実測を示す。#1120 の Mac 先行実証、#1101 の両 OS での受入、公開判断はそれぞれ別に行う。
 
 担当欄は残る確認または開発を引き継ぐ Issue。接続欄の「接続」は記載した実装範囲でパネルから利用可能、「一部」は操作の一部だけが利用可能、「タブ」は 1 ドック内の論理面、「開発」は試験ビルド限定、「未接」は検査処理や基礎機能まで、「なし」はその目的への経路が未実装。局所欄は下記の試験群を参照し、「未」はその操作を検査していない。製品上の不足と実機に残る確認を区別する。
 
@@ -57,7 +57,7 @@
 | UC-E04 | support root 変更 → relocation/copy/delete → 全パネル reload | 未実施 | #1123・#1143 | 管理下のコピーと保存先を切替。設定、承認、旧配置を失効し、再読込で復帰 | 一部 | 設定 | 配布版の世代切替と全画面の反映。原本削除は実行しない | 未実施 |
 | UC-E05 | preset/script/plugin root 変更 | 未実施 | #1143 | 移行と復元で管理下の保存先を変更。外部パスは記録のみ保持 | 一部 | 設定 | 個別の外部フォルダー選択とプラグインの扱いを確認 | 未実施 |
 | UC-E06 | workspace backup export → 別状態で import | 未実施 | #1143 | バックアップを作成し、別コピーに復元。5 面の配置、画像、グループ、名前付き操作を再読込 | 一部 | 設定 | 配布世代と新形式の配置 ID での確認、実素材の再接続 | 未実施 |
-| UC-E07 | update channel 変更 + check now | mac:自動PASS(AE2027 dev-0140@6ac4db15。channel 変更の app.json 永続化 + Updates surface の feed check 終端状態) / win:PASS(AE2027 dev-0140@4e6c7ae3・online suite) | #1125 | 購読設定と配布候補の選別を個別に検証 | 一部 | 配布 | 設定画面から最新の配布物の確認を接続 | 未実施 |
+| UC-E07 | update channel 変更 + check now | mac:自動PASS(AE2027 dev-0140@6ac4db15。channel 変更の app.json 永続化 + Updates surface の feed check 終端状態) / win:PASS(AE2027 dev-0140@4e6c7ae3・online suite) | #1125・#1145 | 購読先の確認、再承認、取得、適用予約、破損予約の隔離と再予約を接続 | 一部 | 配布 | 停止後の起動と結果表示を接続し、実通信・実署名で確認 | 未実施 |
 | UC-E08 | feedback 送信 | 未実施 | #1123・#1143 | 下書きの検証と模擬応答を表示。外部送信なし | 一部 | 設定 | 既存の送信契約と拒否・通信失敗の表示を確認 | 未実施 |
 | UC-E09 | inputs toggle（anchor/alignment gesture） | 未実施 | #1122・#1123・#1143 | 位置とアンカーのドラッグを個別に切替。無効時は通常ボタン、確定前は書き込みなし | 一部 | 設定 | 実ドックでスクロールとジェスチャーの競合、確定と Undo を確認 | 未実施 |
 | UC-E10 | settings 保存失敗 → dialog alert 表示・データ非破壊 | mac:自動PASS(AE2027 dev-0140@6ac4db15) / win:未実施 | #1123・#1143 | 無変更、退避だけ完了、本体だけ変更、結果不明を区別。再読込後に復元を再試行 | 一部 | 設定 | 実 OS の書き込み失敗表示と復帰を確認 | 未実施 |
@@ -69,7 +69,7 @@
 | UC-F05 | notification feed 確認 | mac:自動PASS(AE2027 dev-0140@6ac4db15。empty cache → remote sync → items or empty に settle) / win:PASS(AE2027 dev-0140@4e6c7ae3・online suite) | #1096・#1098 | 通知応答の検証とキャッシュ | 接続 | 通知 | 実フィードと破損応答からの復旧を確認 | 未実施 |
 | UC-G01 | debug console：ログ集約・filter・eval・clear | win:自動PASS / mac:自動PASS(AE2027 dev-0140@6ac4db15) | #1100・#1125 | 検証ビルドに限定した診断と固定入力 | 開発 | 診断 | 任意評価を開放せず、ログとエラーの表示・消去を実測 | 未実施 |
 | UC-G02 | console reopen で replay | mac:自動PASS(AE2027 dev-0140@6ac4db15) / win:自動PASS | #1100・#1125 | 同一セッションの診断履歴を保持 | 開発 | 診断 | パネル再表示後の連番と履歴を実測 | 未実施 |
-| UC-G03 | operation worker verify（spawn→accept→result→exit） | mac:自動PASS(AE2027 dev-0140@6ac4db15) / win:自動PASS | #1096・#1125 | 通信、終了と受領内容の照合。Windows の製品起動は未接続 | 一部 | 通信 | ネイティブ配布物から署名済み worker を起動し終了を確認 | 未実施 |
+| UC-G03 | operation worker verify（spawn→accept→result→exit） | mac:自動PASS(AE2027 dev-0140@6ac4db15) / win:自動PASS | #1096・#1125 | 同梱 worker の版・能力・署名と実行応答を確認する経路 | 一部 | 通信 | 実署名の Windows 配布先と両 OS の起動・終了を確認 | 未実施 |
 | UC-G04 | panel surface の unhandled error が console に出る | 未実施 | #1100・#1125 | 診断イベントと絞り込み | 開発 | 診断 | 実際の未処理エラーと出所の表示を照合 | 未実施 |
 | UC-H01 | host context 取得（getHostContext/ping） | win:自動PASS / mac:自動PASS(AE2027 dev-0140@6ac4db15) | #1125 | 試験ビルドのホスト識別と OS・CPU 情報 | 開発 | 診断 | 認定したホストと観測結果を比較 | 未実施 |
 | UC-H02 | 複数機能連続操作（preset 作成→配置→実行→保存→reload→再実行） | mac:自動PASS(AE2027 dev-0140@6ac4db15) / win:未実施 | #1124 | 取得から再読込・適用・登録解除までの局所試験 | 一部 | 取得 | 作成から再実行までを同じ環境で連続測定 | 未実施 |
@@ -77,9 +77,9 @@
 | UC-H04 | 日本語・空白・記号・長いパスでの preset/設定 | 未実施 | #1123・#1124・#1143 | 長い日本語名と管理下のファイル参照 | 一部 | 移行 | 各 OS で空白・記号・長いパスを含む実素材を確認 | 未実施 |
 | UC-H05 | 表示倍率 100/125/150%・4K でのレイアウト | 未実施 | #1121 | 240・360・600 論理 px の 1 倍と 2 倍。全画面や 4K は未検査 | 一部 | 入力 | 100・125・150 % と 4K の実際のドックで測定 | 未実施 |
 | UC-H06 | AE 2026 / 1 世代前での smoke | 未実施 | #1101 | aepic v0.2.0 の SDK 型検査 | 未接 | 未 | 各対応世代の AE で実行 | 未実施 |
-| UC-H07 | 未署名 worker の Windows SmartScreen/SAC 観察 | 未実施 | #1125 | 模擬配布物の Windows 署名要件 | 未接 | 配布 | 配布候補で SmartScreen・SAC の動作を観測 | 未実施 |
+| UC-H07 | 未署名 worker の Windows SmartScreen/SAC 観察 | 未実施 | #1125 | Windows で署名元を照合。未署名時の起動を拒否 | 一部 | 配布 | 実署名と SmartScreen・SAC による動作を実測 | 未実施 |
 | UC-H08 | ZXP インストール → 起動 | 未実施 | #1125 | ZXP とネイティブ ZIP を区別 | 未接 | 配布 | 両 OS の初回導入・起動と旧版からの移行を実測 | 未実施 |
-| UC-H09 | 更新上書き → ユーザーデータ保持 → 旧版復旧 | 未実施 | #1125 | 模擬更新、中断、直前の世代とデータへの復帰 | 未接 | 配布 | 実配布物の切替・復旧後に原本と保存データを照合 | 未実施 |
+| UC-H09 | 更新上書き → ユーザーデータ保持 → 旧版復旧 | 未実施 | #1125 | 稼働中は予約まで。停止確認後の切替と中断・復旧を模擬試験 | 一部 | 配布 | 停止状態を確かめるランチャー、実際の起動と旧版復帰を確認 | 未実施 |
 | UC-H10 | 30 分/2 時間の耐久（メモリ・CPU・ログ） | 未実施 | #1101 | 未測定 | なし | 未 | 隔離環境で 30 分・2 時間の CPU・メモリ・ログを記録 | 未実施 |
 | UC-I01 | 破損 workspace-N.json 起動（D-09） | mac:自動PASS(AE2027 dev-0140@6ac4db15) / win:自動PASS | #1121 | 不正な配置の上書きを防止 | 一部 | 配置 | 隔離コピーから復旧し起動確認 | 未実施 |
 | UC-I02 | 破損 widgets.json 起動・編集（D-10） | mac:自動PASS(AE2027 dev-0140@6ac4db15) / win:自動PASS | #1121 | 定義の型・参照の検査 | 一部 | 移行 | 破損通知と復旧後の再編集を確認 | 未実施 |
@@ -89,7 +89,7 @@
 | UC-I06 | surface teardown/reload 連続（10 回） | 未実施 | #1121 | 観測できた閉鎖で発行済み要求を失効し、再表示で再照合 | 一部 | 要求 | 観測の合間の閉鎖と再表示は aepic #72。実ドックの再生成を 10 回確認 | 未実施 |
 | UC-I07 | AE 強制終了後の再起動 → 状態復元 | 未実施 | #1121・#1123・#1143・#1145 | 設定の本体置換失敗と模擬配布更新の中断を再現。強制終了は未実施 | 未接 | 配布 | 認定された異常終了試験で保存状態と復帰を確認 | 未実施 |
 | UC-I08 | preset scan timeout/大量ファイル | 未実施 | #1123・#1143 | バックアップで 256 素材、時間制限、待機中の取消を検査 | 一部 | 設定 | ライブラリの走査期限、上限付近の大量ファイルと OS の応答を確認 | 未実施 |
-| UC-J01 | 初めて使う：インストール→起動→onboarding→preset 取込→最初の preset 実行 | 未実施（部分: UC-A01 onboarding PASS、UC-J08 実 pack 実行 PASS。通しの単一ジャーニーとしては未実施） | #1121・#1125 | 保存先の作成、単体ファイルの登録と使用を個別に照合 | 一部 | 移行 | 両 OS で導入から最初の適用までを一続きで確認 | 未実施 |
+| UC-J01 | 初めて使う：インストール→起動→onboarding→preset 取込→最初の preset 実行 | 未実施（部分: UC-A01 onboarding PASS、UC-J08 実 pack 実行 PASS。通しの単一ジャーニーとしては未実施） | #1121・#1125・#1145 | 導入版の選択世代と保存先を照合し、開発用コピーを拒否 | 一部 | 配布 | 初回導入・移行後の実起動から最初の適用までを確認 | 未実施 |
 | UC-J02 | preset を作って使う：作成→配置→実行→編集→削除 | mac:自動PASS(AE2027 dev-0140@6ac4db15。create→place→run→edit→delete-attempt) / win:FAIL(AE2027 dev-0140@4e6c7ae3。journey本体はPASS、delete の host confirm modal(#32770)が間欠的に未出現。evalScript bridge健全を計測済み、ae-a8n#483系のhost modal render flakeとして記録) | #1099・#1124 | 取得、2 面 3 配置、適用、解除、保留要求の失効を隔離コピーで照合 | 一部 | 取得 | 各形式で作成から編集・登録解除までを通し、#1095 の再発がないことを確認 | 未実施 |
 | UC-J03 | レイアウトを作る：widget 追加→tile 配置→背景→snapshot→reload 復元 | mac:自動PASS(AE2027 dev-0140@6ac4db15。widget+tile+snapshot→reload→restore。背景エディタ B08 は未カバー) / win:PASS(AE2027 dev-0140@4e6c7ae3・journeys suite) | #1121 | 配置と位置スナップショット、Undo と Redo | 一部 | 配置 | ウィジェット追加・背景設定と再読込を通して確認 | 未実施 |
 | UC-J04 | 外観を整える：Style/Tokens/Grid/言語変更→live 反映→reload 維持 | mac:自動PASS(AE2027 dev-0140@6ac4db15。accent/grid/locale→live→reload) / win:PASS(AE2027 dev-0140@4e6c7ae3・journeys suite) | #1123・#1143 | 言語・色・テーマのプレビュー、保存と再読込 | 一部 | 設定 | グリッド変更と全画面での連続操作を確認 | 未実施 |
@@ -104,14 +104,16 @@
 
 | 局所欄 | 対象と証拠 |
 |---|---|
+| 制作・要求・読取 | [Quick とタイル](../../native/operations/quick-actions.md)、[位置・分布・アンカー](../../native/operations/spatial.md) |
+| 配布・通信 | [世代の選択・更新予約・復旧](../../native/delivery/update.md) |
 | 設定 | [言語・配色・ジェスチャー・作業環境の復旧](../../native/workspace/preferences.md) |
 | 登録・移行 | [フォルダー・画像・パック移送](../../native/workspace/packs.md) |
-| 移行・保存・配置 | [保存と移行](../../native/workspace/tests)、[配置と履歴](../../native/tiles/tests/workspace.rs)、[設定の競合](../../native/tiles/src/settings.rs) |
+| 移行・保存・配置 | [保存と移行](../../native/workspace/tests)、[開発用コピー](../../native/tiles/tests/workspace/main.rs)、[導入版の保存先](../../native/tiles/tests/workspace/installed.rs)、[設定の競合](../../native/tiles/src/settings.rs) |
 | 登録・承認・適用 | [複数配置、別面の再読込、解除、スクリプト承認](../../native/tiles/tests/activation.rs)、[.ffx の時刻と対象](../../native/panel/tests/bridge.test.ts) |
 | 制作・要求・読取 | [Quick とタイル](../../native/operations/quick-actions.md)、[位置・分布・アンカー](../../native/operations/spatial.md)、[操作定義](../../native/operations)、[確認と失効](../../native/commands)、[読み取りと変更の代役](../../native/panel/tests) |
 | 入力 | [画面外の操作と再利用](../../native/tiles/tests/fade_panel.rs)、[検索と変換確定](../../native/panel/src/ui/navigation.rs)、[取得から解除](../../native/tiles/src/catalog/controls.rs) |
 | 取得・通信・通知 | [取得・登録・削除の反例](../../native/tiles/src/catalog/tests.rs)、[worker](../../native/tiles/src/worker/tests.rs)、[既読と再読込](../../native/tiles/src/notifications.rs)。削除直前の反例は [worker の本番呼出経路](../../rust/apps/operation-worker/src/runtime/executor.rs) と #1118 の両 OS ジョブで照合 |
-| 配布・診断 | [試験応答での復旧と観測の共存](../../native/delivery)。配布先の登録と起動は #1125 |
+| 配布・診断 | [確定世代での設定復旧・画像差替え・Quick とタイルの再利用](../../native/delivery/update.md) は #1125。停止後の起動と切替は #1145、実配布物の確認は #1101 |
 
 ## AE の新しい制作操作
 
