@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#191a1d"/>
+  <path transform="translate(191 210) scale(.41)" fill="#fff" fill-rule="evenodd" d="M120 52H218V160H285L346 224L392 160H504L326.88 406C302.4 440 261 460 222 460C165.67 460 120 414.33 120 358V246H8V160H120Z M218 246V358H237Q250.88 358 259.52 346L331.52 246Z"/>
+  <text x="443" y="364" font-family="Inter" font-weight="600" font-size="178" letter-spacing="-9" fill="#fff">ty-plus</text>
+</svg>

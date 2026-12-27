@@ -1,4 +1,4 @@
-# ty-plus
+# <a href="docs/brand/README.md"><img src="web/public/favicon.svg" width="40" height="40" alt="Brand assets" align="absmiddle"></a> ty-plus
 
 **让预设与工具融入 Adobe After Effects 工作区。**  
 ty-plus 是免费、开源的 After Effects CEP 扩展，可集中管理常用操作并自定义工作区。
