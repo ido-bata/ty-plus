@@ -8,7 +8,7 @@ use std::{
 };
 use ty_plus_workspace::migration;
 pub use ty_plus_workspace::{
-    board::{Board, Change},
+    board::{Board, Change, Grid},
     generation::Running,
     layout::Rect,
     subscription::{Channel, Subscription},

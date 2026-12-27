@@ -15,6 +15,8 @@ fn no_marker_or_preference_can_authorize_a_product_write() {
     fs::write(&original, b"{}").unwrap();
     assert!(selected_root(&root).is_err());
     fs::write(root.join(".ty-plus-test-copy"), []).unwrap();
+    assert!(ty_plus_tiles::library::named_recipes(&root).is_err());
+    assert!(Settings::read(&root).get("motion").is_err());
     let preferences = folder.path().join("preferences");
     let active = || root.is_dir() && original.is_file();
     assert!(active());

@@ -56,4 +56,4 @@ Windows と macOS の CI では、開発用の配布物に同梱した未署名�
 
 停止を確認して更新処理を呼び出す外部ランチャー、隔離した初回起動、再起動時に AE が新しいプラグインを読み込む経路、復旧結果の画面表示は未接続。予約完了の表示だけで適用成功とは判定できない。
 
-[配布検査の仕様](README.md) に沿った macOS の署名・公証、Windows の Authenticode、実際の通信と両 OS での worker 起動・終了は、[候補版の受入手順](../../docs/verification/native-rollout.md) で検証する。試験用の署名応答や模擬バイナリの結果で代用しない。
+[配布検査の仕様](../../docs/specs/native-distribution.md) に沿った macOS の署名・公証、Windows の Authenticode、実際の通信と両 OS での worker 起動・終了は、[候補版の受入手順](../../docs/verification/native-rollout.md) で検証する。試験用の署名応答や模擬バイナリの結果で代用しない。

@@ -129,6 +129,14 @@ pub fn recipes(root: &Path, panel: u8) -> Result<Vec<Recipe>, Failed> {
     panel_items(root, panel).map(|items| items.recipes)
 }
 
+pub fn named_recipes(root: &Path) -> Result<Vec<Recipe>, Failed> {
+    let items = library::named_recipes(&selected_root(root)?)
+        .map_err(|error| Failed::Unchanged(error.to_string()))?;
+    let mut recipes: Vec<_> = items.into_iter().map(Recipe).collect();
+    recipes.sort_by(|a, b| (a.title(), a.identity()).cmp(&(b.title(), b.identity())));
+    Ok(recipes)
+}
+
 fn stale() -> Failed {
     Failed::Unchanged("Preset changed or removed. Reload and review before applying.".into())
 }
