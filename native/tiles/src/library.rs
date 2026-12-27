@@ -133,7 +133,7 @@ pub fn panel_items(root: &Path, panel: u8) -> Result<PanelItems, Failed> {
 }
 
 pub fn prepare_placements(root: &Path, active: impl Fn() -> bool) -> Result<(), Failed> {
-    library::prepare_placements(&test_copy(root)?, active).map_err(|error| match error {
+    library::prepare_placements(&crate::test_copy(root)?, active).map_err(|error| match error {
         ChangeError::Partial(error) => Failed::Partial(format!(
             "Some panels were upgraded. Reload to finish placing the remaining operations. {error}"
         )),
