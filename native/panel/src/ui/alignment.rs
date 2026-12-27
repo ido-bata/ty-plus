@@ -1,17 +1,23 @@
 //! AE supplies layer identity and timing. The bridge only supplies missing
 //! stretch checks, slide/trim setters and a read-back in the same dispatch.
-use super::{
-    arrange::{self, Mode},
-    spatial,
-};
-use crate::{
-    editing::{unchanged, Controls, Failed, Host},
-    generated::scripts::{self, TsLayerTiming},
-};
+pub(super) mod arrange;
+mod spatial;
+
+use self::arrange::Mode;
+use super::navigation::labels::tr;
+use crate::editing::{unchanged, Controls, Failed, Host};
+#[cfg(test)]
+use crate::fixture::{alignment_snapshot as snapshot, timing_apply as apply};
+#[cfg(not(test))]
+use crate::generated::scripts::{self, TsLayerTiming};
+#[cfg(not(test))]
 use aepic_core::script::ScriptContext;
-use ty_plus_operations::alignment::{frames, Alignment, AlignmentPlan, Snapshot, Span};
+#[cfg(not(test))]
+use ty_plus_operations::alignment::{frames, Snapshot, Span};
+use ty_plus_operations::alignment::{Alignment, AlignmentPlan};
 use ty_plus_tiles::reason;
 
+#[cfg(not(test))]
 fn snapshot(host: &Host<'_>) -> Result<Snapshot, Failed> {
     let unavailable = |_| unchanged("Cannot read the selected layer timing.");
     let fps = host.comp.fps(host.ctx).map_err(unavailable)?;
@@ -57,6 +63,7 @@ fn resolve(host: &Host<'_>, shown: &AlignmentPlan) -> Result<AlignmentPlan, Fail
     shown.definition.plan(&snapshot(host)?).map_err(unchanged)
 }
 
+#[cfg(not(test))]
 fn apply(host: &Host<'_>, plan: AlignmentPlan) -> Result<String, Failed> {
     let comp = plan.target.comp.id.into();
     let fps = plan.changes.fps;
@@ -164,8 +171,8 @@ impl Editor {
         if self.mode != Mode::Time {
             return ui.key(self.mode, |ui| self.geometry.ui(ui, controls, self.mode));
         }
-        ui.heading("Align time").w_fill();
-        let refresh = ui.button("Refresh timing").w_fill().clicked()
+        ui.heading(tr(ui, "Align time")).w_fill();
+        let refresh = ui.button(tr(ui, "Refresh timing")).w_fill().clicked()
             || controls.changed()
             || self.plans.is_empty();
         if refresh {
@@ -182,7 +189,7 @@ impl Editor {
         }
         for (index, (_, title)) in MODES.iter().enumerate() {
             let button = ui
-                .button(title)
+                .button(tr(ui, title))
                 .w_fill()
                 .disabled(self.plans[index].is_err());
             let button = if self.selected == index {
@@ -204,11 +211,14 @@ impl Editor {
         };
         let trim = plan.definition == Alignment::TrimShortest;
         ui.text(reference(plan)).w_fill();
-        ui.text(if trim {
-            "Shorten OUT only. IN and key times stay fixed."
-        } else {
-            "Slide entire layers with their keys. Keep duration."
-        })
+        ui.text(tr(
+            ui,
+            if trim {
+                "Shorten OUT only. IN and key times stay fixed."
+            } else {
+                "Slide entire layers with their keys. Keep duration."
+            },
+        ))
         .w_fill();
         for edit in &plan.changes.edits {
             let (a, b) = (edit.before, edit.after);
@@ -231,7 +241,7 @@ impl Editor {
             ui.text(&self.status).w_fill();
         }
         if ui.key((self.revision, self.selected), |ui| {
-            ui.button("Apply timing")
+            ui.button(tr(ui, "Apply timing"))
                 .primary()
                 .w_fill()
                 .disabled(controls.busy())

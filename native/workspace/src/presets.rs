@@ -78,7 +78,10 @@ fn inspect(
         if only.is_some_and(|expected| expected != placement_id) {
             continue;
         }
-        let record = &catalog.presets[preset_id];
+        let Some(record) = catalog.presets.get(preset_id) else {
+            // An explicit grid reference may belong to a named operation.
+            continue;
+        };
         let path = Path::new(record["filePath"].as_str().unwrap());
         if record["type"] != "preset"
             || !path

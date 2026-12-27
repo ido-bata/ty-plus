@@ -22,6 +22,14 @@ done
 (
     cd native/tiles
     cargo +stable test --locked --features installed --test installed
+    cargo +stable test --locked --features installed --test components \
+        an_unidentified_plugin_cannot_open_a_workspace_in_the_dock -- --exact
+    results="$TMPDIR/installed.log"
+    cargo +stable test --locked --features installed --lib workspace::installed:: | tee "$results"
+    grep -Eq 'test result: ok\. [1-9][0-9]* passed' "$results" || {
+        echo "No installed workspace tests ran" >&2
+        exit 1
+    }
 )
 bun run tsc -p native/workspace/tsconfig.json
 bun test ./native/workspace/tests/compatibility.test.ts

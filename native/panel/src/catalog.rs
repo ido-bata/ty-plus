@@ -1,10 +1,13 @@
 //! Catalog UI. Only a confirmation can send a download, install or removal.
 //! File access, network, verification, extraction and registration stay off the UI thread.
-use crate::ui::navigation::preset;
+use crate::ui::navigation::{labels::tr, preset};
 use cpui::Ui;
+#[cfg(all(unix, not(test)))]
 use std::{
     ffi::{CStr, OsStr},
     os::unix::ffi::OsStrExt,
+};
+use std::{
     path::{Path, PathBuf},
     sync::{
         atomic::{AtomicBool, Ordering},
@@ -19,6 +22,7 @@ use ty_plus_tiles::{
 };
 
 // Locate the loaded plugin, not the host executable or current directory.
+#[cfg(all(unix, not(test)))]
 pub(crate) fn image() -> Option<PathBuf> {
     let mut info = std::mem::MaybeUninit::<libc::Dl_info>::uninit();
     // SAFETY: dladdr receives the address of a live function in this module.
@@ -39,6 +43,12 @@ pub(crate) fn image() -> Option<PathBuf> {
     Some(image)
 }
 
+#[cfg(test)]
+pub(crate) fn image() -> Option<PathBuf> {
+    None
+}
+
+#[cfg(not(test))]
 fn resources() -> Option<PathBuf> {
     Some(image()?.parent()?.parent()?.join("Resources"))
 }
@@ -86,6 +96,8 @@ pub struct Editor {
     updates: Vec<String>,
     notices: Vec<Notice>,
     selected: Option<usize>,
+    registered: Option<(String, Item)>,
+    opening: bool,
     pending: Option<Pending>,
     status: String,
     workspace: Option<PathBuf>,
@@ -104,6 +116,13 @@ fn message(error: Failed) -> String {
 }
 
 impl Editor {
+    pub(crate) fn take_registration(&mut self) -> Option<(String, Item)> {
+        if std::mem::take(&mut self.opening) {
+            return self.registered.clone();
+        }
+        None
+    }
+
     pub fn busy(&self) -> bool {
         self.pending.is_some()
     }
@@ -160,10 +179,14 @@ impl Editor {
                     self.results.len()
                 )
             }
-            Ok(Outcome::Catalog(Reply::Registered(_))) => {
+            Ok(Outcome::Catalog(Reply::Registered(id))) => {
                 changed = true;
-                self.selected = None;
-                "Registered. Place FFX presets on a panel from the library. Review scripts before running them.".into()
+                self.registered = self
+                    .selected
+                    .take()
+                    .and_then(|index| self.results.get(index).cloned())
+                    .map(|item| (id, item));
+                "Registered in Library. Nothing placed or run.".into()
             }
             Ok(Outcome::Catalog(Reply::Installed(name))) => {
                 changed = true;
@@ -218,19 +241,36 @@ impl Editor {
         let (tx, rx) = channel();
         let wake = ui.waker();
         let root = root.to_owned();
+        #[cfg(test)]
+        let network = crate::fixture::network_state();
         let cancellable = !matches!(&task,Task::Catalog(job) if !job.cancellable());
-        self.status = if cancellable {
-            "Working…"
+        self.status = if let Some(item) = self
+            .selected
+            .and_then(|index| self.results.get(index))
+            .filter(|_| self.page == Page::Catalog)
+        {
+            format!("Checking {} · r{}…", item.title, item.revision)
+        } else if cancellable {
+            "Working…".into()
         } else {
-            "Removing the confirmed package…"
-        }
-        .into();
+            "Removing the confirmed package…".into()
+        };
         let started = std::thread::Builder::new().spawn(move || {
+            #[cfg(not(test))]
             let result = match task {
                 Task::Catalog(job) => job
                     .run(&root, &resources().unwrap_or_default(), register, &flag)
                     .map(Outcome::Catalog),
                 Task::News(action) => action.run(&root, &flag).map(Outcome::News),
+            };
+            #[cfg(test)]
+            let result = match task {
+                Task::Catalog(job) => job
+                    .execute(&root, &network, register, &flag)
+                    .map(Outcome::Catalog),
+                Task::News(action) => action
+                    .execute(&root, &flag, || network.feed(&flag))
+                    .map(Outcome::News),
             };
             if tx.send(result).is_ok() {
                 wake.wake()
@@ -248,7 +288,7 @@ impl Editor {
     }
 
     pub fn ui(&mut self, ui: &mut Ui<'_>, root: Option<&Path>, register: Register) -> bool {
-        ui.heading("Online").w_fill();
+        ui.heading(tr(ui, "Online")).w_fill();
         if self.workspace.as_deref() != root {
             *self = Self {
                 workspace: root.map(Path::to_owned),
@@ -379,6 +419,17 @@ impl Editor {
                 self.status.clear()
             }
         } else {
+            if let Some((_, item)) = &self.registered {
+                ui.text(format!(
+                    "{} · r{} · {}",
+                    item.title, item.revision, item.content_id
+                ))
+                .w_fill();
+                if button(ui, "Open in Library") {
+                    self.opening = true;
+                    return None;
+                }
+            }
             ui.text_input(&mut self.query)
                 .placeholder("Search the catalog")
                 .w_fill()

@@ -12,7 +12,7 @@ use ty_plus_delivery::{Candidate, Target};
 
 pub enum Action<'a> {
     Check(Channel),
-    Reserve(Box<Review<'a>>),
+    Confirm(Box<Review<'a>>),
 }
 
 pub struct Report<'a> {
@@ -32,10 +32,10 @@ fn target() -> Result<Target, Failed> {
 }
 
 fn failure(error: io::Error) -> Failed {
-    if error.kind() == io::ErrorKind::Interrupted {
-        Failed::Unknown(error.to_string())
-    } else {
-        Failed::Unchanged(format!("Cannot prepare an update. {error}"))
+    match error.kind() {
+        io::ErrorKind::Interrupted => Failed::Unknown(error.to_string()),
+        io::ErrorKind::AlreadyExists => Failed::Unchanged(error.to_string()),
+        _ => Failed::Unchanged(format!("Cannot prepare an update. {error}")),
     }
 }
 
@@ -79,26 +79,37 @@ impl<'a> Action<'a> {
                 if current.subscription().map_err(failure)? != expected {
                     return Err(Failed::Changed);
                 }
-                let message = if offer.is_some() {
-                    "Review the proposed update before downloading."
-                } else {
-                    "No newer native release on this channel."
+                let message = match offer.as_deref() {
+                    Some(Review::Download(_)) => "Review the proposed update before downloading.",
+                    Some(Review::Quarantine(_)) => "The reservation is damaged or out of date. No download or installation started.",
+                    None => "No newer native release on this channel.",
                 };
                 Ok(Report {
                     offer,
                     message: message.into(),
                 })
             }
-            Self::Reserve(review) => {
-                if review.candidate().target() != target {
-                    return Err(Failed::Changed);
+            Self::Confirm(review) => match *review {
+                Review::Download(offer) if offer.candidate().target() == target => {
+                    let version = offer.candidate().version().to_string();
+                    offer
+                        .reserve(current, active, load, |candidate| fetch(Some(candidate)))
+                        .map_err(failure)?;
+                    Ok(Report {
+                        offer: None,
+                        message: format!("Version {version} reserved. Save your work and close AE before running the updater. Installation and signature checks are pending."),
+                    })
                 }
-                let version = review.candidate().version().to_string();
-                review
-                    .reserve(current, active, load, |candidate| fetch(Some(candidate)))
-                    .map_err(failure)?;
-                Ok(Report{offer:None,message:format!("Version {version} reserved. Save your work and close AE before running the updater. Installation and signature checks are pending.")})
-            }
+                Review::Quarantine(invalid) if invalid.target() == target => {
+                    invalid.confirm(current, active).map_err(failure)?;
+                    Ok(Report {
+                        offer: None,
+                        message: "Reservation set aside. Use Check now to review a new download."
+                            .into(),
+                    })
+                }
+                _ => Err(Failed::Changed),
+            },
         }
     }
 }
@@ -106,34 +117,16 @@ impl<'a> Action<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
-    use sha2::{Digest, Sha256};
+    use crate::workspace::installed::fixture;
     use std::{cell::RefCell, fs, process::Command};
 
     #[test]
     fn product_input_rechecks_the_approval_and_waits_for_the_separate_fetch_process() {
         let temp = tempfile::tempdir().unwrap();
         let root = temp.path().canonicalize().unwrap();
-        let slot = root.join("slot-current");
-        let distribution = slot.join("distribution");
-        fs::create_dir_all(&distribution).unwrap();
-        let workspace = ty_plus_workspace::migration::create(&slot).unwrap();
-        let image = distribution.join("TyPlus.aex");
-        fs::write(&image, b"fixture plugin").unwrap();
-        let manifest = json!({
-            "format":"ty-plus.native/1","releaseVersion":"0.15.0","platform":"windows",
-            "profile":"release","e2e":false,
-            "plugin":format!("{:x}",Sha256::digest(b"fixture plugin")),"worker":"ab".repeat(32)
-        });
-        fs::write(distribution.join("native.json"), manifest.to_string()).unwrap();
-        let activation = json!({
-            "source":{"platform":"windows","root":null,"version":"0.0.0"},
-            "active":"slot-current","previous":null,"trial":null
-        })
-        .to_string();
-        fs::write(root.join("activation.json"), &activation).unwrap();
-        fs::write(root.join("update.lock"), []).unwrap();
-        let installed = Running::attach(&image, "0.15.0").unwrap();
+        let (_, installed) = fixture(&root, None);
+        let workspace = root.join("slot-current/ty-plus");
+        let activation = fs::read_to_string(root.join("activation.json")).unwrap();
         let active = || installed.workspace().is_ok_and(|path| path == workspace);
         let calls = RefCell::new(Vec::new());
         let request = |asset: Option<&Candidate>| {
@@ -155,8 +148,11 @@ mod tests {
         assert_eq!(calls.borrow().as_slice(), [false]);
         assert!(!root.join("pending-update").exists());
         let offer = first.offer.unwrap();
-        assert_eq!(offer.candidate().version().to_string(), "0.16.0");
-        let done = Action::Reserve(offer)
+        let Review::Download(download) = offer.as_ref() else {
+            panic!("expected download");
+        };
+        assert_eq!(download.candidate().version().to_string(), "0.16.0");
+        let done = Action::Confirm(offer)
             .dispatch(&installed, target, &active, request)
             .unwrap();
         assert!(done.offer.is_none());
@@ -165,6 +161,42 @@ mod tests {
             fs::read(root.join("pending-update/archive.zip")).unwrap(),
             b"fixture delivery"
         );
+        let check =
+            || Action::Check(Channel::Stable).dispatch(&installed, target, &active, request);
+        assert!(matches!(
+            check(),
+            Err(Failed::Unchanged(message)) if message.contains("already reserved")
+        ));
+        let path = root.join("pending-update/reservation.json");
+        fs::write(&path, b"{").unwrap();
+        let damaged = check().unwrap();
+        assert!(damaged.message.contains("damaged"));
+        assert!(matches!(
+            damaged.offer.as_deref(),
+            Some(Review::Quarantine(_))
+        ));
+        drop(damaged);
+        assert_eq!(fs::read(&path).unwrap(), b"{");
+        let repair = check().unwrap().offer.unwrap();
+        let cleared = Action::Confirm(repair)
+            .dispatch(&installed, target, &active, request)
+            .unwrap();
+        assert!(cleared.offer.is_none());
+        assert!(cleared.message.contains("Check now"));
+        assert_eq!(calls.borrow().as_slice(), [false, false, true]);
+        assert!(!root.join("pending-update").exists());
+        let fresh = check().unwrap().offer.unwrap();
+        assert!(matches!(fresh.as_ref(), Review::Download(_)));
+        assert!(!root.join("pending-update").exists());
+        let reserved = Action::Confirm(fresh)
+            .dispatch(&installed, target, &active, request)
+            .unwrap();
+        assert!(reserved.message.contains("reserved"));
+        assert_eq!(
+            calls.borrow().as_slice(),
+            [false, false, true, false, false, true]
+        );
+        assert!(path.is_file());
         assert_eq!(
             fs::read_to_string(root.join("activation.json")).unwrap(),
             activation

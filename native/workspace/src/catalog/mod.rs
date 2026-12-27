@@ -13,12 +13,14 @@ use std::{
 
 pub(crate) const PRESETS: &str = "presets/presets.json";
 pub(crate) const GROUPS: &str = "groups/groups.json";
+pub(crate) const RECIPES: &str = ".ty-plus-library.json";
 const WIDGETS: &str = "widgets/widgets.json";
 
 pub(crate) struct Catalog {
     pub presets: HashMap<String, Value>,
     other: HashSet<String>,
     widgets: HashMap<String, String>,
+    operations: HashSet<String>,
 }
 
 fn records(root: &Path, path: &str, key: &str, required: bool) -> io::Result<Vec<Value>> {
@@ -121,10 +123,30 @@ impl Catalog {
             }
             widgets.insert(key.to_owned(), widget["type"].as_str().unwrap().to_owned());
         }
+        // Only a known envelope can supply operation IDs for explicit grid
+        // references. A future envelope must not hide unrelated legacy FFX.
+        let mut operations = HashSet::new();
+        match document(root, RECIPES) {
+            Err(e) if e.kind() == io::ErrorKind::NotFound => {}
+            Err(e) => return Err(e),
+            Ok(doc) if doc["version"] == 1 => {
+                for row in doc["presets"].as_array().ok_or_else(|| invalid(RECIPES))? {
+                    let key = id(&row["id"])?;
+                    if presets.contains_key(key)
+                        || other.contains(key)
+                        || !operations.insert(key.to_owned())
+                    {
+                        return Err(invalid("ambiguous operation ID"));
+                    }
+                }
+            }
+            Ok(_) => {}
+        }
         Ok(Self {
             presets,
             other,
             widgets,
+            operations,
         })
     }
 
@@ -138,10 +160,14 @@ impl Catalog {
         let mut roster = HashMap::new();
         for row in doc["presetLayoutRoster"].as_array().into_iter().flatten() {
             let key = id(&row["presetRefId"])?;
-            if !self.presets.contains_key(key) {
+            if !self.presets.contains_key(key) && !self.operations.contains(key) {
                 return Err(invalid("preset reference"));
             }
-            roster.insert(row["placementId"].as_str().unwrap(), key);
+            let placement = row["placementId"].as_str().unwrap();
+            if self.operations.contains(self::key(placement)?) {
+                return Err(invalid("operation ID used as placement ID"));
+            }
+            roster.insert(placement, key);
         }
         let mut placements = Vec::new();
         for cell in doc["gridCells"].as_array().unwrap() {
@@ -152,7 +178,10 @@ impl Catalog {
                 continue;
             }
             let preset = reference.unwrap_or(key);
-            if self.other.contains(key) || !self.presets.contains_key(preset) {
+            if self.other.contains(key)
+                || (!self.presets.contains_key(preset)
+                    && !reference.is_some_and(|id| self.operations.contains(id)))
+            {
                 return Err(invalid("tile reference"));
             }
             placements.push((cell, preset));

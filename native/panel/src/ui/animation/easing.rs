@@ -1,12 +1,15 @@
 //! Source and destination are separate selections. Only Apply opens an undo group.
+use super::navigation::labels::tr;
 use super::{
     curve_review::interval,
     transfer::{self, Preview},
 };
-use crate::{
-    editing::{unchanged, Controls, Failed, Host},
-    generated::scripts,
-};
+use crate::editing::{unchanged, Controls, Failed, Host};
+#[cfg(test)]
+use crate::fixture::{easing_apply as apply, easing_segment as read_interval};
+#[cfg(not(test))]
+use crate::generated::scripts;
+#[cfg(not(test))]
 use aepic_core::script::ScriptContext;
 use cpui::{Sizing, Ui};
 use ty_plus_operations::{
@@ -24,6 +27,7 @@ fn single_layer(selection: &Selection) -> Result<u32, Failed> {
 
 // aepic generates its own typed serde structs. Decode into the domain's closed
 // interpolation enum and fixed-size sample array before using any AE input.
+#[cfg(not(test))]
 fn bridge<T: serde::Serialize, U: serde::de::DeserializeOwned>(value: T) -> Result<U, Failed> {
     serde_json::to_value(value)
         .and_then(serde_json::from_value)
@@ -31,10 +35,15 @@ fn bridge<T: serde::Serialize, U: serde::de::DeserializeOwned>(value: T) -> Resu
 }
 
 fn read(host: &Host<'_>) -> Result<Segment, Failed> {
+    read_interval(host, single_layer(&host.target)?)
+}
+
+#[cfg(not(test))]
+fn read_interval(host: &Host<'_>, layer: u32) -> Result<Segment, Failed> {
     let reply = scripts::read_easing(
         &ScriptContext::new(host.ae),
         host.target.comp.id.into(),
-        single_layer(&host.target)?.into(),
+        layer.into(),
     )
     .map_err(|_| unchanged("AE could not read the selected keys."))?;
     bridge(reply.segment.ok_or(Failed::Unchanged(reply.reason))?)
@@ -56,6 +65,7 @@ fn resolve(host: &Host<'_>, plan: &EasingPlan) -> Result<EasingPlan, Failed> {
     preview(host, plan.definition)
 }
 
+#[cfg(not(test))]
 fn apply(host: &Host<'_>, plan: EasingPlan) -> Result<String, Failed> {
     let comp = plan.target.comp.id.into();
     let layer = single_layer(&plan.target)?.into();
@@ -115,12 +125,12 @@ fn graph(ui: &mut Ui<'_>, curve: Curve) {
 
 fn edit_handle(ui: &mut Ui<'_>, title: &str, handle: &mut Handle) {
     ui.row().w_fill().gap(6).children(|ui| {
-        ui.text(title);
+        ui.text(tr(ui, title));
         let mode = match handle.kind {
             Kind::Linear => "Linear",
             Kind::Bezier => "Bezier",
         };
-        if ui.button(mode).response().clicked() {
+        if ui.button(tr(ui, mode)).response().clicked() {
             *handle = match handle.kind {
                 Kind::Linear => Handle {
                     kind: Kind::Bezier,
@@ -132,7 +142,7 @@ fn edit_handle(ui: &mut Ui<'_>, title: &str, handle: &mut Handle) {
     });
     if handle.kind == Kind::Bezier {
         ui.row().w_fill().gap(6).children(|ui| {
-            ui.text("Slope");
+            ui.text(tr(ui, "Slope"));
             ui.number_input(&mut handle.slope, f64::MIN..=f64::MAX)
                 .step(0.1)
                 .decimals(4)
@@ -140,7 +150,7 @@ fn edit_handle(ui: &mut Ui<'_>, title: &str, handle: &mut Handle) {
                 .w_fill();
         });
         ui.row().w_fill().gap(6).children(|ui| {
-            ui.text("Influence %");
+            ui.text(tr(ui, "Influence %"));
             ui.number_input(&mut handle.influence, 0.1..=100.)
                 .step(1.)
                 .decimals(3)
@@ -176,14 +186,17 @@ impl Editor {
 
     pub fn ui(&mut self, ui: &mut Ui<'_>, controls: &mut Controls<'_>) {
         if self.binding.as_ref().is_some_and(|p| !p.visible()) {
-            ui.text("This preset changed or was removed. Reopen it from Presets.")
-                .w_fill();
-            if ui.button("Reset curve").w_fill().clicked() {
+            ui.text(tr(
+                ui,
+                "This preset changed or was removed. Reopen it from Presets.",
+            ))
+            .w_fill();
+            if ui.button(tr(ui, "Reset curve")).w_fill().clicked() {
                 *self = Self::default();
             }
             return;
         }
-        ui.text("Easing · Two adjacent keys on one numeric property")
+        ui.text(tr(ui, "Easing · Two adjacent keys on one numeric property"))
             .w_fill();
         if let Err(error) = self.edit(ui, controls) {
             self.status = ty_plus_tiles::reason(error);
@@ -191,11 +204,11 @@ impl Editor {
         if !self.status.is_empty() {
             ui.text(&self.status).w_fill();
         }
-        #[cfg(feature = "e2e")]
+        #[cfg(all(not(test), feature = "e2e"))]
         self.observe();
     }
 
-    #[cfg(feature = "e2e")]
+    #[cfg(all(not(test), feature = "e2e"))]
     fn observe(&self) {
         use serde_json::json;
         let preview = self.pending.plan().map(|plan| {
@@ -222,8 +235,8 @@ impl Editor {
     fn edit(&mut self, ui: &mut Ui<'_>, controls: &mut Controls<'_>) -> Result<(), Failed> {
         let (take, load) = ui.row().w_fill().gap(6).children(|ui| {
             (
-                ui.button("Capture curve").w_fill().clicked(),
-                ui.button("Use saved").w_fill().clicked(),
+                ui.button(tr(ui, "Capture curve")).w_fill().clicked(),
+                ui.button(tr(ui, "Use saved")).w_fill().clicked(),
             )
         });
         if take {
@@ -251,11 +264,11 @@ impl Editor {
         }
         let (save, inspect) = ui.row().w_fill().gap(6).children(|ui| {
             (
-                ui.button("Save curve")
+                ui.button(tr(ui, "Save curve"))
                     .w_fill()
                     .disabled(controls.busy())
                     .clicked(),
-                ui.button("Preview target").w_fill().clicked(),
+                ui.button(tr(ui, "Preview target")).w_fill().clicked(),
             )
         });
         if save {

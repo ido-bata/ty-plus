@@ -253,43 +253,33 @@ impl App for Proof {
         }
         let busy = self.shelf.busy();
         self.hits.clear();
+        self.shelf.appearance.apply(ui);
         let tools = self.tool.navigation(ui);
         self.nav_regions = tools;
         let mut request = None;
         ui.key(self.tool, |ui| {
             ui::shelf::workspace_body(ui, self.tool, busy, |ui, status_only| {
                 // `Controls::show` with no host observation.
-                ui.text("Open a composition to edit layers.");
+                ui.text(ui::navigation::labels::tr(ui, "Open a composition."));
                 if busy {
-                    ui.text(&self.shelf.status).w_fill();
+                    ui.text(ui::navigation::labels::tr(ui, &self.shelf.status))
+                        .w_fill();
                     if status_only {
                         return;
                     }
                 }
                 match self.tool {
                     Tool::Layers => {
-                        ui.heading("Quick actions").w_fill();
-                        ui.text("Review the current selection before applying.")
-                            .w_fill();
                         let settings = self
                             .settings
                             .as_ref()
                             .ok_or_else(|| Failed::Unchanged("Choose a workspace first.".into()));
                         let _ = ui::quick::saved(ui, settings, true, busy, |_, _| {});
-                        ui.heading("Named operations").w_fill();
-                        if self
-                            .shelf
-                            .named
-                            .as_ref()
-                            .is_ok_and(|items| items.is_empty())
-                        {
-                            ui.text("Name a saved operation in Library.").w_fill();
-                        } else if self.shelf.named.is_ok() {
-                            ui.text_input(&mut self.shelf.operation_query)
-                                .placeholder("Find an operation")
-                                .w_fill()
-                                .response();
-                        }
+                        ui::quick::search(
+                            ui,
+                            self.shelf.named.as_deref(),
+                            &mut self.shelf.operation_query,
+                        );
                         let named = self.shelf.named.as_deref();
                         let query = self.shelf.operation_query.clone();
                         let _ = ui::quick::named(ui, named, &query, busy, |_, _| {});
@@ -299,7 +289,8 @@ impl App for Proof {
                     }
                     Tool::Workspace => {}
                     Tool::Presets => {
-                        ui.heading("Presets").w_fill();
+                        ui.heading(ui::navigation::labels::tr(ui, "Presets"))
+                            .w_fill();
                     }
                     _ => {
                         ui.text(format!(
@@ -311,7 +302,8 @@ impl App for Proof {
                     }
                 }
                 if !busy {
-                    ui.text(&self.shelf.status).w_fill();
+                    ui.text(ui::navigation::labels::tr(ui, &self.shelf.status))
+                        .w_fill();
                 }
                 if self.tool == Tool::Workspace || self.shelf.root.is_none() {
                     request = self.shelf.chooser(ui, busy);
@@ -621,10 +613,52 @@ fn proof_renders() {
 }
 
 #[test]
-fn proof_operations() {
-    if std::env::var_os("TY_PLUS_CAPTURE_LAYOUT").is_none() {
-        return;
+fn reloading_the_same_panel_rereads_the_language_without_applying_a_preset() {
+    fn reload(ctx: &Context, label: &str) -> Rect {
+        let tree = ctx.accessibility();
+        let (_, button) = tree
+            .nodes
+            .iter()
+            .find(|(_, n)| n.role() == cpui::accesskit::Role::Button && n.label() == Some(label))
+            .unwrap_or_else(|| panic!("missing button {label}"));
+        let b = button.bounds().unwrap();
+        assert!(b.x0 >= 0. && b.x1 <= 240. && b.y0 >= 0. && b.y1 <= f64::from(HEIGHT));
+        Rect {
+            x: b.x0 as f32,
+            y: b.y0 as f32,
+            w: (b.x1 - b.x0) as f32,
+            h: (b.y1 - b.y0) as f32,
+        }
     }
+
+    let (_run, root) = workspace();
+    let mut app = Proof::new(Screen::Presets, Some(root.clone()));
+    let mut ctx = Context::new(Theme::dark());
+    let mut surface = Offscreen::new(240., HEIGHT, 1.).unwrap();
+    app.wait_for_panel(&mut ctx, &mut surface, 1);
+    let english = reload(&ctx, "Reload workspace");
+    for (japanese, label) in [(true, "作業環境を再読込"), (false, "Reload workspace")] {
+        let snapshot = ty_plus_workspace::preferences::Snapshot::read(&root).unwrap();
+        let mut next = snapshot.current().unwrap();
+        next.japanese = japanese;
+        snapshot
+            .edit(next)
+            .apply(&root, || {
+                app.shelf.root.as_ref() == Some(&root) && app.lease.active()
+            })
+            .unwrap();
+        click(&mut ctx, &mut surface, &mut app, english);
+        app.wait_for_panel(&mut ctx, &mut surface, 1);
+        let button = reload(&ctx, label);
+        assert_eq!(button, english);
+        assert_eq!(button.h, Theme::dark().control_height_sm);
+        assert!(app.tile_rect("tile-fade").is_some());
+        assert!(app.operations.is_empty());
+    }
+}
+
+#[test]
+fn proof_operations() {
     let (_run, root) = workspace();
     let mut app = Proof::new(Screen::Presets, Some(root.clone()));
     let mut ctx = Context::new(Theme::dark());

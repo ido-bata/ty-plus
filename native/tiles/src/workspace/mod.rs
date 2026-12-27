@@ -6,18 +6,22 @@ use std::{
     path::{Path, PathBuf},
     sync::OnceLock,
 };
-use ty_plus_workspace::migration;
 pub use ty_plus_workspace::{
     board::{Board, Change, Grid},
     generation::Running,
     layout::Rect,
     subscription::{Channel, Subscription},
 };
+use ty_plus_workspace::{migration, pack};
 
 pub enum Choice {
     Resume,
     Open(PathBuf),
     New(PathBuf),
+    ImportPack {
+        source: PathBuf,
+        destination: PathBuf,
+    },
     Import {
         source: PathBuf,
         destination: PathBuf,
@@ -34,10 +38,16 @@ pub enum Location {
 
 // A plugin image belongs to one generation for its entire process lifetime.
 // Closing one of several panels must not unlock an installation still used by AE.
-static RUNNING: OnceLock<Running> = OnceLock::new();
+static RUNNING: OnceLock<(PathBuf, Running)> = OnceLock::new();
+
+#[cfg(test)]
+pub(crate) mod installed;
 
 pub fn running() -> Result<&'static Running, Failed> {
-    RUNNING.get().ok_or(Failed::Expired)
+    RUNNING
+        .get()
+        .map(|(_, generation)| generation)
+        .ok_or(Failed::Expired)
 }
 
 fn unchanged(e: impl std::fmt::Display) -> Failed {
@@ -83,21 +93,95 @@ fn read_location(file: &Path) -> Result<Option<PathBuf>, Failed> {
 }
 
 impl Location {
+    pub fn settings_root(&self) -> Result<PathBuf, Failed> {
+        self.settings_root_while(|| true)
+    }
+
+    /// Verify the installed image and bundled worker before any settings read.
+    /// A damaged document may need repair before the full catalog can open.
+    pub fn settings_root_while(&self, active: impl Fn() -> bool) -> Result<PathBuf, Failed> {
+        if !active() {
+            return Err(Failed::Expired);
+        }
+        if cfg!(feature = "installed") {
+            let Self::Installed(image) = self else {
+                return Err(Failed::Expired);
+            };
+            if RUNNING.get().is_none() {
+                let candidate = crate::worker::attach(image, &active)?;
+                if !active() {
+                    return Err(Failed::Expired);
+                }
+                let _ = RUNNING.set((image.clone(), candidate));
+            }
+            // Several docks may attach concurrently. Only the loaded image
+            // that acquired the process lease can use it, including on reload.
+            let (loaded, generation) = RUNNING.get().ok_or(Failed::Expired)?;
+            if loaded != image || !active() {
+                return Err(Failed::Expired);
+            }
+            return generation
+                .workspace()
+                .map(Path::to_path_buf)
+                .map_err(|_| Failed::Expired);
+        }
+        let folder = match self {
+            Self::Installed(_) => return Err(Failed::Expired),
+            Self::Isolated(path) => return test_copy(path),
+            Self::Preferences(folder) => folder,
+        };
+        if !folder.is_absolute() || !folder.symlink_metadata().is_ok_and(|m| m.is_dir()) {
+            return Err(unchanged("Choose a workspace first."));
+        }
+        let path = read_location(&folder.join("location"))?
+            .ok_or_else(|| unchanged("Choose a workspace first."))?;
+        let root = test_copy(&path)?;
+        if root != path {
+            return Err(unchanged("Workspace moved."));
+        }
+        Ok(root)
+    }
+
+    pub fn export(
+        &self,
+        root: &Path,
+        destination: &Path,
+        active: impl Fn() -> bool,
+    ) -> Result<PathBuf, Failed> {
+        let Self::Preferences(folder) = self else {
+            return Err(unchanged("Test workspace is fixed."));
+        };
+        if !active() {
+            return Err(Failed::Expired);
+        }
+        empty_parent(destination)?;
+        let parent = destination.canonicalize().map_err(unchanged)?;
+        let root = test_copy(root)?;
+        if folder.starts_with(&parent)
+            || parent.starts_with(folder)
+            || read_location(&folder.join("location"))?.as_ref() != Some(&root)
+        {
+            return Err(unchanged(
+                "Check the active workspace and choose a separate destination.",
+            ));
+        }
+        pack::export(&root, &parent, active)
+            .map_err(|error| Failed::Unchanged(format!("Cannot export pack. {error}")))
+    }
+
     pub fn open(&self, choice: Choice, active: impl Fn() -> bool) -> Result<PathBuf, Failed> {
         if !active() {
             return Err(Failed::Expired);
         }
-        if let Self::Installed(image) = self {
-            if !cfg!(feature = "installed") || !matches!(choice, Choice::Resume) {
+        if let Self::Installed(_) = self {
+            if !matches!(choice, Choice::Resume) {
                 return Err(Failed::Expired);
             }
-            let candidate = crate::worker::attach(image, &active)?;
-            let path = candidate.workspace().map_err(unchanged)?.to_owned();
+            let path = self.settings_root_while(&active)?;
             migration::validate(&path).map_err(unchanged)?;
             if !active() {
                 return Err(Failed::Expired);
             }
-            let _ = RUNNING.set(candidate);
             return crate::selected_root(&path);
         }
         if cfg!(feature = "installed") {
@@ -116,17 +200,34 @@ impl Location {
         let current = read_location(&file)?;
         let root = match choice {
             Choice::Resume => {
-                let path = current.ok_or_else(|| unchanged("Choose a workspace first."))?;
-                let root = test_copy(&path)?;
-                if root != path {
-                    return Err(unchanged("Workspace moved."));
-                }
+                let root = self.settings_root()?;
                 migration::validate(&root).map_err(unchanged)?;
                 return Ok(root);
             }
             Choice::New(parent) => {
                 empty_parent(&parent)?;
                 mark_created(migration::create(&parent).map_err(unchanged)?)?
+            }
+            Choice::ImportPack {
+                source,
+                destination,
+            } => {
+                empty_parent(&destination)?;
+                if !source.is_absolute() || !source.symlink_metadata().is_ok_and(|m| m.is_dir()) {
+                    return Err(unchanged("Choose the full path of a library pack."));
+                }
+                let source = source.canonicalize().map_err(unchanged)?;
+                let parent = destination.canonicalize().map_err(unchanged)?;
+                if folder.starts_with(&source)
+                    || folder.starts_with(&parent)
+                    || parent.starts_with(folder)
+                    || current
+                        .as_ref()
+                        .is_some_and(|path| parent.starts_with(path))
+                {
+                    return Err(unchanged("Choose a separate destination outside the active workspace and preferences."));
+                }
+                mark_created(pack::import_pack(&source, &parent, &active).map_err(unchanged)?)?
             }
             Choice::Import {
                 source,
@@ -144,6 +245,9 @@ impl Location {
             }
             Choice::Open(copy) => test_copy(&copy)?,
         };
+        // A copy can pass migration checks but have unreadable settings history.
+        // Verify both files before publishing it as the selected workspace.
+        crate::preferences::Snapshot::read(&root).map_err(unchanged)?;
         migration::validate(&root).map_err(unchanged)?;
         if folder.starts_with(&root) || root.starts_with(folder) {
             return Err(unchanged("Choose a separate workspace."));

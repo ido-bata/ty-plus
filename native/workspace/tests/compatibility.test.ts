@@ -5,6 +5,11 @@ import {
 	serializePresetCatalogJsonText,
 } from "../../../src/management/preset/repo/json-text";
 import {
+	coerceSettings,
+	DEFAULT_SETTINGS,
+	mergeSettings,
+} from "../../../src/management/setting/models/settings";
+import {
 	parseRecordsJsonValue,
 	serializeRecords,
 } from "../../../src/management/widget/record/types";
@@ -14,6 +19,27 @@ import {
 } from "../../../src/management/workspace/layout/document/gridModel";
 import { readPanelPresetIdsFromSettingsJson } from "../../../src/management/workspace/persistence/store";
 import fixture from "./compatibility.json";
+import preferences from "./preferences.json";
+
+test("CEP reads the same panel preferences and preserves saved layouts", () => {
+	expect<Record<string, unknown>>(preferences.ui).toEqual({
+		...DEFAULT_SETTINGS.ui,
+		updateChannel: "beta",
+	});
+	expect(preferences.gestures).toEqual(DEFAULT_SETTINGS.gestures);
+	const edited = mergeSettings(coerceSettings(preferences), {
+		ui: { language: "ja", theme: "custom", accentColor: "#abcdef" },
+		gestures: { alignment: false },
+	});
+	expect<Record<string, unknown>>(edited.ui).toEqual({
+		...preferences.ui,
+		language: "ja",
+		theme: "custom",
+		accentColor: "#abcdef",
+	});
+	expect(edited.gestures).toEqual({ anchorPoint: true, alignment: false });
+	expect(edited.workspace).toMatchObject(preferences.workspace);
+});
 
 test("CEP preserves duplicate placements and rewrites all five layout shapes", () => {
 	const result = fixture.layouts.map((layout) =>
