@@ -19,6 +19,16 @@ for crate in workspace commands tiles operations delivery; do
         }
     )
 done
+(
+    cd native/tiles
+    cargo +stable test --locked --features installed --test installed
+    results="$TMPDIR/installed.log"
+    cargo +stable test --locked --features installed --lib workspace::installed:: | tee "$results"
+    grep -Eq 'test result: ok\. [1-9][0-9]* passed' "$results" || {
+        echo "No installed workspace tests ran" >&2
+        exit 1
+    }
+)
 bun run tsc -p native/workspace/tsconfig.json
 bun test ./native/workspace/tests/compatibility.test.ts
 bun run tsc -p native/acceptance/tsconfig.json

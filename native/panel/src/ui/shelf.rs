@@ -18,6 +18,7 @@ use ty_plus_tiles::{
     preferences::{Failure, Saved, Snapshot},
     reason,
     settings::Settings,
+    updates,
     workspace::{Board, Change, Channel, Choice, Location, Subscription},
     Failed, FfxTile,
 };
@@ -48,6 +49,7 @@ pub fn workspace_body<'a>(
 pub enum Request {
     Preferences(Action),
     Subscribe(Subscription, Channel),
+    Update(updates::Action<'static>),
     Switch(u8),
     Show(u8, Box<ty_plus_tiles::library::Entry>),
     Choose(Choice),
@@ -56,6 +58,7 @@ pub enum Request {
 }
 
 enum Load {
+    Update(updates::Report<'static>),
     Workspace(Box<Page>, Snapshot, bool),
     Recover(Snapshot),
     Detached(String),
@@ -140,7 +143,7 @@ fn read(
     previous: Option<Arc<Board>>,
     notice: String,
 ) -> Result<Page, Failed> {
-    let root = ty_plus_tiles::test_copy(&root)?;
+    let root = ty_plus_tiles::selected_root(&root)?;
     let storage_error = |e: std::io::Error| Failed::Unchanged(e.to_string());
     let board = Tab::resume(
         previous,
@@ -167,6 +170,11 @@ fn read(
 
 #[cfg(not(test))]
 fn location() -> Result<Location, Failed> {
+    if cfg!(feature = "installed") {
+        return crate::catalog::image()
+            .map(Location::Installed)
+            .ok_or_else(|| Failed::Unchanged("Cannot locate the installed plugin.".into()));
+    }
     if let Some(path) = std::env::var_os("TY_PLUS_NATIVE_ROOT") {
         return Ok(Location::Isolated(path.into()));
     }
@@ -192,6 +200,7 @@ pub struct Shelf {
     subscription: Option<Result<Subscription, String>>,
     next_channel: Option<Channel>,
     pub items: Result<ty_plus_tiles::library::PanelItems, Failed>,
+    offer: Option<Box<updates::Review<'static>>>,
     pub root: Option<PathBuf>,
     pub tiles: Vec<FfxTile>,
     pub number: u8,
@@ -212,6 +221,7 @@ impl Default for Shelf {
             appearance: Editor::default(),
             subscription: None,
             next_channel: None,
+            offer: None,
             root: None,
             tiles: vec![],
             items: Ok(Default::default()),
@@ -260,6 +270,16 @@ impl Shelf {
             return;
         }
         let root = self.root.clone();
+        self.offer = None;
+        self.status = match &request {
+            Request::Update(updates::Action::Check(_)) => "Checking public releases…",
+            Request::Update(updates::Action::Confirm(review)) => match review.as_ref() {
+                updates::Review::Download(_) => "Checking the selected release and downloading…",
+                updates::Review::Quarantine(_) => "Checking the damaged reservation…",
+            },
+            _ => "Checking workspace…",
+        }
+        .into();
         let binding = if matches!(request, Request::Choose(_) | Request::Preferences(_)) {
             root.clone()
         } else {
@@ -280,6 +300,7 @@ impl Shelf {
                 return
             }
             Request::Edit(_)
+            | Request::Update(_)
             | Request::Subscribe(_, _)
             | Request::Preferences(_)
             | Request::Export(_) => self.number,
@@ -307,8 +328,13 @@ impl Shelf {
             );
             let mut show = None;
             let root = match request {
+                Request::Update(action) => {
+                    return action
+                        .run(root.as_deref().ok_or(Failed::Expired)?, active)
+                        .map(Load::Update);
+                }
                 Request::Preferences(action) => {
-                    let path = locate()?.settings_root()?;
+                    let path = locate()?.settings_root_while(active)?;
                     if let Action::Save(edit) = action {
                         if root.as_ref().is_some_and(|current| *current != path) {
                             return Err(Failed::Expired);
@@ -317,7 +343,7 @@ impl Shelf {
                             .apply(&path, || {
                                 active()
                                     && locate()
-                                        .and_then(|l| l.settings_root())
+                                        .and_then(|l| l.settings_root_while(active))
                                         .is_ok_and(|p| p == path)
                             })
                             .map_err(preference_failure)?;
@@ -337,12 +363,12 @@ impl Shelf {
                     }
                     path
                 }
-                Request::Choose(Choice::Resume) => locate()?.settings_root()?,
+                Request::Choose(Choice::Resume) => locate()?.settings_root_while(active)?,
                 Request::Choose(choice) => locate()?.open(choice, active)?,
                 other => {
                     let path =
                         root.ok_or_else(|| Failed::Unchanged("Choose a workspace first.".into()))?;
-                    let path = ty_plus_tiles::test_copy(&path)?;
+                    let path = ty_plus_tiles::selected_root(&path)?;
                     if let Request::Show(_, entry) = other {
                         show = Some(entry);
                     } else if let Request::Export(destination) = other {
@@ -413,7 +439,6 @@ impl Shelf {
                 result => result,
             }
         };
-        self.status = "Checking workspace…".into();
         if std::thread::Builder::new()
             .spawn(move || {
                 let result = match task(&locate) {
@@ -473,6 +498,11 @@ impl Shelf {
             }
             Err(error) => {
                 self.status = reason(error);
+                return None;
+            }
+            Ok(Load::Update(report)) => {
+                self.offer = report.offer;
+                self.status = report.message;
                 return None;
             }
             Ok(Load::Detached(message)) => {
@@ -546,14 +576,23 @@ impl Shelf {
     fn subscription(&mut self, ui: &mut Ui<'_>, busy: bool) -> Option<Request> {
         match &self.subscription {
             Some(Ok(state)) => {
+                let current = state.current.or_else(|| {
+                    ty_plus_tiles::workspace::running()
+                        .ok()
+                        .map(|plugin| plugin.default_channel())
+                });
                 ui.heading(tr(ui, "Update channel")).w_fill();
                 ui.text(format!(
                     "Using {}",
-                    state
-                        .current
-                        .map(Channel::key)
-                        .unwrap_or("the installed channel")
+                    current.map(Channel::key).unwrap_or("the installed channel")
                 ))
+                .w_fill();
+                ui.text(tr(
+                    ui,
+                    "Stable only, Beta and stable, or Insider and all earlier channels. Save a channel before checking.",
+                ))
+                .text_sm()
+                .muted()
                 .w_fill();
                 ui.text(tr(
                     ui,
@@ -567,15 +606,16 @@ impl Shelf {
                         let button = super::navigation::tab(
                             ui,
                             channel.key(),
-                            Some(channel) == self.next_channel.or(state.current),
+                            Some(channel) == self.next_channel.or(current),
                             busy,
                         );
                         if button.clicked() {
+                            self.offer = None;
                             self.next_channel = Some(channel);
                         }
                     }
                 });
-                if let Some(channel) = self.next_channel.filter(|&ch| Some(ch) != state.current) {
+                if let Some(channel) = self.next_channel.filter(|&ch| Some(ch) != current) {
                     if ui
                         .button(tr(ui, "Save update channel"))
                         .small()
@@ -584,6 +624,50 @@ impl Shelf {
                         .clicked()
                     {
                         return Some(Request::Subscribe(state.clone(), channel));
+                    }
+                } else if let Some(channel) = current.filter(|_| cfg!(feature = "installed")) {
+                    if let Some(review) = self.offer.as_deref() {
+                        let (cancel, confirm, cancelled) = match review {
+                            updates::Review::Download(download) => {
+                                let candidate = download.candidate();
+                                ui.text(format!(
+                                    "Version {} · {} · {:?}",
+                                    candidate.version(),
+                                    download.channel(),
+                                    candidate.target()
+                                ))
+                                .w_fill();
+                                ui.text(candidate.url()).w_fill();
+                                ui.text("SHA-256").w_fill();
+                                for part in candidate.sha256().as_bytes().chunks(16) {
+                                    ui.text(String::from_utf8_lossy(part).as_ref()).w_fill();
+                                }
+                                ui.text("Download and reserve this version? The updater must verify the publisher after AE and all writers stop.").w_fill();
+                                (
+                                    "Cancel update",
+                                    "Download and reserve",
+                                    "Cancelled. No archive downloaded.",
+                                )
+                            }
+                            updates::Review::Quarantine(_) => {
+                                ui.text("Keep the files for diagnosis and clear the damaged or expired reservation? You will need to review the update again.").w_fill();
+                                (
+                                    "Keep reservation",
+                                    "Set aside reservation",
+                                    "Reservation unchanged.",
+                                )
+                            }
+                        };
+                        if ui.button(cancel).w_fill().disabled(busy).clicked() {
+                            self.offer = None;
+                            self.status = cancelled.into();
+                        } else if ui.button(confirm).w_fill().disabled(busy).clicked() {
+                            return Some(Request::Update(updates::Action::Confirm(
+                                self.offer.take()?,
+                            )));
+                        }
+                    } else if ui.button("Check now").w_fill().disabled(busy).clicked() {
+                        return Some(Request::Update(updates::Action::Check(channel)));
                     }
                 }
             }
@@ -623,6 +707,11 @@ impl Shelf {
                 .text_sm()
                 .muted()
                 .w_fill();
+        }
+        if cfg!(feature = "installed") {
+            ui.text("Using the active installation's workspace.")
+                .w_fill();
+            return None;
         }
         if !matches!((self.location)(), Ok(Location::Preferences(_))) {
             ui.text(tr(ui, "Test session · fixed folder"))

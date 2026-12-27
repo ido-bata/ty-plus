@@ -1,6 +1,6 @@
 //! One explicit approval for a single reviewed file and host selection.
 //! No automatic retries, execution from a path or promise of undo.
-use crate::{test_copy, Failed, Panel, Target};
+use crate::{selected_root, Failed, Panel, Target};
 use std::path::Path;
 use ty_plus_commands::{Action, Approval, Asset, Preset, SelectedLayers, Ticket};
 use ty_plus_workspace::{
@@ -50,7 +50,7 @@ impl Review {
         if !entry.visible() {
             return Err(Failed::Changed);
         }
-        let root = test_copy(root)?;
+        let root = selected_root(root)?;
         with_snapshot(&root, || {
             let (path, revision, _) = script(&root, &entry).map_err(failed)?;
             let target = read()?;
@@ -93,7 +93,7 @@ impl Review {
         if !self.entry.visible() {
             return Err(Failed::Changed);
         }
-        let root = test_copy(root)?;
+        let root = selected_root(root)?;
         let mut submitted = false;
         with_snapshot(&root, || {
             let (path, revision, source) = script(&root, &self.entry).map_err(failed)?;
