@@ -107,7 +107,10 @@ export function SetupRequired(): JSX.Element {
 			<div className={innerClass}>
 				<div className={headerClass}>
 					<h2 className={heading1Class}>
-						<BrandMark /> {t("secondaryPanel.title")}
+						<span className={css({ display: "inline-block" })}>
+							<BrandMark />
+						</span>{" "}
+						{t("secondaryPanel.title")}
 					</h2>
 					<p className={mutedBodyTextClass}>
 						{t("secondaryPanel.description")}

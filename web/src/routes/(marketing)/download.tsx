@@ -139,7 +139,9 @@ function DownloadPage() {
 					>
 						<div className={stack({ gap: 3 })}>
 							<h2 className={s.h2} id="get">
-								<BrandMark className={releaseMark} />{" "}
+								<span className={releaseMark}>
+									<BrandMark />
+								</span>{" "}
 								{latest ? latest.tagName : t("download.latest.fallbackTitle")}
 							</h2>
 							{latest ? (
