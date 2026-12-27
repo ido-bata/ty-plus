@@ -5,6 +5,37 @@ use std::process::Stdio;
 use ty_plus_protocol::{AcceptedEvent, EventEnvelope, ResponseEnvelope};
 
 #[test]
+fn native_uninstall_cannot_send_a_legacy_or_incomplete_request() {
+    let root = tempfile::tempdir().unwrap();
+    let method = Method::OnlinePackageUninstall;
+    let cep = json!({"contentId":"fade"});
+    assert!(request(root.path(), method, cep.clone()).is_err());
+    assert!(serde_json::from_value::<ty_plus_protocol::OnlinePackageUninstallRequest>(cep).is_ok());
+    let approved = json!({
+        "contentId":"fade","revision":4,"installedSha256":"a".repeat(64),
+        "transactionSha256":"b".repeat(64),"receiptSha256":"c".repeat(64)
+    });
+    assert!(request(root.path(), method, approved.clone()).is_ok());
+    assert!(
+        serde_json::from_value::<ty_plus_protocol::OnlinePackageUninstallRequest>(approved.clone())
+            .is_err()
+    );
+    for key in [
+        "revision",
+        "installedSha256",
+        "transactionSha256",
+        "receiptSha256",
+    ] {
+        let mut incomplete = approved.clone();
+        incomplete.as_object_mut().unwrap().remove(key);
+        assert!(request(root.path(), method, incomplete.clone()).is_err());
+        assert!(
+            serde_json::from_value::<ty_plus_protocol::PackageRemovalRequest>(incomplete).is_err()
+        );
+    }
+}
+
+#[test]
 fn a_valid_frame_alone_cannot_hide_abnormal_worker_exit() {
     let root = tempfile::tempdir().unwrap();
     for mode in ["ok", "abnormal"] {

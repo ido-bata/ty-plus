@@ -26,7 +26,7 @@ use ty_plus_protocol::{
     CanonicalMethod, MethodName, OnlineCacheWriteRequest, OnlineCatalogAssetSelection,
     OnlineCatalogQuery, OnlineCatalogSearchItem, OnlineCatalogSearchResult, OnlineDownloadRequest,
     OnlinePackageCheckUpdatesRequest, OnlinePackageInstallRequest, OnlinePackageListRequest,
-    OnlinePackageUninstallRequest,
+    PackageRemovalRequest,
 };
 use ty_plus_storage::{MutationContext, RegisteredPath, Transaction};
 
@@ -1247,14 +1247,24 @@ pub fn dispatch_package_uninstall(
     invocation: &ResolvedInvocation,
     payload: Value,
 ) -> Result<Value, PackageOpError> {
-    let request: OnlinePackageUninstallRequest = serde_json::from_value(payload)
+    let request: PackageRemovalRequest = serde_json::from_value(payload)
         .map_err(|error| PackageOpError::InvalidRequest(error.to_string()))?;
-    let removed = package_install::uninstall_package(
-        invocation.online().managed_root(),
-        &request.content_id,
-    )?;
+    let authority = invocation.storage().mutation_context();
+    let (content_id, removed) = match request {
+        PackageRemovalRequest::Approved(approval) => {
+            let removed = crate::package_removal::remove(&authority, &approval)?;
+            (approval.content_id, removed)
+        }
+        PackageRemovalRequest::Cep(request) => {
+            let removed = package_install::uninstall_package(
+                authority.guard().managed_root().as_path(),
+                &request.content_id,
+            )?;
+            (request.content_id, removed)
+        }
+    };
     Ok(serde_json::json!({
-        "contentId": request.content_id,
+        "contentId": content_id,
         "removed": removed,
     }))
 }

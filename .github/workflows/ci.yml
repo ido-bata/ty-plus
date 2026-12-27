@@ -224,7 +224,10 @@ jobs:
           fi
           echo "ui=${ui}" >> "$GITHUB_OUTPUT"
           native=true
-          if [ "$diffed" = true ] && ! grep -Eq "^(native/|rust/crates/protocol/|docs/verification/(native-parity|e2e-acceptance/use-case-matrix)\.md|\.github/workflows/ci\.yml)" /tmp/changed.txt; then
+          if [ "$diffed" = true ] && ! grep -Eq \
+            -e '^(native/|rust/crates/protocol/|docs/verification/(native-parity|e2e-acceptance/use-case-matrix)\.md|\.github/workflows/ci\.yml)' \
+            -e '^(src/management/(ipc/generated/wire|online/update/channel)|scripts/package/release/version)\.ts$' \
+            /tmp/changed.txt; then
             native=false
           fi
           echo "native=${native}" >> "$GITHUB_OUTPUT"

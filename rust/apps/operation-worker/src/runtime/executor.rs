@@ -4,7 +4,7 @@ use std::path::Path;
 use ty_plus_online::config::CatalogConfig;
 use ty_plus_protocol::{
     CURRENT_PROTOCOL_VERSION, CanonicalMethod, DiagnosticId, OnlinePackageCheckUpdatesRequest,
-    OnlinePackageInstallRequest, OnlinePackageListRequest, OnlinePackageUninstallRequest,
+    OnlinePackageInstallRequest, OnlinePackageListRequest, PackageRemovalRequest,
     PluginEffectScanRequest, ProtocolError, RequestEnvelope, ResponseEnvelope, ResponseOutcome,
     StableErrorCode, Warning,
 };
@@ -387,7 +387,7 @@ fn validate_payload(method: CanonicalMethod, payload: &Value) -> Result<(), Stri
                 .map_err(|error| error.to_string())
         }
         CanonicalMethod::OnlinePackageUninstall => {
-            serde_json::from_value::<OnlinePackageUninstallRequest>(payload.clone())
+            serde_json::from_value::<PackageRemovalRequest>(payload.clone())
                 .map(|_| ())
                 .map_err(|error| error.to_string())
         }
@@ -883,6 +883,156 @@ mod tests {
             method: MethodName::parse("host.plugin.effect.scan").unwrap(),
             payload: serde_json::json!({"roots": ["Plugins"]}),
         }
+    }
+
+    fn approved_install(base: &Path, revision: u32, content: &[u8], invocation: &str) -> Value {
+        use serde_json::json;
+        use sha2::{Digest, Sha256};
+        let digest = |bytes: &[u8]| format!("{:x}", Sha256::digest(bytes));
+        let payload = format!("revisions/r{revision}");
+        std::fs::create_dir_all(base.join(&payload).join("lib")).unwrap();
+        std::fs::write(base.join(&payload).join("lib/a.ffx"), content).unwrap();
+        let record = json!({
+            "contentId":"fade","revision":revision,"version":"1.0.0","type":"preset",
+            "title":"Fade","licenseId":"MIT","platforms":["after-effects"],
+            "files":[{"path":"lib/a.ffx","size":content.len(),"sha256":digest(content)}],
+            "payloadDir":payload,"installedAt":"2026-12-01T00:00:00Z"
+        })
+        .to_string();
+        let hash = digest(record.as_bytes());
+        let transaction = json!({
+            "revision":format!("{invocation}-{hash}-{}", "a".repeat(64)),
+            "timestamp":"2026-12-01T00:00:00Z"
+        })
+        .to_string();
+        let receipt = json!({
+            "revision":revision,"name":"a.zip","size":3,"sha256":digest(b"zip")
+        })
+        .to_string();
+        std::fs::write(base.join("installed.json"), record).unwrap();
+        std::fs::write(base.join("installed.rev.json"), &transaction).unwrap();
+        std::fs::write(base.join("archive.json"), &receipt).unwrap();
+        json!({
+            "contentId":"fade", "revision":revision,"installedSha256":hash,
+            "transactionSha256":digest(transaction.as_bytes()),"receiptSha256":digest(receipt.as_bytes())
+        })
+    }
+
+    fn execute_removal(root: &Path, payload: Value) -> ResponseEnvelope {
+        let mut request = scan_request(root);
+        request.method = MethodName::parse("online.package.uninstall").unwrap();
+        request.metadata.cancellable = CanonicalMethod::OnlinePackageUninstall
+            .operation_policy()
+            .cancellable;
+        request.context.managed_root = ManagedRootContext::ExplicitShared {
+            root: request.context.host_context.support_root.clone(),
+        };
+        request.payload = payload;
+        ProductionOperationExecutor::default()
+            .execute(&request, &CancellationToken::default(), &mut NoopEvents)
+            .unwrap()
+    }
+
+    fn installed_bytes(base: &Path) -> std::collections::BTreeMap<PathBuf, Vec<u8>> {
+        let mut files = std::collections::BTreeMap::new();
+        let mut pending = vec![base.to_owned()];
+        while let Some(dir) = pending.pop() {
+            for item in std::fs::read_dir(dir).unwrap() {
+                let path = item.unwrap().path();
+                let meta = path.symlink_metadata().unwrap();
+                let bytes = if meta.is_dir() {
+                    pending.push(path.clone());
+                    Vec::new()
+                } else if meta.is_symlink() {
+                    std::fs::read_link(&path)
+                        .unwrap()
+                        .as_os_str()
+                        .as_encoded_bytes()
+                        .to_vec()
+                } else {
+                    std::fs::read(&path).unwrap()
+                };
+                files.insert(path, bytes);
+            }
+        }
+        files
+    }
+
+    #[test]
+    fn approved_removal_rechecks_exact_install_after_panel_review() {
+        for change in [
+            "revision",
+            "same-revision",
+            "transaction",
+            "bytes",
+            "extra",
+            "empty-dir",
+            "missing",
+            "receipt",
+            "incomplete",
+            "malformed",
+            #[cfg(unix)]
+            "link",
+        ] {
+            let root = tempdir_in("package-review");
+            let base = root.join("support/ty-plus/packages/fade");
+            let mut request = approved_install(&base, 4, b"abc", "first");
+            let asset = base.join("revisions/r4/lib/a.ffx");
+            match change {
+                "revision" => {
+                    std::fs::rename(&base, base.with_file_name("previous")).unwrap();
+                    approved_install(&base, 5, b"abc", "second");
+                }
+                "same-revision" => {
+                    approved_install(&base, 4, b"xyz", "second");
+                }
+                "transaction" => {
+                    approved_install(&base, 4, b"abc", "second");
+                }
+                "bytes" => std::fs::write(asset, b"xyz").unwrap(),
+                "extra" => std::fs::write(asset.with_file_name("other.ffx"), b"keep").unwrap(),
+                "empty-dir" => std::fs::create_dir(base.join("extra")).unwrap(),
+                "missing" => std::fs::rename(asset, root.join("saved.ffx")).unwrap(),
+                "receipt" => std::fs::write(base.join("archive.json"), b"{}").unwrap(),
+                "incomplete" => {
+                    request.as_object_mut().unwrap().remove("transactionSha256");
+                }
+                "malformed" => request["receiptSha256"] = Value::Null,
+                #[cfg(unix)]
+                "link" => {
+                    let target = root.join("saved.ffx");
+                    std::fs::rename(&asset, &target).unwrap();
+                    std::os::unix::fs::symlink(target, asset).unwrap();
+                }
+                _ => unreachable!(),
+            }
+            let before = installed_bytes(&base);
+            let response = execute_removal(&root, request);
+            assert!(
+                matches!(response.outcome, ResponseOutcome::Failure { .. }),
+                "{change}"
+            );
+            assert_eq!(installed_bytes(&base), before, "{change}");
+        }
+    }
+
+    #[test]
+    fn approved_removal_lost_reply_does_not_remove_a_reinstalled_copy() {
+        use serde_json::json;
+        let root = tempdir_in("package-retry");
+        let base = root.join("support/ty-plus/packages/fade");
+        let request = approved_install(&base, 4, b"abc", "first");
+        let result = |removed| json!({"contentId":"fade","removed":removed});
+        assert_success(execute_removal(&root, request.clone()), result(true));
+        assert!(!base.exists());
+        assert_success(execute_removal(&root, request.clone()), result(false));
+        let approved_again = approved_install(&base, 4, b"abc", "second");
+        let before = installed_bytes(&base);
+        let stale = execute_removal(&root, request);
+        assert!(matches!(stale.outcome, ResponseOutcome::Failure { .. }));
+        assert_eq!(installed_bytes(&base), before);
+        assert_success(execute_removal(&root, approved_again), result(true));
+        assert!(!base.exists());
     }
 
     #[test]

@@ -10,7 +10,7 @@ bun run tsc -p native/acceptance/tsconfig.json
 bun native/acceptance/assess.ts --check-parity docs/verification/native-parity.md
 ```
 
-最後のコマンドは #1087 の移行対応表と[現行 UC 表](../docs/verification/e2e-acceptance/use-case-matrix.md) を比較する。各行の先頭列にある `UC-A01` などの ID を読み、重複、欠落、未知の ID があれば終了コードを非ゼロにする。新規の AE 操作は #1097・#1101 で別に記録する。
+最後のコマンドは #1087 の移行対応表と[現行 UC 表](../docs/verification/e2e-acceptance/use-case-matrix.md) を比較する。各行の先頭列にある `UC-A01` などの ID を読み、重複、欠落、未知の ID があれば終了コードを非ゼロにする。新規の AE 操作は #1120・#1101 で別に記録する。
 
 ## 測定記録の入力
 

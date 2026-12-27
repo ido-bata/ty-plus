@@ -1,4 +1,5 @@
 //! A tab has its own query, selection and layout history. All disk access runs off AE.
+use super::grid::{Frame, Tab};
 use crate::dock::Lease;
 use cpui::Ui;
 use std::{
@@ -11,17 +12,9 @@ use std::{
 use ty_plus_tiles::{
     load_ffx, reason,
     settings::Settings,
-    workspace::{Board, Change, Channel, Choice, Location, Rect, Subscription},
+    workspace::{Board, Change, Channel, Choice, Location, Subscription},
     Failed, FfxTile,
 };
-
-#[derive(Default)]
-struct Tab {
-    query: String,
-    selected: Option<(String, Rect)>,
-    unlocked: bool,
-    board: Option<Arc<Board>>,
-}
 
 pub enum Request {
     Subscribe(Subscription, Channel),
@@ -32,7 +25,7 @@ pub enum Request {
 
 struct Page {
     subscription: Result<Subscription, String>,
-    recipes: Result<Vec<ty_plus_tiles::library::Recipe>, Failed>,
+    items: Result<ty_plus_tiles::library::PanelItems, Failed>,
     root: PathBuf,
     number: u8,
     tiles: Vec<FfxTile>,
@@ -49,21 +42,14 @@ fn read(
 ) -> Result<Page, Failed> {
     let root = ty_plus_tiles::test_copy(&root)?;
     let storage_error = |e: std::io::Error| Failed::Unchanged(e.to_string());
-    let mut board = Board::read(&root, number)
-        .map_err(storage_error)?
-        .map(Arc::new);
-    if let (Some(old), Some(new)) = (previous, board.as_ref()) {
-        if old.same_source(new) {
-            board = Some(old);
-        }
-    }
+    let board = Tab::resume(previous, Board::read(&root, number).map_err(storage_error)?);
     let tiles = load_ffx(&root, number).map_err(storage_error)?;
-    let recipes = ty_plus_tiles::library::recipes(&root, number);
+    let items = ty_plus_tiles::library::panel_items(&root, number);
     let settings = Settings::read(&root);
     let subscription = Subscription::read(&root).map_err(|error| error.to_string());
     Ok(Page {
         subscription,
-        recipes,
+        items,
         root,
         number,
         tiles,
@@ -90,12 +76,11 @@ fn location() -> Result<Location, Failed> {
 pub struct Shelf {
     subscription: Option<Result<Subscription, String>>,
     next_channel: Option<Channel>,
-    pub recipes: Result<Vec<ty_plus_tiles::library::Recipe>, Failed>,
+    pub items: Result<ty_plus_tiles::library::PanelItems, Failed>,
     pub root: Option<PathBuf>,
     pub tiles: Vec<FfxTile>,
     pub number: u8,
     pub status: String,
-    pub widgets: Vec<(String, String)>,
     tabs: [Tab; 5],
     source: String,
     destination: String,
@@ -109,10 +94,9 @@ impl Default for Shelf {
             next_channel: None,
             root: None,
             tiles: vec![],
-            recipes: Ok(vec![]),
+            items: Ok(Default::default()),
             number: 1,
             status: String::new(),
-            widgets: Vec::new(),
             tabs: Default::default(),
             source: String::new(),
             destination: String::new(),
@@ -170,18 +154,21 @@ impl Shelf {
                         );
                     } else if let Request::Edit(change) = other {
                         let mut board = previous.as_deref().ok_or(Failed::Expired)?.clone();
-                        let snapshot = matches!(change, Change::SaveSnapshot);
+                        let success = match change {
+                            Change::SaveSnapshot => "Panel snapshot saved.",
+                            Change::ClearSnapshot => "Panel snapshot deleted.",
+                            Change::MoveTo { .. } => {
+                                "Tile moved. Select the destination panel to view it."
+                            }
+                            Change::Detach { .. } => "Tile detached. The registration was kept.",
+                            _ => "Layout saved.",
+                        };
                         notice = match board.edit(&path, change, active) {
                             Ok(true) => {
                                 previous = Some(Arc::new(board));
-                                if snapshot {
-                                    "Panel snapshot saved."
-                                } else {
-                                    "Layout saved."
-                                }
-                                .into()
+                                success.into()
                             }
-                            Ok(false) => "No change. Check for overlap or empty history.".into(),
+                            Ok(false) => "No change. Check placement, snapshot or history.".into(),
                             Err(error) => format!("Check the layout. {error}"),
                         };
                     }
@@ -235,28 +222,12 @@ impl Shelf {
         self.number = page.number;
         self.root = Some(page.root);
         self.tiles = page.tiles;
-        self.recipes = page.recipes;
-        self.widgets = page
-            .board
-            .as_ref()
-            .map(|board| {
-                board
-                    .widgets()
-                    .into_iter()
-                    .map(|(id, kind)| (id.to_owned(), kind.to_owned()))
-                    .collect()
-            })
-            .unwrap_or_default();
-        let tab = self.tab();
-        if !matches!((&tab.board,&page.board),(Some(before),Some(after)) if Arc::ptr_eq(before,after))
-        {
-            tab.selected = None;
-        }
-        tab.board = page.board;
+        self.items = page.items;
+        self.tabs[usize::from(self.number - 1)].install(page.board, &self.tiles);
         self.status = if !page.notice.is_empty() {
             page.notice
         } else if self.tiles.is_empty() {
-            "No animation presets here.".into()
+            format!("Panel {}", self.number)
         } else {
             "Double-click a preset.".into()
         };
@@ -363,7 +334,11 @@ impl Shelf {
         let mut next = super::navigation::panels(ui, self.number, busy)
             .0
             .map(Request::Switch);
-        super::navigation::search_input(ui, &mut self.tab().query);
+        ui.key(("search", self.number), |ui| {
+            let tab = self.tab();
+            let focus = std::mem::take(&mut tab.focus_search);
+            super::navigation::search_input(ui, &mut tab.query, focus);
+        });
         if ui
             .button("Reload workspace")
             .disabled(busy)
@@ -372,6 +347,10 @@ impl Shelf {
         {
             next = Some(Request::Switch(self.number));
         }
+        if self.tab().board.is_some() {
+            ui.checkbox(&mut self.tab().unlocked, "Edit layout")
+                .disabled(busy);
+        }
         next
     }
 
@@ -379,78 +358,46 @@ impl Shelf {
         &self.tabs[usize::from(self.number - 1)].query
     }
 
+    pub fn grid(&mut self, ui: &mut Ui<'_>, busy: bool) -> Frame {
+        let registrations = self
+            .items
+            .as_ref()
+            .ok()
+            .into_iter()
+            .flat_map(|items| items.matching(""))
+            .map(|(index, tile)| {
+                use ty_plus_tiles::library::{destination, Destination};
+                let entry = tile.entry();
+                let kind = destination(entry);
+                super::grid::Registration {
+                    id: &entry.id,
+                    title: &entry.title,
+                    revision: &entry.revision,
+                    kind: match kind {
+                        Ok(Destination::Group) => "Group",
+                        Ok(Destination::Script) => "Review",
+                        _ => &entry.kind,
+                    },
+                    index,
+                    reason: kind.err(),
+                }
+            });
+        self.tabs[usize::from(self.number - 1)].show(
+            ui,
+            self.number,
+            busy,
+            &self.tiles,
+            registrations,
+        )
+    }
+
+    pub fn chosen(&self) -> Option<&FfxTile> {
+        self.tabs[usize::from(self.number - 1)].chosen()
+    }
+
     pub fn layout(&mut self, ui: &mut Ui<'_>, busy: bool) -> Option<Request> {
-        let tab = self.tab();
-        let board = tab.board.as_ref()?;
-        ui.checkbox(&mut tab.unlocked, "Edit layout");
-        if !tab.unlocked {
-            return None;
-        }
-        let mut edit = None;
-        ui.row().gap(4).w_fill().children(|ui| {
-            if ui.button("Undo layout").disabled(busy).w_fill().clicked() {
-                edit = Some(Change::Undo);
-            }
-            if ui.button("Redo layout").disabled(busy).w_fill().clicked() {
-                edit = Some(Change::Redo);
-            }
-        });
-        ui.text("One position snapshot per panel. Saving replaces the previous snapshot.")
-            .w_fill();
-        if ui
-            .button("Save position snapshot")
-            .w_fill()
-            .disabled(busy)
-            .clicked()
-        {
-            edit = Some(Change::SaveSnapshot);
-        }
-        if ui
-            .button("Restore positions")
-            .w_fill()
-            .disabled(busy)
-            .clicked()
-        {
-            edit = Some(Change::RestoreSnapshot);
-        }
-        for (id, rect) in board.cells() {
-            let title = format!(
-                "{id} · {},{} · {}×{}",
-                rect.x, rect.y, rect.width, rect.height
-            );
-            let selected = tab
-                .selected
-                .as_ref()
-                .is_some_and(|(current, _)| current == id);
-            if super::navigation::preset(ui, &title, selected, busy).clicked() {
-                tab.selected = Some((id.to_string(), rect));
-            }
-        }
-        if let Some((id, rect)) = &mut tab.selected {
-            ui.text(format!("Position and size · {id}")).w_fill();
-            for (label, value, min) in [
-                ("X", &mut rect.x, 0),
-                ("Y", &mut rect.y, 0),
-                ("Width", &mut rect.width, 1),
-                ("Height", &mut rect.height, 1),
-            ] {
-                ui.row().gap(4).w_fill().children(|ui| {
-                    ui.text(label);
-                    ui.number_input(value, min..=u32::MAX).small().w_fill();
-                });
-            }
-            if ui
-                .button("Save position and size")
-                .w_fill()
-                .disabled(busy)
-                .clicked()
-            {
-                edit = Some(Change::Place {
-                    id: id.clone(),
-                    rect: *rect,
-                });
-            }
-        }
-        edit.map(Request::Edit)
+        ui.key(("layout", self.number), |ui| {
+            super::position::edit(ui, self.tab(), busy, |_, _| {}).map(Request::Edit)
+        })
     }
 }

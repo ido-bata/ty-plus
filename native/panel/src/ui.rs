@@ -1,7 +1,12 @@
+pub(crate) mod actions;
 mod alignment;
+mod curve_review;
 mod easing;
+mod fade;
+mod grid;
 mod motion;
 pub(crate) mod navigation;
+mod position;
 mod shelf;
 
 use crate::host;
@@ -11,7 +16,7 @@ use cpui::{App, Ui};
 use navigation::{preset, Tool};
 use shelf::{Request, Shelf};
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
-use ty_plus_tiles::{reason, search, workspace::Choice, Activation, Failed, FfxTile, Panel};
+use ty_plus_tiles::{reason, workspace::Choice, Activation, Failed, FfxTile, Panel};
 
 pub struct PanelApp {
     ctx: AeContext,
@@ -27,7 +32,6 @@ pub struct PanelApp {
     library: crate::presets::Editor,
     catalog: crate::catalog::Editor,
     refresh: bool,
-    chosen: Option<FfxTile>,
     pending: Option<Receiver<Result<String, Failed>>>,
     initial: bool,
 }
@@ -54,7 +58,6 @@ impl PanelApp {
             library: Default::default(),
             catalog: Default::default(),
             refresh: false,
-            chosen: None,
             pending: None,
             initial: true,
         }
@@ -106,7 +109,6 @@ impl PanelApp {
                 self.alignment = Default::default();
             }
             self.editing.settings = Some(settings);
-            self.chosen = None;
             if self.tool == Tool::Workspace && previous != self.shelf.root {
                 self.tool = Tool::Presets;
             }
@@ -127,6 +129,12 @@ impl PanelApp {
 }
 
 impl App for PanelApp {
+    fn close_requested(&mut self, _window: cpui::Window) -> bool {
+        self.dock.close();
+        self.panel.set_visible(false);
+        true
+    }
+
     fn ui(&mut self, ui: &mut Ui<'_>) {
         let visible = self.ctx.call(|ae| Ok(host::visible(ae))).unwrap_or(false);
         if !visible || !self.dock.lease.active() {
@@ -135,7 +143,6 @@ impl App for PanelApp {
             self.pending = None;
             self.initial = true;
             self.rendered = None;
-            self.chosen = None;
             self.shelf = Shelf::default();
             self.library = Default::default();
             self.catalog = Default::default();
@@ -153,7 +160,6 @@ impl App for PanelApp {
         self.poll();
         if self.refresh && !self.busy() {
             self.refresh = false;
-            self.chosen = None;
             self.shelf.start(
                 ui.waker(),
                 self.dock.lease.clone(),
@@ -170,9 +176,6 @@ impl App for PanelApp {
         }
         let _tools = self.tool.navigation(ui);
         let switched = self.rendered.replace(self.tool) != Some(self.tool);
-        if switched {
-            self.chosen = None;
-        }
         let mut request = None;
         let mut activate = None;
         #[cfg(feature = "e2e")]
@@ -266,31 +269,55 @@ impl App for PanelApp {
                 if request.is_some() {
                     return;
                 }
-                if self.shelf.query().is_empty() {
-                    for (id, kind) in &self.shelf.widgets {
-                        let (label, tool) = match kind.as_str() {
-                            "align" => ("Align time", Tool::Alignment),
-                            "info" => ("Project and layer info", Tool::Layers),
-                            "easing" => ("Capture or paste easing", Tool::Easing),
-                            "quick-actions" => ("Remember or recall layers", Tool::Layers),
-                            "search" | "layout-lock" => continue,
-                            _ => {
-                                ui.text(format!("{kind} · unavailable here")).w_fill();
-                                continue;
-                            }
-                        };
-                        if ui.key(id, |ui| ui.button(label).w_fill().disabled(busy).clicked()) {
-                            self.tool = tool;
-                            self.chosen = None;
-                            ui.waker().wake();
-                            return;
-                        }
+                let grid = self.shelf.grid(ui, busy);
+                #[cfg(feature = "e2e")]
+                for hit in &grid.hits {
+                    if let grid::Item::Ffx(index) = hit.item {
+                        let tile = &self.shelf.tiles[index];
+                        regions.push(crate::probe::region(tile, hit.response.rect()));
                     }
                 }
-                match &self.shelf.recipes {
+                match grid.intent {
+                    Some(grid::Intent::Apply(index)) => {
+                        activate = self.shelf.tiles.get(index).cloned();
+                    }
+                    Some(grid::Intent::Open(item)) => {
+                        self.tool = match item {
+                            grid::Item::Align => Tool::Alignment,
+                            grid::Item::Info | grid::Item::Quick => Tool::Layers,
+                            grid::Item::Easing => Tool::Easing,
+                            grid::Item::Library(index) => {
+                                let Some(tile) = self.shelf.items.as_ref().ok()
+                                    .and_then(|items| items.other.get(index))
+                                else {
+                                    return;
+                                };
+                                self.library.bind(&self.ctx, &self.dock.lease);
+                                match self.library.open_placement(ui, tile) {
+                                    Ok(()) => Tool::Library,
+                                    Err(error) => {
+                                        self.shelf.status = reason(error);
+                                        return;
+                                    }
+                                }
+                            }
+                            _ => return,
+                        };
+                        ui.waker().wake();
+                        return;
+                    }
+                    _ => {}
+                }
+                if let Some(tile) = self.shelf.chosen() {
+                    ui.text(&tile.title).w_fill();
+                    if navigation::apply_selected(ui, busy).clicked() {
+                        activate = Some(tile.clone());
+                    }
+                }
+                match &self.shelf.items {
                     Ok(items) => {
                         let needle=self.shelf.query().trim().to_lowercase();
-                        for (index,recipe) in items.iter().enumerate().filter(|(_,p)|p.visible() && p.title().to_lowercase().contains(&needle)) {
+                        for (index,recipe) in items.recipes.iter().enumerate().filter(|(_,p)|p.visible() && p.title().to_lowercase().contains(&needle)) {
                             let label=format!("Review · {}",recipe.title());
                             let response=ui.key((index,recipe.identity()),|ui|preset(ui,&label,false,busy));
                             if response.clicked() && !busy {
@@ -315,48 +342,7 @@ impl App for PanelApp {
                     }
                     Err(error)=>{ui.text(reason(error.clone())).w_fill();}
                 }
-                ui.heading("Animation presets").w_fill();
-                let mut found = false;
-                let mut selected = None;
-                for tile in search(&self.shelf.tiles, self.shelf.query()) {
-                    found = true;
-                    let identity = (tile.panel, &tile.placement_id, &tile.revision);
-                    let response = ui.key(identity, |ui| {
-                        preset(
-                            ui,
-                            &tile.title,
-                            self.chosen.as_ref() == Some(tile),
-                            busy || tile.unavailable.is_some(),
-                        )
-                    });
-                    #[cfg(feature = "e2e")]
-                    regions.push(crate::probe::region(tile, response.rect()));
-                    if let Some(message) = &tile.unavailable {
-                        ui.text(message).w_fill();
-                    } else if !busy {
-                        if response.clicked() {
-                            self.chosen = Some(tile.clone());
-                        }
-                        if response.double_clicked() {
-                            activate = Some(tile.clone());
-                        }
-                    }
-                    if self.chosen.as_ref() == Some(tile) {
-                        selected = Some(tile);
-                    }
-                }
-                if !found {
-                    ui.text("No matching animation presets.").w_fill();
-                }
-                if selected.is_none() {
-                    self.chosen = None;
-                }
-                if let Some(tile) = selected.filter(|tile| self.chosen.as_ref() == Some(*tile)) {
-                    ui.text(&tile.title).w_fill();
-                    if navigation::apply_selected(ui, busy).clicked() {
-                        activate = Some(tile.clone());
-                    }
-                }
+
                 if let Some(edit) = self.shelf.layout(ui, busy) {
                     request = Some(edit);
                 }
@@ -364,7 +350,6 @@ impl App for PanelApp {
         });
         if !self.busy() {
             if let Some(request) = request {
-                self.chosen = None;
                 self.shelf
                     .start(ui.waker(), self.dock.lease.clone(), request);
             } else if let Some(tile) = activate {

@@ -1,0 +1,11 @@
+{
+	"subscriptions": {
+		"stable": ["stable"],
+		"beta": ["stable", "beta"],
+		"insider": ["stable", "beta", "insider"]
+	},
+	"archive": {
+		"macos": "ty-plus-{tag}-native-macos-universal.zip",
+		"windows": "ty-plus-{tag}-native-windows-x64.zip"
+	}
+}
