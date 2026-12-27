@@ -1,5 +1,5 @@
 //! Confirmation is specific to the exact registration shown on screen.
-use crate::{test_copy, Failed, Panel};
+use crate::{selected_root, Failed, Panel};
 use std::path::{Path, PathBuf};
 use ty_plus_commands::{Action, Asset, Preset};
 pub use ty_plus_commands::{Approval, Ticket};
@@ -7,7 +7,7 @@ use ty_plus_workspace::library::{self, ChangeError};
 pub use ty_plus_workspace::library::{Entry, Placement};
 
 pub fn entries(root: &Path) -> Result<Vec<Entry>, Failed> {
-    library::entries(&test_copy(root)?).map_err(|error| Failed::Unchanged(error.to_string()))
+    library::entries(&selected_root(root)?).map_err(|error| Failed::Unchanged(error.to_string()))
 }
 
 fn removal(entry: &Entry) -> Action {
@@ -176,7 +176,7 @@ impl PanelItems {
 
 pub fn panel_items(root: &Path, panel: u8) -> Result<PanelItems, Failed> {
     let mut items = PanelItems::default();
-    for tile in library::panel_placements(&test_copy(root)?, panel)
+    for tile in library::panel_placements(&selected_root(root)?, panel)
         .map_err(|error| Failed::Unchanged(error.to_string()))?
     {
         match destination(tile.entry()) {
@@ -193,7 +193,7 @@ pub fn recipes(root: &Path, panel: u8) -> Result<Vec<Recipe>, Failed> {
 }
 
 pub fn named_recipes(root: &Path) -> Result<Vec<Recipe>, Failed> {
-    let items = library::named_recipes(&test_copy(root)?)
+    let items = library::named_recipes(&selected_root(root)?)
         .map_err(|error| Failed::Unchanged(error.to_string()))?;
     let mut recipes: Vec<_> = items.into_iter().map(Recipe).collect();
     recipes.sort_by(|a, b| (a.title(), a.identity()).cmp(&(b.title(), b.identity())));
@@ -237,7 +237,7 @@ impl Recipe {
     }
 
     pub fn run<T>(&self, dispatch: impl FnOnce() -> Result<T, Failed>) -> Result<T, Failed> {
-        if !self.visible() || test_copy(self.0.root())? != self.0.root() {
+        if !self.visible() || selected_root(self.0.root())? != self.0.root() {
             return Err(stale());
         }
         let mut sent = false;
@@ -288,7 +288,7 @@ pub fn create_while(
     new: New,
     active: impl Fn() -> bool,
 ) -> Result<String, Failed> {
-    let root = test_copy(root)?;
+    let root = selected_root(root)?;
     if let New::Recipe {
         operation,
         definition,
@@ -306,7 +306,7 @@ pub fn create_while(
 }
 
 pub fn edit(root: &Path, record: &Entry, change: Edit) -> Result<String, Failed> {
-    let root = test_copy(root)?;
+    let root = selected_root(root)?;
     if matches!(change, Edit::Place(_)) {
         destination(record).map_err(|message| Failed::Unchanged(message.into()))?;
     }
@@ -338,7 +338,7 @@ pub fn restore_settings(
     expected: &Entry,
     active: impl FnOnce() -> bool,
 ) -> Result<(), Failed> {
-    let root = test_copy(root)?;
+    let root = selected_root(root)?;
     let definition = expected
         .definition
         .as_deref()
