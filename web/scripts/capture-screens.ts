@@ -39,6 +39,12 @@ const ROUTES = [
 	"/docs",
 	"/changelog",
 	"/support",
+	"/catalog",
+	"/catalog/work-area",
+	"/privacy",
+	"/terms",
+	"/submission",
+	"/dashboard",
 ] as const;
 const VIEWPORTS = [
 	{ name: "desktop", width: 1440, height: 900 },
@@ -233,7 +239,8 @@ for (const vp of VIEWPORTS) {
 	});
 	const page = await context.newPage();
 	for (const route of ROUTES) {
-		const name = route === "/" ? "index" : route.slice(1);
+		const name =
+			route === "/" ? "index" : route.slice(1).replaceAll("/", "-");
 		await page.goto(new URL(route, baseUrl).href, {
 			waitUntil: "networkidle",
 		});
