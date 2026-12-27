@@ -5,6 +5,7 @@ pub mod alignment;
 pub mod easing;
 pub mod motion;
 pub mod selection;
+pub mod spatial;
 
 /// Bind an operation to exactly the input and proposed changes seen in its preview.
 /// Only the reusable definition has a persistence format.

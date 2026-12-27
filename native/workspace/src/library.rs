@@ -109,6 +109,23 @@ pub fn panel_placements(root: &Path, panel: u8) -> io::Result<Vec<Placement>> {
     })
 }
 
+/// Quick actions list a registration once, even before it has any panel placements.
+pub fn named_recipes(root: &Path) -> io::Result<Vec<Placement>> {
+    let root = files::root(root)?;
+    lock::snapshot(&root, || {
+        Ok(Documents::open(&root)?
+            .entries(&root)?
+            .into_iter()
+            .filter(|entry| entry.definition.is_some())
+            .map(|entry| Placement {
+                root: root.clone(),
+                visible: Visibility::bind(&root, &entry.id),
+                entry,
+            })
+            .collect())
+    })
+}
+
 /// Read a standalone script only inside the caller's workspace snapshot.
 /// The returned UTF-8 source is the exact text to submit to the host.
 pub fn script(root: &Path, expected: &Entry) -> io::Result<(std::path::PathBuf, String, String)> {

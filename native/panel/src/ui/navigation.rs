@@ -16,9 +16,9 @@ pub enum Tool {
 const TOOLS: [(Tool, &str); 8] = [
     (Tool::Motion, "Fade"),
     (Tool::Easing, "Easing"),
-    (Tool::Layers, "Layers"),
+    (Tool::Layers, "Quick"),
     (Tool::Presets, "Presets"),
-    (Tool::Alignment, "Align time"),
+    (Tool::Alignment, "Align"),
     (Tool::Workspace, "Workspace"),
     (Tool::Library, "Library"),
     (Tool::Online, "Online"),
@@ -75,13 +75,17 @@ pub fn panels(ui: &mut Ui<'_>, current: u8, busy: bool) -> (Option<u8>, [Rect; 5
     (next, regions)
 }
 
-pub fn search_input(ui: &mut Ui<'_>, query: &mut String) -> [Rect; 2] {
+pub fn search_input(ui: &mut Ui<'_>, query: &mut String, focus: bool) -> [Rect; 2] {
     ui.row().gap(4).w_fill().children(|ui| {
         let input = ui
             .text_input(query)
             .placeholder("Search presets")
             .w_fill()
             .response();
+        if focus {
+            ui.focus(&input);
+            ui.scroll_into_view(&input);
+        }
         let clear = ui
             .button("Clear")
             .w(64)
@@ -142,7 +146,8 @@ mod tests {
                 if let Some(panel) = selection {
                     self.destination = panel;
                 }
-                self.regions.extend(search_input(ui, &mut self.query));
+                self.regions
+                    .extend(search_input(ui, &mut self.query, false));
                 ui.heading("Animation presets").w_fill();
                 for (index, name) in [self.title.as_str(), "字幕 · Subtitle fade"]
                     .into_iter()

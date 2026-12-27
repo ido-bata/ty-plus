@@ -6,7 +6,7 @@ use std::{
     path::{Path, PathBuf},
 };
 pub use ty_plus_workspace::{
-    board::{Board, Change},
+    board::{Board, Change, Grid},
     layout::Rect,
     subscription::{Channel, Subscription},
 };

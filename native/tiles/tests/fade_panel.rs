@@ -1,7 +1,7 @@
 //! Exercise the production parameter controls, preview and save slot without loading AE.
-#[path = "../../panel/src/ui/curve_review.rs"]
+#[path = "../../panel/src/ui/animation/curve_review.rs"]
 mod curve_review;
-#[path = "../../panel/src/ui/fade.rs"]
+#[path = "../../panel/src/ui/animation/fade.rs"]
 mod fade;
 #[path = "../../panel/src/ui/navigation.rs"]
 mod navigation;

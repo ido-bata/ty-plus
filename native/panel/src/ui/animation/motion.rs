@@ -200,7 +200,8 @@ fn apply(host: &Host<'_>, plan: MotionPlan) -> Result<String, Failed> {
 
 #[derive(Default)]
 pub struct Editor {
-    pub binding: Option<ty_plus_tiles::library::Recipe>,
+    pub binding: Option<ty_plus_tiles::reuse::Origin>,
+    revision: u64,
     definition: Motion,
     preview: Option<Result<Snapshot, String>>,
     status: String,
@@ -252,6 +253,10 @@ impl Editor {
         let [load, save] = super::fade::saved(ui, saved.is_ok(), controls.busy());
         if let (true, Ok(definition)) = (load.clicked(), &saved) {
             self.use_saved(*definition);
+            if let Ok(settings) = controls.settings() {
+                use ty_plus_tiles::reuse::{Origin, Slot};
+                self.binding = Some(Origin::Saved(Slot::Fade, settings.clone()));
+            }
         }
         if save.clicked() {
             self.status = controls
@@ -306,7 +311,12 @@ impl Editor {
             Some(Err(message)) => Err(message.clone()),
             None => return,
         };
-        let button = super::fade::review(ui, &preview, controls.busy());
+        if refreshed || displayed != self.definition {
+            self.revision = self.revision.wrapping_add(1);
+        }
+        let button = ui.key(self.revision, |ui| {
+            super::fade::review(ui, &preview, controls.busy())
+        });
         #[cfg(feature = "e2e")]
         observe(
             self.definition,
