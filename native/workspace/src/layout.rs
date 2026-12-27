@@ -15,7 +15,7 @@ impl Rect {
             && self.x.checked_add(self.width).is_some()
             && self.y.checked_add(self.height).is_some()
     }
-    fn overlaps(self, b: Self) -> bool {
+    pub(crate) fn overlaps(self, b: Self) -> bool {
         self.x < b.x + b.width
             && b.x < self.x + self.width
             && self.y < b.y + b.height

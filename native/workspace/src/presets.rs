@@ -17,6 +17,7 @@ use std::{
 pub struct FfxTile {
     pub panel: u8,
     visible: Visibility,
+    placement: Visibility,
     pub placement_id: String,
     pub preset_id: String,
     pub title: String,
@@ -27,7 +28,7 @@ pub struct FfxTile {
 
 impl FfxTile {
     pub fn current(&self) -> bool {
-        self.visible.current()
+        self.visible.current() && self.placement.current()
     }
 }
 
@@ -110,6 +111,7 @@ fn inspect(
             FfxTile {
                 panel,
                 visible: Visibility::bind(&root, preset_id),
+                placement: Visibility::placement(&root, panel, placement_id),
                 placement_id: placement_id.to_owned(),
                 preset_id: preset_id.to_owned(),
                 title: title.to_owned(),
@@ -124,7 +126,9 @@ fn inspect(
 }
 
 pub fn load_ffx(root: &Path, panel: u8) -> io::Result<Vec<FfxTile>> {
-    let mut tiles = inspect(root, panel, None)?
+    // Bind every tile to its registration while removal is still excluded.
+    let root = files::root(root)?;
+    let mut tiles = crate::lock::snapshot(&root, || inspect(&root, panel, None))?
         .into_iter()
         .map(|(tile, _)| tile)
         .collect::<Vec<_>>();

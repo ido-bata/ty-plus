@@ -107,6 +107,37 @@ test("reading and cancelling preserve selected keys, values, interpolation and u
 	expect(read().segment?.samples).toEqual([88.4375, 85, 81.5625]);
 	expect(JSON.stringify(stream())).toBe(original);
 });
+test("capture never changes separation, key times, values or the selection", () => {
+	const property = stream();
+	let writes = 0;
+	const reject = () => {
+		writes++;
+		throw Error("Unexpected change while reading");
+	};
+	Object.defineProperty(property, "dimensionsSeparated", {
+		get: () => false,
+		set: reject,
+	});
+	Object.assign(property, {
+		setSelectedAtKey: reject,
+		setValueAtKey: reject,
+		setValueAtTime: reject,
+		removeKey: reject,
+		setTemporalEaseAtKey: reject,
+		setInterpolationTypeAtKey: reject,
+	});
+	Object.freeze(property.selectedKeys);
+	Object.freeze(property);
+	Object.freeze(layer().selectedProperties);
+	Object.freeze(layer());
+	Object.freeze(host.app.project.activeItem.selectedLayers);
+	const expected = read().segment;
+	expect(expected?.first).toMatchObject({ index: 2, time: 9, value: 90 });
+	expect(expected?.last).toMatchObject({ index: 3, time: 13, value: 80 });
+	expect(read().segment).toEqual(expected);
+	expect(property.selectedKeys).toEqual([3, 2]);
+	expect(writes).toBe(0);
+});
 test("reject missing, disjoint and ambiguous selections without opening a larger interval", () => {
 	for (const keys of [[], [2], [2, 4], [1, 2, 3]]) {
 		stream().selectedKeys = keys;
@@ -125,6 +156,7 @@ test("do not approximate unsupported curves", () => {
 		{ expression: "value" },
 		{ isSpatial: true },
 		{ isSeparationFollower: true },
+		{ isSeparationLeader: true },
 		{ keyTemporalContinuous: () => true },
 		{ keyTemporalAutoBezier: () => true },
 		{ keyValue: () => 10 },

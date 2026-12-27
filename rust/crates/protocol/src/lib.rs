@@ -34,15 +34,15 @@ pub use limits::{
     MAX_WARNINGS,
 };
 pub use message::{
-    AcceptedEvent, BatchThumbnailRequest, BatchThumbnailResponse, BatchThumbnailResult,
-    ConnectivityStatusDto, EventEnvelope, EventPayload, GenerateThumbnailRequest,
-    GenerateThumbnailResponse, LookupOrGenerateThumbnailRequest, LookupOrGenerateThumbnailResponse,
-    LookupThumbnailRequest, LookupThumbnailResponse, OnlineCacheWriteRequest,
-    OnlineCatalogAssetSelection, OnlineCatalogQuery, OnlineCatalogSearchItem,
-    OnlineCatalogSearchResult, OnlineDownloadRequest, OnlinePackageCheckUpdatesRequest,
-    OnlinePackageInstallRequest, OnlinePackageListRequest, OnlinePackageUninstallRequest,
-    OnlineSignedDownload, RequestEnvelope, ResponseEnvelope, ResponseOutcome, Warning,
-    WireDecodeError, WireMessage,
+    AcceptedEvent, ApprovedPackageRemoval, BatchThumbnailRequest, BatchThumbnailResponse,
+    BatchThumbnailResult, ConnectivityStatusDto, EventEnvelope, EventPayload,
+    GenerateThumbnailRequest, GenerateThumbnailResponse, LookupOrGenerateThumbnailRequest,
+    LookupOrGenerateThumbnailResponse, LookupThumbnailRequest, LookupThumbnailResponse,
+    OnlineCacheWriteRequest, OnlineCatalogAssetSelection, OnlineCatalogQuery,
+    OnlineCatalogSearchItem, OnlineCatalogSearchResult, OnlineDownloadRequest,
+    OnlinePackageCheckUpdatesRequest, OnlinePackageInstallRequest, OnlinePackageListRequest,
+    OnlinePackageUninstallRequest, OnlineSignedDownload, PackageRemovalRequest, RequestEnvelope,
+    ResponseEnvelope, ResponseOutcome, Warning, WireDecodeError, WireMessage,
 };
 pub use metadata::{
     CanonicalMethod, CanonicalOperationPolicy, DeadlineUnixMs, DiagnosticId, IdempotencyKey,

@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, Weak};
 
-type Key = (PathBuf, String);
+type Key = (PathBuf, Option<u8>, String);
 type Leases = BTreeMap<Key, Weak<AtomicBool>>;
 static LEASES: Mutex<Leases> = Mutex::new(BTreeMap::new());
 
@@ -21,7 +21,14 @@ impl Eq for Visibility {}
 
 impl Visibility {
     pub(crate) fn bind(root: &Path, id: &str) -> Self {
-        let key = (root.to_owned(), id.to_owned());
+        Self::bind_key((root.to_owned(), None, id.to_owned()))
+    }
+
+    pub(crate) fn placement(root: &Path, panel: u8, id: &str) -> Self {
+        Self::bind_key((root.to_owned(), Some(panel), id.to_owned()))
+    }
+
+    fn bind_key(key: Key) -> Self {
         let mut entries = LEASES.lock().unwrap_or_else(|error| error.into_inner());
         if let Some(shared) = entries.get(&key).and_then(Weak::upgrade) {
             return Self(shared);
@@ -39,11 +46,16 @@ impl Visibility {
     }
 
     pub(super) fn revoke(root: &Path, id: &str) {
+        Self::revoke_key((root.to_owned(), None, id.to_owned()));
+    }
+
+    pub(crate) fn detach(root: &Path, panel: u8, id: &str) {
+        Self::revoke_key((root.to_owned(), Some(panel), id.to_owned()));
+    }
+
+    fn revoke_key(key: Key) {
         let mut entries = LEASES.lock().unwrap_or_else(|error| error.into_inner());
-        if let Some(live) = entries
-            .remove(&(root.to_owned(), id.to_owned()))
-            .and_then(|v| v.upgrade())
-        {
+        if let Some(live) = entries.remove(&key).and_then(|v| v.upgrade()) {
             live.store(false, Ordering::Release);
         }
     }

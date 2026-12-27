@@ -1,20 +1,16 @@
 //! AEPIC 0.2 has no close hook. Observe visibility even when the dock stops painting.
+mod display;
 use crate::host;
 use aepic_core::{Ae, AeContext};
+use display::Display;
 use std::{
-    sync::{
-        atomic::{AtomicBool, AtomicU64, Ordering},
-        Arc, Mutex,
-    },
+    sync::{Arc, Mutex},
     time::Duration,
 };
 
-static CURRENT: AtomicU64 = AtomicU64::new(0);
-
 #[derive(Clone)]
 pub struct Lease {
-    instance: u64,
-    open: Arc<AtomicBool>,
+    display: Display,
     target: Arc<Mutex<Option<host::Observation>>>,
 }
 
@@ -24,15 +20,11 @@ impl Lease {
     }
 
     pub fn active(&self) -> bool {
-        self.open.load(Ordering::Acquire) && CURRENT.load(Ordering::Acquire) == self.instance
+        self.display.active()
     }
 
     pub fn observe(&self, ae: &Ae) -> bool {
-        if self.active() && host::visible(ae) {
-            return true;
-        }
-        self.open.store(false, Ordering::Release);
-        false
+        self.display.observe(|| host::visible(ae))
     }
 }
 
@@ -44,18 +36,16 @@ impl Dock {
     pub fn new() -> Self {
         Self {
             lease: Lease {
-                instance: CURRENT.fetch_add(1, Ordering::AcqRel) + 1,
-                open: Arc::new(AtomicBool::new(false)),
+                display: Display::default(),
                 target: Arc::default(),
             },
         }
     }
 
     pub fn watch(&mut self, ctx: AeContext, wake: cpui::Waker) -> bool {
-        if self.lease.instance != CURRENT.load(Ordering::Acquire) {
+        if !self.lease.display.reopen() {
             return false;
         }
-        self.lease.open = Arc::new(AtomicBool::new(true));
         self.lease.target = Arc::default();
         let lease = self.lease.clone();
         let started = std::thread::Builder::new().spawn(move || {
@@ -79,7 +69,7 @@ impl Dock {
                     wake.wake();
                 }
             }
-            lease.open.store(false, Ordering::Release);
+            lease.display.close();
         });
         if started.is_err() {
             self.close();
@@ -88,7 +78,7 @@ impl Dock {
     }
 
     pub fn close(&self) {
-        self.lease.open.store(false, Ordering::Release);
+        self.lease.display.close();
     }
 }
 

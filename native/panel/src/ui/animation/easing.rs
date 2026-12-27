@@ -1,4 +1,8 @@
 //! Source and destination are separate selections. Only Apply opens an undo group.
+use super::{
+    curve_review::interval,
+    transfer::{self, Preview},
+};
 use crate::{
     editing::{unchanged, Controls, Failed, Host},
     generated::scripts,
@@ -9,6 +13,7 @@ use ty_plus_operations::{
     easing::{Curve, EasingPlan, Handle, Kind, Segment},
     selection::Selection,
 };
+use ty_plus_tiles::reuse::{Origin, Slot};
 
 fn single_layer(selection: &Selection) -> Result<u32, Failed> {
     if selection.layers.len() != 1 {
@@ -33,23 +38,6 @@ fn read(host: &Host<'_>) -> Result<Segment, Failed> {
     )
     .map_err(|_| unchanged("AE could not read the selected keys."))?;
     bridge(reply.segment.ok_or(Failed::Unchanged(reply.reason))?)
-}
-
-fn interval(target: &Selection, segment: &Segment) -> String {
-    let a = &segment.first;
-    let b = &segment.last;
-    format!(
-        "Comp ID {} · Layer ID {} · {}\nKeys {}–{} · {:.3}–{:.3} s · {} → {}",
-        target.comp.id,
-        target.layers.first().copied().unwrap_or_default(),
-        segment.stream,
-        a.index,
-        b.index,
-        a.time,
-        b.time,
-        a.value,
-        b.value
-    )
 }
 
 fn capture(host: &Host<'_>) -> Result<(Curve, String), Failed> {
@@ -164,17 +152,23 @@ fn edit_handle(ui: &mut Ui<'_>, title: &str, handle: &mut Handle) {
 
 #[derive(Default)]
 pub struct Editor {
-    pub binding: Option<ty_plus_tiles::library::Recipe>,
+    binding: Option<Origin>,
     source: String,
     curve: Option<Curve>,
-    pending: Option<EasingPlan>,
+    pending: Preview,
     status: String,
 }
 
 impl Editor {
-    pub fn use_curve(&mut self, curve: Curve, source: String) {
+    pub fn reuse(&mut self, curve: Curve, origin: Origin) {
+        self.use_curve(curve, origin.title());
+        self.binding = Some(origin);
+        self.pending.start();
+    }
+
+    fn use_curve(&mut self, curve: Curve, source: String) {
         self.binding = None;
-        self.pending = None;
+        let _ = self.pending.take();
         self.source = source;
         self.curve = Some(curve);
         self.status = "Select a destination interval in AE.".into();
@@ -189,13 +183,9 @@ impl Editor {
             }
             return;
         }
-        if controls.changed() && self.pending.take().is_some() {
-            self.status = "Preview the target again before applying.".into();
-        }
         ui.text("Easing · Two adjacent keys on one numeric property")
             .w_fill();
         if let Err(error) = self.edit(ui, controls) {
-            self.pending = None;
             self.status = ty_plus_tiles::reason(error);
         }
         if !self.status.is_empty() {
@@ -208,7 +198,7 @@ impl Editor {
     #[cfg(feature = "e2e")]
     fn observe(&self) {
         use serde_json::json;
-        let preview = self.pending.as_ref().map(|plan| {
+        let preview = self.pending.plan().map(|plan| {
             json!({
                 "comp": plan.target.comp.id,
                 "layer": plan.target.layers.first(),
@@ -236,25 +226,27 @@ impl Editor {
                 ui.button("Use saved").w_fill().clicked(),
             )
         });
-        if take || load {
-            self.pending = None;
-            let (curve, source) = if take {
-                controls.inspect(capture)?
-            } else {
-                (controls.load::<Curve>()?, "Saved curve".to_owned())
-            };
+        if take {
+            let _ = self.pending.take();
+            let (curve, source) = controls.inspect(capture)?;
             self.use_curve(curve, source);
+        } else if load {
+            let _ = self.pending.take();
+            self.reuse(
+                controls.load::<Curve>()?,
+                Origin::Saved(Slot::Easing, controls.settings()?.clone()),
+            );
         }
         let Some(mut curve) = self.curve else {
             return Ok(());
         };
         ui.text(format!("Source · {}", self.source)).w_fill();
+        let _ = transfer::shape(ui, &mut curve, controls.busy());
         graph(ui, curve);
         edit_handle(ui, "Outgoing", &mut curve.outgoing);
         edit_handle(ui, "Incoming", &mut curve.incoming);
         if Some(curve) != self.curve {
             self.curve = Some(curve);
-            self.pending = None;
             self.status = "Curve edited. Preview the target again.".into();
         }
         let (save, inspect) = ui.row().w_fill().gap(6).children(|ui| {
@@ -272,38 +264,19 @@ impl Editor {
             self.status.clear();
         }
         if inspect {
-            self.pending = Some(controls.inspect(move |host| preview(host, curve))?);
+            self.pending.start();
+        }
+        let refreshed = self.pending.update(curve, controls.changed(), || {
+            controls.inspect(move |host| preview(host, curve))
+        })?;
+        if refreshed {
             self.status.clear();
         }
-        if let Some(plan) = &self.pending {
-            let changes = &plan.changes;
-            ui.text(format!(
-                "Target · {}",
-                interval(&plan.target, &changes.before)
-            ))
-            .w_fill();
-            ui.text(format!(
-                "Speed out {:.4} → {:.4} · in {:.4} → {:.4}",
-                changes.before.first.outgoing.speed,
-                changes.outgoing.speed,
-                changes.before.last.incoming.speed,
-                changes.incoming.speed
-            ))
-            .w_fill();
-            let (cancel, commit) = ui.row().w_fill().gap(6).children(|ui| {
-                (
-                    ui.button("Cancel").clicked(),
-                    ui.button("Apply to two keys")
-                        .primary()
-                        .w_fill()
-                        .disabled(controls.busy())
-                        .clicked(),
-                )
-            });
-            if cancel {
-                self.pending = None;
+        if let Some([cancel, commit]) = self.pending.review(ui, controls.busy()) {
+            if cancel.clicked() {
+                let _ = self.pending.take();
                 self.status = "Cancelled. Keys unchanged.".into();
-            } else if commit {
+            } else if commit.clicked() && !refreshed {
                 let plan = self.pending.take().ok_or(Failed::Expired)?;
                 controls.submit_from(self.binding.clone(), plan, resolve, apply)?;
                 self.status.clear();

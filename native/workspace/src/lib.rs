@@ -1,6 +1,7 @@
 //! Native workspace operations. No AE handles or host undo groups.
 pub mod board;
 mod catalog;
+pub use catalog::downloads;
 mod files;
 pub mod layout;
 pub mod library;

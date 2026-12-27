@@ -3,8 +3,8 @@ use crate::{test_copy, Failed, Panel};
 use std::path::Path;
 use ty_plus_commands::{Action, Preset};
 pub use ty_plus_commands::{Approval, Ticket};
-pub use ty_plus_workspace::library::Entry;
 use ty_plus_workspace::library::{self, ChangeError};
+pub use ty_plus_workspace::library::{Entry, Placement};
 
 pub fn entries(root: &Path) -> Result<Vec<Entry>, Failed> {
     library::entries(&test_copy(root)?).map_err(|error| Failed::Unchanged(error.to_string()))
@@ -20,6 +20,9 @@ fn removal(entry: &Entry) -> Action {
 }
 
 pub fn request_removal(panel: &mut Panel, entry: &Entry) -> Result<Ticket, Failed> {
+    if !entry.visible() {
+        return Err(Failed::Changed);
+    }
     panel.ask(removal(entry)).ok_or(Failed::Busy)
 }
 
@@ -65,10 +68,73 @@ pub enum Parameters {
     Easing(Curve),
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Destination {
+    Animation,
+    Script,
+    Group,
+    Recipe,
+}
+
+/// The Place button, storage command and panel must agree on how a tile opens.
+pub fn destination(entry: &Entry) -> Result<Destination, &'static str> {
+    let extension = entry
+        .path
+        .as_deref()
+        .and_then(|p| Path::new(p).extension())
+        .and_then(|ext| ext.to_str())
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    match (entry.kind.as_str(), extension.as_str()) {
+        ("preset", "ffx") => Ok(Destination::Animation),
+        ("script", "jsx" | "js") => Ok(Destination::Script),
+        ("group", _) => Ok(Destination::Group),
+        ("motion" | "easing", _) if entry.definition.is_some() => Ok(Destination::Recipe),
+        ("script", _) => Err("Only standalone UTF-8 JSX and JS can be reviewed here."),
+        _ => Err("This type cannot be used here yet. Existing placements are preserved."),
+    }
+}
+
+#[derive(Default)]
+pub struct PanelItems {
+    pub recipes: Vec<Recipe>,
+    pub other: Vec<Placement>,
+}
+
+impl PanelItems {
+    pub fn matching(&self, query: &str) -> impl Iterator<Item = (usize, &Placement)> {
+        let needle = query.trim().to_lowercase();
+        self.other
+            .iter()
+            .enumerate()
+            .filter(move |(_, p)| p.visible() && p.entry().title.to_lowercase().contains(&needle))
+    }
+}
+
+pub fn panel_items(root: &Path, panel: u8) -> Result<PanelItems, Failed> {
+    let mut items = PanelItems::default();
+    for tile in library::panel_placements(&test_copy(root)?, panel)
+        .map_err(|error| Failed::Unchanged(error.to_string()))?
+    {
+        match destination(tile.entry()) {
+            Ok(Destination::Animation) => {} // load_ffx verifies the file and placement together.
+            Ok(Destination::Recipe) => items.recipes.push(Recipe(tile)),
+            _ => items.other.push(tile),
+        }
+    }
+    Ok(items)
+}
+
 pub fn recipes(root: &Path, panel: u8) -> Result<Vec<Recipe>, Failed> {
-    library::recipe_placements(&test_copy(root)?, panel)
-        .map(|items| items.into_iter().map(Recipe).collect())
-        .map_err(|error| Failed::Unchanged(error.to_string()))
+    panel_items(root, panel).map(|items| items.recipes)
+}
+
+pub fn named_recipes(root: &Path) -> Result<Vec<Recipe>, Failed> {
+    let items = library::named_recipes(&test_copy(root)?)
+        .map_err(|error| Failed::Unchanged(error.to_string()))?;
+    let mut recipes: Vec<_> = items.into_iter().map(Recipe).collect();
+    recipes.sort_by(|a, b| (a.title(), a.identity()).cmp(&(b.title(), b.identity())));
+    Ok(recipes)
 }
 
 fn stale() -> Failed {
@@ -163,6 +229,9 @@ pub fn create(root: &Path, title: &str, new: New) -> Result<String, Failed> {
 
 pub fn edit(root: &Path, record: &Entry, change: Edit) -> Result<String, Failed> {
     let root = test_copy(root)?;
+    if matches!(change, Edit::Place(_)) {
+        destination(record).map_err(|message| Failed::Unchanged(message.into()))?;
+    }
     if let Edit::Replace(definition) = &change {
         validate(&record.kind, definition.as_bytes())?;
     }

@@ -1,5 +1,9 @@
 //! AE supplies layer identity and timing. The bridge only supplies missing
 //! stretch checks, slide/trim setters and a read-back in the same dispatch.
+use super::{
+    arrange::{self, Mode},
+    spatial,
+};
 use crate::{
     editing::{unchanged, Controls, Failed, Host},
     generated::scripts::{self, TsLayerTiming},
@@ -135,18 +139,37 @@ fn reference(plan: &AlignmentPlan) -> String {
 
 #[derive(Default)]
 pub struct Editor {
+    mode: Mode,
+    geometry: spatial::Editor,
     selected: usize,
+    revision: u64,
     plans: Vec<Result<AlignmentPlan, String>>,
     status: String,
 }
 
 impl Editor {
+    pub fn open(&mut self, mode: Mode) {
+        self.mode = mode;
+        self.geometry.invalidate();
+        self.plans.clear();
+        self.status.clear();
+    }
+
     pub fn ui(&mut self, ui: &mut cpui::Ui<'_>, controls: &mut Controls<'_>) {
+        let mut requested = self.mode;
+        let _ = arrange::tabs(ui, &mut requested);
+        if requested != self.mode {
+            self.open(requested);
+        }
+        if self.mode != Mode::Time {
+            return ui.key(self.mode, |ui| self.geometry.ui(ui, controls, self.mode));
+        }
         ui.heading("Align time").w_fill();
         let refresh = ui.button("Refresh timing").w_fill().clicked()
             || controls.changed()
             || self.plans.is_empty();
         if refresh {
+            self.revision = self.revision.wrapping_add(1);
             let current = controls.inspect(snapshot).map_err(reason);
             self.plans = MODES
                 .iter()
@@ -207,13 +230,13 @@ impl Editor {
         if !self.status.is_empty() {
             ui.text(&self.status).w_fill();
         }
-        if ui
-            .button("Apply timing")
-            .primary()
-            .w_fill()
-            .disabled(controls.busy())
-            .clicked()
-        {
+        if ui.key((self.revision, self.selected), |ui| {
+            ui.button("Apply timing")
+                .primary()
+                .w_fill()
+                .disabled(controls.busy())
+                .clicked()
+        }) {
             if refresh {
                 self.status = "Review the updated timing before applying.".into();
                 return;

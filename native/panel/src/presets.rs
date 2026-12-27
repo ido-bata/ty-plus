@@ -18,6 +18,7 @@ use ty_plus_tiles::{
 
 enum Action {
     Load,
+    OpenGroup(Entry),
     Create(String, New),
     Save(String, &'static str),
     Edit(Entry, Edit),
@@ -61,12 +62,13 @@ impl Connection {
 
 enum Outcome {
     Listed(Reply),
-    Review(Box<Review>),
+    Review(Box<Review>, Vec<Entry>),
     Report(String),
 }
 
 struct Reply {
     entries: Vec<Entry>,
+    group: Option<Box<Entry>>,
     message: String,
     changed: bool,
 }
@@ -76,9 +78,14 @@ impl Action {
         if !active.load(Ordering::Acquire) {
             return Err(Failed::Expired);
         }
-        let changed = !matches!(self, Self::Load);
+        let changed = !matches!(self, Self::Load | Self::OpenGroup(_));
+        let mut group = None;
         let message = match self {
             Self::Load => "Choose a preset to manage it.",
+            Self::OpenGroup(entry) => {
+                group = Some(entry);
+                "Group members · no scripts or effects have run."
+            }
             Self::Create(title, source) => {
                 library::create(root, &title, source)?;
                 "Registered. Select it to place it on a panel."
@@ -108,17 +115,18 @@ impl Action {
                 "Removed every placement. Original files are unchanged."
             }
             Self::Inspect(entry, Connection { ctx, lease }) => {
-                let target = ctx
-                    .call(move |ae| {
+                let review = Review::inspect_with(root, entry, || {
+                    ctx.call(move |ae| {
                         if !lease.observe(ae) {
                             return Ok(Err(Failed::Hidden));
                         }
                         Ok(host::selection(ae))
                     })
-                    .map_err(|_| Failed::NoTarget)??;
-                return Review::inspect(root, entry, target)
-                    .map(Box::new)
-                    .map(Outcome::Review);
+                    .map_err(|_| Failed::NoTarget)?
+                })?;
+                // Opening a placed script may be the first visit to the library.
+                // Keep the list available after either answer to its prompt.
+                return Ok(Outcome::Review(Box::new(review), library::entries(root)?));
             }
             Self::Run(review, approval, connection) => {
                 return review
@@ -133,7 +141,14 @@ impl Action {
                 failure
             }
         })?;
+        if group
+            .as_ref()
+            .is_some_and(|expected| !entries.contains(expected))
+        {
+            return Err(Failed::Changed);
+        }
         Ok(Outcome::Listed(Reply {
+            group: group.map(Box::new),
             entries,
             message: message.into(),
             changed,
@@ -191,6 +206,38 @@ impl Drop for Editor {
 }
 
 impl Editor {
+    pub fn open_placement(
+        &mut self,
+        ui: &mut Ui<'_>,
+        tile: &library::Placement,
+    ) -> Result<(), Failed> {
+        if self.busy()
+            || self.script.is_some()
+            || self.confirm.is_some()
+            || self.creating
+            || self.selected.is_some()
+        {
+            return Err(Failed::Unchanged(
+                "Finish the open Library edit or confirmation first.".into(),
+            ));
+        }
+        if !tile.visible() {
+            return Err(Failed::Changed);
+        }
+        let entry = tile.entry().clone();
+        match library::destination(&entry) {
+            Ok(library::Destination::Script) => {
+                let connection = self.connection.clone().ok_or(Failed::Expired)?;
+                self.start(ui, tile.root(), Action::Inspect(entry, connection));
+            }
+            Ok(library::Destination::Group) => {
+                self.start(ui, tile.root(), Action::OpenGroup(entry));
+            }
+            _ => return Err(Failed::WrongCommand),
+        }
+        Ok(())
+    }
+
     pub(crate) fn invalidate_listing(&mut self) {
         if self.busy() || self.creating || self.selected.is_some() {
             self.status = "The catalog changed. Reload the library when finished.".into();
@@ -220,7 +267,8 @@ impl Editor {
         };
         self.pending = None;
         match reply {
-            Ok(Outcome::Review(review)) => {
+            Ok(Outcome::Review(review, entries)) => {
+                self.entries = entries;
                 match review.ask(&mut self.panel) {
                     Ok(ticket) => {
                         self.script = Some((ticket, review));
@@ -236,6 +284,7 @@ impl Editor {
             }
             Ok(Outcome::Listed(Reply {
                 entries,
+                group,
                 message,
                 changed,
             })) => {
@@ -247,6 +296,11 @@ impl Editor {
                 self.members.clear();
                 self.title.clear();
                 self.path.clear();
+                if let Some(entry) = group {
+                    self.selected = Some(entry.id);
+                    self.title = entry.title;
+                    self.members = entry.members;
+                }
                 changed
             }
             Err(failure) => {
@@ -387,16 +441,8 @@ impl Editor {
             return None;
         }
         if let Some((ticket, title)) = &self.confirm {
-            ui.text(format!(
-                "Remove {title} from all panels and groups? Original files stay on disk."
-            ))
-            .w_fill();
-            let (cancel, remove) = ui.row().w_fill().gap(4).children(|ui| {
-                (
-                    ui.button("Cancel").clicked(),
-                    ui.button("Remove registration").w_fill().clicked(),
-                )
-            });
+            let [abort, confirm] = crate::ui::actions::removal(ui, title);
+            let (cancel, remove) = (abort.clicked(), confirm.clicked());
             if cancel || remove {
                 let approval = self.panel.answer(ticket, remove && !cancel);
                 self.confirm = None;
@@ -464,12 +510,15 @@ impl Editor {
                 ))
                 .w_fill();
             }
-            if ui
-                .button(format!("Place on panel {destination}"))
-                .w_fill()
-                .clicked()
-            {
-                return Some(Action::Edit(entry, Edit::Place(destination)));
+            match library::destination(&entry) {
+                Err(message) => {
+                    ui.text(message).w_fill();
+                }
+                Ok(_) => {
+                    if crate::ui::actions::place(ui, destination).clicked() {
+                        return Some(Action::Edit(entry, Edit::Place(destination)));
+                    }
+                }
             }
             if entry.definition.is_some() {
                 ui.text(
@@ -483,6 +532,12 @@ impl Editor {
                     return Some(Action::Update(entry));
                 }
             } else if entry.kind == "group" {
+                for id in &self.members {
+                    if let Some(member) = self.entries.iter().find(|item| &item.id == id) {
+                        ui.text(format!("{} · {}", member.title, member.kind))
+                            .w_fill();
+                    }
+                }
                 let selected = self.group(ui);
                 if ui.button("Save group members").w_fill().clicked() {
                     return Some(Action::Edit(entry, Edit::Members(selected)));
@@ -543,6 +598,24 @@ impl Editor {
             ui.text("Choose a workspace first.").w_fill();
             return changed;
         };
+        if !self.busy() && self.entries.iter().any(|entry| !entry.visible()) {
+            self.entries.retain(Entry::visible);
+            if self
+                .selected
+                .as_ref()
+                .is_some_and(|id| !self.entries.iter().any(|entry| &entry.id == id))
+            {
+                self.panel.cancel();
+                self.confirm = None;
+                self.script = None;
+                self.selected = None;
+            }
+            if self.selected.is_none() && !self.creating {
+                self.started = false;
+            } else {
+                self.status = "Registration changed. Reload the library after editing.".into();
+            }
+        }
         if !self.started {
             self.start(ui, root, Action::Load);
         }

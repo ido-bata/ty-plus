@@ -87,6 +87,19 @@ impl<P> Request<P> {
         Self { plan, active: None }
     }
 
+    /// Skip a cancelled request before scheduling a host read. This does not
+    /// reserve the write: cancellation can still win while the resolver runs.
+    pub fn check_active(&self) -> Result<(), Failed> {
+        if self
+            .active
+            .as_ref()
+            .is_some_and(|a| !a.load(Ordering::Acquire))
+        {
+            return Err(Failed::Expired);
+        }
+        Ok(())
+    }
+
     /// Cancellation and the start of the write compete at this single boundary.
     fn claim(&self) -> Result<(), Failed> {
         if let Some(active) = &self.active {
@@ -115,13 +128,7 @@ impl<P: PartialEq> Request<P> {
         resolve: impl FnOnce(&P) -> Result<P, Failed>,
         apply: impl FnOnce(P) -> Result<T, Failed>,
     ) -> Result<T, Failed> {
-        if self
-            .active
-            .as_ref()
-            .is_some_and(|a| !a.load(Ordering::Acquire))
-        {
-            return Err(Failed::Expired);
-        }
+        self.check_active()?;
         let current = resolve(&self.plan).and_then(|fresh| {
             if fresh == self.plan {
                 Ok(fresh)

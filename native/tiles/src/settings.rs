@@ -67,6 +67,35 @@ impl Settings {
             .map_err(Clone::clone)
     }
 
+    /// Hold the same snapshot as replace. A preview of an old slot cannot
+    /// race a save between the final read and the host dispatch.
+    pub(crate) fn with_current<T>(
+        &self,
+        kind: &str,
+        dispatch: impl FnOnce() -> Result<T, Failed>,
+    ) -> Result<T, Failed> {
+        let expected = self.get(kind)?.ok_or(Failed::Changed)?;
+        let root = test_copy(&self.root)?;
+        let mut sent = false;
+        ty_plus_workspace::presets::with_snapshot(&root, || {
+            let path = root.join(format!(".ty-plus-{kind}.json"));
+            if read_slot(&path)?.as_deref() != Some(expected) {
+                return Err(Failed::Unchanged(
+                    "Saved settings changed. Reload and review them again.".into(),
+                ));
+            }
+            sent = true;
+            dispatch()
+        })
+        .map_err(|error| {
+            if sent {
+                Failed::Unknown(error.to_string())
+            } else {
+                failure(error)
+            }
+        })?
+    }
+
     pub fn replace(
         self,
         kind: &str,

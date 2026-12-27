@@ -200,7 +200,8 @@ fn apply(host: &Host<'_>, plan: MotionPlan) -> Result<String, Failed> {
 
 #[derive(Default)]
 pub struct Editor {
-    pub binding: Option<ty_plus_tiles::library::Recipe>,
+    pub binding: Option<ty_plus_tiles::reuse::Origin>,
+    revision: u64,
     definition: Motion,
     preview: Option<Result<Snapshot, String>>,
     status: String,
@@ -239,26 +240,6 @@ fn observe(
     );
 }
 
-fn show_preview(ui: &mut cpui::Ui<'_>, plan: &MotionPlan) {
-    let fps = plan.changes.fps;
-    ui.text(format!("Comp ID {} · {fps:.3} fps", plan.target.comp.id))
-        .w_fill();
-    for fade in &plan.changes.fades {
-        ui.text(format!(
-            "#{}   {:.2}–{:.2} f · 0 → {:.2}%",
-            u64::from(fade.index) + 1,
-            fade.start * fps,
-            fade.end * fps,
-            fade.opacity
-        ))
-        .w_fill();
-    }
-    ui.text("Two linear opacity keys per layer · One Undo")
-        .text_sm()
-        .muted()
-        .w_fill();
-}
-
 impl Editor {
     pub fn use_saved(&mut self, definition: Motion) {
         self.binding = None;
@@ -269,28 +250,21 @@ impl Editor {
 
     fn saved(&mut self, ui: &mut cpui::Ui<'_>, controls: &mut Controls<'_>) {
         let saved = controls.load::<Motion>();
-        ui.row().w_fill().gap(6).children(|ui| {
-            let load = ui
-                .button("Use saved")
-                .w_fill()
-                .disabled(saved.is_err())
-                .clicked();
-            if let (true, Ok(definition)) = (load, &saved) {
-                self.use_saved(*definition);
+        let [load, save] = super::fade::saved(ui, saved.is_ok(), controls.busy());
+        if let (true, Ok(definition)) = (load.clicked(), &saved) {
+            self.use_saved(*definition);
+            if let Ok(settings) = controls.settings() {
+                use ty_plus_tiles::reuse::{Origin, Slot};
+                self.binding = Some(Origin::Saved(Slot::Fade, settings.clone()));
             }
-            if ui
-                .button("Save fade")
-                .w_fill()
-                .disabled(controls.busy())
-                .clicked()
-            {
-                self.status = controls
-                    .save(&self.definition)
-                    .err()
-                    .map(reason)
-                    .unwrap_or_default();
-            }
-        });
+        }
+        if save.clicked() {
+            self.status = controls
+                .save(&self.definition)
+                .err()
+                .map(reason)
+                .unwrap_or_default();
+        }
         let summary = match saved {
             Ok(saved) => {
                 let order = match saved.order {
@@ -322,26 +296,7 @@ impl Editor {
         let displayed = self.definition;
         ui.heading("Fade in from each layer’s IN").w_fill();
         self.saved(ui, controls);
-        ui.row().w_fill().gap(6).children(|ui| {
-            ui.text("Interval (f)");
-            ui.number_input(&mut self.definition.interval, 0..=u32::MAX)
-                .small()
-                .w_fill();
-        });
-        ui.row().w_fill().gap(6).children(|ui| {
-            ui.text("Duration (f)");
-            ui.number_input(&mut self.definition.duration, 1..=u32::MAX)
-                .small()
-                .w_fill();
-        });
-        let mut reversed = self.definition.order == Order::BottomFirst;
-        ui.checkbox(&mut reversed, "Bottom layer first");
-        self.definition.order = if reversed {
-            Order::BottomFirst
-        } else {
-            Order::TopFirst
-        };
-
+        super::fade::parameters(ui, &mut self.definition);
         let refreshed = ui.button("Refresh selection").clicked()
             || controls.changed()
             || self.preview.is_none();
@@ -356,20 +311,19 @@ impl Editor {
             Some(Err(message)) => Err(message.clone()),
             None => return,
         };
-        match &preview {
-            Err(message) => {
-                ui.text(message).w_fill();
-            }
-            Ok(plan) => show_preview(ui, plan),
+        if refreshed || displayed != self.definition {
+            self.revision = self.revision.wrapping_add(1);
         }
-        let enabled = preview.is_ok() && !controls.busy();
-        let button = ui
-            .button("Apply fade")
-            .primary()
-            .disabled(!enabled)
-            .response();
+        let button = ui.key(self.revision, |ui| {
+            super::fade::review(ui, &preview, controls.busy())
+        });
         #[cfg(feature = "e2e")]
-        observe(self.definition, &preview, button.rect(), enabled);
+        observe(
+            self.definition,
+            &preview,
+            button.rect(),
+            preview.is_ok() && !controls.busy(),
+        );
         if button.clicked() {
             if refreshed || displayed != self.definition {
                 self.status = "Review the updated timing before applying.".into();

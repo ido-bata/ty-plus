@@ -109,6 +109,7 @@ pub(crate) struct Session {
     pub settings: Option<Settings>,
     pub status: String,
     info: Option<String>,
+    show_times: bool,
     pending: Option<Receiver<Reply>>,
     can_cancel: bool,
     last: Option<host::Observation>,
@@ -230,7 +231,7 @@ impl Controls<'_> {
 
     pub fn submit_from<P: PartialEq + Send + 'static>(
         &mut self,
-        recipe: Option<ty_plus_tiles::library::Recipe>,
+        origin: Option<ty_plus_tiles::reuse::Origin>,
         plan: P,
         resolve: Resolve<P>,
         apply: Apply<P>,
@@ -239,9 +240,12 @@ impl Controls<'_> {
         let ctx = self.ctx.clone();
         let lease = self.lease.clone();
         self.schedule(true, move || {
-            let dispatch_plan = || {
+            ty_plus_tiles::reuse::submit(origin, request, |request| {
                 let main = ctx.clone();
                 ctx.call(move |ae| {
+                    if let Err(error) = request.check_active() {
+                        return Ok(Err(error));
+                    }
                     if !lease.observe(ae) {
                         return Ok(Err(Failed::Hidden));
                     }
@@ -250,15 +254,11 @@ impl Controls<'_> {
                 })
                 .map_err(|_| Failed::Unknown("Host unavailable.".into()))?
                 .map(Completion::Applied)
-            };
-            match recipe {
-                Some(preset) => preset.run(dispatch_plan),
-                None => dispatch_plan(),
-            }
+            })
         })
     }
 
-    fn settings(&self) -> Result<&Settings, Failed> {
+    pub(crate) fn settings(&self) -> Result<&Settings, Failed> {
         self.session
             .settings
             .as_ref()
@@ -311,20 +311,51 @@ impl Controls<'_> {
     }
 
     pub(crate) fn layers(&mut self, ui: &mut cpui::Ui<'_>) {
+        ui.heading("Project and layers").w_fill();
+        let previous = self.session.show_times;
+        ui.checkbox(&mut self.session.show_times, "Show selected layer times");
+        let show_times = self.session.show_times;
         if ui.button("Refresh info").w_fill().clicked()
+            || previous != show_times
             || self.changed()
             || self.session.info.is_none()
         {
-            self.session.info = Some(self.inspect(|host| {
-                let ctx = host.ctx;
-                let unreadable = |_| unchanged("Cannot read project details.");
-                let name = ctx.project().and_then(|project| project.name(ctx)).map_err(unreadable)?;
-                let (width,height) = host.comp.dimensions(ctx).map_err(unreadable)?;
-                let fps = host.comp.fps(ctx).map_err(unreadable)?;
-                let seconds = host.comp.duration_secs(ctx).map_err(unreadable)?;
-                let layers = host.comp.num_layers(ctx).map_err(unreadable)?;
-                Ok(format!("{name}\n{width} × {height} · {fps:.3} fps\n{seconds:.3} s · {layers} layers"))
-            }).unwrap_or_else(reason));
+            self.session.info = Some(
+                self.inspect(move |host| {
+                    use crate::ui::details::{Composition, Layer};
+                    let ctx = host.ctx;
+                    let unreadable = |_| unchanged("Cannot read project details.");
+                    let mut selected = Vec::new();
+                    if show_times {
+                        for (&id, layer) in &host.layers {
+                            selected.push(Layer {
+                                id,
+                                name: layer.name(ctx).map_err(unreadable)?,
+                                index: layer.index(ctx).map_err(unreadable)?,
+                                start: layer.in_point_secs(ctx).map_err(unreadable)?,
+                                duration: layer.duration_secs(ctx).map_err(unreadable)?,
+                                locked: layer.locked(ctx).map_err(unreadable)?,
+                            });
+                        }
+                    }
+                    Composition {
+                        project: ctx
+                            .project()
+                            .and_then(|project| project.name(ctx))
+                            .map_err(unreadable)?,
+                        name: host.comp.name(ctx).map_err(unreadable)?,
+                        id: host.target.comp.id,
+                        dimensions: host.comp.dimensions(ctx).map_err(unreadable)?,
+                        fps: host.comp.fps(ctx).map_err(unreadable)?,
+                        seconds: host.comp.duration_secs(ctx).map_err(unreadable)?,
+                        count: host.comp.num_layers(ctx).map_err(unreadable)?,
+                        selected,
+                    }
+                    .summary()
+                    .map_err(unchanged)
+                })
+                .unwrap_or_else(reason),
+            );
         }
         if let Some(info) = &self.session.info {
             ui.text(info).w_fill();

@@ -1,28 +1,42 @@
 //! Layout edits are stored independently of the After Effects undo stack.
+mod grid;
+mod transfer;
 use crate::{
-    catalog::Catalog,
+    catalog::{key, Catalog},
     files,
     layout::{geometry, Layout, Rect},
     lock,
 };
+pub use grid::Grid;
 use serde_json::{json, Value};
-use std::{collections::BTreeMap, io, path::Path};
+use std::{
+    collections::BTreeMap,
+    io,
+    path::{Path, PathBuf},
+};
 
 pub enum Change {
     Place { id: String, rect: Rect },
+    MoveTo { id: String, panel: u8 },
+    Detach { id: String },
     Undo,
     Redo,
     SaveSnapshot,
     RestoreSnapshot,
+    ClearSnapshot,
 }
 
 #[derive(Clone)]
 pub struct Board {
+    grid: Grid,
+    root: PathBuf,
     panel: u8,
     layout: Layout,
     original: Value,
     source: Value,
+    snapshot: Option<Value>,
     widgets: BTreeMap<String, String>,
+    references: BTreeMap<String, String>,
 }
 
 // Project edited coordinates back onto the initial raw cells. Undo restores even
@@ -82,13 +96,42 @@ fn load_snapshot(root: &Path, panel: u8) -> io::Result<Value> {
         .ok_or_else(|| files::invalid("snapshot data"))?;
     if snapshot["version"] != 1
         || snapshot["panel"] != panel
-        || rows
-            .iter()
-            .any(|row| !row["id"].is_string() || geometry(row).is_none())
+        || snapshot.as_object().is_none_or(|fields| {
+            fields.keys().any(|name| {
+                !matches!(
+                    name.as_str(),
+                    "version" | "panel" | "positions" | "generation" | "roster" | "cleared"
+                )
+            })
+        })
+        || snapshot.get("generation").is_some_and(|v| !v.is_u64())
+        || snapshot
+            .get("cleared")
+            .is_some_and(|v| v != true || !rows.is_empty())
+        || rows.iter().any(|row| {
+            !row["id"].is_string()
+                || geometry(row).is_none()
+                || row.as_object().is_none_or(|fields| fields.len() != 5)
+        })
     {
         return Err(files::invalid("snapshot format"));
     }
+    let mut layout = json!({"gridCells":rows});
+    if !snapshot["roster"].is_null() {
+        layout["presetLayoutRoster"] = snapshot["roster"].clone();
+    }
+    Layout::load(layout).ok_or_else(|| files::invalid("snapshot roster"))?;
     Ok(snapshot)
+}
+
+fn check_snapshot(root: &Path, panel: u8, expected: Option<&Value>) -> io::Result<()> {
+    match load_snapshot(root, panel) {
+        Ok(value) if expected == Some(&value) => Ok(()),
+        Err(error) if error.kind() == io::ErrorKind::NotFound && expected.is_none() => Ok(()),
+        _ => Err(files::invalid(
+            "snapshot changed or unsupported; check it before continuing",
+        )),
+    }
 }
 
 impl Board {
@@ -102,12 +145,22 @@ impl Board {
             return Ok(None);
         }
         let source: Value = serde_json::from_str(&data).map_err(|_| files::invalid(&path))?;
+        Self::from_source(root, panel, source).map(Some)
+    }
+
+    fn from_source(root: &Path, panel: u8, source: Value) -> io::Result<Self> {
+        let path = name(panel)?;
+        transfer::generation(&source)?;
         if source.get("version").is_some_and(|v| v != 1 && v != 2) {
             return Err(files::invalid("layout version"));
         }
         let layout = Layout::load(source.clone()).ok_or_else(|| files::invalid(&path))?;
         let catalog = Catalog::read(root, false)?;
-        catalog.placements(&layout)?;
+        let references = catalog
+            .placements(&layout)?
+            .into_iter()
+            .map(|(cell, id)| (cell["id"].as_str().unwrap().to_owned(), id.to_owned()))
+            .collect();
         let widgets = layout.document()["gridCells"]
             .as_array()
             .unwrap()
@@ -119,13 +172,25 @@ impl Board {
                 ))
             })
             .collect();
-        Ok(Some(Self {
+        Ok(Self {
+            grid: Grid::read(root)?,
+            root: files::root(root)?,
             panel,
+            snapshot: load_snapshot(root, panel).ok(),
             widgets,
+            references,
             layout,
             original: source.clone(),
             source,
-        }))
+        })
+    }
+
+    pub fn panel(&self) -> u8 {
+        self.panel
+    }
+
+    pub fn grid(&self) -> Grid {
+        self.grid
     }
 
     pub fn cells(&self) -> impl Iterator<Item = (&str, Rect)> {
@@ -148,8 +213,29 @@ impl Board {
             .collect()
     }
 
+    /// A roster cell identifies an instance, not the preset it opens.
+    /// Groups are addressed directly. Widgets have no library entry.
+    pub fn registration<'a>(&'a self, placement: &'a str) -> Option<&'a str> {
+        if self.widgets.contains_key(placement) {
+            return None;
+        }
+        self.references
+            .get(placement)
+            .map(String::as_str)
+            .or_else(|| key(placement).ok())
+    }
+
     pub fn same_source(&self, other: &Self) -> bool {
-        self.panel == other.panel && self.source == other.source && self.widgets == other.widgets
+        self.root == other.root
+            && self.panel == other.panel
+            && self.grid == other.grid
+            && self.source == other.source
+            && self.widgets == other.widgets
+            && self.references == other.references
+    }
+
+    pub fn same_snapshot(&self, other: &Self) -> bool {
+        self.snapshot == other.snapshot
     }
 
     pub fn edit(
@@ -158,9 +244,19 @@ impl Board {
         change: Change,
         active: impl FnOnce() -> bool,
     ) -> io::Result<bool> {
+        if files::root(root)? != self.root {
+            return Err(files::invalid("workspace changed; reload before editing"));
+        }
+        match &change {
+            Change::MoveTo { id, panel } => return self.transfer(root, id, Some(*panel), active),
+            Change::Detach { id } => return self.transfer(root, id, None, active),
+            _ => (),
+        }
         let path = name(self.panel)?;
         let panel = self.panel;
-        if matches!(change, Change::SaveSnapshot) {
+        let generation = transfer::generation(&self.source)?;
+        if matches!(change, Change::SaveSnapshot | Change::ClearSnapshot) {
+            let clear = matches!(change, Change::ClearSnapshot);
             return lock::snapshot(root, || {
                 if files::document(root, &path)? != self.source {
                     return Err(files::invalid("layout changed; reload before saving"));
@@ -173,14 +269,25 @@ impl Board {
                         })
                     })
                     .collect::<Vec<_>>();
-                let record = json!({"version":1,"panel":panel,"positions":positions,
-                    "roster":self.layout.document()["presetLayoutRoster"]});
-                match load_snapshot(root, panel) {
-                    Err(e) if e.kind() == io::ErrorKind::NotFound => (),
-                    Ok(previous) if previous == record => return Ok(false),
-                    other => {
-                        other?;
-                    }
+                // The empty marker uses the same atomic publication as Save. Never
+                // unlink an unrecognized snapshot or touch another panel's file.
+                let record = if clear {
+                    json!({"version":1,"panel":panel,"positions":[],"cleared":true})
+                } else {
+                    json!({"version":1,"panel":panel,"positions":positions,
+                        "generation":generation,
+                        "roster":self.layout.document()["presetLayoutRoster"]})
+                };
+                check_snapshot(root, panel, self.snapshot.as_ref())?;
+                if self.snapshot.as_ref() == Some(&record) || (clear && self.snapshot.is_none()) {
+                    return Ok(false);
+                }
+                if self.snapshot.is_some()
+                    && files::metadata(&root.join(snapshot_name(panel)))?
+                        .permissions()
+                        .readonly()
+                {
+                    return Err(files::invalid("read-only snapshot"));
                 }
                 let mut stage = tempfile::NamedTempFile::new_in(root)?;
                 serde_json::to_writer(&mut stage, &record)?;
@@ -188,26 +295,51 @@ impl Board {
                 if !active() {
                     return Err(files::invalid("panel closed"));
                 }
+                check_snapshot(root, panel, self.snapshot.as_ref())?;
+                if files::document(root, &path)? != self.source {
+                    return Err(files::invalid("layout changed; reload before saving"));
+                }
                 stage
                     .persist(root.join(snapshot_name(panel)))
                     .map_err(|e| e.error)?;
+                self.snapshot = Some(record);
                 Ok(true)
             });
         }
+        let snapshot = if matches!(change, Change::RestoreSnapshot) {
+            check_snapshot(root, panel, self.snapshot.as_ref())?;
+            self.snapshot.clone()
+        } else {
+            None
+        };
         let save = |next: &Value| {
             let committed = lock::snapshot(root, || {
                 if files::document(root, &path)? != self.source {
                     return Err(files::invalid("layout changed; reload before editing"));
                 }
+                if let Some(expected) = &snapshot {
+                    if load_snapshot(root, panel)? != *expected {
+                        return Err(files::invalid("snapshot changed; reload before restoring"));
+                    }
+                }
                 let layout = Layout::load(next.clone()).ok_or_else(|| files::invalid(&path))?;
                 Catalog::read(root, false)?.placements(&layout)?;
                 let output = project(&self.original, next)?;
                 let target = files::file(root, Path::new(&path))?;
+                if files::metadata(&target)?.permissions().readonly() {
+                    return Err(files::invalid("read-only panel"));
+                }
                 let mut stage = tempfile::NamedTempFile::new_in(target.parent().unwrap())?;
                 serde_json::to_writer(&mut stage, &output)?;
                 stage.as_file().sync_all()?;
                 if !active() {
                     return Err(files::invalid("panel closed"));
+                }
+                if files::document(root, &path)? != self.source {
+                    return Err(files::invalid("layout changed; reload before editing"));
+                }
+                if snapshot.is_some() {
+                    check_snapshot(root, panel, snapshot.as_ref())?;
                 }
                 stage.persist(&target).map_err(|error| error.error)?;
                 Ok(output)
@@ -219,10 +351,20 @@ impl Board {
             Change::Place { id, rect } => self.layout.place(&id, rect, save),
             Change::Undo => self.layout.undo(save),
             Change::Redo => self.layout.redo(save),
-            Change::SaveSnapshot => unreachable!(),
+            Change::SaveSnapshot
+            | Change::ClearSnapshot
+            | Change::MoveTo { .. }
+            | Change::Detach { .. } => unreachable!(),
             Change::RestoreSnapshot => {
-                let snapshot = load_snapshot(root, panel)?;
-                if snapshot["roster"] != self.layout.document()["presetLayoutRoster"] {
+                let snapshot = snapshot
+                    .as_ref()
+                    .ok_or_else(|| files::invalid("snapshot"))?;
+                if snapshot["cleared"] == true {
+                    return Ok(false);
+                }
+                if snapshot["generation"].as_u64().unwrap_or_default() != generation
+                    || snapshot["roster"] != self.layout.document()["presetLayoutRoster"]
+                {
                     return Err(files::invalid("placements changed since snapshot"));
                 }
                 self.layout
@@ -317,6 +459,9 @@ mod tests {
                 .is_err());
             doc["version"] = json!(99);
             fs::write(&saved, doc.to_string()).unwrap();
+            assert!(restarted
+                .edit(&root, Change::ClearSnapshot, visible)
+                .is_err());
             assert!(restarted
                 .edit(&root, Change::SaveSnapshot, visible)
                 .is_err());
