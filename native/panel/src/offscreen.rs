@@ -1,4 +1,5 @@
 //! SDK-free test entry point. The dock and this target use the same App.
+#![allow(dead_code, unexpected_cfgs)]
 
 mod catalog;
 mod editing;
