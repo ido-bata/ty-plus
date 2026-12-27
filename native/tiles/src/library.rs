@@ -3,8 +3,8 @@ use crate::{test_copy, Failed, Panel};
 use std::path::Path;
 use ty_plus_commands::{Action, Preset};
 pub use ty_plus_commands::{Approval, Ticket};
-pub use ty_plus_workspace::library::Entry;
 use ty_plus_workspace::library::{self, ChangeError};
+pub use ty_plus_workspace::library::{Entry, Placement};
 
 pub fn entries(root: &Path) -> Result<Vec<Entry>, Failed> {
     library::entries(&test_copy(root)?).map_err(|error| Failed::Unchanged(error.to_string()))
@@ -20,6 +20,9 @@ fn removal(entry: &Entry) -> Action {
 }
 
 pub fn request_removal(panel: &mut Panel, entry: &Entry) -> Result<Ticket, Failed> {
+    if !entry.visible() {
+        return Err(Failed::Changed);
+    }
     panel.ask(removal(entry)).ok_or(Failed::Busy)
 }
 
@@ -65,10 +68,65 @@ pub enum Parameters {
     Easing(Curve),
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Destination {
+    Animation,
+    Script,
+    Group,
+    Recipe,
+}
+
+/// The Place button, storage command and panel must agree on how a tile opens.
+pub fn destination(entry: &Entry) -> Result<Destination, &'static str> {
+    let extension = entry
+        .path
+        .as_deref()
+        .and_then(|p| Path::new(p).extension())
+        .and_then(|ext| ext.to_str())
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    match (entry.kind.as_str(), extension.as_str()) {
+        ("preset", "ffx") => Ok(Destination::Animation),
+        ("script", "jsx" | "js") => Ok(Destination::Script),
+        ("group", _) => Ok(Destination::Group),
+        ("motion" | "easing", _) if entry.definition.is_some() => Ok(Destination::Recipe),
+        ("script", _) => Err("Only standalone UTF-8 JSX and JS can be reviewed here."),
+        _ => Err("This type cannot be used here yet. Existing placements are preserved."),
+    }
+}
+
+#[derive(Default)]
+pub struct PanelItems {
+    pub recipes: Vec<Recipe>,
+    pub other: Vec<Placement>,
+}
+
+impl PanelItems {
+    pub fn matching(&self, query: &str) -> impl Iterator<Item = (usize, &Placement)> {
+        let needle = query.trim().to_lowercase();
+        self.other
+            .iter()
+            .enumerate()
+            .filter(move |(_, p)| p.visible() && p.entry().title.to_lowercase().contains(&needle))
+    }
+}
+
+pub fn panel_items(root: &Path, panel: u8) -> Result<PanelItems, Failed> {
+    let mut items = PanelItems::default();
+    for tile in library::panel_placements(&test_copy(root)?, panel)
+        .map_err(|error| Failed::Unchanged(error.to_string()))?
+    {
+        match destination(tile.entry()) {
+            Ok(Destination::Animation) => {} // load_ffx verifies the file and placement together.
+            Ok(Destination::Recipe) => items.recipes.push(Recipe(tile)),
+            _ => items.other.push(tile),
+        }
+    }
+    Ok(items)
+}
+
 pub fn recipes(root: &Path, panel: u8) -> Result<Vec<Recipe>, Failed> {
-    library::recipe_placements(&test_copy(root)?, panel)
-        .map(|items| items.into_iter().map(Recipe).collect())
-        .map_err(|error| Failed::Unchanged(error.to_string()))
+    panel_items(root, panel).map(|items| items.recipes)
 }
 
 fn stale() -> Failed {
@@ -163,6 +221,9 @@ pub fn create(root: &Path, title: &str, new: New) -> Result<String, Failed> {
 
 pub fn edit(root: &Path, record: &Entry, change: Edit) -> Result<String, Failed> {
     let root = test_copy(root)?;
+    if matches!(change, Edit::Place(_)) {
+        destination(record).map_err(|message| Failed::Unchanged(message.into()))?;
+    }
     if let Edit::Replace(definition) = &change {
         validate(&record.kind, definition.as_bytes())?;
     }
@@ -211,4 +272,50 @@ pub fn restore_settings(
         return Err(Failed::Changed);
     }
     result.map(|_| ())
+}
+
+/// Include a group when an ordered member matches. Use the live list for
+/// membership so a removed entry cannot survive in a separate search cache.
+pub fn matching<'a>(entries: &'a [Entry], query: &str) -> Vec<&'a Entry> {
+    let query = query.trim().to_lowercase();
+    if query.is_empty() {
+        return entries.iter().filter(|e| e.visible()).collect();
+    }
+    let found: std::collections::HashSet<_> = entries
+        .iter()
+        .filter(|entry| entry.visible())
+        .filter(|entry| {
+            [&entry.title, &entry.description, &entry.kind]
+                .iter()
+                .any(|part| part.to_lowercase().contains(&query))
+                || entry
+                    .path
+                    .as_ref()
+                    .is_some_and(|path| path.to_lowercase().contains(&query))
+        })
+        .map(|entry| &entry.id)
+        .collect();
+    entries
+        .iter()
+        .filter(|entry| entry.visible())
+        .filter(|entry| {
+            found.contains(&entry.id) || entry.members.iter().any(|id| found.contains(id))
+        })
+        .collect()
+}
+
+pub fn members<'a>(group: &Entry, entries: &'a [Entry]) -> Vec<&'a Entry> {
+    if !group.visible() {
+        return Vec::new();
+    }
+    let index: std::collections::HashMap<_, _> = entries
+        .iter()
+        .filter(|entry| entry.visible())
+        .map(|entry| (&entry.id, entry))
+        .collect();
+    group
+        .members
+        .iter()
+        .filter_map(|id| index.get(id).copied())
+        .collect()
 }

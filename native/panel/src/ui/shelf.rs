@@ -27,12 +27,13 @@ pub enum Request {
     Subscribe(Subscription, Channel),
     Switch(u8),
     Choose(Choice),
+    Export(PathBuf),
     Edit(Change),
 }
 
 struct Page {
     subscription: Result<Subscription, String>,
-    recipes: Result<Vec<ty_plus_tiles::library::Recipe>, Failed>,
+    items: Result<ty_plus_tiles::library::PanelItems, Failed>,
     root: PathBuf,
     number: u8,
     tiles: Vec<FfxTile>,
@@ -58,12 +59,12 @@ fn read(
         }
     }
     let tiles = load_ffx(&root, number).map_err(storage_error)?;
-    let recipes = ty_plus_tiles::library::recipes(&root, number);
+    let items = ty_plus_tiles::library::panel_items(&root, number);
     let settings = Settings::read(&root);
     let subscription = Subscription::read(&root).map_err(|error| error.to_string());
     Ok(Page {
         subscription,
-        recipes,
+        items,
         root,
         number,
         tiles,
@@ -90,7 +91,7 @@ fn location() -> Result<Location, Failed> {
 pub struct Shelf {
     subscription: Option<Result<Subscription, String>>,
     next_channel: Option<Channel>,
-    pub recipes: Result<Vec<ty_plus_tiles::library::Recipe>, Failed>,
+    pub items: Result<ty_plus_tiles::library::PanelItems, Failed>,
     pub root: Option<PathBuf>,
     pub tiles: Vec<FfxTile>,
     pub number: u8,
@@ -109,7 +110,7 @@ impl Default for Shelf {
             next_channel: None,
             root: None,
             tiles: vec![],
-            recipes: Ok(vec![]),
+            items: Ok(Default::default()),
             number: 1,
             status: String::new(),
             widgets: Vec::new(),
@@ -140,7 +141,7 @@ impl Shelf {
             Request::Switch(_) => return,
             Request::Choose(_) => 1,
             Request::Edit(_) if !self.tab().unlocked => return,
-            Request::Edit(_) | Request::Subscribe(_, _) => self.number,
+            Request::Edit(_) | Request::Subscribe(_, _) | Request::Export(_) => self.number,
         };
         let mut previous = if matches!(request, Request::Choose(_)) {
             None
@@ -160,7 +161,10 @@ impl Shelf {
                     let path =
                         root.ok_or_else(|| Failed::Unchanged("Choose a workspace first.".into()))?;
                     let path = ty_plus_tiles::test_copy(&path)?;
-                    if let Request::Subscribe(settings, channel) = other {
+                    if let Request::Export(destination) = other {
+                        let saved = location()?.export(&path, &destination, active)?;
+                        notice = format!("Library pack saved to {}.", saved.display());
+                    } else if let Request::Subscribe(settings, channel) = other {
                         settings
                             .save(&path, channel, active)
                             .map_err(|error| Failed::Unchanged(error.to_string()))?;
@@ -235,7 +239,7 @@ impl Shelf {
         self.number = page.number;
         self.root = Some(page.root);
         self.tiles = page.tiles;
-        self.recipes = page.recipes;
+        self.items = page.items;
         self.widgets = page
             .board
             .as_ref()
@@ -317,7 +321,7 @@ impl Shelf {
         ui.text("Open a native copy or copy a closed CEP workspace.")
             .w_fill();
         ui.text_input(&mut self.source)
-            .placeholder("Original or native folder")
+            .placeholder("Original, native or library pack folder")
             .w_fill()
             .response();
         if ui
@@ -355,6 +359,31 @@ impl Shelf {
             return Some(Request::Choose(Choice::New(
                 self.destination.clone().into(),
             )));
+        }
+        ui.heading("Library pack").w_fill();
+        ui.text("Transfer registrations, placements and managed presets to an empty folder. Includes scripts and images. Excludes preferences, plugin binaries and footage. Relink media after import.").w_fill();
+        if ui
+            .button("Export current library")
+            .w_fill()
+            .disabled(disabled || self.root.is_none())
+            .clicked()
+        {
+            return Some(Request::Export(self.destination.clone().into()));
+        }
+        ui.text(
+            "Import a trusted pack folder into a new workspace and open it. No preset will run.",
+        )
+        .w_fill();
+        if ui
+            .button("Import and open library")
+            .w_fill()
+            .disabled(disabled || self.source.is_empty())
+            .clicked()
+        {
+            return Some(Request::Choose(Choice::ImportPack {
+                source: self.source.clone().into(),
+                destination: self.destination.clone().into(),
+            }));
         }
         None
     }

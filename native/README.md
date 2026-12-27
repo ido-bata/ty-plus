@@ -35,11 +35,15 @@ Workspace の Update channel は、移行コピーの `settings/app.json` にあ
 
 ## 画面外でのレイアウト確認
 
-開発用 SDK のある Mac では、`native/panel` から `TY_PLUS_CAPTURE_LAYOUT=1 cargo +stable test --locked --lib navigation::tests` を実行する。CPUI のナビゲーション、検索欄と長い日本語名のタイルを幅 240、360、600 論理 px、各 1 倍と 2 倍で描画する。操作領域と重なりを検査し、画像を作業ツリーの `.tmp/runs/panel-proof` に置く。
+リポジトリのルートで次の試験を実行する。AE や SDK は不要。パネルと同じ CPUI 部品を 240・360・600 論理 px の各 1 倍・2 倍で描画し、ボタンの領域と入力後の結果を照合する。
 
-幅 240 px、2 倍の試験は CPUI の入力に「じまく」の変換中の文字列と「字幕」の確定、Enter を渡す。検索の確定、絞り込み解除、5 パネルの切替、タイルの単クリックでは適用されず、明示的な適用ボタンで 1 回だけ処理されることを調べる。これらは試験用データで操作部品を検査した結果で、実際のドック、キーボードや IME の判定は #1097 と #1101 で行う。
+- `cargo +stable test --locked --manifest-path native/tiles/Cargo.toml --test fade_panel` で検索、フェード、イーズを確認する。検索の変換中に「じまく」、確定時に「字幕」と Enter を送り、適用が起きないことを調べる。フェードでは順序を反転し、保存後に 30 fps から 24 fps の別コンポへ移る。対象外の層があるときは理由が出て適用できない。選択を直すと調整済みの入力が残り、Tab で適用へ移って Space で 1 回だけ確定できる。イーズでは高さ 148 px の領域をスクロールして確定ボタンへ移動する。
+- `cargo +stable test --locked --manifest-path native/tiles/Cargo.toml --lib catalog::tests::controls` で、取得の確認、配置、登録解除の各ボタンを押す。模擬応答を返す worker の呼出数と隔離コピーの変化を比較する。
+- `bun test ./native/panel/tests/bridge.test.ts` で .ffx の位置と時間基準の再照合を確認する。ファイル確認中の選択変更、同じ層での 1/8 フレームの移動、30000/1001 から 24000/1001 fps への変更では Undo を開始しない。最新の状態で要求し直したときだけ適用する。
 
-## .ffx の実機確認（#1097）
+これらは入力と記録した操作要求の検査で、実際のドック、OS の IME、AE による書き込み、任意の .ffx の編集結果と復元は未確認。#1120 と #1101 で実測する。
+
+## .ffx の実機確認（#1120）
 
 [試験セッション](panel/tests/README.md) の条件が成立した場合だけ次を行う。
 

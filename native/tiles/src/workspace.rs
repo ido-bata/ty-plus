@@ -5,17 +5,21 @@ use std::{
     io::{self, Read, Write},
     path::{Path, PathBuf},
 };
-use ty_plus_workspace::migration;
 pub use ty_plus_workspace::{
     board::{Board, Change},
     layout::Rect,
     subscription::{Channel, Subscription},
 };
+use ty_plus_workspace::{migration, pack};
 
 pub enum Choice {
     Resume,
     Open(PathBuf),
     New(PathBuf),
+    ImportPack {
+        source: PathBuf,
+        destination: PathBuf,
+    },
     Import {
         source: PathBuf,
         destination: PathBuf,
@@ -72,6 +76,33 @@ fn read_location(file: &Path) -> Result<Option<PathBuf>, Failed> {
 }
 
 impl Location {
+    pub fn export(
+        &self,
+        root: &Path,
+        destination: &Path,
+        active: impl Fn() -> bool,
+    ) -> Result<PathBuf, Failed> {
+        let Self::Preferences(folder) = self else {
+            return Err(unchanged("Test workspace is fixed."));
+        };
+        if !active() {
+            return Err(Failed::Expired);
+        }
+        empty_parent(destination)?;
+        let parent = destination.canonicalize().map_err(unchanged)?;
+        let root = test_copy(root)?;
+        if folder.starts_with(&parent)
+            || parent.starts_with(folder)
+            || read_location(&folder.join("location"))?.as_ref() != Some(&root)
+        {
+            return Err(unchanged(
+                "Check the active workspace and choose a separate destination.",
+            ));
+        }
+        pack::export(&root, &parent, active)
+            .map_err(|error| Failed::Unchanged(format!("Cannot export pack. {error}")))
+    }
+
     pub fn open(&self, choice: Choice, active: impl Fn() -> bool) -> Result<PathBuf, Failed> {
         if !active() {
             return Err(Failed::Expired);
@@ -100,6 +131,27 @@ impl Location {
             Choice::New(parent) => {
                 empty_parent(&parent)?;
                 mark_created(migration::create(&parent).map_err(unchanged)?)?
+            }
+            Choice::ImportPack {
+                source,
+                destination,
+            } => {
+                empty_parent(&destination)?;
+                if !source.is_absolute() || !source.symlink_metadata().is_ok_and(|m| m.is_dir()) {
+                    return Err(unchanged("Choose the full path of a library pack."));
+                }
+                let source = source.canonicalize().map_err(unchanged)?;
+                let parent = destination.canonicalize().map_err(unchanged)?;
+                if folder.starts_with(&source)
+                    || folder.starts_with(&parent)
+                    || parent.starts_with(folder)
+                    || current
+                        .as_ref()
+                        .is_some_and(|path| parent.starts_with(path))
+                {
+                    return Err(unchanged("Choose a separate destination outside the active workspace and preferences."));
+                }
+                mark_created(pack::import_pack(&source, &parent, &active).map_err(unchanged)?)?
             }
             Choice::Import {
                 source,

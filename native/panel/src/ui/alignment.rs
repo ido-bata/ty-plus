@@ -136,6 +136,7 @@ fn reference(plan: &AlignmentPlan) -> String {
 #[derive(Default)]
 pub struct Editor {
     selected: usize,
+    revision: u64,
     plans: Vec<Result<AlignmentPlan, String>>,
     status: String,
 }
@@ -147,6 +148,7 @@ impl Editor {
             || controls.changed()
             || self.plans.is_empty();
         if refresh {
+            self.revision = self.revision.wrapping_add(1);
             let current = controls.inspect(snapshot).map_err(reason);
             self.plans = MODES
                 .iter()
@@ -207,13 +209,13 @@ impl Editor {
         if !self.status.is_empty() {
             ui.text(&self.status).w_fill();
         }
-        if ui
-            .button("Apply timing")
-            .primary()
-            .w_fill()
-            .disabled(controls.busy())
-            .clicked()
-        {
+        if ui.key((self.revision, self.selected), |ui| {
+            ui.button("Apply timing")
+                .primary()
+                .w_fill()
+                .disabled(controls.busy())
+                .clicked()
+        }) {
             if refresh {
                 self.status = "Review the updated timing before applying.".into();
                 return;

@@ -1,5 +1,6 @@
 //! Workspace-level preset registration and references. Never delete the asset.
 mod documents;
+mod folders;
 mod records;
 mod visibility;
 
@@ -11,8 +12,12 @@ pub(crate) use visibility::Visibility;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Entry {
+    visible: Visibility,
     pub id: String,
     pub title: String,
+    pub description: String,
+    pub picture: Option<String>,
+    pub icon: Option<String>,
     pub kind: String,
     pub revision: String,
     pub members: Vec<String>,
@@ -21,6 +26,14 @@ pub struct Entry {
     /// Keep the exact UTF-8 recipe. Re-encoding its f64 values can lose precision.
     pub definition: Option<String>,
     pub panels: Vec<u8>,
+}
+
+impl Entry {
+    /// Reject old prompts and search results without querying the host. Workers
+    /// also re-read the registration under the snapshot lock before dispatch.
+    pub fn visible(&self) -> bool {
+        self.visible.current()
+    }
 }
 
 #[derive(Debug)]
@@ -39,6 +52,10 @@ impl From<io::Error> for ChangeError {
 pub fn entries(root: &Path) -> io::Result<Vec<Entry>> {
     let root = files::root(root)?;
     lock::snapshot(&root, || Documents::open(&root)?.entries(&root))
+}
+
+pub(crate) fn validate_unlocked(root: &Path) -> io::Result<()> {
+    Documents::open(root)?.entries(root).map(|_| ())
 }
 
 /// Each placement keeps the revision it displayed. Revoke existing views
@@ -72,7 +89,7 @@ impl Placement {
     }
 }
 
-pub fn recipe_placements(root: &Path, panel: u8) -> io::Result<Vec<Placement>> {
+pub fn panel_placements(root: &Path, panel: u8) -> io::Result<Vec<Placement>> {
     let root = files::root(root)?;
     if !(1..=5).contains(&panel) {
         return Err(files::invalid("panel number"));
@@ -80,9 +97,6 @@ pub fn recipe_placements(root: &Path, panel: u8) -> io::Result<Vec<Placement>> {
     lock::snapshot(&root, || {
         let mut placements = Vec::new();
         for entry in Documents::open(&root)?.entries(&root)? {
-            if entry.definition.is_none() {
-                continue;
-            }
             for _ in entry.panels.iter().filter(|&&n| n == panel) {
                 placements.push(Placement {
                     root: root.clone(),
@@ -147,9 +161,10 @@ pub fn script(root: &Path, expected: &Entry) -> io::Result<(std::path::PathBuf, 
 
 /// Use only on the storage worker while holding the workspace snapshot lock.
 pub fn current(root: &Path, expected: &Entry) -> bool {
-    Documents::open(root)
-        .and_then(|docs| docs.entries(root))
-        .is_ok_and(|items| items.contains(expected))
+    expected.visible()
+        && Documents::open(root)
+            .and_then(|docs| docs.entries(root))
+            .is_ok_and(|items| items.contains(expected))
 }
 
 fn modify<T>(
@@ -173,6 +188,12 @@ fn modify<T>(
         if revoke && !matches!(outcome, Err(ChangeError::Unchanged(_))) {
             if let Some(entry) = expected {
                 Visibility::revoke(&root, &entry.id);
+                for group in previous
+                    .iter()
+                    .filter(|row| row.members.contains(&entry.id))
+                {
+                    Visibility::revoke(&root, &group.id);
+                }
             }
         }
         Ok(outcome.map(|_| result))
@@ -201,4 +222,80 @@ pub fn create(root: &Path, title: &str, source: New) -> Result<String, ChangeErr
     modify(root, None, false, |docs, root| {
         docs.create(root, title, source)
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{catalog::PRESETS, presets::load_ffx};
+    use std::fs;
+
+    const ASSET: &str = "assets/workspace/example.ffx";
+
+    fn fixture() -> tempfile::TempDir {
+        let scratch = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.tmp/runs/1099");
+        fs::create_dir_all(&scratch).unwrap();
+        let run = tempfile::tempdir_in(scratch.canonicalize().unwrap()).unwrap();
+        let root = run.path();
+        for dir in ["presets", "workspaces", "assets/workspace", "control"] {
+            fs::create_dir_all(root.join(dir)).unwrap();
+        }
+        fs::write(root.join(ASSET), b"fixture").unwrap();
+        let presets = serde_json::json!({
+            "version":1,
+            "presets":[{"id":"sample","filePath":ASSET,"type":"preset"}]
+        });
+        fs::write(root.join(PRESETS), presets.to_string()).unwrap();
+        fs::write(
+            root.join("workspaces/workspace-1.json"),
+            r#"[{"id":"sample","x":0,"y":0,"width":1,"height":1}]"#,
+        )
+        .unwrap();
+        run
+    }
+
+    #[test]
+    fn failed_last_publication_requires_a_fresh_review_of_the_remaining_registration() {
+        let run = fixture();
+        let root = run.path();
+        let row = entries(root).unwrap().pop().unwrap();
+        let tile = load_ffx(root, 1).unwrap().pop().unwrap();
+        let result = modify(root, Some(&row), true, |docs, root| {
+            docs.remove(&row)?;
+            // Block just the last rename after reading the isolated fixture.
+            fs::rename(root.join(PRESETS), root.join("original"))?;
+            fs::create_dir(root.join(PRESETS))
+        });
+        assert!(matches!(result, Err(ChangeError::Partial(_))));
+        assert!(!tile.current());
+        fs::rename(root.join(PRESETS), root.join("obstruction")).unwrap();
+        fs::rename(root.join("original"), root.join(PRESETS)).unwrap();
+        assert!(load_ffx(root, 1).unwrap().is_empty());
+        assert!(matches!(
+            unregister(root, &row),
+            Err(ChangeError::Unchanged(_))
+        ));
+        let remaining = entries(root).unwrap().pop().unwrap();
+        assert_eq!(remaining.id, row.id);
+        assert!(remaining.panels.is_empty());
+        unregister(root, &remaining).unwrap();
+        assert!(entries(root).unwrap().is_empty());
+        assert_eq!(fs::read(root.join(ASSET)).unwrap(), b"fixture");
+    }
+
+    #[test]
+    fn operation_lock_appearing_before_acknowledgement_requires_reloading_the_result() {
+        let run = fixture();
+        let root = run.path();
+        let row = entries(root).unwrap().pop().unwrap();
+        let result = modify(root, Some(&row), true, |docs, root| {
+            docs.remove(&row)?;
+            fs::write(root.join("control/operation.lock"), b"")
+        });
+        assert!(matches!(result, Err(ChangeError::Unknown(_))));
+        assert!(!row.visible());
+        assert!(entries(root).unwrap().is_empty());
+        assert!(load_ffx(root, 1).unwrap().is_empty());
+        assert_eq!(fs::read(root.join(ASSET)).unwrap(), b"fixture");
+    }
 }

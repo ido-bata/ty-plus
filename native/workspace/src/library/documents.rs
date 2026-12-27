@@ -1,6 +1,6 @@
 //! Read the complete reference graph before editing any file. Publish references
 //! before the registration, so a stopped edit never leaves a dangling tile.
-use super::{ChangeError, Entry};
+use super::{ChangeError, Entry, Visibility};
 use crate::{
     catalog::{id, key, Catalog, GROUPS, PRESETS},
     files::{self, invalid},
@@ -208,6 +208,10 @@ impl Documents {
                     (None, placements.remove(key).unwrap_or_default())
                 };
                 result.push(Entry {
+                    visible: Visibility::bind(root, key),
+                    description: row["description"].as_str().unwrap_or_default().to_owned(),
+                    picture: row["descriptionImage"].as_str().map(str::to_owned),
+                    icon: crate::assets::icon(row).map(str::to_owned),
                     digest: row
                         .get("nativeSha256")
                         .map(|value| {
@@ -371,6 +375,10 @@ impl Documents {
 
     pub fn commit(self, root: &Path) -> Result<(), ChangeError> {
         let mut staged = Vec::new();
+        // Folder registration creates rows and groups in one edit. Publish
+        // assets' registrations first so interrupted group writes are retryable.
+        let count = |doc: &Value| doc["presets"].as_array().map_or(0, Vec::len);
+        let adding = count(&self.data[PRESETS]) > count(&self.originals[PRESETS]);
         for (name, document) in self.data {
             if self.originals.get(&name) == Some(&document) {
                 continue;
@@ -385,6 +393,7 @@ impl Documents {
             staged_file.flush()?;
             staged_file.as_file().sync_all()?;
             let priority = match name.as_str() {
+                PRESETS if adding => 0,
                 GROUPS => 1,
                 PRESETS => 2,
                 _ => 0,

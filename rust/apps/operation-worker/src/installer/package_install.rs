@@ -1008,6 +1008,48 @@ mod tests {
     }
 
     #[test]
+    fn approved_removal_accepts_the_installers_actual_transaction_and_archive() {
+        let temp = TempDir::new();
+        let (managed, lock, id) = test_authority(&temp.0);
+        let auth = authority(&lock, &id);
+        let archive = valid_archive("grain-overlay", "1.2.0");
+        let descriptor = descriptor_for(&archive, 3);
+        let receipt = DownloadReceipt {
+            bytes_written: descriptor.size_bytes,
+            sha256: descriptor.sha256.clone(),
+            final_url: descriptor.url.clone(),
+        };
+        let dir = managed.as_path().join("packages/grain-overlay");
+        let mut backend = FakeBackend::new(archive).with_descriptor(descriptor.clone());
+        let record = install_package(
+            managed.as_path(),
+            &mut backend,
+            "grain-overlay",
+            None,
+            "req-1",
+            &auth,
+            &InstallHooks {
+                cancel: &CancelFlag::new(),
+                on_progress: &|_, _| {},
+                before_commit: &noop_commit,
+            },
+        )
+        .unwrap();
+        write_archive_receipt(&dir, &descriptor, &receipt).unwrap();
+        let hash = |name: &str| sha256_hex(&fs::read(dir.join(name)).unwrap());
+        let approval = ty_plus_protocol::ApprovedPackageRemoval {
+            content_id: record.content_id,
+            revision: record.revision,
+            installed_sha256: hash("installed.json"),
+            transaction_sha256: hash("installed.rev.json"),
+            receipt_sha256: hash("archive.json"),
+        };
+        assert!(crate::package_removal::remove(&auth, &approval).unwrap());
+        assert!(!dir.exists());
+        assert!(!crate::package_removal::remove(&auth, &approval).unwrap());
+    }
+
+    #[test]
     fn install_rejects_offline_before_any_download() {
         let temp = TempDir::new();
         let archive = valid_archive("grain-overlay", "1.2.0");
