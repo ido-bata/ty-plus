@@ -165,7 +165,7 @@ impl Editor {
             ))
             .text_sm()
             .w_fill();
-            if kind == Destination::Animation {
+            if matches!(kind, Destination::Animation | Destination::Recipe) {
                 let label = if ui.locale() == Locale::ja() {
                     format!("パネル {destination} に表示")
                 } else {

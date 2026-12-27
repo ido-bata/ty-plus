@@ -11,6 +11,7 @@ use ty_plus_tiles::{
 pub enum Item {
     Ffx(usize),
     Library(usize),
+    Recipe(usize),
     Align,
     Anchor,
     Info,
@@ -23,11 +24,37 @@ pub enum Item {
 
 pub struct Registration<'a> {
     pub id: &'a str,
+    pub placement: Option<&'a str>,
     pub revision: &'a str,
     pub title: &'a str,
     pub kind: &'a str,
-    pub index: usize,
+    pub item: Item,
     pub reason: Option<&'a str>,
+}
+
+impl<'a> Registration<'a> {
+    pub fn operation((index, recipe): (usize, &'a ty_plus_tiles::library::Recipe)) -> Option<Self> {
+        if !recipe.visible() {
+            return None;
+        }
+        let (id, revision) = recipe.identity();
+        Some(Self {
+            id,
+            placement: Some(recipe.placement_id()?),
+            revision,
+            title: recipe.title(),
+            kind: match recipe.kind() {
+                "motion" => "Fade",
+                "easing" => "Easing",
+                kind => kind,
+            },
+            item: Item::Recipe(index),
+            reason: recipe
+                .parameters()
+                .is_err()
+                .then_some("Unsupported settings. Review this operation in Library."),
+        })
+    }
 }
 
 pub struct View<'a> {
@@ -448,7 +475,10 @@ impl View<'_> {
             .filter(|(_, tile)| tile.panel == self.panel && tile.current())
             .map(|(i, tile)| (tile.placement_id.as_str(), (i, tile)))
             .collect();
-        let entries: BTreeMap<_, _> = registrations.into_iter().map(|p| (p.id, p)).collect();
+        let entries: BTreeMap<_, _> = registrations
+            .into_iter()
+            .map(|p| ((p.id, p.placement), p))
+            .collect();
         let query = self.query.trim().to_lowercase();
         let mut cells = Vec::new();
         let draft = self
@@ -473,12 +503,16 @@ impl View<'_> {
                     item: Item::Ffx(index),
                     reason: tile.unavailable.as_deref(),
                 }
-            } else if let Some(entry) = self.board.registration(id).and_then(|k| entries.get(k)) {
+            } else if let Some(entry) = self.board.registration(id).and_then(|k| {
+                entries
+                    .get(&(k, Some(id)))
+                    .or_else(|| entries.get(&(k, None)))
+            }) {
                 Face {
                     title: entry.title,
                     caption: entry.kind,
                     revision: entry.revision,
-                    item: Item::Library(entry.index),
+                    item: entry.item,
                     reason: entry.reason,
                 }
             } else {

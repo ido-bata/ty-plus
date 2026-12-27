@@ -28,6 +28,8 @@ struct State {
     layers: Vec<u32>,
     applied: Vec<String>,
     presets: Vec<(PathBuf, ty_plus_tiles::Target)>,
+    fade: Option<motion::MotionPlan>,
+    easing: Option<easing::EasingPlan>,
     changes: Vec<Value>,
     bookmarks: Memory,
 }
@@ -50,6 +52,8 @@ impl Default for AeContext {
                 layers: vec![1],
                 applied: Vec::new(),
                 presets: Vec::new(),
+                fade: None,
+                easing: None,
                 changes: Vec::new(),
                 bookmarks: Memory::default(),
             })),
@@ -77,6 +81,19 @@ impl AeContext {
 
     pub fn presets(&self) -> Vec<(PathBuf, ty_plus_tiles::Target)> {
         self.state.lock().unwrap().presets.clone()
+    }
+
+    pub fn fade(&self) -> motion::MotionPlan {
+        self.state.lock().unwrap().fade.clone().expect("fade write")
+    }
+
+    pub fn easing(&self) -> easing::EasingPlan {
+        self.state
+            .lock()
+            .unwrap()
+            .easing
+            .clone()
+            .expect("easing write")
     }
 
     pub fn select(&self, mut ids: Vec<u32>) {
@@ -317,6 +334,7 @@ pub fn fade_apply(host: &Host<'_>, plan: motion::MotionPlan) -> Result<String, F
     }));
     host.ae.record("fade");
     let count = plan.changes.fades.len();
+    host.ae.state.lock().unwrap().fade = Some(plan);
     Ok(if count == 1 {
         "Added two opacity keys to the selected layer.".into()
     } else {
@@ -351,6 +369,7 @@ pub fn easing_apply(host: &Host<'_>, plan: easing::EasingPlan) -> Result<String,
         "out":plan.changes.outgoing,"in":plan.changes.incoming
     }));
     host.ae.record("easing");
+    host.ae.state.lock().unwrap().easing = Some(plan);
     Ok("Applied easing to the selected keys.".into())
 }
 

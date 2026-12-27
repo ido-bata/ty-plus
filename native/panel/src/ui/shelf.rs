@@ -93,6 +93,48 @@ struct Page {
     board: Option<Arc<Board>>,
     notice: String,
     focus: Option<FfxTile>,
+    reveal: Option<String>,
+}
+
+impl Page {
+    fn show(&mut self, entry: &ty_plus_tiles::library::Entry) -> Result<(), Failed> {
+        use ty_plus_tiles::library::{self, Destination};
+        if !library::entries(&self.root)?.contains(entry) {
+            return Err(Failed::Changed);
+        }
+        self.reveal = Some(match library::destination(entry) {
+            Ok(Destination::Recipe) => {
+                let board = self.board.as_ref().ok_or(Failed::Changed)?;
+                let items = self.items.as_ref().map_err(Clone::clone)?;
+                let placement = items
+                    .recipes
+                    .iter()
+                    .filter(|recipe| recipe.visible() && recipe.identity().0 == entry.id)
+                    .filter_map(|recipe| recipe.placement_id())
+                    .find(|id| board.registration(id) == Some(entry.id.as_str()))
+                    .ok_or(Failed::Changed)?;
+                self.notice = format!(
+                    "{} on panel {}. Open a tile to preview.",
+                    entry.title, self.number
+                );
+                placement.into()
+            }
+            Ok(Destination::Animation) => {
+                let tile = self
+                    .tiles
+                    .iter()
+                    .find(|tile| tile.current() && tile.preset_id == entry.id)
+                    .ok_or(Failed::Changed)?;
+                self.notice = tile.unavailable.clone().unwrap_or_else(|| {
+                    format!("{} selected. Check the layers before applying.", tile.title)
+                });
+                self.focus = Some(tile.clone());
+                tile.placement_id.clone()
+            }
+            _ => return Err(Failed::WrongCommand),
+        });
+        Ok(())
+    }
 }
 
 fn read(
@@ -122,6 +164,7 @@ fn read(
         board,
         notice,
         focus: None,
+        reveal: None,
     })
 }
 
@@ -163,6 +206,7 @@ pub struct Shelf {
     pub number: u8,
     pub status: String,
     tabs: [Tab; 5],
+    reveal: Option<String>,
     location: fn() -> Result<Location, Failed>,
     source: String,
     destination: String,
@@ -184,6 +228,7 @@ impl Default for Shelf {
             number: 1,
             status: String::new(),
             tabs: Default::default(),
+            reveal: None,
             location,
             source: String::new(),
             destination: String::new(),
@@ -375,20 +420,17 @@ impl Shelf {
                 if resume && locate()?.open(Choice::Resume, active)? != root {
                     return Err(Failed::Expired);
                 }
+                ty_plus_tiles::library::prepare_placements(&root, active).map_err(|error| {
+                    match error {
+                        Failed::Partial(message) | Failed::Unknown(message) => {
+                            Failed::Unchanged(message)
+                        }
+                        other => other,
+                    }
+                })?;
                 let mut page = read(root, number, previous, notice)?;
                 if let Some(entry) = show {
-                    if !ty_plus_tiles::library::entries(&page.root)?.contains(&entry) {
-                        return Err(Failed::Changed);
-                    }
-                    let tile = page
-                        .tiles
-                        .iter()
-                        .find(|tile| tile.current() && tile.preset_id == entry.id)
-                        .ok_or(Failed::Changed)?;
-                    page.notice = tile.unavailable.clone().unwrap_or_else(|| {
-                        format!("{} selected. Check the layers before applying.", tile.title)
-                    });
-                    page.focus = Some(tile.clone());
+                    page.show(&entry)?;
                 }
                 Ok(Load::Workspace(Box::new(page), preferences, resume))
             };
@@ -508,6 +550,13 @@ impl Shelf {
         self.tiles = page.tiles;
         self.items = page.items;
         self.tabs[usize::from(self.number - 1)].install(page.board, &self.tiles);
+        self.reveal = page.reveal;
+        if self.reveal.is_some() && page.focus.is_none() {
+            // A named operation opens a review from the grid, never an FFX action.
+            let tab = self.tab();
+            tab.query.clear();
+            tab.chosen = None;
+        }
         if let Some(tile) = page.focus {
             let tab = self.tab();
             tab.query.clear();
@@ -803,18 +852,30 @@ impl Shelf {
     }
 
     pub fn grid(&mut self, ui: &mut Ui<'_>, busy: bool) -> Frame {
+        let query = self.query().trim().to_lowercase();
+        let operations = self
+            .items
+            .as_ref()
+            .ok()
+            .into_iter()
+            .flat_map(|items| items.recipes.iter().enumerate())
+            .filter(|(_, recipe)| {
+                query.is_empty() || recipe.title().to_lowercase().contains(&query)
+            })
+            .filter_map(super::grid::Registration::operation);
         let registrations = self
             .items
             .as_ref()
             .ok()
             .into_iter()
-            .flat_map(|items| items.matching(""))
+            .flat_map(|items| items.matching(&query))
             .map(|(index, tile)| {
                 use ty_plus_tiles::library::{destination, Destination};
                 let entry = tile.entry();
                 let kind = destination(entry);
                 super::grid::Registration {
                     id: &entry.id,
+                    placement: tile.placement_id(),
                     title: &entry.title,
                     revision: &entry.revision,
                     kind: match kind {
@@ -822,17 +883,23 @@ impl Shelf {
                         Ok(Destination::Script) => "Review",
                         _ => &entry.kind,
                     },
-                    index,
+                    item: super::grid::Item::Library(index),
                     reason: kind.err(),
                 }
             });
-        self.tabs[usize::from(self.number - 1)].show(
+        let frame = self.tabs[usize::from(self.number - 1)].show(
             ui,
             self.number,
             busy,
             &self.tiles,
-            registrations,
-        )
+            registrations.chain(operations),
+        );
+        if let Some(placement) = self.reveal.take() {
+            if let Some(hit) = frame.hits.iter().find(|hit| hit.placement == placement) {
+                ui.scroll_into_view(&hit.response);
+            }
+        }
+        frame
     }
 
     pub fn chosen(&self) -> Option<&FfxTile> {
