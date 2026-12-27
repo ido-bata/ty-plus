@@ -1,5 +1,5 @@
 //! Confirmation is specific to the exact registration shown on screen.
-use crate::{selected_root, Failed, Panel};
+use crate::{selected_root, test_copy, Failed, Panel};
 use std::path::Path;
 use ty_plus_commands::{Action, Preset};
 pub use ty_plus_commands::{Approval, Ticket};
