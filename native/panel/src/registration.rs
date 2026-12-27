@@ -6,6 +6,7 @@ use ty_plus_tiles::library::{self, Destination, Edit, Entry, New};
 
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum Creation {
+    Import,
     File,
     Folder,
     Group,
@@ -15,24 +16,30 @@ pub(super) enum Creation {
 impl Editor {
     pub(super) fn browse(&mut self, ui: &mut Ui<'_>, panel: u8) -> Option<Action> {
         if self.selected.is_none() && !self.creating {
+            let import = ui.button("Import .ffx").primary().w_fill().clicked();
             let (add, reload) = ui.row().w_fill().gap(4).children(|ui| {
                 (
-                    ui.button("Add to library").primary().w_fill().clicked(),
+                    ui.button("Add to library").w_fill().clicked(),
                     ui.button(super::tr(ui, "Reload library")).small().clicked(),
                 )
             });
             if reload {
                 return Some(Action::Load);
             }
-            if !add {
+            if !add && !import {
                 self.list(ui, panel);
                 return None;
             }
-            self.kind = Creation::File;
+            self.kind = if import {
+                Creation::Import
+            } else {
+                Creation::File
+            };
             self.creating = true;
             self.status.clear();
         }
         if ui.button("Back to library").small().clicked() {
+            self.import.dismiss();
             self.selected = None;
             self.destination = None;
             self.creating = false;
@@ -188,7 +195,7 @@ impl Editor {
         let matches = library::matching(&self.entries, &self.query);
         if matches.is_empty() {
             ui.text(if self.entries.is_empty() {
-                "Add a managed file, FFX folder or saved operation."
+                "Import your first .ffx, or add a managed file, FFX folder or saved operation."
             } else {
                 "No matches. Try another name or clear the search."
             })
@@ -237,7 +244,7 @@ impl Editor {
         }
     }
 
-    fn create(&mut self, ui: &mut Ui<'_>) -> Option<Action> {
+    fn registration_fields(&mut self, ui: &mut Ui<'_>) {
         ui.heading("Register without running").w_fill();
         for row in [
             [(Creation::File, "File"), (Creation::Folder, "FFX folder")],
@@ -265,8 +272,15 @@ impl Editor {
             .placeholder("Title")
             .w_fill()
             .response();
+    }
+
+    fn create(&mut self, ui: &mut Ui<'_>) -> Option<Action> {
+        if !self.importing() {
+            self.registration_fields(ui);
+        }
         let unnamed = self.title.trim().is_empty();
         match self.kind {
+            Creation::Import => return self.import_ffx(ui),
             Creation::File | Creation::Folder => {
                 ui.text("Choose a path under assets/workspace, downloads or presets/assets.")
                     .w_fill();
