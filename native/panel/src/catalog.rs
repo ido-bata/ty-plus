@@ -248,6 +248,7 @@ impl Editor {
     }
 
     pub fn ui(&mut self, ui: &mut Ui<'_>, root: Option<&Path>, register: Register) -> bool {
+        ui.heading("Online").w_fill();
         if self.workspace.as_deref() != root {
             *self = Self {
                 workspace: root.map(Path::to_owned),

@@ -201,8 +201,7 @@ impl App for PanelApp {
         let busy = self.busy();
         let workspace_busy = self.shelf.busy() || self.pending.is_some();
         ui.key(self.tool, |ui| {
-            let keep_view = matches!(self.tool, Tool::Presets | Tool::Workspace | Tool::Layers);
-            shelf::workspace_body(ui, workspace_busy && keep_view, |ui| {
+            shelf::workspace_body(ui, self.tool, workspace_busy, |ui, status_only| {
                 {
                     let mut controls = self.editing.controls(
                         &self.ctx,
@@ -210,13 +209,12 @@ impl App for PanelApp {
                         &self.dock.lease,
                         ui.waker(),
                         resuming || switched,
+                        workspace_busy,
                     );
                     controls.show(ui);
                     if workspace_busy {
                         ui.text(&self.shelf.status).w_fill();
-                        // Editor screens keep their own busy contract; the
-                        // canvas screens below stay visible but disabled.
-                        if !keep_view {
+                        if status_only {
                             return;
                         }
                     }
@@ -253,6 +251,8 @@ impl App for PanelApp {
                             if quick {
                                 ui.heading("Quick actions").w_fill();
                                 ui.text("Review the current selection before applying.").w_fill();
+                            } else {
+                                ui.heading("Presets").w_fill();
                             }
                             if let Some(choice) = quick::saved(
                                 ui, controls.settings(), quick, busy, |_, _| {},
