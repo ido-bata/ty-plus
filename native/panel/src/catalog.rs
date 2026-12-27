@@ -367,14 +367,7 @@ impl Editor {
             }
             ui.text("Nothing runs automatically. Review scripts and packages before use.")
                 .w_fill();
-            let label = if package {
-                "Confirm package install"
-            } else if self.saved {
-                "Confirm registration"
-            } else {
-                "Download and register"
-            };
-            if button(ui, label) {
+            if crate::ui::actions::download(ui, package, self.saved).clicked() {
                 match offer.confirm() {
                     Ok(job) => return Some(Task::Catalog(job)),
                     Err(error) => self.status = message(error),
@@ -432,13 +425,23 @@ impl Editor {
                 package.revision()
             ))
             .w_fill();
-            if button(ui, "Confirm removal") {
-                return Some(Task::Catalog(package.clone().confirm_removal()));
+            if let Some(details) = package.removal_details() {
+                ui.text(details).w_fill();
+                if button(ui, "Confirm removal") {
+                    let index = self.selected.take()?;
+                    let selected = self.packages.remove(index);
+                    return Some(Task::Catalog(selected.confirm_removal()));
+                }
+            } else {
+                ui.text("Cannot verify this install. Check the files or confirm the same revision in Search to verify the archive.").w_fill();
             }
             if button(ui, "Cancel") {
                 self.selected = None
             }
         } else {
+            if button(ui, "Reload installed packages") {
+                return Some(Task::Catalog(Job::packages()));
+            }
             if button(ui, "Check package updates") {
                 return Some(Task::Catalog(Job::updates()));
             }

@@ -66,6 +66,12 @@ impl fmt::Display for RevisionValidationError {
 }
 
 impl Revision {
+    /// Validate a persisted transaction revision against the exact body bytes.
+    #[must_use]
+    pub fn matches_body(&self, body: &[u8]) -> bool {
+        self.validate_transaction_shape(body).is_ok()
+    }
+
     pub(crate) fn from_string(value: &str) -> Self {
         Self(value.to_owned())
     }
@@ -594,7 +600,7 @@ impl<'lock> Transaction<'lock> {
                     capability.remove_artifacts().map_err(RecoveryError::Io)?;
                 }
                 TransactionState::Committed | TransactionState::RolledBack => {
-                    return Err(RecoveryError::UnsupportedStage)
+                    return Err(RecoveryError::UnsupportedStage);
                 }
             }
             report.recovered_invocations.push(journal.invocation_id);

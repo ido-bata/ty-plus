@@ -30,6 +30,7 @@ pub fn observation(ae: &Ae) -> Result<Observation, Failed> {
     let target = Target {
         project: current.project,
         comp: id(current.comp)?,
+        position: current.position,
         layers: current
             .layers
             .into_iter()
@@ -62,6 +63,7 @@ pub fn apply(ctx: &AeContext, lease: crate::dock::Lease, ready: Ready) -> Result
                     target.project,
                     f64::from(target.comp),
                     target.layers.into_iter().map(f64::from).collect(),
+                    target.position,
                 )
                 .map_err(|_| Failed::Unknown("The preset may have changed some layers.".into()))
             },

@@ -1,14 +1,18 @@
+pub(crate) mod actions;
 mod alignment;
+mod curve_review;
 mod easing;
+mod fade;
 mod motion;
 pub(crate) mod navigation;
+mod preferences;
 mod shelf;
 
 use crate::host;
 use aepic_core::{plugin::PluginState, AeContext};
 use aepic_sys::AEGP_GlobalRefcon;
 use cpui::{App, Ui};
-use navigation::{preset, Tool};
+use navigation::{labels::tr, preset, Tool};
 use shelf::{Request, Shelf};
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
 use ty_plus_tiles::{reason, search, workspace::Choice, Activation, Failed, FfxTile, Panel};
@@ -110,6 +114,16 @@ impl PanelApp {
             if self.tool == Tool::Workspace && previous != self.shelf.root {
                 self.tool = Tool::Presets;
             }
+        } else if previous.is_some() && self.shelf.root.is_none() {
+            self.editing = Default::default();
+            self.library = Default::default();
+            self.catalog = Default::default();
+            self.motion = Default::default();
+            self.easing = Default::default();
+            self.alignment = Default::default();
+            self.refresh = false;
+            self.chosen = None;
+            self.tool = Tool::Workspace;
         }
         let Some(rx) = &self.pending else { return };
         let reply = match rx.try_recv() {
@@ -168,6 +182,7 @@ impl App for PanelApp {
                 Request::Choose(Choice::Resume),
             );
         }
+        self.shelf.appearance.apply(ui);
         let _tools = self.tool.navigation(ui);
         let switched = self.rendered.replace(self.tool) != Some(self.tool);
         if switched {
@@ -190,11 +205,11 @@ impl App for PanelApp {
                     );
                     controls.show(ui);
                     if self.shelf.busy() || self.pending.is_some() {
-                        ui.text(&self.shelf.status).w_fill();
+                        ui.text(tr(ui, &self.shelf.status)).w_fill();
                         return;
                     }
                     if self.library.busy() && self.tool != Tool::Library {
-                        ui.text("Finishing a library operation…").w_fill();
+                        ui.text(tr(ui, "Finishing a library operation…")).w_fill();
                         return;
                     }
                     match self.tool {
@@ -208,7 +223,7 @@ impl App for PanelApp {
                         }
                         Tool::Library => {
                             if controls.busy() {
-                                ui.text("Wait for the edit to finish.").w_fill();
+                                ui.text(tr(ui, "Wait for the edit to finish.")).w_fill();
                                 return;
                             }
                             self.library.bind(&self.ctx,&self.dock.lease);
@@ -239,7 +254,7 @@ impl App for PanelApp {
                             if let Ok(saved) = controls.load::<ty_plus_operations::easing::Curve>()
                             {
                                 if ui
-                                    .button("Review saved easing")
+                                    .button(tr(ui, "Review saved easing"))
                                     .w_fill()
                                     .disabled(busy)
                                     .clicked()
@@ -254,10 +269,10 @@ impl App for PanelApp {
                         Tool::Workspace => {}
                     }
                 }
-                ui.text(&self.shelf.status).w_fill();
+                ui.text(tr(ui, &self.shelf.status)).w_fill();
                 if self.tool == Tool::Workspace || self.shelf.root.is_none() {
                     if self.catalog.busy() {
-                        ui.text("A catalog request is in progress. Finish or cancel it before switching workspaces.").w_fill();
+                        ui.text(tr(ui, "A catalog request is in progress. Finish or cancel it before switching workspaces.")).w_fill();
                     }
                     request = self.shelf.chooser(ui, busy || self.catalog.busy());
                     return;
@@ -279,7 +294,7 @@ impl App for PanelApp {
                                 continue;
                             }
                         };
-                        if ui.key(id, |ui| ui.button(label).w_fill().disabled(busy).clicked()) {
+                        if ui.key(id, |ui| ui.button(tr(ui, label)).w_fill().disabled(busy).clicked()) {
                             self.tool = tool;
                             self.chosen = None;
                             ui.waker().wake();
@@ -287,10 +302,34 @@ impl App for PanelApp {
                         }
                     }
                 }
-                match &self.shelf.recipes {
+                match &self.shelf.items {
                     Ok(items) => {
+                        for (index, tile) in items.matching(self.shelf.query()) {
+                            use ty_plus_tiles::library::{destination, Destination};
+                            let entry = tile.entry();
+                            let action = match destination(entry) {
+                                Ok(Destination::Group) => "Expand group",
+                                Ok(Destination::Script) => "Review script",
+                                Err(message) => {
+                                    ui.text(format!("{} · {} · {message}", entry.title, entry.kind)).w_fill();
+                                    continue;
+                                }
+                                _ => continue,
+                            };
+                            let label = format!("{action} · {}", entry.title);
+                            let response = ui.key((index, &entry.id, &entry.revision), |ui| preset(ui, &label, false, busy));
+                            if response.clicked() && !busy {
+                                self.library.bind(&self.ctx, &self.dock.lease);
+                                match self.library.open_placement(ui, tile) {
+                                    Ok(()) => self.tool = Tool::Library,
+                                    Err(error) => self.shelf.status = reason(error),
+                                }
+                                ui.waker().wake();
+                                return;
+                            }
+                        }
                         let needle=self.shelf.query().trim().to_lowercase();
-                        for (index,recipe) in items.iter().enumerate().filter(|(_,p)|p.visible() && p.title().to_lowercase().contains(&needle)) {
+                        for (index,recipe) in items.recipes.iter().enumerate().filter(|(_,p)|p.visible() && p.title().to_lowercase().contains(&needle)) {
                             let label=format!("Review · {}",recipe.title());
                             let response=ui.key((index,recipe.identity()),|ui|preset(ui,&label,false,busy));
                             if response.clicked() && !busy {
@@ -315,7 +354,7 @@ impl App for PanelApp {
                     }
                     Err(error)=>{ui.text(reason(error.clone())).w_fill();}
                 }
-                ui.heading("Animation presets").w_fill();
+                ui.heading(tr(ui, "Animation presets")).w_fill();
                 let mut found = false;
                 let mut selected = None;
                 for tile in search(&self.shelf.tiles, self.shelf.query()) {
@@ -346,7 +385,7 @@ impl App for PanelApp {
                     }
                 }
                 if !found {
-                    ui.text("No matching animation presets.").w_fill();
+                    ui.text(tr(ui, "No matching animation presets.")).w_fill();
                 }
                 if selected.is_none() {
                     self.chosen = None;

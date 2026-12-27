@@ -5,6 +5,7 @@ use super::{
 };
 use crate::{
     catalog::{id, GROUPS, PRESETS},
+    downloads,
     files::{self, invalid},
 };
 use serde_json::{json, Value};
@@ -138,6 +139,9 @@ impl Documents {
                 }
                 if let Some(record) = row.as_object_mut() {
                     record.remove("nativeDownload");
+                    if let Some(data) = record.get_mut("data").and_then(Value::as_object_mut) {
+                        data.remove("sourceCatalogId");
+                    }
                 }
                 return self.insert(name, row, &label);
             }
@@ -157,7 +161,10 @@ impl Documents {
             }
             Edit::Relink(path) if name == PRESETS => {
                 let verified = source(root, &path)?;
-                if row["type"] != verified["type"] || row.get("nativeDownload").is_some() {
+                if row["type"] != verified["type"]
+                    || row.get("nativeDownload").is_some()
+                    || row.pointer("/data/sourceCatalogId").is_some()
+                {
                     return Err(invalid("replacement type or verified download"));
                 }
                 row["filePath"] = verified["filePath"].clone();
@@ -186,29 +193,14 @@ pub fn register_download(
 ) -> io::Result<String> {
     modify(root, None, false, |docs, root| {
         let mut row = source(root, path)?;
-        let relative = files::managed(root, path)?;
-        if key.is_empty()
-            || matches!(key, "." | "..")
-            || key.contains(['/', '\\'])
-            || relative.parent() != Some(Path::new("downloads").join(key).as_path())
-            || row["nativeSha256"] != sha256
-        {
+        if row["nativeSha256"] != sha256 {
             return Err(invalid("download path or digest"));
         }
-        if let Some(old) = docs
-            .records(PRESETS)?
-            .iter()
-            .find(|old| old["nativeDownload"] == key)
-        {
-            if old["filePath"] != row["filePath"]
-                || old["nativeSha256"] != sha256
-                || old["type"] != row["type"]
-            {
-                return Err(invalid("changed download"));
-            }
-            return Ok(id(&old["id"])?.to_owned());
+        if let Some(id) = downloads::owner(root, key, path, sha256)? {
+            return Ok(id);
         }
         row["nativeDownload"] = json!(key);
+        row["data"] = json!({"sourceCatalogId": downloads::catalog_id(key)?});
         docs.insert(PRESETS, row, label)
     })
     .map_err(|error| match error {

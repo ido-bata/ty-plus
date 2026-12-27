@@ -1,4 +1,8 @@
 //! A tab has its own query, selection and layout history. All disk access runs off AE.
+use super::{
+    navigation::labels::tr,
+    preferences::{Action, Editor},
+};
 use crate::dock::Lease;
 use cpui::Ui;
 use std::{
@@ -9,7 +13,9 @@ use std::{
     },
 };
 use ty_plus_tiles::{
-    load_ffx, reason,
+    load_ffx,
+    preferences::Snapshot,
+    reason,
     settings::Settings,
     workspace::{Board, Change, Channel, Choice, Location, Rect, Subscription},
     Failed, FfxTile,
@@ -24,15 +30,21 @@ struct Tab {
 }
 
 pub enum Request {
+    Preferences(Action),
     Subscribe(Subscription, Channel),
     Switch(u8),
     Choose(Choice),
     Edit(Change),
 }
 
+enum Load {
+    Workspace(Box<Page>, Snapshot, bool),
+    Recover(Snapshot),
+}
+
 struct Page {
     subscription: Result<Subscription, String>,
-    recipes: Result<Vec<ty_plus_tiles::library::Recipe>, Failed>,
+    items: Result<ty_plus_tiles::library::PanelItems, Failed>,
     root: PathBuf,
     number: u8,
     tiles: Vec<FfxTile>,
@@ -58,12 +70,12 @@ fn read(
         }
     }
     let tiles = load_ffx(&root, number).map_err(storage_error)?;
-    let recipes = ty_plus_tiles::library::recipes(&root, number);
+    let items = ty_plus_tiles::library::panel_items(&root, number);
     let settings = Settings::read(&root);
     let subscription = Subscription::read(&root).map_err(|error| error.to_string());
     Ok(Page {
         subscription,
-        recipes,
+        items,
         root,
         number,
         tiles,
@@ -88,9 +100,10 @@ fn location() -> Result<Location, Failed> {
 }
 
 pub struct Shelf {
+    pub appearance: Editor,
     subscription: Option<Result<Subscription, String>>,
     next_channel: Option<Channel>,
-    pub recipes: Result<Vec<ty_plus_tiles::library::Recipe>, Failed>,
+    pub items: Result<ty_plus_tiles::library::PanelItems, Failed>,
     pub root: Option<PathBuf>,
     pub tiles: Vec<FfxTile>,
     pub number: u8,
@@ -99,17 +112,18 @@ pub struct Shelf {
     tabs: [Tab; 5],
     source: String,
     destination: String,
-    pending: Option<Receiver<Result<Page, Failed>>>,
+    pending: Option<Receiver<Result<Load, Failed>>>,
 }
 
 impl Default for Shelf {
     fn default() -> Self {
         Self {
+            appearance: Editor::default(),
             subscription: None,
             next_channel: None,
             root: None,
             tiles: vec![],
-            recipes: Ok(vec![]),
+            items: Ok(Default::default()),
             number: 1,
             status: String::new(),
             widgets: Vec::new(),
@@ -140,7 +154,7 @@ impl Shelf {
             Request::Switch(_) => return,
             Request::Choose(_) => 1,
             Request::Edit(_) if !self.tab().unlocked => return,
-            Request::Edit(_) | Request::Subscribe(_, _) => self.number,
+            Request::Edit(_) | Request::Subscribe(_, _) | Request::Preferences(_) => self.number,
         };
         let mut previous = if matches!(request, Request::Choose(_)) {
             None
@@ -154,7 +168,35 @@ impl Shelf {
                 return Err(Failed::Expired);
             }
             let mut notice = String::new();
+            let resume = matches!(
+                request,
+                Request::Choose(Choice::Resume) | Request::Preferences(_)
+            );
             let root = match request {
+                Request::Preferences(action) => {
+                    let path = location()?.settings_root()?;
+                    if root.as_ref().is_some_and(|current| *current != path) {
+                        return Err(Failed::Expired);
+                    }
+                    if let Action::Save(edit) = action {
+                        let restored = edit.is_restore();
+                        edit.apply(&path, || {
+                            active()
+                                && location()
+                                    .and_then(|l| l.settings_root())
+                                    .is_ok_and(|p| p == path)
+                        })
+                        .map_err(|e| Failed::Unchanged(e.to_string()))?;
+                        notice = if restored {
+                            "Settings restored."
+                        } else {
+                            "Settings saved."
+                        }
+                        .into();
+                    }
+                    path
+                }
+                Request::Choose(Choice::Resume) => location()?.settings_root()?,
                 Request::Choose(choice) => location()?.open(choice, active)?,
                 other => {
                     let path =
@@ -188,7 +230,16 @@ impl Shelf {
                     path
                 }
             };
+            let preferences =
+                Snapshot::read(&root).map_err(|e| Failed::Unchanged(e.to_string()))?;
+            if preferences.current().is_none() {
+                return Ok(Load::Recover(preferences));
+            }
+            if resume && location()?.open(Choice::Resume, active)? != root {
+                return Err(Failed::Expired);
+            }
             read(root, number, previous, notice)
+                .map(|page| Load::Workspace(Box::new(page), preferences, resume))
         };
         self.status = "Checking workspace…".into();
         if std::thread::Builder::new()
@@ -219,7 +270,20 @@ impl Shelf {
                 self.status = reason(error);
                 return None;
             }
-            Ok(page) => page,
+            Ok(Load::Recover(snapshot)) => {
+                *self = Self::default();
+                self.appearance.bind(snapshot);
+                self.status = "Check settings/app.json. No changes were made.".into();
+                return None;
+            }
+            Ok(Load::Workspace(page, snapshot, resume)) => {
+                if !resume && self.root.as_ref() == Some(&page.root) {
+                    self.appearance.refresh(snapshot);
+                } else {
+                    self.appearance.bind(snapshot);
+                }
+                *page
+            }
         };
         if self.root.as_ref() != Some(&page.root)
             || self.subscription.as_ref() != Some(&page.subscription)
@@ -235,7 +299,7 @@ impl Shelf {
         self.number = page.number;
         self.root = Some(page.root);
         self.tiles = page.tiles;
-        self.recipes = page.recipes;
+        self.items = page.items;
         self.widgets = page
             .board
             .as_ref()
@@ -264,9 +328,13 @@ impl Shelf {
     }
 
     pub fn chooser(&mut self, ui: &mut Ui<'_>, busy: bool) -> Option<Request> {
+        if let Some(action) = self.appearance.ui(ui, busy).0 {
+            return Some(Request::Preferences(action));
+        }
+        let busy = busy || self.appearance.dirty();
         match &self.subscription {
             Some(Ok(state)) => {
-                ui.heading("Update channel").w_fill();
+                ui.heading(tr(ui, "Update channel")).w_fill();
                 ui.text(format!(
                     "Using {}",
                     state
@@ -275,7 +343,7 @@ impl Shelf {
                         .unwrap_or("the installed channel")
                 ))
                 .w_fill();
-                ui.text("Stable only, Beta and stable, or Insider and all earlier channels. This only saves a preference.").w_fill();
+                ui.text(tr(ui, "Stable only, Beta and stable, or Insider and all earlier channels. This only saves a preference.")).w_fill();
                 ui.row().gap(4).w_fill().children(|ui| {
                     for channel in [Channel::Stable, Channel::Beta, Channel::Insider] {
                         let button = ui.button(channel.key()).disabled(busy).w_fill();
@@ -291,7 +359,7 @@ impl Shelf {
                 });
                 if let Some(channel) = self.next_channel.filter(|&ch| Some(ch) != state.current) {
                     if ui
-                        .button("Save update channel")
+                        .button(tr(ui, "Save update channel"))
                         .w_fill()
                         .disabled(busy)
                         .clicked()
@@ -306,37 +374,42 @@ impl Shelf {
             }
             None => (),
         }
-        ui.heading("Workspace").w_fill();
+        ui.heading(tr(ui, "Workspace")).w_fill();
         if let Some(path) = &self.root {
             ui.text(path.display().to_string()).w_fill();
         }
         if !matches!(location(), Ok(Location::Preferences(_))) {
-            ui.text("Test session · fixed folder").w_fill();
+            ui.text(tr(ui, "Test session · fixed folder")).w_fill();
             return None;
         }
-        ui.text("Open a native copy or copy a closed CEP workspace.")
+        ui.text(tr(ui, "Open a native copy or copy a closed CEP workspace."))
             .w_fill();
+        let source_hint = tr(ui, "Original or native folder");
         ui.text_input(&mut self.source)
-            .placeholder("Original or native folder")
+            .placeholder(source_hint)
             .w_fill()
             .response();
         if ui
-            .button("Open native copy")
+            .button(tr(ui, "Open native copy"))
             .w_fill()
             .disabled(busy || self.source.is_empty())
             .clicked()
         {
             return Some(Request::Choose(Choice::Open(PathBuf::from(&self.source))));
         }
-        ui.text("Choose an empty folder for the new copy. The original stays in place.")
-            .w_fill();
+        ui.text(tr(
+            ui,
+            "Choose an empty folder for the new copy. The original stays in place.",
+        ))
+        .w_fill();
+        let destination_hint = tr(ui, "Empty destination folder");
         ui.text_input(&mut self.destination)
-            .placeholder("Empty destination folder")
+            .placeholder(destination_hint)
             .w_fill()
             .response();
         let disabled = busy || self.destination.is_empty();
         if ui
-            .button("Copy from original")
+            .button(tr(ui, "Copy from original"))
             .w_fill()
             .disabled(disabled || self.source.is_empty())
             .clicked()
@@ -347,7 +420,7 @@ impl Shelf {
             }));
         }
         if ui
-            .button("Create empty workspace")
+            .button(tr(ui, "Create empty workspace"))
             .w_fill()
             .disabled(disabled)
             .clicked()
@@ -365,7 +438,7 @@ impl Shelf {
             .map(Request::Switch);
         super::navigation::search_input(ui, &mut self.tab().query);
         if ui
-            .button("Reload workspace")
+            .button(tr(ui, "Reload workspace"))
             .disabled(busy)
             .w_fill()
             .clicked()
@@ -382,23 +455,36 @@ impl Shelf {
     pub fn layout(&mut self, ui: &mut Ui<'_>, busy: bool) -> Option<Request> {
         let tab = self.tab();
         let board = tab.board.as_ref()?;
-        ui.checkbox(&mut tab.unlocked, "Edit layout");
+        ui.checkbox(&mut tab.unlocked, tr(ui, "Edit layout"));
         if !tab.unlocked {
             return None;
         }
         let mut edit = None;
         ui.row().gap(4).w_fill().children(|ui| {
-            if ui.button("Undo layout").disabled(busy).w_fill().clicked() {
+            if ui
+                .button(tr(ui, "Undo layout"))
+                .disabled(busy)
+                .w_fill()
+                .clicked()
+            {
                 edit = Some(Change::Undo);
             }
-            if ui.button("Redo layout").disabled(busy).w_fill().clicked() {
+            if ui
+                .button(tr(ui, "Redo layout"))
+                .disabled(busy)
+                .w_fill()
+                .clicked()
+            {
                 edit = Some(Change::Redo);
             }
         });
-        ui.text("One position snapshot per panel. Saving replaces the previous snapshot.")
-            .w_fill();
+        ui.text(tr(
+            ui,
+            "One position snapshot per panel. Saving replaces the previous snapshot.",
+        ))
+        .w_fill();
         if ui
-            .button("Save position snapshot")
+            .button(tr(ui, "Save position snapshot"))
             .w_fill()
             .disabled(busy)
             .clicked()
@@ -406,7 +492,7 @@ impl Shelf {
             edit = Some(Change::SaveSnapshot);
         }
         if ui
-            .button("Restore positions")
+            .button(tr(ui, "Restore positions"))
             .w_fill()
             .disabled(busy)
             .clicked()
@@ -440,7 +526,7 @@ impl Shelf {
                 });
             }
             if ui
-                .button("Save position and size")
+                .button(tr(ui, "Save position and size"))
                 .w_fill()
                 .disabled(busy)
                 .clicked()

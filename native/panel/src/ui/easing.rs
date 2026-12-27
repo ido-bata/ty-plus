@@ -1,4 +1,5 @@
 //! Source and destination are separate selections. Only Apply opens an undo group.
+use super::navigation::labels::tr;
 use crate::{
     editing::{unchanged, Controls, Failed, Host},
     generated::scripts,
@@ -35,22 +36,7 @@ fn read(host: &Host<'_>) -> Result<Segment, Failed> {
     bridge(reply.segment.ok_or(Failed::Unchanged(reply.reason))?)
 }
 
-fn interval(target: &Selection, segment: &Segment) -> String {
-    let a = &segment.first;
-    let b = &segment.last;
-    format!(
-        "Comp ID {} · Layer ID {} · {}\nKeys {}–{} · {:.3}–{:.3} s · {} → {}",
-        target.comp.id,
-        target.layers.first().copied().unwrap_or_default(),
-        segment.stream,
-        a.index,
-        b.index,
-        a.time,
-        b.time,
-        a.value,
-        b.value
-    )
-}
+use super::curve_review::interval;
 
 fn capture(host: &Host<'_>) -> Result<(Curve, String), Failed> {
     let segment = read(host)?;
@@ -127,12 +113,12 @@ fn graph(ui: &mut Ui<'_>, curve: Curve) {
 
 fn edit_handle(ui: &mut Ui<'_>, title: &str, handle: &mut Handle) {
     ui.row().w_fill().gap(6).children(|ui| {
-        ui.text(title);
+        ui.text(tr(ui, title));
         let mode = match handle.kind {
             Kind::Linear => "Linear",
             Kind::Bezier => "Bezier",
         };
-        if ui.button(mode).response().clicked() {
+        if ui.button(tr(ui, mode)).response().clicked() {
             *handle = match handle.kind {
                 Kind::Linear => Handle {
                     kind: Kind::Bezier,
@@ -144,7 +130,7 @@ fn edit_handle(ui: &mut Ui<'_>, title: &str, handle: &mut Handle) {
     });
     if handle.kind == Kind::Bezier {
         ui.row().w_fill().gap(6).children(|ui| {
-            ui.text("Slope");
+            ui.text(tr(ui, "Slope"));
             ui.number_input(&mut handle.slope, f64::MIN..=f64::MAX)
                 .step(0.1)
                 .decimals(4)
@@ -152,7 +138,7 @@ fn edit_handle(ui: &mut Ui<'_>, title: &str, handle: &mut Handle) {
                 .w_fill();
         });
         ui.row().w_fill().gap(6).children(|ui| {
-            ui.text("Influence %");
+            ui.text(tr(ui, "Influence %"));
             ui.number_input(&mut handle.influence, 0.1..=100.)
                 .step(1.)
                 .decimals(3)
@@ -182,9 +168,12 @@ impl Editor {
 
     pub fn ui(&mut self, ui: &mut Ui<'_>, controls: &mut Controls<'_>) {
         if self.binding.as_ref().is_some_and(|p| !p.visible()) {
-            ui.text("This preset changed or was removed. Reopen it from Presets.")
-                .w_fill();
-            if ui.button("Reset curve").w_fill().clicked() {
+            ui.text(tr(
+                ui,
+                "This preset changed or was removed. Reopen it from Presets.",
+            ))
+            .w_fill();
+            if ui.button(tr(ui, "Reset curve")).w_fill().clicked() {
                 *self = Self::default();
             }
             return;
@@ -192,7 +181,7 @@ impl Editor {
         if controls.changed() && self.pending.take().is_some() {
             self.status = "Preview the target again before applying.".into();
         }
-        ui.text("Easing · Two adjacent keys on one numeric property")
+        ui.text(tr(ui, "Easing · Two adjacent keys on one numeric property"))
             .w_fill();
         if let Err(error) = self.edit(ui, controls) {
             self.pending = None;
@@ -232,8 +221,8 @@ impl Editor {
     fn edit(&mut self, ui: &mut Ui<'_>, controls: &mut Controls<'_>) -> Result<(), Failed> {
         let (take, load) = ui.row().w_fill().gap(6).children(|ui| {
             (
-                ui.button("Capture curve").w_fill().clicked(),
-                ui.button("Use saved").w_fill().clicked(),
+                ui.button(tr(ui, "Capture curve")).w_fill().clicked(),
+                ui.button(tr(ui, "Use saved")).w_fill().clicked(),
             )
         });
         if take || load {
@@ -259,11 +248,11 @@ impl Editor {
         }
         let (save, inspect) = ui.row().w_fill().gap(6).children(|ui| {
             (
-                ui.button("Save curve")
+                ui.button(tr(ui, "Save curve"))
                     .w_fill()
                     .disabled(controls.busy())
                     .clicked(),
-                ui.button("Preview target").w_fill().clicked(),
+                ui.button(tr(ui, "Preview target")).w_fill().clicked(),
             )
         });
         if save {
@@ -276,30 +265,8 @@ impl Editor {
             self.status.clear();
         }
         if let Some(plan) = &self.pending {
-            let changes = &plan.changes;
-            ui.text(format!(
-                "Target · {}",
-                interval(&plan.target, &changes.before)
-            ))
-            .w_fill();
-            ui.text(format!(
-                "Speed out {:.4} → {:.4} · in {:.4} → {:.4}",
-                changes.before.first.outgoing.speed,
-                changes.outgoing.speed,
-                changes.before.last.incoming.speed,
-                changes.incoming.speed
-            ))
-            .w_fill();
-            let (cancel, commit) = ui.row().w_fill().gap(6).children(|ui| {
-                (
-                    ui.button("Cancel").clicked(),
-                    ui.button("Apply to two keys")
-                        .primary()
-                        .w_fill()
-                        .disabled(controls.busy())
-                        .clicked(),
-                )
-            });
+            let [back, apply_curve] = super::curve_review::confirm(ui, plan, controls.busy());
+            let (cancel, commit) = (back.clicked(), apply_curve.clicked());
             if cancel {
                 self.pending = None;
                 self.status = "Cancelled. Keys unchanged.".into();

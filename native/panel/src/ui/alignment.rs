@@ -1,5 +1,6 @@
 //! AE supplies layer identity and timing. The bridge only supplies missing
 //! stretch checks, slide/trim setters and a read-back in the same dispatch.
+use super::navigation::labels::tr;
 use crate::{
     editing::{unchanged, Controls, Failed, Host},
     generated::scripts::{self, TsLayerTiming},
@@ -136,17 +137,19 @@ fn reference(plan: &AlignmentPlan) -> String {
 #[derive(Default)]
 pub struct Editor {
     selected: usize,
+    revision: u64,
     plans: Vec<Result<AlignmentPlan, String>>,
     status: String,
 }
 
 impl Editor {
     pub fn ui(&mut self, ui: &mut cpui::Ui<'_>, controls: &mut Controls<'_>) {
-        ui.heading("Align time").w_fill();
-        let refresh = ui.button("Refresh timing").w_fill().clicked()
+        ui.heading(tr(ui, "Align time")).w_fill();
+        let refresh = ui.button(tr(ui, "Refresh timing")).w_fill().clicked()
             || controls.changed()
             || self.plans.is_empty();
         if refresh {
+            self.revision = self.revision.wrapping_add(1);
             let current = controls.inspect(snapshot).map_err(reason);
             self.plans = MODES
                 .iter()
@@ -159,7 +162,7 @@ impl Editor {
         }
         for (index, (_, title)) in MODES.iter().enumerate() {
             let button = ui
-                .button(title)
+                .button(tr(ui, title))
                 .w_fill()
                 .disabled(self.plans[index].is_err());
             let button = if self.selected == index {
@@ -181,11 +184,14 @@ impl Editor {
         };
         let trim = plan.definition == Alignment::TrimShortest;
         ui.text(reference(plan)).w_fill();
-        ui.text(if trim {
-            "Shorten OUT only. IN and key times stay fixed."
-        } else {
-            "Slide entire layers with their keys. Keep duration."
-        })
+        ui.text(tr(
+            ui,
+            if trim {
+                "Shorten OUT only. IN and key times stay fixed."
+            } else {
+                "Slide entire layers with their keys. Keep duration."
+            },
+        ))
         .w_fill();
         for edit in &plan.changes.edits {
             let (a, b) = (edit.before, edit.after);
@@ -207,13 +213,13 @@ impl Editor {
         if !self.status.is_empty() {
             ui.text(&self.status).w_fill();
         }
-        if ui
-            .button("Apply timing")
-            .primary()
-            .w_fill()
-            .disabled(controls.busy())
-            .clicked()
-        {
+        if ui.key((self.revision, self.selected), |ui| {
+            ui.button(tr(ui, "Apply timing"))
+                .primary()
+                .w_fill()
+                .disabled(controls.busy())
+                .clicked()
+        }) {
             if refresh {
                 self.status = "Review the updated timing before applying.".into();
                 return;

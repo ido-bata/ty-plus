@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import { assess, checks, summarize, targets } from "./assess";
 import { cases, checkParity } from "./parity";
 
@@ -245,4 +246,38 @@ test("equal counts cannot mask duplicate, missing, malformed or unknown IDs", ()
 		/malformed/,
 	);
 	expect(() => checkParity("", current)).toThrow("no use cases");
+});
+
+test("the native mapping carries over CEP outcomes including cross-feature journeys", () => {
+	function rows(file: string) {
+		const source = new URL(`../../docs/verification/${file}`, import.meta.url);
+		return readFileSync(source, "utf8")
+			.split("\n")
+			.filter((row) => row.trimStart().startsWith("| UC-"))
+			.map((row) =>
+				row
+					.split("|")
+					.slice(1, -1)
+					.map((cell) => cell.trim()),
+			);
+	}
+	const legacy = new Map(
+		rows("e2e-acceptance/use-case-matrix.md").map((row) => {
+			const [id, scenario] = row;
+			// Journeys put their evidence paths in the same cell as the result.
+			const outcome = id.startsWith("UC-J")
+				? row[3].split(" results/")[0]
+				: row[5];
+			return [id, [scenario, outcome]];
+		}),
+	);
+	const current = rows("native-parity.md");
+	expect(current).toHaveLength(cases.length);
+	for (const row of current) {
+		const [id, scenario, result, owner, ...coverage] = row;
+		expect(legacy.get(id), id).toEqual([scenario, result]);
+		expect(owner, id).toMatch(/#\d+/);
+		expect(coverage, id).toHaveLength(5);
+		expect(coverage.every(Boolean), id).toBe(true);
+	}
 });

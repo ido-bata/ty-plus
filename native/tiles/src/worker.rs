@@ -54,6 +54,11 @@ fn invalid() -> Failed {
 const TIMEOUT: Duration = Duration::from_secs(90);
 
 fn request(parent: &Path, method: Method, payload: Value) -> Result<RequestEnvelope, Failed> {
+    if method == Method::OnlinePackageUninstall {
+        // Never emit a CEP contentId-only removal, even on a retry.
+        serde_json::from_value::<ty_plus_protocol::ApprovedPackageRemoval>(payload.clone())
+            .map_err(|_| invalid())?;
+    }
     let ts = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_err(|_| invalid())?;
