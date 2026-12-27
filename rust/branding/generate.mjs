@@ -76,7 +76,7 @@ while(tokens.length) {
   const [method,count]=({M:["move_to",2],L:["line_to",2],H:["line_to",1],V:["line_to",1],
     C:["cubic_to",6],Q:["quad_to",4],Z:["close",0]})[op] ?? [];
   if (!method) throw Error("Unsupported SVG command: "+op);
-  let args=tokens.splice(0,count).map(Number);
+  const args=tokens.splice(0,count).map(Number);
   if (args.length!==count || args.some(Number.isNaN)) throw Error("Invalid path");
   if (op==="H") args.push(y);
   if (op==="V") args.unshift(x);
