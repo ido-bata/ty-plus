@@ -42,19 +42,21 @@ pub(crate) fn attach(
     image: &Path,
     active: &dyn Fn() -> bool,
 ) -> Result<ty_plus_workspace::generation::Running, Failed> {
-    let running = ty_plus_workspace::generation::Running::attach(image, &bundle::version())
-        .map_err(|e| Failed::Unchanged(e.to_string()))?;
-    let slot = running
-        .workspace()
-        .ok()
-        .and_then(Path::parent)
-        .ok_or_else(invalid)?;
-    let scratch = tempfile::tempdir_in(slot).map_err(|_| invalid())?;
-    // Only a verified copy can answer the offline readiness check.
-    let verified = bundle::command(running.resources(), scratch.path(), Some(&running))?;
-    releases::probe(verified, active).map_err(|_| invalid())?;
-    running.workspace().map_err(|_| Failed::Expired)?;
-    Ok(running)
+    ty_plus_workspace::generation::Running::open_panel(image, &bundle::version(), |running| {
+        let slot = running
+            .workspace()?
+            .parent()
+            .ok_or_else(|| io::Error::other("Missing slot."))?;
+        let scratch = tempfile::tempdir_in(slot)?;
+        let verified = bundle::command(running.resources(), scratch.path(), Some(running))
+            .map_err(|_| io::Error::other("Cannot verify the installed worker."))?;
+        releases::probe(verified, active)
+    })
+    .map_err(|error| {
+        Failed::Unchanged(format!(
+            "{error} Close AE and run the updater if startup failed."
+        ))
+    })
 }
 
 fn active_installation(

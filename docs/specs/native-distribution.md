@@ -10,7 +10,7 @@
 4. 呼び出し元で AE、worker と他の書き込み元の停止を確認する。確認できなければ適用を延期し、無断で終了させない。`Store::update(&update, bytes, publisher, check)` に確認済みの候補、ZIP のバイト列、信頼済み配布元の証明書 SHA-256、隔離した起動確認の関数を渡す。証明書の値を ZIP から取得してはならない。保存先、導入中の版、購読先が変われば再確認を求める。内容、OS 署名の検査が通るまでデータ移行に進まない。
 5. 起動確認には新しい配布先と [移行コピー](../../native/workspace.md) の組だけを使う。起動できなかった場合はエラーを返す。成功後に `activation.json` を置き換え、`current()` が新しい組を返す。切替後に問題が判明したら AE と worker を止め、`rollback()` で直前の組に戻す。移行直後なら `distribution` は `None` になり、CEP 原本を再び使用する。更新後にコピーだけに加えた変更は旧版に書き戻さない。
 
-`Store` のロックが防ぐのは、同じ専用ルートを使う更新処理の競合に限る。コピー開始から確定または復帰まで、呼び出し元が他の書き込みを止める。起動確認の失敗時は確定前の組を維持し、中断した世代のファイルを自動削除しない。システム電源断、外部からの同時改変、AE の走行中に MediaCore を置き換える動作は保証しない。
+[停止後の試行と復旧](../../native/delivery/update.md)では、パネルが保持する共有ロック、更新プログラムの排他ロック、旧保存先の書き込みロックを使い分ける。AE、レンダラーや worker の停止を確認できない場合は適用を延期する。署名済み worker の隔離試行と次回のパネル起動は別々に確認する。試行に失敗した場合は確定前の組を維持し、中断した世代のファイルを自動削除しない。システム電源断、外部からの同時改変、AE の走行中に MediaCore を置き換える動作は保証しない。
 
 ## 仮の配布形式
 
@@ -23,7 +23,7 @@
 | Windows | `TyPlus.aex` と worker を x64 の DLL・実行ファイルとして区別する。仮の判定では両方に有効な Authenticode を要求する。旧 CEP 版の未署名 worker の扱いを引き継がない。 |
 | worker | macOS は `Contents/Resources`、Windows は ZIP 直下を基準に `worker/manifest.json` と `worker/versions/<sha256>/<platform>/operation-worker[.exe]` を照合する。 |
 
-worker の manifest は 128 KiB 以下で、対象 OS 一つの署名と `trust.mode=release` を必要とする。`trust.signature` があれば同じ署名方式と証明書を照合する。`productVersion` と `extensionVersion` は更新先の数値版に一致させる。例として `0.15.0-beta.3` のときは両方が `0.15.0` になる。`protocolVersion` と `capabilities` は[生成済み仕様](../../rust/crates/protocol/generated/wire.schema.json)の版と識別子の集合に一致させる。順序は問わず、欠落や重複、通信メソッド名の混入は拒否する。Windows のパネルでの worker 起動は #1096 の対応待ち。
+worker の manifest は 128 KiB 以下で、対象 OS 一つの署名と `trust.mode=release` を必要とする。`trust.signature` があれば同じ署名方式と証明書を照合する。`productVersion` と `extensionVersion` は更新先の数値版に一致させる。例として `0.15.0-beta.3` のときは両方が `0.15.0` になる。`protocolVersion` と `capabilities` は[生成済み仕様](../../rust/crates/protocol/generated/wire.schema.json)の版と識別子の集合に一致させる。順序は問わず、欠落や重複、通信メソッド名の混入は拒否する。Windows では読み込んだモジュールを基準に保存先と worker を選ぶ。AE へのパネル登録と署名済み配布物の動作は実機で確認する。
 
 ## 観測と開発診断を照合する
 

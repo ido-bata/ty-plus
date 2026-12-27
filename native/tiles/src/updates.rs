@@ -21,14 +21,8 @@ pub struct Report<'a> {
 }
 
 fn target() -> Result<Target, Failed> {
-    match (std::env::consts::OS, std::env::consts::ARCH) {
-        ("macos", "aarch64") => Ok(Target::MacArm64),
-        ("macos", "x86_64") => Ok(Target::MacX64),
-        ("windows", "x86_64") => Ok(Target::WindowsX64),
-        _ => Err(Failed::Unchanged(
-            "Updates are unavailable on this system.".into(),
-        )),
-    }
+    Target::current()
+        .map_err(|_| Failed::Unchanged("Updates are unavailable on this system.".into()))
 }
 
 fn failure(error: io::Error) -> Failed {

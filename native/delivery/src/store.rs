@@ -2,6 +2,8 @@
 //! record is replaced. The caller must stop AE and all data writers before switching.
 use crate::{digest, invalid, package, release, signature, Candidate, Target};
 use serde_json::{json, Value};
+mod activation;
+mod launch;
 mod reservation;
 pub use reservation::Review;
 #[cfg(test)]
@@ -177,11 +179,42 @@ impl Store {
             return Err(invalid("activation source"));
         }
         if !state["trial"].is_null() {
+            if let Some(prior) = state.get("prior") {
+                if state["active"] != state["trial"]
+                    || prior["active"] != state["previous"]
+                    || prior["source"] != store.source()
+                    || prior.get("trial") != Some(&Value::Null)
+                    || prior.get("previous").is_none()
+                    || prior.get("prior").is_some()
+                {
+                    return Err(invalid("recovery pair"));
+                }
+                state = prior.clone();
+            }
             if !state["active"].is_null() {
                 store.resolve(&state["active"])?;
             }
             state["trial"] = Value::Null;
             store.write(&state)?;
+            store.report("interrupted")?;
+        }
+        if state["verifyStartup"] == true {
+            let slot = store.slot(
+                state["active"]
+                    .as_str()
+                    .ok_or_else(|| invalid("active slot"))?,
+            )?;
+            if ty_plus_workspace::generation::incomplete_start(&slot)? {
+                if !state["previous"].is_null() {
+                    store.resolve(&state["previous"])?;
+                } else if store.original.is_some() {
+                    return Err(invalid("startup recovery"));
+                }
+                state["active"] = state["previous"].take();
+                state.as_object_mut().unwrap().remove("verifyStartup");
+                store.write(&state)?;
+                store.report("startup-failed")?;
+            }
         }
         Ok(store)
     }
@@ -192,11 +225,33 @@ impl Store {
     }
 
     fn write(&self, state: &Value) -> io::Result<()> {
+        self.write_json(STATE, state)
+    }
+
+    fn report(&self, result: &str) -> io::Result<()> {
+        let active = read(&self.root.join(STATE))?["active"].clone();
+        self.write_json(
+            "last-update.json",
+            &json!({"active":active, "result":result}),
+        )
+    }
+
+    fn write_json(&self, name: &str, state: &Value) -> io::Result<()> {
         let mut file = tempfile::NamedTempFile::new_in(&self.root)?;
         file.write_all(state.to_string().as_bytes())?;
         file.as_file().sync_all()?;
-        file.persist(self.root.join(STATE)).map_err(|e| e.error)?;
+        file.persist(self.root.join(name)).map_err(|e| e.error)?;
         Ok(())
+    }
+
+    fn slot(&self, slot: &str) -> io::Result<PathBuf> {
+        if !slot.starts_with("slot-")
+            || slot.len() <= 5
+            || !slot.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+        {
+            return Err(invalid("generation path"));
+        }
+        folder(&self.root.join(slot))
     }
 
     fn resolve(&self, key: &Value) -> io::Result<Installation> {
@@ -208,12 +263,7 @@ impl Store {
             });
         }
         let slot = key.as_str().ok_or_else(|| invalid("generation"))?;
-        if !slot.starts_with("slot-")
-            || !slot.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
-        {
-            return Err(invalid("generation path"));
-        }
-        let root = folder(&self.root.join(slot))?;
+        let root = self.slot(slot)?;
         let distribution = folder(&root.join("distribution"))?;
         let doc = read(&distribution.join("native.json"))?;
         let version = doc["releaseVersion"]
@@ -231,17 +281,37 @@ impl Store {
     }
 
     pub fn rollback(&mut self) -> io::Result<Installation> {
-        let mut state = read(&self.root.join(STATE))?;
-        let old = self.resolve(&state["previous"])?;
+        let before = read(&self.root.join(STATE))?;
+        if before.get("trial") != Some(&Value::Null) || before["source"] != self.source() {
+            return Err(invalid("unconfirmed rollback source"));
+        }
+        let current = self.resolve(&before["active"])?;
+        let old = self.resolve(&before["previous"])?;
+        let mut state = before.clone();
         state["active"] = state["previous"].take();
-        state["previous"] = Value::Null;
-        state["trial"] = Value::Null;
-        self.write(&state)?;
+        state.as_object_mut().unwrap().remove("verifyStartup");
+        let result = ty_plus_workspace::presets::with_snapshot(&current.workspace, || {
+            if read(&self.root.join(STATE))? != before {
+                return Err(invalid("changed rollback source"));
+            }
+            self.write(&state)
+        });
+        if let Err(error) = result.and_then(|result| result) {
+            if read(&self.root.join(STATE))? == state {
+                self.write(&before)?;
+            }
+            return Err(error);
+        }
+        self.report("rollback")?;
         Ok(old)
     }
 
     fn selection(&self, state: &Value) -> io::Result<Selection> {
-        if state["source"] != self.source() || state.get("active").is_none() {
+        if state["source"] != self.source()
+            || state.get("active").is_none()
+            || state.get("trial") != Some(&Value::Null)
+            || state.get("prior").is_some()
+        {
             return Err(invalid("activation source"));
         }
         let current = if state["active"].is_null() && self.original.is_none() {
@@ -292,7 +362,11 @@ impl Store {
         publisher: &str,
         check: impl FnOnce(&Installation) -> io::Result<()>,
     ) -> io::Result<Installation> {
-        self.attempt(update, archive, publisher, signature::verify, check)
+        let target = self.target;
+        self.attempt(update, archive, publisher, signature::verify, |trial| {
+            launch::request(trial, target, publisher, launch::Request::Trial)?;
+            check(trial)
+        })
     }
 
     fn attempt(
@@ -303,6 +377,18 @@ impl Store {
         inspect: package::Verify,
         check: impl FnOnce(&Installation) -> io::Result<()>,
     ) -> io::Result<Installation> {
+        self.attempt_checked(update, archive, publisher, inspect, check, || Ok(()))
+    }
+
+    fn attempt_checked(
+        &mut self,
+        update: &Update,
+        archive: &[u8],
+        publisher: &str,
+        inspect: package::Verify,
+        check: impl FnOnce(&Installation) -> io::Result<()>,
+        quiet: impl Fn() -> io::Result<()>,
+    ) -> io::Result<Installation> {
         let before = read(&self.root.join(STATE))?;
         let validate = |state: &Value| {
             if self.selection(state)? != update.selection {
@@ -311,6 +397,8 @@ impl Store {
             Ok(())
         };
         validate(&before)?;
+        let original = update.selection.current.as_ref();
+        let snapshot = original.map(activation::fingerprint).transpose()?;
         let stage = tempfile::Builder::new()
             .prefix("slot-")
             .tempdir_in(&self.root)?;
@@ -329,21 +417,20 @@ impl Store {
         let path = stage.keep();
         let key = json!(path.file_name().and_then(|s| s.to_str()));
         let trial = self.resolve(&key)?;
-        let mut state = before.clone();
-        state["trial"] = key.clone();
-        self.write(&state)?;
-        let checked = check(&trial);
-        if read(&self.root.join(STATE))? != state {
-            return Err(invalid("activation changed during trial"));
+        let result = self.activate(
+            &before,
+            &trial,
+            original.zip(snapshot.as_ref()),
+            |trial| {
+                check(trial)?;
+                validate(&before)
+            },
+            quiet,
+        );
+        if let Err(error) = result {
+            self.report("trial-failed")?;
+            return Err(error);
         }
-        if let Err(e) = checked.and_then(|()| validate(&state)) {
-            self.write(&before)?;
-            return Err(e);
-        }
-        state["trial"] = Value::Null;
-        state["previous"] = before["active"].clone();
-        state["active"] = key;
-        self.write(&state)?;
         Ok(trial)
     }
 }

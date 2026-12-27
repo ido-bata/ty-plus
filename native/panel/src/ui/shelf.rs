@@ -191,7 +191,15 @@ impl Shelf {
             }
             let mut notice = String::new();
             let root = match request {
-                Request::Choose(choice) => location()?.open(choice, active)?,
+                Request::Choose(choice) => {
+                    let path = location()?.open(choice, active)?;
+                    if cfg!(feature = "installed") {
+                        notice = ty_plus_tiles::workspace::running()?
+                            .update_notice()
+                            .unwrap_or_default();
+                    }
+                    path
+                }
                 Request::Update(action) => {
                     return action
                         .run(root.as_deref().ok_or(Failed::Expired)?, active)

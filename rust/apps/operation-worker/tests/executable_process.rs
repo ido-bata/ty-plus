@@ -81,6 +81,35 @@ fn worker_command(worker: &InstalledWorker) -> Command {
 }
 
 #[test]
+fn isolated_trial_identifies_the_verified_worker_and_only_the_requested_attempt() {
+    let worker = installed_worker();
+    let run = |proof: &str| {
+        worker_command(&worker)
+            .env("TY_PLUS_WORKER_ARTIFACT_SHA256", &worker.digest)
+            .args(["--native-release", "trial", proof])
+            .stdin(Stdio::null())
+            .output()
+            .expect("run offline trial")
+    };
+    for invalid in ["", "slot-other", &"c".repeat(65)] {
+        let output = run(invalid);
+        assert!(!output.status.success());
+        assert!(output.stdout.is_empty() && output.stderr.is_empty());
+    }
+    for proof in ["a".repeat(64), "b".repeat(64)] {
+        let output = run(&proof);
+        assert!(output.status.success() && output.stderr.is_empty());
+        let actual: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        assert_eq!(actual["trial"], proof);
+        assert_eq!(actual["worker"], worker.digest);
+        assert_eq!(
+            actual["protocolVersion"],
+            serde_json::json!(CURRENT_PROTOCOL_VERSION)
+        );
+    }
+}
+
+#[test]
 fn bundled_worker_reports_its_native_update_contract_offline_then_exits() {
     let worker = installed_worker();
     let describe = |digest: &str| {

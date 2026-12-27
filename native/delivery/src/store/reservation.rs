@@ -217,10 +217,34 @@ impl Store {
         releases: impl FnOnce() -> io::Result<Value>,
         check: impl FnOnce(&Installation) -> io::Result<()>,
     ) -> io::Result<Option<Installation>> {
-        self.resume_with(publisher, stopped, releases, signature::verify, check)
+        let target = self.target;
+        self.resume_with(publisher, stopped, releases, signature::verify, |trial| {
+            super::launch::request(trial, target, publisher, super::launch::Request::Trial)?;
+            check(trial)
+        })
     }
 
-    fn resume_with(
+    /// The standalone updater calls this after the operator has closed AE.
+    /// Contact the release feed only through the current verified worker.
+    pub fn apply_pending(
+        &mut self,
+        publisher: &str,
+        stopped: impl Fn() -> bool,
+    ) -> io::Result<Option<Installation>> {
+        if !pending(&self.root)? {
+            return Ok(None);
+        }
+        let current = self.current()?;
+        let target = self.target;
+        self.resume_reserved(
+            publisher,
+            stopped,
+            || super::launch::request(&current, target, publisher, super::launch::Request::Feed),
+            |_| Ok(()),
+        )
+    }
+
+    pub(super) fn resume_with(
         &mut self,
         publisher: &str,
         stopped: impl Fn() -> bool,
@@ -240,10 +264,26 @@ impl Store {
             }
             Ok(())
         };
-        quiet()?;
+        quiet().inspect_err(|_| {
+            let _ = self.report("busy");
+        })?;
         let folder = self.root.join(PENDING);
-        let saved = read(&checked_file(&folder, Path::new(RECEIPT))?)?;
+        let saved = checked_file(&folder, Path::new(RECEIPT))
+            .and_then(|path| read(&path))
+            .inspect_err(|_| {
+                let _ = self.report("invalid");
+            })?;
         let installed = self.current()?;
+        let idle = || {
+            with_snapshot(&installed.workspace, || ()).map_err(|_| {
+                let _ = self.report("busy");
+                io::Error::new(
+                    io::ErrorKind::WouldBlock,
+                    "Close all workspace writers first.",
+                )
+            })
+        };
+        idle()?;
         let source = context(
             &installed.workspace,
             &installed.version,
@@ -262,13 +302,17 @@ impl Store {
         };
         if saved["source"] != source {
             claim()?;
+            self.report("expired")?;
             return Err(invalid("expired installation or subscription"));
         }
-        let releases = releases()?;
+        let releases = releases().inspect_err(|_| {
+            let _ = self.report("offline");
+        })?;
         let selected = self.check_updates(&releases)?;
         quiet()?;
         let Some(update) = selected.filter(|u| receipt(&source, u.candidate()) == saved) else {
             claim()?;
+            self.report("expired")?;
             return Err(invalid("candidate changed; check again"));
         };
         let bytes = archive(&folder, update.candidate());
@@ -285,15 +329,31 @@ impl Store {
             )? != source
         {
             claim()?;
+            self.report("expired")?;
             return Err(invalid("selection changed during release check"));
         }
+        idle()?;
         claim()?;
-        self.attempt(&update, &bytes?, publisher, inspect, |trial| {
-            quiet()?;
-            check(trial)?;
-            quiet()
-        })
-        .map(Some)
+        self.report("claimed")?;
+        let bytes = bytes.inspect_err(|_| {
+            let _ = self.report("invalid");
+        })?;
+        let result = self.attempt_checked(
+            &update,
+            &bytes,
+            publisher,
+            inspect,
+            |trial| {
+                quiet()?;
+                check(trial)?;
+                quiet()
+            },
+            quiet,
+        );
+        if result.is_err() && read(&self.root.join("last-update.json"))?["result"] == "claimed" {
+            self.report("invalid")?;
+        }
+        result.map(Some)
     }
 }
 

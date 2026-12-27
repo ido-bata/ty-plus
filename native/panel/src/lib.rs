@@ -1,21 +1,31 @@
 //! Development panel registration. The build script generates the configuration and bridge.
 
-// The panel embeds an AppKit view, so the plugin only exists on macOS.
-#![cfg(target_os = "macos")]
+// Product startup is independent of the AppKit host adapter.
+#[cfg(any(target_os = "macos", all(windows, target_arch = "x86_64")))]
+pub mod installation;
 
 #[cfg(all(feature = "installed", feature = "e2e"))]
 compile_error!("The installed panel cannot include the test protocol.");
 
+#[cfg(target_os = "macos")]
 mod bookmark;
+#[cfg(target_os = "macos")]
 pub mod catalog;
+#[cfg(target_os = "macos")]
 mod dock;
+#[cfg(target_os = "macos")]
 pub mod editing;
+#[cfg(target_os = "macos")]
 mod host;
+#[cfg(target_os = "macos")]
 pub mod presets;
+#[cfg(target_os = "macos")]
 #[cfg(feature = "e2e")]
 mod probe;
+#[cfg(target_os = "macos")]
 mod ui;
 
+#[cfg(target_os = "macos")]
 pub mod generated {
     pub mod config;
     pub mod scripts;
@@ -23,6 +33,7 @@ pub mod generated {
 
 /// Plugin identity, generated from `aepic.toml` by `build.rs` — do not
 /// edit `src/generated/config.rs`; change `aepic.toml` and rebuild.
+#[cfg(target_os = "macos")]
 use generated::config::{
     PANEL_DEFAULT_HEIGHT, PANEL_DEFAULT_WIDTH, PANEL_TITLE, PLUGIN_MATCH_NAME, PLUGIN_MATCH_NAME_Z,
     PLUGIN_NAME_Z,
@@ -32,6 +43,7 @@ use generated::config::{
 // entry point, menu/panel hooks and the CPUI panel embed — is generated
 // by the framework. Plugin code starts at `ui::PanelApp` and the
 // `PluginContext` init callback.
+#[cfg(target_os = "macos")]
 aepic_panel::plugin! {
     app: ui::PanelApp,
     name_z: PLUGIN_NAME_Z,
