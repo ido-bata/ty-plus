@@ -20,7 +20,7 @@ SDK を使わない試験は native/operations で行う。ホストは aepic v0
 | --- | --- |
 | native/operations | 選択と変更案を比較できる値にする。保存時は版・操作名・引数だけを受け付ける |
 | panel/src/host.rs、scripts/ae.ts、scripts/timeline.ts | 表示中のコンポと選択 ID を確認する。表示更新用の差分と実行時の照合を分ける |
-| panel/src/editing.rs、bookmark.rs | 一つの AE 呼び出し内で Comp と Layer を引き直し、変更案の再照合、実行、結果確認を行う。選択の記憶・呼び戻しはキーや値を変更しない |
+| panel/src/editing/mod.rs、bookmark.rs | 一つの AE 呼び出し内で Comp と Layer を引き直し、変更案の再照合、実行、結果確認を行う。選択の記憶・呼び戻しはキーや値を変更しない |
 | native/commands | 要求一件ごとに一度だけ実行を許可する。パネルの失効と独立したメニューの要求を区別する |
 | panel/src/ui.rs、dock/mod.rs | CPUI の入力と状態表示を担当する。非表示で遅延した結果を破棄し、表示中は選択の変化を検出したときだけ表示を更新する |
 | native/tiles/src/settings.rs | 試験用コピー内の操作別設定をワーカーで読み書きする。保存前に旧版の内容と世代を照合し、競合時は再読込を促す |
