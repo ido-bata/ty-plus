@@ -51,13 +51,10 @@ fn open_source(path: &Path) -> io::Result<File> {
         return Err(io::Error::other("Choose a file on a local drive."));
     }
     // Check ancestors first so even metadata lookup cannot traverse a known link.
-    for component in path
-        .ancestors()
-        .skip(1)
-        .collect::<Vec<_>>()
-        .into_iter()
-        .rev()
-    {
+    let parent = path
+        .parent()
+        .ok_or_else(|| io::Error::other("Choose a file in a folder."))?;
+    for component in parent.ancestors().collect::<Vec<_>>().into_iter().rev() {
         files::metadata(component)?;
     }
     if !files::metadata(path)?.is_file() {

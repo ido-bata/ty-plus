@@ -2,9 +2,12 @@
 //! File access, network, verification, extraction and registration stay off the UI thread.
 use crate::ui::navigation::{labels::tr, preset};
 use cpui::Ui;
+#[cfg(all(unix, not(test)))]
 use std::{
     ffi::{CStr, OsStr},
     os::unix::ffi::OsStrExt,
+};
+use std::{
     path::{Path, PathBuf},
     sync::{
         atomic::{AtomicBool, Ordering},
@@ -19,6 +22,7 @@ use ty_plus_tiles::{
 };
 
 // Locate the loaded plugin, not the host executable or current directory.
+#[cfg(all(unix, not(test)))]
 fn resources() -> Option<PathBuf> {
     let mut info = std::mem::MaybeUninit::<libc::Dl_info>::uninit();
     // SAFETY: dladdr receives the address of a live function in this module.
@@ -231,6 +235,8 @@ impl Editor {
         let (tx, rx) = channel();
         let wake = ui.waker();
         let root = root.to_owned();
+        #[cfg(test)]
+        let network = crate::fixture::network_state();
         let cancellable = !matches!(&task,Task::Catalog(job) if !job.cancellable());
         self.status = if let Some(item) = self
             .selected
@@ -238,17 +244,33 @@ impl Editor {
             .filter(|_| self.page == Page::Catalog)
         {
             format!("Checking {} · r{}…", item.title, item.revision)
+        } else if self.page == Page::Catalog {
+            if self.query.trim().is_empty() {
+                "Searching all catalog items…".into()
+            } else {
+                format!("Searching for “{}”…", self.query.trim())
+            }
         } else if cancellable {
             "Working…".into()
         } else {
             "Removing the confirmed package…".into()
         };
         let started = std::thread::Builder::new().spawn(move || {
+            #[cfg(not(test))]
             let result = match task {
                 Task::Catalog(job) => job
                     .run(&root, &resources().unwrap_or_default(), register, &flag)
                     .map(Outcome::Catalog),
                 Task::News(action) => action.run(&root, &flag).map(Outcome::News),
+            };
+            #[cfg(test)]
+            let result = match task {
+                Task::Catalog(job) => job
+                    .execute(&root, &network, register, &flag)
+                    .map(Outcome::Catalog),
+                Task::News(action) => action
+                    .execute(&root, &flag, || network.feed(&flag))
+                    .map(Outcome::News),
             };
             if tx.send(result).is_ok() {
                 wake.wake()

@@ -1,16 +1,20 @@
 //! Read AE once for the preview, edit locally, then bind a fresh plan at dispatch.
 use super::navigation::labels::tr;
-use crate::{
-    editing::{Controls, Failed, Host},
-    generated::scripts,
-};
+use crate::editing::{Controls, Failed, Host};
+#[cfg(test)]
+use crate::fixture::{fade_apply as apply, motion_snapshot as snapshot};
+#[cfg(not(test))]
+use crate::generated::scripts;
+#[cfg(not(test))]
 use aepic_core::{AeContext, AeError, Interpolation, Layer, Property, ScriptContext, StreamValue};
+#[cfg(not(test))]
 use std::collections::BTreeMap;
-use ty_plus_operations::motion::{
-    self, Conflict, Fade, Key, Motion, MotionPlan, Opacity, Order, Snapshot, Source,
-};
+#[cfg(not(test))]
+use ty_plus_operations::motion::{self, Conflict, Fade, Key, Opacity, Source};
+use ty_plus_operations::motion::{Motion, MotionPlan, Order, Snapshot};
 use ty_plus_tiles::reason;
 
+#[cfg(not(test))]
 fn opacity(host: &Host<'_>, layer: &Layer, id: u32, index: u32, at: f64) -> Result<f64, Conflict> {
     if layer.locked(host.ctx).map_err(|_| Conflict::Unknown)? {
         return Err(Conflict::Locked);
@@ -43,6 +47,7 @@ fn opacity(host: &Host<'_>, layer: &Layer, id: u32, index: u32, at: f64) -> Resu
     }
 }
 
+#[cfg(not(test))]
 fn snapshot(host: &Host<'_>) -> Result<Snapshot, Failed> {
     let unavailable =
         |_: AeError| Failed::Unchanged("Cannot read the selected layer timing.".into());
@@ -76,12 +81,14 @@ fn resolve(host: &Host<'_>, shown: &MotionPlan) -> Result<MotionPlan, Failed> {
         .map_err(Failed::Unchanged)
 }
 
+#[cfg(not(test))]
 struct Streams<'a> {
     ctx: &'a AeContext,
     comp: u32,
     layers: BTreeMap<u32, Layer>,
 }
 
+#[cfg(not(test))]
 impl Streams<'_> {
     fn layer(&self, id: u32) -> Result<&Layer, AeError> {
         self.layers
@@ -90,6 +97,7 @@ impl Streams<'_> {
     }
 }
 
+#[cfg(not(test))]
 impl Opacity for Streams<'_> {
     type Error = AeError;
 
@@ -146,6 +154,7 @@ impl Opacity for Streams<'_> {
     }
 }
 
+#[cfg(not(test))]
 fn write_error(plan: &MotionPlan, failure: motion::Failure) -> Failed {
     let indices: BTreeMap<_, _> = plan
         .changes
@@ -178,6 +187,7 @@ fn write_error(plan: &MotionPlan, failure: motion::Failure) -> Failed {
     }
 }
 
+#[cfg(not(test))]
 fn apply(host: &Host<'_>, plan: MotionPlan) -> Result<String, Failed> {
     let layers = host.layers.clone();
     let count = host
@@ -208,7 +218,7 @@ pub struct Editor {
     status: String,
 }
 
-#[cfg(feature = "e2e")]
+#[cfg(all(not(test), feature = "e2e"))]
 fn observe(
     definition: Motion,
     preview: &Result<MotionPlan, String>,
@@ -321,7 +331,7 @@ impl Editor {
         let button = ui.key(self.revision, |ui| {
             super::fade::review(ui, &preview, controls.busy())
         });
-        #[cfg(feature = "e2e")]
+        #[cfg(all(not(test), feature = "e2e"))]
         observe(
             self.definition,
             &preview,

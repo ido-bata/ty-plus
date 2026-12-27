@@ -145,6 +145,7 @@ pub struct Shelf {
     pub number: u8,
     pub status: String,
     pub(crate) tabs: [Tab; 5],
+    location: fn() -> Result<Location, Failed>,
     source: String,
     destination: String,
     pending: Option<Receiver<Result<Load, Failed>>>,
@@ -164,6 +165,7 @@ impl Default for Shelf {
             number: 1,
             status: String::new(),
             tabs: Default::default(),
+            location,
             source: String::new(),
             destination: String::new(),
             pending: None,
@@ -172,6 +174,14 @@ impl Default for Shelf {
 }
 
 impl Shelf {
+    #[cfg(test)]
+    pub fn with_location(location: fn() -> Result<Location, Failed>) -> Self {
+        Self {
+            location,
+            ..Self::default()
+        }
+    }
+
     fn tab(&mut self) -> &mut Tab {
         &mut self.tabs[usize::from(self.number - 1)]
     }
@@ -181,7 +191,7 @@ impl Shelf {
     }
 
     pub fn start(&mut self, wake: cpui::Waker, lease: Lease, request: Request) {
-        self.start_at(wake, lease, request, location);
+        self.start_at(wake, lease, request, self.location);
     }
 
     /// Resolve the location again on the worker before publishing an edit.
@@ -391,7 +401,7 @@ impl Shelf {
             Ok(result) => result,
         };
         self.pending = None;
-        let page = match result {
+        let mut page = match result {
             Err(Failed::Partial(message) | Failed::Unknown(message)) => {
                 self.status = message;
                 self.appearance.require_reload();
@@ -402,13 +412,19 @@ impl Shelf {
                 return None;
             }
             Ok(Load::Detached(message)) => {
-                *self = Self::default();
+                *self = Self {
+                    location: self.location,
+                    ..Self::default()
+                };
                 self.appearance.require_reload();
                 self.status = message;
                 return None;
             }
             Ok(Load::Recover(snapshot)) => {
-                *self = Self::default();
+                *self = Self {
+                    location: self.location,
+                    ..Self::default()
+                };
                 self.appearance.bind(snapshot);
                 self.status = "Check settings/app.json before restoring.".into();
                 return None;
@@ -443,6 +459,9 @@ impl Shelf {
         if let Some(tile) = page.focus {
             let tab = self.tab();
             tab.query.clear();
+            if tab.unlocked && tile.unavailable.is_none() {
+                page.notice = "Exit layout editing to apply the selected preset.".into();
+            }
             tab.chosen = Some(tile);
         }
         self.status = if !page.notice.is_empty() {
@@ -506,7 +525,7 @@ impl Shelf {
         if let Some(path) = &self.root {
             ui.text(path.display().to_string()).w_fill();
         }
-        if !matches!(location(), Ok(Location::Preferences(_))) {
+        if !matches!((self.location)(), Ok(Location::Preferences(_))) {
             ui.text(tr(ui, "Test session · fixed folder")).w_fill();
             return None;
         }
@@ -609,8 +628,12 @@ impl Shelf {
             } else {
                 "Edit layout"
             };
+            let editing = self.tab().unlocked;
             ui.checkbox(&mut self.tab().unlocked, tr(ui, label))
                 .disabled(busy);
+            if editing && !self.tab().unlocked && self.chosen().is_some() {
+                self.status = "Check the selected preset and layers before applying.".into();
+            }
         }
         next
     }

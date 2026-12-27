@@ -4,10 +4,12 @@ use super::{
     curve_review::interval,
     transfer::{self, Preview},
 };
-use crate::{
-    editing::{unchanged, Controls, Failed, Host},
-    generated::scripts,
-};
+use crate::editing::{unchanged, Controls, Failed, Host};
+#[cfg(test)]
+use crate::fixture::{easing_apply as apply, easing_segment as read_interval};
+#[cfg(not(test))]
+use crate::generated::scripts;
+#[cfg(not(test))]
 use aepic_core::script::ScriptContext;
 use cpui::{Sizing, Ui};
 use ty_plus_operations::{
@@ -25,6 +27,7 @@ fn single_layer(selection: &Selection) -> Result<u32, Failed> {
 
 // aepic generates its own typed serde structs. Decode into the domain's closed
 // interpolation enum and fixed-size sample array before using any AE input.
+#[cfg(not(test))]
 fn bridge<T: serde::Serialize, U: serde::de::DeserializeOwned>(value: T) -> Result<U, Failed> {
     serde_json::to_value(value)
         .and_then(serde_json::from_value)
@@ -32,10 +35,15 @@ fn bridge<T: serde::Serialize, U: serde::de::DeserializeOwned>(value: T) -> Resu
 }
 
 fn read(host: &Host<'_>) -> Result<Segment, Failed> {
+    read_interval(host, single_layer(&host.target)?)
+}
+
+#[cfg(not(test))]
+fn read_interval(host: &Host<'_>, layer: u32) -> Result<Segment, Failed> {
     let reply = scripts::read_easing(
         &ScriptContext::new(host.ae),
         host.target.comp.id.into(),
-        single_layer(&host.target)?.into(),
+        layer.into(),
     )
     .map_err(|_| unchanged("AE could not read the selected keys."))?;
     bridge(reply.segment.ok_or(Failed::Unchanged(reply.reason))?)
@@ -57,6 +65,7 @@ fn resolve(host: &Host<'_>, plan: &EasingPlan) -> Result<EasingPlan, Failed> {
     preview(host, plan.definition)
 }
 
+#[cfg(not(test))]
 fn apply(host: &Host<'_>, plan: EasingPlan) -> Result<String, Failed> {
     let comp = plan.target.comp.id.into();
     let layer = single_layer(&plan.target)?.into();
@@ -195,11 +204,11 @@ impl Editor {
         if !self.status.is_empty() {
             ui.text(&self.status).w_fill();
         }
-        #[cfg(feature = "e2e")]
+        #[cfg(all(not(test), feature = "e2e"))]
         self.observe();
     }
 
-    #[cfg(feature = "e2e")]
+    #[cfg(all(not(test), feature = "e2e"))]
     fn observe(&self) {
         use serde_json::json;
         let preview = self.pending.plan().map(|plan| {

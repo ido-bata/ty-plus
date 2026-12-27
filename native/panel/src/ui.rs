@@ -11,8 +11,14 @@ mod preferences;
 mod quick;
 mod shelf;
 
+#[cfg(not(test))]
+use crate::dock::Dock;
+#[cfg(test)]
+use crate::fixture::{AeContext, Dock};
 use crate::host;
+#[cfg(not(test))]
 use aepic_core::{plugin::PluginState, AeContext};
+#[cfg(not(test))]
 use aepic_sys::AEGP_GlobalRefcon;
 use cpui::{App, Ui};
 use navigation::{labels::tr, Tool};
@@ -22,7 +28,7 @@ use ty_plus_tiles::{reason, workspace::Choice, Activation, Failed, FfxTile, Pane
 
 pub struct PanelApp {
     ctx: AeContext,
-    dock: crate::dock::Dock,
+    dock: Dock,
     editing: crate::editing::Session,
     motion: motion::Editor,
     alignment: alignment::Editor,
@@ -36,9 +42,12 @@ pub struct PanelApp {
     refresh: bool,
     pending: Option<Receiver<Result<String, Failed>>>,
     initial: bool,
+    #[cfg(test)]
+    pub(crate) viewport_top: f32,
 }
 
 impl PanelApp {
+    #[cfg(not(test))]
     pub fn new(refcon: AEGP_GlobalRefcon) -> Self {
         // SAFETY: aepic calls the create-panel hook with a live main-thread refcon.
         let ctx = unsafe { PluginState::from_global_refcon(refcon) }
@@ -46,9 +55,30 @@ impl PanelApp {
             .clone();
         #[cfg(feature = "e2e")]
         crate::probe::init(&ctx);
+        Self::with_context(ctx)
+    }
+
+    #[cfg(test)]
+    pub fn offscreen(ctx: AeContext) -> Self {
+        Self::with_context(ctx)
+    }
+
+    #[cfg(test)]
+    pub fn pending(&self) -> bool {
+        self.busy() || self.catalog.busy() || self.refresh || self.initial
+    }
+
+    fn new_shelf() -> Shelf {
+        #[cfg(test)]
+        return Shelf::with_location(|| Ok(crate::fixture::location()));
+        #[cfg(not(test))]
+        Shelf::default()
+    }
+
+    fn with_context(ctx: AeContext) -> Self {
         Self {
             ctx,
-            dock: crate::dock::Dock::new(),
+            dock: Dock::new(),
             editing: Default::default(),
             easing: Default::default(),
             motion: Default::default(),
@@ -56,12 +86,14 @@ impl PanelApp {
             tool: Tool::Presets,
             rendered: None,
             panel: Panel::default(),
-            shelf: Shelf::default(),
+            shelf: Self::new_shelf(),
             library: Default::default(),
             catalog: Default::default(),
             refresh: false,
             pending: None,
             initial: true,
+            #[cfg(test)]
+            viewport_top: 0.,
         }
     }
 
@@ -147,7 +179,8 @@ impl PanelApp {
             Ok(result) => result,
         };
         self.pending = None;
-        self.shelf.status = reply.unwrap_or_else(reason);
+        let result = reply.unwrap_or_else(reason);
+        self.shelf.status = format!("Last preset · {result}");
     }
 
     fn busy(&self) -> bool {
@@ -170,7 +203,7 @@ impl App for PanelApp {
             self.pending = None;
             self.initial = true;
             self.rendered = None;
-            self.shelf = Shelf::default();
+            self.shelf = Self::new_shelf();
             self.library = Default::default();
             self.catalog = Default::default();
             self.refresh = false;
@@ -203,26 +236,50 @@ impl App for PanelApp {
         }
         self.shelf.appearance.apply(ui);
         let _tools = self.tool.navigation(ui);
+        #[cfg(test)]
+        {
+            self.viewport_top = _tools.iter().map(|r| r.y + r.h).fold(0., f32::max);
+        }
         let switched = self.rendered.replace(self.tool) != Some(self.tool);
         let mut request = None;
         let mut activate = None;
-        #[cfg(feature = "e2e")]
+        #[cfg(all(not(test), feature = "e2e"))]
         let mut regions = Vec::new();
         let busy = self.busy();
         let workspace_busy = self.shelf.busy() || self.pending.is_some();
         ui.key(self.tool, |ui| {
+            let mut review = None;
+            let mut controls = self.editing.controls(
+                &self.ctx,
+                &mut self.panel,
+                &self.dock.lease,
+                ui.waker(),
+                resuming || switched,
+                workspace_busy,
+            );
+            let pinned = self.tool == Tool::Presets && self.shelf.root.is_some();
+            let long_notice = self.shelf.status.chars().count() > 84;
+            if pinned {
+                let (_, _feedback) = ui.column().w_fill().px(8).py(4).gap(3).children_with_response(|ui| {
+                    controls.show(ui);
+                    if long_notice {
+                        ui.text("Check the full message above the panel tabs.").w_fill();
+                    } else {
+                        ui.text(tr(ui, &self.shelf.status)).w_fill();
+                    }
+                });
+                #[cfg(test)]
+                {
+                    let bounds = _feedback.rect();
+                    self.viewport_top = bounds.y + bounds.h;
+                }
+            }
             shelf::workspace_body(ui, self.tool, workspace_busy, |ui, status_only| {
                 {
-                    let mut controls = self.editing.controls(
-                        &self.ctx,
-                        &mut self.panel,
-                        &self.dock.lease,
-                        ui.waker(),
-                        resuming || switched,
-                        workspace_busy,
-                    );
-                    controls.show(ui);
-                    if workspace_busy {
+                    if !pinned {
+                        controls.show(ui);
+                    }
+                    if workspace_busy && (!pinned || long_notice) {
                         ui.text(tr(ui, &self.shelf.status)).w_fill();
                         if status_only {
                             return;
@@ -275,7 +332,7 @@ impl App for PanelApp {
                             if let Some(choice) = quick::saved(
                                 ui, controls.settings(), quick, busy, |_, _| {},
                             ) {
-                                self.review(ui, choice);
+                                review = Some(choice);
                                 return;
                             }
                             if quick {
@@ -283,7 +340,7 @@ impl App for PanelApp {
                                 if let Some(choice) = quick::named(
                                     ui, self.shelf.named.as_deref(), &self.shelf.operation_query, busy, |_, _| {},
                                 ) {
-                                    self.review(ui, choice);
+                                    review = Some(choice);
                                     return;
                                 }
                                 controls.layers(ui);
@@ -293,7 +350,7 @@ impl App for PanelApp {
                         Tool::Workspace => {}
                     }
                 }
-                if !workspace_busy {
+                if !workspace_busy && (!pinned || long_notice) {
                     ui.text(tr(ui, &self.shelf.status)).w_fill();
                 }
                 if self.tool == Tool::Workspace || self.shelf.root.is_none() {
@@ -308,7 +365,7 @@ impl App for PanelApp {
                     return;
                 }
                 let grid = self.shelf.grid(ui, busy);
-                #[cfg(feature = "e2e")]
+                #[cfg(all(not(test), feature = "e2e"))]
                 for hit in &grid.hits {
                     if let grid::Item::Ffx(index) = hit.item {
                         let tile = &self.shelf.tiles[index];
@@ -362,13 +419,16 @@ impl App for PanelApp {
                 if let Some(choice) = quick::named(
                     ui, self.shelf.items.as_ref().map(|items| items.recipes.as_slice()), self.shelf.query(), busy, |_, _| {},
                 ) {
-                    self.review(ui, choice);
+                    review = Some(choice);
                     return;
                 }
                 if let Some(edit) = self.shelf.layout(ui, busy) {
                     request = Some(edit);
                 }
-            })
+            });
+            if let Some(choice) = review {
+                self.review(ui, choice);
+            }
         });
         if !self.busy() {
             if let Some(request) = request {
@@ -384,7 +444,7 @@ impl App for PanelApp {
         if self.refresh && !self.busy() {
             ui.waker().wake();
         }
-        #[cfg(feature = "e2e")]
+        #[cfg(all(not(test), feature = "e2e"))]
         {
             crate::probe::editing("tool", serde_json::json!(format!("{:?}", self.tool)));
             crate::probe::editing(
