@@ -84,6 +84,7 @@ pub(crate) fn geometry(cell: &Value) -> Option<Rect> {
 }
 
 /// One history per panel. Persist successfully before recording the edit.
+#[derive(Clone)]
 pub struct Layout {
     current: Value,
     undo: Vec<Value>,
@@ -150,6 +151,44 @@ impl Layout {
         cell["y"] = rect.y.into();
         cell["width"] = rect.width.into();
         cell["height"] = rect.height.into();
+        self.commit(next, save)
+    }
+
+    pub(crate) fn position_all(
+        &mut self,
+        positions: &[Value],
+        save: impl FnOnce(&Value) -> io::Result<()>,
+    ) -> io::Result<bool> {
+        let invalid = || crate::files::invalid("snapshot placements");
+        let mut next = self.current.clone();
+        let cells = next["gridCells"].as_array_mut().unwrap();
+        if positions.len() != cells.len() {
+            return Err(invalid());
+        }
+        for (index, (cell, position)) in cells.iter_mut().zip(positions).enumerate() {
+            let rect = geometry(position).ok_or_else(invalid)?;
+            if position["id"] != cell["id"]
+                || positions[..index]
+                    .iter()
+                    .any(|prior| geometry(prior).is_none_or(|other| rect.overlaps(other)))
+            {
+                return Err(invalid());
+            }
+            for key in ["x", "y", "width", "height"] {
+                cell[key] = position[key].clone();
+            }
+        }
+        self.commit(next, save)
+    }
+
+    fn commit(
+        &mut self,
+        next: Value,
+        save: impl FnOnce(&Value) -> io::Result<()>,
+    ) -> io::Result<bool> {
+        if next == self.current {
+            return Ok(false);
+        }
         save(&next)?;
         self.undo.push(std::mem::replace(&mut self.current, next));
         self.redo.clear();

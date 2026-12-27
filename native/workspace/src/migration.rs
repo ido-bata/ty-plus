@@ -135,7 +135,7 @@ fn rewrite_assets(original: &Path, source: &Path, stage: &Path) -> io::Result<()
     Ok(())
 }
 
-fn validate(root: &Path) -> io::Result<()> {
+pub fn validate(root: &Path) -> io::Result<()> {
     let catalog = Catalog::read(root, true)?;
     let settings = match files::document(root, "settings/app.json") {
         Err(e) if e.kind() == ErrorKind::NotFound => Value::Null,
@@ -215,6 +215,34 @@ fn copy_tree(source: &Path, stage: &Path) -> io::Result<()> {
         }
     }
     Ok(())
+}
+
+/// Create a separate empty catalog with the same on-disk shape as an imported copy.
+pub fn create(native_session: &Path) -> io::Result<PathBuf> {
+    let parent = files::root(native_session)?;
+    let dest = parent.join("ty-plus");
+    let stage = tempfile::Builder::new()
+        .prefix(".migration-")
+        .tempdir_in(parent)?;
+    for key in ["presets", "groups", "widgets"] {
+        let directory = stage.path().join(key);
+        fs::create_dir(&directory)?;
+        let mut output = fs::File::create_new(directory.join(format!("{key}.json")))?;
+        serde_json::to_writer(&mut output, &serde_json::json!({"version": 1, (key): []}))?;
+        output.sync_all()?;
+    }
+    for folder in [
+        "workspaces",
+        "settings",
+        "downloads",
+        "assets/workspace",
+        "presets/assets",
+    ] {
+        fs::create_dir_all(stage.path().join(folder))?;
+    }
+    validate(stage.path())?;
+    files::publish(stage.path(), &dest)?;
+    Ok(dest)
 }
 
 /// Publish a new root by sibling rename. An existing root is never overwritten.

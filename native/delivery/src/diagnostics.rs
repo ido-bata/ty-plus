@@ -99,11 +99,8 @@ impl History {
 }
 
 #[cfg(test)]
-#[path = "../../panel/src/probe/observation.rs"]
-mod observation;
-
-#[cfg(test)]
 mod tests {
+    use super::super::observation;
     use super::*;
 
     #[test]

@@ -108,6 +108,7 @@ type Reply = Result<Completion, Failed>;
 pub(crate) struct Session {
     pub settings: Option<Settings>,
     pub status: String,
+    info: Option<String>,
     pending: Option<Receiver<Reply>>,
     can_cancel: bool,
     last: Option<host::Observation>,
@@ -171,6 +172,10 @@ pub struct Controls<'a> {
 }
 
 impl Controls<'_> {
+    pub fn busy(&self) -> bool {
+        self.session.busy()
+    }
+
     pub fn changed(&self) -> bool {
         self.changed
     }
@@ -220,20 +225,36 @@ impl Controls<'_> {
         resolve: Resolve<P>,
         apply: Apply<P>,
     ) -> Result<(), Failed> {
+        self.submit_from(None, plan, resolve, apply)
+    }
+
+    pub fn submit_from<P: PartialEq + Send + 'static>(
+        &mut self,
+        recipe: Option<ty_plus_tiles::library::Recipe>,
+        plan: P,
+        resolve: Resolve<P>,
+        apply: Apply<P>,
+    ) -> Result<(), Failed> {
         let request = self.panel.begin(plan)?;
         let ctx = self.ctx.clone();
         let lease = self.lease.clone();
         self.schedule(true, move || {
-            let main = ctx.clone();
-            ctx.call(move |ae| {
-                if !lease.observe(ae) {
-                    return Ok(Err(Failed::Hidden));
-                }
-                Ok(Host::current(ae, &main)
-                    .and_then(|host| dispatch(request, &host, resolve, apply)))
-            })
-            .map_err(|_| Failed::Unknown("Host unavailable.".into()))?
-            .map(Completion::Applied)
+            let dispatch_plan = || {
+                let main = ctx.clone();
+                ctx.call(move |ae| {
+                    if !lease.observe(ae) {
+                        return Ok(Err(Failed::Hidden));
+                    }
+                    Ok(Host::current(ae, &main)
+                        .and_then(|host| dispatch(request, &host, resolve, apply)))
+                })
+                .map_err(|_| Failed::Unknown("Host unavailable.".into()))?
+                .map(Completion::Applied)
+            };
+            match recipe {
+                Some(preset) => preset.run(dispatch_plan),
+                None => dispatch_plan(),
+            }
         })
     }
 
@@ -241,7 +262,7 @@ impl Controls<'_> {
         self.session
             .settings
             .as_ref()
-            .ok_or_else(|| unchanged("Load an isolated workspace first."))
+            .ok_or_else(|| unchanged("Choose a workspace first."))
     }
 
     pub fn load<D: Definition>(&self) -> Result<D, Failed> {
@@ -290,6 +311,24 @@ impl Controls<'_> {
     }
 
     pub(crate) fn layers(&mut self, ui: &mut cpui::Ui<'_>) {
+        if ui.button("Refresh info").w_fill().clicked()
+            || self.changed()
+            || self.session.info.is_none()
+        {
+            self.session.info = Some(self.inspect(|host| {
+                let ctx = host.ctx;
+                let unreadable = |_| unchanged("Cannot read project details.");
+                let name = ctx.project().and_then(|project| project.name(ctx)).map_err(unreadable)?;
+                let (width,height) = host.comp.dimensions(ctx).map_err(unreadable)?;
+                let fps = host.comp.fps(ctx).map_err(unreadable)?;
+                let seconds = host.comp.duration_secs(ctx).map_err(unreadable)?;
+                let layers = host.comp.num_layers(ctx).map_err(unreadable)?;
+                Ok(format!("{name}\n{width} × {height} · {fps:.3} fps\n{seconds:.3} s · {layers} layers"))
+            }).unwrap_or_else(reason));
+        }
+        if let Some(info) = &self.session.info {
+            ui.text(info).w_fill();
+        }
         ui.text(
             "Recall replaces the layer selection. Key and property selections are not restored.",
         )

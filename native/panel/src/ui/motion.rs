@@ -200,13 +200,19 @@ fn apply(host: &Host<'_>, plan: MotionPlan) -> Result<String, Failed> {
 
 #[derive(Default)]
 pub struct Editor {
+    pub binding: Option<ty_plus_tiles::library::Recipe>,
     definition: Motion,
     preview: Option<Result<Snapshot, String>>,
     status: String,
 }
 
 #[cfg(feature = "e2e")]
-fn observe(definition: Motion, preview: &Result<MotionPlan, String>, rect: cpui::Rect) {
+fn observe(
+    definition: Motion,
+    preview: &Result<MotionPlan, String>,
+    rect: cpui::Rect,
+    enabled: bool,
+) {
     use serde_json::json;
     let plan = preview.as_ref().ok().map(|plan| {
         let fps = plan.changes.fps;
@@ -228,53 +234,32 @@ fn observe(definition: Motion, preview: &Result<MotionPlan, String>, rect: cpui:
         "motion",
         json!({
             "arguments": definition, "preview": plan, "error": preview.as_ref().err(),
-            "apply": { "x": rect.x, "y": rect.y, "w": rect.w, "h": rect.h, "enabled": preview.is_ok() },
+            "apply": { "x": rect.x, "y": rect.y, "w": rect.w, "h": rect.h, "enabled": enabled },
         }),
     );
 }
 
-fn show_preview(ui: &mut cpui::Ui<'_>, plan: &MotionPlan) {
-    let fps = plan.changes.fps;
-    ui.text(format!("Comp ID {} · {fps:.3} fps", plan.target.comp.id))
-        .w_fill();
-    for fade in &plan.changes.fades {
-        ui.text(format!(
-            "#{}   {:.2}–{:.2} f · 0 → {:.2}%",
-            u64::from(fade.index) + 1,
-            fade.start * fps,
-            fade.end * fps,
-            fade.opacity
-        ))
-        .w_fill();
-    }
-    ui.text("Two linear opacity keys per layer · One Undo")
-        .text_sm()
-        .muted()
-        .w_fill();
-}
-
 impl Editor {
+    pub fn use_saved(&mut self, definition: Motion) {
+        self.binding = None;
+        self.definition = definition;
+        self.preview = None;
+        self.status.clear();
+    }
+
     fn saved(&mut self, ui: &mut cpui::Ui<'_>, controls: &mut Controls<'_>) {
         let saved = controls.load::<Motion>();
-        ui.row().w_fill().gap(6).children(|ui| {
-            let load = ui
-                .button("Use saved")
-                .w_fill()
-                .disabled(saved.is_err())
-                .clicked();
-            if let (true, Ok(definition)) = (load, &saved) {
-                self.definition = *definition;
-                self.preview = None;
-                self.status.clear();
-            }
-            if ui.button("Save fade").w_fill().clicked() {
-                self.status = controls
-                    .save(&self.definition)
-                    .err()
-                    .map(reason)
-                    .unwrap_or_default();
-            }
-        });
+        let [load, save] = super::fade::saved(ui, saved.is_ok(), controls.busy());
+        if let (true, Ok(definition)) = (load.clicked(), &saved) {
+            self.use_saved(*definition);
+        }
+        if save.clicked() {
+            self.status = controls
+                .save(&self.definition)
+                .err()
+                .map(reason)
+                .unwrap_or_default();
+        }
         let summary = match saved {
             Ok(saved) => {
                 let order = match saved.order {
@@ -292,29 +277,21 @@ impl Editor {
     }
 
     pub fn ui(&mut self, ui: &mut cpui::Ui<'_>, controls: &mut Controls<'_>) {
+        if let Some(placement) = &self.binding {
+            if !placement.visible() {
+                ui.text("This preset changed or was removed. Reopen it from Presets.")
+                    .w_fill();
+                if ui.button("Reset fade").w_fill().clicked() {
+                    *self = Self::default();
+                }
+                return;
+            }
+            ui.text(placement.title()).w_fill();
+        }
         let displayed = self.definition;
         ui.heading("Fade in from each layer’s IN").w_fill();
         self.saved(ui, controls);
-        ui.row().w_fill().gap(6).children(|ui| {
-            ui.text("Interval (f)");
-            ui.number_input(&mut self.definition.interval, 0..=u32::MAX)
-                .small()
-                .w_fill();
-        });
-        ui.row().w_fill().gap(6).children(|ui| {
-            ui.text("Duration (f)");
-            ui.number_input(&mut self.definition.duration, 1..=u32::MAX)
-                .small()
-                .w_fill();
-        });
-        let mut reversed = self.definition.order == Order::BottomFirst;
-        ui.checkbox(&mut reversed, "Bottom layer first");
-        self.definition.order = if reversed {
-            Order::BottomFirst
-        } else {
-            Order::TopFirst
-        };
-
+        super::fade::parameters(ui, &mut self.definition);
         let refreshed = ui.button("Refresh selection").clicked()
             || controls.changed()
             || self.preview.is_none();
@@ -329,19 +306,14 @@ impl Editor {
             Some(Err(message)) => Err(message.clone()),
             None => return,
         };
-        match &preview {
-            Err(message) => {
-                ui.text(message).w_fill();
-            }
-            Ok(plan) => show_preview(ui, plan),
-        }
-        let button = ui
-            .button("Apply fade")
-            .primary()
-            .disabled(preview.is_err())
-            .response();
+        let button = super::fade::review(ui, &preview, controls.busy());
         #[cfg(feature = "e2e")]
-        observe(self.definition, &preview, button.rect());
+        observe(
+            self.definition,
+            &preview,
+            button.rect(),
+            preview.is_ok() && !controls.busy(),
+        );
         if button.clicked() {
             if refreshed || displayed != self.definition {
                 self.status = "Review the updated timing before applying.".into();
@@ -350,7 +322,7 @@ impl Editor {
             if let Ok(plan) = preview {
                 self.preview = None;
                 self.status = controls
-                    .submit(plan, resolve, apply)
+                    .submit_from(self.binding.clone(), plan, resolve, apply)
                     .err()
                     .map(reason)
                     .unwrap_or_default();

@@ -27,9 +27,20 @@ function editingComp(): CompItem {
 	return item;
 }
 
+// Keep the host's subframe position and time base together, without rounding to frames.
+function applicationPosition(comp: CompItem): string {
+	var time = comp.time;
+	var step = comp.frameDuration;
+	var rate = comp.frameRate;
+	if (!isFinite(time) || !(step > 0) || !(rate > 0) || !isFinite(step + rate))
+		throw Error("Cannot verify composition time. Retry.");
+	return [time, step, rate].join("/");
+}
+
 export function selection(): {
 	project: string;
 	comp: number;
+	position: string;
 	layers: number[];
 	label: string;
 	revision: string;
@@ -46,7 +57,15 @@ export function selection(): {
 		if (!(id > 0)) throw Error("Cannot identify a layer.");
 		ids.push(id);
 		changes.push(
-			[id, layer.index, layer.inPoint, layer.outPoint, layer.locked].join("/"),
+			[
+				id,
+				layer.index,
+				layer.inPoint,
+				layer.outPoint,
+				layer.locked,
+				layer.stretch,
+				layer.startTime,
+			].join("/"),
 		);
 	}
 	var properties = comp.selectedProperties || [];
@@ -59,6 +78,7 @@ export function selection(): {
 	return {
 		project: projectGeneration(),
 		comp: comp.id,
+		position: applicationPosition(comp),
 		layers: ids,
 		label: comp.name || "",
 		revision: changes.join("|"),
@@ -70,7 +90,10 @@ export function applyAnimation(
 	project: string,
 	compId: number,
 	layers: number[],
+	position: string,
 ): string {
+	var file = new File(path);
+	if (!file.exists) return "Restore the missing preset and retry.";
 	var target = selection();
 	if (!target.layers.length) return "Select a layer and retry.";
 	if (
@@ -82,9 +105,9 @@ export function applyAnimation(
 	for (var i = 0; i < layers.length; i++) {
 		if (target.layers[i] !== layers[i]) return "Selection changed. Retry.";
 	}
-	var file = new File(path);
-	if (!file.exists) return "Restore the missing preset and retry.";
 	var comp = editingComp();
+	if (target.position !== position || applicationPosition(comp) !== position)
+		return "Composition time or frame rate changed. Review and retry.";
 	app.beginUndoGroup("Ty Plus Animation");
 	try {
 		comp.selectedLayers[0].applyPreset(file);

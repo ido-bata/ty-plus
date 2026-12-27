@@ -3,8 +3,8 @@ use crate::{test_copy, Failed, Panel};
 use std::path::Path;
 use ty_plus_commands::{Action, Preset};
 pub use ty_plus_commands::{Approval, Ticket};
-pub use ty_plus_workspace::library::Entry;
 use ty_plus_workspace::library::{self, ChangeError};
+pub use ty_plus_workspace::library::{Entry, Placement};
 
 pub fn entries(root: &Path) -> Result<Vec<Entry>, Failed> {
     library::entries(&test_copy(root)?).map_err(|error| Failed::Unchanged(error.to_string()))
@@ -59,6 +59,133 @@ use crate::settings::Settings;
 use ty_plus_operations::{easing::Curve, motion::Motion, Definition};
 pub use ty_plus_workspace::library::{register_download, Edit, New};
 
+/// A tile opens the editor. A fresh host preview is still required to apply.
+#[derive(Clone)]
+pub struct Recipe(library::Placement);
+
+pub enum Parameters {
+    Fade(Motion),
+    Easing(Curve),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Destination {
+    Animation,
+    Script,
+    Group,
+    Recipe,
+}
+
+/// The Place button, storage command and panel must agree on how a tile opens.
+pub fn destination(entry: &Entry) -> Result<Destination, &'static str> {
+    let extension = entry
+        .path
+        .as_deref()
+        .and_then(|p| Path::new(p).extension())
+        .and_then(|ext| ext.to_str())
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    match (entry.kind.as_str(), extension.as_str()) {
+        ("preset", "ffx") => Ok(Destination::Animation),
+        ("script", "jsx" | "js") => Ok(Destination::Script),
+        ("group", _) => Ok(Destination::Group),
+        ("motion" | "easing", _) if entry.definition.is_some() => Ok(Destination::Recipe),
+        ("script", _) => Err("Only standalone UTF-8 JSX and JS can be reviewed here."),
+        _ => Err("This type cannot be used here yet. Existing placements are preserved."),
+    }
+}
+
+#[derive(Default)]
+pub struct PanelItems {
+    pub recipes: Vec<Recipe>,
+    pub other: Vec<Placement>,
+}
+
+impl PanelItems {
+    pub fn matching(&self, query: &str) -> impl Iterator<Item = (usize, &Placement)> {
+        let needle = query.trim().to_lowercase();
+        self.other
+            .iter()
+            .enumerate()
+            .filter(move |(_, p)| p.visible() && p.entry().title.to_lowercase().contains(&needle))
+    }
+}
+
+pub fn panel_items(root: &Path, panel: u8) -> Result<PanelItems, Failed> {
+    let mut items = PanelItems::default();
+    for tile in library::panel_placements(&test_copy(root)?, panel)
+        .map_err(|error| Failed::Unchanged(error.to_string()))?
+    {
+        match destination(tile.entry()) {
+            Ok(Destination::Animation) => {} // load_ffx verifies the file and placement together.
+            Ok(Destination::Recipe) => items.recipes.push(Recipe(tile)),
+            _ => items.other.push(tile),
+        }
+    }
+    Ok(items)
+}
+
+pub fn recipes(root: &Path, panel: u8) -> Result<Vec<Recipe>, Failed> {
+    panel_items(root, panel).map(|items| items.recipes)
+}
+
+fn stale() -> Failed {
+    Failed::Unchanged("Preset changed or removed. Reload and review before applying.".into())
+}
+
+impl Recipe {
+    pub fn visible(&self) -> bool {
+        self.0.visible()
+    }
+
+    pub fn title(&self) -> &str {
+        &self.0.entry().title
+    }
+
+    pub fn identity(&self) -> (&str, &str) {
+        let row = self.0.entry();
+        (&row.id, &row.revision)
+    }
+
+    pub fn parameters(&self) -> Result<Parameters, Failed> {
+        if !self.visible() {
+            return Err(stale());
+        }
+        let entry = self.0.entry();
+        let bytes = entry
+            .definition
+            .as_deref()
+            .ok_or(Failed::WrongCommand)?
+            .as_bytes();
+        match entry.kind.as_str() {
+            "motion" => Motion::load(bytes).map(Parameters::Fade),
+            "easing" => Curve::load(bytes).map(Parameters::Easing),
+            _ => return Err(Failed::WrongCommand),
+        }
+        .map_err(|message| Failed::Unchanged(message.into()))
+    }
+
+    pub fn run<T>(&self, dispatch: impl FnOnce() -> Result<T, Failed>) -> Result<T, Failed> {
+        if !self.visible() || test_copy(self.0.root())? != self.0.root() {
+            return Err(stale());
+        }
+        let mut sent = false;
+        self.0
+            .with_current(|| {
+                sent = true;
+                dispatch()
+            })
+            .map_err(|error| {
+                if sent {
+                    Failed::Unknown(error.to_string())
+                } else {
+                    Failed::Unchanged(error.to_string())
+                }
+            })?
+            .ok_or_else(stale)?
+    }
+}
+
 /// Reject unknown versions, wrong operations and invalid curve parameters before
 /// changing even a different saved slot. Retain the original recipe bytes.
 fn validate(kind: &str, bytes: &[u8]) -> Result<(), Failed> {
@@ -94,6 +221,9 @@ pub fn create(root: &Path, title: &str, new: New) -> Result<String, Failed> {
 
 pub fn edit(root: &Path, record: &Entry, change: Edit) -> Result<String, Failed> {
     let root = test_copy(root)?;
+    if matches!(change, Edit::Place(_)) {
+        destination(record).map_err(|message| Failed::Unchanged(message.into()))?;
+    }
     if let Edit::Replace(definition) = &change {
         validate(&record.kind, definition.as_bytes())?;
     }

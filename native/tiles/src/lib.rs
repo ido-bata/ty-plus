@@ -11,6 +11,9 @@ pub use ty_plus_commands::{Failed, Panel, Request};
 use ty_plus_workspace::presets::resolve_ffx;
 pub use ty_plus_workspace::presets::{load_ffx, FfxTile};
 
+/// Choose a workspace copy and manage its panel layouts.
+pub mod workspace;
+
 /// Deliberate opt-in for a migrated, isolated development copy only.
 pub fn test_copy(root: &Path) -> Result<PathBuf, Failed> {
     let missing = || Failed::Unchanged("Choose a marked, isolated test copy.".into());
@@ -38,6 +41,8 @@ pub struct Target {
     pub project: String,
     pub comp: u32,
     pub layers: Vec<u32>,
+    /// Host time, frame duration and frame rate at the moment of the request.
+    pub position: String,
 }
 
 pub struct Activation {
@@ -84,6 +89,9 @@ impl Activation {
         let target = read()?;
         if target.layers.is_empty() {
             return Err(Failed::NoTarget);
+        }
+        if target.position.is_empty() {
+            return Err(Failed::Unchanged("Cannot verify composition time.".into()));
         }
         Ok(Some(Self {
             tile: tile.clone(),
@@ -138,7 +146,7 @@ pub fn reason(error: Failed) -> String {
     match error {
         Failed::Hidden | Failed::Expired => "Panel closed. Try again.".into(),
         Failed::Busy => "Another operation is in progress.".into(),
-        Failed::Changed => "Selection changed. Review and retry.".into(),
+        Failed::Changed => "Selection, time or preset changed. Review and retry.".into(),
         Failed::NoTarget => "Open a composition and select layers.".into(),
         Failed::WrongCommand => "Unsupported operation.".into(),
         Failed::Unchanged(message) => message,

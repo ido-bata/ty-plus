@@ -59,11 +59,24 @@ fn copied_tiles_cannot_retarget_repeat_or_survive_dismissal() {
     assert_eq!(search(&tiles, "missing").count(), 0);
     let target = || Target {
         project: "A".into(),
+        position: "1/0.04/25".into(),
         comp: 1,
         layers: vec![8, 19],
     };
     let mut panel = Panel::default();
     panel.set_visible(true);
+    let second = load_ffx(&copy, 2).unwrap();
+    assert_eq!(second.len(), 1);
+    assert_eq!(second[0].panel, 2);
+    assert_eq!(second[0].preset_id, matches[0].preset_id);
+    let from_second = Activation::input(&mut panel, &second[0], true, || Ok(target()))
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        from_second.run(&copy, |ready| ready
+            .apply(|| Some(target()), |_, _| Ok("Applied".into()))),
+        Ok("Applied".into())
+    );
     let click = |panel: &mut Panel| {
         Activation::input(panel, matches[1], true, || Ok(target()))
             .unwrap()
@@ -88,6 +101,14 @@ fn copied_tiles_cannot_retarget_repeat_or_survive_dismissal() {
     );
     for changed in [
         None,
+        Some(Target {
+            position: "1.005/0.04/25".into(),
+            ..target()
+        }),
+        Some(Target {
+            position: "1/0.03336666666666667/29.97002997002997".into(),
+            ..target()
+        }),
         Some(Target {
             comp: 3,
             ..target()
@@ -182,6 +203,7 @@ fn unregister_revokes_every_copy_even_after_resolving_before_dispatch() {
     assert_eq!(load_ffx(&root, 1).unwrap(), first);
     let target = Target {
         project: "A".into(),
+        position: "1/0.04/25".into(),
         comp: 1,
         layers: vec![8],
     };
@@ -210,6 +232,7 @@ fn unregister_revokes_every_copy_even_after_resolving_before_dispatch() {
         Activation::input(panel, &first[1], true, || {
             Ok(Target {
                 project: "A".into(),
+                position: "1/0.04/25".into(),
                 comp: 1,
                 layers: vec![8],
             })
@@ -232,6 +255,7 @@ fn unregister_revokes_every_copy_even_after_resolving_before_dispatch() {
                 confirm_removal(&root, approval).unwrap();
                 Some(Target {
                     project: "A".into(),
+                    position: "1/0.04/25".into(),
                     comp: 1,
                     layers: vec![8],
                 })
@@ -482,6 +506,17 @@ fn saved_definitions_survive_copy_replacement_and_reload_without_ae_targets() {
         library::edit(&root, &current(&root, &copy), Edit::Place(3)).unwrap();
         let entry = current(&root, &copy);
         assert_eq!(entry.panels, vec![3]);
+        assert!(library::recipes(&root, 4).unwrap().is_empty());
+        let recipe = library::recipes(&root, 3)
+            .unwrap()
+            .into_iter()
+            .find(|tile| tile.identity().0 == copy)
+            .unwrap();
+        match recipe.parameters().unwrap() {
+            library::Parameters::Fade(motion) => assert_eq!(&motion.save().unwrap(), bytes),
+            library::Parameters::Easing(ease) => assert_eq!(&ease.save().unwrap(), bytes),
+        }
+        assert_eq!(recipe.run(|| Ok(1)).unwrap(), 1);
         assert_eq!(entry.definition.as_ref().unwrap().as_bytes(), bytes);
         open.set(false);
         assert_eq!(
@@ -502,6 +537,16 @@ fn saved_definitions_survive_copy_replacement_and_reload_without_ae_targets() {
         }
         library::restore_settings(&root, &current(&root, &copy), visible).unwrap();
         assert_eq!(Settings::read(&root).get(kind).unwrap().unwrap(), bytes);
+        let mut panel = Panel::default();
+        panel.set_visible(true);
+        let ticket = library::request_removal(&mut panel, &current(&root, &copy)).unwrap();
+        library::confirm_removal(&root, panel.answer(&ticket, true).unwrap()).unwrap();
+        assert!(!recipe.visible());
+        assert!(recipe.parameters().is_err());
+        assert!(recipe
+            .run::<()>(|| panic!("removed recipe reached the host"))
+            .is_err());
+        assert!(library::recipes(&root, 3).unwrap().is_empty());
     }
     let future = br#"{"version":2,"presets":[]}"#;
     let sidecar = root.join(".ty-plus-library.json");
@@ -510,6 +555,60 @@ fn saved_definitions_survive_copy_replacement_and_reload_without_ae_targets() {
     assert_eq!(fs::read(&sidecar).unwrap(), future);
     assert_eq!(fs::read(root.join("presets/presets.json")).unwrap(), legacy);
     assert_eq!(load_ffx(&root, 1).unwrap().len(), 2);
+}
+
+#[test]
+fn panel_items_keep_every_script_and_group_until_explicit_removal() {
+    use ty_plus_tiles::library::{self, destination, panel_items, Destination, Edit};
+    let (_run, root) = library_fixture();
+    let path = root.join("assets/workspace/scripts/sample.jsx");
+    let original = fs::read(&path).unwrap();
+    for (id, panel) in [("s", 1), ("s", 1), ("s", 2), ("g", 2)] {
+        library::edit(&root, &current(&root, id), Edit::Place(panel)).unwrap();
+    }
+    let first = panel_items(&root, 1).unwrap();
+    let second = panel_items(&root, 2).unwrap();
+    assert_eq!(first.matching("調整").count(), 2);
+    assert_eq!(second.matching("調整").count(), 1);
+    for items in [&first, &second] {
+        let group = items.matching("字幕").next().unwrap().1;
+        assert_eq!(destination(group.entry()), Ok(Destination::Group));
+        assert_eq!(group.entry().members, ["s", "p"]);
+        assert!(items
+            .matching("調整")
+            .all(|(_, item)| destination(item.entry()) == Ok(Destination::Script)));
+    }
+    let entry = current(&root, "s");
+    let mut panel = Panel::default();
+    panel.set_visible(true);
+    let remove = library::request_removal(&mut panel, &entry).unwrap();
+    library::confirm_removal(&root, panel.answer(&remove, true).unwrap()).unwrap();
+    for items in [&first, &second] {
+        assert_eq!(items.matching("調整").count(), 0);
+    }
+    for n in [1, 2, 3] {
+        assert_eq!(panel_items(&root, n).unwrap().matching("調整").count(), 0);
+    }
+    assert_eq!(current(&root, "g").members, ["p"]);
+    assert_eq!(fs::read(&path).unwrap(), original);
+}
+
+#[test]
+fn unavailable_legacy_placements_are_visible_but_cannot_be_added() {
+    use ty_plus_tiles::library::{self, destination, panel_items, Edit};
+    let (_run, root) = library_fixture();
+    let path = root.join("presets/presets.json");
+    let mut records: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    records["presets"][1]["filePath"] = "assets/workspace/scripts/legacy.jsxbin".into();
+    fs::write(&path, records.to_string()).unwrap();
+    let panel = root.join("workspaces/workspace-3.json");
+    let original = fs::read(&panel).unwrap();
+    let items = panel_items(&root, 3).unwrap();
+    let tile = items.matching("調整").next().unwrap().1;
+    assert!(destination(tile.entry()).unwrap_err().contains("UTF-8"));
+    assert!(library::edit(&root, tile.entry(), Edit::Place(2)).is_err());
+    assert_eq!(current(&root, "s").panels, [3]);
+    assert_eq!(fs::read(&panel).unwrap(), original);
 }
 
 #[test]
@@ -522,6 +621,7 @@ fn scripts_only_submit_the_reviewed_text_with_one_fresh_approval() {
     let entry = current(&root, "s");
     let target = || Target {
         project: "project".into(),
+        position: "1/0.04/25".into(),
         comp: 3,
         layers: vec![7],
     };
@@ -625,6 +725,7 @@ fn unregister_script_revokes_old_reviews_approvals_and_queued_dispatch_on_all_pa
     let group = current(&root, "g");
     let target = Target {
         project: "reviewed project".into(),
+        position: "1/0.04/25".into(),
         comp: 4,
         layers: vec![42],
     };
@@ -722,6 +823,7 @@ fn managed_js_registration_binds_the_file_until_explicit_relink() {
     assert_eq!(entry.path.as_deref(), Some(path));
     let target = Target {
         project: "local".into(),
+        position: "1/0.04/25".into(),
         comp: 3,
         layers: vec![4],
     };

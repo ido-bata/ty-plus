@@ -1,5 +1,6 @@
 //! Catalog UI. Only a confirmation can send a download, install or removal.
 //! File access, network, verification, extraction and registration stay off the UI thread.
+use crate::ui::navigation::preset;
 use cpui::Ui;
 use std::{
     ffi::{CStr, OsStr},
@@ -366,14 +367,7 @@ impl Editor {
             }
             ui.text("Nothing runs automatically. Review scripts and packages before use.")
                 .w_fill();
-            let label = if package {
-                "Confirm package install"
-            } else if self.saved {
-                "Confirm registration"
-            } else {
-                "Confirm download and register"
-            };
-            if button(ui, label) {
+            if crate::ui::actions::download(ui, package, self.saved).clicked() {
                 match offer.confirm() {
                     Ok(job) => return Some(Task::Catalog(job)),
                     Err(error) => self.status = message(error),
@@ -386,6 +380,7 @@ impl Editor {
         } else {
             ui.text_input(&mut self.query)
                 .placeholder("Search the catalog")
+                .w_fill()
                 .response();
             if button(ui, "Search catalog") {
                 return Some(Task::Catalog(Job::search(&self.query)));
@@ -411,7 +406,8 @@ impl Editor {
                 } else {
                     &row.kind
                 };
-                if button(ui, &format!("{} · {kind} · r{}", row.title, row.revision)) {
+                let label = format!("{kind} · r{} · {}", row.revision, row.title);
+                if preset(ui, &label, false, false).clicked() {
                     self.selected = Some(index);
                     self.status.clear();
                 }
@@ -485,7 +481,7 @@ impl Editor {
                 } else {
                     format!("Unread · {}", notice.name())
                 };
-                if button(ui, &label) {
+                if preset(ui, &label, false, false).clicked() {
                     self.selected = Some(index);
                     if !notice.read {
                         return Some(Task::News(Action::Read(notice.clone())));

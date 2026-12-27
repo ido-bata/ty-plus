@@ -1,6 +1,9 @@
 use super::*;
 use std::cell::Cell;
 
+#[path = "controls.rs"]
+mod controls;
+
 const SHA: &str = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
 const FILE: &str = "downloads/fade-r4/a.ffx";
 
@@ -192,6 +195,90 @@ fn attempt(root: &Path, fault: &str, register: Register, package: bool) -> Resul
     };
     let job = Offer::review(item(package))?.confirm()?;
     job.execute(root, &worker, register, &AtomicBool::new(false))
+}
+
+#[test]
+fn approved_download_reloads_as_one_local_preset_and_removal_revokes_every_panel() {
+    use crate::{library, Activation, Target};
+    let scratch = tempfile::tempdir().unwrap();
+    let root = ty_plus_workspace::migration::create(scratch.path()).unwrap();
+    fs::write(root.join(".ty-plus-test-copy"), []).unwrap();
+    let worker = Sample {
+        fault: "",
+        calls: Cell::new(0),
+    };
+    let cancel = AtomicBool::new(false);
+    let Reply::Registered(id) = Offer::review(item(false))
+        .unwrap()
+        .confirm()
+        .unwrap()
+        .execute(&root, &worker, library::register_download, &cancel)
+        .unwrap()
+    else {
+        panic!()
+    };
+    assert!(crate::load_ffx(&root, 4).unwrap().is_empty());
+    let Reply::Registered(existing) = Offer::review_saved(item(false))
+        .unwrap()
+        .confirm()
+        .unwrap()
+        .execute(&root, &worker, library::register_download, &cancel)
+        .unwrap()
+    else {
+        panic!()
+    };
+    assert_eq!(existing, id);
+    assert_eq!(worker.calls.get(), 1);
+    let current = || {
+        let entries = library::entries(&root).unwrap();
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0].id, id);
+        entries.into_iter().next().unwrap()
+    };
+    for panel in [4, 4, 1] {
+        library::edit(&root, &current(), library::Edit::Place(panel)).unwrap();
+    }
+    let tiles = crate::load_ffx(&root, 4).unwrap();
+    assert_eq!(tiles.len(), 2);
+    let mut panel = Panel::default();
+    panel.set_visible(true);
+    let target = || Target {
+        project: "example".into(),
+        position: "1/0.04/25".into(),
+        comp: 7,
+        layers: vec![3, 8],
+    };
+    let click = |panel: &mut Panel| {
+        Activation::input(panel, &tiles[1], true, || Ok(target()))
+            .unwrap()
+            .unwrap()
+    };
+    let applied = Cell::new(0);
+    click(&mut panel)
+        .run(&root, |ready| {
+            ready.apply(
+                || Some(target()),
+                |file, selection| {
+                    assert_eq!(Path::new(&file), root.join(FILE));
+                    assert_eq!(selection, target());
+                    applied.set(applied.get() + 1);
+                    Ok("Applied".into())
+                },
+            )
+        })
+        .unwrap();
+    let queued = click(&mut panel);
+    let mut editor = Panel::default();
+    editor.set_visible(true);
+    let request = library::request_removal(&mut editor, &current()).unwrap();
+    library::confirm_removal(&root, editor.answer(&request, true).unwrap()).unwrap();
+    assert!(queued.run(&root, |_| panic!("removed placement")).is_err());
+    for number in [1, 4] {
+        assert!(crate::load_ffx(&root, number).unwrap().is_empty());
+    }
+    assert_eq!(crate::search(&tiles, "fade").count(), 0);
+    assert_eq!(applied.get(), 1);
+    assert_eq!(fs::read(root.join(FILE)).unwrap(), b"abc");
 }
 
 #[test]

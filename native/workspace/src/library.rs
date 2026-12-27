@@ -50,6 +50,57 @@ pub fn entries(root: &Path) -> io::Result<Vec<Entry>> {
     lock::snapshot(&root, || Documents::open(&root)?.entries(&root))
 }
 
+/// Each placement keeps the revision it displayed. Revoke existing views
+/// even if a user later creates a preset with the same name.
+#[derive(Clone)]
+pub struct Placement {
+    root: std::path::PathBuf,
+    entry: Entry,
+    visible: Visibility,
+}
+
+impl Placement {
+    pub fn root(&self) -> &Path {
+        &self.root
+    }
+
+    pub fn entry(&self) -> &Entry {
+        &self.entry
+    }
+
+    pub fn visible(&self) -> bool {
+        self.visible.current()
+    }
+
+    /// Revalidate on the storage worker. A registration edit cannot pass
+    /// between the revision check and dispatch of the approved plan.
+    pub fn with_current<T>(&self, apply: impl FnOnce() -> T) -> io::Result<Option<T>> {
+        lock::snapshot(&self.root, || {
+            Ok((self.visible() && current(&self.root, &self.entry)).then(apply))
+        })
+    }
+}
+
+pub fn panel_placements(root: &Path, panel: u8) -> io::Result<Vec<Placement>> {
+    let root = files::root(root)?;
+    if !(1..=5).contains(&panel) {
+        return Err(files::invalid("panel number"));
+    }
+    lock::snapshot(&root, || {
+        let mut placements = Vec::new();
+        for entry in Documents::open(&root)?.entries(&root)? {
+            for _ in entry.panels.iter().filter(|&&n| n == panel) {
+                placements.push(Placement {
+                    root: root.clone(),
+                    visible: Visibility::bind(&root, &entry.id),
+                    entry: entry.clone(),
+                });
+            }
+        }
+        Ok(placements)
+    })
+}
+
 /// Read a standalone script only inside the caller's workspace snapshot.
 /// The returned UTF-8 source is the exact text to submit to the host.
 pub fn script(root: &Path, expected: &Entry) -> io::Result<(std::path::PathBuf, String, String)> {

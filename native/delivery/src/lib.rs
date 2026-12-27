@@ -4,6 +4,9 @@ mod binary;
 mod diagnostics;
 #[cfg(test)]
 mod fixtures;
+#[cfg(test)]
+#[path = "../../panel/src/probe/observation.rs"]
+mod observation;
 mod package;
 #[cfg(test)]
 mod package_tests;

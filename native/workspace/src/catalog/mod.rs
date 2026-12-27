@@ -1,4 +1,5 @@
 //! Distinguish a grid placement, a preset record and a group or widget.
+pub mod downloads;
 use crate::{
     files::{document, invalid},
     layout::Layout,
@@ -17,6 +18,7 @@ const WIDGETS: &str = "widgets/widgets.json";
 pub(crate) struct Catalog {
     pub presets: HashMap<String, Value>,
     other: HashSet<String>,
+    widgets: HashMap<String, String>,
 }
 
 fn records(root: &Path, path: &str, key: &str, required: bool) -> io::Result<Vec<Value>> {
@@ -92,6 +94,7 @@ impl Catalog {
                 }
             }
         }
+        let mut widgets = HashMap::new();
         for widget in records(root, WIDGETS, "widgets", require_all)? {
             let key = id(&widget["id"])?;
             if presets.contains_key(key)
@@ -116,8 +119,17 @@ impl Catalog {
             {
                 return Err(invalid(WIDGETS));
             }
+            widgets.insert(key.to_owned(), widget["type"].as_str().unwrap().to_owned());
         }
-        Ok(Self { presets, other })
+        Ok(Self {
+            presets,
+            other,
+            widgets,
+        })
+    }
+
+    pub fn widget(&self, cell: &Value) -> Option<&str> {
+        self.widgets.get(id(&cell["id"]).ok()?).map(String::as_str)
     }
 
     /// Preserve distinct placements even when multiple cells share a catalog row.

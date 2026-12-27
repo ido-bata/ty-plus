@@ -35,22 +35,7 @@ fn read(host: &Host<'_>) -> Result<Segment, Failed> {
     bridge(reply.segment.ok_or(Failed::Unchanged(reply.reason))?)
 }
 
-fn interval(target: &Selection, segment: &Segment) -> String {
-    let a = &segment.first;
-    let b = &segment.last;
-    format!(
-        "Comp ID {} · Layer ID {} · {}\nKeys {}–{} · {:.3}–{:.3} s · {} → {}",
-        target.comp.id,
-        target.layers.first().copied().unwrap_or_default(),
-        segment.stream,
-        a.index,
-        b.index,
-        a.time,
-        b.time,
-        a.value,
-        b.value
-    )
-}
+use super::curve_review::interval;
 
 fn capture(host: &Host<'_>) -> Result<(Curve, String), Failed> {
     let segment = read(host)?;
@@ -164,6 +149,7 @@ fn edit_handle(ui: &mut Ui<'_>, title: &str, handle: &mut Handle) {
 
 #[derive(Default)]
 pub struct Editor {
+    pub binding: Option<ty_plus_tiles::library::Recipe>,
     source: String,
     curve: Option<Curve>,
     pending: Option<EasingPlan>,
@@ -171,7 +157,23 @@ pub struct Editor {
 }
 
 impl Editor {
+    pub fn use_curve(&mut self, curve: Curve, source: String) {
+        self.binding = None;
+        self.pending = None;
+        self.source = source;
+        self.curve = Some(curve);
+        self.status = "Select a destination interval in AE.".into();
+    }
+
     pub fn ui(&mut self, ui: &mut Ui<'_>, controls: &mut Controls<'_>) {
+        if self.binding.as_ref().is_some_and(|p| !p.visible()) {
+            ui.text("This preset changed or was removed. Reopen it from Presets.")
+                .w_fill();
+            if ui.button("Reset curve").w_fill().clicked() {
+                *self = Self::default();
+            }
+            return;
+        }
         if controls.changed() && self.pending.take().is_some() {
             self.status = "Preview the target again before applying.".into();
         }
@@ -226,9 +228,7 @@ impl Editor {
             } else {
                 (controls.load::<Curve>()?, "Saved curve".to_owned())
             };
-            self.source = source;
-            self.curve = Some(curve);
-            self.status = "Select a destination interval in AE.".into();
+            self.use_curve(curve, source);
         }
         let Some(mut curve) = self.curve else {
             return Ok(());
@@ -244,7 +244,10 @@ impl Editor {
         }
         let (save, inspect) = ui.row().w_fill().gap(6).children(|ui| {
             (
-                ui.button("Save curve").w_fill().clicked(),
+                ui.button("Save curve")
+                    .w_fill()
+                    .disabled(controls.busy())
+                    .clicked(),
                 ui.button("Preview target").w_fill().clicked(),
             )
         });
@@ -258,32 +261,14 @@ impl Editor {
             self.status.clear();
         }
         if let Some(plan) = &self.pending {
-            let changes = &plan.changes;
-            ui.text(format!(
-                "Target · {}",
-                interval(&plan.target, &changes.before)
-            ))
-            .w_fill();
-            ui.text(format!(
-                "Speed out {:.4} → {:.4} · in {:.4} → {:.4}",
-                changes.before.first.outgoing.speed,
-                changes.outgoing.speed,
-                changes.before.last.incoming.speed,
-                changes.incoming.speed
-            ))
-            .w_fill();
-            let (cancel, commit) = ui.row().w_fill().gap(6).children(|ui| {
-                (
-                    ui.button("Cancel").clicked(),
-                    ui.button("Apply to two keys").primary().w_fill().clicked(),
-                )
-            });
+            let [back, apply_curve] = super::curve_review::confirm(ui, plan, controls.busy());
+            let (cancel, commit) = (back.clicked(), apply_curve.clicked());
             if cancel {
                 self.pending = None;
                 self.status = "Cancelled. Keys unchanged.".into();
             } else if commit {
                 let plan = self.pending.take().ok_or(Failed::Expired)?;
-                controls.submit(plan, resolve, apply)?;
+                controls.submit_from(self.binding.clone(), plan, resolve, apply)?;
                 self.status.clear();
             }
         }

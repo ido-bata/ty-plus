@@ -1,12 +1,14 @@
 //! Native workspace operations. No AE handles or host undo groups.
+pub mod board;
 mod catalog;
-pub mod downloads;
+pub use catalog::downloads;
 mod files;
 pub mod layout;
 pub mod library;
 mod lock;
 pub mod migration;
 pub mod presets;
+pub mod subscription;
 pub use files::{file as checked_file, publish as publish_directory};
 use serde_json::Value;
 
