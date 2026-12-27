@@ -154,6 +154,7 @@ impl Dock {
         };
 
         self.task = "package-cancel";
+        self.press("Library");
         self.press("Online");
         self.press("Packages");
         self.expect("Fade · fade · r1");
@@ -243,12 +244,14 @@ impl Dock {
         self.shot("package-applied");
 
         self.task = "package-rollback";
+        self.press("Library");
         self.press("Online");
         self.press("Packages");
         self.restore_package(1);
         self.press("Review older install");
         self.expect("no archive receipt");
         self.shot("package-rolled-back");
+        self.press("Cancel");
         assert_eq!(inventory(&source), old);
         saved(root, &new);
         placed(root, &entry.id);
@@ -256,7 +259,7 @@ impl Dock {
         assert_eq!(self.host.presets().len(), writes.len());
         self.host.select(vec![9]);
         self.settle();
-        self.press("Presets");
+        self.press("Board");
         self.press("*Fade · a.ffx");
         self.expect("Apply selected preset");
         assert_eq!(self.host.applied().len(), before.len() + 1);
@@ -269,6 +272,7 @@ impl Dock {
         self.shot("package-reused");
 
         self.task = "package-reinstate";
+        self.press("Library");
         self.press("Online");
         self.press("Packages");
         self.restore_package(2);
