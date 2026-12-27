@@ -3,6 +3,9 @@
 // The panel embeds an AppKit view, so the plugin only exists on macOS.
 #![cfg(target_os = "macos")]
 
+#[cfg(all(feature = "installed", feature = "e2e"))]
+compile_error!("The installed panel cannot include the test protocol.");
+
 mod bookmark;
 pub mod catalog;
 mod dock;

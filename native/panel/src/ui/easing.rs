@@ -35,22 +35,7 @@ fn read(host: &Host<'_>) -> Result<Segment, Failed> {
     bridge(reply.segment.ok_or(Failed::Unchanged(reply.reason))?)
 }
 
-fn interval(target: &Selection, segment: &Segment) -> String {
-    let a = &segment.first;
-    let b = &segment.last;
-    format!(
-        "Comp ID {} · Layer ID {} · {}\nKeys {}–{} · {:.3}–{:.3} s · {} → {}",
-        target.comp.id,
-        target.layers.first().copied().unwrap_or_default(),
-        segment.stream,
-        a.index,
-        b.index,
-        a.time,
-        b.time,
-        a.value,
-        b.value
-    )
-}
+use super::curve_review::interval;
 
 fn capture(host: &Host<'_>) -> Result<(Curve, String), Failed> {
     let segment = read(host)?;
@@ -276,30 +261,8 @@ impl Editor {
             self.status.clear();
         }
         if let Some(plan) = &self.pending {
-            let changes = &plan.changes;
-            ui.text(format!(
-                "Target · {}",
-                interval(&plan.target, &changes.before)
-            ))
-            .w_fill();
-            ui.text(format!(
-                "Speed out {:.4} → {:.4} · in {:.4} → {:.4}",
-                changes.before.first.outgoing.speed,
-                changes.outgoing.speed,
-                changes.before.last.incoming.speed,
-                changes.incoming.speed
-            ))
-            .w_fill();
-            let (cancel, commit) = ui.row().w_fill().gap(6).children(|ui| {
-                (
-                    ui.button("Cancel").clicked(),
-                    ui.button("Apply to two keys")
-                        .primary()
-                        .w_fill()
-                        .disabled(controls.busy())
-                        .clicked(),
-                )
-            });
+            let [back, apply_curve] = super::curve_review::confirm(ui, plan, controls.busy());
+            let (cancel, commit) = (back.clicked(), apply_curve.clicked());
             if cancel {
                 self.pending = None;
                 self.status = "Cancelled. Keys unchanged.".into();

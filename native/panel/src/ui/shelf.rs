@@ -11,6 +11,7 @@ use std::{
 use ty_plus_tiles::{
     load_ffx, reason,
     settings::Settings,
+    updates,
     workspace::{Board, Change, Channel, Choice, Location, Rect, Subscription},
     Failed, FfxTile,
 };
@@ -25,14 +26,20 @@ struct Tab {
 
 pub enum Request {
     Subscribe(Subscription, Channel),
+    Update(updates::Action<'static>),
     Switch(u8),
     Choose(Choice),
     Edit(Change),
 }
 
+enum Reply {
+    Workspace(Box<Page>),
+    Update(updates::Report<'static>),
+}
+
 struct Page {
     subscription: Result<Subscription, String>,
-    recipes: Result<Vec<ty_plus_tiles::library::Recipe>, Failed>,
+    items: Result<ty_plus_tiles::library::PanelItems, Failed>,
     root: PathBuf,
     number: u8,
     tiles: Vec<FfxTile>,
@@ -47,7 +54,7 @@ fn read(
     previous: Option<Arc<Board>>,
     notice: String,
 ) -> Result<Page, Failed> {
-    let root = ty_plus_tiles::test_copy(&root)?;
+    let root = ty_plus_tiles::selected_root(&root)?;
     let storage_error = |e: std::io::Error| Failed::Unchanged(e.to_string());
     let mut board = Board::read(&root, number)
         .map_err(storage_error)?
@@ -58,12 +65,12 @@ fn read(
         }
     }
     let tiles = load_ffx(&root, number).map_err(storage_error)?;
-    let recipes = ty_plus_tiles::library::recipes(&root, number);
+    let items = ty_plus_tiles::library::panel_items(&root, number);
     let settings = Settings::read(&root);
     let subscription = Subscription::read(&root).map_err(|error| error.to_string());
     Ok(Page {
         subscription,
-        recipes,
+        items,
         root,
         number,
         tiles,
@@ -74,6 +81,11 @@ fn read(
 }
 
 fn location() -> Result<Location, Failed> {
+    if cfg!(feature = "installed") {
+        return crate::catalog::image()
+            .map(Location::Installed)
+            .ok_or_else(|| Failed::Unchanged("Cannot locate the installed plugin.".into()));
+    }
     if let Some(path) = std::env::var_os("TY_PLUS_NATIVE_ROOT") {
         return Ok(Location::Isolated(path.into()));
     }
@@ -90,7 +102,8 @@ fn location() -> Result<Location, Failed> {
 pub struct Shelf {
     subscription: Option<Result<Subscription, String>>,
     next_channel: Option<Channel>,
-    pub recipes: Result<Vec<ty_plus_tiles::library::Recipe>, Failed>,
+    pub items: Result<ty_plus_tiles::library::PanelItems, Failed>,
+    offer: Option<Box<updates::Review<'static>>>,
     pub root: Option<PathBuf>,
     pub tiles: Vec<FfxTile>,
     pub number: u8,
@@ -99,7 +112,7 @@ pub struct Shelf {
     tabs: [Tab; 5],
     source: String,
     destination: String,
-    pending: Option<Receiver<Result<Page, Failed>>>,
+    pending: Option<Receiver<Result<Reply, Failed>>>,
 }
 
 impl Default for Shelf {
@@ -107,9 +120,10 @@ impl Default for Shelf {
         Self {
             subscription: None,
             next_channel: None,
+            offer: None,
             root: None,
             tiles: vec![],
-            recipes: Ok(vec![]),
+            items: Ok(Default::default()),
             number: 1,
             status: String::new(),
             widgets: Vec::new(),
@@ -135,12 +149,21 @@ impl Shelf {
             return;
         }
         let root = self.root.clone();
+        self.offer = None;
+        self.status = match &request {
+            Request::Update(updates::Action::Check(_)) => "Checking public releases…",
+            Request::Update(updates::Action::Reserve(_)) => {
+                "Checking the selected release and downloading…"
+            }
+            _ => "Checking workspace…",
+        }
+        .into();
         let number = match &request {
             Request::Switch(n @ 1..=5) => *n,
             Request::Switch(_) => return,
             Request::Choose(_) => 1,
             Request::Edit(_) if !self.tab().unlocked => return,
-            Request::Edit(_) | Request::Subscribe(_, _) => self.number,
+            Request::Edit(_) | Request::Subscribe(_, _) | Request::Update(_) => self.number,
         };
         let mut previous = if matches!(request, Request::Choose(_)) {
             None
@@ -156,10 +179,15 @@ impl Shelf {
             let mut notice = String::new();
             let root = match request {
                 Request::Choose(choice) => location()?.open(choice, active)?,
+                Request::Update(action) => {
+                    return action
+                        .run(root.as_deref().ok_or(Failed::Expired)?, active)
+                        .map(Reply::Update);
+                }
                 other => {
                     let path =
                         root.ok_or_else(|| Failed::Unchanged("Choose a workspace first.".into()))?;
-                    let path = ty_plus_tiles::test_copy(&path)?;
+                    let path = ty_plus_tiles::selected_root(&path)?;
                     if let Request::Subscribe(settings, channel) = other {
                         settings
                             .save(&path, channel, active)
@@ -189,8 +217,9 @@ impl Shelf {
                 }
             };
             read(root, number, previous, notice)
+                .map(Box::new)
+                .map(Reply::Workspace)
         };
-        self.status = "Checking workspace…".into();
         if std::thread::Builder::new()
             .spawn(move || {
                 if send.send(task()).is_ok() {
@@ -219,7 +248,12 @@ impl Shelf {
                 self.status = reason(error);
                 return None;
             }
-            Ok(page) => page,
+            Ok(Reply::Workspace(page)) => *page,
+            Ok(Reply::Update(report)) => {
+                self.offer = report.offer;
+                self.status = report.message;
+                return None;
+            }
         };
         if self.root.as_ref() != Some(&page.root)
             || self.subscription.as_ref() != Some(&page.subscription)
@@ -235,7 +269,7 @@ impl Shelf {
         self.number = page.number;
         self.root = Some(page.root);
         self.tiles = page.tiles;
-        self.recipes = page.recipes;
+        self.items = page.items;
         self.widgets = page
             .board
             .as_ref()
@@ -266,30 +300,33 @@ impl Shelf {
     pub fn chooser(&mut self, ui: &mut Ui<'_>, busy: bool) -> Option<Request> {
         match &self.subscription {
             Some(Ok(state)) => {
+                let current = state.current.or_else(|| {
+                    ty_plus_tiles::workspace::running()
+                        .ok()
+                        .map(|plugin| plugin.default_channel())
+                });
                 ui.heading("Update channel").w_fill();
                 ui.text(format!(
                     "Using {}",
-                    state
-                        .current
-                        .map(Channel::key)
-                        .unwrap_or("the installed channel")
+                    current.map(Channel::key).unwrap_or("the installed channel")
                 ))
                 .w_fill();
-                ui.text("Stable only, Beta and stable, or Insider and all earlier channels. This only saves a preference.").w_fill();
+                ui.text("Stable only, Beta and stable, or Insider and all earlier channels. Save a channel before checking.").w_fill();
                 ui.row().gap(4).w_fill().children(|ui| {
                     for channel in [Channel::Stable, Channel::Beta, Channel::Insider] {
                         let button = ui.button(channel.key()).disabled(busy).w_fill();
-                        let button = if Some(channel) == self.next_channel.or(state.current) {
+                        let button = if Some(channel) == self.next_channel.or(current) {
                             button.primary()
                         } else {
                             button
                         };
                         if button.clicked() {
+                            self.offer = None;
                             self.next_channel = Some(channel);
                         }
                     }
                 });
-                if let Some(channel) = self.next_channel.filter(|&ch| Some(ch) != state.current) {
+                if let Some(channel) = self.next_channel.filter(|&ch| Some(ch) != current) {
                     if ui
                         .button("Save update channel")
                         .w_fill()
@@ -297,6 +334,38 @@ impl Shelf {
                         .clicked()
                     {
                         return Some(Request::Subscribe(state.clone(), channel));
+                    }
+                } else if let Some(channel) = current.filter(|_| cfg!(feature = "installed")) {
+                    if let Some(review) = &self.offer {
+                        let candidate = review.candidate();
+                        ui.text(format!(
+                            "Version {} · {} · {:?}",
+                            candidate.version(),
+                            review.channel(),
+                            candidate.target()
+                        ))
+                        .w_fill();
+                        ui.text(candidate.url()).w_fill();
+                        ui.text("SHA-256").w_fill();
+                        for part in candidate.sha256().as_bytes().chunks(16) {
+                            ui.text(String::from_utf8_lossy(part).as_ref()).w_fill();
+                        }
+                        ui.text("Download and reserve this version? The updater must verify the publisher after AE and all writers stop.").w_fill();
+                        if ui.button("Cancel update").w_fill().disabled(busy).clicked() {
+                            self.offer = None;
+                            self.status = "Cancelled. No archive downloaded.".into();
+                        } else if ui
+                            .button("Download and reserve")
+                            .w_fill()
+                            .disabled(busy)
+                            .clicked()
+                        {
+                            return Some(Request::Update(updates::Action::Reserve(
+                                self.offer.take()?,
+                            )));
+                        }
+                    } else if ui.button("Check now").w_fill().disabled(busy).clicked() {
+                        return Some(Request::Update(updates::Action::Check(channel)));
                     }
                 }
             }
@@ -309,6 +378,11 @@ impl Shelf {
         ui.heading("Workspace").w_fill();
         if let Some(path) = &self.root {
             ui.text(path.display().to_string()).w_fill();
+        }
+        if cfg!(feature = "installed") {
+            ui.text("Using the active installation's workspace.")
+                .w_fill();
+            return None;
         }
         if !matches!(location(), Ok(Location::Preferences(_))) {
             ui.text("Test session · fixed folder").w_fill();

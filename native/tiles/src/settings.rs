@@ -1,5 +1,5 @@
-//! Private operation settings in an explicitly marked copy, never in the legacy catalog.
-use crate::{test_copy, Failed};
+//! Operation settings belong to the active installation or an isolated test copy.
+use crate::{selected_root, Failed};
 use std::{
     collections::BTreeMap,
     fs::File,
@@ -47,7 +47,7 @@ impl Settings {
         let slots = KINDS
             .into_iter()
             .map(|kind| {
-                let result = test_copy(root)
+                let result = selected_root(root)
                     .and_then(|root| read_slot(&root.join(format!(".ty-plus-{kind}.json"))));
                 (kind, result)
             })
@@ -74,7 +74,7 @@ impl Settings {
         active: impl FnOnce() -> bool,
     ) -> Result<Self, Failed> {
         let expected = self.get(kind)?;
-        let root = test_copy(&self.root)?;
+        let root = selected_root(&self.root)?;
         if bytes.is_empty() || bytes.len() as u64 > LIMIT {
             return Err(Failed::Unchanged("Invalid settings size.".into()));
         }

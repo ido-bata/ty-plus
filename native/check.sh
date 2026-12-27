@@ -6,7 +6,7 @@ mkdir -p .tmp/runs/native
 export TMPDIR="$PWD/.tmp/runs/native"
 export CARGO_INCREMENTAL=0
 export CARGO_PROFILE_DEV_DEBUG=0
-for crate in workspace commands tiles operations; do
+for crate in workspace commands tiles operations delivery; do
     (
         cd "native/$crate"
         cargo +stable fmt --check
@@ -19,10 +19,16 @@ for crate in workspace commands tiles operations; do
         }
     )
 done
+(
+    cd native/tiles
+    cargo +stable test --locked --features installed --test installed
+)
 bun run tsc -p native/workspace/tsconfig.json
 bun test ./native/workspace/tests/compatibility.test.ts
 bun run tsc -p native/acceptance/tsconfig.json
 bun test ./native/acceptance
+bun run tsc -p native/delivery/tsconfig.json
+bun test ./native/delivery
 bun native/acceptance/assess.ts --check-parity docs/verification/native-parity.md
 (
     cd native/panel

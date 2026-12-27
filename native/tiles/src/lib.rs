@@ -5,6 +5,7 @@ pub mod library;
 pub mod notifications;
 pub mod scripts;
 pub mod settings;
+pub mod updates;
 mod worker;
 use std::path::{Path, PathBuf};
 pub use ty_plus_commands::{Failed, Panel, Request};
@@ -14,8 +15,28 @@ pub use ty_plus_workspace::presets::{load_ffx, FfxTile};
 /// Choose a workspace copy and manage its panel layouts.
 pub mod workspace;
 
+/// Product builds never consult a marker or a developer's preference.
+pub fn selected_root(root: &Path) -> Result<PathBuf, Failed> {
+    if cfg!(feature = "installed") {
+        return workspace::running()?
+            .workspace()
+            .map_err(|_| Failed::Expired)
+            .and_then(|selected| {
+                if selected == root {
+                    Ok(selected.to_owned())
+                } else {
+                    Err(Failed::Expired)
+                }
+            });
+    }
+    test_copy(root)
+}
+
 /// Deliberate opt-in for a migrated, isolated development copy only.
 pub fn test_copy(root: &Path) -> Result<PathBuf, Failed> {
+    if cfg!(feature = "installed") {
+        return Err(Failed::Expired);
+    }
     let missing = || Failed::Unchanged("Choose a marked, isolated test copy.".into());
     let marker = root.join(".ty-plus-test-copy");
     if !root.is_absolute()
@@ -41,6 +62,8 @@ pub struct Target {
     pub project: String,
     pub comp: u32,
     pub layers: Vec<u32>,
+    /// Host time, frame duration and frame rate at the moment of the request.
+    pub position: String,
 }
 
 pub struct Activation {
@@ -87,6 +110,9 @@ impl Activation {
         let target = read()?;
         if target.layers.is_empty() {
             return Err(Failed::NoTarget);
+        }
+        if target.position.is_empty() {
+            return Err(Failed::Unchanged("Cannot verify composition time.".into()));
         }
         Ok(Some(Self {
             tile: tile.clone(),
@@ -141,7 +167,7 @@ pub fn reason(error: Failed) -> String {
     match error {
         Failed::Hidden | Failed::Expired => "Panel closed. Try again.".into(),
         Failed::Busy => "Another operation is in progress.".into(),
-        Failed::Changed => "Selection changed. Review and retry.".into(),
+        Failed::Changed => "Selection, time or preset changed. Review and retry.".into(),
         Failed::NoTarget => "Open a composition and select layers.".into(),
         Failed::WrongCommand => "Unsupported operation.".into(),
         Failed::Unchanged(message) => message,

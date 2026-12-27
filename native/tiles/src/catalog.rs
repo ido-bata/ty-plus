@@ -2,16 +2,17 @@
 //! loose asset reaches the library. No branch here dispatches an AE command.
 mod package;
 use crate::{
-    test_copy,
+    selected_root,
     worker::{digest, is_digest, Endpoint, Worker},
     Failed, Panel,
 };
-use package::{install, verify_package};
+use package::{install, Removal};
 use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
 use std::{
     collections::BTreeSet,
     fs,
-    io::{self, Write},
+    io::{self, Read, Write},
     path::{Path, PathBuf},
     sync::atomic::{AtomicBool, Ordering},
 };
@@ -20,7 +21,7 @@ pub use ty_plus_protocol::OnlineCatalogSearchItem as Item;
 use ty_plus_protocol::{
     CanonicalMethod as Method, OnlineCatalogSearchResult, OnlineDownloadRequest,
 };
-use ty_plus_workspace::{checked_file, presets::with_snapshot, publish_directory};
+use ty_plus_workspace::{checked_file, downloads, presets::with_snapshot, publish_directory};
 
 pub type Register = fn(&Path, &str, &str, &Path, &str) -> io::Result<String>;
 
@@ -131,21 +132,39 @@ impl Offer {
     }
 }
 
-#[derive(Clone, Debug)]
-pub struct Package(Value);
+#[derive(Debug)]
+pub struct Package {
+    record: Value,
+    managed: PathBuf,
+    removal: Option<Removal>,
+}
 
 impl Package {
     pub fn id(&self) -> &str {
-        self.0["contentId"].as_str().expect("validated content id")
+        self.record["contentId"]
+            .as_str()
+            .expect("validated content id")
     }
     pub fn title(&self) -> &str {
-        self.0["title"].as_str().unwrap_or(self.id())
+        self.record["title"].as_str().unwrap_or(self.id())
     }
     pub fn revision(&self) -> u64 {
-        self.0["revision"].as_u64().expect("validated revision")
+        self.record["revision"]
+            .as_u64()
+            .expect("validated revision")
+    }
+    pub fn removal_details(&self) -> Option<String> {
+        self.removal.as_ref().map(|review| {
+            let files = self.record["files"].as_array().expect("verified inventory");
+            let names = files.iter().take(5).filter_map(|entry| entry["path"].as_str()).collect::<Vec<_>>().join("\n");
+            let more = if files.len() > 5 { format!("\n{} more",files.len()-5) } else {String::new()};
+            let hash = review.sha256.as_bytes().chunks(16).filter_map(|chunk| std::str::from_utf8(chunk).ok()).collect::<Vec<_>>().join(" ");
+            format!("{} · {} bytes\nSHA-256 {hash}\n{} files in packages/{}/revisions/r{}\n{names}{more}",
+                review.name, review.size, files.len(), self.id(), self.revision())
+        })
     }
     pub fn confirm_removal(self) -> Job {
-        Job(Operation::Remove(self))
+        Job(Operation::Remove(Box::new(self)))
     }
 }
 
@@ -158,7 +177,7 @@ enum Operation {
     Install(Box<Item>),
     Packages,
     Updates,
-    Remove(Package),
+    Remove(Box<Package>),
 }
 
 #[derive(Debug)]
@@ -210,7 +229,7 @@ impl Job {
         cancel: &AtomicBool,
     ) -> Result<Reply, Failed> {
         active(cancel)?;
-        let root = test_copy(root)?;
+        let root = selected_root(root)?;
         if let Operation::Download(item, request, local_only) = self.0 {
             return download(&root, *item, *request, local_only, worker, register, cancel);
         }
@@ -258,7 +277,12 @@ impl Job {
                     {
                         return Err(mismatch());
                     }
-                    packages.push(Package(value.clone()));
+                    active(cancel)?;
+                    packages.push(Package {
+                        record: value.clone(),
+                        managed: managed.clone(),
+                        removal: Removal::review(&managed, value).ok(),
+                    });
                 }
                 Ok(Reply::Packages(packages))
             }
@@ -287,6 +311,10 @@ impl Job {
             }
             Operation::Install(item) => install(&root, &managed, &item, worker, cancel),
             Operation::Remove(package) => {
+                let review = package.removal.as_ref().ok_or_else(mismatch)?;
+                if package.managed != managed {
+                    return Err(mismatch());
+                }
                 let path = managed.join("packages").join(package.id());
                 if !exists(&path)? {
                     return Ok(Reply::Removed {
@@ -294,16 +322,18 @@ impl Job {
                         title: package.title().into(),
                     });
                 }
-                verify_package(&managed, package.id(), package.revision(), &package.0, None)?;
-                test_copy(&root)?;
+                if &Removal::review(&managed, &package.record)? != review {
+                    return Err(mismatch());
+                }
+                selected_root(&root)?;
                 active(cancel)?;
-                let data = call(
-                    Method::OnlinePackageUninstall,
-                    json!({"contentId":package.id()}),
-                );
-                if exists(&path)? {
+                let data = call(Method::OnlinePackageUninstall, json!(review.approval));
+                let present = with_snapshot(&managed, || exists(&path))
+                    .ok()
+                    .and_then(Result::ok);
+                if present != Some(false) {
                     return Err(Failed::Unknown(
-                        "Reload installed packages before retrying.".into(),
+                        "Removal not confirmed. Reload Packages and check the installed revision before retrying.".into(),
                     ));
                 }
                 // A lost response after a completed removal is reconciled from disk.
@@ -347,12 +377,22 @@ pub(crate) fn directory(root: &Path, name: &str) -> Result<PathBuf, Failed> {
 }
 
 fn read(root: &Path, relative: &Path) -> Result<Value, Failed> {
+    read_bound(root, relative).map(|(value, _)| value)
+}
+
+fn read_bound(root: &Path, relative: &Path) -> Result<(Value, String), Failed> {
     let path = checked_file(root, relative).map_err(storage)?;
-    let file = fs::File::open(path).map_err(storage)?;
-    if file.metadata().map_err(storage)?.len() > 1_048_576 {
+    let mut bytes = Vec::new();
+    fs::File::open(path)
+        .map_err(storage)?
+        .take(1_048_577)
+        .read_to_end(&mut bytes)
+        .map_err(storage)?;
+    if bytes.len() > 1_048_576 {
         return Err(mismatch());
     }
-    serde_json::from_reader(file).map_err(|_| mismatch())
+    let value = serde_json::from_slice(&bytes).map_err(|_| mismatch())?;
+    Ok((value, format!("{:x}", Sha256::digest(&bytes))))
 }
 
 fn verify(root: &Path, relative: &Path, size: u64, sha: &str) -> Result<PathBuf, Failed> {
@@ -397,6 +437,18 @@ fn saved(root: &Path, cancel: &AtomicBool) -> Result<Reply, Failed> {
 }
 
 fn saved_item(root: &Path, relative: &Path) -> Result<Item, Failed> {
+    let (item, request) = receipt_item(root, relative)?;
+    let expected = request.expected.as_ref().ok_or_else(mismatch)?;
+    verify(
+        root,
+        Path::new(&request.destination),
+        expected.size_bytes,
+        &expected.sha256,
+    )?;
+    Ok(item)
+}
+
+fn receipt_item(root: &Path, relative: &Path) -> Result<(Item, OnlineDownloadRequest), Failed> {
     let data = read(root, &relative.join(RECEIPT))?;
     let item: Item = serde_json::from_value(data["item"].clone()).map_err(|_| mismatch())?;
     let request: OnlineDownloadRequest =
@@ -418,13 +470,48 @@ fn saved_item(root: &Path, relative: &Path) -> Result<Item, Failed> {
     {
         return Err(mismatch());
     }
-    verify(
-        root,
-        Path::new(offer.destination()),
-        expected.size_bytes,
-        &expected.sha256,
-    )?;
-    Ok(offer.item)
+    Ok((offer.item, request))
+}
+
+#[derive(PartialEq, Eq)]
+struct Existing {
+    owner: Option<String>,
+    directory: bool,
+    receipt: bool,
+    asset: bool,
+}
+
+// Called inside the persistence lock. Reconcile the registration before
+// creating a new directory, including when the previous request lost its reply.
+fn existing(root: &Path, key: &str, request: &OnlineDownloadRequest) -> Result<Existing, Failed> {
+    let expected = request.expected.as_ref().ok_or_else(mismatch)?;
+    let destination = Path::new(&request.destination);
+    let relative = destination.parent().ok_or_else(mismatch)?;
+    let owner = downloads::owner(root, key, destination, &expected.sha256).map_err(storage)?;
+    let directory = exists(&root.join("downloads"))? && exists(&root.join(relative))?;
+    let receipt = directory && exists(&root.join(relative).join(RECEIPT))?;
+    let asset = directory && exists(&root.join(destination))?;
+    if receipt && receipt_item(root, relative)?.1 != *request {
+        return Err(mismatch());
+    }
+    if asset {
+        verify(root, destination, expected.size_bytes, &expected.sha256)?;
+    }
+    if directory && !receipt && (owner.is_none() || !asset) {
+        // A legacy file with no registration needs a verified re-fetch. Do
+        // not adopt another filename, symlink or unexplained directory.
+        let path = root.join(destination);
+        check_inventory(
+            &root.join(relative),
+            &BTreeSet::from([path.with_extension("rev.json"), path]),
+        )?;
+    }
+    Ok(Existing {
+        owner,
+        directory,
+        receipt,
+        asset,
+    })
 }
 
 fn download(
@@ -444,14 +531,17 @@ fn download(
     let receipt = relative.join(RECEIPT);
     let sha = expected.sha256.to_ascii_lowercase();
     let payload = json!(request);
-    let present = exists(&root.join(&relative))?;
-    if present && read(root, &receipt)?["request"] != payload {
+    let before = with_snapshot(root, || existing(root, &key, &request)).map_err(storage)??;
+    active(cancel)?;
+    if local_only && (!before.asset || !before.receipt) {
         return Err(mismatch());
     }
-    if !present || !exists(&root.join(destination))? {
-        if local_only {
-            return Err(mismatch());
-        }
+    if let (true, Some(owner)) = (before.asset, &before.owner) {
+        // The original row owns its ID and all placements. Reading matching
+        // CEP bytes is not a native download and creates no receipt.
+        return Ok(Reply::Registered(owner.clone()));
+    }
+    if !before.asset || !before.receipt {
         let stage = tempfile::tempdir_in(root).map_err(storage)?;
         let managed = directory(stage.path(), "ty-plus")?;
         let result = worker.call(
@@ -493,15 +583,22 @@ fn download(
             ]),
         )?;
         with_snapshot(root, || {
-            test_copy(root)?;
+            selected_root(root)?;
+            if existing(root, &key, &request)? != before {
+                return Err(Failed::Changed);
+            }
             active(cancel)?;
             directory(root, "downloads")?;
-            if present {
-                // Restore an explicitly deleted original only under the same receipt.
-                if read(root, &receipt)?["request"] != payload {
-                    return Err(mismatch());
+            if before.directory {
+                // Publish only missing pieces. A receipt can be recovered by
+                // re-fetching the file. Never leave a new file without a receipt.
+                if !before.receipt {
+                    fs::hard_link(managed.join(&receipt), root.join(&receipt)).map_err(storage)?;
                 }
-                fs::hard_link(asset, root.join(destination)).map_err(storage)
+                if !before.asset {
+                    fs::hard_link(asset, root.join(destination)).map_err(storage)?;
+                }
+                Ok(())
             } else {
                 publish_directory(&managed.join(&relative), &root.join(&relative)).map_err(storage)
             }
@@ -511,15 +608,19 @@ fn download(
         active(cancel)?;
     }
     // Registration owns its own lock. Never await it inside with_snapshot.
-    if read(root, &receipt)?["request"] != payload {
-        return Err(mismatch());
+    let now = with_snapshot(root, || existing(root, &key, &request)).map_err(storage)??;
+    if !now.receipt || !now.asset || now.owner != before.owner {
+        return Err(Failed::Changed);
     }
-    let path = verify(root, destination, expected.size_bytes, &sha)?;
-    test_copy(root)?;
+    let path = checked_file(root, destination).map_err(storage)?;
+    selected_root(root)?;
     if cancel.load(Ordering::Acquire) {
         return Err(Failed::Unchanged(
             "File saved. Registration cancelled. Review the same item to resume.".into(),
         ));
+    }
+    if let Some(owner) = now.owner {
+        return Ok(Reply::Registered(owner));
     }
     register(root, &key, &item.title, &path, &sha)
         .map(Reply::Registered)
@@ -531,8 +632,7 @@ fn download(
         })
 }
 
-// The worker uninstalls the whole package tree. An unknown file, link or
-// superseded payload must never become an implicit removal request.
+// An unknown file, link or superseded payload cannot be implicitly accepted.
 fn check_inventory(base: &Path, allowed: &BTreeSet<PathBuf>) -> Result<(), Failed> {
     let mut pending = vec![base.to_owned()];
     while let Some(dir) = pending.pop() {

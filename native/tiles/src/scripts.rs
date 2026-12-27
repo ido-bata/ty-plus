@@ -1,6 +1,6 @@
 //! One explicit approval for a single reviewed file and host selection.
 //! No automatic retries, execution from a path or promise of undo.
-use crate::{test_copy, Failed, Panel, Target};
+use crate::{selected_root, Failed, Panel, Target};
 use std::path::Path;
 use ty_plus_commands::{Action, Approval, Asset, Preset, SelectedLayers, Ticket};
 use ty_plus_workspace::{
@@ -37,18 +37,33 @@ fn failed(error: std::io::Error) -> Failed {
 impl Review {
     /// Read on a storage worker. The path is identified for review, never executed.
     pub fn inspect(root: &Path, entry: Entry, target: Target) -> Result<Self, Failed> {
-        if target.layers.is_empty() {
-            return Err(Failed::NoTarget);
+        Self::inspect_with(root, entry, || Ok(target))
+    }
+
+    /// Resolve the file before asking AE for a selection. A review queued
+    /// before removal must not even schedule a read on the AE thread.
+    pub fn inspect_with(
+        root: &Path,
+        entry: Entry,
+        read: impl FnOnce() -> Result<Target, Failed>,
+    ) -> Result<Self, Failed> {
+        if !entry.visible() {
+            return Err(Failed::Changed);
         }
-        let root = test_copy(root)?;
-        let (path, revision, _) = with_snapshot(&root, || script(&root, &entry))
-            .map_err(failed)?
-            .map_err(failed)?;
-        Ok(Self {
-            entry,
-            asset: Asset { path, revision },
-            target,
+        let root = selected_root(root)?;
+        with_snapshot(&root, || {
+            let (path, revision, _) = script(&root, &entry).map_err(failed)?;
+            let target = read()?;
+            if target.layers.is_empty() {
+                return Err(Failed::NoTarget);
+            }
+            Ok(Self {
+                entry,
+                asset: Asset { path, revision },
+                target,
+            })
         })
+        .map_err(failed)?
     }
 
     pub fn asset(&self) -> &Asset {
@@ -59,6 +74,9 @@ impl Review {
     }
 
     pub fn ask(&self, panel: &mut Panel) -> Result<Ticket, Failed> {
+        if !self.entry.visible() {
+            return Err(Failed::Changed);
+        }
         panel
             .ask(action(&self.entry, self.asset.clone(), self.target.clone()))
             .ok_or(Failed::Busy)
@@ -72,7 +90,10 @@ impl Review {
         approval: Approval,
         dispatch: impl FnOnce(Ready) -> Result<String, Failed>,
     ) -> Result<String, Failed> {
-        let root = test_copy(root)?;
+        if !self.entry.visible() {
+            return Err(Failed::Changed);
+        }
+        let root = selected_root(root)?;
         let mut submitted = false;
         with_snapshot(&root, || {
             let (path, revision, source) = script(&root, &self.entry).map_err(failed)?;
@@ -84,6 +105,7 @@ impl Review {
             dispatch(Ready {
                 approval,
                 asset,
+                target: self.target,
                 entry: self.entry,
                 source,
             })
@@ -101,6 +123,7 @@ impl Review {
 pub struct Ready {
     approval: Approval,
     asset: Asset,
+    target: Target,
     entry: Entry,
     source: String,
 }
@@ -112,9 +135,22 @@ impl Ready {
         read: impl FnOnce() -> Option<Target>,
         execute: impl FnOnce(&str) -> Result<String, Failed>,
     ) -> Result<String, Failed> {
+        if !self.entry.visible() {
+            return Err(Failed::Changed);
+        }
+        let reviewed = action(&self.entry, self.asset.clone(), self.target);
         self.approval.dispatch(
-            |_| read().map(|target| action(&self.entry, self.asset, target)),
+            |expected| {
+                if expected != &reviewed {
+                    // dispatch rejects a different proposal before any AE read.
+                    return Some(reviewed);
+                }
+                read().map(|target| action(&self.entry, self.asset, target))
+            },
             |approved| {
+                if !self.entry.visible() {
+                    return Err(Failed::Changed);
+                }
                 if !matches!(approved, Action::Execute { .. }) {
                     return Err(Failed::WrongCommand);
                 }

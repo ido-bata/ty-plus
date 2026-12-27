@@ -1,4 +1,5 @@
 //! Distinguish a grid placement, a preset record and a group or widget.
+pub mod downloads;
 use crate::{
     files::{document, invalid},
     layout::Layout,

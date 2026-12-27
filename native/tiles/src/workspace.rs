@@ -4,10 +4,12 @@ use std::{
     fs::{self, File},
     io::{self, Read, Write},
     path::{Path, PathBuf},
+    sync::OnceLock,
 };
 use ty_plus_workspace::migration;
 pub use ty_plus_workspace::{
     board::{Board, Change},
+    generation::Running,
     layout::Rect,
     subscription::{Channel, Subscription},
 };
@@ -25,8 +27,17 @@ pub enum Choice {
 /// The isolated harness neither reads nor changes the operator's location.
 #[derive(Clone)]
 pub enum Location {
+    Installed(PathBuf),
     Isolated(PathBuf),
     Preferences(PathBuf),
+}
+
+// A plugin image belongs to one generation for its entire process lifetime.
+// Closing one of several panels must not unlock an installation still used by AE.
+static RUNNING: OnceLock<Running> = OnceLock::new();
+
+pub fn running() -> Result<&'static Running, Failed> {
+    RUNNING.get().ok_or(Failed::Expired)
 }
 
 fn unchanged(e: impl std::fmt::Display) -> Failed {
@@ -74,6 +85,22 @@ fn read_location(file: &Path) -> Result<Option<PathBuf>, Failed> {
 impl Location {
     pub fn open(&self, choice: Choice, active: impl Fn() -> bool) -> Result<PathBuf, Failed> {
         if !active() {
+            return Err(Failed::Expired);
+        }
+        if let Self::Installed(image) = self {
+            if !cfg!(feature = "installed") || !matches!(choice, Choice::Resume) {
+                return Err(Failed::Expired);
+            }
+            let candidate = crate::worker::attach(image, &active)?;
+            let path = candidate.workspace().map_err(unchanged)?.to_owned();
+            migration::validate(&path).map_err(unchanged)?;
+            if !active() {
+                return Err(Failed::Expired);
+            }
+            let _ = RUNNING.set(candidate);
+            return crate::selected_root(&path);
+        }
+        if cfg!(feature = "installed") {
             return Err(Failed::Expired);
         }
         let Self::Preferences(folder) = self else {
