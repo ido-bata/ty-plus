@@ -232,6 +232,27 @@ pub struct OnlinePackageUninstallRequest {
     pub content_id: String,
 }
 
+/// Native callers bind removal to the exact install record (including the
+/// payload file manifest), transaction and archive receipt seen at review.
+/// This form is intentionally rejected by workers that only accept contentId.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct ApprovedPackageRemoval {
+    pub content_id: String,
+    pub revision: u32,
+    pub installed_sha256: String,
+    pub transaction_sha256: String,
+    pub receipt_sha256: String,
+}
+
+/// A malformed approval cannot deserialize as the strict CEP request.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum PackageRemovalRequest {
+    Approved(ApprovedPackageRemoval),
+    Cep(OnlinePackageUninstallRequest),
+}
+
 /// Cache-lookup request payload for the host thumbnail resolver.
 ///
 /// Identifies the source media by its host-stable identity triple so the

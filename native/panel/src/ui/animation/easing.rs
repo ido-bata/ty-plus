@@ -1,0 +1,348 @@
+//! Source and destination are separate selections. Only Apply opens an undo group.
+use super::navigation::labels::tr;
+use super::{
+    curve_review::interval,
+    transfer::{self, Preview},
+};
+use crate::editing::{unchanged, Controls, Failed, Host};
+#[cfg(test)]
+use crate::fixture::{easing_apply as apply, easing_segment as read_interval};
+#[cfg(not(test))]
+use crate::generated::scripts;
+#[cfg(not(test))]
+use aepic_core::script::ScriptContext;
+use cpui::{Sizing, Ui};
+use ty_plus_operations::{
+    easing::{Curve, EasingPlan, Handle, Kind, Segment},
+    selection::Selection,
+};
+use ty_plus_tiles::reuse::{Origin, Slot};
+
+fn single_layer(selection: &Selection) -> Result<u32, Failed> {
+    if selection.layers.len() != 1 {
+        return Err(unchanged("Select two adjacent keys on one layer."));
+    }
+    selection.layers.first().copied().ok_or(Failed::NoTarget)
+}
+
+// aepic generates its own typed serde structs. Decode into the domain's closed
+// interpolation enum and fixed-size sample array before using any AE input.
+#[cfg(not(test))]
+fn bridge<T: serde::Serialize, U: serde::de::DeserializeOwned>(value: T) -> Result<U, Failed> {
+    serde_json::to_value(value)
+        .and_then(serde_json::from_value)
+        .map_err(|_| unchanged("Cannot represent this AE interval."))
+}
+
+fn read(host: &Host<'_>) -> Result<Segment, Failed> {
+    read_interval(host, single_layer(&host.target)?)
+}
+
+#[cfg(not(test))]
+fn read_interval(host: &Host<'_>, layer: u32) -> Result<Segment, Failed> {
+    let reply = scripts::read_easing(
+        &ScriptContext::new(host.ae),
+        host.target.comp.id.into(),
+        layer.into(),
+    )
+    .map_err(|_| unchanged("AE could not read the selected keys."))?;
+    bridge(reply.segment.ok_or(Failed::Unchanged(reply.reason))?)
+}
+
+fn capture(host: &Host<'_>) -> Result<(Curve, String), Failed> {
+    let segment = read(host)?;
+    let curve = segment.capture().map_err(unchanged)?;
+    Ok((curve, interval(&host.target, &segment)))
+}
+
+fn preview(host: &Host<'_>, curve: Curve) -> Result<EasingPlan, Failed> {
+    curve
+        .preview(host.target.clone(), read(host)?)
+        .map_err(unchanged)
+}
+
+fn resolve(host: &Host<'_>, plan: &EasingPlan) -> Result<EasingPlan, Failed> {
+    preview(host, plan.definition)
+}
+
+#[cfg(not(test))]
+fn apply(host: &Host<'_>, plan: EasingPlan) -> Result<String, Failed> {
+    let comp = plan.target.comp.id.into();
+    let layer = single_layer(&plan.target)?.into();
+    let before = bridge(plan.changes.before)?;
+    let outgoing = bridge(plan.changes.outgoing)?;
+    let incoming = bridge(plan.changes.incoming)?;
+    let samples = plan.definition.samples().to_vec();
+    let reply = host
+        .ctx
+        .with_undo_group("Ty Plus Easing", move |ctx| {
+            ctx.call(move |ae| {
+                Ok(scripts::apply_easing(
+                    &ScriptContext::new(ae),
+                    comp,
+                    layer,
+                    before,
+                    outgoing,
+                    incoming,
+                    samples,
+                ))
+            })
+        })
+        .map_err(|_| Failed::Unknown("Check both keys and the Undo history in AE.".into()))?
+        .map_err(|_| Failed::Unknown("AE did not confirm the easing change.".into()))?;
+    match reply.outcome.as_str() {
+        "applied" => Ok(reply.message),
+        "unchanged" => Err(Failed::Unchanged(reply.message)),
+        "partial" => Err(Failed::Partial(reply.message)),
+        _ => Err(Failed::Unknown(reply.message)),
+    }
+}
+
+fn graph(ui: &mut Ui<'_>, curve: Curve) {
+    ui.canvas(Sizing::FILL, 48).paint(|p| {
+        let (width, height) = p.size();
+        let line = p.theme().accent;
+        let guide = p.theme().border_strong;
+        let points: [_; 65] = std::array::from_fn(|i| curve.point(i as f64 / 64.));
+        let (min, max) = points
+            .iter()
+            .fold((0_f64, 1_f64), |(lo, hi), &(_, y)| (lo.min(y), hi.max(y)));
+        let xy = |(x, y): (f64, f64)| {
+            (
+                x as f32 * width,
+                2. + ((max - y) / (max - min)) as f32 * (height - 4.),
+            )
+        };
+        for y in [0., 1.] {
+            p.line(xy((0., y)), xy((1., y)), 1., guide);
+        }
+        p.line(xy((0., 0.)), xy((1., 1.)), 1., guide);
+        for segment in points.windows(2) {
+            p.line(xy(segment[0]), xy(segment[1]), 2., line);
+        }
+    });
+}
+
+fn edit_handle(ui: &mut Ui<'_>, title: &str, handle: &mut Handle) {
+    ui.row().w_fill().gap(6).children(|ui| {
+        ui.text(tr(ui, title));
+        let mode = match handle.kind {
+            Kind::Linear => "Linear",
+            Kind::Bezier => "Bezier",
+        };
+        if ui.button(tr(ui, mode)).response().clicked() {
+            *handle = match handle.kind {
+                Kind::Linear => Handle {
+                    kind: Kind::Bezier,
+                    ..Handle::LINEAR
+                },
+                Kind::Bezier => Handle::LINEAR,
+            };
+        }
+    });
+    if handle.kind == Kind::Bezier {
+        ui.row().w_fill().gap(6).children(|ui| {
+            ui.text(tr(ui, "Slope"));
+            ui.number_input(&mut handle.slope, f64::MIN..=f64::MAX)
+                .step(0.1)
+                .decimals(4)
+                .small()
+                .w_fill();
+        });
+        ui.row().w_fill().gap(6).children(|ui| {
+            ui.text(tr(ui, "Influence %"));
+            ui.number_input(&mut handle.influence, 0.1..=100.)
+                .step(1.)
+                .decimals(3)
+                .small()
+                .w_fill();
+        });
+    }
+}
+
+#[derive(Default)]
+pub struct Editor {
+    draft: crate::editing::Draft,
+    source: String,
+    curve: Option<Curve>,
+    pending: Preview,
+    fine_tune: bool,
+    status: String,
+}
+
+impl Editor {
+    pub fn reuse(&mut self, curve: Curve, origin: Origin) {
+        self.use_curve(curve, origin.title());
+        self.draft.open(Some(origin));
+        self.pending.start();
+    }
+
+    fn use_curve(&mut self, curve: Curve, source: String) {
+        self.draft.open(None);
+        let _ = self.pending.take();
+        self.source = source;
+        self.curve = Some(curve);
+        self.status = "Select a destination interval in AE.".into();
+    }
+
+    pub fn ui(&mut self, ui: &mut Ui<'_>, controls: &mut Controls<'_>) {
+        if self.draft.reconcile(Slot::Easing) {
+            if self.draft.failed {
+                let _ = self.pending.take();
+            } else if matches!(self.draft.origin, Some(Origin::Saved(..))) {
+                self.source = Slot::Easing.title().into();
+                // An active preview follows the completed save via controls.changed().
+                // A cancelled preview stays closed until another explicit request.
+            }
+        }
+        if self.draft.origin.as_ref().is_some_and(|p| !p.visible()) {
+            ui.text(tr(
+                ui,
+                "This preset changed or was removed. Reopen it from Presets.",
+            ))
+            .w_fill();
+            if ui.button(tr(ui, "Reset curve")).w_fill().clicked() {
+                *self = Self::default();
+            }
+            return;
+        }
+        ui.text(tr(ui, "Easing · Two adjacent keys on one numeric property"))
+            .w_fill();
+        self.draft.explain(ui, Slot::Easing);
+        if let Err(error) = self.edit(ui, controls) {
+            self.status = ty_plus_tiles::reason(error);
+        }
+        if !self.status.is_empty() {
+            ui.text(&self.status).w_fill();
+        }
+        #[cfg(all(not(test), feature = "e2e"))]
+        self.observe();
+    }
+
+    #[cfg(all(not(test), feature = "e2e"))]
+    fn observe(&self) {
+        use serde_json::json;
+        let preview = self.pending.plan().map(|plan| {
+            json!({
+                "comp": plan.target.comp.id,
+                "layer": plan.target.layers.first(),
+                "before": plan.changes.before,
+                "outgoing": plan.changes.outgoing,
+                "incoming": plan.changes.incoming,
+                "relativeSamples": plan.definition.samples(),
+            })
+        });
+        crate::probe::editing(
+            "easing",
+            json!({
+                "source": self.source,
+                "arguments": self.curve,
+                "preview": preview,
+                "status": self.status,
+            }),
+        );
+    }
+
+    fn edit(&mut self, ui: &mut Ui<'_>, controls: &mut Controls<'_>) -> Result<(), Failed> {
+        let busy = controls.busy();
+        let (take, load) = ui.row().w_fill().gap(4).children(|ui| {
+            (
+                ui.button(tr(ui, "Capture curve"))
+                    .small()
+                    .ghost()
+                    .w_fill()
+                    .disabled(busy)
+                    .clicked(),
+                ui.button(tr(ui, "Use saved"))
+                    .small()
+                    .ghost()
+                    .w_fill()
+                    .disabled(busy)
+                    .clicked(),
+            )
+        });
+        if take {
+            let _ = self.pending.take();
+            let (curve, source) = controls.inspect(capture)?;
+            self.use_curve(curve, source);
+        } else if load {
+            let _ = self.pending.take();
+            self.reuse(
+                controls.load::<Curve>()?,
+                Origin::Saved(Slot::Easing, controls.settings()?.clone()),
+            );
+        }
+        let Some(mut curve) = self.curve else {
+            return Ok(());
+        };
+        ui.text(format!("Source · {}", self.source))
+            .text_sm()
+            .muted()
+            .w_fill();
+        let _ = transfer::shape(ui, &mut curve, busy);
+        if ui
+            .button(tr(ui, "Fine tune"))
+            .small()
+            .ghost()
+            .disabled(busy)
+            .clicked()
+        {
+            self.fine_tune = !self.fine_tune;
+        }
+        if self.fine_tune {
+            ui.column().disabled(busy).children(|ui| {
+                edit_handle(ui, "Outgoing", &mut curve.outgoing);
+                edit_handle(ui, "Incoming", &mut curve.incoming);
+            });
+        }
+        if Some(curve) != self.curve {
+            self.curve = Some(curve);
+            self.status = "Curve edited. Preview the target again.".into();
+        }
+        graph(ui, curve);
+        let (save, inspect) = ui.row().w_fill().gap(4).children(|ui| {
+            (
+                ui.button(tr(ui, "Save curve"))
+                    .small()
+                    .ghost()
+                    .w_fill()
+                    .disabled(controls.busy())
+                    .clicked(),
+                ui.button(tr(ui, "Preview target"))
+                    .small()
+                    .primary()
+                    .w_fill()
+                    .disabled(busy)
+                    .clicked(),
+            )
+        });
+        if save {
+            self.draft.save(controls, &curve)?;
+            // Controls reports the worker result after the local write completes.
+            self.status.clear();
+        }
+        if inspect {
+            self.pending.start();
+        }
+        let refreshed = self.pending.update(curve, controls.changed(), || {
+            controls.inspect(move |host| preview(host, curve))
+        })?;
+        if refreshed {
+            self.status.clear();
+        }
+        if let Some([cancel, commit]) = self
+            .pending
+            .review(ui, controls.busy() || self.draft.failed)
+        {
+            if cancel.clicked() {
+                let _ = self.pending.take();
+                self.status = "Cancelled. Keys unchanged.".into();
+            } else if commit.clicked() && !refreshed && !self.draft.failed {
+                let plan = self.pending.take().ok_or(Failed::Expired)?;
+                controls.submit_from(self.draft.origin.clone(), plan, resolve, apply)?;
+                self.status.clear();
+            }
+        }
+        Ok(())
+    }
+}

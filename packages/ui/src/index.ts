@@ -9,6 +9,7 @@
 // it. `util/keyboard` and `util/cx` are exported too because they are part
 // of the shared vocabulary (IME-safe commit, class merging), not internals.
 
+export { BrandMark } from "./BrandMark";
 export { Button } from "./controls/Button";
 export { IconButton } from "./controls/IconButton";
 export { SegmentedControl } from "./controls/SegmentedControl";

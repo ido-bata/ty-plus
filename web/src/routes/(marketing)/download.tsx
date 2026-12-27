@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Button, cx, Notice, Surface } from "@ty-plus/ui";
+import { BrandMark, Button, cx, Notice, Surface } from "@ty-plus/ui";
 import { Trans, useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
 import { i18n } from "../../i18n";
@@ -19,6 +19,10 @@ export const Route = createFileRoute("/(marketing)/download")({
 				content: i18n.t("download.metaDescription", { ns: "web" }),
 			},
 			{
+				property: "og:image",
+				content: `${SITE.url}/brand/share.png`,
+			},
+			{
 				property: "og:title",
 				content: i18n.t("download.metaTitle", { ns: "web" }),
 			},
@@ -26,6 +30,8 @@ export const Route = createFileRoute("/(marketing)/download")({
 	}),
 	component: DownloadPage,
 });
+
+const releaseMark = css({ display: "inline-block", verticalAlign: "middle" });
 
 const fileRow = css({
 	display: "flex",
@@ -133,6 +139,9 @@ function DownloadPage() {
 					>
 						<div className={stack({ gap: 3 })}>
 							<h2 className={s.h2} id="get">
+								<span className={releaseMark}>
+									<BrandMark />
+								</span>{" "}
 								{latest ? latest.tagName : t("download.latest.fallbackTitle")}
 							</h2>
 							{latest ? (

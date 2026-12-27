@@ -102,7 +102,7 @@ pub fn find_app_root_with(
     // 3. Platform discovery
     #[cfg(target_os = "windows")]
     {
-        return find_via_windows_registry();
+        find_via_windows_registry()
     }
     #[cfg(target_os = "macos")]
     {
@@ -163,7 +163,7 @@ fn find_via_windows_registry() -> TyPlusResult<AppRootCandidate> {
                 continue;
             }
             // Highest version wins.
-            if best.as_ref().map_or(true, |(v, _)| version_num > *v) {
+            if best.as_ref().is_none_or(|(v, _)| version_num > *v) {
                 best = Some((version_num, path));
             }
         }

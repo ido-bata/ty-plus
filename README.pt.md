@@ -1,4 +1,4 @@
-# ty-plus
+# <a href="docs/brand/guide.md"><img src="web/public/favicon.svg" width="40" height="40" alt="Brand assets" align="absmiddle"></a> ty-plus
 
 **Os seus presets e ferramentas, dentro do Adobe After Effects.**  
 ty-plus é uma extensão CEP gratuita e de código aberto para organizar ações reutilizáveis e personalizar a área de trabalho.

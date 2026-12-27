@@ -13,6 +13,7 @@ After Effects拡張 ty-plus の公開済み無料OSSリポジトリ（初回Stab
 | R0〜R5ロードマップ | `docs/architecture/process/roadmap.md` |
 | 権利監査 | `rebuildup/ty-plus#219` および本repoの対応Issue |
 | 移植元選定・移植台帳 | `rebuildup/ty-plus#228` と `docs/migration/porting-ledger.md` |
+| ネイティブ版と `native/panel/` の作業前に読む手順 | [開発と検査](docs/development.md)、[パネルの実装と試験用保存先](docs/specs/native-panel.md) |
 | 最上位contract / Operating Model | `rebuildup/aude-skills` の `constitution/CONSTITUTION.md` / `organization/profiles/release-driven-solo.md` |
 | 初期化手順 | `rebuildup/aude-skills` の `PROMPT.ja.md` |
 

@@ -1,0 +1,39 @@
+[package]
+name = "ty-plus-tiles"
+version = "0.1.0"
+edition = "2021"
+publish = false
+license = "MIT"
+
+[workspace]
+
+[features]
+installed = []
+
+[[test]]
+name = "installed"
+path = "tests/workspace/installed.rs"
+
+[[test]]
+name = "proof"
+path = "../panel/src/offscreen.rs"
+
+[dependencies]
+ty-plus-commands = { path = "../commands" }
+ty-plus-delivery = { path = "../delivery" }
+ty-plus-operations = { path = "../operations" }
+ty-plus-workspace = { path = "../workspace" }
+
+chrono = { version = "0.4", default-features = false, features = ["std"] }
+image = { version = "=0.25.6", default-features = false, features = ["png", "jpeg", "gif", "webp"] }
+tempfile = "3"
+serde_json = "1"
+sha2 = "0.10"
+ty-plus-protocol = { path = "../../rust/crates/protocol" }
+
+[dev-dependencies]
+cpui = "=0.1.4"
+
+[lints.rust]
+# The shared dock modules also compile in the panel crate, which owns this feature.
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(feature, values("e2e"))'] }
