@@ -155,6 +155,7 @@ impl Opacity for Timeline {
 
 struct View {
     quick: bool,
+    query: String,
     settings: Settings,
     recipes: Vec<Recipe>,
     regions: BTreeMap<String, Rect>,
@@ -183,6 +184,7 @@ impl View {
         .unwrap();
         Self {
             quick,
+            query: String::new(),
             panel,
             recipes,
             settings: Settings::read(root),
@@ -206,7 +208,10 @@ impl View {
             let saved = quick::saved(ui, Ok(&self.settings), self.quick, false, |slot, rect| {
                 self.regions.insert(slot.kind().into(), rect);
             });
-            let named = quick::named(ui, Ok(&self.recipes), "", false, |id, rect| {
+            if self.quick {
+                quick::search(ui, Ok(&self.recipes), &mut self.query);
+            }
+            let named = quick::named(ui, Ok(&self.recipes), &self.query, false, |id, rect| {
                 self.regions.insert(id.into(), rect);
             });
             self.choice = saved.or(named);
@@ -339,6 +344,91 @@ impl Dock {
         self.ctx.input.down = false;
         self.ctx.input.released = true;
         self.draw(view);
+    }
+}
+
+#[test]
+fn a_damaged_fade_reports_recovery_in_japanese_and_keeps_easing_available() {
+    let (_dir, root, _, _) = workspace();
+    let slot = root.join(".ty-plus-motion.json");
+    let valid = fs::read(&slot).unwrap();
+    fs::write(&slot, b"{").unwrap();
+    let mut view = View::open(&root, true);
+    let mut dock = Dock::new(&mut view, 240.);
+    dock.ctx.set_locale(cpui::Locale::ja());
+    dock.draw(&mut view);
+    assert!(dock
+        .ctx
+        .accessibility()
+        .nodes
+        .iter()
+        .any(|(_, n)| n.value() == Some("設定の形式を確認し、作業環境を再読込してください。")));
+    assert_eq!(view.regions["motion"].w, 0.);
+    assert!(view.regions["easing"].w > 0.);
+    assert_eq!(fs::read(&slot).unwrap(), b"{");
+    assert_eq!((view.calls, view.writes), (0, 0));
+
+    fs::write(&slot, valid).unwrap();
+    let mut reopened = View::open(&root, true);
+    dock.draw(&mut reopened);
+    dock.click(&mut reopened, "motion");
+    assert_eq!((reopened.calls, reopened.writes), (0, 0));
+    dock.click(&mut reopened, "apply");
+    assert_eq!((reopened.calls, reopened.writes), (1, 1));
+}
+
+#[test]
+fn switching_to_japanese_keeps_the_named_action_and_approval_separate() {
+    let (_dir, root, fade, _) = workspace();
+    // The author's title happens to match a built-in control in English.
+    library::edit(
+        &root,
+        &entry(&root, &fade),
+        Edit::Rename("Saved fade".into()),
+    )
+    .unwrap();
+    for quick in [true, false] {
+        let mut view = View::open(&root, quick);
+        let mut dock = Dock::new(&mut view, 240.);
+        let label =
+            |dock: &Dock, name: &str| {
+                dock.ctx.accessibility().nodes.iter().any(|(_, n)| {
+                    n.role() == cpui::accesskit::Role::Button && n.label() == Some(name)
+                })
+            };
+        assert!(label(&dock, "Saved fade"));
+        assert!(label(&dock, "Review easing"));
+        dock.ctx.set_locale(cpui::Locale::ja());
+        dock.draw(&mut view);
+        if quick && std::env::var_os("TY_PLUS_CAPTURE_LAYOUT").is_some() {
+            let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.tmp/runs/panel-proof");
+            fs::create_dir_all(&dir).unwrap();
+            let image = dock.surface.snapshot();
+            let mut ppm = format!("P6\n{} {}\n255\n", image.width, image.height).into_bytes();
+            for color in &image.pixels {
+                ppm.extend_from_slice(&color.to_be_bytes()[1..]);
+            }
+            fs::write(dir.join("quick-ja-240.ppm"), ppm).unwrap();
+        }
+        for name in [
+            "保存したフェード",
+            "保存したイーズ",
+            "フェードを確認",
+            "イーズを確認",
+        ] {
+            assert!(label(&dock, name), "missing {name}");
+        }
+        assert!(dock.ctx.accessibility().nodes.iter().any(|(_, n)| {
+            n.role() == cpui::accesskit::Role::Label && n.value() == Some("Saved fade")
+        }));
+        assert!(!label(&dock, "Saved fade"));
+        assert_eq!((view.calls, view.writes), (0, 0));
+        dock.click(&mut view, &fade);
+        assert_eq!((view.calls, view.writes), (0, 0));
+        assert!(view.timeline.0.is_empty());
+        dock.click(&mut view, "apply");
+        assert_eq!((view.calls, view.writes), (1, 1));
+        assert_eq!(view.timeline.0.len(), 2);
     }
 }
 

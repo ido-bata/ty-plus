@@ -98,7 +98,7 @@ pub struct Shelf {
     pub tiles: Vec<FfxTile>,
     pub number: u8,
     pub status: String,
-    tabs: [Tab; 5],
+    pub(crate) tabs: [Tab; 5],
     source: String,
     destination: String,
     pending: Option<Receiver<Result<Load, Failed>>>,
@@ -247,6 +247,14 @@ impl Shelf {
         } else {
             self.status = "Cannot start workspace reader.".into();
         }
+    }
+
+    /// Keep the workspace reader busy only while the test holds the sender.
+    #[cfg(test)]
+    pub(crate) fn hold_pending(&mut self) -> impl FnOnce() {
+        let (send, receive) = channel();
+        self.pending = Some(receive);
+        move || drop(send)
     }
 
     pub fn poll(&mut self) -> Option<Settings> {
@@ -480,5 +488,28 @@ impl Shelf {
         ui.key(("layout", self.number), |ui| {
             super::position::edit(ui, self.tab(), busy, |_, _| {}).map(Request::Edit)
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Shelf;
+
+    #[test]
+    fn losing_the_reader_releases_the_dock_and_preserves_the_current_tab() {
+        let mut shelf = Shelf {
+            number: 3,
+            ..Shelf::default()
+        };
+        shelf.tabs[2].query = "字幕".into();
+        let disconnect = shelf.hold_pending();
+        assert!(shelf.poll().is_none());
+        assert!(shelf.busy());
+        disconnect();
+        assert!(shelf.poll().is_none());
+        assert!(!shelf.busy());
+        assert!(shelf.status.contains("Workspace reader stopped."));
+        assert_eq!(shelf.number, 3);
+        assert_eq!(shelf.query(), "字幕");
     }
 }

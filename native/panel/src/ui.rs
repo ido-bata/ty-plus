@@ -255,10 +255,6 @@ impl App for PanelApp {
                         Tool::Alignment => return self.alignment.ui(ui, &mut controls),
                         Tool::Presets | Tool::Layers => {
                             let quick = self.tool == Tool::Layers;
-                            if quick {
-                                ui.heading("Quick actions").w_fill();
-                                ui.text("Review the current selection before applying.").w_fill();
-                            }
                             if let Some(choice) = quick::saved(
                                 ui, controls.settings(), quick, busy, |_, _| {},
                             ) {
@@ -266,16 +262,7 @@ impl App for PanelApp {
                                 return;
                             }
                             if quick {
-                                ui.heading(tr(ui, "Named operations")).w_fill();
-                                if self.shelf.named.as_ref().is_ok_and(|items| items.is_empty()) {
-                                    ui.text("Name a saved operation in Library.").w_fill();
-                                } else if self.shelf.named.is_ok() {
-                                    let hint = tr(ui, "Find an operation");
-                                    ui.text_input(&mut self.shelf.operation_query)
-                                        .placeholder(hint)
-                                        .w_fill()
-                                        .response();
-                                }
+                                quick::search(ui, self.shelf.named.as_deref(), &mut self.shelf.operation_query);
                                 if let Some(choice) = quick::named(
                                     ui, self.shelf.named.as_deref(), &self.shelf.operation_query, busy, |_, _| {},
                                 ) {
