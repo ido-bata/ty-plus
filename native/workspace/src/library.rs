@@ -8,6 +8,7 @@ use crate::{files, lock};
 use documents::Documents;
 pub use records::{register_download, Edit, New};
 use std::{io, path::Path};
+pub use visibility::Generation;
 pub(crate) use visibility::Visibility;
 
 #[derive(Debug, Clone, PartialEq, Eq)]

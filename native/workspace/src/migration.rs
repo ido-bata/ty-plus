@@ -1,4 +1,6 @@
 //! Copy a quiescent workspace on a storage worker. Only the verified copy is published.
+#[path = "recovery/paths.rs"]
+pub(crate) mod paths;
 use crate::{
     catalog::{Catalog, GROUPS, PRESETS},
     files::{self, invalid},
@@ -86,7 +88,12 @@ fn rewrite_icon(row: &mut Value, original: &Path, source: &Path, stage: &Path) -
     Ok(())
 }
 
-fn rewrite_assets(original: &Path, source: &Path, stage: &Path) -> io::Result<()> {
+pub(crate) fn rewrite_assets(
+    original: &Path,
+    source: &Path,
+    stage: &Path,
+    archive: bool,
+) -> io::Result<()> {
     for (file, field) in [(PRESETS, "presets"), (GROUPS, "groups")] {
         let mut doc = files::document(stage, file)?;
         let before = doc.clone();
@@ -97,6 +104,21 @@ fn rewrite_assets(original: &Path, source: &Path, stage: &Path) -> io::Result<()
         {
             for pointer in ["/filePath", "/descriptionImage"] {
                 if let Some(value) = row.pointer_mut(pointer) {
+                    if let Some(path) = value.as_str().filter(|_| archive && pointer == "/filePath")
+                    {
+                        let path = Path::new(path);
+                        let asset = path
+                            .strip_prefix(original)
+                            .or_else(|_| path.strip_prefix(source))
+                            .unwrap_or(path);
+                        if asset.starts_with("assets/workspace/footage") {
+                            *value = asset
+                                .to_string_lossy()
+                                .replace(std::path::MAIN_SEPARATOR, "/")
+                                .into();
+                            continue;
+                        }
+                    }
                     relocate(value, original, source, stage)?;
                 }
             }
@@ -166,7 +188,9 @@ fn transient(relative: &Path) -> bool {
         "locks",
         "tool-handoff",
         "cache/layout-undo",
-        "control/operation.lock",
+        "control",
+        ".ty-plus-test-copy",
+        "ty-plus-init.json",
     ]
     .iter()
     .any(|entry| relative.starts_with(entry))
@@ -264,7 +288,8 @@ pub fn migrate(original: &Path, native_session: &Path) -> io::Result<PathBuf> {
         .prefix(".migration-")
         .tempdir_in(parent)?;
     lock::snapshot(&source, || copy_tree(&source, stage.path()))?;
-    rewrite_assets(original, &source, stage.path())?;
+    rewrite_assets(original, &source, stage.path(), false)?;
+    paths::relocate(stage.path(), Some(&source), &dest)?;
     validate(stage.path())?;
     files::publish(stage.path(), &dest)?;
     Ok(dest)

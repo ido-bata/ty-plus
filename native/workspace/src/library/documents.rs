@@ -154,6 +154,7 @@ impl Documents {
         let mut hash = Sha256::new();
         hash.update(root.as_os_str().as_encoded_bytes());
         hash.update([0]);
+        hash.update(super::Generation::read(root).bytes());
         serde_json::to_writer(&mut hash, &self.data).map_err(io::Error::other)?;
         let revision = format!("{:x}", hash.finalize());
         let mut result = Vec::new();

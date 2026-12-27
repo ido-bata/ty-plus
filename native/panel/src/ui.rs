@@ -155,6 +155,7 @@ impl PanelApp {
         let previous = self.shelf.root.clone();
         if let Some(settings) = self.shelf.poll() {
             if previous.is_some() && previous != self.shelf.root {
+                self.panel.cancel();
                 self.library = Default::default();
                 self.catalog = Default::default();
                 self.refresh = false;
@@ -168,6 +169,7 @@ impl PanelApp {
                 self.tool = Tool::Presets;
             }
         } else if previous.is_some() && self.shelf.root.is_none() {
+            self.panel.cancel();
             self.editing = Default::default();
             self.library = Default::default();
             self.catalog = Default::default();
@@ -245,6 +247,7 @@ impl App for PanelApp {
         {
             self.viewport_top = _tools.iter().map(|r| r.y + r.h).fold(0., f32::max);
         }
+        self.shelf.transfer_status(ui);
         let switched = self.rendered.replace(self.tool) != Some(self.tool);
         if switched {
             self.shelf.cancel_drag();
@@ -343,7 +346,7 @@ impl App for PanelApp {
                         }
                         Tool::Motion => return self.motion.ui(ui, &mut controls),
                         Tool::Easing => return self.easing.ui(ui, &mut controls),
-                        Tool::Alignment => return self.alignment.ui(ui, &mut controls),
+                        Tool::Alignment => return self.alignment.ui(ui, &mut controls, self.shelf.appearance.gestures()),
                         Tool::Layers => {
                             if let Some(choice) = quick::saved(
                                 ui, controls.settings(), true, busy, |_, _| {},

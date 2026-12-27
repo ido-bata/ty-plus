@@ -1,6 +1,11 @@
 //! Production CPUI controls to a typed, in-memory transform host.
 #[path = "../../panel/src/ui/alignment/arrange.rs"]
 mod arrange;
+#[path = "../../panel/src/ui/preferences/labels.rs"]
+pub mod labels;
+mod navigation {
+    pub use super::labels;
+}
 #[path = "../../panel/src/ui/grid.rs"]
 pub mod grid;
 
@@ -43,6 +48,9 @@ struct View {
     panel: Panel,
     mode: Mode,
     parameters: Parameters,
+    gestures: Option<ty_plus_tiles::preferences::Preferences>,
+    pad: arrange::Pad,
+    pad_rect: Option<Rect>,
     tabs: [Rect; 3],
     options: Vec<Rect>,
     apply: Option<Rect>,
@@ -82,6 +90,9 @@ impl View {
             panel,
             mode: Mode::Time,
             parameters: Parameters::default(),
+            pad: Default::default(),
+            pad_rect: None,
+            gestures: None,
             tabs: Default::default(),
             options: vec![],
             apply: None,
@@ -95,6 +106,13 @@ impl View {
 impl App for View {
     fn ui(&mut self, ui: &mut Ui<'_>) {
         ui.scroll().fill().px(8).py(4).gap(6).children(|ui| {
+            if let Some(settings) = self.gestures {
+                ui.set_locale(if settings.japanese {
+                    cpui::Locale::ja()
+                } else {
+                    cpui::Locale::en()
+                });
+            }
             let previous = (self.mode, self.parameters);
             self.tabs = arrange::tabs(ui, &mut self.mode).map(|response| response.rect());
             self.options = self
@@ -103,6 +121,9 @@ impl App for View {
                 .iter()
                 .map(|r| r.rect())
                 .collect();
+            self.pad_rect = self
+                .pad
+                .ui(ui, self.mode, self.gestures, &mut self.parameters);
             if previous != (self.mode, self.parameters) {
                 self.revision += 1;
             }
@@ -113,11 +134,11 @@ impl App for View {
             let plan = match operation.plan(&self.host.scene) {
                 Ok(plan) => plan,
                 Err(message) => {
-                    self.summary = vec![message];
+                    self.summary = vec![labels::tr(ui, &message).to_owned()];
                     return;
                 }
             };
-            self.summary = arrange::summary(&plan);
+            self.summary = arrange::summary(ui, &plan);
             let apply = arrange::review(ui, &plan, self.revision, false);
             self.apply = Some(apply.rect());
             if apply.clicked() {
@@ -280,4 +301,120 @@ fn installed_align_and_anchor_widgets_have_independent_click_targets() {
         view.intents,
         [Intent::Open(Item::Align), Intent::Open(Item::Anchor)]
     );
+}
+
+impl Dock {
+    fn stroke(&mut self, area: Rect, points: &[(f32, f32)]) {
+        let (x, y) = (area.x + area.w / 2., area.y + area.h / 2.);
+        for (i, (dx, dy)) in points.iter().enumerate() {
+            self.ctx.input.pointer = Some((x + dx, y + dy));
+            self.ctx.input.pressed = i == 0;
+            self.ctx.input.down = i + 1 < points.len();
+            self.ctx.input.released = i + 1 == points.len();
+            self.ctx.frame(&mut self.surface, &mut self.view);
+        }
+        self.draw();
+    }
+}
+
+#[test]
+fn gesture_switches_persist_and_only_choose_a_preview_until_confirmed() {
+    use ty_plus_operations::spatial::{Axis, Edge, Operation, Reference};
+    use ty_plus_tiles::preferences::{Preferences, Snapshot};
+    let scratch = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.tmp/runs/tiles");
+    std::fs::create_dir_all(&scratch).unwrap();
+    let dir = tempfile::tempdir_in(scratch).unwrap();
+    let root = ty_plus_workspace::migration::create(dir.path()).unwrap();
+    let load = |alignment, anchor_point| {
+        let values = Preferences {
+            alignment,
+            anchor_point,
+            ..Default::default()
+        };
+        Snapshot::read(&root)
+            .unwrap()
+            .edit(values)
+            .apply(&root, || root.is_dir())
+            .unwrap();
+        Snapshot::read(&root).unwrap().current()
+    };
+    for width in [240., 360.] {
+        let mut dock = Dock {
+            ctx: Context::new(Theme::dark()),
+            surface: Offscreen::new(width, 720., 1.).unwrap(),
+            view: View::new(),
+        };
+        dock.view.gestures = load(true, false);
+        dock.draw();
+        dock.click(dock.view.tabs[1]);
+        let pad = dock.view.pad_rect.unwrap();
+        assert!(pad.x >= 0. && pad.right() <= width && pad.w >= 150.);
+        let operation = |dock: &Dock| dock.view.parameters.operation(dock.view.mode).unwrap();
+        let reference = Reference::Selection;
+        dock.stroke(pad, &[(0., 0.), (32., 0.), (32., 0.)]);
+        assert_eq!(
+            operation(&dock),
+            Operation::Align(Axis::Horizontal, Edge::End, reference)
+        );
+        dock.stroke(pad, &[(0., 0.), (32., 0.), (-10., 0.)]);
+        assert_eq!(
+            operation(&dock),
+            Operation::Align(Axis::Horizontal, Edge::Middle, reference)
+        );
+        dock.stroke(pad, &[(0., 0.), (32., 0.), (32., 32.)]);
+        assert_eq!(operation(&dock), Operation::Distribute(Axis::Horizontal));
+        assert!(dock.view.apply.is_none());
+        assert!(dock.view.host.calls.is_empty());
+        dock.view.gestures.as_mut().unwrap().japanese = true;
+        dock.draw();
+        assert!(dock.view.summary[0].contains("3層以上"));
+        assert_eq!(operation(&dock), Operation::Distribute(Axis::Horizontal));
+        dock.view.gestures = load(false, true);
+        dock.draw();
+        assert!(dock.view.pad_rect.is_none());
+        dock.stroke(pad, &[(0., 0.), (32., 0.), (32., 0.)]);
+        assert_eq!(operation(&dock), Operation::Distribute(Axis::Horizontal));
+        dock.click(dock.view.options[2]);
+        assert_eq!(
+            operation(&dock),
+            Operation::Align(Axis::Horizontal, Edge::End, reference)
+        );
+        dock.click(dock.view.tabs[2]);
+        let pad = dock.view.pad_rect.unwrap();
+        dock.stroke(pad, &[(0., 0.), (8., 0.)]);
+        assert_eq!(
+            operation(&dock),
+            Operation::Anchor([Edge::Middle, Edge::Middle], reference)
+        );
+        dock.stroke(pad, &[(0., 0.), (-30., 0.), (-30., -32.)]);
+        assert_eq!(
+            operation(&dock),
+            Operation::Anchor([Edge::Start, Edge::Start], reference)
+        );
+        assert!(dock.view.host.calls.is_empty());
+        dock.view.gestures.as_mut().unwrap().japanese = true;
+        dock.draw();
+        assert!(dock.view.summary.iter().any(|text| text.contains("基準点")));
+        assert_eq!(
+            operation(&dock),
+            Operation::Anchor([Edge::Start, Edge::Start], reference)
+        );
+        dock.view.gestures.as_mut().unwrap().japanese = false;
+        dock.draw();
+        assert!(dock.view.summary.iter().any(|text| text.contains("Anchor")));
+        assert!(dock.view.host.calls.is_empty());
+        dock.click(dock.view.apply.unwrap());
+        assert_eq!((dock.view.groups, dock.view.host.calls.len()), (1, 4));
+        assert_eq!(dock.view.host.scene.layers[0].anchor.xy, [0., 0.]);
+        assert_eq!(dock.view.host.scene.layers[0].position.xy, [70., 70.]);
+        dock.view.gestures = load(true, false);
+        dock.draw();
+        assert!(dock.view.pad_rect.is_none());
+        dock.stroke(pad, &[(0., 0.), (32., 0.), (32., 32.)]);
+        assert_eq!(
+            operation(&dock),
+            Operation::Anchor([Edge::Start, Edge::Start], reference)
+        );
+        assert_eq!((dock.view.groups, dock.view.host.calls.len()), (1, 4));
+    }
 }

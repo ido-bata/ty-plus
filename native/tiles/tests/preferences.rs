@@ -34,8 +34,9 @@ fn fixture() -> tempfile::TempDir {
 #[derive(Default)]
 struct Form {
     shelf: Shelf,
+    wake: Option<cpui::Waker>,
     action: Option<Action>,
-    areas: [Rect; 13],
+    areas: [Rect; 15],
     reject: bool,
     inspected: String,
     root: Option<PathBuf>,
@@ -46,6 +47,7 @@ struct Form {
     switch_after_save: Option<PathBuf>,
     open_copy: Option<PathBuf>,
     editing: bool,
+    transfer: bool,
 }
 
 impl Form {
@@ -71,6 +73,7 @@ impl Form {
 
 impl App for Form {
     fn ui(&mut self, ui: &mut Ui<'_>) {
+        self.wake = Some(ui.waker());
         self.shelf.poll();
         if self.root.is_some() && !self.started {
             self.started = true;
@@ -80,12 +83,15 @@ impl App for Form {
             self.dispatch(ui, Request::Choose(Choice::Open(next)));
         }
         self.shelf.appearance.apply(ui);
+        self.shelf.transfer_status(ui);
         let busy = self.shelf.busy();
         let mut request = None;
         workspace_body(ui, Tool::Workspace, busy, |ui, _| {
             ui.text(ui::navigation::labels::tr(ui, &self.shelf.status))
                 .w_fill();
-            if self.reject {
+            if self.transfer {
+                request = self.shelf.location_controls(ui, busy || self.editing);
+            } else if self.reject {
                 let (_, areas) = self.shelf.appearance.draw(ui, false, |text| {
                     self.inspected = text.to_owned();
                     false
@@ -97,6 +103,15 @@ impl App for Form {
             }
         });
         if let Some(request) = request {
+            if self.transfer {
+                self.requests.push(match &request {
+                    Request::Backup(_) => "backup",
+                    Request::Choose(Choice::Restore { .. }) => "open backup",
+                    _ => panic!("unexpected transfer command"),
+                });
+                self.dispatch(ui, request);
+                return;
+            }
             let Request::Preferences(action) = request else {
                 panic!("unexpected workspace action");
             };
@@ -303,6 +318,18 @@ fn settle(ctx: &mut Context, screen: &mut Offscreen, form: &mut Form) {
     }
 }
 
+fn finish_palette(ctx: &mut Context, screen: &mut Offscreen, form: &mut Form) {
+    // CPUI fades between palettes over twice the theme motion duration.
+    // Advance the frame clock so the assertion is independent of CPU speed.
+    let start = std::time::Instant::now();
+    let step = std::time::Duration::from_millis(16);
+    let frames = (2. * ctx.theme().motion / step.as_secs_f32()).ceil() as u32;
+    for frame in 1..=frames + 1 {
+        ctx.input.time = Some(start + step * frame);
+        ctx.frame(screen, form);
+    }
+}
+
 fn workspace() -> (tempfile::TempDir, Form, PathBuf) {
     let dir = fixture();
     let root = ty_plus_workspace::migration::create(dir.path()).unwrap();
@@ -338,15 +365,7 @@ fn workspace_controls_discard_save_and_reload_both_languages_without_an_edit() {
         .push_str(r##"{"color-ty-accent":"#3366ff"}"##);
     settle(&mut ctx, &mut screen, &mut form);
     click(&mut ctx, &mut screen, &mut form, 7);
-    // CPUI fades between palettes over twice the theme motion duration.
-    // Advance the frame clock so the assertion is independent of CPU speed.
-    let start = std::time::Instant::now();
-    let step = std::time::Duration::from_millis(16);
-    let frames = (2. * ctx.theme().motion / step.as_secs_f32()).ceil() as u32;
-    for frame in 1..=frames + 1 {
-        ctx.input.time = Some(start + step * frame);
-        ctx.frame(&mut screen, &mut form);
-    }
+    finish_palette(&mut ctx, &mut screen, &mut form);
     assert_eq!(ctx.theme().accent, Color::hex(0x3366ff));
     form.editing = true;
     settle(&mut ctx, &mut screen, &mut form);
@@ -537,3 +556,9 @@ fn changed_location_failure_after_commit_retires_the_old_workspace() {
     assert_eq!(form.shelf.root, Some(second));
     assert_eq!(form.requests, ["reload"]);
 }
+
+#[path = "preferences/round_trip.rs"]
+mod round_trip;
+
+#[path = "preferences/archive.rs"]
+mod archive;

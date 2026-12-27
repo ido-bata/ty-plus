@@ -19,7 +19,7 @@ pub struct Editor {
     confirm: bool,
     verify: bool,
     #[cfg(test)]
-    pub(crate) areas: [Rect; 13],
+    pub(crate) areas: [Rect; 15],
 }
 
 fn colors(mut theme: Theme, palette: Palette) -> Theme {
@@ -103,6 +103,13 @@ impl Editor {
         self.confirm = false;
     }
 
+    pub fn gestures(&self) -> Option<Preferences> {
+        if self.verify || self.snapshot.as_ref()?.current().is_none() {
+            return None;
+        }
+        Some(self.draft)
+    }
+
     pub fn dirty(&self) -> bool {
         self.snapshot
             .as_ref()
@@ -147,7 +154,7 @@ impl Editor {
         ui: &mut Ui<'_>,
         busy: bool,
         preview: impl FnOnce(&str) -> bool,
-    ) -> (Option<Action>, [Rect; 13]) {
+    ) -> (Option<Action>, [Rect; 15]) {
         ui.column()
             .w_fill()
             .gap(4)
@@ -160,8 +167,8 @@ impl Editor {
         ui: &mut Ui<'_>,
         busy: bool,
         preview: impl FnOnce(&str) -> bool,
-    ) -> (Option<Action>, [Rect; 13]) {
-        let mut areas = [Rect::default(); 13];
+    ) -> (Option<Action>, [Rect; 15]) {
+        let mut areas = [Rect::default(); 15];
         let Some(snapshot) = &self.snapshot else {
             if self.verify {
                 return (reload(ui, busy, &mut areas[12]), areas);
@@ -211,7 +218,7 @@ impl Editor {
             }
             ui.text(tr(
                 ui,
-                "Save preferences only. Gestures are unavailable in this panel.",
+                "Drag in the Align or Anchor pad to preview changes. Confirm to apply.",
             ))
             .w_fill();
             ui.checkbox(
@@ -258,28 +265,79 @@ impl Editor {
             if reset.clicked() {
                 self.draft.palette = Palette::default();
             }
-            ui.text(tr(ui, "Color tokens (JSON)")).w_fill();
+            match snapshot.legacy_colors() {
+                Ok(Some(colors)) => {
+                    if ui
+                        .button(tr(ui, "Preview legacy theme colors"))
+                        .w_fill()
+                        .disabled(busy)
+                        .clicked()
+                    {
+                        self.draft.palette = colors;
+                    }
+                }
+                Err(message) => {
+                    ui.text(tr(ui, message)).w_fill();
+                }
+                Ok(None) => (),
+            }
+            ui.text(tr(ui, "Colors or panel settings (JSON)")).w_fill();
             areas[6] = ui
                 .text_input(&mut self.tokens)
                 .multiline(3)
                 .w_fill()
                 .response()
                 .rect();
-            if ui.button(tr(ui, "Export colors")).w_fill().clicked() {
-                self.tokens = self.draft.palette.export();
-                self.message = "";
-            }
-            let import = ui
-                .button(tr(ui, "Import colors"))
-                .w_fill()
-                .disabled(busy)
-                .response();
-            areas[7] = import.rect();
-            if import.clicked() {
-                match self.draft.palette.import(&self.tokens) {
-                    Ok(colors) => self.draft.palette = colors,
-                    Err(_) => self.message = "Check the color tokens. Preview unchanged.",
-                }
+            for settings in [false, true] {
+                ui.row().gap(4).w_fill().children(|ui| {
+                    let (save, load) = if settings {
+                        ("Export settings", "Load settings")
+                    } else {
+                        ("Export colors", "Import colors")
+                    };
+                    let export = ui
+                        .button(tr(ui, save))
+                        .w_fill()
+                        .small()
+                        .disabled(busy)
+                        .response();
+                    if settings {
+                        areas[13] = export.rect();
+                    }
+                    if export.clicked() {
+                        self.tokens = if settings {
+                            self.draft.export()
+                        } else {
+                            self.draft.palette.export()
+                        };
+                        self.message = "JSON ready in the field above.";
+                    }
+                    let import = ui
+                        .button(tr(ui, load))
+                        .w_fill()
+                        .small()
+                        .disabled(busy)
+                        .response();
+                    areas[if settings { 14 } else { 7 }] = import.rect();
+                    if import.clicked() {
+                        self.message = "";
+                        if settings {
+                            match Preferences::import(&self.tokens) {
+                                Ok(draft) => self.draft = draft,
+                                Err(_) => {
+                                    self.message = "Check the panel settings. Preview unchanged."
+                                }
+                            }
+                        } else {
+                            match self.draft.palette.import(&self.tokens) {
+                                Ok(colors) => self.draft.palette = colors,
+                                Err(_) => {
+                                    self.message = "Check the color tokens. Preview unchanged."
+                                }
+                            }
+                        }
+                    }
+                });
             }
             if self.draft != before {
                 self.message = "";

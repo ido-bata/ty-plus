@@ -203,7 +203,7 @@ impl Recipe {
 
 /// Reject unknown versions, wrong operations and invalid curve parameters before
 /// changing even a different saved slot. Retain the original recipe bytes.
-fn validate(kind: &str, bytes: &[u8]) -> Result<(), Failed> {
+pub(crate) fn validate(kind: &str, bytes: &[u8]) -> Result<(), Failed> {
     match kind {
         "easing" => Curve::load(bytes).map(|_| ()),
         "motion" => Motion::load(bytes).map(|_| ()),
