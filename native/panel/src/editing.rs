@@ -168,7 +168,11 @@ impl Session {
         workspace_busy: bool,
     ) -> Controls<'a> {
         let current = lease.target();
-        let changed = self.poll() || switched || self.last != current;
+        let target_changed = self.last != current;
+        if (switched || target_changed) && !self.busy() {
+            self.status.clear();
+        }
+        let changed = self.poll() || switched || target_changed;
         self.last = current;
         Controls {
             ctx,

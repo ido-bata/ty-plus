@@ -401,7 +401,7 @@ impl Shelf {
             Ok(result) => result,
         };
         self.pending = None;
-        let page = match result {
+        let mut page = match result {
             Err(Failed::Partial(message) | Failed::Unknown(message)) => {
                 self.status = message;
                 self.appearance.require_reload();
@@ -412,13 +412,19 @@ impl Shelf {
                 return None;
             }
             Ok(Load::Detached(message)) => {
-                *self = Self::default();
+                *self = Self {
+                    location: self.location,
+                    ..Self::default()
+                };
                 self.appearance.require_reload();
                 self.status = message;
                 return None;
             }
             Ok(Load::Recover(snapshot)) => {
-                *self = Self::default();
+                *self = Self {
+                    location: self.location,
+                    ..Self::default()
+                };
                 self.appearance.bind(snapshot);
                 self.status = "Check settings/app.json before restoring.".into();
                 return None;
@@ -453,6 +459,9 @@ impl Shelf {
         if let Some(tile) = page.focus {
             let tab = self.tab();
             tab.query.clear();
+            if tab.unlocked && tile.unavailable.is_none() {
+                page.notice = "Exit layout editing to apply the selected preset.".into();
+            }
             tab.chosen = Some(tile);
         }
         self.status = if !page.notice.is_empty() {
@@ -619,8 +628,12 @@ impl Shelf {
             } else {
                 "Edit layout"
             };
+            let editing = self.tab().unlocked;
             ui.checkbox(&mut self.tab().unlocked, tr(ui, label))
                 .disabled(busy);
+            if editing && !self.tab().unlocked && self.chosen().is_some() {
+                self.status = "Check the selected preset and layers before applying.".into();
+            }
         }
         next
     }
