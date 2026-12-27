@@ -1,5 +1,5 @@
 //! Production CPUI controls to a typed, in-memory transform host.
-#[path = "../../panel/src/ui/arrange.rs"]
+#[path = "../../panel/src/ui/alignment/arrange.rs"]
 mod arrange;
 #[path = "../../panel/src/ui/grid.rs"]
 pub mod grid;

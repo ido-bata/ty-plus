@@ -1,5 +1,11 @@
 //! Real CPUI controls shared with the windowless layout test.
-use cpui::{IconName, Rect, Response, Ui};
+#[path = "preferences/labels.rs"]
+pub mod labels;
+#[path = "mark.rs"]
+mod mark;
+
+use cpui::{Button, Element, IconName, Rect, Response, Ui};
+use labels::tr;
 
 #[derive(Clone, Copy, PartialEq, Hash, Debug)]
 pub enum Tool {
@@ -13,38 +19,110 @@ pub enum Tool {
     Online,
 }
 
-/// Ordered by how often a person reaches for the screen: apply first, then
-/// adjust, then manage. Icons carry the label; `title` stays the accessible
-/// name and tooltip.
-const TOOLS: [(Tool, &str, IconName); 8] = [
-    (Tool::Presets, "Presets", IconName::Layers),
-    (Tool::Layers, "Quick", IconName::Zap),
-    (Tool::Alignment, "Align", IconName::AlignCenter),
-    (Tool::Motion, "Fade", IconName::Droplet),
-    (Tool::Easing, "Easing", IconName::PenTool),
-    (Tool::Workspace, "Workspace", IconName::Folder),
-    (Tool::Library, "Library", IconName::Files),
-    (Tool::Online, "Online", IconName::Globe),
+const TOOLS: [(Tool, &str); 4] = [
+    (Tool::Presets, "Board"),
+    (Tool::Motion, "Adjust"),
+    (Tool::Library, "Library"),
+    (Tool::Workspace, "Setup"),
 ];
 
+pub(crate) fn tab(ui: &mut Ui<'_>, label: &str, active: bool, disabled: bool) -> Response {
+    compact_tab(ui, label, active)
+        .w_fill()
+        .disabled(disabled)
+        .response()
+}
+
+fn compact_tab<'u, 'a>(ui: &'u mut Ui<'a>, label: &str, active: bool) -> Element<'u, 'a, Button> {
+    let button = ui.button(tr(ui, label)).small();
+    if active {
+        button.primary()
+    } else {
+        button.ghost()
+    }
+}
+
 impl Tool {
-    pub fn navigation(&mut self, ui: &mut Ui<'_>) -> [Rect; TOOLS.len()] {
+    fn group(self) -> Self {
+        match self {
+            Self::Motion | Self::Easing | Self::Alignment | Self::Layers => Self::Motion,
+            Self::Library | Self::Online => Self::Library,
+            other => other,
+        }
+    }
+
+    pub fn navigation(&mut self, ui: &mut Ui<'_>, locked: bool) -> [Rect; TOOLS.len()] {
         let mut regions = [Rect::default(); TOOLS.len()];
-        ui.row().gap(2).w_fill().children(|ui| {
-            for (index, &(tool, title, icon)) in TOOLS.iter().enumerate() {
-                let response = ui.key(tool, |ui| {
-                    let button = ui.button(title).icon(icon).icon_only().small().ghost();
-                    let button = if tool == *self {
-                        button.primary()
-                    } else {
-                        button
-                    };
-                    button.tooltip(title).response()
+        let width = ui.available_width();
+        let icons = width >= 360.;
+        let columns = if width < 240. { 2 } else { 4 };
+        ui.column().px(6).py(2).gap(2).w_fill().children(|ui| {
+            for (row, group) in TOOLS.chunks(columns).enumerate() {
+                let count = group.len() as f32;
+                let branding = if row == 0 { 22. } else { 0. };
+                let tab_width = ((width - 12. - branding - (count - 1.) * 2.) / count)
+                    .floor()
+                    .max(1.);
+                ui.row().gap(2).w_fill().children(|ui| {
+                    if row == 0 {
+                        mark::draw(ui);
+                    }
+                    for (column, &(tool, title)) in group.iter().enumerate() {
+                        let active = self.group() == tool;
+                        let response = ui.key(("primary", tool), |ui| {
+                            let tooltip = tr(ui, title);
+                            let button = compact_tab(ui, title, active)
+                                .w(tab_width)
+                                .tooltip(tooltip)
+                                .disabled(locked && !active);
+                            if !icons {
+                                return button.response();
+                            }
+                            let icon = match tool {
+                                Self::Presets => IconName::Layers,
+                                Self::Motion => IconName::Droplet,
+                                Self::Library => IconName::Files,
+                                _ => IconName::Folder,
+                            };
+                            button.icon(icon).response()
+                        });
+                        regions[row * columns + column] = response.rect();
+                        if response.clicked() && !active {
+                            *self = tool;
+                        }
+                    }
                 });
-                regions[index] = response.rect();
-                if response.clicked() {
-                    *self = tool;
-                }
+            }
+            let secondary: &[(Tool, &str)] = match self.group() {
+                Self::Motion => &[
+                    (Self::Motion, "Fade"),
+                    (Self::Easing, "Easing"),
+                    (Self::Alignment, "Align"),
+                    (Self::Layers, "Quick"),
+                ],
+                Self::Library => &[(Self::Library, "Local"), (Self::Online, "Online")],
+                _ => &[],
+            };
+            for group in secondary.chunks(columns) {
+                let count = group.len() as f32;
+                let tab_width = ((width - 12. - (count - 1.) * 2.) / count).max(1.);
+                ui.row().gap(2).w_fill().children(|ui| {
+                    for &(tool, label) in group {
+                        if ui
+                            .key(("secondary", tool), |ui| {
+                                let tooltip = tr(ui, label);
+                                compact_tab(ui, label, *self == tool)
+                                    .w(tab_width)
+                                    .tooltip(tooltip)
+                                    .disabled(locked && *self != tool)
+                                    .response()
+                            })
+                            .clicked()
+                        {
+                            *self = tool;
+                        }
+                    }
+                });
             }
         });
         regions
@@ -57,13 +135,7 @@ pub fn panels(ui: &mut Ui<'_>, current: u8, busy: bool) -> (Option<u8>, [Rect; 5
     let mut regions = [Rect::default(); 5];
     ui.row().gap(3).w_fill().children(|ui| {
         for panel in 1..=5 {
-            let button = ui.button(panel.to_string()).small().disabled(busy).w_fill();
-            let button = if panel == current {
-                button.primary()
-            } else {
-                button
-            };
-            let response = button.response();
+            let response = tab(ui, &panel.to_string(), panel == current, busy);
             regions[usize::from(panel - 1)] = response.rect();
             if response.clicked() && !busy {
                 next = Some(panel);
@@ -75,9 +147,10 @@ pub fn panels(ui: &mut Ui<'_>, current: u8, busy: bool) -> (Option<u8>, [Rect; 5
 
 pub fn search_input(ui: &mut Ui<'_>, query: &mut String, focus: bool) -> [Rect; 2] {
     ui.row().gap(4).w_fill().children(|ui| {
+        let placeholder = tr(ui, "Search presets");
         let input = ui
             .text_input(query)
-            .placeholder("Search presets")
+            .placeholder(placeholder)
             .w_fill()
             .response();
         if focus {
@@ -85,7 +158,7 @@ pub fn search_input(ui: &mut Ui<'_>, query: &mut String, focus: bool) -> [Rect; 
             ui.scroll_into_view(&input);
         }
         let clear = ui
-            .button("Clear")
+            .button(tr(ui, "Clear"))
             .w(64)
             .disabled(query.is_empty())
             .response();
@@ -97,7 +170,9 @@ pub fn search_input(ui: &mut Ui<'_>, query: &mut String, focus: bool) -> [Rect; 
 }
 
 pub fn apply_selected(ui: &mut Ui<'_>, busy: bool) -> Response {
-    ui.button("Apply selected preset")
+    ui.button(tr(ui, "Apply selected preset"))
+        .small()
+        .primary()
         .icon(IconName::Play)
         .w_fill()
         .disabled(busy)
@@ -117,9 +192,15 @@ pub fn preset(ui: &mut Ui<'_>, title: &str, selected: bool, disabled: bool) -> R
         .map(|(offset, _)| format!("{}…", &title[..offset]));
     let button = ui
         .button(short.as_deref().unwrap_or(title))
+        .small()
+        .tooltip(title)
         .w_fill()
         .disabled(disabled);
-    let button = if selected { button.primary() } else { button };
+    let button = if selected {
+        button.primary()
+    } else {
+        button.ghost()
+    };
     button.response()
 }
 
@@ -137,7 +218,7 @@ mod tests {
     impl App for Fixture {
         fn ui(&mut self, ui: &mut Ui<'_>) {
             let mut tool = Tool::Presets;
-            self.regions = tool.navigation(ui).to_vec();
+            self.regions = tool.navigation(ui, false).to_vec();
             ui.scroll().fill().px(8).py(4).gap(6).children(|ui| {
                 ui.text("Titles · 3 selected layers").w_fill();
                 let (selection, tabs) = panels(ui, self.destination, false);
@@ -216,6 +297,73 @@ mod tests {
         click(&mut ctx, &mut target, &mut app, search + 4);
         ctx.frame(&mut target, &mut app);
         assert_eq!(app.applied, 1);
+    }
+
+    #[test]
+    fn changing_the_locale_renames_all_tools_without_moving_their_targets() {
+        struct Rail(Tool);
+        impl App for Rail {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                self.0.navigation(ui, false);
+            }
+        }
+        let mut target = Offscreen::new(240., 480., 1.).unwrap();
+        let mut context = Context::new(Theme::dark());
+        for (tool, secondary) in [
+            (Tool::Presets, [].as_slice()),
+            (
+                Tool::Motion,
+                &[
+                    ("Fade", "フェード"),
+                    ("Easing", "イーズ"),
+                    ("Align", "整列"),
+                    ("Quick", "クイック"),
+                ],
+            ),
+            (
+                Tool::Library,
+                &[("Local", "ローカル"), ("Online", "オンライン")],
+            ),
+        ] {
+            let mut app = Rail(tool);
+            let mut before = Vec::new();
+            for (locale, japanese) in [(cpui::Locale::en(), false), (cpui::Locale::ja(), true)] {
+                context.set_locale(locale);
+                for _ in 0..3 {
+                    context.frame(&mut target, &mut app);
+                }
+                let nodes = context.accessibility().nodes;
+                let bounds: Vec<_> = [
+                    ("Board", "ボード"),
+                    ("Adjust", "調整"),
+                    ("Library", "素材"),
+                    ("Setup", "設定"),
+                ]
+                .into_iter()
+                .chain(secondary.iter().copied())
+                .map(|(en, ja)| {
+                    let title = if japanese { ja } else { en };
+                    nodes
+                        .iter()
+                        .find(|(_, node)| {
+                            node.role() == cpui::accesskit::Role::Button
+                                && node.label() == Some(title)
+                        })
+                        .and_then(|(_, node)| node.bounds())
+                        .unwrap_or_else(|| panic!("missing tool {title}"))
+                })
+                .collect();
+                assert!(bounds[..TOOLS.len()]
+                    .iter()
+                    .all(|r| r.y0 == bounds[0].y0 && r.height() == 24.));
+                if japanese {
+                    assert_eq!(before, bounds);
+                } else {
+                    before = bounds;
+                }
+                assert_eq!(app.0, tool);
+            }
+        }
     }
 
     #[test]

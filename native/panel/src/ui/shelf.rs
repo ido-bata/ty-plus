@@ -1,5 +1,9 @@
 //! A tab has its own query, selection and layout history. All disk access runs off AE.
 use super::grid::{Frame, Tab};
+use super::{
+    navigation::labels::tr,
+    preferences::{Action, Editor},
+};
 use crate::dock::Lease;
 use cpui::Ui;
 use std::{
@@ -10,7 +14,9 @@ use std::{
     },
 };
 use ty_plus_tiles::{
-    load_ffx, reason,
+    load_ffx,
+    preferences::{Failure, Saved, Snapshot},
+    reason,
     settings::Settings,
     updates,
     workspace::{Board, Change, Channel, Choice, Location, Subscription},
@@ -35,22 +41,45 @@ pub fn workspace_body<'a>(
         .fill()
         .px(8)
         .py(4)
-        .gap(6)
+        .gap(4)
         .disabled(locked)
         .children(|ui| draw(ui, status_only));
 }
 
 pub enum Request {
+    Preferences(Action),
     Subscribe(Subscription, Channel),
     Update(updates::Action<'static>),
     Switch(u8),
+    Show(u8, Box<ty_plus_tiles::library::Entry>),
     Choose(Choice),
+    Export(PathBuf),
     Edit(Change),
 }
 
-enum Reply {
-    Workspace(Box<Page>),
+enum Load {
     Update(updates::Report<'static>),
+    Workspace(Box<Page>, Snapshot, bool),
+    Recover(Snapshot),
+    Detached(String),
+}
+
+fn preference_failure(error: Failure) -> Failed {
+    match error {
+        Failure::Unchanged(e) => Failed::Unchanged(e.to_string()),
+        Failure::DamagedCopyOnly => {
+            Failed::Partial("Damaged file copied. Restore failed. Reload and retry.".into())
+        }
+        Failure::BackupIncomplete => Failed::Partial(
+            "Settings changed. Backup incomplete. Check settings/app-previous-*.json and reload."
+                .into(),
+        ),
+        Failure::Unknown(_) => unknown_settings(),
+    }
+}
+
+fn unknown_settings() -> Failed {
+    Failed::Unknown("Cannot verify saved settings. Reload and check before retrying.".into())
 }
 
 struct Page {
@@ -63,6 +92,7 @@ struct Page {
     settings: Settings,
     board: Option<Arc<Board>>,
     notice: String,
+    focus: Option<FfxTile>,
 }
 
 fn read(
@@ -73,7 +103,10 @@ fn read(
 ) -> Result<Page, Failed> {
     let root = ty_plus_tiles::selected_root(&root)?;
     let storage_error = |e: std::io::Error| Failed::Unchanged(e.to_string());
-    let board = Tab::resume(previous, Board::read(&root, number).map_err(storage_error)?);
+    let board = Tab::resume(
+        previous,
+        Some(Board::read_or_empty(&root, number).map_err(storage_error)?),
+    );
     let tiles = load_ffx(&root, number).map_err(storage_error)?;
     let items = ty_plus_tiles::library::panel_items(&root, number);
     let settings = Settings::read(&root);
@@ -88,9 +121,11 @@ fn read(
         settings,
         board,
         notice,
+        focus: None,
     })
 }
 
+#[cfg(not(test))]
 fn location() -> Result<Location, Failed> {
     if cfg!(feature = "installed") {
         return crate::catalog::image()
@@ -110,9 +145,15 @@ fn location() -> Result<Location, Failed> {
         .ok_or_else(|| Failed::Unchanged("Cannot locate application support.".into()))
 }
 
+#[cfg(test)]
+fn location() -> Result<Location, Failed> {
+    Err(Failed::Expired)
+}
+
 pub struct Shelf {
     pub operation_query: String,
     pub named: Result<Vec<ty_plus_tiles::library::Recipe>, Failed>,
+    pub appearance: Editor,
     subscription: Option<Result<Subscription, String>>,
     next_channel: Option<Channel>,
     pub items: Result<ty_plus_tiles::library::PanelItems, Failed>,
@@ -121,10 +162,11 @@ pub struct Shelf {
     pub tiles: Vec<FfxTile>,
     pub number: u8,
     pub status: String,
-    pub(crate) tabs: [Tab; 5],
+    tabs: [Tab; 5],
+    location: fn() -> Result<Location, Failed>,
     source: String,
     destination: String,
-    pending: Option<Receiver<Result<Reply, Failed>>>,
+    pending: Option<Receiver<Result<Load, Failed>>>,
 }
 
 impl Default for Shelf {
@@ -132,6 +174,7 @@ impl Default for Shelf {
         Self {
             operation_query: String::new(),
             named: Ok(vec![]),
+            appearance: Editor::default(),
             subscription: None,
             next_channel: None,
             offer: None,
@@ -141,6 +184,7 @@ impl Default for Shelf {
             number: 1,
             status: String::new(),
             tabs: Default::default(),
+            location,
             source: String::new(),
             destination: String::new(),
             pending: None,
@@ -149,6 +193,14 @@ impl Default for Shelf {
 }
 
 impl Shelf {
+    #[cfg(test)]
+    pub fn with_location(location: fn() -> Result<Location, Failed>) -> Self {
+        Self {
+            location,
+            ..Self::default()
+        }
+    }
+
     fn tab(&mut self) -> &mut Tab {
         &mut self.tabs[usize::from(self.number - 1)]
     }
@@ -158,6 +210,17 @@ impl Shelf {
     }
 
     pub fn start(&mut self, wake: cpui::Waker, lease: Lease, request: Request) {
+        self.start_at(wake, lease, request, self.location);
+    }
+
+    /// Resolve the location again on the worker before publishing an edit.
+    pub(crate) fn start_at(
+        &mut self,
+        wake: cpui::Waker,
+        lease: Lease,
+        request: Request,
+        locate: impl Fn() -> Result<Location, Failed> + Send + 'static,
+    ) {
         if self.busy() {
             return;
         }
@@ -165,34 +228,99 @@ impl Shelf {
         self.offer = None;
         self.status = match &request {
             Request::Update(updates::Action::Check(_)) => "Checking public releases…",
-            Request::Update(updates::Action::Reserve(_)) => {
-                "Checking the selected release and downloading…"
-            }
+            Request::Update(updates::Action::Confirm(review)) => match review.as_ref() {
+                updates::Review::Download(_) => "Checking the selected release and downloading…",
+                updates::Review::Quarantine(_) => "Checking the damaged reservation…",
+            },
             _ => "Checking workspace…",
         }
         .into();
+        let binding = if matches!(request, Request::Choose(_) | Request::Preferences(_)) {
+            root.clone()
+        } else {
+            None
+        };
         let number = match &request {
-            Request::Switch(n @ 1..=5) => *n,
-            Request::Switch(_) => return,
+            Request::Switch(n) if *n != self.number && self.dirty_layout() => return,
+            Request::Show(..) | Request::Choose(_) | Request::Export(_) if self.dirty_layout() => {
+                return
+            }
+            Request::Switch(n @ 1..=5) | Request::Show(n @ 1..=5, _) => *n,
+            Request::Switch(_) | Request::Show(..) => return,
             Request::Choose(_) => 1,
             Request::Edit(_) if !self.tab().unlocked => return,
-            Request::Edit(_) | Request::Subscribe(_, _) | Request::Update(_) => self.number,
+            Request::Edit(change)
+                if self.dirty_layout() && !matches!(change, Change::Place { .. }) =>
+            {
+                return
+            }
+            Request::Edit(_)
+            | Request::Update(_)
+            | Request::Subscribe(_, _)
+            | Request::Preferences(_)
+            | Request::Export(_) => self.number,
         };
+        if matches!(request, Request::Show(..)) {
+            self.tab().chosen = None;
+        }
         let mut previous = if matches!(request, Request::Choose(_)) {
             None
         } else {
             self.tabs[usize::from(number - 1)].board.clone()
         };
         let (send, receive) = channel();
-        let task = move || {
+        let task = move |locate: &dyn Fn() -> Result<Location, Failed>| {
             let active = || lease.active();
             if !active() {
                 return Err(Failed::Expired);
             }
             let mut notice = String::new();
+            let mut number = number;
+            let mut receipt = None;
+            let resume = matches!(
+                request,
+                Request::Choose(Choice::Resume) | Request::Preferences(_)
+            );
+            let mut show = None;
             let root = match request {
+                Request::Update(action) => {
+                    return action
+                        .run(root.as_deref().ok_or(Failed::Expired)?, active)
+                        .map(Load::Update);
+                }
+                Request::Preferences(action) => {
+                    let path = locate()?.settings_root_while(active)?;
+                    if let Action::Save(edit) = action {
+                        if root.as_ref().is_some_and(|current| *current != path) {
+                            return Err(Failed::Expired);
+                        }
+                        let saved = edit
+                            .apply(&path, || {
+                                active()
+                                    && locate()
+                                        .and_then(|l| l.settings_root_while(active))
+                                        .is_ok_and(|p| p == path)
+                            })
+                            .map_err(preference_failure)?;
+                        notice = match saved.status {
+                            Saved::Unchanged => "Settings already match.",
+                            Saved::Settings => "Settings saved.",
+                            Saved::Restored => "Settings restored.",
+                            Saved::Repaired => "Settings recovered. Damaged file kept.",
+                        }
+                        .into();
+                        receipt = Some(saved);
+                    } else if root.as_ref() != Some(&path) {
+                        // Reload deliberately abandons the old workspace, including
+                        // its layout history, even if the two layouts look alike.
+                        previous = None;
+                        number = 1;
+                    }
+                    path
+                }
+                Request::Choose(Choice::Resume) => locate()?.settings_root_while(active)?,
                 Request::Choose(choice) => {
-                    let path = location()?.open(choice, active)?;
+                    let path = locate()?.open(choice, active)?;
                     if cfg!(feature = "installed") {
                         notice = ty_plus_tiles::workspace::running()?
                             .update_notice()
@@ -200,16 +328,16 @@ impl Shelf {
                     }
                     path
                 }
-                Request::Update(action) => {
-                    return action
-                        .run(root.as_deref().ok_or(Failed::Expired)?, active)
-                        .map(Reply::Update);
-                }
                 other => {
                     let path =
                         root.ok_or_else(|| Failed::Unchanged("Choose a workspace first.".into()))?;
                     let path = ty_plus_tiles::selected_root(&path)?;
-                    if let Request::Subscribe(settings, channel) = other {
+                    if let Request::Show(_, entry) = other {
+                        show = Some(entry);
+                    } else if let Request::Export(destination) = other {
+                        let saved = locate()?.export(&path, &destination, active)?;
+                        notice = format!("Library pack saved to {}.", saved.display());
+                    } else if let Request::Subscribe(settings, channel) = other {
                         settings
                             .save(&path, channel, active)
                             .map_err(|error| Failed::Unchanged(error.to_string()))?;
@@ -240,13 +368,62 @@ impl Shelf {
                     path
                 }
             };
-            read(root, number, previous, notice)
-                .map(Box::new)
-                .map(Reply::Workspace)
+            let reload = || {
+                let preferences =
+                    Snapshot::read(&root).map_err(|e| Failed::Unchanged(e.to_string()))?;
+                if receipt
+                    .as_ref()
+                    .is_some_and(|saved| !saved.matches(&preferences))
+                {
+                    return Err(unknown_settings());
+                }
+                if preferences.current().is_none() {
+                    return Ok(Load::Recover(preferences));
+                }
+                if resume && locate()?.open(Choice::Resume, active)? != root {
+                    return Err(Failed::Expired);
+                }
+                let mut page = read(root, number, previous, notice)?;
+                if let Some(entry) = show {
+                    if !ty_plus_tiles::library::entries(&page.root)?.contains(&entry) {
+                        return Err(Failed::Changed);
+                    }
+                    let tile = page
+                        .tiles
+                        .iter()
+                        .find(|tile| tile.current() && tile.preset_id == entry.id)
+                        .ok_or(Failed::Changed)?;
+                    page.notice = tile.unavailable.clone().unwrap_or_else(|| {
+                        format!("{} selected. Check the layers before applying.", tile.title)
+                    });
+                    page.focus = Some(tile.clone());
+                }
+                Ok(Load::Workspace(Box::new(page), preferences, resume))
+            };
+            match reload() {
+                Err(_) if receipt.is_some() => Err(unknown_settings()),
+                result => result,
+            }
         };
         if std::thread::Builder::new()
             .spawn(move || {
-                if send.send(task()).is_ok() {
+                let result = match task(&locate) {
+                    Err(error)
+                        if binding.is_some()
+                            && locate().and_then(|location| location.settings_root()).ok()
+                                != binding =>
+                    {
+                        // The choice may already be committed. Do not leave the
+                        // previous workspace actionable after a failed page load.
+                        let message = match error {
+                            Failed::Partial(message) | Failed::Unknown(message) => message,
+                            _ => "Workspace changed. Reload or choose another copy.".into(),
+                        };
+                        Ok(Load::Detached(message))
+                    }
+                    result => result,
+                };
+                if send.send(result).is_ok() {
                     wake.wake();
                 }
             })
@@ -269,22 +446,56 @@ impl Shelf {
     pub fn poll(&mut self) -> Option<Settings> {
         let result = match self.pending.as_ref()?.try_recv() {
             Err(TryRecvError::Empty) => return None,
-            Err(TryRecvError::Disconnected) => {
-                Err(Failed::Unknown("Workspace reader stopped.".into()))
-            }
+            Err(TryRecvError::Disconnected) => Err(Failed::Unknown(
+                "Workspace reader stopped. Reload and verify changes.".into(),
+            )),
             Ok(result) => result,
         };
         self.pending = None;
-        let page = match result {
+        let mut page = match result {
+            Err(Failed::NoTarget) if self.root.is_none() => {
+                self.status.clear();
+                return None;
+            }
+            Err(Failed::Partial(message) | Failed::Unknown(message)) => {
+                self.status = message;
+                self.appearance.require_reload();
+                return None;
+            }
             Err(error) => {
                 self.status = reason(error);
                 return None;
             }
-            Ok(Reply::Workspace(page)) => *page,
-            Ok(Reply::Update(report)) => {
+            Ok(Load::Update(report)) => {
                 self.offer = report.offer;
                 self.status = report.message;
                 return None;
+            }
+            Ok(Load::Detached(message)) => {
+                *self = Self {
+                    location: self.location,
+                    ..Self::default()
+                };
+                self.appearance.require_reload();
+                self.status = message;
+                return None;
+            }
+            Ok(Load::Recover(snapshot)) => {
+                *self = Self {
+                    location: self.location,
+                    ..Self::default()
+                };
+                self.appearance.bind(snapshot);
+                self.status = "Check settings/app.json before restoring.".into();
+                return None;
+            }
+            Ok(Load::Workspace(page, snapshot, resume)) => {
+                if !resume && self.root.as_ref() == Some(&page.root) {
+                    self.appearance.refresh(snapshot);
+                } else {
+                    self.appearance.bind(snapshot);
+                }
+                *page
             }
         };
         if self.root.as_ref() != Some(&page.root)
@@ -305,17 +516,23 @@ impl Shelf {
         self.tiles = page.tiles;
         self.items = page.items;
         self.tabs[usize::from(self.number - 1)].install(page.board, &self.tiles);
+        if let Some(tile) = page.focus {
+            let tab = self.tab();
+            tab.query.clear();
+            if tab.unlocked && tile.unavailable.is_none() {
+                page.notice = "Exit layout editing to apply the selected preset.".into();
+            }
+            tab.chosen = Some(tile);
+        }
         self.status = if !page.notice.is_empty() {
             page.notice
-        } else if self.tiles.is_empty() {
-            format!("Panel {}", self.number)
         } else {
-            "Double-click a preset.".into()
+            String::new()
         };
         Some(page.settings)
     }
 
-    pub fn chooser(&mut self, ui: &mut Ui<'_>, busy: bool) -> Option<Request> {
+    fn subscription(&mut self, ui: &mut Ui<'_>, busy: bool) -> Option<Request> {
         match &self.subscription {
             Some(Ok(state)) => {
                 let current = state.current.or_else(|| {
@@ -323,21 +540,34 @@ impl Shelf {
                         .ok()
                         .map(|plugin| plugin.default_channel())
                 });
-                ui.heading("Update channel").w_fill();
+                ui.heading(tr(ui, "Update channel")).w_fill();
                 ui.text(format!(
                     "Using {}",
                     current.map(Channel::key).unwrap_or("the installed channel")
                 ))
                 .w_fill();
-                ui.text("Stable only, Beta and stable, or Insider and all earlier channels. Save a channel before checking.").w_fill();
-                ui.row().gap(4).w_fill().children(|ui| {
+                ui.text(tr(
+                    ui,
+                    "Stable only, Beta and stable, or Insider and all earlier channels. Save a channel before checking.",
+                ))
+                .text_sm()
+                .muted()
+                .w_fill();
+                ui.text(tr(
+                    ui,
+                    "Saving changes the preference, not the installed version.",
+                ))
+                .text_sm()
+                .muted()
+                .w_fill();
+                ui.row().gap(2).w_fill().children(|ui| {
                     for channel in [Channel::Stable, Channel::Beta, Channel::Insider] {
-                        let button = ui.button(channel.key()).disabled(busy).w_fill();
-                        let button = if Some(channel) == self.next_channel.or(current) {
-                            button.primary()
-                        } else {
-                            button
-                        };
+                        let button = super::navigation::tab(
+                            ui,
+                            channel.key(),
+                            Some(channel) == self.next_channel.or(current),
+                            busy,
+                        );
                         if button.clicked() {
                             self.offer = None;
                             self.next_channel = Some(channel);
@@ -346,7 +576,8 @@ impl Shelf {
                 });
                 if let Some(channel) = self.next_channel.filter(|&ch| Some(ch) != current) {
                     if ui
-                        .button("Save update channel")
+                        .button(tr(ui, "Save update channel"))
+                        .small()
                         .w_fill()
                         .disabled(busy)
                         .clicked()
@@ -354,31 +585,43 @@ impl Shelf {
                         return Some(Request::Subscribe(state.clone(), channel));
                     }
                 } else if let Some(channel) = current.filter(|_| cfg!(feature = "installed")) {
-                    if let Some(review) = &self.offer {
-                        let candidate = review.candidate();
-                        ui.text(format!(
-                            "Version {} · {} · {:?}",
-                            candidate.version(),
-                            review.channel(),
-                            candidate.target()
-                        ))
-                        .w_fill();
-                        ui.text(candidate.url()).w_fill();
-                        ui.text("SHA-256").w_fill();
-                        for part in candidate.sha256().as_bytes().chunks(16) {
-                            ui.text(String::from_utf8_lossy(part).as_ref()).w_fill();
-                        }
-                        ui.text("Download and reserve this version? The updater must verify the publisher after AE and all writers stop.").w_fill();
-                        if ui.button("Cancel update").w_fill().disabled(busy).clicked() {
+                    if let Some(review) = self.offer.as_deref() {
+                        let (cancel, confirm, cancelled) = match review {
+                            updates::Review::Download(download) => {
+                                let candidate = download.candidate();
+                                ui.text(format!(
+                                    "Version {} · {} · {:?}",
+                                    candidate.version(),
+                                    download.channel(),
+                                    candidate.target()
+                                ))
+                                .w_fill();
+                                ui.text(candidate.url()).w_fill();
+                                ui.text("SHA-256").w_fill();
+                                for part in candidate.sha256().as_bytes().chunks(16) {
+                                    ui.text(String::from_utf8_lossy(part).as_ref()).w_fill();
+                                }
+                                ui.text("Download and reserve this version? The updater must verify the publisher after AE and all writers stop.").w_fill();
+                                (
+                                    "Cancel update",
+                                    "Download and reserve",
+                                    "Cancelled. No archive downloaded.",
+                                )
+                            }
+                            updates::Review::Quarantine(_) => {
+                                ui.text("Keep the files for diagnosis and clear the damaged or expired reservation? You will need to review the update again.").w_fill();
+                                (
+                                    "Keep reservation",
+                                    "Set aside reservation",
+                                    "Reservation unchanged.",
+                                )
+                            }
+                        };
+                        if ui.button(cancel).w_fill().disabled(busy).clicked() {
                             self.offer = None;
-                            self.status = "Cancelled. No archive downloaded.".into();
-                        } else if ui
-                            .button("Download and reserve")
-                            .w_fill()
-                            .disabled(busy)
-                            .clicked()
-                        {
-                            return Some(Request::Update(updates::Action::Reserve(
+                            self.status = cancelled.into();
+                        } else if ui.button(confirm).w_fill().disabled(busy).clicked() {
+                            return Some(Request::Update(updates::Action::Confirm(
                                 self.offer.take()?,
                             )));
                         }
@@ -393,42 +636,94 @@ impl Shelf {
             }
             None => (),
         }
-        ui.heading("Workspace").w_fill();
+        None
+    }
+
+    pub fn chooser(&mut self, ui: &mut Ui<'_>, busy: bool) -> Option<Request> {
+        let locked = busy || self.appearance.dirty();
+        if let Some(request) = self.subscription(ui, locked) {
+            return Some(request);
+        }
+        if self.root.is_some()
+            && ui
+                .button(tr(ui, "Reload workspace"))
+                .small()
+                .disabled(locked)
+                .clicked()
+        {
+            return Some(Request::Switch(self.number));
+        }
+        if let Some(action) = self.appearance.ui(ui, busy) {
+            return Some(Request::Preferences(action));
+        }
+        self.workspace_picker(ui, locked)
+    }
+
+    pub(super) fn workspace_picker(&mut self, ui: &mut Ui<'_>, busy: bool) -> Option<Request> {
+        ui.heading(tr(ui, "Workspace")).w_fill();
         if let Some(path) = &self.root {
-            ui.text(path.display().to_string()).w_fill();
+            ui.text(path.display().to_string())
+                .text_sm()
+                .muted()
+                .w_fill();
         }
         if cfg!(feature = "installed") {
             ui.text("Using the active installation's workspace.")
                 .w_fill();
             return None;
         }
-        if !matches!(location(), Ok(Location::Preferences(_))) {
-            ui.text("Test session · fixed folder").w_fill();
+        if !matches!((self.location)(), Ok(Location::Preferences(_))) {
+            ui.text(tr(ui, "Test session · fixed folder"))
+                .text_sm()
+                .muted()
+                .w_fill();
             return None;
         }
-        ui.text("Open a native copy or copy a closed CEP workspace.")
+        if self.root.is_none()
+            && ui
+                .button(tr(ui, "Start empty"))
+                .primary()
+                .small()
+                .w_fill()
+                .disabled(busy)
+                .clicked()
+        {
+            return Some(Request::Choose(Choice::StartEmpty));
+        }
+        ui.text(tr(ui, "Open a native copy or copy a closed CEP workspace."))
+            .text_sm()
+            .muted()
             .w_fill();
+        let source_hint = tr(ui, "Original or native folder");
         ui.text_input(&mut self.source)
-            .placeholder("Original or native folder")
+            .placeholder(source_hint)
             .w_fill()
             .response();
         if ui
-            .button("Open native copy")
+            .button(tr(ui, "Open native copy"))
+            .small()
             .w_fill()
             .disabled(busy || self.source.is_empty())
             .clicked()
         {
             return Some(Request::Choose(Choice::Open(PathBuf::from(&self.source))));
         }
-        ui.text("Choose an empty folder for the new copy. The original stays in place.")
-            .w_fill();
+        ui.text(tr(
+            ui,
+            "Choose an empty folder for the new copy. The original stays in place.",
+        ))
+        .text_sm()
+        .muted()
+        .w_fill();
+        let destination_hint = tr(ui, "Empty destination folder");
         ui.text_input(&mut self.destination)
-            .placeholder("Empty destination folder")
+            .placeholder(destination_hint)
             .w_fill()
             .response();
         let disabled = busy || self.destination.is_empty();
         if ui
-            .button("Copy from original")
+            .button(tr(ui, "Copy from original"))
+            .small()
             .w_fill()
             .disabled(disabled || self.source.is_empty())
             .clicked()
@@ -439,7 +734,8 @@ impl Shelf {
             }));
         }
         if ui
-            .button("Create empty workspace")
+            .button(tr(ui, "Create empty workspace"))
+            .small()
             .w_fill()
             .disabled(disabled)
             .clicked()
@@ -448,34 +744,64 @@ impl Shelf {
                 self.destination.clone().into(),
             )));
         }
+        ui.heading("Library pack").w_fill();
+        ui.text("Transfer registrations, placements and managed presets to an empty folder. Includes scripts and images. Excludes preferences, plugin binaries and footage. Relink media after import.").w_fill();
+        if ui
+            .button("Export current library")
+            .w_fill()
+            .disabled(disabled || self.root.is_none())
+            .clicked()
+        {
+            return Some(Request::Export(self.destination.clone().into()));
+        }
+        ui.text(
+            "Import a trusted pack folder into a new workspace and open it. No preset will run.",
+        )
+        .w_fill();
+        if ui
+            .button("Import and open library")
+            .w_fill()
+            .disabled(disabled || self.source.is_empty())
+            .clicked()
+        {
+            return Some(Request::Choose(Choice::ImportPack {
+                source: self.source.clone().into(),
+                destination: self.destination.clone().into(),
+            }));
+        }
         None
     }
 
     pub fn tabs(&mut self, ui: &mut Ui<'_>, busy: bool) -> Option<Request> {
-        let mut next = super::navigation::panels(ui, self.number, busy)
+        let locked = busy || self.dirty_layout() || self.tab().dragging();
+        let next = super::navigation::panels(ui, self.number, locked)
             .0
             .map(Request::Switch);
+        if next.is_some() {
+            self.tab().cancel_drag();
+        }
         ui.key(("search", self.number), |ui| {
             let tab = self.tab();
             let focus = std::mem::take(&mut tab.focus_search);
             super::navigation::search_input(ui, &mut tab.query, focus);
         });
-        if ui
-            .button("Reload workspace")
-            .small()
-            .disabled(busy)
-            .w_fill()
-            .clicked()
-        {
-            next = Some(Request::Switch(self.number));
-        }
         if self.tab().board.is_some() {
-            let label = if self.tab().unlocked {
-                "Editing layout"
-            } else {
-                "Edit layout"
-            };
-            ui.checkbox(&mut self.tab().unlocked, label).disabled(busy);
+            let tab = self.tab();
+            let label = if tab.unlocked { "Done" } else { "Edit layout" };
+            if ui
+                .button(tr(ui, label))
+                .small()
+                .ghost()
+                .disabled(locked)
+                .clicked()
+            {
+                tab.cancel_draft();
+                tab.choosing_widget = false;
+                tab.unlocked = !tab.unlocked;
+                if !tab.unlocked && tab.chosen().is_some() {
+                    self.status = "Check the selected preset and layers before applying.".into();
+                }
+            }
         }
         next
     }
@@ -521,6 +847,25 @@ impl Shelf {
         self.tabs[usize::from(self.number - 1)].chosen()
     }
 
+    pub fn empty(&self) -> bool {
+        self.tabs[usize::from(self.number - 1)]
+            .board
+            .as_ref()
+            .is_none_or(|board| board.cells().next().is_none())
+    }
+
+    pub(super) fn editing_layout(&self) -> bool {
+        self.tabs[usize::from(self.number - 1)].unlocked
+    }
+
+    pub(super) fn dirty_layout(&self) -> bool {
+        self.editing_layout() && self.tabs[usize::from(self.number - 1)].dirty()
+    }
+
+    pub fn cancel_drag(&mut self) {
+        self.tab().cancel_drag();
+    }
+
     pub fn layout(&mut self, ui: &mut Ui<'_>, busy: bool) -> Option<Request> {
         ui.key(("layout", self.number), |ui| {
             super::position::edit(ui, self.tab(), busy, |_, _| {}).map(Request::Edit)
@@ -530,7 +875,32 @@ impl Shelf {
 
 #[cfg(test)]
 mod tests {
-    use super::Shelf;
+    use super::{channel, preference_failure, Failure, Shelf};
+
+    #[test]
+    fn a_partial_or_unknown_save_does_not_report_an_ae_edit_or_no_change() {
+        for (failure, expected) in [
+            (Failure::DamagedCopyOnly, "Damaged file copied."),
+            (
+                Failure::BackupIncomplete,
+                "Settings changed. Backup incomplete.",
+            ),
+            (
+                Failure::Unknown(std::io::Error::other("readback")),
+                "Cannot verify saved settings.",
+            ),
+        ] {
+            let (send, receive) = channel();
+            let mut shelf = Shelf {
+                pending: Some(receive),
+                ..Shelf::default()
+            };
+            assert!(send.send(Err(preference_failure(failure))).is_ok());
+            assert!(shelf.poll().is_none());
+            assert!(shelf.status.starts_with(expected));
+            assert!(!shelf.status.contains("No changes"));
+        }
+    }
 
     #[test]
     fn losing_the_reader_releases_the_dock_and_preserves_the_current_tab() {

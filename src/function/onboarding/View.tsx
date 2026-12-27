@@ -1,4 +1,5 @@
 import {
+	BrandMark,
 	Button,
 	IconButton,
 	isIMEComposing,
@@ -339,6 +340,9 @@ const dialogHeaderClass = css({
 });
 
 const dialogTitleClass = css({
+	display: "flex",
+	alignItems: "center",
+	gap: "2",
 	margin: 0,
 	fontSize: "shell",
 	fontWeight: "semibold",
@@ -1648,7 +1652,10 @@ export function View({ onCompleted }: ViewProps = {}): JSX.Element {
 			<div className={isFullscreen ? dialogFullscreenClass : dialogModalClass}>
 				<div className={dialogHeaderClass}>
 					<h2 className={dialogTitleClass} data-testid="onboarding-title">
-						{stepIndex + 1}. {stepTitles[stepIndex]}
+						<BrandMark className={css({ flexShrink: 0 })} />
+						<span>
+							{stepIndex + 1}. {stepTitles[stepIndex]}
+						</span>
 					</h2>
 					<div className={dialogHeaderRightClass}>
 						<span

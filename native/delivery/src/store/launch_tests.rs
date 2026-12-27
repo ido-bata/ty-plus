@@ -68,9 +68,12 @@ fn approved_archive_survives_contention_and_opens_once_after_exit() {
             .unwrap();
             let (release, bytes) = archive(target, "0.16.0", fixture(target, "0.16.0"));
             let feed = json!([release]);
-            let review = Review::check(&panel, target, || Ok(feed.clone()))
+            let Review::Download(review) = Review::check(&panel, target, || Ok(feed.clone()))
                 .unwrap()
-                .unwrap();
+                .unwrap()
+            else {
+                panic!("expected a download review");
+            };
             review
                 .reserve(&panel, || true, || Ok(feed.clone()), |_| Ok(bytes))
                 .unwrap();

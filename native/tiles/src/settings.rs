@@ -120,6 +120,7 @@ impl Settings {
             if !active() {
                 return Err(Failed::Expired);
             }
+            selected_root(&root)?;
             staged.persist(&path).map_err(|e| failure(e.error))?;
             Ok(Self::read(&root))
         })

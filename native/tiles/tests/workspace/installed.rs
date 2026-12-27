@@ -25,6 +25,7 @@ fn no_marker_or_preference_can_authorize_a_product_write() {
         Location::Isolated(root.clone()),
         Location::Installed(root.join("TyPlus.aex")),
     ] {
+        assert!(location.settings_root().is_err());
         assert!(location.open(Choice::Resume, active).is_err());
         assert!(location.open(Choice::Open(root.clone()), active).is_err());
     }

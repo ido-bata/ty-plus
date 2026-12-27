@@ -5,6 +5,11 @@ mod curve_review;
 mod details;
 #[path = "../../panel/src/ui/animation/fade.rs"]
 pub mod fade;
+#[path = "../../panel/src/ui/preferences/labels.rs"]
+pub mod labels;
+mod navigation {
+    pub use super::labels;
+}
 #[path = "../../panel/src/ui/quick.rs"]
 mod quick;
 #[path = "../../panel/src/ui/animation/transfer.rs"]
@@ -150,6 +155,7 @@ impl Opacity for Timeline {
 
 struct View {
     quick: bool,
+    query: String,
     settings: Settings,
     recipes: Vec<Recipe>,
     regions: BTreeMap<String, Rect>,
@@ -178,6 +184,7 @@ impl View {
         .unwrap();
         Self {
             quick,
+            query: String::new(),
             panel,
             recipes,
             settings: Settings::read(root),
@@ -201,7 +208,10 @@ impl View {
             let saved = quick::saved(ui, Ok(&self.settings), self.quick, false, |slot, rect| {
                 self.regions.insert(slot.kind().into(), rect);
             });
-            let named = quick::named(ui, Ok(&self.recipes), "", false, |id, rect| {
+            if self.quick {
+                quick::search(ui, Ok(&self.recipes), &mut self.query);
+            }
+            let named = quick::named(ui, Ok(&self.recipes), &self.query, false, |id, rect| {
                 self.regions.insert(id.into(), rect);
             });
             self.choice = saved.or(named);
@@ -338,6 +348,91 @@ impl Dock {
 }
 
 #[test]
+fn a_damaged_fade_reports_recovery_in_japanese_and_keeps_easing_available() {
+    let (_dir, root, _, _) = workspace();
+    let slot = root.join(".ty-plus-motion.json");
+    let valid = fs::read(&slot).unwrap();
+    fs::write(&slot, b"{").unwrap();
+    let mut view = View::open(&root, true);
+    let mut dock = Dock::new(&mut view, 240.);
+    dock.ctx.set_locale(cpui::Locale::ja());
+    dock.draw(&mut view);
+    assert!(dock
+        .ctx
+        .accessibility()
+        .nodes
+        .iter()
+        .any(|(_, n)| n.value() == Some("設定の形式を確認し、作業環境を再読込してください。")));
+    assert_eq!(view.regions["motion"].w, 0.);
+    assert!(view.regions["easing"].w > 0.);
+    assert_eq!(fs::read(&slot).unwrap(), b"{");
+    assert_eq!((view.calls, view.writes), (0, 0));
+
+    fs::write(&slot, valid).unwrap();
+    let mut reopened = View::open(&root, true);
+    dock.draw(&mut reopened);
+    dock.click(&mut reopened, "motion");
+    assert_eq!((reopened.calls, reopened.writes), (0, 0));
+    dock.click(&mut reopened, "apply");
+    assert_eq!((reopened.calls, reopened.writes), (1, 1));
+}
+
+#[test]
+fn switching_to_japanese_keeps_the_named_action_and_approval_separate() {
+    let (_dir, root, fade, _) = workspace();
+    // The author's title happens to match a built-in control in English.
+    library::edit(
+        &root,
+        &entry(&root, &fade),
+        Edit::Rename("Saved fade".into()),
+    )
+    .unwrap();
+    for quick in [true, false] {
+        let mut view = View::open(&root, quick);
+        let mut dock = Dock::new(&mut view, 240.);
+        let label =
+            |dock: &Dock, name: &str| {
+                dock.ctx.accessibility().nodes.iter().any(|(_, n)| {
+                    n.role() == cpui::accesskit::Role::Button && n.label() == Some(name)
+                })
+            };
+        assert!(label(&dock, "Saved fade"));
+        assert!(label(&dock, "Review easing"));
+        dock.ctx.set_locale(cpui::Locale::ja());
+        dock.draw(&mut view);
+        if quick && std::env::var_os("TY_PLUS_CAPTURE_LAYOUT").is_some() {
+            let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.tmp/runs/panel-proof");
+            fs::create_dir_all(&dir).unwrap();
+            let image = dock.surface.snapshot();
+            let mut ppm = format!("P6\n{} {}\n255\n", image.width, image.height).into_bytes();
+            for color in &image.pixels {
+                ppm.extend_from_slice(&color.to_be_bytes()[1..]);
+            }
+            fs::write(dir.join("quick-ja-240.ppm"), ppm).unwrap();
+        }
+        for name in [
+            "保存したフェード",
+            "保存したイーズ",
+            "フェードを確認",
+            "イーズを確認",
+        ] {
+            assert!(label(&dock, name), "missing {name}");
+        }
+        assert!(dock.ctx.accessibility().nodes.iter().any(|(_, n)| {
+            n.role() == cpui::accesskit::Role::Label && n.value() == Some("Saved fade")
+        }));
+        assert!(!label(&dock, "Saved fade"));
+        assert_eq!((view.calls, view.writes), (0, 0));
+        dock.click(&mut view, &fade);
+        assert_eq!((view.calls, view.writes), (0, 0));
+        assert!(view.timeline.0.is_empty());
+        dock.click(&mut view, "apply");
+        assert_eq!((view.calls, view.writes), (1, 1));
+        assert_eq!(view.timeline.0.len(), 2);
+    }
+}
+
+#[test]
 fn two_clicks_reuse_each_named_operation_in_a_new_session_without_reentering_values() {
     let (_dir, root, fade, curve) = workspace();
     for (id, is_fade) in [(&fade, true), (&curve, false)] {
@@ -378,6 +473,62 @@ fn two_clicks_reuse_each_named_operation_in_a_new_session_without_reentering_val
             }
         }
     }
+}
+
+#[test]
+fn imported_named_edits_keep_their_ids_but_never_a_source_selection_or_approval() {
+    use ty_plus_tiles::workspace::{Choice, Location};
+    let (dir, root, fade, curve) = workspace();
+    let base = dir.path().canonicalize().unwrap();
+    let prefs = Location::Preferences(base.join("source-prefs"));
+    let dest = Location::Preferences(base.join("destination-prefs"));
+    let source = prefs.open(Choice::Open(root), || base.is_dir()).unwrap();
+    let out = base.join("export");
+    let target = base.join("import");
+    fs::create_dir(&out).unwrap();
+    fs::create_dir(&target).unwrap();
+    let mut old = View::open(&source, true);
+    Dock::new(&mut old, 360.).click(&mut old, &fade);
+    assert!(old.lines[0].contains("Comp ID 7"));
+    old.panel.set_visible(false);
+    let pack = prefs.export(&source, &out, || base.is_dir()).unwrap();
+    let imported = dest
+        .open(
+            Choice::ImportPack {
+                source: pack,
+                destination: target,
+            },
+            || base.is_dir(),
+        )
+        .unwrap();
+    assert_eq!(
+        dest.open(Choice::Resume, || base.is_dir()).unwrap(),
+        imported
+    );
+    for (id, quick) in [(&fade, true), (&curve, false)] {
+        let mut app = View::open(&imported, quick);
+        app.destination = composition(12, 24.);
+        app.keys.last.time = 4.;
+        let mut dock = Dock::new(&mut app, 240.);
+        dock.click(&mut app, id);
+        assert!(app.lines[0].contains("Comp ID 12"));
+        assert_eq!((app.calls, app.writes), (0, 0));
+        dock.click(&mut app, "apply");
+        assert_eq!(app.outcome, Some(Ok(())));
+        assert_eq!((app.calls, app.writes), (1, 1));
+        if quick {
+            assert_eq!(app.timeline.0[&32][1].time, 1.25);
+            assert_eq!(app.timeline.0[&22][1].value, 55.);
+        } else {
+            assert_eq!(app.keys.first.outgoing.speed, -30.);
+            assert_eq!(app.keys.last.incoming.speed, -10.);
+        }
+    }
+    assert_eq!((old.calls, old.writes), (0, 0));
+    assert_eq!(
+        prefs.open(Choice::Resume, || base.is_dir()).unwrap(),
+        source
+    );
 }
 
 #[test]

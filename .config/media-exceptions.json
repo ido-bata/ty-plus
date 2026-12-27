@@ -5,6 +5,30 @@
 		{
 			"prefix": "rust/crates/host-filesystem/tests/fixtures/thumbnails/",
 			"reason": "Format-required decoder test fixtures: sample_64x64.png exercises the static PNG decode path and sample_animated.gif exercises the animated GIF frame path in rust/crates/host-filesystem/src/thumbnails/decode.test.rs"
+		},
+		{
+			"prefix": "public/brand/dark.png",
+			"reason": "Exact CEP Normal and RollOver icon for light panels. The host consumes a 23 px PNG with transparent pixels. Checked by scripts/check/bundle/brand.test.ts."
+		},
+		{
+			"prefix": "public/brand/light.png",
+			"reason": "Exact CEP DarkNormal and DarkRollOver icon for dark panels. The host consumes a 23 px PNG with transparent pixels. Checked by scripts/check/bundle/brand.test.ts."
+		},
+		{
+			"prefix": "web/public/brand/touch.png",
+			"reason": "The Apple touch icon is distributed as an exact 180 px RGBA PNG. Checked by scripts/check/bundle/brand.test.ts."
+		},
+		{
+			"prefix": "web/public/brand/black.png",
+			"reason": "The downloadable black production master is a lossless RGBA PNG for video compositing. Preserve edge alpha and the transparent cutout. Checked by scripts/check/bundle/brand.test.ts."
+		},
+		{
+			"prefix": "web/public/brand/white.png",
+			"reason": "The downloadable white production master is a lossless RGBA PNG for video compositing. Preserve edge alpha and the transparent cutout. Checked by scripts/check/bundle/brand.test.ts."
+		},
+		{
+			"prefix": "web/public/brand/share.png",
+			"reason": "Exact 1200 by 630 PNG for link preview consumers. Preserve the rendered lettering without requiring the source font. Checked by scripts/check/bundle/brand.test.ts."
 		}
 	]
 }

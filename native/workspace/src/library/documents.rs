@@ -2,7 +2,7 @@
 //! before the registration, so a stopped edit never leaves a dangling tile.
 use super::{ChangeError, Entry, Visibility};
 use crate::{
-    catalog::{id, key, Catalog, GROUPS, PRESETS},
+    catalog::{id, key, Catalog, GROUPS, PRESETS, RECIPES},
     files::{self, invalid},
     layout::Layout,
 };
@@ -15,7 +15,13 @@ use std::{
 };
 
 const SETTINGS: &str = "settings/app.json";
-pub(super) const RECIPES: &str = ".ty-plus-library.json";
+
+pub(super) fn supported(kind: &str, definition: &str) -> bool {
+    matches!(kind, "easing" | "motion")
+        && serde_json::from_str::<Value>(definition).is_ok_and(|data| {
+            data["version"] == 1 && data["operation"] == kind && data["arguments"].is_object()
+        })
+}
 
 pub(super) struct Documents {
     originals: BTreeMap<String, Value>,
@@ -182,17 +188,18 @@ impl Documents {
                 } else {
                     row["type"].as_str().ok_or_else(|| invalid(path))?
                 };
-                let (definition, panels) = if path == RECIPES {
-                    let text = row["definition"].as_str().ok_or_else(|| invalid(RECIPES))?;
-                    let data: Value = serde_json::from_str(text).map_err(|_| invalid(RECIPES))?;
-                    if !matches!(kind, "easing" | "motion")
-                        || data["version"] != 1
-                        || data["operation"] != kind
-                        || !data["arguments"].is_object()
-                    {
-                        return Err(invalid("unsupported saved operation"));
+                let mut panels = placements.remove(key).unwrap_or_default();
+                let mut definition = None;
+                let mut unavailable = None;
+                if path == RECIPES {
+                    if let Some(text) = row["definition"].as_str().filter(|s| supported(kind, s)) {
+                        definition = Some(text.to_owned());
+                    } else {
+                        unavailable = Some(
+                            "Unsupported operation or version. Preserved for a compatible editor.",
+                        );
                     }
-                    let panels = row["panels"]
+                    let legacy = row["panels"]
                         .as_array()
                         .ok_or_else(|| invalid(RECIPES))?
                         .iter()
@@ -203,12 +210,18 @@ impl Documents {
                                 .ok_or_else(|| invalid(RECIPES))
                         })
                         .collect::<io::Result<Vec<_>>>()?;
-                    (Some(text.to_owned()), panels)
-                } else {
-                    (None, placements.remove(key).unwrap_or_default())
-                };
+                    if !legacy.is_empty() {
+                        if !panels.is_empty() {
+                            return Err(invalid("ambiguous operation placements"));
+                        }
+                        panels = legacy;
+                    }
+                }
                 result.push(Entry {
                     visible: Visibility::bind(root, key),
+                    description: row["description"].as_str().unwrap_or_default().to_owned(),
+                    picture: row["descriptionImage"].as_str().map(str::to_owned),
+                    icon: crate::assets::icon(row).map(str::to_owned),
                     digest: row
                         .get("nativeSha256")
                         .map(|value| {
@@ -219,6 +232,7 @@ impl Documents {
                         })
                         .transpose()?,
                     definition,
+                    unavailable,
                     panels,
                     path: if path == PRESETS {
                         row["filePath"].as_str().map(str::to_owned)
@@ -248,7 +262,6 @@ impl Documents {
                 .as_array_mut()
                 .ok_or_else(|| invalid(RECIPES))?
                 .retain(|row| id(&row["id"]).ok() != Some(&entry.id));
-            return Ok(());
         }
         let original = HashSet::from([entry.id.clone()]);
         for panel in 1..=5 {
@@ -370,8 +383,15 @@ impl Documents {
         Ok(())
     }
 
-    pub fn commit(self, root: &Path) -> Result<(), ChangeError> {
+    pub fn commit(self, root: &Path, active: &dyn Fn() -> bool) -> Result<(), ChangeError> {
+        if !active() {
+            return Err(ChangeError::Expired);
+        }
         let mut staged = Vec::new();
+        // Folder registration creates rows and groups in one edit. Publish
+        // assets' registrations first so interrupted group writes are retryable.
+        let count = |doc: &Value| doc["presets"].as_array().map_or(0, Vec::len);
+        let adding = count(&self.data[PRESETS]) > count(&self.originals[PRESETS]);
         for (name, document) in self.data {
             if self.originals.get(&name) == Some(&document) {
                 continue;
@@ -386,14 +406,24 @@ impl Documents {
             staged_file.flush()?;
             staged_file.as_file().sync_all()?;
             let priority = match name.as_str() {
+                PRESETS if adding => 0,
                 GROUPS => 1,
-                PRESETS => 2,
+                PRESETS | RECIPES => 2,
                 _ => 0,
             };
             staged.push((priority, staged_file, path));
         }
         staged.sort_by_key(|(order, _, _)| *order);
         for (count, (_, contents, path)) in staged.into_iter().enumerate() {
+            // A staged file is still private. Check the request immediately before
+            // every rename, including the first one after a long scan or fsync.
+            if !active() {
+                return Err(if count == 0 {
+                    ChangeError::Expired
+                } else {
+                    ChangeError::Partial(io::ErrorKind::Interrupted.into())
+                });
+            }
             if let Err(error) = contents.persist(path) {
                 return Err(if count == 0 {
                     ChangeError::Unchanged(error.error)

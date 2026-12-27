@@ -1,7 +1,20 @@
 //! Layout commands share a panel's selection. They never enter the AE undo stack.
-use super::grid::Tab;
+use super::{grid::Tab, navigation::labels::tr};
 use cpui::{Response, Ui};
-use ty_plus_tiles::workspace::Change;
+use ty_plus_tiles::workspace::{Change, Widget};
+
+fn widget_label(kind: &str) -> Option<&'static str> {
+    Some(match kind {
+        "info" => "Layer info",
+        "easing" => "Easing",
+        "align" => "Align",
+        "anchor-point" => "Move anchors",
+        "quick-actions" => "Quick actions",
+        "search" => "Search",
+        "layout-lock" => "Layout lock",
+        _ => return None,
+    })
+}
 
 pub fn edit(
     ui: &mut Ui<'_>,
@@ -9,23 +22,102 @@ pub fn edit(
     busy: bool,
     mut observe: impl FnMut(&'static str, Response),
 ) -> Option<Change> {
-    let board = tab.board.as_ref()?;
     if !tab.unlocked {
-        tab.detaching = None;
+        tab.cancel_draft();
         return None;
     }
+    let busy = busy || tab.dragging();
+    if let Some((id, rect)) = &tab.selected {
+        let invalid = super::grid::draft_error(tab.board.as_deref()?, id, *rect).is_some();
+        let response = ui
+            .button(tr(ui, "Save position and size"))
+            .small()
+            .primary()
+            .disabled(busy || invalid)
+            .w_fill()
+            .response();
+        observe("Save position and size", response);
+        if response.clicked() && !busy && !invalid {
+            return Some(Change::Place {
+                id: id.clone(),
+                rect: *rect,
+            });
+        }
+    }
+    if tab.selected.is_some() {
+        let cancel = ui
+            .button(tr(ui, "Cancel changes"))
+            .small()
+            .ghost()
+            .disabled(busy)
+            .response();
+        observe("Cancel changes", cancel);
+        if cancel.clicked() {
+            tab.cancel_draft();
+        }
+    }
+    let locked = busy || tab.dirty();
+    let board = tab.board.as_ref()?;
+    let add = ui
+        .button(tr(ui, "Add widget"))
+        .small()
+        .ghost()
+        .disabled(locked)
+        .response();
+    observe("Add widget", add);
+    if add.clicked() && !locked {
+        tab.choosing_widget = !tab.choosing_widget;
+    }
+    if tab.choosing_widget {
+        let mut choices: Vec<_> = Widget::ALL
+            .into_iter()
+            .filter_map(|widget| Some((widget_label(widget.kind())?, widget)))
+            .collect();
+        choices.sort_unstable_by_key(|&(label, _)| label);
+        let mut placement = None;
+        for (label, widget) in choices {
+            let mut registered = board
+                .available_widgets()
+                .filter(|(_, kind)| *kind == widget.kind())
+                .peekable();
+            let change = if registered.peek().is_none() {
+                Some(Change::CreateWidget(widget))
+            } else {
+                registered
+                    .find(|(id, _)| !board.has_widget(id))
+                    .map(|(id, _)| Change::AddWidget { id: id.to_owned() })
+            };
+            if ui
+                .key(("widget", widget.kind()), |ui| {
+                    super::navigation::preset(ui, tr(ui, label), false, locked || change.is_none())
+                })
+                .clicked()
+                && !locked
+            {
+                placement = change;
+            }
+        }
+        if placement.is_some() {
+            tab.choosing_widget = false;
+            return placement;
+        }
+    }
     let mut edit = None;
-    ui.heading("Edit layout").w_fill();
-    let mut button = |ui: &mut Ui<'_>, name: &'static str, change: Change| {
-        let response = ui.button(name).disabled(busy).w_fill().response();
+    let mut button = |ui: &mut Ui<'_>, name: &'static str, change: Change, locked: bool| {
+        let response = ui
+            .button(tr(ui, name))
+            .small()
+            .disabled(locked)
+            .w_fill()
+            .response();
         observe(name, response);
-        if response.clicked() && !busy {
+        if response.clicked() && !locked {
             edit = Some(change);
         }
     };
     ui.row().gap(4).w_fill().children(|ui| {
-        button(ui, "Undo layout", Change::Undo);
-        button(ui, "Redo layout", Change::Redo);
+        button(ui, "Undo layout", Change::Undo, locked);
+        button(ui, "Redo layout", Change::Redo, locked);
     });
     if let Some((id, rect)) = &mut tab.selected {
         ui.text(format!("Position and size · {id}")).w_fill();
@@ -38,37 +130,31 @@ pub fn edit(
             ] {
                 ui.row().gap(4).w_fill().children(|ui| {
                     ui.text(label);
-                    ui.number_input(value, min..=u32::MAX).small().w_fill();
+                    ui.number_input(value, min..=u32::MAX)
+                        .small()
+                        .w_fill()
+                        .disabled(busy);
                 });
             }
         });
-        button(
-            ui,
-            "Save position and size",
-            Change::Place {
-                id: id.clone(),
-                rect: *rect,
-            },
-        );
     } else {
         ui.text("Select a tile to move or resize it.").w_fill();
     }
     ui.text("One snapshot per panel. Saving replaces this panel’s previous positions.")
         .w_fill();
-    button(ui, "Save position snapshot", Change::SaveSnapshot);
-    button(ui, "Restore positions", Change::RestoreSnapshot);
-    button(ui, "Delete snapshot", Change::ClearSnapshot);
+    let dirty = tab.dirty();
+    let locked = busy || dirty;
+    button(ui, "Save position snapshot", Change::SaveSnapshot, locked);
+    button(ui, "Restore positions", Change::RestoreSnapshot, locked);
+    button(ui, "Delete snapshot", Change::ClearSnapshot, locked);
 
-    if let Some((id, rect)) = &tab.selected {
-        let saved = board
-            .cells()
-            .any(|(key, current)| key == id.as_str() && current == *rect);
-        if !saved {
+    if let Some((id, _)) = &tab.selected {
+        if dirty {
             tab.detaching = None;
             ui.text("Save the size and position before moving or detaching this tile.")
                 .w_fill();
         } else {
-            let disabled = busy || edit.is_some();
+            let disabled = locked || edit.is_some();
             ui.text("Move to panel").w_fill();
             ui.text("Moving or detaching resets position history on the affected panels.")
                 .w_fill();
@@ -135,13 +221,14 @@ pub fn edit(
             .is_some_and(|(current, _)| current == id);
         if ui
             .key(("pick", id), |ui| {
-                super::navigation::preset(ui, &title, selected, busy)
+                super::navigation::preset(ui, &title, selected, locked)
             })
             .clicked()
+            && !locked
         {
             tab.detaching = None;
             tab.selected = Some((id.to_owned(), rect));
         }
     }
-    edit
+    edit.filter(|_| !dirty)
 }

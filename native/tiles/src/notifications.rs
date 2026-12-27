@@ -160,7 +160,8 @@ impl Action {
         self.execute(root, cancel, fetch)
     }
 
-    fn execute(
+    #[doc(hidden)]
+    pub fn execute(
         self,
         root: &Path,
         cancel: &AtomicBool,

@@ -235,6 +235,18 @@ fn approved_download_reloads_as_one_local_preset_and_removal_revokes_every_panel
         assert_eq!(entries[0].id, id);
         entries.into_iter().next().unwrap()
     };
+    assert_eq!(
+        super::registered(&root, &id, &item(false)).unwrap(),
+        current()
+    );
+    assert!(super::registered(&root, "different", &item(false)).is_err());
+    let mut changed = item(false);
+    changed.revision += 1;
+    assert!(super::registered(&root, &id, &changed).is_err());
+    let mut altered = item(false);
+    altered.files[0].sha256 = "0".repeat(64);
+    assert!(super::registered(&root, &id, &altered).is_err());
+    assert_eq!(worker.calls.get(), 1);
     for panel in [4, 4, 1] {
         library::edit(&root, &current(), library::Edit::Place(panel)).unwrap();
     }

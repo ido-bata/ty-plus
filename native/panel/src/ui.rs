@@ -1,28 +1,34 @@
 mod alignment;
+use alignment::arrange;
 mod animation;
 use animation::{easing, motion};
 pub(crate) mod actions;
-mod arrange;
 pub(crate) mod details;
 mod grid;
 pub(crate) mod navigation;
 mod position;
+mod preferences;
 mod quick;
 mod shelf;
-mod spatial;
 
+#[cfg(not(test))]
+use crate::dock::Dock;
+#[cfg(test)]
+use crate::fixture::{AeContext, Dock};
 use crate::host;
+#[cfg(not(test))]
 use aepic_core::{plugin::PluginState, AeContext};
+#[cfg(not(test))]
 use aepic_sys::AEGP_GlobalRefcon;
 use cpui::{App, Ui};
-use navigation::Tool;
+use navigation::{labels::tr, Tool};
 use shelf::{Request, Shelf};
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
 use ty_plus_tiles::{reason, workspace::Choice, Activation, Failed, FfxTile, Panel};
 
 pub struct PanelApp {
     ctx: AeContext,
-    dock: crate::dock::Dock,
+    dock: Dock,
     editing: crate::editing::Session,
     motion: motion::Editor,
     alignment: alignment::Editor,
@@ -36,9 +42,12 @@ pub struct PanelApp {
     refresh: bool,
     pending: Option<Receiver<Result<String, Failed>>>,
     initial: bool,
+    #[cfg(test)]
+    pub(crate) viewport_top: f32,
 }
 
 impl PanelApp {
+    #[cfg(not(test))]
     pub fn new(refcon: AEGP_GlobalRefcon) -> Self {
         // SAFETY: aepic calls the create-panel hook with a live main-thread refcon.
         let ctx = unsafe { PluginState::from_global_refcon(refcon) }
@@ -46,9 +55,35 @@ impl PanelApp {
             .clone();
         #[cfg(feature = "e2e")]
         crate::probe::init(&ctx);
+        Self::with_context(ctx)
+    }
+
+    #[cfg(test)]
+    pub fn offscreen(ctx: AeContext) -> Self {
+        Self::with_context(ctx)
+    }
+
+    #[cfg(test)]
+    pub fn pending(&self) -> bool {
+        self.busy() || self.catalog.busy() || self.refresh || self.initial
+    }
+
+    #[cfg(test)]
+    pub(crate) fn hold_workspace(&mut self) -> impl FnOnce() {
+        self.shelf.hold_pending()
+    }
+
+    fn new_shelf() -> Shelf {
+        #[cfg(test)]
+        return Shelf::with_location(|| Ok(crate::fixture::location()));
+        #[cfg(not(test))]
+        Shelf::default()
+    }
+
+    fn with_context(ctx: AeContext) -> Self {
         Self {
             ctx,
-            dock: crate::dock::Dock::new(),
+            dock: Dock::new(),
             editing: Default::default(),
             easing: Default::default(),
             motion: Default::default(),
@@ -56,12 +91,14 @@ impl PanelApp {
             tool: Tool::Presets,
             rendered: None,
             panel: Panel::default(),
-            shelf: Shelf::default(),
+            shelf: Self::new_shelf(),
             library: Default::default(),
             catalog: Default::default(),
             refresh: false,
             pending: None,
             initial: true,
+            #[cfg(test)]
+            viewport_top: 0.,
         }
     }
 
@@ -130,6 +167,15 @@ impl PanelApp {
             if self.tool == Tool::Workspace && previous != self.shelf.root {
                 self.tool = Tool::Presets;
             }
+        } else if previous.is_some() && self.shelf.root.is_none() {
+            self.editing = Default::default();
+            self.library = Default::default();
+            self.catalog = Default::default();
+            self.motion = Default::default();
+            self.easing = Default::default();
+            self.alignment = Default::default();
+            self.refresh = false;
+            self.tool = Tool::Workspace;
         }
         let Some(rx) = &self.pending else { return };
         let reply = match rx.try_recv() {
@@ -138,7 +184,8 @@ impl PanelApp {
             Ok(result) => result,
         };
         self.pending = None;
-        self.shelf.status = reply.unwrap_or_else(reason);
+        let result = reply.unwrap_or_else(reason);
+        self.shelf.status = format!("Last preset · {result}");
     }
 
     fn busy(&self) -> bool {
@@ -161,7 +208,7 @@ impl App for PanelApp {
             self.pending = None;
             self.initial = true;
             self.rendered = None;
-            self.shelf = Shelf::default();
+            self.shelf = Self::new_shelf();
             self.library = Default::default();
             self.catalog = Default::default();
             self.refresh = false;
@@ -192,34 +239,71 @@ impl App for PanelApp {
                 Request::Choose(Choice::Resume),
             );
         }
-        let _tools = self.tool.navigation(ui);
+        self.shelf.appearance.apply(ui);
+        let _tools = self.tool.navigation(ui, self.shelf.dirty_layout());
+        #[cfg(test)]
+        {
+            self.viewport_top = _tools.iter().map(|r| r.y + r.h).fold(0., f32::max);
+        }
         let switched = self.rendered.replace(self.tool) != Some(self.tool);
+        if switched {
+            self.shelf.cancel_drag();
+            if !self.editing.busy() {
+                self.editing.status.clear();
+            }
+        }
         let mut request = None;
         let mut activate = None;
-        #[cfg(feature = "e2e")]
+        #[cfg(all(not(test), feature = "e2e"))]
         let mut regions = Vec::new();
         let busy = self.busy();
         let workspace_busy = self.shelf.busy() || self.pending.is_some();
         ui.key(self.tool, |ui| {
-            shelf::workspace_body(ui, self.tool, workspace_busy, |ui, status_only| {
+            let mut review = None;
+            let mut controls = self.editing.controls(
+                &self.ctx,
+                &mut self.panel,
+                &self.dock.lease,
+                ui.waker(),
+                resuming || switched,
+                workspace_busy,
+            );
+            let pinned = self.tool == Tool::Presets && self.shelf.root.is_some();
+            let long_notice = self.shelf.status.chars().count() > 84;
+            if pinned {
+                let (_, _feedback) = ui.column().w_fill().px(8).py(4).gap(3).children_with_response(|ui| {
+                    controls.show(ui, true, false);
+                    if long_notice {
+                        ui.text(tr(ui, "Check the full message above the panel tabs.")).text_sm().muted().w_fill();
+                    } else if !self.shelf.status.is_empty() {
+                        ui.text(tr(ui, &self.shelf.status)).text_sm().muted().w_fill();
+                    }
+                });
+                #[cfg(test)]
                 {
-                    let mut controls = self.editing.controls(
-                        &self.ctx,
-                        &mut self.panel,
-                        &self.dock.lease,
-                        ui.waker(),
-                        resuming || switched,
-                        workspace_busy,
-                    );
-                    controls.show(ui);
+                    let bounds = _feedback.rect();
+                    self.viewport_top = bounds.y + bounds.h;
+                }
+            }
+            shelf::workspace_body(ui, self.tool, workspace_busy, |ui, status_only| {
+                if request.is_some() {
+                    return;
+                }
+                {
+                    if !pinned {
+                        let adjusts = matches!(self.tool, Tool::Motion | Tool::Easing | Tool::Alignment | Tool::Layers);
+                        controls.show(ui, adjusts, adjusts);
+                    }
                     if workspace_busy {
-                        ui.text(&self.shelf.status).w_fill();
+                        if (!pinned || long_notice) && !self.shelf.status.is_empty() {
+                            ui.text(tr(ui, &self.shelf.status)).text_sm().muted().w_fill();
+                        }
                         if status_only {
                             return;
                         }
                     }
                     if self.library.busy() && self.tool != Tool::Library && !workspace_busy {
-                        ui.text("Finishing a library operation…").w_fill();
+                        ui.text(tr(ui, "Finishing a library operation…")).w_fill();
                         return;
                     }
                     match self.tool {
@@ -229,11 +313,20 @@ impl App for PanelApp {
                                 self.refresh = true;
                                 ui.waker().wake();
                             }
+                            if let (Some((id, item)), Some(root)) = (self.catalog.take_registration(), self.shelf.root.as_deref()) {
+                                self.library.bind(&self.ctx, &self.dock.lease);
+                                if self.library.open_download(ui, root, id, item) {
+                                    self.tool = Tool::Library;
+                                    ui.waker().wake();
+                                } else {
+                                    self.catalog.library_blocked();
+                                }
+                            }
                             return;
                         }
                         Tool::Library => {
                             if controls.busy() {
-                                ui.text("Wait for the edit to finish.").w_fill();
+                                ui.text(tr(ui, "Wait for the edit to finish.")).w_fill();
                                 return;
                             }
                             self.library.bind(&self.ctx,&self.dock.lease);
@@ -241,64 +334,89 @@ impl App for PanelApp {
                                 self.refresh = true;
                                 ui.waker().wake();
                             }
+                            if let Some((panel, entry)) = self.library.take_panel() {
+                                request = Some(Request::Show(panel, Box::new(entry)));
+                                self.tool = Tool::Presets;
+                                ui.waker().wake();
+                            }
                             return;
                         }
                         Tool::Motion => return self.motion.ui(ui, &mut controls),
                         Tool::Easing => return self.easing.ui(ui, &mut controls),
                         Tool::Alignment => return self.alignment.ui(ui, &mut controls),
-                        Tool::Presets | Tool::Layers => {
-                            let quick = self.tool == Tool::Layers;
-                            if quick {
-                                ui.heading("Quick actions").w_fill();
-                                ui.text("Review the current selection before applying.").w_fill();
-                            } else {
-                                ui.heading("Presets").w_fill();
-                            }
+                        Tool::Layers => {
                             if let Some(choice) = quick::saved(
-                                ui, controls.settings(), quick, busy, |_, _| {},
+                                ui, controls.settings(), true, busy, |_, _| {},
                             ) {
-                                self.review(ui, choice);
+                                review = Some(choice);
                                 return;
                             }
-                            if quick {
-                                ui.heading("Named operations").w_fill();
-                                if self.shelf.named.as_ref().is_ok_and(|items| items.is_empty()) {
-                                    ui.text("Name a saved operation in Library.").w_fill();
-                                } else if self.shelf.named.is_ok() {
-                                    ui.text_input(&mut self.shelf.operation_query)
-                                        .placeholder("Find an operation")
-                                        .w_fill()
-                                        .response();
-                                }
+                                quick::search(ui, self.shelf.named.as_deref(), &mut self.shelf.operation_query);
                                 if let Some(choice) = quick::named(
                                     ui, self.shelf.named.as_deref(), &self.shelf.operation_query, busy, |_, _| {},
                                 ) {
-                                    self.review(ui, choice);
+                                    review = Some(choice);
                                     return;
                                 }
                                 controls.layers(ui);
                                 return;
-                            }
                         }
-                        Tool::Workspace => {}
+                        Tool::Workspace | Tool::Presets => {}
                     }
                 }
-                if !workspace_busy {
-                    ui.text(&self.shelf.status).w_fill();
+                if !workspace_busy && (!pinned || long_notice) && !self.shelf.status.is_empty() {
+                    ui.text(tr(ui, &self.shelf.status)).text_sm().muted().w_fill();
                 }
                 if self.tool == Tool::Workspace || self.shelf.root.is_none() {
                     if self.catalog.busy() {
-                        ui.text("A catalog request is in progress. Finish or cancel it before switching workspaces.").w_fill();
+                        ui.text(tr(ui, "A catalog request is in progress. Finish or cancel it before switching workspaces.")).w_fill();
                     }
-                    request = self.shelf.chooser(ui, busy || self.catalog.busy());
+                    let locked = busy || self.catalog.busy();
+                    request = if self.tool == Tool::Workspace {
+                        self.shelf.chooser(ui, locked)
+                    } else {
+                        self.shelf.workspace_picker(ui, locked)
+                    };
                     return;
                 }
+                let chosen = self.shelf.chosen().cloned();
+                let layout = self.shelf.editing_layout();
+                let title = if layout {
+                    tr(ui, "Editing layout")
+                } else {
+                    chosen.as_ref().map_or(tr(ui, "Select a preset to apply"), |tile| tile.title.as_str())
+                };
+                ui.text(title)
+                    .text_sm().truncate().w_fill();
                 request = self.shelf.tabs(ui, busy);
                 if request.is_some() {
                     return;
                 }
+                if self.shelf.editing_layout() {
+                    let tip = if self.shelf.dirty_layout() {
+                        "Save or cancel before leaving."
+                    } else {
+                        "Drag to move · resize from the corner"
+                    };
+                    ui.text(tr(ui, tip)).text_sm().muted().truncate().w_fill();
+                } else if navigation::apply_selected(ui, busy || chosen.is_none()).clicked() {
+                    activate = chosen;
+                }
+                if self.shelf.empty() && !self.shelf.editing_layout() {
+                    ui.text(tr(ui, "This board is empty.")).text_sm().muted().w_fill();
+                    ui.row().gap(4).w_fill().children(|ui| {
+                        if ui.button(tr(ui, "Browse online")).small().w_fill().disabled(busy).clicked() {
+                            self.tool = Tool::Online;
+                            ui.waker().wake();
+                        }
+                        if ui.button(tr(ui, "Open library")).small().w_fill().disabled(busy).clicked() {
+                            self.tool = Tool::Library;
+                            ui.waker().wake();
+                        }
+                    });
+                }
                 let grid = self.shelf.grid(ui, busy);
-                #[cfg(feature = "e2e")]
+                #[cfg(all(not(test), feature = "e2e"))]
                 for hit in &grid.hits {
                     if let grid::Item::Ffx(index) = hit.item {
                         let tile = &self.shelf.tiles[index];
@@ -343,22 +461,26 @@ impl App for PanelApp {
                     }
                     _ => {}
                 }
-                if let Some(tile) = self.shelf.chosen() {
-                    ui.text(&tile.title).w_fill();
-                    if navigation::apply_selected(ui, busy).clicked() {
-                        activate = Some(tile.clone());
-                    }
+                if self.shelf.editing_layout() {
+                    request = self.shelf.layout(ui, busy);
+                    activate = None;
+                    return;
+                }
+                if let Some(choice) = quick::saved(
+                    ui, controls.settings(), false, busy, |_, _| {},
+                ) {
+                    review = Some(choice);
+                    return;
                 }
                 if let Some(choice) = quick::named(
                     ui, self.shelf.items.as_ref().map(|items| items.recipes.as_slice()), self.shelf.query(), busy, |_, _| {},
                 ) {
-                    self.review(ui, choice);
-                    return;
+                    review = Some(choice);
                 }
-                if let Some(edit) = self.shelf.layout(ui, busy) {
-                    request = Some(edit);
-                }
-            })
+            });
+            if let Some(choice) = review {
+                self.review(ui, choice);
+            }
         });
         if !self.busy() {
             if let Some(request) = request {
@@ -374,7 +496,7 @@ impl App for PanelApp {
         if self.refresh && !self.busy() {
             ui.waker().wake();
         }
-        #[cfg(feature = "e2e")]
+        #[cfg(all(not(test), feature = "e2e"))]
         {
             crate::probe::editing("tool", serde_json::json!(format!("{:?}", self.tool)));
             crate::probe::editing(

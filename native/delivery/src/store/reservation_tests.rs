@@ -61,11 +61,19 @@ fn channel(root: &Path, channel: Channel) {
         .unwrap();
 }
 
+fn download<'a>(running: &'a Running, target: Target, listing: &Value) -> Download<'a> {
+    let Review::Download(download) = Review::check(running, target, || Ok(listing.clone()))
+        .unwrap()
+        .unwrap()
+    else {
+        panic!("expected a new offer");
+    };
+    download
+}
+
 fn reserve(f: &Installed, target: Target, listing: &Value, bytes: &[u8]) -> Running {
     let running = Running::attach(&f.image, "0.15.0").unwrap();
-    let review = Review::check(&running, target, || Ok(listing.clone()))
-        .unwrap()
-        .unwrap();
+    let review = download(&running, target, listing);
     assert_eq!(review.candidate().sha256(), digest(bytes));
     review
         .reserve(
@@ -95,9 +103,7 @@ fn verify_subscription_and_official_target_before_download() {
             .is_none());
     }
     channel(&f.workspace, Channel::Beta);
-    let offer = Review::check(&running, MAC, || Ok(beta.clone()))
-        .unwrap()
-        .unwrap();
+    let offer = download(&running, MAC, &beta);
     assert_eq!(offer.channel(), "beta");
     channel(&f.workspace, Channel::Insider);
     assert!(offer
@@ -118,11 +124,7 @@ fn dropped_hidden_replaced_corrupt_and_interrupted_downloads_publish_nothing() {
     let f = install(MAC);
     let running = Running::attach(&f.image, "0.15.0").unwrap();
     let (listing, bytes) = feed(MAC, "0.16.0");
-    let check = || {
-        Review::check(&running, MAC, || Ok(listing.clone()))
-            .unwrap()
-            .unwrap()
-    };
+    let check = || download(&running, MAC, &listing);
     let before = fs::read(f.root.join(STATE)).unwrap();
     drop(check());
     let open = Cell::new(false);
@@ -210,6 +212,176 @@ fn only_an_exclusive_stopped_launcher_can_claim_the_approved_pair_once() {
             .unwrap()
             .is_none());
     }
+}
+
+fn require_new_approval(damage: impl FnOnce(&Path)) {
+    let f = install(MAC);
+    let (listing, bytes) = feed(MAC, "0.16.0");
+    let settings = f.workspace.join("settings/app.json");
+    let saved = br#"{"language":"ja"}"#;
+    fs::write(&settings, saved).unwrap();
+    drop(reserve(&f, MAC, &listing, &bytes));
+    let state = fs::read(f.root.join(STATE)).unwrap();
+    let image = fs::read(&f.image).unwrap();
+    damage(&f.root.join(PENDING).join(RECEIPT));
+    let mut store = Store::fresh(&f.root, MAC).unwrap();
+    assert!(store
+        .resume_reserved(PIN, || true, || panic!("untrusted"), |_| panic!("trial"))
+        .is_err());
+    assert!(store
+        .resume_reserved(PIN, || true, || panic!("replay"), |_| panic!("trial"))
+        .unwrap()
+        .is_none());
+    drop(store);
+    let retained = quarantined(&f);
+    assert_eq!(fs::read(retained.join(ARCHIVE)).unwrap(), bytes);
+    assert_eq!(fs::read(f.root.join(STATE)).unwrap(), state);
+    assert_eq!(fs::read(settings).unwrap(), saved);
+    assert_eq!(fs::read(&f.image).unwrap(), image);
+    drop(reserve(&f, MAC, &listing, &bytes));
+}
+
+fn quarantined(f: &Installed) -> PathBuf {
+    let mut entries = fs::read_dir(&f.root)
+        .unwrap()
+        .map(Result::unwrap)
+        .filter(|entry| {
+            entry
+                .file_name()
+                .to_string_lossy()
+                .starts_with("quarantine-")
+        });
+    let path = entries.next().unwrap().path().join(PENDING);
+    assert!(entries.next().is_none());
+    assert!(!f.root.join(PENDING).exists());
+    path
+}
+
+#[test]
+fn missing_receipt_requires_new_approval() {
+    require_new_approval(|path| fs::rename(path, path.with_extension("missing")).unwrap());
+}
+
+#[test]
+fn truncated_receipt_requires_new_approval() {
+    require_new_approval(|path| fs::write(path, b"{").unwrap());
+}
+
+#[test]
+fn ambiguous_or_incomplete_receipts_never_reach_the_network() {
+    require_new_approval(|path| {
+        let original = fs::read_to_string(path).unwrap();
+        fs::write(path, format!(r#"{{"version":"0.17.0",{}"#, &original[1..])).unwrap();
+    });
+    require_new_approval(|path| {
+        let mut saved = read(path).unwrap();
+        saved["url"] = Value::Null;
+        fs::write(path, saved.to_string()).unwrap();
+    });
+}
+
+#[test]
+fn missing_or_truncated_receipt_during_recheck_never_reaches_trial() {
+    for missing in [true, false] {
+        let f = install(MAC);
+        let (listing, bytes) = feed(MAC, "0.16.0");
+        drop(reserve(&f, MAC, &listing, &bytes));
+        let mut store = Store::fresh(&f.root, MAC).unwrap();
+        let before = store.current().unwrap();
+        let path = f.root.join(PENDING).join(RECEIPT);
+        assert!(store
+            .resume_with(
+                PIN,
+                || true,
+                || {
+                    if missing {
+                        fs::rename(&path, path.with_extension("missing"))?;
+                    } else {
+                        fs::write(&path, b"{")?;
+                    }
+                    Ok(listing.clone())
+                },
+                |_, _, _| panic!("inspection"),
+                |_| panic!("trial")
+            )
+            .is_err());
+        assert_eq!(store.current().unwrap(), before);
+        let retained = quarantined(&f);
+        assert_eq!(fs::read(retained.join(ARCHIVE)).unwrap(), bytes);
+        if missing {
+            assert!(!retained.join(RECEIPT).exists());
+        } else {
+            assert_eq!(fs::read(retained.join(RECEIPT)).unwrap(), b"{");
+        }
+        drop(store);
+        drop(reserve(&f, MAC, &listing, &bytes));
+    }
+}
+
+fn quarantine(running: &Running) -> Quarantine<'_> {
+    let Review::Quarantine(action) = Review::check(running, MAC, || panic!("unexpected fetch"))
+        .unwrap()
+        .unwrap()
+    else {
+        panic!("expected quarantine");
+    };
+    action
+}
+
+#[test]
+fn quarantine_invalidates_other_panels_outstanding_approvals() {
+    let f = install(MAC);
+    let (listing, bytes) = feed(MAC, "0.16.0");
+    let first = Running::attach(&f.image, "0.15.0").unwrap();
+    let stale = download(&first, MAC, &listing);
+    let second = reserve(&f, MAC, &listing, &bytes);
+    let path = f.root.join(PENDING).join(RECEIPT);
+    fs::write(&path, b"{").unwrap();
+    let older = quarantine(&first);
+    quarantine(&second).confirm(&second, || true).unwrap();
+    assert!(stale
+        .reserve(
+            &first,
+            || true,
+            || panic!("stale listing"),
+            |_| panic!("stale download"),
+        )
+        .is_err());
+    let current = reserve(&f, MAC, &listing, &bytes);
+    fs::write(&path, b"{").unwrap();
+    assert!(older.confirm(&first, || true).is_err());
+    assert!(path.exists());
+    quarantine(&current).confirm(&current, || true).unwrap();
+    drop(reserve(&f, MAC, &listing, &bytes));
+}
+
+#[test]
+fn quarantine_requires_the_same_active_generation_and_still_invalid_reservation() {
+    let f = install(MAC);
+    let (listing, bytes) = feed(MAC, "0.16.0");
+    let panel = reserve(&f, MAC, &listing, &bytes);
+    let path = f.root.join(PENDING).join(RECEIPT);
+    let saved = fs::read(&path).unwrap();
+    fs::write(&path, b"{").unwrap();
+    let another = Running::attach(&f.image, "0.15.0").unwrap();
+    assert!(quarantine(&panel).confirm(&another, || true).is_err());
+    assert!(quarantine(&panel).confirm(&panel, || false).is_err());
+    let action = quarantine(&panel);
+    let state = f.root.join(STATE);
+    let before = fs::read(&state).unwrap();
+    fs::write(&state, b"{}").unwrap();
+    assert!(action.confirm(&panel, || true).is_err());
+    assert_eq!(fs::read(&path).unwrap(), b"{");
+    fs::write(&state, &before).unwrap();
+    let action = quarantine(&panel);
+    fs::write(&path, &saved).unwrap();
+    assert!(action.confirm(&panel, || true).is_err());
+    assert_eq!(fs::read(&path).unwrap(), saved);
+    fs::write(&path, b"{").unwrap();
+    quarantine(&panel).confirm(&panel, || true).unwrap();
+    assert_eq!(fs::read(quarantined(&f).join(RECEIPT)).unwrap(), b"{");
+    assert_eq!(fs::read(&state).unwrap(), before);
+    drop(reserve(&f, MAC, &listing, &bytes));
 }
 
 #[test]
