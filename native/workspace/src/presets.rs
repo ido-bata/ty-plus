@@ -124,7 +124,9 @@ fn inspect(
 }
 
 pub fn load_ffx(root: &Path, panel: u8) -> io::Result<Vec<FfxTile>> {
-    let mut tiles = inspect(root, panel, None)?
+    // Bind every tile to its registration while removal is still excluded.
+    let root = files::root(root)?;
+    let mut tiles = crate::lock::snapshot(&root, || inspect(&root, panel, None))?
         .into_iter()
         .map(|(tile, _)| tile)
         .collect::<Vec<_>>();

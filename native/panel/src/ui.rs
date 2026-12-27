@@ -1,5 +1,8 @@
+pub(crate) mod actions;
 mod alignment;
+mod curve_review;
 mod easing;
+mod fade;
 mod motion;
 pub(crate) mod navigation;
 mod shelf;
@@ -287,10 +290,34 @@ impl App for PanelApp {
                         }
                     }
                 }
-                match &self.shelf.recipes {
+                match &self.shelf.items {
                     Ok(items) => {
+                        for (index, tile) in items.matching(self.shelf.query()) {
+                            use ty_plus_tiles::library::{destination, Destination};
+                            let entry = tile.entry();
+                            let action = match destination(entry) {
+                                Ok(Destination::Group) => "Expand group",
+                                Ok(Destination::Script) => "Review script",
+                                Err(message) => {
+                                    ui.text(format!("{} · {} · {message}", entry.title, entry.kind)).w_fill();
+                                    continue;
+                                }
+                                _ => continue,
+                            };
+                            let label = format!("{action} · {}", entry.title);
+                            let response = ui.key((index, &entry.id, &entry.revision), |ui| preset(ui, &label, false, busy));
+                            if response.clicked() && !busy {
+                                self.library.bind(&self.ctx, &self.dock.lease);
+                                match self.library.open_placement(ui, tile) {
+                                    Ok(()) => self.tool = Tool::Library,
+                                    Err(error) => self.shelf.status = reason(error),
+                                }
+                                ui.waker().wake();
+                                return;
+                            }
+                        }
                         let needle=self.shelf.query().trim().to_lowercase();
-                        for (index,recipe) in items.iter().enumerate().filter(|(_,p)|p.visible() && p.title().to_lowercase().contains(&needle)) {
+                        for (index,recipe) in items.recipes.iter().enumerate().filter(|(_,p)|p.visible() && p.title().to_lowercase().contains(&needle)) {
                             let label=format!("Review · {}",recipe.title());
                             let response=ui.key((index,recipe.identity()),|ui|preset(ui,&label,false,busy));
                             if response.clicked() && !busy {

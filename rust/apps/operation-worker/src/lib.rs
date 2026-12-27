@@ -18,6 +18,8 @@ mod lifecycle;
 mod online_dispatch;
 #[path = "installer/package_install.rs"]
 mod package_install;
+#[path = "installer/package_removal.rs"]
+mod package_removal;
 mod platform;
 #[path = "runtime/product_online_config.rs"]
 mod product_online_config;

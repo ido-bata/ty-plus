@@ -84,6 +84,13 @@ export const releaseAssetNames = (
 	};
 };
 
+/** A single Universal archive serves both Mac CPUs. Never use the CEP ZIP as a fallback. */
+export const nativeArchiveName = (
+	version: ReleaseVersion,
+	platform: ReleasePlatform,
+): string =>
+	`ty-plus-${version.tag}-native-${platform === "macos" ? "macos-universal" : "windows-x64"}.zip`;
+
 /**
  * Verifies that the build-time release identity agrees with the numeric CEP
  * version in `package.json` and with the requested channel.

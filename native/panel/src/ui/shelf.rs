@@ -32,7 +32,7 @@ pub enum Request {
 
 struct Page {
     subscription: Result<Subscription, String>,
-    recipes: Result<Vec<ty_plus_tiles::library::Recipe>, Failed>,
+    items: Result<ty_plus_tiles::library::PanelItems, Failed>,
     root: PathBuf,
     number: u8,
     tiles: Vec<FfxTile>,
@@ -58,12 +58,12 @@ fn read(
         }
     }
     let tiles = load_ffx(&root, number).map_err(storage_error)?;
-    let recipes = ty_plus_tiles::library::recipes(&root, number);
+    let items = ty_plus_tiles::library::panel_items(&root, number);
     let settings = Settings::read(&root);
     let subscription = Subscription::read(&root).map_err(|error| error.to_string());
     Ok(Page {
         subscription,
-        recipes,
+        items,
         root,
         number,
         tiles,
@@ -90,7 +90,7 @@ fn location() -> Result<Location, Failed> {
 pub struct Shelf {
     subscription: Option<Result<Subscription, String>>,
     next_channel: Option<Channel>,
-    pub recipes: Result<Vec<ty_plus_tiles::library::Recipe>, Failed>,
+    pub items: Result<ty_plus_tiles::library::PanelItems, Failed>,
     pub root: Option<PathBuf>,
     pub tiles: Vec<FfxTile>,
     pub number: u8,
@@ -109,7 +109,7 @@ impl Default for Shelf {
             next_channel: None,
             root: None,
             tiles: vec![],
-            recipes: Ok(vec![]),
+            items: Ok(Default::default()),
             number: 1,
             status: String::new(),
             widgets: Vec::new(),
@@ -235,7 +235,7 @@ impl Shelf {
         self.number = page.number;
         self.root = Some(page.root);
         self.tiles = page.tiles;
-        self.recipes = page.recipes;
+        self.items = page.items;
         self.widgets = page
             .board
             .as_ref()

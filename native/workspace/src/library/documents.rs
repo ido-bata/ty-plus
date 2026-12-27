@@ -1,6 +1,6 @@
 //! Read the complete reference graph before editing any file. Publish references
 //! before the registration, so a stopped edit never leaves a dangling tile.
-use super::{ChangeError, Entry};
+use super::{ChangeError, Entry, Visibility};
 use crate::{
     catalog::{id, key, Catalog, GROUPS, PRESETS},
     files::{self, invalid},
@@ -208,6 +208,7 @@ impl Documents {
                     (None, placements.remove(key).unwrap_or_default())
                 };
                 result.push(Entry {
+                    visible: Visibility::bind(root, key),
                     digest: row
                         .get("nativeSha256")
                         .map(|value| {
