@@ -9,11 +9,13 @@ pub fn download(ui: &mut Ui<'_>, package: bool, saved: bool) -> Response {
     } else {
         "Download and register"
     };
-    ui.button(label).w_fill().response()
+    ui.button(label).small().primary().w_fill().response()
 }
 
 pub fn place(ui: &mut Ui<'_>, destination: u8) -> Response {
     ui.button(format!("Place on panel {destination}"))
+        .small()
+        .primary()
         .w_fill()
         .response()
 }

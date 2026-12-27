@@ -17,6 +17,8 @@ use std::{
 
 pub enum Change {
     Place { id: String, rect: Rect },
+    AddWidget { id: String },
+    CreateWidget(Widget),
     MoveTo { id: String, panel: u8 },
     Detach { id: String },
     Undo,
@@ -24,6 +26,41 @@ pub enum Change {
     SaveSnapshot,
     RestoreSnapshot,
     ClearSnapshot,
+}
+
+#[derive(Clone, Copy)]
+pub enum Widget {
+    Info,
+    Easing,
+    Align,
+    Anchor,
+    Quick,
+    Search,
+    Lock,
+}
+
+impl Widget {
+    pub const ALL: [Self; 7] = [
+        Self::Info,
+        Self::Easing,
+        Self::Align,
+        Self::Anchor,
+        Self::Quick,
+        Self::Search,
+        Self::Lock,
+    ];
+
+    pub fn kind(self) -> &'static str {
+        match self {
+            Self::Info => "info",
+            Self::Easing => "easing",
+            Self::Align => "align",
+            Self::Anchor => "anchor-point",
+            Self::Quick => "quick-actions",
+            Self::Search => "search",
+            Self::Lock => "layout-lock",
+        }
+    }
 }
 
 #[derive(Clone)]
@@ -36,6 +73,7 @@ pub struct Board {
     source: Value,
     snapshot: Option<Value>,
     widgets: BTreeMap<String, String>,
+    available_widgets: BTreeMap<String, Value>,
     references: BTreeMap<String, String>,
 }
 
@@ -148,14 +186,25 @@ impl Board {
         Self::from_source(root, panel, source).map(Some)
     }
 
+    pub fn read_or_empty(root: &Path, panel: u8) -> io::Result<Self> {
+        match Self::read(root, panel)? {
+            Some(board) => Ok(board),
+            None => Self::from_source(root, panel, json!({"gridCells": []})),
+        }
+    }
+
     fn from_source(root: &Path, panel: u8, source: Value) -> io::Result<Self> {
+        let catalog = Catalog::read(root, false)?;
+        Self::from_catalog(root, panel, source, &catalog)
+    }
+
+    fn from_catalog(root: &Path, panel: u8, source: Value, catalog: &Catalog) -> io::Result<Self> {
         let path = name(panel)?;
         transfer::generation(&source)?;
         if source.get("version").is_some_and(|v| v != 1 && v != 2) {
             return Err(files::invalid("layout version"));
         }
         let layout = Layout::load(source.clone()).ok_or_else(|| files::invalid(&path))?;
-        let catalog = Catalog::read(root, false)?;
         let references = catalog
             .placements(&layout)?
             .into_iter()
@@ -178,6 +227,10 @@ impl Board {
             panel,
             snapshot: load_snapshot(root, panel).ok(),
             widgets,
+            available_widgets: catalog
+                .widgets()
+                .map(|(id, record)| (id.into(), record.clone()))
+                .collect(),
             references,
             layout,
             original: source.clone(),
@@ -187,6 +240,18 @@ impl Board {
 
     pub fn panel(&self) -> u8 {
         self.panel
+    }
+
+    pub fn available_widgets(&self) -> impl Iterator<Item = (&str, &str)> {
+        self.available_widgets
+            .iter()
+            .filter_map(|(id, record)| Some((id.as_str(), record["type"].as_str()?)))
+    }
+
+    pub fn has_widget(&self, id: &str) -> bool {
+        self.widgets
+            .keys()
+            .any(|placement| key(placement).ok() == Some(id))
     }
 
     pub fn grid(&self) -> Grid {
@@ -231,6 +296,7 @@ impl Board {
             && self.grid == other.grid
             && self.source == other.source
             && self.widgets == other.widgets
+            && self.available_widgets == other.available_widgets
             && self.references == other.references
     }
 
@@ -250,6 +316,12 @@ impl Board {
         match &change {
             Change::MoveTo { id, panel } => return self.transfer(root, id, Some(*panel), active),
             Change::Detach { id } => return self.transfer(root, id, None, active),
+            Change::AddWidget { id } => {
+                return self.add_widget(root, transfer::WidgetRequest::Existing(id), active)
+            }
+            Change::CreateWidget(kind) => {
+                return self.add_widget(root, transfer::WidgetRequest::New(*kind), active)
+            }
             _ => (),
         }
         let path = name(self.panel)?;
@@ -354,6 +426,8 @@ impl Board {
             Change::SaveSnapshot
             | Change::ClearSnapshot
             | Change::MoveTo { .. }
+            | Change::AddWidget { .. }
+            | Change::CreateWidget(_)
             | Change::Detach { .. } => unreachable!(),
             Change::RestoreSnapshot => {
                 let snapshot = snapshot
@@ -379,6 +453,91 @@ mod tests {
     use super::*;
     use serde_json::json;
     use std::fs;
+
+    #[test]
+    fn creating_a_missing_kind_preserves_the_legacy_widget_record() {
+        let scratch = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.tmp/runs/workspace");
+        fs::create_dir_all(&scratch).unwrap();
+        let dir = tempfile::tempdir_in(scratch.canonicalize().unwrap()).unwrap();
+        let root = crate::migration::create(dir.path()).unwrap();
+        let legacy = json!({"id":"legacy","type":"info","param":{"color":"blue"}});
+        fs::write(root.join(crate::catalog::WIDGETS), legacy.to_string()).unwrap();
+        let mut board = Board::read_or_empty(&root, 1).unwrap();
+        assert!(board
+            .edit(&root, Change::CreateWidget(Widget::Easing), || root
+                .is_dir())
+            .unwrap());
+        assert!(board
+            .edit(&root, Change::CreateWidget(Widget::Easing), || root
+                .is_dir())
+            .is_err());
+        let catalog = files::document(&root, crate::catalog::WIDGETS).unwrap();
+        assert_eq!(catalog["widgets"][0], legacy);
+        assert_eq!(catalog["widgets"][1]["type"], "easing");
+        assert_eq!(
+            Board::read(&root, 1).unwrap().unwrap().widgets()[0].1,
+            "easing"
+        );
+    }
+
+    #[test]
+    fn widget_membership_persists_at_the_bottom_and_rejects_stale_or_duplicate_additions() {
+        let scratch = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.tmp/runs/workspace");
+        fs::create_dir_all(&scratch).unwrap();
+        let dir = tempfile::tempdir_in(scratch.canonicalize().unwrap()).unwrap();
+        let root = crate::migration::create(dir.path()).unwrap();
+        let mut board = Board::read_or_empty(&root, 1).unwrap();
+        assert!(board
+            .edit(&root, Change::CreateWidget(Widget::Info), || false)
+            .is_err());
+        assert!(Board::read(&root, 1).unwrap().is_none());
+        assert!(Board::read_or_empty(&root, 1)
+            .unwrap()
+            .available_widgets()
+            .next()
+            .is_none());
+        assert!(board
+            .edit(&root, Change::CreateWidget(Widget::Info), || root.is_dir())
+            .unwrap());
+        let info = board.available_widgets().next().unwrap().0.to_owned();
+        let info_tile = format!("wsi:{info}");
+        let add = || Change::AddWidget { id: info.clone() };
+        let mut board = Board::read(&root, 1).unwrap().unwrap();
+        assert_eq!(board.widgets(), [(info_tile.as_str(), "info")]);
+        assert!(board.edit(&root, add(), || root.is_dir()).is_err());
+
+        let path = root.join(crate::catalog::WIDGETS);
+        let mut catalog = files::document(&root, crate::catalog::WIDGETS).unwrap();
+        catalog["widgets"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!({"id":"curve","type":"easing"}));
+        fs::write(&path, catalog.to_string()).unwrap();
+        let mut board = Board::read(&root, 1).unwrap().unwrap();
+        let add_easing = || Change::AddWidget { id: "curve".into() };
+        let mut stale = board.clone();
+        assert!(board.edit(&root, add_easing(), || root.is_dir()).unwrap());
+        assert!(stale.edit(&root, add_easing(), || root.is_dir()).is_err());
+        let mut other = Board::read_or_empty(&root, 2).unwrap();
+        catalog["widgets"][0]["type"] = json!("align");
+        fs::write(&path, catalog.to_string()).unwrap();
+        assert!(other.edit(&root, add(), || root.is_dir()).is_err());
+        assert!(Board::read(&root, 2).unwrap().is_none());
+        let reread = Board::read(&root, 1).unwrap().unwrap();
+        assert_eq!(
+            reread.widgets(),
+            [(info_tile.as_str(), "align"), ("wsi:curve", "easing")]
+        );
+        assert!(reread.cells().any(|(id, rect)| id == "wsi:curve"
+            && rect
+                == Rect {
+                    x: 0,
+                    y: 1,
+                    width: 1,
+                    height: 1
+                }));
+        assert_eq!(transfer::generation(&reread.source).unwrap(), 2);
+    }
 
     #[test]
     fn each_panel_owns_its_history_and_stale_or_hidden_edits_never_overwrite() {

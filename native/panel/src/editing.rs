@@ -168,7 +168,11 @@ impl Session {
         workspace_busy: bool,
     ) -> Controls<'a> {
         let current = lease.target();
-        let changed = self.poll() || switched || self.last != current;
+        let target_changed = self.last != current;
+        if target_changed && !self.busy() {
+            self.status.clear();
+        }
+        let changed = self.poll() || switched || target_changed;
         self.last = current;
         Controls {
             ctx,
@@ -310,38 +314,57 @@ impl Controls<'_> {
         })
     }
 
-    pub(crate) fn show(&mut self, ui: &mut cpui::Ui<'_>) {
-        if let Some(target) = &self.session.last {
-            ui.text(format!(
-                "{} · {} selected layers",
-                target.label,
-                target.target.layers.len()
-            ))
-            .w_fill();
-        } else {
-            ui.text("Open a composition to edit layers.");
+    pub(crate) fn show(
+        &mut self,
+        ui: &mut cpui::Ui<'_>,
+        target_relevant: bool,
+        editor_relevant: bool,
+    ) {
+        if target_relevant {
+            if let Some(target) = &self.session.last {
+                let count = target.target.layers.len();
+                let noun = if count == 1 { "layer" } else { "layers" };
+                ui.text(format!("{} · {count} selected {noun}", target.label))
+                    .text_sm()
+                    .muted()
+                    .w_fill();
+            } else {
+                ui.text("Open a composition to edit layers.")
+                    .text_sm()
+                    .muted();
+            }
         }
         if self.session.busy()
             && self.session.can_cancel
-            && ui.button("Cancel pending edit").response().clicked()
+            && ui
+                .button("Cancel pending edit")
+                .small()
+                .response()
+                .clicked()
         {
             self.panel.cancel();
             self.session.can_cancel = false;
         }
-        if !self.session.status.is_empty() {
-            ui.text(&self.session.status).w_fill();
+        if (editor_relevant || self.session.busy()) && !self.session.status.is_empty() {
+            ui.text(&self.session.status).text_sm().muted().w_fill();
         }
     }
 
     pub(crate) fn layers(&mut self, ui: &mut cpui::Ui<'_>) {
         ui.heading("Project and layers").w_fill();
+        let busy = self.busy();
         let previous = self.session.show_times;
-        ui.checkbox(&mut self.session.show_times, "Show selected layer times");
+        ui.checkbox(&mut self.session.show_times, "Show selected layer times")
+            .disabled(busy);
         let show_times = self.session.show_times;
-        if ui.button("Refresh info").w_fill().clicked()
-            || previous != show_times
-            || self.changed()
-            || self.session.info.is_none()
+        let refresh = ui
+            .button("Refresh info")
+            .small()
+            .w_fill()
+            .disabled(busy)
+            .clicked();
+        if !busy
+            && (refresh || previous != show_times || self.changed() || self.session.info.is_none())
         {
             self.session.info = Some(
                 self.inspect(move |host| {

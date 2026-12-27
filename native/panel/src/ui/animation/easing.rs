@@ -98,7 +98,7 @@ fn apply(host: &Host<'_>, plan: EasingPlan) -> Result<String, Failed> {
 }
 
 fn graph(ui: &mut Ui<'_>, curve: Curve) {
-    ui.canvas(Sizing::FILL, 76).paint(|p| {
+    ui.canvas(Sizing::FILL, 48).paint(|p| {
         let (width, height) = p.size();
         let line = p.theme().accent;
         let guide = p.theme().border_strong;
@@ -165,6 +165,7 @@ pub struct Editor {
     source: String,
     curve: Option<Curve>,
     pending: Preview,
+    fine_tune: bool,
     status: String,
 }
 
@@ -229,10 +230,21 @@ impl Editor {
     }
 
     fn edit(&mut self, ui: &mut Ui<'_>, controls: &mut Controls<'_>) -> Result<(), Failed> {
-        let (take, load) = ui.row().w_fill().gap(6).children(|ui| {
+        let busy = controls.busy();
+        let (take, load) = ui.row().w_fill().gap(4).children(|ui| {
             (
-                ui.button("Capture curve").w_fill().clicked(),
-                ui.button("Use saved").w_fill().clicked(),
+                ui.button("Capture curve")
+                    .small()
+                    .ghost()
+                    .w_fill()
+                    .disabled(busy)
+                    .clicked(),
+                ui.button("Use saved")
+                    .small()
+                    .ghost()
+                    .w_fill()
+                    .disabled(busy)
+                    .clicked(),
             )
         });
         if take {
@@ -249,22 +261,45 @@ impl Editor {
         let Some(mut curve) = self.curve else {
             return Ok(());
         };
-        ui.text(format!("Source · {}", self.source)).w_fill();
-        let _ = transfer::shape(ui, &mut curve, controls.busy());
-        graph(ui, curve);
-        edit_handle(ui, "Outgoing", &mut curve.outgoing);
-        edit_handle(ui, "Incoming", &mut curve.incoming);
+        ui.text(format!("Source · {}", self.source))
+            .text_sm()
+            .muted()
+            .w_fill();
+        let _ = transfer::shape(ui, &mut curve, busy);
+        if ui
+            .button("Fine tune")
+            .small()
+            .ghost()
+            .disabled(busy)
+            .clicked()
+        {
+            self.fine_tune = !self.fine_tune;
+        }
+        if self.fine_tune {
+            ui.column().disabled(busy).children(|ui| {
+                edit_handle(ui, "Outgoing", &mut curve.outgoing);
+                edit_handle(ui, "Incoming", &mut curve.incoming);
+            });
+        }
         if Some(curve) != self.curve {
             self.curve = Some(curve);
             self.status = "Curve edited. Preview the target again.".into();
         }
-        let (save, inspect) = ui.row().w_fill().gap(6).children(|ui| {
+        graph(ui, curve);
+        let (save, inspect) = ui.row().w_fill().gap(4).children(|ui| {
             (
                 ui.button("Save curve")
+                    .small()
+                    .ghost()
                     .w_fill()
                     .disabled(controls.busy())
                     .clicked(),
-                ui.button("Preview target").w_fill().clicked(),
+                ui.button("Preview target")
+                    .small()
+                    .primary()
+                    .w_fill()
+                    .disabled(busy)
+                    .clicked(),
             )
         });
         if save {

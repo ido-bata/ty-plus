@@ -79,6 +79,15 @@ struct Reply {
     group: Option<Box<Entry>>,
     message: String,
     changed: bool,
+    placed: Option<u8>,
+}
+
+#[derive(Clone, Copy)]
+enum CreateKind {
+    Asset,
+    Fade,
+    Easing,
+    Group,
 }
 
 impl Action {
@@ -87,6 +96,10 @@ impl Action {
             return Err(Failed::Expired);
         }
         let changed = !matches!(self, Self::Load | Self::OpenGroup(_));
+        let placed = match &self {
+            Self::Edit(_, Edit::Place(panel)) => Some(*panel),
+            _ => None,
+        };
         let mut group = None;
         let message = match self {
             Self::Load => "Choose a preset to manage it.",
@@ -160,6 +173,7 @@ impl Action {
             entries,
             message: message.into(),
             changed,
+            placed,
         }))
     }
 }
@@ -174,6 +188,11 @@ pub struct Editor {
     confirm: Option<(Ticket, String)>,
     started: bool,
     creating: bool,
+    create_kind: Option<CreateKind>,
+    editing: bool,
+    on_panel: bool,
+    requested: Option<String>,
+    placed: Option<u8>,
     selected: Option<String>,
     destination: Option<u8>,
     query: String,
@@ -197,6 +216,11 @@ impl Default for Editor {
             connection: None,
             started: false,
             creating: false,
+            create_kind: None,
+            editing: false,
+            on_panel: false,
+            requested: None,
+            placed: None,
             selected: None,
             destination: None,
             query: String::new(),
@@ -214,6 +238,36 @@ impl Drop for Editor {
 }
 
 impl Editor {
+    pub(crate) fn has_placement(&self) -> bool {
+        self.placed.is_some()
+    }
+
+    pub(crate) fn take_placement(&mut self) -> Option<u8> {
+        self.placed.take()
+    }
+
+    pub(crate) fn request_detail(&mut self, id: String) -> bool {
+        if self.busy()
+            || self.creating
+            || self.editing
+            || self.script.is_some()
+            || self.confirm.is_some()
+        {
+            return false;
+        }
+        self.requested = Some(id);
+        self.started = false;
+        true
+    }
+
+    fn select(&mut self, entry: Entry) {
+        self.status.clear();
+        self.selected = Some(entry.id);
+        self.title = entry.title;
+        self.members = entry.members;
+        self.path = entry.path.unwrap_or_default();
+    }
+
     pub fn open_placement(
         &mut self,
         ui: &mut Ui<'_>,
@@ -295,12 +349,15 @@ impl Editor {
                 group,
                 message,
                 changed,
+                placed,
             })) => {
                 self.entries = entries;
                 self.status = message;
                 self.selected = None;
                 self.destination = None;
                 self.creating = false;
+                self.create_kind = None;
+                self.editing = false;
                 self.members.clear();
                 self.title.clear();
                 self.path.clear();
@@ -309,9 +366,19 @@ impl Editor {
                     self.title = entry.title;
                     self.members = entry.members;
                 }
+                if let Some(id) = self.requested.take() {
+                    if let Some(entry) = self.entries.iter().find(|entry| entry.id == id).cloned() {
+                        self.select(entry);
+                    } else {
+                        self.status =
+                            "Registration is no longer available. Reload the library.".into();
+                    }
+                }
+                self.placed = placed;
                 changed
             }
             Err(failure) => {
+                self.requested = None;
                 let reload = matches!(
                     failure,
                     Failed::Changed | Failed::Unknown(_) | Failed::Partial(_)
@@ -321,6 +388,8 @@ impl Editor {
                     self.selected = None;
                     self.destination = None;
                     self.creating = false;
+                    self.create_kind = None;
+                    self.editing = false;
                     self.title.clear();
                     self.path.clear();
                     self.members.clear();
@@ -357,44 +426,70 @@ impl Editor {
         }
     }
 
-    fn list(&mut self, ui: &mut Ui<'_>, panel: u8) {
+    fn list(&mut self, ui: &mut Ui<'_>, panel: u8) -> Option<Action> {
         ui.text_input(&mut self.query)
             .placeholder("Find a preset or group")
             .w_fill()
             .response();
-        let query = self.query.trim().to_lowercase();
-        for entry in self
-            .entries
-            .iter()
-            .filter(|entry| entry.panels.contains(&panel) && entry.kind != "preset")
-        {
-            if entry.title.to_lowercase().contains(&query) {
-                for _ in entry.panels.iter().filter(|&&p| p == panel) {
-                    let label = format!("Panel {panel} · {}", entry.title);
-                    if preset(ui, &label, self.selected.as_ref() == Some(&entry.id), false)
-                        .clicked()
-                    {
-                        self.selected = Some(entry.id.clone());
-                        self.title = entry.title.clone();
-                        self.members = entry.members.clone();
-                        self.path = entry.path.clone().unwrap_or_default();
-                    }
+        let (new, reload) = ui.row().gap(2).w_fill().children(|ui| {
+            for (filter, label) in [(false, "All"), (true, "On panel")] {
+                if crate::ui::navigation::tab(ui, label, self.on_panel == filter, false).clicked() {
+                    self.on_panel = filter;
                 }
             }
+            (
+                crate::ui::navigation::tab(ui, "New", false, false).clicked(),
+                crate::ui::navigation::tab(ui, "Reload", false, false).clicked(),
+            )
+        });
+        if new {
+            self.status.clear();
+            self.creating = true;
+            return None;
+        } else if reload {
+            return Some(Action::Load);
         }
-        ui.text("All registrations").w_fill();
+        let query = self.query.trim().to_lowercase();
+        let mut selected = None;
         for entry in &self.entries {
-            if !entry.title.to_lowercase().contains(&query) {
+            if !entry.title.to_lowercase().contains(&query)
+                || (self.on_panel && !entry.panels.contains(&panel))
+            {
                 continue;
             }
-            let label = format!("{} · {}", entry.title, entry.kind);
-            if preset(ui, &label, self.selected.as_ref() == Some(&entry.id), false).clicked() {
-                self.selected = Some(entry.id.clone());
-                self.title = entry.title.clone();
-                self.members = entry.members.clone();
-                self.path = entry.path.clone().unwrap_or_default();
+            let panels = entry
+                .panels
+                .iter()
+                .copied()
+                .collect::<std::collections::BTreeSet<_>>();
+            let placement = if panels.is_empty() {
+                "Not placed".into()
+            } else {
+                format!(
+                    "Panel {}",
+                    panels
+                        .into_iter()
+                        .map(|n| n.to_string())
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                )
+            };
+            if ui.key(&entry.id, |ui| {
+                let clicked = preset(ui, &entry.title, false, false).clicked();
+                ui.text(format!("{} · {placement}", entry.kind))
+                    .text_sm()
+                    .muted()
+                    .w_fill();
+                clicked
+            }) {
+                selected = Some(entry.clone());
             }
         }
+        if let Some(entry) = selected {
+            self.select(entry);
+            ui.waker().wake();
+        }
+        None
     }
 
     fn group(&mut self, ui: &mut Ui<'_>) -> Vec<Entry> {
@@ -462,41 +557,86 @@ impl Editor {
             return None;
         }
         if self.selected.is_none() && !self.creating {
-            if ui.button("Reload library").small().clicked() {
-                return Some(Action::Load);
-            }
-            if ui.button("New preset or group").w_fill().clicked() {
-                self.creating = true;
-            } else {
-                self.list(ui, panel);
-                return None;
-            }
+            return self.list(ui, panel);
         }
-        if ui.button("Back to library").w_fill().clicked() {
+        if ui
+            .button("Back to library")
+            .small()
+            .ghost()
+            .w_fill()
+            .clicked()
+        {
             self.selected = None;
             self.destination = None;
             self.creating = false;
+            self.create_kind = None;
+            self.editing = false;
             self.title.clear();
             self.path.clear();
             self.members.clear();
             return None;
         }
-        ui.text_input(&mut self.title)
-            .placeholder("Title")
-            .w_fill()
-            .response();
         if let Some(entry) = self
             .entries
             .iter()
             .find(|entry| Some(&entry.id) == self.selected.as_ref())
             .cloned()
         {
-            ui.text(format!("Editing {} · {}", entry.title, entry.kind))
-                .w_fill();
+            ui.heading(&entry.title).w_fill();
+            ui.text(&entry.kind).text_sm().muted().w_fill();
+            if !self.editing {
+                ui.text("Destination panel").text_sm().muted().w_fill();
+                let current = self.destination.unwrap_or(panel);
+                if let (Some(number), _) = crate::ui::navigation::panels(ui, current, false) {
+                    self.destination = Some(number);
+                }
+                let destination = self.destination.unwrap_or(panel);
+                let count = entry.panels.iter().filter(|&&n| n == destination).count();
+                if count > 0 {
+                    ui.text(format!(
+                        "Tiles on this panel · {count}. New tiles share this registration."
+                    ))
+                    .w_fill();
+                }
+                match library::destination(&entry) {
+                    Err(message) => {
+                        ui.text(message).w_fill();
+                    }
+                    Ok(_) => {
+                        if crate::ui::actions::place(ui, destination).clicked() {
+                            return Some(Action::Edit(entry, Edit::Place(destination)));
+                        }
+                    }
+                }
+                if entry.kind == "group" {
+                    for member in self
+                        .entries
+                        .iter()
+                        .filter(|item| entry.members.contains(&item.id))
+                    {
+                        ui.text(&member.title).text_sm().muted().w_fill();
+                    }
+                }
+                if entry.kind == "script" {
+                    if let Some(connection) = &self.connection {
+                        if ui.button("Review script…").small().w_fill().clicked() {
+                            return Some(Action::Inspect(entry, connection.clone()));
+                        }
+                    }
+                }
+                if ui.button("Edit details").small().ghost().w_fill().clicked() {
+                    self.editing = true;
+                }
+                return None;
+            }
+            ui.text_input(&mut self.title)
+                .placeholder("Title")
+                .w_fill()
+                .response();
             let (rename, duplicate) = ui.row().w_fill().gap(4).children(|ui| {
                 (
-                    ui.button("Rename").w_fill().clicked(),
-                    ui.button("Duplicate").w_fill().clicked(),
+                    ui.button("Rename").small().w_fill().clicked(),
+                    ui.button("Duplicate").small().w_fill().clicked(),
                 )
             });
             if rename {
@@ -504,29 +644,6 @@ impl Editor {
             }
             if duplicate {
                 return Some(Action::Edit(entry, Edit::Duplicate(self.title.clone())));
-            }
-            ui.text("Destination panel").w_fill();
-            let current = self.destination.unwrap_or(panel);
-            if let (Some(number), _) = crate::ui::navigation::panels(ui, current, false) {
-                self.destination = Some(number);
-            }
-            let destination = self.destination.unwrap_or(panel);
-            let count = entry.panels.iter().filter(|&&n| n == destination).count();
-            if count > 0 {
-                ui.text(format!(
-                    "Tiles on this panel · {count}. New tiles share this registration."
-                ))
-                .w_fill();
-            }
-            match library::destination(&entry) {
-                Err(message) => {
-                    ui.text(message).w_fill();
-                }
-                Ok(_) => {
-                    if crate::ui::actions::place(ui, destination).clicked() {
-                        return Some(Action::Edit(entry, Edit::Place(destination)));
-                    }
-                }
             }
             if entry.definition.is_some() {
                 ui.text(
@@ -551,15 +668,6 @@ impl Editor {
                     return Some(Action::Edit(entry, Edit::Members(selected)));
                 }
             } else if matches!(entry.kind.as_str(), "script" | "preset") {
-                if entry.kind == "script" {
-                    ui.text("Standalone UTF-8 JSX or JS only. Select layers in AE before review.")
-                        .w_fill();
-                    if let Some(connection) = &self.connection {
-                        if ui.button("Review script…").w_fill().clicked() {
-                            return Some(Action::Inspect(entry, connection.clone()));
-                        }
-                    }
-                }
                 ui.text_input(&mut self.path)
                     .placeholder("Managed asset path")
                     .response();
@@ -573,36 +681,74 @@ impl Editor {
                     Err(error) => self.status = ty_plus_tiles::reason(error),
                 }
             }
-        } else {
-            ui.text("Register a .ffx or script already in managed assets. Registration does not run the file.").w_fill();
-            ui.text_input(&mut self.path)
-                .placeholder("Managed asset path")
-                .response();
-            if ui.button("Verify and register").w_fill().clicked() {
-                return Some(Action::Create(
-                    self.title.clone(),
-                    New::Local(PathBuf::from(&self.path)),
-                ));
-            }
-            for (kind, label) in [
-                ("motion", "Copy saved Fade settings"),
-                ("easing", "Copy saved Easing curve"),
-            ] {
-                if ui.button(label).w_fill().clicked() {
-                    return Some(Action::Save(self.title.clone(), kind));
+        } else if self.creating {
+            let Some(kind) = self.create_kind else {
+                for (label, kind) in [
+                    ("Managed file", CreateKind::Asset),
+                    ("Saved fade", CreateKind::Fade),
+                    ("Saved easing", CreateKind::Easing),
+                    ("Group", CreateKind::Group),
+                ] {
+                    if ui.button(label).small().w_fill().clicked() {
+                        self.create_kind = Some(kind);
+                    }
                 }
-            }
-            let selected = self.group(ui);
-            if ui.button("Create group").w_fill().clicked() {
-                return Some(Action::Create(self.title.clone(), New::Group(selected)));
-            }
+                return None;
+            };
+            ui.text_input(&mut self.title)
+                .placeholder("Title")
+                .w_fill()
+                .response();
+            return match kind {
+                CreateKind::Asset => {
+                    ui.text("Choose a managed .ffx or script. Registration does not run it.")
+                        .text_sm()
+                        .muted()
+                        .w_fill();
+                    ui.text_input(&mut self.path)
+                        .placeholder("Managed asset path")
+                        .w_fill()
+                        .response();
+                    ui.button("Verify and register")
+                        .small()
+                        .primary()
+                        .w_fill()
+                        .clicked()
+                        .then(|| {
+                            Action::Create(
+                                self.title.clone(),
+                                New::Local(PathBuf::from(&self.path)),
+                            )
+                        })
+                }
+                CreateKind::Fade | CreateKind::Easing => {
+                    let (label, key) = match kind {
+                        CreateKind::Fade => ("Copy saved Fade settings", "motion"),
+                        _ => ("Copy saved Easing curve", "easing"),
+                    };
+                    ui.button(label)
+                        .small()
+                        .primary()
+                        .w_fill()
+                        .clicked()
+                        .then(|| Action::Save(self.title.clone(), key))
+                }
+                CreateKind::Group => {
+                    let selected = self.group(ui);
+                    ui.button("Create group")
+                        .small()
+                        .primary()
+                        .w_fill()
+                        .clicked()
+                        .then(|| Action::Create(self.title.clone(), New::Group(selected)))
+                }
+            };
         }
         None
     }
 
     pub fn ui(&mut self, ui: &mut Ui<'_>, root: Option<&Path>, panel: u8) -> bool {
         let changed = self.poll();
-        ui.heading("Library").w_fill();
         let Some(root) = root else {
             ui.text("Choose a workspace first.").w_fill();
             return changed;
@@ -618,6 +764,7 @@ impl Editor {
                 self.confirm = None;
                 self.script = None;
                 self.selected = None;
+                self.editing = false;
             }
             if self.selected.is_none() && !self.creating {
                 self.started = false;
@@ -629,7 +776,7 @@ impl Editor {
             self.start(ui, root, Action::Load);
         }
         if !self.status.is_empty() {
-            ui.text(&self.status).w_fill();
+            ui.text(&self.status).text_sm().muted().w_fill();
         }
         if !self.busy() {
             if let Some(action) = self.edit(ui, panel) {

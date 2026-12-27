@@ -304,10 +304,15 @@ impl Editor {
             ui.text(placement.title()).w_fill();
         }
         let displayed = self.definition;
-        ui.heading("Fade in from each layer’s IN").w_fill();
+        ui.text("Fade in from each layer’s IN").w_fill();
         self.saved(ui, controls);
         super::fade::parameters(ui, &mut self.definition);
-        let refreshed = ui.button("Refresh selection").clicked()
+        let refreshed = ui
+            .button("Refresh selection")
+            .small()
+            .ghost()
+            .disabled(controls.busy())
+            .clicked()
             || controls.changed()
             || self.preview.is_none();
         if refreshed {

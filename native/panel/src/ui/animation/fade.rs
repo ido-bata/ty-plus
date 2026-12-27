@@ -3,13 +3,20 @@ use cpui::{Response, Ui};
 use ty_plus_operations::motion::{Motion, MotionPlan, Order};
 
 pub fn saved(ui: &mut Ui<'_>, available: bool, busy: bool) -> [Response; 2] {
-    ui.row().w_fill().gap(6).children(|ui| {
+    ui.row().w_fill().gap(4).children(|ui| {
         [
             ui.button("Use saved")
+                .small()
+                .ghost()
                 .w_fill()
                 .disabled(!available || busy)
                 .response(),
-            ui.button("Save fade").w_fill().disabled(busy).response(),
+            ui.button("Save fade")
+                .small()
+                .ghost()
+                .w_fill()
+                .disabled(busy)
+                .response(),
         ]
     })
 }
@@ -60,7 +67,7 @@ pub fn summary(preview: &Result<MotionPlan, String>) -> Vec<String> {
 pub fn review(ui: &mut Ui<'_>, preview: &Result<MotionPlan, String>, busy: bool) -> Response {
     let lines = summary(preview);
     for line in &lines {
-        ui.text(line).w_fill();
+        ui.text(line).text_sm().muted().w_fill();
     }
     // A press belongs to the displayed change and all of its target IDs.
     // The dispatcher checks the full precision plan again before writing.
@@ -73,6 +80,7 @@ pub fn review(ui: &mut Ui<'_>, preview: &Result<MotionPlan, String>, busy: bool)
     });
     ui.key((target, &lines), |ui| {
         ui.button("Apply fade")
+            .small()
             .primary()
             .w_fill()
             .disabled(busy || preview.is_err())

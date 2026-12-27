@@ -1,9 +1,9 @@
 //! AE supplies layer identity and timing. The bridge only supplies missing
 //! stretch checks, slide/trim setters and a read-back in the same dispatch.
-use super::{
-    arrange::{self, Mode},
-    spatial,
-};
+pub(super) mod arrange;
+mod spatial;
+
+use self::arrange::Mode;
 use crate::editing::{unchanged, Controls, Failed, Host};
 #[cfg(test)]
 use crate::fixture::{alignment_snapshot as snapshot, timing_apply as apply};
