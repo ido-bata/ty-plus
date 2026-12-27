@@ -1,5 +1,9 @@
 //! Shared CPUI controls for the three distinct alignment tools.
+#[path = "gestures.rs"]
+mod gestures;
+use super::navigation::labels::tr;
 use cpui::{Response, Ui};
+pub use gestures::Pad;
 use ty_plus_operations::spatial::{Arrangement, Axis, Edge, Operation, Point, Reference};
 
 #[derive(Clone, Copy, Default, PartialEq, Eq, Hash)]
@@ -18,7 +22,7 @@ pub fn tabs(ui: &mut Ui<'_>, mode: &mut Mode) -> [Response; 3] {
             (Mode::Anchor, "Anchor"),
         ]
         .map(|(tab, title)| {
-            let button = ui.button(title).small().w_fill();
+            let button = ui.button(tr(ui, title)).small().w_fill();
             let button = if tab == *mode {
                 button.primary()
             } else {
@@ -53,7 +57,7 @@ impl Default for Parameters {
 }
 
 fn option(ui: &mut Ui<'_>, index: usize, selected: &mut usize, title: &str) -> Response {
-    let button = ui.button(title).small().w_fill();
+    let button = ui.button(tr(ui, title)).small().w_fill();
     let button = if index == *selected {
         button.primary()
     } else {
@@ -122,25 +126,34 @@ impl Parameters {
             });
         }
         if mode == Mode::Position && self.direction >= 6 {
-            ui.text("Space centers evenly between the two outer centers.")
-                .w_fill();
+            ui.text(tr(
+                ui,
+                "Space centers evenly between the two outer centers.",
+            ))
+            .w_fill();
         } else {
             let use_comp = if mode == Mode::Anchor {
                 &mut self.anchor_to_comp
             } else {
                 &mut self.align_to_comp
             };
-            responses.push(ui.checkbox(use_comp, "Use composition bounds").response());
-            ui.text(match (mode, *use_comp) {
-                (Mode::Anchor, true) => {
-                    "Place each anchor on the same composition point. Keep the image fixed."
-                }
-                (Mode::Anchor, false) => {
-                    "Use each source rectangle. Adjust position to keep the image fixed."
-                }
-                (_, true) => "Align to the composition.",
-                _ => "Align to the bounds of the selection.",
-            })
+            responses.push(
+                ui.checkbox(use_comp, tr(ui, "Use composition bounds"))
+                    .response(),
+            );
+            ui.text(tr(
+                ui,
+                match (mode, *use_comp) {
+                    (Mode::Anchor, true) => {
+                        "Place each anchor on the same composition point. Keep the image fixed."
+                    }
+                    (Mode::Anchor, false) => {
+                        "Use each source rectangle. Adjust position to keep the image fixed."
+                    }
+                    (_, true) => "Align to the composition.",
+                    _ => "Align to the bounds of the selection.",
+                },
+            ))
             .w_fill();
         }
         responses
@@ -169,7 +182,7 @@ fn direction(axis: Axis, edge: Edge) -> &'static str {
     }
 }
 
-fn caption(operation: Operation) -> String {
+fn caption(ui: &Ui<'_>, operation: Operation) -> String {
     match operation {
         Operation::Align(axis, edge, reference) => {
             let area = if reference == Reference::Composition {
@@ -177,7 +190,11 @@ fn caption(operation: Operation) -> String {
             } else {
                 "selection"
             };
-            format!("Align to the {} of the {area}", direction(axis, edge))
+            if ui.locale() == cpui::Locale::ja() {
+                format!("{} · {}", tr(ui, area), tr(ui, direction(axis, edge)))
+            } else {
+                format!("Align to the {} of the {area}", direction(axis, edge))
+            }
         }
         Operation::Anchor([x, y], reference) => {
             let area = if reference == Reference::Composition {
@@ -186,9 +203,10 @@ fn caption(operation: Operation) -> String {
                 "Each source"
             };
             format!(
-                "{area} · {} · {}",
-                direction(Axis::Horizontal, x),
-                direction(Axis::Vertical, y)
+                "{} · {} · {}",
+                tr(ui, area),
+                tr(ui, direction(Axis::Horizontal, x)),
+                tr(ui, direction(Axis::Vertical, y))
             )
         }
         Operation::Distribute(Axis::Horizontal) => "Space horizontal centers".into(),
@@ -196,44 +214,52 @@ fn caption(operation: Operation) -> String {
     }
 }
 
-pub fn summary(plan: &Arrangement) -> Vec<String> {
+pub fn summary(ui: &Ui<'_>, plan: &Arrangement) -> Vec<String> {
     let mut rows = vec![format!(
-        "Comp ID {} · {:.3} s · {} selected",
+        "{} {} · {:.3} s · {} {}",
+        tr(ui, "Comp ID"),
         plan.target.comp.id,
         plan.changes.time,
         plan.changes.edits.len(),
+        tr(ui, "selected"),
     )];
     for edit in &plan.changes.edits {
         let (before, after) = (edit.before, edit.after);
         let index = u64::from(before.index) + 1;
         if before == after {
-            rows.push(format!("Layer {index} · No change"));
+            rows.push(format!(
+                "{} {index} · {}",
+                tr(ui, "Layer"),
+                tr(ui, "No change")
+            ));
             continue;
         }
-        rows.push(format!("Layer {index} · ID {}", before.id));
+        rows.push(format!("{} {index} · ID {}", tr(ui, "Layer"), before.id));
         if before.anchor != after.anchor {
             rows.push(format!(
-                "Anchor {} → {}",
+                "{} {} → {}",
+                tr(ui, "Anchor"),
                 point(before.anchor.xy),
                 point(after.anchor.xy)
             ));
         }
         if before.position != after.position {
             rows.push(format!(
-                "Position {} → {}",
+                "{} {} → {}",
+                tr(ui, "Position"),
                 point(before.position.xy),
                 point(after.position.xy)
             ));
         }
     }
-    rows.push(caption(plan.definition));
+    rows.push(caption(ui, plan.definition));
     rows.push("One Undo · Applies for the whole layer. Bounds exclude effects.".into());
     rows
 }
 
 pub fn review(ui: &mut Ui<'_>, plan: &Arrangement, generation: u64, busy: bool) -> Response {
-    for line in summary(plan) {
-        ui.text(line).w_fill();
+    for line in summary(ui, plan) {
+        ui.text(tr(ui, &line)).w_fill();
     }
     let action = match plan.definition {
         Operation::Anchor(..) => "Apply anchors",
@@ -241,7 +267,7 @@ pub fn review(ui: &mut Ui<'_>, plan: &Arrangement, generation: u64, busy: bool) 
         Operation::Distribute(_) => "Distribute centers",
     };
     ui.key(generation, |ui| {
-        ui.button(action)
+        ui.button(tr(ui, action))
             .primary()
             .w_fill()
             .disabled(busy)

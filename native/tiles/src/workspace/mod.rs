@@ -23,6 +23,10 @@ pub enum Choice {
         source: PathBuf,
         destination: PathBuf,
     },
+    Restore {
+        source: PathBuf,
+        destination: PathBuf,
+    },
     Import {
         source: PathBuf,
         destination: PathBuf,
@@ -93,7 +97,63 @@ fn read_location(file: &Path) -> Result<Option<PathBuf>, Failed> {
     Ok(Some(path))
 }
 
+fn check_operation(kind: &str, bytes: &[u8]) -> io::Result<()> {
+    if bytes.len() > 65_536 || crate::library::validate(kind, bytes).is_err() {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "Check saved Fade or Easing settings.",
+        ));
+    }
+    Ok(())
+}
+
+fn separate(folder: &Path, destination: &Path, current: Option<&Path>) -> Result<(), Failed> {
+    empty_parent(destination)?;
+    let parent = destination.canonicalize().map_err(unchanged)?;
+    let preferences = folder
+        .canonicalize()
+        .unwrap_or_else(|_| folder.to_path_buf());
+    if parent.starts_with(&preferences)
+        || preferences.starts_with(&parent)
+        || current.is_some_and(|root| parent.starts_with(root) || root.starts_with(&parent))
+    {
+        return Err(unchanged(
+            "Choose an empty folder outside your workspace and preferences.",
+        ));
+    }
+    Ok(())
+}
+
 impl Location {
+    pub fn backup(
+        &self,
+        root: &Path,
+        destination: &Path,
+        active: impl Fn() -> bool,
+    ) -> Result<PathBuf, Failed> {
+        let Self::Preferences(folder) = self else {
+            return Err(unchanged("Test workspace is fixed."));
+        };
+        if !active() || self.settings_root()? != root {
+            return Err(Failed::Expired);
+        }
+        separate(folder, destination, Some(root))?;
+        let generation = ty_plus_workspace::library::Generation::read(root);
+        ty_plus_workspace::recovery::export(
+            root,
+            destination,
+            || {
+                active()
+                    && generation == ty_plus_workspace::library::Generation::read(root)
+                    && self.settings_root().is_ok_and(|path| path == root)
+            },
+            check_operation,
+        )
+        .map_err(|e| Failed::Unchanged(format!("Cannot back up this workspace. {e}")))
+    }
+
+    /// Read only the already selected copy's settings before catalog validation.
+    /// A damaged settings file cannot authorize opening another directory.
     pub fn settings_root(&self) -> Result<PathBuf, Failed> {
         self.settings_root_while(|| true)
     }
@@ -199,6 +259,17 @@ impl Location {
         let file = folder.join("location");
         let current = read_location(&file)?;
         let mut private_parent = None;
+        let generation = current
+            .as_deref()
+            .map(ty_plus_workspace::library::Generation::read);
+        let active = || {
+            active()
+                && generation
+                    == current
+                        .as_deref()
+                        .map(ty_plus_workspace::library::Generation::read)
+        };
+        let restoring = matches!(choice, Choice::Restore { .. });
         let root = match choice {
             Choice::Resume => {
                 let root = self.settings_root()?;
@@ -242,7 +313,8 @@ impl Location {
                 {
                     return Err(unchanged("Choose a separate destination outside the active workspace and preferences."));
                 }
-                mark_created(pack::import_pack(&source, &parent, &active).map_err(unchanged)?)?
+                let guard = &active;
+                mark_created(pack::import_pack(&source, &parent, guard).map_err(unchanged)?)?
             }
             Choice::Import {
                 source,
@@ -258,35 +330,108 @@ impl Location {
                 }
                 mark_created(migration::migrate(&source, &destination).map_err(unchanged)?)?
             }
+            Choice::Restore {
+                source,
+                destination,
+            } => {
+                separate(folder, &destination, current.as_deref())?;
+                if !source.is_absolute()
+                    || !source
+                        .symlink_metadata()
+                        .is_ok_and(|metadata| metadata.is_dir())
+                {
+                    return Err(unchanged("Choose the backup directory by its full path."));
+                }
+                let source = source.canonicalize().map_err(unchanged)?;
+                if folder.starts_with(&source) || source.starts_with(folder) {
+                    return Err(unchanged("Choose a backup outside preferences."));
+                }
+                ty_plus_workspace::recovery::restore(
+                    &source,
+                    &destination,
+                    || active() && read_location(&file).is_ok_and(|location| location == current),
+                    check_operation,
+                )
+                .map_err(|error| {
+                    Failed::Unchanged(format!("Cannot restore this backup. {error}"))
+                })?
+            }
             Choice::Open(copy) => test_copy(&copy)?,
         };
-        // A copy can pass migration checks but have unreadable settings history.
-        // Verify both files before publishing it as the selected workspace.
-        crate::preferences::Snapshot::read(&root).map_err(unchanged)?;
-        migration::validate(&root).map_err(unchanged)?;
-        if folder.starts_with(&root) || root.starts_with(folder) {
-            return Err(unchanged("Choose a separate workspace."));
+        let result = if restoring {
+            mark_created(root)
+                .and_then(|root| select(folder, &file, current.as_deref(), root, active))
+                .map_err(selection_failure)
+        } else {
+            select(folder, &file, current.as_deref(), root, active)
+        };
+        if result.is_ok() {
+            if let Some(private) = private_parent {
+                let _ = private.keep();
+            }
         }
-        let path = root
-            .to_str()
-            .filter(|s| s.len() <= 16381)
-            .ok_or_else(|| unchanged("Unsupported workspace path."))?;
-        if !active() {
-            return Err(Failed::Expired);
-        }
-        fs::create_dir_all(folder).map_err(unchanged)?;
-        let mut staged = tempfile::NamedTempFile::new_in(folder).map_err(unchanged)?;
-        write!(staged, "v1\n{path}").map_err(unchanged)?;
-        staged.as_file().sync_all().map_err(unchanged)?;
-        if read_location(&file)? != current || !active() {
+        result
+    }
+}
+
+fn selection_failure(error: Failed) -> Failed {
+    let message = if error == Failed::Expired {
+        "Copy restored. Selection changed. Open the restored ty-plus folder."
+    } else {
+        "Copy restored. Verify permissions and settings, then open the restored ty-plus folder."
+    };
+    Failed::Partial(message.into())
+}
+
+fn select(
+    folder: &Path,
+    file: &Path,
+    current: Option<&Path>,
+    root: PathBuf,
+    active: impl Fn() -> bool,
+) -> Result<PathBuf, Failed> {
+    // A copy can pass migration checks but have unreadable settings history.
+    // Verify both files before publishing it as the selected workspace.
+    crate::preferences::Snapshot::read(&root).map_err(unchanged)?;
+    migration::validate(&root).map_err(unchanged)?;
+    if folder.starts_with(&root) || root.starts_with(folder) {
+        return Err(unchanged("Choose a separate workspace."));
+    }
+    let path = root
+        .to_str()
+        .filter(|s| s.len() <= 16381)
+        .ok_or_else(|| unchanged("Unsupported workspace path."))?;
+    if !active() {
+        return Err(Failed::Expired);
+    }
+    fs::create_dir_all(folder).map_err(unchanged)?;
+    let mut staged = tempfile::NamedTempFile::new_in(folder).map_err(unchanged)?;
+    write!(staged, "v1\n{path}").map_err(unchanged)?;
+    staged.as_file().sync_all().map_err(unchanged)?;
+    if !active() {
+        return Err(Failed::Expired);
+    }
+    // Serialize the final comparison and replacement across cooperating panels.
+    // Calls into the worker's activity probe happen before entering this lock.
+    let mut committed = false;
+    ty_plus_workspace::presets::with_snapshot(folder, || {
+        if read_location(file)?.as_deref() != current {
             return Err(Failed::Expired);
         }
         staged.persist(file).map_err(|e| unchanged(e.error))?;
-        if let Some(private) = private_parent {
-            let _ = private.keep();
+        committed = true;
+        if let Some(previous) = current.filter(|path| *path != root) {
+            ty_plus_workspace::library::Generation::leave(previous);
         }
         Ok(root)
-    }
+    })
+    .map_err(|error| {
+        if committed {
+            Failed::Unknown("Workspace selected. Reload to verify the current copy.".into())
+        } else {
+            unchanged(error)
+        }
+    })?
 }
 
 #[cfg(test)]

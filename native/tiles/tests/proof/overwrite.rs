@@ -1,0 +1,356 @@
+//! Exercise the real panel with a delayed lease reply and isolated slot files.
+use super::*;
+use serde_json::Value;
+use std::sync::atomic::Ordering;
+use ty_plus_tiles::reuse::Slot;
+
+impl Dock {
+    fn visible_text(&self, text: &str) {
+        let tree = self.ctx.accessibility();
+        let node = tree
+            .nodes
+            .iter()
+            .map(|(_, node)| node)
+            .find(|n| n.label().or(n.value()).is_some_and(|s| s.contains(text)))
+            .unwrap_or_else(|| panic!("missing {text}: {:?}", self.labels()));
+        let bounds = node.bounds().unwrap();
+        assert!(
+            bounds.y0 >= 24.
+                && bounds.y1 <= f64::from(self.height)
+                && bounds.x0 >= 0.
+                && bounds.x1 <= f64::from(self.width),
+            "{text} is outside the visible dock: {bounds:?}"
+        );
+    }
+
+    fn settled_shot(&mut self, name: &str) {
+        if self.output.is_some() {
+            // CPUI animates checkboxes in real time, independently of host I/O.
+            std::thread::sleep(Duration::from_millis(240));
+            self.settle();
+        }
+        self.shot(name);
+    }
+
+    fn open_slot(&mut self, slot: Slot) {
+        self.press("Adjust");
+        self.press("Quick");
+        self.press(slot.title());
+        self.press(match slot {
+            Slot::Fade => "Bottom layer first",
+            Slot::Easing => "Ease both ends",
+        });
+    }
+
+    fn disallow(&self, label: &str) {
+        assert!(
+            !self
+                .ctx
+                .accessibility()
+                .nodes
+                .iter()
+                .any(|(_, n)| n.label() == Some(label) && !n.is_disabled()),
+            "{label}: {:?}",
+            self.labels()
+        );
+    }
+}
+
+fn with_dock(task: &'static str, f: impl Fn(&Path, &mut Dock)) {
+    let _home = HOME.lock().unwrap_or_else(|e| e.into_inner());
+    let capture = std::env::var_os("TY_PLUS_OVERWRITE_TAG").map(|value| {
+        let tag = value.to_str().unwrap();
+        assert!(!tag.is_empty() && tag.chars().all(|c| c.is_ascii_alphanumeric() || c == '-'));
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../.tmp/runs/panel-proof")
+            .join(tag)
+            .join(task)
+    });
+    let mut sizes = vec![(360, 480, 1)];
+    if capture.is_some() {
+        sizes.extend([
+            (240, 480, 1),
+            (600, 480, 1),
+            (240, 480, 2),
+            (360, 480, 2),
+            (600, 480, 2),
+            (360, 320, 1),
+        ]);
+    }
+    for (w, h, scale) in sizes {
+        let (dir, root) = workspace(h == 320);
+        std::env::set_var("TY_PLUS_PROOF_HOME", dir.path().join("preferences"));
+        if task == "invalid" {
+            fs::write(root.join(".ty-plus-motion.json"), b"{broken").unwrap();
+        }
+        let host = fixture::AeContext::default();
+        let mut dock = Dock {
+            ctx: Context::new(if h == 320 {
+                Theme::light()
+            } else {
+                Theme::dark()
+            }),
+            app: PanelApp::offscreen(host.clone()),
+            host,
+            surface: Offscreen::new(w as f32, h as f32, scale as f32).unwrap(),
+            output: capture.as_ref().map(|folder| {
+                fs::create_dir_all(folder).unwrap();
+                let path = folder.join(format!("{w}-{h}-{scale}x"));
+                fs::create_dir(&path).unwrap();
+                path
+            }),
+            width: w as f32,
+            height: h as f32,
+            step: 0,
+            task,
+        };
+        dock.settle();
+        dock.enter("Original or native folder", root.to_str().unwrap());
+        dock.press("Open native copy");
+        dock.expect("Fade in");
+        f(&root, &mut dock);
+    }
+}
+
+fn verify(root: &Path, dock: &mut Dock, slot: Slot) {
+    let initial = Settings::read(root);
+    let (save, apply, summary) = match slot {
+        Slot::Fade => ("Save fade", "Apply fade", "0.00–6.00 f"),
+        Slot::Easing => (
+            "Save curve",
+            "Apply to two keys",
+            "Speed out 100.0000 → 0.0000",
+        ),
+    };
+    dock.open_slot(slot);
+    dock.settled_shot("edited");
+    dock.press(save);
+    let stored = Settings::read(root);
+    let bytes = stored.get(slot.kind()).unwrap().unwrap();
+    assert_ne!(Some(bytes), initial.get(slot.kind()).unwrap());
+    let saved: Value = serde_json::from_slice(bytes).unwrap();
+    dock.expect("Saved to this workspace");
+    dock.expect(summary);
+    assert!(dock.host.applied().is_empty());
+    dock.visible_text("Saved to this workspace");
+    dock.settled_shot("saved");
+    dock.point(apply);
+    dock.settled_shot("confirm");
+    dock.press(apply);
+    dock.visible_text(match slot {
+        Slot::Fade => "Added two opacity keys",
+        Slot::Easing => "Applied easing",
+    });
+    dock.visible_text("Studio composition");
+    dock.settled_shot("applied");
+    assert_eq!(dock.host.applied().len(), 1, "{:?}", dock.labels());
+    let changes = dock.host.changes();
+    assert_eq!(changes.len(), 1);
+    let change = &changes[0];
+    assert_eq!(change[slot.kind()], saved["arguments"]);
+    assert_eq!(change["layers"], json!([1]));
+    match slot {
+        Slot::Fade => {
+            assert_eq!(change["frames"], json!([[0., 6., 100.]]));
+            assert_eq!(change["motion"]["order"], "topFirst");
+        }
+        Slot::Easing => {
+            assert_eq!(change["in"]["speed"], 0.);
+            assert_eq!(change["out"]["speed"], 0.);
+        }
+    }
+    dock.host.select(vec![8]);
+    dock.settle();
+    assert!(!dock
+        .labels()
+        .iter()
+        .any(|s| { s.contains("Added two opacity keys") || s.contains("Applied easing") }));
+    dock.press("Adjust");
+    dock.press("Quick");
+    dock.press(slot.title());
+    dock.press(apply);
+    assert_eq!(dock.host.applied().len(), 2);
+    let changes = dock.host.changes();
+    assert_eq!(changes[1]["layers"], json!([8]));
+    assert_eq!(changes[1][slot.kind()], saved["arguments"]);
+    assert!(stored
+        .matches_slot(&Settings::read(root), slot.kind())
+        .unwrap());
+}
+
+#[test]
+fn overwrite_and_reuse_fade() {
+    with_dock("fade", |root, dock| verify(root, dock, Slot::Fade));
+}
+
+#[test]
+fn overwrite_and_reuse_curve() {
+    with_dock("curve", |root, dock| verify(root, dock, Slot::Easing));
+}
+
+#[test]
+fn editing_during_the_write_keeps_new_input_but_not_the_old_version() {
+    with_dock("typing", |root, dock| {
+        dock.open_slot(Slot::Fade);
+        let gate = dock.host.storage.clone();
+        let pending = gate.lock().unwrap();
+        dock.click("Save fade");
+        assert!(dock.app.pending());
+        // Progress text can move the field while the save is pending.
+        dock.frame();
+        dock.frame();
+        dock.expect("Working");
+        dock.click("Bottom layer first");
+        assert!(dock.app.pending());
+        drop(pending);
+        dock.settle();
+        dock.expect("top first");
+        assert!(dock.host.applied().is_empty());
+        dock.press("Apply fade");
+        let saved: Value =
+            serde_json::from_slice(Settings::read(root).get("motion").unwrap().unwrap()).unwrap();
+        assert_eq!(saved["arguments"]["order"], "topFirst");
+        assert_eq!(dock.host.changes()[0]["motion"]["order"], "bottomFirst");
+    });
+}
+
+#[test]
+fn external_replacement_before_or_after_save_never_reaches_the_host() {
+    with_dock("conflict", |root, dock| {
+        let before = Settings::read(root);
+        dock.open_slot(Slot::Fade);
+        dock.press("Save fade");
+        let saved = Settings::read(root);
+        saved
+            .replace("motion", before.get("motion").unwrap().unwrap(), || {
+                root.is_dir()
+            })
+            .unwrap();
+        dock.press("Apply fade");
+        dock.expect("Saved settings changed");
+        dock.press("Save fade");
+        dock.expect("Save not confirmed");
+        dock.disallow("Apply fade");
+        assert!(before
+            .matches_slot(&Settings::read(root), "motion")
+            .unwrap());
+        assert!(dock.host.applied().is_empty());
+    });
+}
+
+#[test]
+fn a_named_preset_keeps_its_registration_when_saving_the_slot() {
+    with_dock("named", |root, dock| {
+        let recipes = root.join(".ty-plus-library.json");
+        let original = fs::read(&recipes).unwrap();
+        dock.press("Adjust");
+        dock.press("Quick");
+        dock.press("Review fade");
+        dock.press("Bottom layer first");
+        dock.press("Save fade");
+        dock.expect("Caption fade");
+        assert_eq!(fs::read(&recipes).unwrap(), original);
+        assert!(dock.host.applied().is_empty());
+        dock.press("Apply fade");
+        assert_eq!(dock.host.changes().len(), 1);
+        assert_eq!(dock.host.changes()[0]["motion"]["order"], "topFirst");
+    });
+}
+
+#[test]
+fn changing_target_or_closing_between_press_and_release_revokes_the_confirmation() {
+    with_dock("cancel", |_, dock| {
+        dock.open_slot(Slot::Fade);
+        dock.press("Save fade");
+        for closing in [false, true] {
+            let point = dock.point("Apply fade");
+            dock.ctx.input.pointer = Some(point);
+            dock.ctx.input.down = true;
+            dock.ctx.input.pressed = true;
+            dock.frame();
+            if closing {
+                dock.host.visible.store(false, Ordering::Release);
+            } else {
+                dock.host.select(vec![3]);
+            }
+            dock.ctx.input.down = false;
+            dock.ctx.input.released = true;
+            dock.frame();
+            if closing {
+                assert!(dock.host.applied().is_empty());
+                dock.host.visible.store(true, Ordering::Release);
+            }
+            dock.settle();
+            assert!(dock.host.applied().is_empty());
+        }
+    });
+}
+
+#[test]
+fn cancel_during_save_keeps_the_review_closed() {
+    with_dock("cancel-save", |_, dock| {
+        dock.open_slot(Slot::Easing);
+        let gate = dock.host.storage.clone();
+        let pending = gate.lock().unwrap();
+        dock.click("Save curve");
+        dock.frame();
+        dock.frame();
+        assert!(dock.app.pending());
+        dock.click("Cancel");
+        drop(pending);
+        dock.settle();
+        dock.expect("Cancelled. Keys unchanged.");
+        dock.disallow("Apply to two keys");
+        assert!(dock.host.applied().is_empty());
+        dock.press("Preview target");
+        dock.press("Apply to two keys");
+        assert_eq!(dock.host.applied().len(), 1);
+    });
+}
+
+#[test]
+fn invalid_slot_blocks_an_old_named_confirmation() {
+    with_dock("invalid", |root, dock| {
+        dock.press("Adjust");
+        dock.press("Quick");
+        dock.press("Review fade");
+        dock.press("Save fade");
+        dock.expect("Save not confirmed");
+        dock.disallow("Apply fade");
+        assert_eq!(
+            fs::read(root.join(".ty-plus-motion.json")).unwrap(),
+            b"{broken"
+        );
+        assert!(dock.host.applied().is_empty());
+    });
+}
+
+#[test]
+fn two_layer_order_changes_the_actual_start_frames() {
+    with_dock("order", |_, dock| {
+        dock.host.select(vec![1, 5]);
+        dock.open_slot(Slot::Fade);
+        dock.press("Save fade");
+        dock.visible_text("Saved to this workspace");
+        dock.expect("27.00–33.00 f");
+        dock.press("Apply fade");
+        dock.visible_text("each of 2 layers");
+        let changes = dock.host.changes();
+        assert_eq!(changes.len(), 1);
+        assert_eq!(changes[0]["layers"], json!([1, 5]));
+        assert_eq!(
+            changes[0]["frames"],
+            json!([[0., 6., 100.], [27., 33., 100.]])
+        );
+        dock.press("Bottom layer first");
+        dock.press("Save fade");
+        dock.press("Apply fade");
+        let changes = dock.host.changes();
+        assert_eq!(changes.len(), 2);
+        assert_eq!(changes[1]["motion"]["order"], "bottomFirst");
+        assert_eq!(
+            changes[1]["frames"],
+            json!([[24., 30., 100.], [3., 9., 100.]])
+        );
+    });
+}

@@ -4,6 +4,7 @@ pub use generation::authenticode;
 pub use pack::assets;
 pub mod board;
 mod catalog;
+pub mod recovery;
 pub use catalog::downloads;
 mod files;
 pub mod generation;

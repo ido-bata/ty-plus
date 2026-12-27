@@ -107,7 +107,7 @@ impl PanelApp {
         self.tool = match choice.parameters {
             Parameters::Fade(fade) => {
                 self.motion.use_saved(fade);
-                self.motion.binding = Some(choice.origin);
+                self.motion.draft.open(Some(choice.origin));
                 Tool::Motion
             }
             Parameters::Easing(curve) => {
@@ -155,6 +155,7 @@ impl PanelApp {
         let previous = self.shelf.root.clone();
         if let Some(settings) = self.shelf.poll() {
             if previous.is_some() && previous != self.shelf.root {
+                self.panel.cancel();
                 self.library = Default::default();
                 self.catalog = Default::default();
                 self.refresh = false;
@@ -168,6 +169,7 @@ impl PanelApp {
                 self.tool = Tool::Presets;
             }
         } else if previous.is_some() && self.shelf.root.is_none() {
+            self.panel.cancel();
             self.editing = Default::default();
             self.library = Default::default();
             self.catalog = Default::default();
@@ -245,6 +247,7 @@ impl App for PanelApp {
         {
             self.viewport_top = _tools.iter().map(|r| r.y + r.h).fold(0., f32::max);
         }
+        self.shelf.transfer_status(ui);
         let switched = self.rendered.replace(self.tool) != Some(self.tool);
         if switched {
             self.shelf.cancel_drag();
@@ -268,11 +271,15 @@ impl App for PanelApp {
                 resuming || switched,
                 workspace_busy,
             );
-            let pinned = self.tool == Tool::Presets && self.shelf.root.is_some();
+            let editor = matches!(self.tool, Tool::Motion | Tool::Easing);
+            let pinned = editor || (self.tool == Tool::Presets && self.shelf.root.is_some());
             let long_notice = self.shelf.status.chars().count() > 84;
             if pinned {
                 let (_, _feedback) = ui.column().w_fill().px(8).py(4).gap(3).children_with_response(|ui| {
-                    controls.show(ui, true, false);
+                    controls.show(ui, true, false, true);
+                    if editor && !workspace_busy {
+                        return;
+                    }
                     if long_notice {
                         ui.text(tr(ui, "Check the full message above the panel tabs.")).text_sm().muted().w_fill();
                     } else if !self.shelf.status.is_empty() {
@@ -292,7 +299,9 @@ impl App for PanelApp {
                 {
                     if !pinned {
                         let adjusts = matches!(self.tool, Tool::Motion | Tool::Easing | Tool::Alignment | Tool::Layers);
-                        controls.show(ui, adjusts, adjusts);
+                        controls.show(ui, adjusts, adjusts, false);
+                    } else {
+                        controls.details(ui);
                     }
                     if workspace_busy {
                         if (!pinned || long_notice) && !self.shelf.status.is_empty() {
@@ -343,7 +352,7 @@ impl App for PanelApp {
                         }
                         Tool::Motion => return self.motion.ui(ui, &mut controls),
                         Tool::Easing => return self.easing.ui(ui, &mut controls),
-                        Tool::Alignment => return self.alignment.ui(ui, &mut controls),
+                        Tool::Alignment => return self.alignment.ui(ui, &mut controls, self.shelf.appearance.gestures()),
                         Tool::Layers => {
                             if let Some(choice) = quick::saved(
                                 ui, controls.settings(), true, busy, |_, _| {},
@@ -439,6 +448,18 @@ impl App for PanelApp {
                             }
                             grid::Item::Info | grid::Item::Quick => Tool::Layers,
                             grid::Item::Easing => Tool::Easing,
+                            grid::Item::Recipe(index) => {
+                                let Some(recipe) = self.shelf.items.as_ref().ok()
+                                    .and_then(|items| items.recipes.get(index))
+                                else {
+                                    return;
+                                };
+                                match quick::Choice::from_recipe(recipe) {
+                                    Ok(choice) => review = Some(choice),
+                                    Err(error) => self.shelf.status = reason(error),
+                                }
+                                return;
+                            }
                             grid::Item::Library(index) => {
                                 let Some(tile) = self.shelf.items.as_ref().ok()
                                     .and_then(|items| items.other.get(index))
