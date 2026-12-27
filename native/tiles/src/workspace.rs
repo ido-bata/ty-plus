@@ -72,6 +72,25 @@ fn read_location(file: &Path) -> Result<Option<PathBuf>, Failed> {
 }
 
 impl Location {
+    /// Read only the already selected copy's settings before catalog validation.
+    /// A damaged settings file cannot authorize opening another directory.
+    pub fn settings_root(&self) -> Result<PathBuf, Failed> {
+        let folder = match self {
+            Self::Isolated(path) => return test_copy(path),
+            Self::Preferences(folder) => folder,
+        };
+        if !folder.is_absolute() || !folder.symlink_metadata().is_ok_and(|m| m.is_dir()) {
+            return Err(unchanged("Choose a workspace first."));
+        }
+        let path = read_location(&folder.join("location"))?
+            .ok_or_else(|| unchanged("Choose a workspace first."))?;
+        let root = test_copy(&path)?;
+        if root != path {
+            return Err(unchanged("Workspace moved."));
+        }
+        Ok(root)
+    }
+
     pub fn open(&self, choice: Choice, active: impl Fn() -> bool) -> Result<PathBuf, Failed> {
         if !active() {
             return Err(Failed::Expired);
@@ -89,11 +108,7 @@ impl Location {
         let current = read_location(&file)?;
         let root = match choice {
             Choice::Resume => {
-                let path = current.ok_or_else(|| unchanged("Choose a workspace first."))?;
-                let root = test_copy(&path)?;
-                if root != path {
-                    return Err(unchanged("Workspace moved."));
-                }
+                let root = self.settings_root()?;
                 migration::validate(&root).map_err(unchanged)?;
                 return Ok(root);
             }

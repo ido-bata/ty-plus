@@ -7,6 +7,7 @@ pub mod layout;
 pub mod library;
 mod lock;
 pub mod migration;
+pub mod preferences;
 pub mod presets;
 pub mod subscription;
 pub use files::{file as checked_file, publish as publish_directory};

@@ -8,7 +8,7 @@
 2. 設定画面（#1098）からの確認時は、通信前に `Store::subscription()` を呼ぶ。現在の保存先の `settings/app.json` から `ui.updateChannel` を読み、指定がなければ導入版のチャンネルを使う。初回導入の既定は Stable。設定が読めない、形式が壊れている、未知のチャンネルが指定されている場合は理由を表示して取得を止める。
 3. 公式 GitHub Releases の一覧を `Store::check_updates(&releases)` に渡す。対象 OS・CPU と購読先に合う最新の公開版を選ぶ。CEP 用の ZIP と ZXP は対象外。`Ok(None)` なら更新はない。`Ok(Some(update))` なら `update.candidate()` の版、対象、URL と SHA-256 を確認し、利用者が選んだ候補だけを worker 側（#1096）で取得する。受信は 256 MiB 以下に制限する。通信断なら起動中の版を維持する。配布物にトークンを置かない。
 4. 呼び出し元で AE、worker と他の書き込み元の停止を確認する。確認できなければ適用を延期し、無断で終了させない。`Store::update(&update, bytes, publisher, check)` に確認済みの候補、ZIP のバイト列、信頼済み配布元の証明書 SHA-256、隔離した起動確認の関数を渡す。証明書の値を ZIP から取得してはならない。保存先、導入中の版、購読先が変われば再確認を求める。内容、OS 署名の検査が通るまでデータ移行に進まない。
-5. 起動確認には新しい配布先と [移行コピー](../workspace.md) の組だけを使う。起動できなかった場合はエラーを返す。成功後に `activation.json` を置き換え、`current()` が新しい組を返す。切替後に問題が判明したら AE と worker を止め、`rollback()` で直前の組に戻す。移行直後なら `distribution` は `None` になり、CEP 原本を再び使用する。更新後にコピーだけに加えた変更は旧版に書き戻さない。
+5. 起動確認には新しい配布先と [移行コピー](../../native/workspace.md) の組だけを使う。起動できなかった場合はエラーを返す。成功後に `activation.json` を置き換え、`current()` が新しい組を返す。切替後に問題が判明したら AE と worker を止め、`rollback()` で直前の組に戻す。移行直後なら `distribution` は `None` になり、CEP 原本を再び使用する。更新後にコピーだけに加えた変更は旧版に書き戻さない。
 
 `Store` のロックが防ぐのは、同じ専用ルートを使う更新処理の競合に限る。コピー開始から確定または復帰まで、呼び出し元が他の書き込みを止める。起動確認の失敗時は確定前の組を維持し、中断した世代のファイルを自動削除しない。システム電源断、外部からの同時改変、AE の走行中に MediaCore を置き換える動作は保証しない。
 
@@ -27,7 +27,7 @@ worker の manifest は 128 KiB 以下で、対象 OS 一つの署名と `trust.
 
 ## 観測と開発診断を照合する
 
-[隔離した試験セッション](../panel/tests/README.md) で `e2e` を有効にした場合に限り、以下の定型入力を使う。実機での先行確認は [#1120](https://github.com/ido-bata/ty-plus/issues/1120) の認定を待つ。
+[隔離した試験セッション](native-observation.md) で `e2e` を有効にした場合に限り、以下の定型入力を使う。実機での先行確認は [#1120](https://github.com/ido-bata/ty-plus/issues/1120) の認定を待つ。
 
 1. パネルを開いて `invoke diagnostics "all"` で AE の版、CPU、OS を読む（UC-H01）。版の取得に失敗した場合はエラーとして記録される。
 2. 引数なしの `invoke observe` で [#1097](https://github.com/ido-bata/ty-plus/issues/1097) の観測結果を取得する。`session` と配列の `layers` が同じ階層にあり、コンポやフレームレートが残ることを確認する。診断処理は成功した応答を加工せず、履歴にも取り込まない。
@@ -38,6 +38,6 @@ worker の manifest は 128 KiB 以下で、対象 OS 一つの署名と `trust.
 
 `native/check.sh` は模擬 ZIP の対象違い・余分なファイル・改変・試験機能・署名要件、専用フォルダーでの新規導入・移行・中断・再起動・復帰を検査する。実行できない模擬バイナリと試験用の署名・起動応答を使う。検査の対象は配布物を受理または拒否する判断と、失敗後に選び直した世代の内容まで。
 
-通常ビルドについては [機能設定と命令の登録箇所](policy.test.ts) を照合する。`probe` は `e2e` のときだけ組み込み、通常ビルドでは aepic の試験通信を有効にしない。[配布検査](src/package_tests.rs) は、模擬バイナリに試験用識別子を混ぜて SHA-256 を計算し直した場合にも拒否する。ソースと既知の識別子の検査だけでは実配布物のロード可否、未知の機密情報や試験機能の不在は保証できない。
+通常ビルドについては [機能設定と命令の登録箇所](../../native/delivery/policy.test.ts) を照合する。`probe` は `e2e` のときだけ組み込み、通常ビルドでは aepic の試験通信を有効にしない。[配布検査](../../native/delivery/src/package_tests.rs) は、模擬バイナリに試験用識別子を混ぜて SHA-256 を計算し直した場合にも拒否する。ソースと既知の識別子の検査だけでは実配布物のロード可否、未知の機密情報や試験機能の不在は保証できない。
 
-実配布物での署名・公証と隔離属性を保った初回ロードは [aepic #6](https://github.com/ido-bata/aepic/issues/6)、Windows 版のロードと SmartScreen・Smart App Control の挙動は [aepic #7](https://github.com/ido-bata/aepic/issues/7) に依存する。候補確定後は [#1101 の配布・復旧の判定手順](../../docs/verification/native-rollout.md) に従い、UC-H07〜H09、配布版での命令受付の不在、開発版の診断表示を両 OS で確認する。
+実配布物での署名・公証と隔離属性を保った初回ロードは [aepic #6](https://github.com/ido-bata/aepic/issues/6)、Windows 版のロードと SmartScreen・Smart App Control の挙動は [aepic #7](https://github.com/ido-bata/aepic/issues/7) に依存する。候補確定後は [#1101 の配布・復旧の判定手順](../verification/native-rollout.md) に従い、UC-H07〜H09、配布版での命令受付の不在、開発版の診断表示を両 OS で確認する。

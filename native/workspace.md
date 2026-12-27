@@ -22,6 +22,20 @@
 
 `Layout::place`、`undo`、`redo` は保存処理が成功したときだけ履歴を進める。呼び出し側が排他制御と原子的な保存を担当する。再起動時には保存済みの配置から読み直す。履歴はセッション内に限り、AE の Undo には触れない。
 
+## 言語と外観を保存する
+
+[#1123](https://github.com/ido-bata/ty-plus/issues/1123) の設定は Workspace で開く。日本語と英語を切り替えると、ナビゲーションやフェード、イーズ、時間整列の操作名が変わる。利用者が付けた名前はそのまま表示する。アクセント、文字、ウィジェット、パネルの色と背景の不透明度は保存前に確認できる。Save で設定を残し、Discard でプレビューを取り消す。
+
+Export colors は色の設定を JSON 欄に書き出す。読み込むときはその欄に貼り付けて Import colors を押す。取り込めるのは `accent-r/g/b` と `text-r/g/b` の各3成分、`color-ty-accent`、`color-ty-widget-bg`、`color-ty-bg-app`。Reset colors は色とテーマを初期値に戻す。いずれも Save までファイルを書き換えない。CPUI は `settings/app.json` の色を使い、CEP の `theme.css` は変更しない。
+
+フィードバックの確認は下書きの文字数を調べ、結果をその場で表示する。外部には送信しない。ジェスチャーの有効・無効は保存する。ジェスチャー自体の動作、全画面の翻訳、保存先別の移行とワークスペース全体の復元は今回の確認範囲に含めない。
+
+## 設定の競合と破損から復旧する
+
+保存時に共有ロックを取得し、変更した項目だけを最新の設定に反映する。ほかの画面で同じ項目が異なる値に変わった場合は保存を止める。変更内容を控え、Discard と Reload で現在の値を読み直す。権限不足のときはコピー先への書き込み権限を確認する。
+
+正常な保存の前に、直前の設定を `settings/app.previous.json` に残す。Restore previous settings を確定すると、言語、色、テーマ、ジェスチャーだけを戻し、配置と購読先を保持する。現在のファイルが壊れて読めない場合は、確認後に元のバイト列を `settings/app-damaged-*.json` に残してから、直前のファイル全体を戻す。退避済みの設定がない場合は初期設定への復旧を選べる。未対応のバージョンや壊れた退避ファイルは上書きしない。
+
 ## 検証手順
 
 リポジトリのルートで実行する。
@@ -32,7 +46,11 @@ bunx --no-install tsc -p native/workspace/tsconfig.json
 cd native/workspace
 cargo test --locked
 cargo clippy --locked --all-targets -- -D warnings
+cd ../tiles
+cargo test --locked --test preferences
 ```
+
+[共通の設定例](workspace/tests/preferences.json) で CEP と Rust の初期値と保存差分を照合する。[画面外の入力試験](tiles/tests/preferences.rs) では CPUI の実際の入力欄とボタンを使い、保存、再読込、破損からの復旧、フィードバックの模擬応答を検査する。
 
 [共通の匿名データ](workspace/tests/compatibility.json) を CEP と Rust の両方で読み書きする。Stable v0.13.1 の `grid-document.ts` と v0.14 系の `gridModel.ts` は同じ内容で、両版のプリセット JSON 処理の差はコメントのみ。テストではこの形式を使い、移行後に旧ルートを外してから複製タイルの参照先を照合する。
 

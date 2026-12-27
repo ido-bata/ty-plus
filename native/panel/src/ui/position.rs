@@ -1,5 +1,5 @@
 //! Layout commands share a panel's selection. They never enter the AE undo stack.
-use super::grid::Tab;
+use super::{grid::Tab, navigation::labels::tr};
 use cpui::{Response, Ui};
 use ty_plus_tiles::workspace::Change;
 
@@ -16,7 +16,7 @@ pub fn edit(
     }
     let mut edit = None;
     let mut button = |ui: &mut Ui<'_>, name: &'static str, change: Change| {
-        let response = ui.button(name).disabled(busy).w_fill().response();
+        let response = ui.button(tr(ui, name)).disabled(busy).w_fill().response();
         observe(name, response);
         if response.clicked() && !busy {
             edit = Some(change);

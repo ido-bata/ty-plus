@@ -1,0 +1,17 @@
+{
+	"version": 2,
+	"ui": {
+		"language": "en",
+		"updateChannel": "beta",
+		"theme": "system",
+		"accentColor": "#5886ff",
+		"textColor": "#f0f0f0",
+		"widget": { "backgroundColor": "#1a1a1a", "opacity": 80 },
+		"panel": { "backgroundColor": "#0f0f0f", "opacity": 95 }
+	},
+	"gestures": { "anchorPoint": true, "alignment": true },
+	"workspace": {
+		"workspacePanels": { "panel1": { "panelPresetIds": ["existing"] } },
+		"snapshots": { "saved": 1 }
+	}
+}

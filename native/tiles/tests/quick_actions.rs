@@ -5,6 +5,11 @@ mod curve_review;
 mod details;
 #[path = "../../panel/src/ui/animation/fade.rs"]
 pub mod fade;
+#[path = "../../panel/src/ui/preferences/labels.rs"]
+pub mod labels;
+mod navigation {
+    pub use super::labels;
+}
 #[path = "../../panel/src/ui/quick.rs"]
 mod quick;
 #[path = "../../panel/src/ui/animation/transfer.rs"]

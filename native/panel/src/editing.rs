@@ -1,5 +1,5 @@
 //! Resolve fresh typed host objects within one main-thread dispatch.
-use crate::{dock::Lease, generated::scripts, host};
+use crate::{dock::Lease, generated::scripts, host, ui::navigation::labels::tr};
 use aepic_core::{Ae, AeContext, Comp, Layer, ScriptContext};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -296,11 +296,14 @@ impl Controls<'_> {
             ))
             .w_fill();
         } else {
-            ui.text("Open a composition to edit layers.");
+            ui.text(tr(ui, "Open a composition to edit layers."));
         }
         if self.session.busy()
             && self.session.can_cancel
-            && ui.button("Cancel pending edit").response().clicked()
+            && ui
+                .button(tr(ui, "Cancel pending edit"))
+                .response()
+                .clicked()
         {
             self.panel.cancel();
             self.session.can_cancel = false;
@@ -311,11 +314,14 @@ impl Controls<'_> {
     }
 
     pub(crate) fn layers(&mut self, ui: &mut cpui::Ui<'_>) {
-        ui.heading("Project and layers").w_fill();
+        ui.heading(tr(ui, "Project and layers")).w_fill();
         let previous = self.session.show_times;
-        ui.checkbox(&mut self.session.show_times, "Show selected layer times");
+        ui.checkbox(
+            &mut self.session.show_times,
+            tr(ui, "Show selected layer times"),
+        );
         let show_times = self.session.show_times;
-        if ui.button("Refresh info").w_fill().clicked()
+        if ui.button(tr(ui, "Refresh info")).w_fill().clicked()
             || previous != show_times
             || self.changed()
             || self.session.info.is_none()
@@ -360,9 +366,10 @@ impl Controls<'_> {
         if let Some(info) = &self.session.info {
             ui.text(info).w_fill();
         }
-        ui.text(
+        ui.text(tr(
+            ui,
             "Recall replaces the layer selection. Key and property selections are not restored.",
-        )
+        ))
         .w_fill();
         for (command, label) in [
             (
@@ -376,7 +383,7 @@ impl Controls<'_> {
                     command == crate::bookmark::Command::Remember && view.target.layers.is_empty()
                 });
             if ui
-                .button(label)
+                .button(tr(ui, label))
                 .w_fill()
                 .disabled(disabled)
                 .response()

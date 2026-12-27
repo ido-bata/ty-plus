@@ -1,5 +1,8 @@
 //! Real CPUI controls shared with the windowless layout test.
+#[path = "preferences/labels.rs"]
+pub mod labels;
 use cpui::{Rect, Response, Ui};
+use labels::tr;
 
 #[derive(Clone, Copy, PartialEq, Hash, Debug)]
 pub enum Tool {
@@ -33,7 +36,7 @@ impl Tool {
                 ui.row().gap(4).w_fill().children(|ui| {
                     for (c, &(tool, title)) in row.iter().enumerate() {
                         let response = ui.key(tool, |ui| {
-                            let button = ui.button(title).w_fill();
+                            let button = ui.button(tr(ui, title)).w_fill();
                             let button = if tool == *self {
                                 button.primary()
                             } else {
@@ -77,9 +80,10 @@ pub fn panels(ui: &mut Ui<'_>, current: u8, busy: bool) -> (Option<u8>, [Rect; 5
 
 pub fn search_input(ui: &mut Ui<'_>, query: &mut String, focus: bool) -> [Rect; 2] {
     ui.row().gap(4).w_fill().children(|ui| {
+        let placeholder = tr(ui, "Search presets");
         let input = ui
             .text_input(query)
-            .placeholder("Search presets")
+            .placeholder(placeholder)
             .w_fill()
             .response();
         if focus {
@@ -87,7 +91,7 @@ pub fn search_input(ui: &mut Ui<'_>, query: &mut String, focus: bool) -> [Rect; 
             ui.scroll_into_view(&input);
         }
         let clear = ui
-            .button("Clear")
+            .button(tr(ui, "Clear"))
             .w(64)
             .disabled(query.is_empty())
             .response();
@@ -99,7 +103,7 @@ pub fn search_input(ui: &mut Ui<'_>, query: &mut String, focus: bool) -> [Rect; 
 }
 
 pub fn apply_selected(ui: &mut Ui<'_>, busy: bool) -> Response {
-    ui.button("Apply selected preset")
+    ui.button(tr(ui, "Apply selected preset"))
         .w_fill()
         .disabled(busy)
         .response()

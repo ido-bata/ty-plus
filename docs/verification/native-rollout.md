@@ -2,7 +2,7 @@
 
 **切替不可。** Windows と macOS の統合候補で導入・復旧、既存の制作作業、AE 固有の編集操作を確認するまでは、CEP 版を維持する。Mac だけの実証や合成データによる集計では切り替えない。[#892](https://github.com/ido-bata/ty-plus/issues/892) の障害原因も、移行だけでは確定できない。
 
-[#1100](https://github.com/ido-bata/ty-plus/issues/1100) で[開発診断と配布物の検証・世代管理](../../native/delivery/README.md)を実装し、[#1125](https://github.com/ido-bata/ty-plus/issues/1125) で設定画面から更新開始、worker による取得、次回起動時の保存先選択までを接続する。Mac での先行実証は [#1120](https://github.com/ido-bata/ty-plus/issues/1120)、候補確定後の実測と切替判断は [#1101](https://github.com/ido-bata/ty-plus/issues/1101) で扱う。以下の手順で実測し、[集計ツール](../../native/acceptance.md) で不足を調べる。main 統合、公開、旧配布の停止にはそれぞれ本人の明示承認が必要になる。
+[#1100](https://github.com/ido-bata/ty-plus/issues/1100) で[開発診断と配布物の検証・世代管理](../specs/native-distribution.md)を実装し、[#1125](https://github.com/ido-bata/ty-plus/issues/1125) で設定画面から更新開始、worker による取得、次回起動時の保存先選択までを接続する。Mac での先行実証は [#1120](https://github.com/ido-bata/ty-plus/issues/1120)、候補確定後の実測と切替判断は [#1101](https://github.com/ido-bata/ty-plus/issues/1101) で扱う。以下の手順で実測し、[集計ツール](../../native/acceptance.md) で不足を調べる。main 統合、公開、旧配布の停止にはそれぞれ本人の明示承認が必要になる。
 
 ## 比較するビルドを選ぶ
 

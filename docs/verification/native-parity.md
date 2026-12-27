@@ -1,6 +1,6 @@
 # AE クライアント移行の受入表
 
-[現行の検証記録](e2e-acceptance/use-case-matrix.md) にある 91 件を、#1086 の監査起点 a34cf4ab と #1113・#1116・#1117・#1118・#1115 の変更に対応付けた。#1122 の作業分はこのブランチで確認できる範囲を記載した。現行結果は CEP 版の記録で、右端はネイティブ版の macOS と Windows の実測を示す。#1120 の Mac 先行実証、#1101 の両 OS での受入、公開判断はそれぞれ別に行う。
+[現行の検証記録](e2e-acceptance/use-case-matrix.md) にある 91 件を、#1086 の監査起点 a34cf4ab と #1113・#1116・#1117・#1118・#1115 の変更に対応付けた。#1122・#1123 の作業分はこのブランチで確認できる範囲を記載した。現行結果は CEP 版の記録で、右端はネイティブ版の macOS と Windows の実測を示す。#1120 の Mac 先行実証、#1101 の両 OS での受入、公開判断はそれぞれ別に行う。
 
 担当欄は残る確認または開発を引き継ぐ Issue。接続欄の「接続」は記載した実装範囲でパネルから利用可能、「一部」は操作の一部だけが利用可能、「タブ」は 1 ドック内の論理面、「開発」は試験ビルド限定、「未接」は検査処理や基礎機能まで、「なし」はその目的への経路が未実装。局所欄は下記の試験群を参照し、「未」はその操作を検査していない。製品上の不足と実機に残る確認を区別する。
 
@@ -51,17 +51,17 @@
 | UC-D10 | menu/quick-actions：クイック実行 | mac:自動PASS(AE2027 dev-0140@6ac4db15) / win:未実施 | #1122 | Quick とタイルが名前付き Fade・Easing を再計算し、再確認から適用 | 一部 | 要求 | 他のクイック操作、実機での対象切替と連続実行を確認 | 未実施 |
 | UC-D11 | widget state 永続化（widgets/state/*.json） | mac:自動PASS(AE2026, 2026-11-15) / mac(AE2027 dev-0140@6ac4db15):未実施(SKIP: easing widget が panel-1 に未 mount。fixture seed が必要) / win:自動PASS | #1121・#1122 | 設定の保存とパネルごとの履歴 | 一部 | 配置 | 既存の各ウィジェット状態を保存し再読込 | 未実施 |
 | UC-D12 | 破損 widgets.json で起動・編集 | mac:自動PASS(AE2027 dev-0140@6ac4db15) / win:未実施 | #1121 | 未知の定義を持つ素材を保護 | 一部 | 移行 | 破損した定義の検出から復旧・編集まで確認 | 未実施 |
-| UC-E01 | 言語切替 → 全 surface 反映 → reload 後維持 | mac:自動PASS(AE2027 dev-0140@6ac4db15。app.json 経路 + Settings ListSelect UI 経路) / win:自動PASS（#121 修正・#122 merge 後の build で確認） | #1123 | 日本語の入力・表示のみ。表示言語の切替は未実装 | なし | 未 | 全画面の翻訳、言語切替と再起動後の保持を確認 | 未実施 |
-| UC-E02 | 外観色変更（accent/text/widget/panel）→ live → reload 維持 | win:自動PASS / mac:自動PASS(AE2027 dev-0140@6ac4db15。smoke app.json 経路 + Settings ColorField/RangeField UI 経路) | #1123 | 既存の外観設定を保持 | なし | 未 | 色変更と表示・再読込を確認 | 未実施 |
-| UC-E03 | theme tokens 編集（Apply/Export/Import/reset） | 未実施 | #1123 | 設定変更時に無関係なキーを保持 | なし | 未 | テーマの編集・入出力と初期化を確認 | 未実施 |
+| UC-E01 | 言語切替 → 全 surface 反映 → reload 後維持 | mac:自動PASS(AE2027 dev-0140@6ac4db15。app.json 経路 + Settings ListSelect UI 経路) / win:自動PASS（#121 修正・#122 merge 後の build で確認） | #1123 | 日本語と英語を切り替え、ナビゲーションと主要操作に反映 | 一部 | 設定 | 未翻訳の画面・メッセージと再起動時の表示を確認 | 未実施 |
+| UC-E02 | 外観色変更（accent/text/widget/panel）→ live → reload 維持 | win:自動PASS / mac:自動PASS(AE2027 dev-0140@6ac4db15。smoke app.json 経路 + Settings ColorField/RangeField UI 経路) | #1123 | アクセント・文字・ウィジェット・パネル色のプレビューと再読込 | 一部 | 設定 | 実ドックの配色、文字と背景の視認性を確認 | 未実施 |
+| UC-E03 | theme tokens 編集（Apply/Export/Import/reset） | 未実施 | #1123 | 色の JSON を編集・出力・取込・初期化して保存 | 一部 | 設定 | 全トークンと既存テーマの往復を照合 | 未実施 |
 | UC-E04 | support root 変更 → relocation/copy/delete → 全パネル reload | 未実施 | #1123 | 原本と別の保存先を作り、表示切替時に旧要求を失効 | 一部 | 移行 | 移動・コピーと全画面での反映を確認。原本削除は実行しない | 未実施 |
 | UC-E05 | preset/script/plugin root 変更 | 未実施 | #1123 | 管理下のコピーに限定してパスを検証 | なし | 未 | 種別ごとの既定作成先と変更時の扱いを確認 | 未実施 |
 | UC-E06 | workspace backup export → 別状態で import | 未実施 | #1123 | 原本を保持してコピーに移行 | なし | 未 | バックアップの出力・再取込と復旧を確認 | 未実施 |
 | UC-E07 | update channel 変更 + check now | mac:自動PASS(AE2027 dev-0140@6ac4db15。channel 変更の app.json 永続化 + Updates surface の feed check 終端状態) / win:PASS(AE2027 dev-0140@4e6c7ae3・online suite) | #1125 | 購読設定と配布候補の選別を個別に検証 | 一部 | 配布 | 設定画面から最新の配布物の確認を接続 | 未実施 |
-| UC-E08 | feedback 送信 | 未実施 | #1123 | 外部送信も模擬送信も未実施 | なし | 未 | 既存のフィードバック経路を試験用応答で照合 | 未実施 |
-| UC-E09 | inputs toggle（anchor/alignment gesture） | 未実施 | #1122・#1123 | 操作設定の切替は未実装 | なし | 未 | 各ジェスチャーの切替と無効時の入力を確認 | 未実施 |
+| UC-E08 | feedback 送信 | 未実施 | #1123 | 下書きの検証と模擬応答を表示。外部送信なし | 一部 | 設定 | 既存の送信契約と拒否・通信失敗の表示を確認 | 未実施 |
+| UC-E09 | inputs toggle（anchor/alignment gesture） | 未実施 | #1122・#1123 | アンカーと整列の操作設定を保存し再読込 | 一部 | 設定 | 実ジェスチャーへの適用と無効時の入力を確認 | 未実施 |
 | UC-E10 | settings 保存失敗 → dialog alert 表示・データ非破壊 | mac:自動PASS(AE2027 dev-0140@6ac4db15) / win:未実施 | #1123 | 競合、破損、将来版、閉鎖後の設定上書きを拒否 | 一部 | 保存 | 実 OS の保存失敗表示と既存設定の復旧を確認 | 未実施 |
-| UC-E11 | theme.css surface 間同時書込の直列化 | 未実施 | #1123 | 設定書込みにコピー単位の排他を使用 | なし | 未 | テーマの同時編集と競合回復を確認 | 未実施 |
+| UC-E11 | theme.css surface 間同時書込の直列化 | 未実施 | #1123 | コピーを排他し、同じ項目の競合を拒否。無関係な変更は維持 | 一部 | 設定 | 既存 theme.css の同時編集と競合回復を照合 | 未実施 |
 | UC-F01 | preset library：検索・view 切替・download → local catalog | mac:部分PASS(AE2027 dev-0140@6ac4db15。browse chrome/検索 field/view 切替/degraded empty state。download→catalog leg は live gateway 要) / win:部分PASS(AE2027 dev-0140@4e6c7ae3・online suite で browse chrome PASS。download→install→AE実行 leg は case 自動化済み・GUI session 障害で未実施) | #1096・#1098 | 単体取得と再登録、旧 ID の照合、パッケージ削除前の再確認 | 一部 | 取得 | 署名済み worker で実通信と表示形式を確認 | 未実施 |
 | UC-F02 | notification center：list/detail/既読/sync | mac:自動PASS(AE2027 dev-0140@6ac4db15。seeded list→detail auto-mark read→toggle 永続化) / win:PASS(AE2027 dev-0140@4e6c7ae3・online suite) | #1096・#1098 | 通知の一覧、詳細、既読保存と再読込 | 接続 | 通知 | 実際のフィード更新と既読状態を照合 | 未実施 |
 | UC-F03 | offline/degraded → core 機能継続 | 未実施 | #1096・#1098 | 取得失敗時に既存ファイルと通知を保持。ローカル操作を分離 | 一部 | 取得 | 実際の通信断・通信中にローカル操作を繰り返す | 未実施 |
@@ -85,15 +85,15 @@
 | UC-I02 | 破損 widgets.json 起動・編集（D-10） | mac:自動PASS(AE2027 dev-0140@6ac4db15) / win:自動PASS | #1121 | 定義の型・参照の検査 | 一部 | 移行 | 破損通知と復旧後の再編集を確認 | 未実施 |
 | UC-I03 | 権限不足ディレクトリでの保存（D-12） | 未実施 | #1123 | 保存の競合・失敗時に既存データを保持 | 一部 | 保存 | 隔離先での書込拒否時に理由と無変更を確認 | 未実施 |
 | UC-I04 | theme.css 破損で起動 | mac:自動PASS(AE2027 dev-0140@6ac4db15) / win:自動PASS | #1123 | テーマ復旧は未実装 | なし | 未 | 破損テーマの検出・初期表示・復元を確認 | 未実施 |
-| UC-I05 | settings/app.json 破損で起動 | mac:自動PASS(AE2027 dev-0140@6ac4db15) / win:自動PASS | #1123 | 不正な設定ファイルと未知の購読先を拒否 | 一部 | 保存 | 起動時の案内と正常設定への復元を確認 | 未実施 |
+| UC-I05 | settings/app.json 破損で起動 | mac:自動PASS(AE2027 dev-0140@6ac4db15) / win:自動PASS | #1123 | 直前の設定を確認して復旧し、破損時のバイト列を別名で保存 | 接続 | 設定 | 復旧中断・書込障害時に原本と退避先を確認 | 未実施 |
 | UC-I06 | surface teardown/reload 連続（10 回） | 未実施 | #1121 | 観測できた閉鎖で発行済み要求を失効し、再表示で再照合 | 一部 | 要求 | 観測の合間の閉鎖と再表示は aepic #72。実ドックの再生成を 10 回確認 | 未実施 |
 | UC-I07 | AE 強制終了後の再起動 → 状態復元 | 未実施 | #1121・#1123 | 模擬配布更新の中断・復帰 | 未接 | 配布 | 認定された異常終了試験で保存状態と復帰を確認 | 未実施 |
 | UC-I08 | preset scan timeout/大量ファイル | 未実施 | #1123 | 素材の走査期限と大量時の応答は未検査 | なし | 未 | 素材走査の時間上限、大量ファイル、途中取消を確認 | 未実施 |
 | UC-J01 | 初めて使う：インストール→起動→onboarding→preset 取込→最初の preset 実行 | 未実施（部分: UC-A01 onboarding PASS、UC-J08 実 pack 実行 PASS。通しの単一ジャーニーとしては未実施） | #1121・#1125 | 保存先の作成、単体ファイルの登録と使用を個別に照合 | 一部 | 移行 | 両 OS で導入から最初の適用までを一続きで確認 | 未実施 |
 | UC-J02 | preset を作って使う：作成→配置→実行→編集→削除 | mac:自動PASS(AE2027 dev-0140@6ac4db15。create→place→run→edit→delete-attempt) / win:FAIL(AE2027 dev-0140@4e6c7ae3。journey本体はPASS、delete の host confirm modal(#32770)が間欠的に未出現。evalScript bridge健全を計測済み、ae-a8n#483系のhost modal render flakeとして記録) | #1099・#1124 | 取得、2 面 3 配置、適用、解除、保留要求の失効を隔離コピーで照合 | 一部 | 取得 | 各形式で作成から編集・登録解除までを通し、#1095 の再発がないことを確認 | 未実施 |
 | UC-J03 | レイアウトを作る：widget 追加→tile 配置→背景→snapshot→reload 復元 | mac:自動PASS(AE2027 dev-0140@6ac4db15。widget+tile+snapshot→reload→restore。背景エディタ B08 は未カバー) / win:PASS(AE2027 dev-0140@4e6c7ae3・journeys suite) | #1121 | 配置と位置スナップショット、Undo と Redo | 一部 | 配置 | ウィジェット追加・背景設定と再読込を通して確認 | 未実施 |
-| UC-J04 | 外観を整える：Style/Tokens/Grid/言語変更→live 反映→reload 維持 | mac:自動PASS(AE2027 dev-0140@6ac4db15。accent/grid/locale→live→reload) / win:PASS(AE2027 dev-0140@4e6c7ae3・journeys suite) | #1123 | 既存の設定を保存時に維持 | なし | 未 | スタイル・テーマ・グリッド・言語を連続変更し再読込 | 未実施 |
-| UC-J05 | トラブルから復旧：破損検知→backup import→動作確認 | mac:自動PASS(AE2027 dev-0140@6ac4db15。backup export→corrupt→boot fallback→import restore) / win:PASS(AE2027 dev-0140@4e6c7ae3・journeys suite) | #1123 | 形式違いと破損を検出して上書きを抑止 | 一部 | 移行 | バックアップ取込による復旧後、再び操作できることを確認 | 未実施 |
+| UC-J04 | 外観を整える：Style/Tokens/Grid/言語変更→live 反映→reload 維持 | mac:自動PASS(AE2027 dev-0140@6ac4db15。accent/grid/locale→live→reload) / win:PASS(AE2027 dev-0140@4e6c7ae3・journeys suite) | #1123 | 言語・色・テーマのプレビュー、保存と再読込 | 一部 | 設定 | グリッド変更と全画面での連続操作を確認 | 未実施 |
+| UC-J05 | トラブルから復旧：破損検知→backup import→動作確認 | mac:自動PASS(AE2027 dev-0140@6ac4db15。backup export→corrupt→boot fallback→import restore) / win:PASS(AE2027 dev-0140@4e6c7ae3・journeys suite) | #1123 | 破損検知から直前の設定の復旧・再読込まで照合 | 一部 | 設定 | 別の保存先にワークスペース全体を復元して参照と配置を確認 | 未実施 |
 | UC-J06 | preset を渡す/受け取る：export→別環境 import→実行 | mac:自動PASS(AE2027 dev-0140@6ac4db15。export bundle→catalog wipe→import→AE 実行) / win:PASS(AE2027 dev-0140@4e6c7ae3・journeys suite) | #1124 | ローカルでの設定の複製と再利用 | なし | 未 | 別環境への書出しと取込後の実行を確認 | 未実施 |
 | UC-J07 | 日常業務：quick-actions/menu から preset 連続実行 | mac:自動PASS(AE2027 dev-0140@6ac4db15。script→ffx 連続実行) / win:PASS(AE2027 dev-0140@4e6c7ae3・journeys suite) | #1122 | 選択の呼び戻しを同じ操作定義で共有 | 一部 | 要求 | クイック操作・メニューから連続実行して誤対象を検査 | 未実施 |
 | UC-J08 | 実プリセットpack：階層group・サムネイル・.ffx実行 | mac:自動PASS(AE2027 dev-0140@6ac4db15。69 presets/22 groups seed、grouped catalog・sibling thumbnails・.ffx 実行) / win:PASS(AE2027 dev-0140@4e6c7ae3・journeys suite) | #1124 | グループ参照と同じ .ffx の複数配置 | 一部 | 適用 | 実際のパックで階層と画像の保持、AE の変更結果を実測 | 未実施 |
@@ -104,10 +104,10 @@
 
 | 局所欄 | 対象と証拠 |
 |---|---|
-| 制作・要求・読取 | [Quick とタイル](../../native/operations/quick-actions.md)、[位置・分布・アンカー](../../native/operations/spatial.md) |
+| 設定 | [言語・配色・設定の復旧](../../native/workspace/preferences.md) |
 | 移行・保存・配置 | [保存と移行](../../native/workspace/tests)、[配置と履歴](../../native/tiles/tests/workspace.rs)、[設定の競合](../../native/tiles/src/settings.rs) |
 | 登録・承認・適用 | [複数配置、別面の再読込、解除、スクリプト承認](../../native/tiles/tests/activation.rs)、[.ffx の時刻と対象](../../native/panel/tests/bridge.test.ts) |
-| 制作・要求・読取 | [操作定義](../../native/operations)、[確認と失効](../../native/commands)、[読み取りと変更の代役](../../native/panel/tests) |
+| 制作・要求・読取 | [Quick とタイル](../../native/operations/quick-actions.md)、[位置・分布・アンカー](../../native/operations/spatial.md)、[操作定義](../../native/operations)、[確認と失効](../../native/commands)、[読み取りと変更の代役](../../native/panel/tests) |
 | 入力 | [画面外の操作と再利用](../../native/tiles/tests/fade_panel.rs)、[検索と変換確定](../../native/panel/src/ui/navigation.rs)、[取得から解除](../../native/tiles/src/catalog/controls.rs) |
 | 取得・通信・通知 | [取得・登録・削除の反例](../../native/tiles/src/catalog/tests.rs)、[worker](../../native/tiles/src/worker/tests.rs)、[既読と再読込](../../native/tiles/src/notifications.rs)。削除直前の反例は [worker の本番呼出経路](../../rust/apps/operation-worker/src/runtime/executor.rs) と #1118 の両 OS ジョブで照合 |
 | 配布・診断 | [試験応答での復旧と観測の共存](../../native/delivery)。配布先の登録と起動は #1125 |
@@ -125,4 +125,4 @@
 | #1122 位置整列・分布 | Align の Position とウィジェット | 左揃えで X 260→120、分布で X 60→110。対象外は不変 | 変換の制約と Undo | 未実施 | 未実施 |
 | #1122 アンカー移動 | Align の Anchor とウィジェット | 左上へ移して位置を補正。素材の四隅が一致 | 実際の素材と映像・Undo | 未実施 | 未実施 |
 
-[観測手順](../../native/panel/tests/README.md) と [両 OS の判定条件](native-rollout.md) に従う。#1097 の照合器が返す REVIEW は証拠の確認待ちを示す。#892 の原因と性能は未判定。切替、公開、CEP の停止には別途判断が必要。
+[観測手順](../specs/native-observation.md) と [両 OS の判定条件](native-rollout.md) に従う。#1097 の照合器が返す REVIEW は証拠の確認待ちを示す。#892 の原因と性能は未判定。切替、公開、CEP の停止には別途判断が必要。
