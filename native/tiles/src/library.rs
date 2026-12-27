@@ -1,10 +1,43 @@
 //! Confirmation is specific to the exact registration shown on screen.
-use crate::{selected_root, Failed, Panel};
+use crate::{selected_root, test_copy, Failed, Panel};
 use std::path::Path;
 use ty_plus_commands::{Action, Preset};
 pub use ty_plus_commands::{Approval, Ticket};
 use ty_plus_workspace::library::{self, ChangeError};
 pub use ty_plus_workspace::library::{Entry, Placement};
+
+pub struct AnimationImport(ty_plus_workspace::library::AnimationImport);
+
+impl AnimationImport {
+    pub fn inspect(root: &Path, source: &Path) -> Result<Self, Failed> {
+        ty_plus_workspace::library::AnimationImport::inspect(&test_copy(root)?, source)
+            .map(Self)
+            .map_err(|error| Failed::Unchanged(error.to_string()))
+    }
+
+    pub fn source(&self) -> &Path {
+        self.0.source()
+    }
+    pub fn title(&self) -> &str {
+        self.0.title()
+    }
+    pub fn size(&self) -> u64 {
+        self.0.size()
+    }
+
+    pub fn register(self, root: &Path, active: impl Fn() -> bool) -> Result<Entry, Failed> {
+        let current = test_copy(root)?;
+        let valid = || active() && test_copy(root).is_ok_and(|selected| selected == current);
+        self.0
+            .register(&current, valid)
+            .map_err(|error| match error {
+                ChangeError::Partial(_) => Failed::Partial(
+                    "The copy was saved. Review this file again to finish registration.".into(),
+                ),
+                other => failure(other),
+            })
+    }
+}
 
 pub fn entries(root: &Path) -> Result<Vec<Entry>, Failed> {
     library::entries(&selected_root(root)?).map_err(|error| Failed::Unchanged(error.to_string()))
