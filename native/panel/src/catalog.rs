@@ -278,7 +278,7 @@ impl Editor {
                 (Page::Packages, "Packages"),
                 (Page::Notices, "Notices"),
             ] {
-                let tab = ui.button(label).w_fill();
+                let tab = ui.button(label).small().w_fill();
                 let tab = if self.page == page {
                     tab.primary()
                 } else {
