@@ -9,6 +9,9 @@ compile_error!("The installed panel cannot include the test protocol.");
 #[cfg(not(test))]
 mod bookmark;
 pub mod catalog;
+// Compiled under `cfg(test)` too so the display generation contract is testable.
+#[path = "dock/display.rs"]
+mod display;
 #[cfg(not(test))]
 mod dock;
 pub mod editing;
