@@ -32,7 +32,12 @@ function checkSpatialLayer(layer: AVLayer): string {
 		return "Collapsed transforms can change the source bounds.";
 	if (layer.position.dimensionsSeparated)
 		return "Separated position dimensions must stay untouched.";
-	var streams = [layer.position, layer.anchorPoint, layer.scale, layer.rotation];
+	var streams = [
+		layer.position,
+		layer.anchorPoint,
+		layer.scale,
+		layer.rotation,
+	];
 	for (var i = 0; i < streams.length; i++) {
 		if (streams[i].numKeys !== 0)
 			return "Animated transforms require keyframe editing.";
