@@ -941,3 +941,34 @@ fn restored_definitions_build_new_editable_plans_and_removed_copies_cannot_resto
         assert_eq!(current(&root, &id).definition.unwrap().as_bytes(), bytes);
     }
 }
+
+#[test]
+fn deleting_a_managed_original_revokes_every_reference_and_never_revives() {
+    use ty_plus_tiles::library;
+    let (_run, root) = library_fixture();
+    let entry = library::entries(&root)
+        .unwrap()
+        .into_iter()
+        .find(|entry| entry.path.as_deref() == Some("assets/workspace/scripts/sample.jsx"))
+        .expect("managed script registration");
+    let file = root.join("assets/workspace/scripts/sample.jsx");
+    assert!(file.is_file());
+    let placements = entry.panels.clone();
+    let mut panel = Panel::default();
+    panel.set_visible(true);
+    let ticket = library::request_deletion(&mut panel, &entry).unwrap();
+    library::confirm_deletion(&root, panel.answer(&ticket, true).unwrap()).unwrap();
+    assert!(!file.exists());
+    assert!(!entry.visible());
+    assert!(library::entries(&root)
+        .unwrap()
+        .iter()
+        .all(|row| row.id != entry.id));
+    for panel_number in placements {
+        assert!(load_ffx(&root, panel_number)
+            .unwrap()
+            .iter()
+            .all(|tile| tile.preset_id != entry.id));
+    }
+    assert!(library::request_deletion(&mut panel, &entry).is_err());
+}
