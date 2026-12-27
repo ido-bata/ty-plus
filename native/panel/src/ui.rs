@@ -11,8 +11,14 @@ mod preferences;
 mod quick;
 mod shelf;
 
+#[cfg(not(test))]
+use crate::dock::Dock;
+#[cfg(test)]
+use crate::fixture::{AeContext, Dock};
 use crate::host;
+#[cfg(not(test))]
 use aepic_core::{plugin::PluginState, AeContext};
+#[cfg(not(test))]
 use aepic_sys::AEGP_GlobalRefcon;
 use cpui::{App, Ui};
 use navigation::{labels::tr, Tool};
@@ -22,7 +28,7 @@ use ty_plus_tiles::{reason, workspace::Choice, Activation, Failed, FfxTile, Pane
 
 pub struct PanelApp {
     ctx: AeContext,
-    dock: crate::dock::Dock,
+    dock: Dock,
     editing: crate::editing::Session,
     motion: motion::Editor,
     alignment: alignment::Editor,
@@ -39,6 +45,7 @@ pub struct PanelApp {
 }
 
 impl PanelApp {
+    #[cfg(not(test))]
     pub fn new(refcon: AEGP_GlobalRefcon) -> Self {
         // SAFETY: aepic calls the create-panel hook with a live main-thread refcon.
         let ctx = unsafe { PluginState::from_global_refcon(refcon) }
@@ -46,9 +53,30 @@ impl PanelApp {
             .clone();
         #[cfg(feature = "e2e")]
         crate::probe::init(&ctx);
+        Self::with_context(ctx)
+    }
+
+    #[cfg(test)]
+    pub fn offscreen(ctx: AeContext) -> Self {
+        Self::with_context(ctx)
+    }
+
+    #[cfg(test)]
+    pub fn pending(&self) -> bool {
+        self.busy() || self.catalog.busy() || self.refresh || self.initial
+    }
+
+    fn new_shelf() -> Shelf {
+        #[cfg(test)]
+        return Shelf::with_location(|| Ok(crate::fixture::location()));
+        #[cfg(not(test))]
+        Shelf::default()
+    }
+
+    fn with_context(ctx: AeContext) -> Self {
         Self {
             ctx,
-            dock: crate::dock::Dock::new(),
+            dock: Dock::new(),
             editing: Default::default(),
             easing: Default::default(),
             motion: Default::default(),
@@ -56,7 +84,7 @@ impl PanelApp {
             tool: Tool::Presets,
             rendered: None,
             panel: Panel::default(),
-            shelf: Shelf::default(),
+            shelf: Self::new_shelf(),
             library: Default::default(),
             catalog: Default::default(),
             refresh: false,
@@ -170,7 +198,7 @@ impl App for PanelApp {
             self.pending = None;
             self.initial = true;
             self.rendered = None;
-            self.shelf = Shelf::default();
+            self.shelf = Self::new_shelf();
             self.library = Default::default();
             self.catalog = Default::default();
             self.refresh = false;
@@ -206,7 +234,7 @@ impl App for PanelApp {
         let switched = self.rendered.replace(self.tool) != Some(self.tool);
         let mut request = None;
         let mut activate = None;
-        #[cfg(feature = "e2e")]
+        #[cfg(all(not(test), feature = "e2e"))]
         let mut regions = Vec::new();
         let busy = self.busy();
         let workspace_busy = self.shelf.busy() || self.pending.is_some();
@@ -308,7 +336,7 @@ impl App for PanelApp {
                     return;
                 }
                 let grid = self.shelf.grid(ui, busy);
-                #[cfg(feature = "e2e")]
+                #[cfg(all(not(test), feature = "e2e"))]
                 for hit in &grid.hits {
                     if let grid::Item::Ffx(index) = hit.item {
                         let tile = &self.shelf.tiles[index];
@@ -384,7 +412,7 @@ impl App for PanelApp {
         if self.refresh && !self.busy() {
             ui.waker().wake();
         }
-        #[cfg(feature = "e2e")]
+        #[cfg(all(not(test), feature = "e2e"))]
         {
             crate::probe::editing("tool", serde_json::json!(format!("{:?}", self.tool)));
             crate::probe::editing(

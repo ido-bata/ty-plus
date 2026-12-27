@@ -7,6 +7,14 @@ license = "MIT"
 
 [workspace]
 
+[[test]]
+name = "components"
+path = "tests/proof/main.rs"
+
+[[test]]
+name = "proof"
+path = "../panel/src/offscreen.rs"
+
 [dependencies]
 ty-plus-commands = { path = "../commands" }
 ty-plus-operations = { path = "../operations" }

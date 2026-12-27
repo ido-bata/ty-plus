@@ -1,17 +1,21 @@
 //! aepic owns all transform reads and writes. The bridge never sets a property.
 use super::arrange::{self, Mode, Parameters};
-use crate::{
-    editing::{unchanged, Controls, Failed, Host},
-    generated::scripts,
-};
+use crate::editing::{Controls, Failed, Host};
+#[cfg(test)]
+use crate::fixture::{spatial_apply as apply, spatial_scene as snapshot};
+#[cfg(not(test))]
+use crate::{editing::unchanged, generated::scripts};
+#[cfg(not(test))]
 use aepic_core::{AeContext, Layer, Property, ScriptContext, StreamValue};
 use cpui::Ui;
+#[cfg(not(test))]
 use std::collections::BTreeMap;
-use ty_plus_operations::spatial::{
-    self, Arrangement, Bounds, Channel, Failure, Scene, Transforms, Vector,
-};
+#[cfg(not(test))]
+use ty_plus_operations::spatial::{self, Bounds, Channel, Failure, Transforms, Vector};
+use ty_plus_operations::spatial::{Arrangement, Scene};
 use ty_plus_tiles::reason;
 
+#[cfg(not(test))]
 fn vector(value: StreamValue) -> Result<Vector, Failed> {
     match value {
         StreamValue::Vec2(xy) => Ok(Vector { xy, z: None }),
@@ -23,6 +27,7 @@ fn vector(value: StreamValue) -> Result<Vector, Failed> {
     }
 }
 
+#[cfg(not(test))]
 fn snapshot(host: &Host<'_>) -> Result<Scene, Failed> {
     let ctx = host.ctx;
     if host.layers.is_empty() {
@@ -95,12 +100,14 @@ fn resolve(host: &Host<'_>, shown: &Arrangement) -> Result<Arrangement, Failed> 
         .map_err(Failed::Unchanged)
 }
 
+#[cfg(not(test))]
 struct Streams<'a> {
     ctx: &'a AeContext,
     layers: BTreeMap<u32, Layer>,
     time: f64,
 }
 
+#[cfg(not(test))]
 impl Transforms for Streams<'_> {
     fn read(&self) -> Result<Scene, String> {
         let ctx = self.ctx.clone();
@@ -131,6 +138,7 @@ impl Transforms for Streams<'_> {
     }
 }
 
+#[cfg(not(test))]
 fn apply(host: &Host<'_>, plan: Arrangement) -> Result<String, Failed> {
     let layers = host.layers.clone();
     let action = match plan.definition {

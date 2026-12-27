@@ -145,6 +145,7 @@ pub struct Shelf {
     pub number: u8,
     pub status: String,
     pub(crate) tabs: [Tab; 5],
+    location: fn() -> Result<Location, Failed>,
     source: String,
     destination: String,
     pending: Option<Receiver<Result<Load, Failed>>>,
@@ -164,6 +165,7 @@ impl Default for Shelf {
             number: 1,
             status: String::new(),
             tabs: Default::default(),
+            location,
             source: String::new(),
             destination: String::new(),
             pending: None,
@@ -172,6 +174,14 @@ impl Default for Shelf {
 }
 
 impl Shelf {
+    #[cfg(test)]
+    pub fn with_location(location: fn() -> Result<Location, Failed>) -> Self {
+        Self {
+            location,
+            ..Self::default()
+        }
+    }
+
     fn tab(&mut self) -> &mut Tab {
         &mut self.tabs[usize::from(self.number - 1)]
     }
@@ -181,7 +191,7 @@ impl Shelf {
     }
 
     pub fn start(&mut self, wake: cpui::Waker, lease: Lease, request: Request) {
-        self.start_at(wake, lease, request, location);
+        self.start_at(wake, lease, request, self.location);
     }
 
     /// Resolve the location again on the worker before publishing an edit.
@@ -506,7 +516,7 @@ impl Shelf {
         if let Some(path) = &self.root {
             ui.text(path.display().to_string()).w_fill();
         }
-        if !matches!(location(), Ok(Location::Preferences(_))) {
+        if !matches!((self.location)(), Ok(Location::Preferences(_))) {
             ui.text(tr(ui, "Test session · fixed folder")).w_fill();
             return None;
         }
