@@ -95,11 +95,10 @@ impl Documents {
                 }
                 _ => return Err(invalid("changed or ambiguous folder registration")),
             };
-            for ancestor in file
-                .ancestors()
-                .skip(1)
-                .take_while(|dir| dir.starts_with(folder))
-            {
+            let parent = file
+                .parent()
+                .ok_or_else(|| invalid("missing preset folder"))?;
+            for ancestor in parent.ancestors().take_while(|dir| dir.starts_with(folder)) {
                 groups
                     .entry(ancestor.to_owned())
                     .or_default()
