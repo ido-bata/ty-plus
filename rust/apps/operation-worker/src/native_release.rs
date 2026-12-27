@@ -168,8 +168,7 @@ fn listing(mut fetch: impl FnMut(&str) -> io::Result<Vec<u8>>) -> io::Result<Vec
     Ok(bytes)
 }
 
-pub fn run() -> io::Result<()> {
-    let args: Vec<_> = std::env::args().skip(2).collect();
+pub fn run(args: Vec<String>) -> io::Result<()> {
     if args == ["describe"] {
         let package: serde_json::Value =
             serde_json::from_str(include_str!("../../../../package.json"))?;

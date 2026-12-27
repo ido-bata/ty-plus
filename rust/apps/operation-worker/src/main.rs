@@ -9,7 +9,9 @@ use ty_plus_operation_worker::{
 };
 
 fn main() {
-    if std::env::args().nth(1).as_deref() == Some("--install-lease-exclusive") {
+    let mut arguments = std::env::args();
+    let mode = arguments.nth(1);
+    if mode.as_deref() == Some("--install-lease-exclusive") {
         if run_exclusive_lease_helper().is_err() {
             std::process::exit(1);
         }
@@ -19,9 +21,9 @@ fn main() {
         Ok(lease) => lease,
         Err(_) => std::process::exit(1),
     };
-    if std::env::args().nth(1).as_deref() == Some("--native-release") {
+    if mode.as_deref() == Some("--native-release") {
         // This read-only mode must never trigger the legacy CEP installer.
-        if native_release::run().is_err() {
+        if native_release::run(arguments.collect()).is_err() {
             std::process::exit(1);
         }
         return;
