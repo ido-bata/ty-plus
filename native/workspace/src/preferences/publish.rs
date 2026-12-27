@@ -112,6 +112,9 @@ impl Edit {
         active: impl Fn() -> bool,
         replace_backup: impl FnOnce(PathBuf, PathBuf) -> io::Result<()>,
     ) -> Result<Receipt, Failure> {
+        let active = || {
+            active() && self.base.generation == crate::library::Generation::read(&self.base.root)
+        };
         if files::root(root).map_err(Failure::Unchanged)? != self.base.root || !active() {
             return Err(Failure::Unchanged(stale()));
         }
