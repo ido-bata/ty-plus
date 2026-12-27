@@ -254,9 +254,10 @@ impl App for Proof {
                 ui.text("Open a composition to edit layers.");
                 if busy {
                     ui.text(&self.shelf.status).w_fill();
-                    // Mirrors PanelApp::ui: canvas screens stay visible but
-                    // disabled while a workspace operation is in flight.
-                    if !matches!(self.tool, Tool::Presets | Tool::Workspace | Tool::Layers) {
+                    // Mirrors PanelApp::ui: Library and Online keep
+                    // status-only busy surfaces; every other screen stays
+                    // visible with its actions disabled.
+                    if matches!(self.tool, Tool::Library | Tool::Online) {
                         return;
                     }
                 }
@@ -291,7 +292,9 @@ impl App for Proof {
                             .w_fill();
                         return;
                     }
-                    Tool::Presets => {}
+                    Tool::Presets => {
+                        ui.heading("Presets").w_fill();
+                    }
                     _ => {
                         ui.text(format!(
                             "{:?} (host-bound, not rendered offscreen)",
