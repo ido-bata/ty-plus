@@ -15,7 +15,7 @@ use ui::{
 };
 
 pub mod catalog {
-    pub(crate) fn image() -> Option<std::path::PathBuf> {
+    pub fn image() -> Option<std::path::PathBuf> {
         None
     }
 }

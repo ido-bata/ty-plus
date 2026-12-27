@@ -7,7 +7,7 @@ use std::{
     sync::OnceLock,
 };
 pub use ty_plus_workspace::{
-    board::{Board, Change, Grid},
+    board::{Board, Change, Grid, Widget},
     generation::Running,
     layout::Rect,
     subscription::{Channel, Subscription},
@@ -16,6 +16,7 @@ use ty_plus_workspace::{migration, pack};
 
 pub enum Choice {
     Resume,
+    StartEmpty,
     Open(PathBuf),
     New(PathBuf),
     ImportPack {
@@ -130,11 +131,10 @@ impl Location {
             Self::Isolated(path) => return test_copy(path),
             Self::Preferences(folder) => folder,
         };
-        if !folder.is_absolute() || !folder.symlink_metadata().is_ok_and(|m| m.is_dir()) {
-            return Err(unchanged("Choose a workspace first."));
+        if !folder.is_absolute() || folder.symlink_metadata().is_ok_and(|m| !m.is_dir()) {
+            return Err(unchanged("Invalid preferences folder."));
         }
-        let path = read_location(&folder.join("location"))?
-            .ok_or_else(|| unchanged("Choose a workspace first."))?;
+        let path = read_location(&folder.join("location"))?.ok_or(Failed::NoTarget)?;
         let root = test_copy(&path)?;
         if root != path {
             return Err(unchanged("Workspace moved."));
@@ -198,11 +198,26 @@ impl Location {
         }
         let file = folder.join("location");
         let current = read_location(&file)?;
+        let mut private_parent = None;
         let root = match choice {
             Choice::Resume => {
                 let root = self.settings_root()?;
                 migration::validate(&root).map_err(unchanged)?;
                 return Ok(root);
+            }
+            Choice::StartEmpty => {
+                let parent = folder
+                    .parent()
+                    .ok_or_else(|| unchanged("No workspace parent."))?;
+                fs::create_dir_all(parent).map_err(unchanged)?;
+                let parent = parent.canonicalize().map_err(unchanged)?;
+                let private = tempfile::Builder::new()
+                    .prefix("ty-plus-workspace-")
+                    .tempdir_in(parent)
+                    .map_err(unchanged)?;
+                let root = mark_created(migration::create(private.path()).map_err(unchanged)?)?;
+                private_parent = Some(private);
+                root
             }
             Choice::New(parent) => {
                 empty_parent(&parent)?;
@@ -267,6 +282,9 @@ impl Location {
             return Err(Failed::Expired);
         }
         staged.persist(file).map_err(|e| unchanged(e.error))?;
+        if let Some(private) = private_parent {
+            let _ = private.keep();
+        }
         Ok(root)
     }
 }
