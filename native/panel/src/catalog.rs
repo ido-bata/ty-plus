@@ -16,7 +16,7 @@ use std::{
     },
 };
 use ty_plus_tiles::{
-    catalog::{Item, Job, Offer, Package, Register, Reply},
+    catalog::{Item, Job, Migration, Offer, Package, Register, Reply},
     notifications::{Action, Inbox, Notice},
     reason, Failed,
 };
@@ -87,6 +87,7 @@ pub struct Editor {
     results: Vec<Item>,
     saved: bool,
     packages: Vec<Package>,
+    migration: Option<Box<Migration>>,
     updates: Vec<String>,
     notices: Vec<Notice>,
     selected: Option<usize>,
@@ -136,7 +137,7 @@ impl Editor {
         let mut changed = false;
         self.status = match result {
             Err(e) => {
-                changed = matches!(e, Failed::Unknown(_));
+                changed = matches!(e, Failed::Unknown(_) | Failed::Partial(_));
                 message(e)
             }
             Ok(Outcome::Catalog(Reply::Found(result))) => {
@@ -189,17 +190,30 @@ impl Editor {
                 self.updates.clear();
                 format!("Installed {name}. Open Packages to review it.")
             }
+            Ok(Outcome::Catalog(Reply::Migration(migration))) => {
+                self.migration = Some(migration);
+                self.selected = None;
+                "Review both revisions before switching.".into()
+            }
             Ok(Outcome::Catalog(Reply::Removed { id, title })) => {
                 changed = true;
                 self.selected = None;
                 self.packages.retain(|p| p.id() != id);
                 self.updates.clear();
-                format!("Removed {title}.")
+                format!("Removed {title}. Reload Packages to review retained revisions.")
             }
             Ok(Outcome::Catalog(Reply::Packages(packages))) => {
                 self.packages = packages;
                 self.updates.clear();
-                format!("{} installed packages.", self.packages.len())
+                let saved = self
+                    .packages
+                    .iter()
+                    .filter(|package| package.is_retained())
+                    .count();
+                format!(
+                    "{} installed · {saved} retained.",
+                    self.packages.len() - saved
+                )
             }
             Ok(Outcome::Catalog(Reply::Updates(updates))) => {
                 self.updates = updates;
@@ -328,6 +342,7 @@ impl Editor {
                 if tab.response().clicked() {
                     self.page = page;
                     self.selected = None;
+                    self.migration = None;
                     self.status.clear();
                     task = match page {
                         Page::Catalog => None,
@@ -354,6 +369,16 @@ impl Editor {
     }
 
     fn search(&mut self, ui: &mut Ui<'_>) -> Option<Task> {
+        if let Some(review) = &self.migration {
+            let [cancel, confirm] = crate::ui::actions::migration(ui, &review.details());
+            if cancel.clicked() {
+                self.migration = None;
+                self.status = "Cancelled. The installed package was kept.".into();
+            } else if confirm.clicked() {
+                return Some(Task::Catalog(self.migration.take()?.confirm()));
+            }
+            return None;
+        }
         if let Some(item) = self.selected.and_then(|i| self.results.get(i)) {
             if button(ui, "Back to results") {
                 self.selected = None;
@@ -471,21 +496,52 @@ impl Editor {
     fn installed(&mut self, ui: &mut Ui<'_>) -> Option<Task> {
         if let Some(package) = self.selected.and_then(|i| self.packages.get(i)) {
             ui.text(format!(
-                "Remove {} ({}, r{}) and its installed files?",
+                "{} · {} · r{}",
                 package.title(),
                 package.id(),
                 package.revision()
             ))
             .w_fill();
-            if let Some(details) = package.removal_details() {
+            if let Some(details) = package.restore_details() {
                 ui.text(details).w_fill();
-                if button(ui, "Confirm removal") {
-                    let index = self.selected.take()?;
-                    let selected = self.packages.remove(index);
-                    return Some(Task::Catalog(selected.confirm_removal()));
+                if button(ui, "Restore this revision") {
+                    let selected = self.packages.remove(self.selected.take()?);
+                    return Some(Task::Catalog(selected.confirm_restore()));
+                }
+            } else if let Some(details) = package.archive_details() {
+                ui.text(details).w_fill();
+                for name in package.files() {
+                    ui.text(name).w_fill();
+                    if button(ui, "Add to Library") {
+                        self.selected = None;
+                        return Some(Task::Catalog(package.clone().register(name.to_owned())));
+                    }
+                }
+                if package.removal_details().is_some() {
+                    ui.text(
+                        "Remove this revision and its installed files? Library copies stay in place.",
+                    )
+                    .w_fill();
+                    if button(ui, "Confirm removal") {
+                        let index = self.selected.take()?;
+                        let selected = self.packages.remove(index);
+                        return Some(Task::Catalog(selected.confirm_removal()));
+                    }
+                } else {
+                    ui.text("Missing installation record. Removal is unavailable.")
+                        .w_fill();
+                }
+            } else if package.legacy() {
+                ui.text("This version has no archive receipt. Find the same version to verify it, or keep this one and install a newer version.").w_fill();
+                if button(ui, "Find available versions") {
+                    self.query = package.id().into();
+                    self.page = Page::Catalog;
+                    self.selected = None;
+                    return Some(Task::Catalog(Job::search(&self.query)));
                 }
             } else {
-                ui.text("Cannot verify this install. Check the files or confirm the same revision in Search to verify the archive.").w_fill();
+                ui.text("Cannot verify the installed files. Check them before continuing.")
+                    .w_fill();
             }
             if button(ui, "Cancel") {
                 self.selected = None
@@ -508,7 +564,14 @@ impl Editor {
                     package.revision()
                 ))
                 .w_fill();
-                if button(ui, "Review removal") {
+                let label = if package.is_retained() {
+                    "Review restore"
+                } else if package.legacy() {
+                    "Review older install"
+                } else {
+                    "Review package"
+                };
+                if button(ui, label) {
                     self.selected = Some(index)
                 }
             }

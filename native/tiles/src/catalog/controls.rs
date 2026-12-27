@@ -1,7 +1,7 @@
 //! Use the same irreversible action buttons and production job as the dock.
 #[path = "../../../panel/src/ui/actions.rs"]
 mod actions;
-use super::{item, Sample, FILE};
+use super::{item, migration, Sample, FILE};
 use crate::{
     catalog::{Offer, Reply},
     library, load_ffx, Panel,
@@ -16,16 +16,26 @@ struct Form {
     pending: Option<usize>,
     cancel: Rect,
     cancelled: bool,
+    migration: Option<String>,
 }
 
 impl App for Form {
     fn ui(&mut self, ui: &mut Ui<'_>) {
         ui.scroll().fill().px(8).py(4).gap(6).children(|ui| {
-            ui.text("とても長い日本語の名前を持つ字幕用プリセット · r4")
-                .w_fill();
+            if self.migration.is_none() {
+                ui.text("とても長い日本語の名前を持つ字幕用プリセット · r4")
+                    .w_fill();
+            }
             let button = match self.stage {
                 0 => actions::download(ui, false, false),
                 1 => actions::place(ui, 4),
+                3 => {
+                    let [cancel, confirm] =
+                        actions::migration(ui, self.migration.as_deref().unwrap());
+                    self.cancel = cancel.rect();
+                    self.cancelled |= cancel.clicked();
+                    confirm
+                }
                 _ => {
                     let [cancel, remove] = actions::removal(ui, "日本語の字幕と時間差フェード");
                     self.cancel = cancel.rect();
@@ -56,6 +66,56 @@ fn click(ctx: &mut Context, surface: &mut Offscreen, app: &mut Form, r: Rect) {
     ctx.input.released = true;
     ctx.frame(surface, app);
     ctx.frame(surface, app);
+}
+
+#[test]
+fn keep_and_install_requires_a_separate_click_after_cancellation() {
+    for width in [240., 360., 600.] {
+        for scale in [1., 2.] {
+            let (_parent, root) = migration::retired();
+            let worker = migration::worker();
+            let mut ctx = Context::new(Theme::dark());
+            let mut surface = Offscreen::new(width, 780., scale).unwrap();
+            for approve in [false, true] {
+                let review = migration::review(&root, &worker);
+                let mut app = Form {
+                    stage: 3,
+                    migration: Some(review.details()),
+                    ..Default::default()
+                };
+                for _ in 0..3 {
+                    ctx.frame(&mut surface, &mut app);
+                }
+                assert!(app.pending.is_none() && !app.cancelled);
+                assert!(app.cancel.bottom() <= app.hit.y);
+                let target = if approve { app.hit } else { app.cancel };
+                assert!(
+                    target.w >= 120.
+                        && target.h > 0.
+                        && target.x >= 0.
+                        && target.right() <= width + 0.5
+                        && target.bottom() <= 780.
+                );
+                click(&mut ctx, &mut surface, &mut app, target);
+                if approve {
+                    assert!(!app.cancelled && app.pending == Some(3));
+                    migration::run(review.confirm(), &root, &worker).unwrap();
+                    assert_eq!(worker.calls.get(), 1);
+                    assert_eq!(
+                        fs::read(root.join("packages/fade/revisions/r2/a.ffx")).unwrap(),
+                        b"abc"
+                    );
+                } else {
+                    assert!(app.cancelled && app.pending.is_none());
+                    assert_eq!(worker.calls.get(), 0);
+                    assert_eq!(
+                        fs::read(root.join("packages/fade/revisions/r1/a.ffx")).unwrap(),
+                        b"old"
+                    );
+                }
+            }
+        }
+    }
 }
 
 #[test]

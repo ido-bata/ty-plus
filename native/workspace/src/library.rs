@@ -6,7 +6,7 @@ mod visibility;
 
 use crate::{files, lock};
 use documents::Documents;
-pub use records::{register_download, Edit, New};
+pub use records::{register_download, register_package_asset, Edit, New};
 use std::{io, path::Path};
 pub(crate) use visibility::Visibility;
 

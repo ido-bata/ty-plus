@@ -18,6 +18,14 @@ pub fn place(ui: &mut Ui<'_>, destination: u8) -> Response {
         .response()
 }
 
+pub fn migration(ui: &mut Ui<'_>, details: &str) -> [Response; 2] {
+    ui.text(details).w_fill();
+    [
+        ui.button("Cancel").w_fill().response(),
+        ui.button("Keep old and install new").w_fill().response(),
+    ]
+}
+
 pub fn removal(ui: &mut Ui<'_>, title: &str) -> [Response; 2] {
     ui.text(format!(
         "Remove {title} from all panels and groups? Original files stay on disk."

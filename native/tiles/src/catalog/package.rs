@@ -1,43 +1,105 @@
 //! Verify both the selected archive and the extracted payload before publication.
 use super::{
     active, check_inventory, directory, exists, mismatch, read, read_bound, storage, test_copy,
-    verify, Endpoint, Failed, Item, Method, Reply,
+    verify, Endpoint, Failed, Item, Job, Method, Operation, Package, Reply,
 };
 use serde_json::{json, Value};
-use std::{collections::BTreeSet, fs, path::Path, sync::atomic::AtomicBool};
+use sha2::{Digest, Sha256};
+use std::{
+    collections::BTreeSet,
+    fs,
+    path::{Path, PathBuf},
+    sync::atomic::AtomicBool,
+};
 use ty_plus_protocol::ApprovedPackageRemoval;
 use ty_plus_workspace::{presets::with_snapshot, publish_directory};
 
-#[derive(Debug, PartialEq, Eq)]
-pub(super) struct Removal {
-    pub approval: ApprovedPackageRemoval,
+mod history;
+pub use history::Migration;
+pub(super) use history::{restore, retained, Restore};
+mod registration;
+pub(super) use registration::register;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct Archive {
     pub name: String,
     pub size: u64,
     pub sha256: String,
 }
 
-impl Removal {
-    // Capture evidence while building the list, before the user can approve.
-    pub(super) fn review(managed: &Path, record: &Value) -> Result<Self, Failed> {
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct Revision {
+    key: String,
+    pub(super) archive: Option<Archive>,
+    pub(super) removal: Option<ApprovedPackageRemoval>,
+}
+
+impl Revision {
+    // Capture the exact record and sidecars as well as all extracted files.
+    // The absence of a CEP sidecar must also remain unchanged until approval.
+    pub(super) fn inspect(managed: &Path, record: &Value) -> Result<Self, Failed> {
         let id = record["contentId"]
             .as_str()
             .filter(|id| super::slug(id))
             .ok_or_else(mismatch)?;
-        let revision = record["revision"].as_u64().ok_or_else(mismatch)?;
+        let revision = record["revision"]
+            .as_u64()
+            .filter(|v| *v > 0 && *v <= u32::MAX as u64)
+            .ok_or_else(mismatch)?;
         let relative = Path::new("packages").join(id);
         let (installed, installed_sha256) = read_bound(managed, &relative.join("installed.json"))?;
-        let (transaction, transaction_sha256) =
-            read_bound(managed, &relative.join("installed.rev.json"))?;
-        let (receipt, receipt_sha256) = read_bound(managed, &relative.join("archive.json"))?;
+        if installed != *record {
+            return Err(mismatch());
+        }
+        let stamp = relative.join("installed.rev.json");
+        let transaction_sha256 = if exists(&managed.join(&stamp))? {
+            let (transaction, transaction_sha256) = read_bound(managed, &stamp)?;
+            if !transaction["revision"]
+                .as_str()
+                .is_some_and(|s| s.rsplit('-').nth(1) == Some(installed_sha256.as_str()))
+                || !transaction["timestamp"].is_string()
+            {
+                return Err(mismatch());
+            }
+            Some(transaction_sha256)
+        } else {
+            None
+        };
+        let receipt_path = relative.join("archive.json");
+        let evidence = if exists(&managed.join(&receipt_path))? {
+            Some(read_bound(managed, &receipt_path)?)
+        } else {
+            None
+        };
+        verify_package(
+            managed,
+            id,
+            revision,
+            record,
+            evidence.as_ref().map(|(receipt, _)| receipt),
+        )?;
+        let key = format!(
+            "{:x}",
+            Sha256::digest(
+                json!([
+                    installed_sha256,
+                    transaction_sha256,
+                    evidence.as_ref().map(|(_, digest)| digest)
+                ])
+                .to_string()
+            )
+        );
+        let Some((receipt, receipt_sha256)) = evidence else {
+            return Ok(Self {
+                key,
+                archive: None,
+                removal: None,
+            });
+        };
         let name = receipt["name"].as_str().ok_or_else(mismatch)?;
         let size = receipt["size"].as_u64().ok_or_else(mismatch)?;
         let sha256 = receipt["sha256"].as_str().ok_or_else(mismatch)?;
-        if installed != *record
-            || !transaction["revision"]
-                .as_str()
-                .is_some_and(|s| s.rsplit('-').nth(1) == Some(installed_sha256.as_str()))
-            || !transaction["timestamp"].is_string()
-            || receipt["revision"] != revision
+        if receipt["revision"] != revision
             || !receipt.as_object().is_some_and(|fields| fields.len() == 4)
             || name.is_empty()
             || name.contains(['/', '\\'])
@@ -46,18 +108,20 @@ impl Removal {
         {
             return Err(mismatch());
         }
-        verify_package(managed, id, revision, record, Some(&receipt))?;
         Ok(Self {
-            approval: ApprovedPackageRemoval {
+            key,
+            archive: Some(Archive {
+                name: name.into(),
+                size,
+                sha256: sha256.into(),
+            }),
+            removal: transaction_sha256.map(|transaction_sha256| ApprovedPackageRemoval {
                 content_id: id.into(),
-                revision: revision.try_into().map_err(|_| mismatch())?,
+                revision: revision as u32,
                 installed_sha256,
                 transaction_sha256,
                 receipt_sha256,
-            },
-            name: name.into(),
-            size,
-            sha256: sha256.into(),
+            }),
         })
     }
 }
@@ -88,15 +152,18 @@ pub(super) fn verify_package(
         .filter(|files| !files.is_empty())
         .ok_or_else(mismatch)?;
     let base = managed.join(&relative);
-    let mut allowed = BTreeSet::from([
-        base.join("installed.json"),
-        base.join("installed.rev.json"),
-        base.join("archive.json"),
-    ]);
+    let mut allowed =
+        BTreeSet::from([base.join("installed.json"), base.join("installed.rev.json")]);
+    if expected.is_some() {
+        allowed.insert(base.join("archive.json"));
+    }
     for file in files {
         let name = file["path"].as_str().ok_or_else(mismatch)?;
         let path = Path::new(name);
-        if path.is_absolute() || name.contains([':', '\\']) {
+        if path.is_absolute()
+            || name.contains([':', '\\'])
+            || name.split('/').any(|part| matches!(part, "" | "." | ".."))
+        {
             return Err(mismatch());
         }
         let path = verify(
@@ -116,6 +183,7 @@ pub(super) fn install(
     root: &Path,
     managed: &Path,
     item: &Item,
+    approved: Option<&history::Current>,
     worker: &impl Endpoint,
     cancel: &AtomicBool,
 ) -> Result<Reply, Failed> {
@@ -127,25 +195,21 @@ pub(super) fn install(
     let check = |base: &Path, record: &Value| {
         verify_package(base, id, u64::from(item.revision), record, Some(&evidence))
     };
-    let legacy = if exists(&target)? {
-        let record = read(managed, &relative.join("installed.json"))?;
-        if record["revision"] != item.revision {
-            return Err(Failed::Unchanged(
-                "Review and remove the installed revision before installing another.".into(),
-            ));
+    let current = history::Current::read(managed, id)?;
+    let original = current.as_ref();
+    if let Some(approval) = approved {
+        if original != Some(approval) {
+            return Err(mismatch());
         }
-        if exists(&target.join("archive.json"))? {
-            check(managed, &record)?;
+    } else if let Some(current) = current.as_ref() {
+        if current.record["revision"] != item.revision {
+            return Migration::review(managed, current, item, cancel);
+        }
+        if current.proof.archive.is_some() {
+            check(managed, &current.record)?;
             return Ok(Reply::Installed(item.title.clone()));
         }
-        // A CEP install carries the payload manifest, but no archive proof.
-        // Verify the original first. Only a real, approved acquisition can
-        // supply the missing receipt, and only for that same install.
-        verify_package(managed, id, u64::from(item.revision), &record, None)?;
-        Some(record)
-    } else {
-        None
-    };
+    }
     active(cancel)?;
     let stage = tempfile::tempdir_in(root).map_err(storage)?;
     let copy = directory(stage.path(), "ty-plus")?;
@@ -168,29 +232,49 @@ pub(super) fn install(
         return Err(unknown_version());
     }
     check(&copy, &record)?;
-    with_snapshot(managed, || {
-        test_copy(root)?;
-        active(cancel)?;
-        directory(managed, "packages")?;
-        if let Some(original) = &legacy {
-            // Acquisition timestamps necessarily differ. All catalog metadata
-            // and every payload path, size and digest must still agree.
-            record["installedAt"] = original["installedAt"].clone();
-            if &record != original {
+    let proof = Revision::inspect(&copy, &record)?;
+    if proof.removal.is_none() {
+        return Err(mismatch());
+    }
+    if let Some(original) = original.filter(|old| old.record["revision"] == item.revision) {
+        // A same-version acquisition may supply its real receipt, never a
+        // replacement payload or a made-up transaction for a previous install.
+        record["installedAt"] = original.record["installedAt"].clone();
+        if record != original.record {
+            return Err(mismatch());
+        }
+        let mut written = false;
+        with_snapshot(managed, || {
+            if history::Current::read(managed, id)?.as_ref() != Some(original) {
                 return Err(mismatch());
             }
-            verify_package(managed, id, u64::from(item.revision), original, None)?;
+            test_copy(root)?;
             active(cancel)?;
             fs::hard_link(
                 copy.join(&relative).join("archive.json"),
                 target.join("archive.json"),
             )
-            .map_err(storage)
-        } else {
-            publish_directory(&copy.join(&relative), &target).map_err(storage)
-        }
-    })
-    .map_err(storage)??;
-    check(managed, &record)?;
+            .map_err(storage)?;
+            written = true;
+            Ok(())
+        })
+        .map_err(|error| {
+            if written {
+                Failed::Unknown("Reload Packages to check the receipt.".into())
+            } else {
+                storage(error)
+            }
+        })??;
+        check(managed, &record)?;
+    } else {
+        history::switch(
+            root,
+            managed,
+            original,
+            &copy,
+            &history::Current { record, proof },
+            cancel,
+        )?;
+    }
     Ok(Reply::Installed(item.title.clone()))
 }
