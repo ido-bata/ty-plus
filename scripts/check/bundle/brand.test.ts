@@ -8,7 +8,7 @@ const read = (file: string) =>
 const cep = read("cep.config.ts").toString();
 const home = read("web/src/routes/__root.tsx").toString();
 const download = read("web/src/routes/(marketing)/download.tsx").toString();
-const guide = read("docs/brand/README.md").toString();
+const guide = read("docs/brand/guide.md").toString();
 
 // Exact exports integrated in #1139 and #1148. Review alpha, cutout and references before updating.
 const exportsByPath = [

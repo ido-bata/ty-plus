@@ -169,7 +169,7 @@ impl Session {
     ) -> Controls<'a> {
         let current = lease.target();
         let target_changed = self.last != current;
-        if (switched || target_changed) && !self.busy() {
+        if target_changed && !self.busy() {
             self.status.clear();
         }
         let changed = self.poll() || switched || target_changed;
@@ -314,44 +314,69 @@ impl Controls<'_> {
         })
     }
 
-    pub(crate) fn show(&mut self, ui: &mut cpui::Ui<'_>) {
-        if let Some(target) = &self.session.last {
-            ui.text(format!(
-                "{} · {} selected layers",
-                target.label,
-                target.target.layers.len()
-            ))
-            .w_fill();
-        } else {
-            ui.text(tr(ui, "Open a composition."));
+    pub(crate) fn show(
+        &mut self,
+        ui: &mut cpui::Ui<'_>,
+        target_relevant: bool,
+        editor_relevant: bool,
+    ) {
+        if target_relevant {
+            if let Some(target) = &self.session.last {
+                let count = target.target.layers.len();
+                let layers = if ui.locale() == cpui::Locale::ja() {
+                    format!("選択中のレイヤー: {count}")
+                } else if count == 1 {
+                    "1 selected layer".into()
+                } else {
+                    format!("{count} selected layers")
+                };
+                ui.text(format!("{} · {layers}", target.label))
+                    .text_sm()
+                    .muted()
+                    .w_fill();
+            } else {
+                ui.text(tr(ui, "Open a composition to edit layers."))
+                    .text_sm()
+                    .muted();
+            }
         }
         if self.session.busy()
             && self.session.can_cancel
             && ui
                 .button(tr(ui, "Cancel pending edit"))
+                .small()
                 .response()
                 .clicked()
         {
             self.panel.cancel();
             self.session.can_cancel = false;
         }
-        if !self.session.status.is_empty() {
-            ui.text(&self.session.status).w_fill();
+        if (editor_relevant || self.session.busy()) && !self.session.status.is_empty() {
+            ui.text(tr(ui, &self.session.status))
+                .text_sm()
+                .muted()
+                .w_fill();
         }
     }
 
     pub(crate) fn layers(&mut self, ui: &mut cpui::Ui<'_>) {
         ui.heading(tr(ui, "Project and layers")).w_fill();
+        let busy = self.busy();
         let previous = self.session.show_times;
         ui.checkbox(
             &mut self.session.show_times,
             tr(ui, "Show selected layer times"),
-        );
+        )
+        .disabled(busy);
         let show_times = self.session.show_times;
-        if ui.button(tr(ui, "Refresh info")).w_fill().clicked()
-            || previous != show_times
-            || self.changed()
-            || self.session.info.is_none()
+        let refresh = ui
+            .button(tr(ui, "Refresh info"))
+            .small()
+            .w_fill()
+            .disabled(busy)
+            .clicked();
+        if !busy
+            && (refresh || previous != show_times || self.changed() || self.session.info.is_none())
         {
             self.session.info = Some(
                 self.inspect(move |host| {

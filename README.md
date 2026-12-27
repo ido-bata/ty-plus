@@ -1,4 +1,4 @@
-# <a href="docs/brand/README.md"><img src="web/public/favicon.svg" width="40" height="40" alt="Brand assets" align="absmiddle"></a> ty-plus
+# <a href="docs/brand/guide.md"><img src="web/public/favicon.svg" width="40" height="40" alt="Brand assets" align="absmiddle"></a> ty-plus
 
 **Your presets and tools, right inside Adobe After Effects.**  
 A free, open-source, local-first CEP extension for organizing reusable actions and customizing your workspace.

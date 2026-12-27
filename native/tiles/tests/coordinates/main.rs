@@ -170,6 +170,50 @@ fn click(ctx: &mut Context, surface: &mut Offscreen, dock: &mut Dock, area: Rect
 }
 
 #[test]
+fn a_dirty_draft_blocks_other_tiles_and_layout_commands_until_cancelled() {
+    let (_run, root) = workspace();
+    let mut dock = Dock::default();
+    dock.open(&root, 1);
+    dock.tabs[0].unlocked = true;
+    let mut ctx = Context::new(Theme::dark());
+    let mut surface = Offscreen::new(360., 600., 1.).unwrap();
+    settle(&mut ctx, &mut surface, &mut dock);
+    let other = dock.rect("first");
+    let widget = dock.rect("wsi:widget");
+    click(&mut ctx, &mut surface, &mut dock, widget);
+    dock.tabs[0].selected.as_mut().unwrap().1.x = 3;
+    settle(&mut ctx, &mut surface, &mut dock);
+    let draft = dock.tabs[0].selected.clone();
+    assert!(dock.tabs[0].dirty());
+    click(&mut ctx, &mut surface, &mut dock, other);
+    assert_eq!(dock.tabs[0].selected, draft);
+    assert!(dock.edit.is_none() && dock.events.is_empty());
+    let tree = ctx.accessibility();
+    for label in [
+        "Add widget",
+        "Undo layout",
+        "Redo layout",
+        "Save position snapshot",
+        "Restore positions",
+        "Delete snapshot",
+    ] {
+        assert!(
+            !tree
+                .nodes
+                .iter()
+                .any(|(_, node)| node.label() == Some(label) && !node.is_disabled()),
+            "{label} is enabled"
+        );
+    }
+    let cancel = dock.buttons["Cancel changes"];
+    click(&mut ctx, &mut surface, &mut dock, cancel);
+    assert!(!dock.tabs[0].dirty());
+    assert_eq!(dock.rect("wsi:widget"), widget);
+    click(&mut ctx, &mut surface, &mut dock, other);
+    assert_eq!(dock.tabs[0].selected.as_ref().unwrap().0, "first");
+}
+
+#[test]
 fn duplicate_and_widget_hits_follow_geometry_and_keyboard_order_at_each_scale() {
     let (_run, root) = workspace();
     for width in [240., 360., 600.] {

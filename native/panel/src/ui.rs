@@ -68,6 +68,11 @@ impl PanelApp {
         self.busy() || self.catalog.busy() || self.refresh || self.initial
     }
 
+    #[cfg(test)]
+    pub(crate) fn hold_workspace(&mut self) -> impl FnOnce() {
+        self.shelf.hold_pending()
+    }
+
     fn new_shelf() -> Shelf {
         #[cfg(test)]
         return Shelf::with_location(|| Ok(crate::fixture::location()));
@@ -235,12 +240,18 @@ impl App for PanelApp {
             );
         }
         self.shelf.appearance.apply(ui);
-        let _tools = self.tool.navigation(ui);
+        let _tools = self.tool.navigation(ui, self.shelf.dirty_layout());
         #[cfg(test)]
         {
             self.viewport_top = _tools.iter().map(|r| r.y + r.h).fold(0., f32::max);
         }
         let switched = self.rendered.replace(self.tool) != Some(self.tool);
+        if switched {
+            self.shelf.cancel_drag();
+            if !self.editing.busy() {
+                self.editing.status.clear();
+            }
+        }
         let mut request = None;
         let mut activate = None;
         #[cfg(all(not(test), feature = "e2e"))]
@@ -261,11 +272,11 @@ impl App for PanelApp {
             let long_notice = self.shelf.status.chars().count() > 84;
             if pinned {
                 let (_, _feedback) = ui.column().w_fill().px(8).py(4).gap(3).children_with_response(|ui| {
-                    controls.show(ui);
+                    controls.show(ui, true, false);
                     if long_notice {
-                        ui.text("Check the full message above the panel tabs.").w_fill();
-                    } else {
-                        ui.text(tr(ui, &self.shelf.status)).w_fill();
+                        ui.text(tr(ui, "Check the full message above the panel tabs.")).text_sm().muted().w_fill();
+                    } else if !self.shelf.status.is_empty() {
+                        ui.text(tr(ui, &self.shelf.status)).text_sm().muted().w_fill();
                     }
                 });
                 #[cfg(test)]
@@ -275,12 +286,18 @@ impl App for PanelApp {
                 }
             }
             shelf::workspace_body(ui, self.tool, workspace_busy, |ui, status_only| {
+                if request.is_some() {
+                    return;
+                }
                 {
                     if !pinned {
-                        controls.show(ui);
+                        let adjusts = matches!(self.tool, Tool::Motion | Tool::Easing | Tool::Alignment | Tool::Layers);
+                        controls.show(ui, adjusts, adjusts);
                     }
-                    if workspace_busy && (!pinned || long_notice) {
-                        ui.text(tr(ui, &self.shelf.status)).w_fill();
+                    if workspace_busy {
+                        if (!pinned || long_notice) && !self.shelf.status.is_empty() {
+                            ui.text(tr(ui, &self.shelf.status)).text_sm().muted().w_fill();
+                        }
                         if status_only {
                             return;
                         }
@@ -298,9 +315,12 @@ impl App for PanelApp {
                             }
                             if let (Some((id, item)), Some(root)) = (self.catalog.take_registration(), self.shelf.root.as_deref()) {
                                 self.library.bind(&self.ctx, &self.dock.lease);
-                                self.library.open_download(ui, root, id, item);
-                                self.tool = Tool::Library;
-                                ui.waker().wake();
+                                if self.library.open_download(ui, root, id, item) {
+                                    self.tool = Tool::Library;
+                                    ui.waker().wake();
+                                } else {
+                                    self.catalog.library_blocked();
+                                }
                             }
                             return;
                         }
@@ -324,18 +344,13 @@ impl App for PanelApp {
                         Tool::Motion => return self.motion.ui(ui, &mut controls),
                         Tool::Easing => return self.easing.ui(ui, &mut controls),
                         Tool::Alignment => return self.alignment.ui(ui, &mut controls),
-                        Tool::Presets | Tool::Layers => {
-                            let quick = self.tool == Tool::Layers;
-                            if !quick {
-                                ui.heading(tr(ui, "Presets")).w_fill();
-                            }
+                        Tool::Layers => {
                             if let Some(choice) = quick::saved(
-                                ui, controls.settings(), quick, busy, |_, _| {},
+                                ui, controls.settings(), true, busy, |_, _| {},
                             ) {
                                 review = Some(choice);
                                 return;
                             }
-                            if quick {
                                 quick::search(ui, self.shelf.named.as_deref(), &mut self.shelf.operation_query);
                                 if let Some(choice) = quick::named(
                                     ui, self.shelf.named.as_deref(), &self.shelf.operation_query, busy, |_, _| {},
@@ -345,24 +360,60 @@ impl App for PanelApp {
                                 }
                                 controls.layers(ui);
                                 return;
-                            }
                         }
-                        Tool::Workspace => {}
+                        Tool::Workspace | Tool::Presets => {}
                     }
                 }
-                if !workspace_busy && (!pinned || long_notice) {
-                    ui.text(tr(ui, &self.shelf.status)).w_fill();
+                if !workspace_busy && (!pinned || long_notice) && !self.shelf.status.is_empty() {
+                    ui.text(tr(ui, &self.shelf.status)).text_sm().muted().w_fill();
                 }
                 if self.tool == Tool::Workspace || self.shelf.root.is_none() {
                     if self.catalog.busy() {
                         ui.text(tr(ui, "A catalog request is in progress. Finish or cancel it before switching workspaces.")).w_fill();
                     }
-                    request = self.shelf.chooser(ui, busy || self.catalog.busy());
+                    let locked = busy || self.catalog.busy();
+                    request = if self.tool == Tool::Workspace {
+                        self.shelf.chooser(ui, locked)
+                    } else {
+                        self.shelf.workspace_picker(ui, locked)
+                    };
                     return;
                 }
+                let chosen = self.shelf.chosen().cloned();
+                let layout = self.shelf.editing_layout();
+                let title = if layout {
+                    tr(ui, "Editing layout")
+                } else {
+                    chosen.as_ref().map_or(tr(ui, "Select a preset to apply"), |tile| tile.title.as_str())
+                };
+                ui.text(title)
+                    .text_sm().truncate().w_fill();
                 request = self.shelf.tabs(ui, busy);
                 if request.is_some() {
                     return;
+                }
+                if self.shelf.editing_layout() {
+                    let tip = if self.shelf.dirty_layout() {
+                        "Save or cancel before leaving."
+                    } else {
+                        "Drag to move · resize from the corner"
+                    };
+                    ui.text(tr(ui, tip)).text_sm().muted().truncate().w_fill();
+                } else if navigation::apply_selected(ui, busy || chosen.is_none()).clicked() {
+                    activate = chosen;
+                }
+                if self.shelf.empty() && !self.shelf.editing_layout() {
+                    ui.text(tr(ui, "This board is empty.")).text_sm().muted().w_fill();
+                    ui.row().gap(4).w_fill().children(|ui| {
+                        if ui.button(tr(ui, "Browse online")).small().w_fill().disabled(busy).clicked() {
+                            self.tool = Tool::Online;
+                            ui.waker().wake();
+                        }
+                        if ui.button(tr(ui, "Open library")).small().w_fill().disabled(busy).clicked() {
+                            self.tool = Tool::Library;
+                            ui.waker().wake();
+                        }
+                    });
                 }
                 let grid = self.shelf.grid(ui, busy);
                 #[cfg(all(not(test), feature = "e2e"))]
@@ -422,14 +473,21 @@ impl App for PanelApp {
                     }
                     _ => {}
                 }
-                if let Some(tile) = self.shelf.chosen() {
-                    ui.text(&tile.title).w_fill();
-                    if navigation::apply_selected(ui, busy).clicked() {
-                        activate = Some(tile.clone());
-                    }
+                if self.shelf.editing_layout() {
+                    request = self.shelf.layout(ui, busy);
+                    activate = None;
+                    return;
                 }
-                if let Some(edit) = self.shelf.layout(ui, busy) {
-                    request = Some(edit);
+                if let Some(choice) = quick::saved(
+                    ui, controls.settings(), false, busy, |_, _| {},
+                ) {
+                    review = Some(choice);
+                    return;
+                }
+                if let Some(choice) = quick::named(
+                    ui, self.shelf.items.as_ref().map(|items| items.recipes.as_slice()), self.shelf.query(), busy, |_, _| {},
+                ) {
+                    review = Some(choice);
                 }
             });
             if let Some(choice) = review {
