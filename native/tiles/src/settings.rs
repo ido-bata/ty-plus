@@ -67,6 +67,10 @@ impl Settings {
             .map_err(Clone::clone)
     }
 
+    pub fn matches_slot(&self, other: &Self, kind: &str) -> Result<bool, Failed> {
+        Ok(self.root == other.root && self.get(kind)? == other.get(kind)?)
+    }
+
     /// Hold the same snapshot as replace. A preview of an old slot cannot
     /// race a save between the final read and the host dispatch.
     pub(crate) fn with_current<T>(
@@ -121,7 +125,13 @@ impl Settings {
                 return Err(Failed::Expired);
             }
             staged.persist(&path).map_err(|e| failure(e.error))?;
-            Ok(Self::read(&root))
+            let saved = Self::read(&root);
+            if saved.get(kind).ok().flatten() != Some(bytes) {
+                return Err(Failed::Unknown(
+                    "Could not verify the saved settings. Reload before applying.".into(),
+                ));
+            }
+            Ok(saved)
         })
         .map_err(|e| Failed::Unknown(format!("Check the saved settings. {e}")))?
     }

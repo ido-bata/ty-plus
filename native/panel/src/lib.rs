@@ -12,7 +12,7 @@ pub mod editing;
 #[cfg(not(test))]
 mod host;
 pub mod presets;
-#[cfg(all(not(test), feature = "e2e"))]
+#[cfg(feature = "e2e")]
 mod probe;
 mod ui;
 

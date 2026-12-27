@@ -115,9 +115,12 @@ pub(crate) fn dispatch<P: PartialEq>(
     request.try_dispatch(|previous| resolve(host, previous), |plan| apply(host, plan))
 }
 
+mod draft;
+pub use draft::Draft;
+
 enum Completion {
     Applied(String),
-    Saved(Settings),
+    Saved(Settings, std::sync::mpsc::Sender<Settings>),
 }
 type Reply = Result<Completion, Failed>;
 
@@ -129,6 +132,7 @@ pub(crate) struct Session {
     show_times: bool,
     pending: Option<Receiver<Reply>>,
     can_cancel: bool,
+    previous_target: bool,
     last: Option<host::Observation>,
 }
 
@@ -144,8 +148,12 @@ impl Session {
         };
         self.pending = None;
         self.status = match result {
+            Ok(Completion::Applied(message)) if self.previous_target => {
+                format!("Previous selection · {message}")
+            }
             Ok(Completion::Applied(message)) => message,
-            Ok(Completion::Saved(settings)) => {
+            Ok(Completion::Saved(settings, editor)) => {
+                let _ = editor.send(settings.clone());
                 self.settings = Some(settings);
                 "Saved to this workspace.".into()
             }
@@ -168,7 +176,14 @@ impl Session {
         workspace_busy: bool,
     ) -> Controls<'a> {
         let current = lease.target();
-        let changed = self.poll() || switched || self.last != current;
+        let target_changed = self.last != current;
+        if target_changed && self.busy() {
+            self.previous_target = true;
+        }
+        if (switched || target_changed) && !self.busy() {
+            self.status.clear();
+        }
+        let changed = self.poll() || switched || target_changed;
         self.last = current;
         Controls {
             ctx,
@@ -236,6 +251,7 @@ impl Controls<'_> {
             .map_err(|_| unchanged("Cannot start the operation."))?;
         self.session.pending = Some(recv);
         self.session.can_cancel = can_cancel;
+        self.session.previous_target = false;
         self.session.status = "Working…".into();
         Ok(())
     }
@@ -296,28 +312,25 @@ impl Controls<'_> {
         D::load(bytes).map_err(unchanged)
     }
 
-    pub fn save<D: Definition>(&mut self, definition: &D) -> Result<(), Failed> {
-        let settings = self.settings()?.clone();
-        if let Some(previous) = settings.get(D::OPERATION)? {
-            D::load(previous).map_err(unchanged)?;
-        }
-        let bytes = definition.save().map_err(unchanged)?;
-        let lease = self.lease.clone();
-        self.schedule(false, move || {
-            settings
-                .replace(D::OPERATION, &bytes, || lease.active())
-                .map(Completion::Saved)
-        })
+    fn long_result(&self) -> bool {
+        self.session.status.chars().count() > 84 || self.session.status.contains('\n')
     }
 
-    pub(crate) fn show(&mut self, ui: &mut cpui::Ui<'_>) {
+    pub(crate) fn details(&self, ui: &mut cpui::Ui<'_>) {
+        if self.long_result() {
+            ui.text(&self.session.status).w_fill();
+        }
+    }
+
+    pub(crate) fn show(&mut self, ui: &mut cpui::Ui<'_>, pinned: bool) {
         if let Some(target) = &self.session.last {
-            ui.text(format!(
-                "{} · {} selected layers",
-                target.label,
-                target.target.layers.len()
-            ))
-            .w_fill();
+            let count = target.target.layers.len();
+            let noun = if count == 1 { "layer" } else { "layers" };
+            ui.text(format!("{count} {noun} · {}", target.label))
+                .text_sm()
+                .muted()
+                .truncate()
+                .w_fill();
         } else {
             ui.text(tr(ui, "Open a composition."));
         }
@@ -331,7 +344,14 @@ impl Controls<'_> {
             self.panel.cancel();
             self.session.can_cancel = false;
         }
-        if !self.session.status.is_empty() {
+        if pinned && self.long_result() {
+            let notice = if self.session.status.starts_with("Some layers changed.") {
+                "Some layers changed. Check details or use Undo in AE."
+            } else {
+                "Review the full result at the top of the editor."
+            };
+            ui.text(notice).w_fill();
+        } else if !self.session.status.is_empty() {
             ui.text(&self.session.status).w_fill();
         }
     }

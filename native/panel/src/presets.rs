@@ -1,13 +1,13 @@
 //! Library edits run off the AE and UI threads. No operation runs on registration.
 #[path = "registration.rs"]
 mod registration;
+#[cfg(test)]
+use crate::fixture::AeContext;
 use crate::{
     dock::Lease,
     host,
     ui::navigation::{labels::tr, preset},
 };
-#[cfg(test)]
-use crate::fixture::AeContext;
 #[cfg(not(test))]
 use aepic_core::AeContext;
 use cpui::{Bitmap, Ui};

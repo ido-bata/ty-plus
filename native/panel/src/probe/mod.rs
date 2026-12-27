@@ -1,4 +1,5 @@
 //! Read-only test observations. Never create, mutate or close a project for setup.
+#![cfg(not(test))]
 mod observation;
 
 use crate::generated::config::{PLUGIN_ID, PLUGIN_VERSION};

@@ -63,6 +63,25 @@ impl Dock {
         );
     }
 
+    fn visible(&self, label: &str) {
+        let tree = self.ctx.accessibility();
+        let bounds = tree
+            .nodes
+            .iter()
+            .map(|(_, node)| node)
+            .find(|node| {
+                node.label()
+                    .or(node.value())
+                    .is_some_and(|text| text.contains(label))
+            })
+            .and_then(|node| node.bounds())
+            .unwrap_or_else(|| panic!("Missing {label}: {:?}", self.labels()));
+        assert!(
+            bounds.y0 >= 24. && bounds.y1 <= self.height as f64,
+            "{label}: {bounds:?}"
+        );
+    }
+
     fn log(&mut self, action: &str, label: &str, elapsed: Duration) {
         self.step += 1;
         if let Some(dir) = &self.output {
@@ -75,7 +94,7 @@ impl Dock {
                 file,
                 "{}",
                 json!({"task": self.task, "step":self.step, "action":action, "target":label,
-                       "elapsed_us": elapsed.as_micros(), "host_results":self.host.applied()})
+                       "elapsed_us": elapsed.as_micros(), "host_results":self.host.applied(), "changes":self.host.changes()})
             )
             .unwrap();
         }
@@ -122,7 +141,7 @@ impl Dock {
                 ) {
                     0.
                 } else {
-                    24.
+                    self.app.viewport_top
                 };
                 if y > top && y < self.height && x > 0. && x < self.width {
                     assert!(!n.is_disabled(), "disabled: {text} {:?}", self.labels());
@@ -135,7 +154,12 @@ impl Dock {
             let start = Instant::now();
             self.ctx.input.pointer = Some((self.width - 12., self.height - 25.));
             self.ctx.input.scroll = delta;
-            self.settle();
+            if self.app.pending() {
+                self.frame();
+                self.frame();
+            } else {
+                self.settle();
+            }
             self.log("scroll", text, start.elapsed());
         }
         self.shot("failure");
@@ -295,6 +319,7 @@ impl Dock {
         fixture::network("wait");
         self.click("Search catalog");
         self.frame();
+        self.expect("Searching all catalog items");
         self.shot("pending");
         self.press("Cancel request");
         self.expect("Cancel");
@@ -309,6 +334,7 @@ impl Dock {
         self.expect("Studio fade");
         self.shot("offer");
         self.press("Download and register");
+        assert!(!self.labels().iter().any(|s| s.contains("Applied easing")));
         self.shot("registered");
         assert!(ty_plus_tiles::library::entries(root)
             .unwrap()
@@ -354,6 +380,8 @@ impl Dock {
         assert_eq!(writes[2].0, path);
         assert_eq!(writes[2].1.layers, [1]);
         self.expect("Applied preset.");
+        self.visible("Studio composition");
+        self.visible("Applied preset.");
         self.shot("placed");
         self.task = "reuse";
         self.host.select(vec![8]);
@@ -364,6 +392,8 @@ impl Dock {
         assert_eq!(writes.len(), 4);
         assert_eq!(writes[3].0, path);
         assert_eq!(writes[3].1.layers, [8]);
+        self.visible("Studio composition");
+        self.visible("Applied preset.");
         self.shot("reused");
 
         // Find the same registration independently. Editing metadata is not an application.
@@ -379,6 +409,19 @@ impl Dock {
         self.press("Back to library");
         assert_eq!(ty_plus_tiles::library::entries(root).unwrap(), entries);
         assert_eq!(self.host.applied().len(), 8);
+        self.task = "layout-return";
+        self.press("Presets");
+        self.press("Edit layout");
+        self.press("Library");
+        self.press("*Studio fade");
+        self.press("Show on panel 1");
+        self.expect("Editing layout");
+        assert!(!self.labels().iter().any(|s| s == "Apply selected preset"));
+        self.expect("Exit layout editing");
+        self.shot("locked");
+        self.press("Editing layout");
+        self.expect("Apply selected preset");
+        assert_eq!(self.host.applied().len(), 8);
         self.task = "settings";
         self.press("Workspace");
         self.shot("settings");
@@ -392,8 +435,15 @@ impl Dock {
     }
 }
 
+// The test process shares the host preference path across storage workers.
+static HOME: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+#[path = "overwrite.rs"]
+mod overwrite;
+
 #[test]
 fn production_tasks() {
+    let _home = HOME.lock().unwrap_or_else(|e| e.into_inner());
     let capture = std::env::var_os("TY_PLUS_PROOF_TAG").map(|tag| {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.tmp/runs/panel-proof");
         assert!(tag
