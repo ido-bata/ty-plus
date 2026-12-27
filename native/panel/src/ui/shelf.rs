@@ -23,15 +23,26 @@ use ty_plus_tiles::{
 };
 
 /// Keep the current workspace visible while its reader or a preset is running.
-/// Block input to the whole body, including controls that own their own busy state.
-pub fn workspace_body<'a>(ui: &mut Ui<'a>, pending: bool, draw: impl FnOnce(&mut Ui<'a>)) {
+/// Keep the three parameter editors editable. Their dispatch checks Controls::busy.
+pub fn workspace_body<'a>(
+    ui: &mut Ui<'a>,
+    tool: super::navigation::Tool,
+    pending: bool,
+    draw: impl FnOnce(&mut Ui<'a>, bool),
+) {
+    use super::navigation::Tool;
+    let (locked, status_only) = match tool {
+        Tool::Motion | Tool::Easing | Tool::Alignment => (false, false),
+        Tool::Presets | Tool::Workspace | Tool::Layers => (pending, false),
+        Tool::Library | Tool::Online => (pending, pending),
+    };
     ui.scroll()
         .fill()
         .px(8)
         .py(4)
         .gap(6)
-        .disabled(pending)
-        .children(draw);
+        .disabled(locked)
+        .children(|ui| draw(ui, status_only));
 }
 
 pub enum Request {
