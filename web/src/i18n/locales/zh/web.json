@@ -345,6 +345,7 @@
 		},
 		"results": {
 			"showing": "显示第 {{from}}–{{to}} 条，共 {{total}} 条",
+			"title": "结果",
 			"emptyTitle": "没有结果",
 			"emptyBody": "没有符合当前搜索或筛选条件的项目。请尝试其他关键词或清除筛选。"
 		},

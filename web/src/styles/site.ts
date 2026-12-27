@@ -78,7 +78,7 @@ export const defList = css({
 
 export const defRow = css({
 	display: "grid",
-	gridTemplateColumns: { base: "1fr", sm: "16rem 1fr" },
+	gridTemplateColumns: { base: "1fr", sm: "16rem minmax(0, 1fr)" },
 	gap: { base: "0.25rem", sm: "1.5rem" },
 	paddingBlock: "1rem",
 	borderTopWidth: "hairline",
@@ -119,6 +119,7 @@ export const bulletList = css({
 	paddingInlineStart: "1.25rem",
 	listStyleType: "disc",
 	color: "text.muted",
+	overflowWrap: "anywhere",
 	"& > li + li": { marginBlockStart: "0.375rem" },
 });
 

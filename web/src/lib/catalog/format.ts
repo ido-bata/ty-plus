@@ -31,7 +31,13 @@ export function formatPublishedDate(iso: string, locale: string): string {
 	if (Number.isNaN(time)) return iso;
 	let formatter = dateFormatters.get(locale);
 	if (!formatter) {
-		formatter = new Intl.DateTimeFormat(locale, { dateStyle: "medium" });
+		// UTC keeps SSR/prerender output identical to the client's first
+		// render — a local-timezone format can shift the calendar day and
+		// break hydration.
+		formatter = new Intl.DateTimeFormat(locale, {
+			dateStyle: "medium",
+			timeZone: "UTC",
+		});
 		dateFormatters.set(locale, formatter);
 	}
 	return formatter.format(new Date(time));

@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
-import { Button, Notice } from "@ty-plus/ui";
+import { Button, Notice, srOnlyClass } from "@ty-plus/ui";
 import { useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
 import { CatalogCard } from "../../components/CatalogCard";
@@ -35,6 +35,14 @@ export const Route = createFileRoute("/catalog/")({
 				name: "description",
 				content: i18n.t("catalog.metaDescription", { ns: "web" }),
 			},
+			{
+				property: "og:title",
+				content: i18n.t("catalog.metaTitle", {
+					ns: "web",
+					name: SITE.name,
+				}),
+			},
+			{ property: "og:url", content: `${SITE.url}/catalog` },
 		],
 	}),
 	component: CatalogPage,
@@ -81,13 +89,13 @@ function CatalogPage() {
 					{result.status === "ok" ? (
 						<CatalogResults result={result.data} search={search} page={page} />
 					) : result.status === "invalid" ? (
-						<Notice tone="warning">
+						<Notice tone="warning" role="status">
 							<strong>{t("catalog.states.invalidTitle")}</strong>
 							<br />
 							{t("catalog.states.invalidBody")}
 						</Notice>
 					) : (
-						<Notice tone="error">
+						<Notice tone="error" role="alert">
 							<strong>{t("catalog.states.unavailableTitle")}</strong>
 							<br />
 							{t("catalog.states.unavailableBody")}
@@ -126,11 +134,12 @@ function CatalogResults({
 
 	return (
 		<div className={stack({ gap: 3 })}>
+			<h2 className={srOnlyClass}>{t("catalog.results.title")}</h2>
 			<p className={countLine}>
 				{t("catalog.results.showing", { from, to, total })}
 			</p>
 			{items.length === 0 ? (
-				<Notice tone="info">
+				<Notice tone="info" role="status">
 					<strong>{t("catalog.results.emptyTitle")}</strong>
 					<br />
 					{t("catalog.results.emptyBody")}
