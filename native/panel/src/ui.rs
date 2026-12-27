@@ -1,19 +1,21 @@
-pub(crate) mod actions;
 mod alignment;
-mod curve_review;
-mod easing;
-mod fade;
+mod animation;
+use animation::{easing, motion};
+pub(crate) mod actions;
+mod arrange;
+pub(crate) mod details;
 mod grid;
-mod motion;
 pub(crate) mod navigation;
 mod position;
+mod quick;
 mod shelf;
+mod spatial;
 
 use crate::host;
 use aepic_core::{plugin::PluginState, AeContext};
 use aepic_sys::AEGP_GlobalRefcon;
 use cpui::{App, Ui};
-use navigation::{preset, Tool};
+use navigation::Tool;
 use shelf::{Request, Shelf};
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
 use ty_plus_tiles::{reason, workspace::Choice, Activation, Failed, FfxTile, Panel};
@@ -61,6 +63,22 @@ impl PanelApp {
             pending: None,
             initial: true,
         }
+    }
+
+    fn review(&mut self, ui: &mut Ui<'_>, choice: quick::Choice) {
+        use ty_plus_tiles::library::Parameters;
+        self.tool = match choice.parameters {
+            Parameters::Fade(fade) => {
+                self.motion.use_saved(fade);
+                self.motion.binding = Some(choice.origin);
+                Tool::Motion
+            }
+            Parameters::Easing(curve) => {
+                self.easing.reuse(curve, choice.origin);
+                Tool::Easing
+            }
+        };
+        ui.waker().wake();
     }
 
     fn apply(&mut self, ui: &mut Ui<'_>, tile: &FfxTile) -> Result<(), Failed> {
@@ -223,35 +241,37 @@ impl App for PanelApp {
                         }
                         Tool::Motion => return self.motion.ui(ui, &mut controls),
                         Tool::Easing => return self.easing.ui(ui, &mut controls),
-                        Tool::Layers => return controls.layers(ui),
                         Tool::Alignment => return self.alignment.ui(ui, &mut controls),
-                        Tool::Presets => {
-                            if let Ok(saved) = controls.load::<ty_plus_operations::motion::Motion>()
-                            {
-                                let label = format!(
-                                    "Fade · {} f apart · {} f long",
-                                    saved.interval, saved.duration
-                                );
-                                if ui.button(label).w_fill().disabled(busy).clicked() {
-                                    self.motion.use_saved(saved);
-                                    self.tool = Tool::Motion;
-                                    ui.waker().wake();
-                                    return;
-                                }
+                        Tool::Presets | Tool::Layers => {
+                            let quick = self.tool == Tool::Layers;
+                            if quick {
+                                ui.heading("Quick actions").w_fill();
+                                ui.text("Review the current selection before applying.").w_fill();
                             }
-                            if let Ok(saved) = controls.load::<ty_plus_operations::easing::Curve>()
-                            {
-                                if ui
-                                    .button("Review saved easing")
-                                    .w_fill()
-                                    .disabled(busy)
-                                    .clicked()
-                                {
-                                    self.easing.use_curve(saved, "Saved curve".into());
-                                    self.tool = Tool::Easing;
-                                    ui.waker().wake();
+                            if let Some(choice) = quick::saved(
+                                ui, controls.settings(), quick, busy, |_, _| {},
+                            ) {
+                                self.review(ui, choice);
+                                return;
+                            }
+                            if quick {
+                                ui.heading("Named operations").w_fill();
+                                if self.shelf.named.as_ref().is_ok_and(|items| items.is_empty()) {
+                                    ui.text("Name a saved operation in Library.").w_fill();
+                                } else if self.shelf.named.is_ok() {
+                                    ui.text_input(&mut self.shelf.operation_query)
+                                        .placeholder("Find an operation")
+                                        .w_fill()
+                                        .response();
+                                }
+                                if let Some(choice) = quick::named(
+                                    ui, self.shelf.named.as_deref(), &self.shelf.operation_query, busy, |_, _| {},
+                                ) {
+                                    self.review(ui, choice);
                                     return;
                                 }
+                                controls.layers(ui);
+                                return;
                             }
                         }
                         Tool::Workspace => {}
@@ -283,7 +303,14 @@ impl App for PanelApp {
                     }
                     Some(grid::Intent::Open(item)) => {
                         self.tool = match item {
-                            grid::Item::Align => Tool::Alignment,
+                            grid::Item::Align => {
+                                self.alignment.open(arrange::Mode::Position);
+                                Tool::Alignment
+                            }
+                            grid::Item::Anchor => {
+                                self.alignment.open(arrange::Mode::Anchor);
+                                Tool::Alignment
+                            }
                             grid::Item::Info | grid::Item::Quick => Tool::Layers,
                             grid::Item::Easing => Tool::Easing,
                             grid::Item::Library(index) => {
@@ -314,35 +341,12 @@ impl App for PanelApp {
                         activate = Some(tile.clone());
                     }
                 }
-                match &self.shelf.items {
-                    Ok(items) => {
-                        let needle=self.shelf.query().trim().to_lowercase();
-                        for (index,recipe) in items.recipes.iter().enumerate().filter(|(_,p)|p.visible() && p.title().to_lowercase().contains(&needle)) {
-                            let label=format!("Review · {}",recipe.title());
-                            let response=ui.key((index,recipe.identity()),|ui|preset(ui,&label,false,busy));
-                            if response.clicked() && !busy {
-                                use ty_plus_tiles::library::Parameters;
-                                match recipe.parameters() {
-                                    Ok(Parameters::Fade(parameters))=>{
-                                        self.motion.use_saved(parameters);
-                                        self.motion.binding=Some(recipe.clone());
-                                        self.tool=Tool::Motion;
-                                    }
-                                    Ok(Parameters::Easing(parameters))=>{
-                                        self.easing.use_curve(parameters,recipe.title().to_owned());
-                                        self.easing.binding=Some(recipe.clone());
-                                        self.tool=Tool::Easing;
-                                    }
-                                    Err(error)=>self.shelf.status=reason(error),
-                                }
-                                ui.waker().wake();
-                                return;
-                            }
-                        }
-                    }
-                    Err(error)=>{ui.text(reason(error.clone())).w_fill();}
+                if let Some(choice) = quick::named(
+                    ui, self.shelf.items.as_ref().map(|items| items.recipes.as_slice()), self.shelf.query(), busy, |_, _| {},
+                ) {
+                    self.review(ui, choice);
+                    return;
                 }
-
                 if let Some(edit) = self.shelf.layout(ui, busy) {
                     request = Some(edit);
                 }

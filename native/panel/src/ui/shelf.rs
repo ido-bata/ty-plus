@@ -24,6 +24,7 @@ pub enum Request {
 }
 
 struct Page {
+    named: Result<Vec<ty_plus_tiles::library::Recipe>, Failed>,
     subscription: Result<Subscription, String>,
     items: Result<ty_plus_tiles::library::PanelItems, Failed>,
     root: PathBuf,
@@ -48,6 +49,7 @@ fn read(
     let settings = Settings::read(&root);
     let subscription = Subscription::read(&root).map_err(|error| error.to_string());
     Ok(Page {
+        named: ty_plus_tiles::library::named_recipes(&root),
         subscription,
         items,
         root,
@@ -74,6 +76,8 @@ fn location() -> Result<Location, Failed> {
 }
 
 pub struct Shelf {
+    pub operation_query: String,
+    pub named: Result<Vec<ty_plus_tiles::library::Recipe>, Failed>,
     subscription: Option<Result<Subscription, String>>,
     next_channel: Option<Channel>,
     pub items: Result<ty_plus_tiles::library::PanelItems, Failed>,
@@ -90,6 +94,8 @@ pub struct Shelf {
 impl Default for Shelf {
     fn default() -> Self {
         Self {
+            operation_query: String::new(),
+            named: Ok(vec![]),
             subscription: None,
             next_channel: None,
             root: None,
@@ -215,11 +221,13 @@ impl Shelf {
         }
         self.subscription = Some(page.subscription);
         if self.root.as_ref() != Some(&page.root) {
+            self.operation_query.clear();
             self.tabs = Default::default();
             self.source.clear();
             self.destination.clear();
         }
         self.number = page.number;
+        self.named = page.named;
         self.root = Some(page.root);
         self.tiles = page.tiles;
         self.items = page.items;

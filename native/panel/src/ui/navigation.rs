@@ -16,9 +16,9 @@ pub enum Tool {
 const TOOLS: [(Tool, &str); 8] = [
     (Tool::Motion, "Fade"),
     (Tool::Easing, "Easing"),
-    (Tool::Layers, "Layers"),
+    (Tool::Layers, "Quick"),
     (Tool::Presets, "Presets"),
-    (Tool::Alignment, "Align time"),
+    (Tool::Alignment, "Align"),
     (Tool::Workspace, "Workspace"),
     (Tool::Library, "Library"),
     (Tool::Online, "Online"),

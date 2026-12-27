@@ -12,6 +12,7 @@ pub enum Item {
     Ffx(usize),
     Library(usize),
     Align,
+    Anchor,
     Info,
     Easing,
     Quick,
@@ -169,10 +170,11 @@ struct Face<'a> {
 
 fn widget(kind: &str) -> Face<'_> {
     let (title, item) = match kind {
-        "align" => ("Align time", Item::Align),
+        "align" => ("Align positions", Item::Align),
+        "anchor-point" => ("Move anchors", Item::Anchor),
         "info" => ("Project and layer info", Item::Info),
         "easing" => ("Capture or paste easing", Item::Easing),
-        "quick-actions" => ("Remember or recall layers", Item::Quick),
+        "quick-actions" => ("Quick actions", Item::Quick),
         "search" => ("Search", Item::Search),
         "layout-lock" => ("Edit layout", Item::Lock),
         _ => (kind, Item::Unavailable),
