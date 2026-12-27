@@ -1,5 +1,9 @@
 //! A tab has its own query, selection and layout history. All disk access runs off AE.
 use super::grid::{Frame, Tab};
+use super::{
+    navigation::labels::tr,
+    preferences::{Action, Editor},
+};
 use crate::dock::Lease;
 use cpui::Ui;
 use std::{
@@ -10,17 +14,67 @@ use std::{
     },
 };
 use ty_plus_tiles::{
-    load_ffx, reason,
+    load_ffx,
+    preferences::{Failure, Saved, Snapshot},
+    reason,
     settings::Settings,
     workspace::{Board, Change, Channel, Choice, Location, Subscription},
     Failed, FfxTile,
 };
 
+/// Keep the current workspace visible while its reader or a preset is running.
+/// Keep the three parameter editors editable. Their dispatch checks Controls::busy.
+pub fn workspace_body<'a>(
+    ui: &mut Ui<'a>,
+    tool: super::navigation::Tool,
+    pending: bool,
+    draw: impl FnOnce(&mut Ui<'a>, bool),
+) {
+    use super::navigation::Tool;
+    let (locked, status_only) = match tool {
+        Tool::Motion | Tool::Easing | Tool::Alignment => (false, false),
+        Tool::Presets | Tool::Workspace | Tool::Layers => (pending, false),
+        Tool::Library | Tool::Online => (pending, pending),
+    };
+    ui.scroll()
+        .fill()
+        .px(8)
+        .py(4)
+        .gap(6)
+        .disabled(locked)
+        .children(|ui| draw(ui, status_only));
+}
+
 pub enum Request {
+    Preferences(Action),
     Subscribe(Subscription, Channel),
     Switch(u8),
     Choose(Choice),
     Edit(Change),
+}
+
+enum Load {
+    Workspace(Box<Page>, Snapshot, bool),
+    Recover(Snapshot),
+    Detached(String),
+}
+
+fn preference_failure(error: Failure) -> Failed {
+    match error {
+        Failure::Unchanged(e) => Failed::Unchanged(e.to_string()),
+        Failure::DamagedCopyOnly => {
+            Failed::Partial("Damaged file copied. Restore failed. Reload and retry.".into())
+        }
+        Failure::BackupIncomplete => Failed::Partial(
+            "Settings changed. Backup incomplete. Check settings/app-previous-*.json and reload."
+                .into(),
+        ),
+        Failure::Unknown(_) => unknown_settings(),
+    }
+}
+
+fn unknown_settings() -> Failed {
+    Failed::Unknown("Cannot verify saved settings. Reload and check before retrying.".into())
 }
 
 struct Page {
@@ -78,6 +132,7 @@ fn location() -> Result<Location, Failed> {
 pub struct Shelf {
     pub operation_query: String,
     pub named: Result<Vec<ty_plus_tiles::library::Recipe>, Failed>,
+    pub appearance: Editor,
     subscription: Option<Result<Subscription, String>>,
     next_channel: Option<Channel>,
     pub items: Result<ty_plus_tiles::library::PanelItems, Failed>,
@@ -88,7 +143,7 @@ pub struct Shelf {
     pub(crate) tabs: [Tab; 5],
     source: String,
     destination: String,
-    pending: Option<Receiver<Result<Page, Failed>>>,
+    pending: Option<Receiver<Result<Load, Failed>>>,
 }
 
 impl Default for Shelf {
@@ -96,6 +151,7 @@ impl Default for Shelf {
         Self {
             operation_query: String::new(),
             named: Ok(vec![]),
+            appearance: Editor::default(),
             subscription: None,
             next_channel: None,
             root: None,
@@ -121,16 +177,32 @@ impl Shelf {
     }
 
     pub fn start(&mut self, wake: cpui::Waker, lease: Lease, request: Request) {
+        self.start_at(wake, lease, request, location);
+    }
+
+    /// Resolve the location again on the worker before publishing an edit.
+    pub(crate) fn start_at(
+        &mut self,
+        wake: cpui::Waker,
+        lease: Lease,
+        request: Request,
+        locate: impl Fn() -> Result<Location, Failed> + Send + 'static,
+    ) {
         if self.busy() {
             return;
         }
         let root = self.root.clone();
+        let binding = if matches!(request, Request::Choose(_) | Request::Preferences(_)) {
+            root.clone()
+        } else {
+            None
+        };
         let number = match &request {
             Request::Switch(n @ 1..=5) => *n,
             Request::Switch(_) => return,
             Request::Choose(_) => 1,
             Request::Edit(_) if !self.tab().unlocked => return,
-            Request::Edit(_) | Request::Subscribe(_, _) => self.number,
+            Request::Edit(_) | Request::Subscribe(_, _) | Request::Preferences(_) => self.number,
         };
         let mut previous = if matches!(request, Request::Choose(_)) {
             None
@@ -138,14 +210,51 @@ impl Shelf {
             self.tabs[usize::from(number - 1)].board.clone()
         };
         let (send, receive) = channel();
-        let task = move || {
+        let task = move |locate: &dyn Fn() -> Result<Location, Failed>| {
             let active = || lease.active();
             if !active() {
                 return Err(Failed::Expired);
             }
             let mut notice = String::new();
+            let mut number = number;
+            let mut receipt = None;
+            let resume = matches!(
+                request,
+                Request::Choose(Choice::Resume) | Request::Preferences(_)
+            );
             let root = match request {
-                Request::Choose(choice) => location()?.open(choice, active)?,
+                Request::Preferences(action) => {
+                    let path = locate()?.settings_root()?;
+                    if let Action::Save(edit) = action {
+                        if root.as_ref().is_some_and(|current| *current != path) {
+                            return Err(Failed::Expired);
+                        }
+                        let saved = edit
+                            .apply(&path, || {
+                                active()
+                                    && locate()
+                                        .and_then(|l| l.settings_root())
+                                        .is_ok_and(|p| p == path)
+                            })
+                            .map_err(preference_failure)?;
+                        notice = match saved.status {
+                            Saved::Unchanged => "Settings already match.",
+                            Saved::Settings => "Settings saved.",
+                            Saved::Restored => "Settings restored.",
+                            Saved::Repaired => "Settings recovered. Damaged file kept.",
+                        }
+                        .into();
+                        receipt = Some(saved);
+                    } else if root.as_ref() != Some(&path) {
+                        // Reload deliberately abandons the old workspace, including
+                        // its layout history, even if the two layouts look alike.
+                        previous = None;
+                        number = 1;
+                    }
+                    path
+                }
+                Request::Choose(Choice::Resume) => locate()?.settings_root()?,
+                Request::Choose(choice) => locate()?.open(choice, active)?,
                 other => {
                     let path =
                         root.ok_or_else(|| Failed::Unchanged("Choose a workspace first.".into()))?;
@@ -181,12 +290,49 @@ impl Shelf {
                     path
                 }
             };
-            read(root, number, previous, notice)
+            let reload = || {
+                let preferences =
+                    Snapshot::read(&root).map_err(|e| Failed::Unchanged(e.to_string()))?;
+                if receipt
+                    .as_ref()
+                    .is_some_and(|saved| !saved.matches(&preferences))
+                {
+                    return Err(unknown_settings());
+                }
+                if preferences.current().is_none() {
+                    return Ok(Load::Recover(preferences));
+                }
+                if resume && locate()?.open(Choice::Resume, active)? != root {
+                    return Err(Failed::Expired);
+                }
+                read(root, number, previous, notice)
+                    .map(|page| Load::Workspace(Box::new(page), preferences, resume))
+            };
+            match reload() {
+                Err(_) if receipt.is_some() => Err(unknown_settings()),
+                result => result,
+            }
         };
         self.status = "Checking workspace…".into();
         if std::thread::Builder::new()
             .spawn(move || {
-                if send.send(task()).is_ok() {
+                let result = match task(&locate) {
+                    Err(error)
+                        if binding.is_some()
+                            && locate().and_then(|location| location.settings_root()).ok()
+                                != binding =>
+                    {
+                        // The choice may already be committed. Do not leave the
+                        // previous workspace actionable after a failed page load.
+                        let message = match error {
+                            Failed::Partial(message) | Failed::Unknown(message) => message,
+                            _ => "Workspace changed. Reload or choose another copy.".into(),
+                        };
+                        Ok(Load::Detached(message))
+                    }
+                    result => result,
+                };
+                if send.send(result).is_ok() {
                     wake.wake();
                 }
             })
@@ -198,31 +344,53 @@ impl Shelf {
         }
     }
 
-    /// Proof harness hook: keep the workspace reader pending so the busy
-    /// presentation can be rendered without a live worker.
-    #[doc(hidden)]
-    #[allow(dead_code)]
-    pub fn hold_pending(&mut self) {
+    /// Keep the workspace reader busy only while the test holds the sender.
+    #[cfg(test)]
+    pub(crate) fn hold_pending(&mut self) -> impl FnOnce() {
         let (send, receive) = channel();
-        std::mem::forget(send);
         self.pending = Some(receive);
+        move || drop(send)
     }
 
     pub fn poll(&mut self) -> Option<Settings> {
         let result = match self.pending.as_ref()?.try_recv() {
             Err(TryRecvError::Empty) => return None,
-            Err(TryRecvError::Disconnected) => {
-                Err(Failed::Unknown("Workspace reader stopped.".into()))
-            }
+            Err(TryRecvError::Disconnected) => Err(Failed::Unknown(
+                "Workspace reader stopped. Reload and verify changes.".into(),
+            )),
             Ok(result) => result,
         };
         self.pending = None;
         let page = match result {
+            Err(Failed::Partial(message) | Failed::Unknown(message)) => {
+                self.status = message;
+                self.appearance.require_reload();
+                return None;
+            }
             Err(error) => {
                 self.status = reason(error);
                 return None;
             }
-            Ok(page) => page,
+            Ok(Load::Detached(message)) => {
+                *self = Self::default();
+                self.appearance.require_reload();
+                self.status = message;
+                return None;
+            }
+            Ok(Load::Recover(snapshot)) => {
+                *self = Self::default();
+                self.appearance.bind(snapshot);
+                self.status = "Check settings/app.json before restoring.".into();
+                return None;
+            }
+            Ok(Load::Workspace(page, snapshot, resume)) => {
+                if !resume && self.root.as_ref() == Some(&page.root) {
+                    self.appearance.refresh(snapshot);
+                } else {
+                    self.appearance.bind(snapshot);
+                }
+                *page
+            }
         };
         if self.root.as_ref() != Some(&page.root)
             || self.subscription.as_ref() != Some(&page.subscription)
@@ -253,9 +421,13 @@ impl Shelf {
     }
 
     pub fn chooser(&mut self, ui: &mut Ui<'_>, busy: bool) -> Option<Request> {
+        if let Some(action) = self.appearance.ui(ui, busy) {
+            return Some(Request::Preferences(action));
+        }
+        let busy = busy || self.appearance.dirty();
         match &self.subscription {
             Some(Ok(state)) => {
-                ui.heading("Update channel").w_fill();
+                ui.heading(tr(ui, "Update channel")).w_fill();
                 ui.text(format!(
                     "Using {}",
                     state
@@ -264,7 +436,7 @@ impl Shelf {
                         .unwrap_or("the installed channel")
                 ))
                 .w_fill();
-                ui.text("Stable only, Beta and stable, or Insider and all earlier channels. This only saves a preference.").w_fill();
+                ui.text(tr(ui, "Stable only, Beta and stable, or Insider and all earlier channels. This only saves a preference.")).w_fill();
                 ui.row().gap(4).w_fill().children(|ui| {
                     for channel in [Channel::Stable, Channel::Beta, Channel::Insider] {
                         let button = ui.button(channel.key()).disabled(busy).w_fill();
@@ -280,7 +452,7 @@ impl Shelf {
                 });
                 if let Some(channel) = self.next_channel.filter(|&ch| Some(ch) != state.current) {
                     if ui
-                        .button("Save update channel")
+                        .button(tr(ui, "Save update channel"))
                         .w_fill()
                         .disabled(busy)
                         .clicked()
@@ -295,37 +467,42 @@ impl Shelf {
             }
             None => (),
         }
-        ui.heading("Workspace").w_fill();
+        ui.heading(tr(ui, "Workspace")).w_fill();
         if let Some(path) = &self.root {
             ui.text(path.display().to_string()).w_fill();
         }
         if !matches!(location(), Ok(Location::Preferences(_))) {
-            ui.text("Test session · fixed folder").w_fill();
+            ui.text(tr(ui, "Test session · fixed folder")).w_fill();
             return None;
         }
-        ui.text("Open a native copy or copy a closed CEP workspace.")
+        ui.text(tr(ui, "Open a native copy or copy a closed CEP workspace."))
             .w_fill();
+        let source_hint = tr(ui, "Original or native folder");
         ui.text_input(&mut self.source)
-            .placeholder("Original or native folder")
+            .placeholder(source_hint)
             .w_fill()
             .response();
         if ui
-            .button("Open native copy")
+            .button(tr(ui, "Open native copy"))
             .w_fill()
             .disabled(busy || self.source.is_empty())
             .clicked()
         {
             return Some(Request::Choose(Choice::Open(PathBuf::from(&self.source))));
         }
-        ui.text("Choose an empty folder for the new copy. The original stays in place.")
-            .w_fill();
+        ui.text(tr(
+            ui,
+            "Choose an empty folder for the new copy. The original stays in place.",
+        ))
+        .w_fill();
+        let destination_hint = tr(ui, "Empty destination folder");
         ui.text_input(&mut self.destination)
-            .placeholder("Empty destination folder")
+            .placeholder(destination_hint)
             .w_fill()
             .response();
         let disabled = busy || self.destination.is_empty();
         if ui
-            .button("Copy from original")
+            .button(tr(ui, "Copy from original"))
             .w_fill()
             .disabled(disabled || self.source.is_empty())
             .clicked()
@@ -336,7 +513,7 @@ impl Shelf {
             }));
         }
         if ui
-            .button("Create empty workspace")
+            .button(tr(ui, "Create empty workspace"))
             .w_fill()
             .disabled(disabled)
             .clicked()
@@ -358,7 +535,7 @@ impl Shelf {
             super::navigation::search_input(ui, &mut tab.query, focus);
         });
         if ui
-            .button("Reload workspace")
+            .button(tr(ui, "Reload workspace"))
             .small()
             .disabled(busy)
             .w_fill()
@@ -372,7 +549,8 @@ impl Shelf {
             } else {
                 "Edit layout"
             };
-            ui.checkbox(&mut self.tab().unlocked, label).disabled(busy);
+            ui.checkbox(&mut self.tab().unlocked, tr(ui, label))
+                .disabled(busy);
         }
         next
     }
@@ -422,5 +600,53 @@ impl Shelf {
         ui.key(("layout", self.number), |ui| {
             super::position::edit(ui, self.tab(), busy, |_, _| {}).map(Request::Edit)
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{channel, preference_failure, Failure, Shelf};
+
+    #[test]
+    fn a_partial_or_unknown_save_does_not_report_an_ae_edit_or_no_change() {
+        for (failure, expected) in [
+            (Failure::DamagedCopyOnly, "Damaged file copied."),
+            (
+                Failure::BackupIncomplete,
+                "Settings changed. Backup incomplete.",
+            ),
+            (
+                Failure::Unknown(std::io::Error::other("readback")),
+                "Cannot verify saved settings.",
+            ),
+        ] {
+            let (send, receive) = channel();
+            let mut shelf = Shelf {
+                pending: Some(receive),
+                ..Shelf::default()
+            };
+            assert!(send.send(Err(preference_failure(failure))).is_ok());
+            assert!(shelf.poll().is_none());
+            assert!(shelf.status.starts_with(expected));
+            assert!(!shelf.status.contains("No changes"));
+        }
+    }
+
+    #[test]
+    fn losing_the_reader_releases_the_dock_and_preserves_the_current_tab() {
+        let mut shelf = Shelf {
+            number: 3,
+            ..Shelf::default()
+        };
+        shelf.tabs[2].query = "字幕".into();
+        let disconnect = shelf.hold_pending();
+        assert!(shelf.poll().is_none());
+        assert!(shelf.busy());
+        disconnect();
+        assert!(shelf.poll().is_none());
+        assert!(!shelf.busy());
+        assert!(shelf.status.contains("Workspace reader stopped."));
+        assert_eq!(shelf.number, 3);
+        assert_eq!(shelf.query(), "字幕");
     }
 }

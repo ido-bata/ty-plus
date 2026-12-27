@@ -7,6 +7,8 @@ pub mod grid;
 pub mod navigation;
 #[path = "../../../panel/src/ui/position.rs"]
 pub mod position;
+#[path = "../../../panel/src/ui/preferences/mod.rs"]
+pub mod preferences;
 #[path = "../../../panel/src/ui/quick.rs"]
 pub mod quick;
 #[path = "../../../panel/src/ui/shelf.rs"]

@@ -1,12 +1,12 @@
 # AE ネイティブ版の開発
 
-[設計判断](../docs/adr/ADR-0010.md) と [既存操作の対応表](../docs/verification/native-parity.md) を参照。開発用パネルは Apple Silicon Mac が対象。配布用候補は未確定。
+[設計判断](adr/ADR-0010.md) と [既存操作の対応表](verification/native-parity.md) を参照。開発用パネルは Apple Silicon Mac が対象。配布用候補は未確定。
 
 ## 手元と CI の検査
 
 リポジトリの依存関係を導入後、ルートで `mise run check:native` を実行する。CI でも同じ native/check.sh が、移行、承認と失効、タイル入力、現行の読み込みとの比較、両 OS の切替判定、型付きスクリプトを検査する。SDK のない環境で macOS 専用プラグインのテストが 0 件でも、これらの検査の代わりにはならない。
 
-[パネルの手順](panel/AGENTS.md) に従って実装をビルドする。旧版の CEP 検査も継続する。キー編集と選択操作の制約は [制作操作](operations.md) を参照。
+[パネルの手順](specs/native-panel.md) に従って実装をビルドする。旧版の CEP 検査も継続する。キー編集と選択操作の制約は [制作操作](../native/operations.md) を参照。
 
 ## 保存先と配置
 
@@ -29,7 +29,7 @@ Save position snapshot はパネルごとに 1 件、配置 ID と位置・サ�
 3. Online の検索で配布条件と内容を確認する。単体ファイルは worker から受領後に検証し、ライブラリに登録する。取得と実行は別の操作。受領後に登録の応答が途切れたら Saved downloads から再確認する。Online の処理中も選択やローカル編集は使える。保存先を変更する前に処理を終了する。
 4. Library の Remove で登録解除を確認する。どのパネルの配置からも実行できなくなる。原本はそのまま残る。グループは個別のプリセットを探すために使い、一括実行しない。
 
-詳しい制約は [登録と削除](library.md) と [カタログと通知](catalog.md) を参照。署名済み worker を同梱していない環境では実通信を検証できない。
+詳しい制約は [登録と削除](../native/library.md) と [カタログと通知](../native/catalog.md) を参照。署名済み worker を同梱していない環境では実通信を検証できない。
 
 Workspace の Update channel は、移行コピーの `settings/app.json` にある `ui.updateChannel` を保存する。stable は正式版のみ、beta は正式版とベータ版、insider は全チャンネルを受け取る。未設定時は導入版のチャンネルを使う。将来の設定形式や不正な値は上書きしない。この操作からインストールや配布先の切替は行わない。
 
@@ -45,7 +45,7 @@ Workspace の Update channel は、移行コピーの `settings/app.json` にあ
 
 ## .ffx の実機確認（#1120）
 
-[試験セッション](panel/tests/README.md) の条件が成立した場合だけ次を行う。
+[試験セッション](specs/native-observation.md) の条件が成立した場合だけ次を行う。
 
 1. 試験データを移行し、試験用コピーの直下だけに空の通常ファイル `.ty-plus-test-copy` を置く。原本には置かない。試験中は外部からコピーを編集しない。同じ .ffx を参照する二つのタイルを置き、Ty Plus Dev で位置順と日本語での絞り込みを確認する。
 2. 同じコンポジションの対象二層と非対象一層を記録する。対象二層を選び、効果を一つ追加する .ffx を実際にダブルクリックする。

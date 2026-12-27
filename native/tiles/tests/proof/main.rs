@@ -245,46 +245,34 @@ impl App for Proof {
                 .start(ui.waker(), self.lease.clone(), Request::Switch(1));
         }
         let busy = self.shelf.busy();
+        self.hits.clear();
+        self.shelf.appearance.apply(ui);
         let tools = self.tool.navigation(ui);
         self.nav_regions = tools;
         let mut request = None;
         ui.key(self.tool, |ui| {
-            ui.scroll().fill().px(8).py(4).gap(6).children(|ui| {
+            ui::shelf::workspace_body(ui, self.tool, busy, |ui, status_only| {
                 // `Controls::show` with no host observation.
-                ui.text("Open a composition to edit layers.");
+                ui.text(ui::navigation::labels::tr(ui, "Open a composition."));
                 if busy {
-                    ui.text(&self.shelf.status).w_fill();
-                    // Mirrors PanelApp::ui: Library and Online keep
-                    // status-only busy surfaces; every other screen stays
-                    // visible with its actions disabled.
-                    if matches!(self.tool, Tool::Library | Tool::Online) {
+                    ui.text(ui::navigation::labels::tr(ui, &self.shelf.status))
+                        .w_fill();
+                    if status_only {
                         return;
                     }
                 }
                 match self.tool {
                     Tool::Layers => {
-                        ui.heading("Quick actions").w_fill();
-                        ui.text("Review the current selection before applying.")
-                            .w_fill();
                         let settings = self
                             .settings
                             .as_ref()
                             .ok_or_else(|| Failed::Unchanged("Choose a workspace first.".into()));
                         let _ = ui::quick::saved(ui, settings, true, busy, |_, _| {});
-                        ui.heading("Named operations").w_fill();
-                        if self
-                            .shelf
-                            .named
-                            .as_ref()
-                            .is_ok_and(|items| items.is_empty())
-                        {
-                            ui.text("Name a saved operation in Library.").w_fill();
-                        } else if self.shelf.named.is_ok() {
-                            ui.text_input(&mut self.shelf.operation_query)
-                                .placeholder("Find an operation")
-                                .w_fill()
-                                .response();
-                        }
+                        ui::quick::search(
+                            ui,
+                            self.shelf.named.as_deref(),
+                            &mut self.shelf.operation_query,
+                        );
                         let named = self.shelf.named.as_deref();
                         let query = self.shelf.operation_query.clone();
                         let _ = ui::quick::named(ui, named, &query, busy, |_, _| {});
@@ -292,8 +280,10 @@ impl App for Proof {
                             .w_fill();
                         return;
                     }
+                    Tool::Workspace => {}
                     Tool::Presets => {
-                        ui.heading("Presets").w_fill();
+                        ui.heading(ui::navigation::labels::tr(ui, "Presets"))
+                            .w_fill();
                     }
                     _ => {
                         ui.text(format!(
@@ -305,7 +295,8 @@ impl App for Proof {
                     }
                 }
                 if !busy {
-                    ui.text(&self.shelf.status).w_fill();
+                    ui.text(ui::navigation::labels::tr(ui, &self.shelf.status))
+                        .w_fill();
                 }
                 if self.tool == Tool::Workspace || self.shelf.root.is_none() {
                     request = self.shelf.chooser(ui, busy);
@@ -371,7 +362,78 @@ fn settle(ctx: &mut Context, surface: &mut Offscreen, app: &mut Proof, frames: u
     }
 }
 
-fn click(ctx: &mut Context, surface: &mut Offscreen, app: &mut Proof, area: Rect) {
+#[test]
+fn a_pending_workspace_keeps_drafts_editable_without_dispatching() {
+    struct Editor {
+        tool: Tool,
+        field: Rect,
+        draft: String,
+        apply: Rect,
+        requests: u32,
+        pending: bool,
+    }
+
+    impl App for Editor {
+        fn ui(&mut self, ui: &mut Ui<'_>) {
+            ui::shelf::workspace_body(ui, self.tool, self.pending, |ui, status_only| {
+                if status_only {
+                    ui.text("Checking workspace…");
+                    return;
+                }
+                self.field = ui.text_input(&mut self.draft).w_fill().response().rect();
+                let apply = ui::navigation::apply_selected(ui, self.pending);
+                self.apply = apply.rect();
+                if apply.clicked() {
+                    self.requests += 1;
+                }
+            });
+        }
+    }
+
+    for tool in [
+        Tool::Presets,
+        Tool::Layers,
+        Tool::Workspace,
+        Tool::Motion,
+        Tool::Easing,
+        Tool::Alignment,
+        Tool::Library,
+        Tool::Online,
+    ] {
+        let mut ctx = Context::new(Theme::dark());
+        let mut surface = Offscreen::new(240., 240., 1.).unwrap();
+        let mut editor = Editor {
+            tool,
+            field: Rect::default(),
+            draft: "12".into(),
+            apply: Rect::default(),
+            requests: 0,
+            pending: false,
+        };
+        for _ in 0..3 {
+            ctx.frame(&mut surface, &mut editor);
+        }
+        let field = editor.field;
+        let apply = editor.apply;
+        assert!(field.w > 0. && apply.w > 0.);
+        editor.pending = true;
+        for _ in 0..3 {
+            ctx.frame(&mut surface, &mut editor);
+        }
+        click(&mut ctx, &mut surface, &mut editor, field);
+        ctx.input.text.push('3');
+        ctx.frame(&mut surface, &mut editor);
+        assert_eq!(
+            editor.draft.contains('3'),
+            matches!(tool, Tool::Motion | Tool::Easing | Tool::Alignment),
+            "{tool:?}"
+        );
+        click(&mut ctx, &mut surface, &mut editor, apply);
+        assert_eq!(editor.requests, 0);
+    }
+}
+
+fn click(ctx: &mut Context, surface: &mut Offscreen, app: &mut impl App, area: Rect) {
     ctx.input.pointer = Some((area.x + area.w / 2., area.y + area.h / 2.));
     ctx.input.down = true;
     ctx.input.pressed = true;
@@ -446,37 +508,63 @@ fn append_operations(app: &Proof) {
 
 fn run_screen(screen: Screen, root: Option<&Path>) {
     let mut app = Proof::new(screen, root.map(Path::to_owned));
+    let mut pending = None;
     for width in WIDTHS {
         for scale in SCALES {
             let mut ctx = Context::new(Theme::dark());
             let mut surface = Offscreen::new(width, HEIGHT, scale).unwrap();
             app.settle_frames(&mut ctx, &mut surface, screen);
+            if screen == Screen::Busy && pending.is_none() {
+                app.shelf.status = "Checking workspace…".into();
+                pending = Some(app.shelf.hold_pending());
+            }
             shot(&mut ctx, &mut surface, &mut app, screen, width, scale);
+            if screen == Screen::Busy {
+                assert!(app.shelf.busy());
+            }
         }
+    }
+    if let Some(disconnect) = pending {
+        disconnect();
+        assert!(app.shelf.poll().is_none());
+        assert!(!app.shelf.busy());
     }
     append_operations(&app);
 }
 
 impl Proof {
+    fn wait_for_panel(&mut self, ctx: &mut Context, surface: &mut Offscreen, number: u8) {
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        ctx.frame(surface, self);
+        while self.shelf.busy() {
+            assert!(
+                std::time::Instant::now() < deadline,
+                "{}",
+                self.shelf.status
+            );
+            std::thread::yield_now();
+            ctx.frame(surface, self);
+        }
+        assert_eq!(self.shelf.number, number, "{}", self.shelf.status);
+        assert!(self.settings.is_some(), "{}", self.shelf.status);
+        settle(ctx, surface, self, 3);
+    }
+
     fn settle_frames(&mut self, ctx: &mut Context, surface: &mut Offscreen, screen: Screen) {
+        if !self.started && self.shelf.root.is_some() {
+            self.wait_for_panel(ctx, surface, 1);
+        }
         settle(ctx, surface, self, 10);
-        match screen {
-            Screen::Busy => {
-                self.shelf.hold_pending();
+        if screen == Screen::Edit {
+            // Unlock layout editing, then pick a tile through the real
+            // grid intent so `position::edit` has a selection to show.
+            self.shelf.tabs[0].unlocked = true;
+            settle(ctx, surface, self, 3);
+            if let Some(rect) = self.tile_rect("tile-fade") {
+                click(ctx, surface, self, rect);
+                self.record("edit-layout", "select-tile", json!({"tile": "tile-fade"}));
                 settle(ctx, surface, self, 3);
             }
-            Screen::Edit => {
-                // Unlock layout editing, then pick a tile through the real
-                // grid intent so `position::edit` has a selection to show.
-                self.shelf.tabs[0].unlocked = true;
-                settle(ctx, surface, self, 3);
-                if let Some(rect) = self.tile_rect("tile-fade") {
-                    click(ctx, surface, self, rect);
-                    self.record("edit-layout", "select-tile", json!({"tile": "tile-fade"}));
-                    settle(ctx, surface, self, 3);
-                }
-            }
-            _ => {}
         }
     }
 }
@@ -495,15 +583,57 @@ fn proof_renders() {
 }
 
 #[test]
-fn proof_operations() {
-    if std::env::var_os("TY_PLUS_CAPTURE_LAYOUT").is_none() {
-        return;
+fn reloading_the_same_panel_rereads_the_language_without_applying_a_preset() {
+    fn reload(ctx: &Context, label: &str) -> Rect {
+        let tree = ctx.accessibility();
+        let (_, button) = tree
+            .nodes
+            .iter()
+            .find(|(_, n)| n.role() == cpui::accesskit::Role::Button && n.label() == Some(label))
+            .unwrap_or_else(|| panic!("missing button {label}"));
+        let b = button.bounds().unwrap();
+        assert!(b.x0 >= 0. && b.x1 <= 240. && b.y0 >= 0. && b.y1 <= f64::from(HEIGHT));
+        Rect {
+            x: b.x0 as f32,
+            y: b.y0 as f32,
+            w: (b.x1 - b.x0) as f32,
+            h: (b.y1 - b.y0) as f32,
+        }
     }
+
+    let (_run, root) = workspace();
+    let mut app = Proof::new(Screen::Presets, Some(root.clone()));
+    let mut ctx = Context::new(Theme::dark());
+    let mut surface = Offscreen::new(240., HEIGHT, 1.).unwrap();
+    app.wait_for_panel(&mut ctx, &mut surface, 1);
+    let english = reload(&ctx, "Reload workspace");
+    for (japanese, label) in [(true, "作業環境を再読込"), (false, "Reload workspace")] {
+        let snapshot = ty_plus_workspace::preferences::Snapshot::read(&root).unwrap();
+        let mut next = snapshot.current().unwrap();
+        next.japanese = japanese;
+        snapshot
+            .edit(next)
+            .apply(&root, || {
+                app.shelf.root.as_ref() == Some(&root) && app.lease.active()
+            })
+            .unwrap();
+        click(&mut ctx, &mut surface, &mut app, english);
+        app.wait_for_panel(&mut ctx, &mut surface, 1);
+        let button = reload(&ctx, label);
+        assert_eq!(button, english);
+        assert_eq!(button.h, Theme::dark().control_height_sm);
+        assert!(app.tile_rect("tile-fade").is_some());
+        assert!(app.operations.is_empty());
+    }
+}
+
+#[test]
+fn proof_operations() {
     let (_run, root) = workspace();
     let mut app = Proof::new(Screen::Presets, Some(root.clone()));
     let mut ctx = Context::new(Theme::dark());
     let mut surface = Offscreen::new(360., HEIGHT, 2.).unwrap();
-    settle(&mut ctx, &mut surface, &mut app, 10);
+    app.wait_for_panel(&mut ctx, &mut surface, 1);
 
     // Task: pick a placed preset, then apply it to the AE selection.
     let fade = app.tile_rect("tile-fade").expect("fade tile rendered");
@@ -511,29 +641,51 @@ fn proof_operations() {
     settle(&mut ctx, &mut surface, &mut app, 3);
     app.record("select-preset", "click", json!({"tile": "tile-fade"}));
     assert!(app.shelf.chosen().is_some());
-    if let Some(apply) = app.apply_rect {
-        click(&mut ctx, &mut surface, &mut app, apply);
-        settle(&mut ctx, &mut surface, &mut app, 3);
-    }
+    let apply = app.apply_rect.expect("selected preset has an apply button");
+    click(&mut ctx, &mut surface, &mut app, apply);
+    settle(&mut ctx, &mut surface, &mut app, 3);
 
     // Task: apply another preset with a double-click.
-    if let Some(ease) = app.tile_rect("tile-ease") {
-        double_click(&mut ctx, &mut surface, &mut app, ease);
-        settle(&mut ctx, &mut surface, &mut app, 3);
-    }
+    let ease = app.tile_rect("tile-ease").expect("easing preset rendered");
+    double_click(&mut ctx, &mut surface, &mut app, ease);
+    settle(&mut ctx, &mut surface, &mut app, 3);
+    let applied: Vec<_> = app
+        .operations
+        .iter()
+        .filter(|op| op["task"] == "apply-preset")
+        .map(|op| (op["action"].as_str(), op["detail"]["tile"].as_str()))
+        .collect();
+    assert_eq!(
+        applied,
+        [
+            (Some("apply-selected"), Some("Fade in · 12 f")),
+            (Some("double-click"), Some("Ease out title"))
+        ]
+    );
+
+    // A pending reader must leave the grid visible without accepting old input.
+    let previous = app.hits.len();
+    let intents = app.operations.len();
+    let disconnect = app.shelf.hold_pending();
+    settle(&mut ctx, &mut surface, &mut app, 3);
+    assert_eq!(app.hits.len(), previous);
+    assert!(app.tile_rect("tile-fade").is_some());
+    double_click(&mut ctx, &mut surface, &mut app, fade);
+    click(&mut ctx, &mut surface, &mut app, apply);
+    assert!(app.shelf.busy());
+    assert_eq!(app.operations.len(), intents);
+    disconnect();
+    settle(&mut ctx, &mut surface, &mut app, 3);
+    assert!(!app.shelf.busy());
 
     // Task: switch to panel 2 through the numbered tabs' request.
     let waker = app.waker.clone().expect("waker");
     app.shelf
         .start(waker, app.lease.clone(), Request::Switch(2));
-    for _ in 0..50 {
-        settle(&mut ctx, &mut surface, &mut app, 1);
-        if !app.shelf.busy() {
-            break;
-        }
-    }
+    app.wait_for_panel(&mut ctx, &mut surface, 2);
+    assert!(app.tile_rect("tile-fade2").is_some());
+    assert!(app.tile_rect("tile-fade").is_none());
     app.record("switch-panel", "request", json!({"panel": 2}));
-    assert_eq!(app.shelf.number, 2, "status: {}", app.shelf.status);
 
     // Task: open the Align widget from the grid.
     app.shelf.start(
@@ -541,10 +693,17 @@ fn proof_operations() {
         app.lease.clone(),
         Request::Switch(1),
     );
-    settle(&mut ctx, &mut surface, &mut app, 10);
-    if let Some(widget) = app.tile_rect("wsi:align") {
-        click(&mut ctx, &mut surface, &mut app, widget);
-        settle(&mut ctx, &mut surface, &mut app, 3);
+    app.wait_for_panel(&mut ctx, &mut surface, 1);
+    let widget = app
+        .tile_rect("wsi:align")
+        .expect("alignment widget restored");
+    click(&mut ctx, &mut surface, &mut app, widget);
+    settle(&mut ctx, &mut surface, &mut app, 3);
+    assert!(app
+        .operations
+        .iter()
+        .any(|op| op["task"] == "open-widget" && op["detail"]["item"] == "Align"));
+    if std::env::var_os("TY_PLUS_CAPTURE_LAYOUT").is_some() {
+        append_operations(&app);
     }
-    append_operations(&app);
 }
