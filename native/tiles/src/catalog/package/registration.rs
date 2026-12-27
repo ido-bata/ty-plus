@@ -17,6 +17,59 @@ fn verify_copy(folder: &Path, record: &Value) -> Result<(), Failed> {
     check_inventory(folder, &allowed)
 }
 
+fn identity(package: &Package, file: &str) -> Result<(PathBuf, String), Failed> {
+    if !package.files().contains(&file) {
+        return Err(mismatch());
+    }
+    let sha = package.record["files"]
+        .as_array()
+        .ok_or_else(mismatch)?
+        .iter()
+        .find(|row| row["path"] == file)
+        .and_then(|row| row["sha256"].as_str())
+        .ok_or_else(mismatch)?
+        .to_ascii_lowercase();
+    let path = Path::new("packages")
+        .join(package.id())
+        .join("revisions")
+        .join(format!("r{}", package.revision()));
+    Ok((path, sha))
+}
+
+/// A rollback or uninstall must not retarget an already verified Library copy.
+pub(in crate::catalog) fn registered(
+    root: &Path,
+    id: &str,
+    package: &Package,
+    file: &str,
+) -> Result<crate::library::Entry, Failed> {
+    let managed = if root.ends_with("ty-plus") {
+        root.to_owned()
+    } else {
+        root.join(".ty-plus-online/ty-plus")
+    };
+    if package.managed != managed {
+        return Err(mismatch());
+    }
+    let (base, sha) = identity(package, file)?;
+    let relative = Path::new("assets/workspace").join(base);
+    let expected = relative.join(file);
+    let entry = crate::library::entries(root)?
+        .into_iter()
+        .find(|e| {
+            e.id == id
+                && e.digest.as_deref() == Some(sha.as_str())
+                && e.path.as_deref().is_some_and(|name| {
+                    let path = Path::new(name);
+                    path.strip_prefix(root).unwrap_or(path) == expected
+                })
+        })
+        .ok_or(Failed::Changed)?;
+    ty_plus_workspace::checked_file(root, &expected).map_err(storage)?;
+    verify_copy(&root.join(relative), &package.record)?;
+    Ok(entry)
+}
+
 pub(in crate::catalog) fn register(
     root: &Path,
     managed: &Path,
@@ -24,7 +77,7 @@ pub(in crate::catalog) fn register(
     file: &str,
     cancel: &AtomicBool,
 ) -> Result<Reply, Failed> {
-    if package.managed != managed || !package.files().contains(&file) {
+    if package.managed != managed {
         return Err(mismatch());
     }
     let expected = package.verified.as_ref().ok_or_else(mismatch)?;
@@ -38,17 +91,8 @@ pub(in crate::catalog) fn register(
     };
     valid()?;
     let files = record["files"].as_array().ok_or_else(mismatch)?;
-    let sha = files
-        .iter()
-        .find(|row| row["path"] == file)
-        .and_then(|row| row["sha256"].as_str())
-        .ok_or_else(mismatch)?
-        .to_ascii_lowercase();
+    let (base, sha) = identity(package, file)?;
     let revision = format!("r{}", package.revision());
-    let base = Path::new("packages")
-        .join(package.id())
-        .join("revisions")
-        .join(&revision);
     let dest = root.join("assets/workspace").join(&base);
     let mut published = false;
     let copy = || {

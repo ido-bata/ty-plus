@@ -93,17 +93,21 @@ impl Migration {
         let source = if self.retained.is_some() {
             "Use the retained copy without downloading."
         } else {
-            "Download and verify the new archive."
+            "Download and verify the new version."
         };
         let prefix = if self.managed.ends_with(".ty-plus-online/ty-plus") {
             ".ty-plus-online/ty-plus/"
         } else {
             ""
         };
+        let count = self.before.record["files"]
+            .as_array()
+            .expect("verified inventory")
+            .len();
+        let unit = if count == 1 { "file" } else { "files" };
         format!(
-            "{} · {}\nKeep r{} ({} files) and install r{}?\n{receipt} {source} Restore the previous version from Packages. Library entries stay in place.\n{} · {} bytes\nSHA-256 {}\nDestination · {prefix}packages/{}/revisions/r{}",
+            "{} · {} · Keep r{} ({count} {unit}) and install r{}?\n{receipt} {source} Restore from Packages. Library unchanged.\n{} · {} bytes\nSHA-256 {}\nDestination · {prefix}packages/{}/revisions/r{}",
             self.item.title, self.item.content_id, self.before.version(),
-            self.before.record["files"].as_array().expect("verified inventory").len(),
             self.item.revision, archive.name, archive.size, super::super::grouped_digest(&archive.sha256), self.item.content_id, self.item.revision
         )
     }

@@ -14,16 +14,7 @@ pub(super) fn retired() -> (tempfile::TempDir, PathBuf) {
     let parent = tempfile::tempdir().unwrap();
     let root = ty_plus_workspace::migration::create(parent.path()).unwrap();
     fs::write(root.join(".ty-plus-test-copy"), []).unwrap();
-    let dir = root.join(PACKAGE);
-    fs::create_dir_all(dir.join("revisions/r1")).unwrap();
-    fs::write(root.join(OLD), b"old").unwrap();
-    let record = json!({
-        "contentId":"fade","revision":1,"payloadDir":"revisions/r1","title":"Fade",
-        "type":"preset","version":"0.9.0","licenseId":"MIT","platforms":["after-effects"],
-        "installedAt":"2026-10-01T00:00:00Z",
-        "files":[{"path":"a.ffx","size":3,"sha256":format!("{:x}",Sha256::digest(b"old"))}],
-    });
-    fs::write(dir.join("installed.json"), record.to_string()).unwrap();
+    package_fixture::retired(&root);
     (parent, root)
 }
 
@@ -350,4 +341,29 @@ fn cancelled_unverified_or_contended_download_keeps_the_only_copy() {
             assert_eq!(worker.worker.calls.get(), 2);
         }
     }
+}
+
+#[test]
+fn reopening_a_registered_package_checks_the_copy_and_its_companions() {
+    let (_parent, root) = retired();
+    let worker = worker();
+    run(review(&root, &worker).confirm(), &root, &worker).unwrap();
+    let job = row(&root, &worker, 2, false).register("a.ffx".into());
+    let receipt = job.registration().unwrap();
+    let Reply::Registered(id) = run(job, &root, &worker).unwrap() else {
+        panic!("missing registration");
+    };
+    let old = row(&root, &worker, 1, true).confirm_restore();
+    let before = worker.calls.get();
+    run(old, &root, &worker).unwrap();
+    let verified = receipt.open(&root, &id).unwrap();
+    assert_eq!(verified.id, id);
+    assert!(receipt.open(&root, "other").is_err());
+    let copy = root.join("assets/workspace/packages/fade/revisions/r2");
+    fs::write(copy.join("refs/help.txt"), b"modified").unwrap();
+    assert!(receipt.open(&root, &id).is_err());
+    fs::write(copy.join("refs/help.txt"), b"Use Fade").unwrap();
+    fs::write(copy.join("a.ffx"), b"bad").unwrap();
+    assert!(receipt.open(&root, &id).is_err());
+    assert_eq!(worker.calls.get(), before);
 }

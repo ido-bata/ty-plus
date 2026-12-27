@@ -18,7 +18,7 @@ mod history;
 pub use history::Migration;
 pub(super) use history::{restore, retained, Restore};
 mod registration;
-pub(super) use registration::register;
+pub(super) use registration::{register, registered};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct Archive {

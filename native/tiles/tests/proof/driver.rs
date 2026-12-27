@@ -1,3 +1,6 @@
+#[path = "package_migration.rs"]
+mod package_migration;
+
 use crate::{fixture, ui::PanelApp, workspace::workspace};
 use cpui::{accesskit::Role, Context, Offscreen, Theme};
 use serde_json::json;
@@ -427,6 +430,7 @@ impl Dock {
             Subscription::read(root).unwrap().current,
             Some(Channel::Beta)
         );
+        self.package_migration(root);
     }
 }
 
@@ -456,7 +460,7 @@ fn production_tasks() {
         ]);
     }
     for (w, h, s, light) in sizes {
-        let (_run, root) = workspace();
+        let (_run, root) = workspace(light);
         let home = _run.path().join("preferences");
         std::env::set_var("TY_PLUS_PROOF_HOME", &home);
         let host = fixture::AeContext::default();

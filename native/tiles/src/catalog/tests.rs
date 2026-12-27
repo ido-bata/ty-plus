@@ -6,7 +6,9 @@ mod controls;
 #[path = "migration_tests.rs"]
 mod migration;
 
-const SHA: &str = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+#[path = "../../tests/proof/package_fixture.rs"]
+mod package_fixture;
+use package_fixture::SHA;
 const FILE: &str = "downloads/fade-r4/a.ffx";
 
 fn item(package: bool) -> Item {
@@ -114,58 +116,9 @@ impl Endpoint for Sample<'_> {
             }
             Method::OnlinePackageInstall => {
                 assert_eq!(payload["contentId"], "fade");
-                let dir = managed.join("packages/fade");
-                let revision = match self.fault {
-                    "r1" => 1,
-                    "r2" => 2,
-                    _ => 4,
-                };
-                let payload = format!("revisions/r{revision}");
-                fs::create_dir_all(dir.join(&payload)).unwrap();
-                let bytes = if revision == 1 { b"old" } else { b"abc" };
-                fs::write(dir.join(&payload).join("a.ffx"), bytes).unwrap();
-                let mut record = json!({"contentId":"fade","revision":revision,"payloadDir":payload,"title":"Fade",
-                        "type":"preset","version":"1.0.0","licenseId":"MIT","platforms":["after-effects"],
-                        "installedAt":if self.fault=="legacy" {"2026-10-01T00:00:00Z"} else {"2026-12-01T00:00:00Z"},
-                        "files":[{"path":"a.ffx","size":3,"sha256":SHA}]});
-                if revision == 1 {
-                    record["version"] = json!("0.9.0");
-                    record["files"][0]["sha256"] = json!(format!("{:x}", Sha256::digest(bytes)));
-                }
-                if revision == 2 {
-                    let companion = dir.join(&payload).join("refs");
-                    fs::create_dir(&companion).unwrap();
-                    fs::write(companion.join("help.txt"), b"Use Fade").unwrap();
-                    record["files"].as_array_mut().unwrap().push(json!({
-                        "path":"refs/help.txt","size":8,"sha256":format!("{:x}",Sha256::digest(b"Use Fade"))
-                    }));
-                }
-                fs::write(dir.join("installed.json"), record.to_string()).unwrap();
-                let installed = digest(&dir.join("installed.json")).unwrap();
-                let transaction = json!({
-                    "revision":format!("first-{installed}-{}", "a".repeat(64)),
-                    "timestamp":"2026-12-01T00:00:00Z"
-                });
-                fs::write(dir.join("installed.rev.json"), transaction.to_string()).unwrap();
-                if self.fault != "legacy" {
-                    let mut evidence =
-                        json!({"revision":revision,"size":3,"sha256":SHA,"name":"a.zip"});
-                    if !matches!(self.fault, "" | "r1" | "r2") {
-                        evidence[self.fault] = Value::Null
-                    }
-                    fs::write(dir.join("archive.json"), evidence.to_string()).unwrap();
-                }
-                Ok(record)
+                Ok(package_fixture::install(&managed, self.fault))
             }
-            Method::OnlinePackageList => {
-                let file = managed.join("packages/fade/installed.json");
-                let items = if file.exists() {
-                    vec![serde_json::from_slice::<Value>(&fs::read(file).unwrap()).unwrap()]
-                } else {
-                    vec![]
-                };
-                Ok(json!({"items":items}))
-            }
+            Method::OnlinePackageList => Ok(package_fixture::list(&managed)),
             Method::OnlinePackageUninstall => {
                 use ty_plus_protocol::{ApprovedPackageRemoval, OnlinePackageUninstallRequest};
                 assert!(

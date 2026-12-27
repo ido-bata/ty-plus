@@ -16,7 +16,7 @@ use std::{
     },
 };
 use ty_plus_tiles::{
-    catalog::{Item, Job, Migration, Offer, Package, Register, Reply},
+    catalog::{Item, Job, Migration, Offer, Package, Register, Registration, Reply},
     notifications::{Action, Inbox, Notice},
     reason, Failed,
 };
@@ -58,6 +58,7 @@ enum Outcome {
 }
 
 struct Pending {
+    registration: Option<Registration>,
     rx: Receiver<Result<Outcome, Failed>>,
     cancel: Arc<AtomicBool>,
     cancellable: bool,
@@ -91,7 +92,7 @@ pub struct Editor {
     updates: Vec<String>,
     notices: Vec<Notice>,
     selected: Option<usize>,
-    registered: Option<(String, Item)>,
+    registered: Option<(String, Registration)>,
     opening: bool,
     pending: Option<Pending>,
     status: String,
@@ -111,7 +112,7 @@ fn message(error: Failed) -> String {
 }
 
 impl Editor {
-    pub(crate) fn take_registration(&mut self) -> Option<(String, Item)> {
+    pub(crate) fn take_registration(&mut self) -> Option<(String, Registration)> {
         if std::mem::take(&mut self.opening) {
             return self.registered.clone();
         }
@@ -133,7 +134,7 @@ impl Editor {
             )),
             Ok(result) => result,
         };
-        self.pending = None;
+        let registration = self.pending.take().and_then(|mut p| p.registration.take());
         let mut changed = false;
         self.status = match result {
             Err(e) => {
@@ -176,11 +177,8 @@ impl Editor {
             }
             Ok(Outcome::Catalog(Reply::Registered(id))) => {
                 changed = true;
-                self.registered = self
-                    .selected
-                    .take()
-                    .and_then(|index| self.results.get(index).cloned())
-                    .map(|item| (id, item));
+                self.selected = None;
+                self.registered = registration.map(|source| (id, source));
                 "Registered in Library. Nothing placed or run.".into()
             }
             Ok(Outcome::Catalog(Reply::Installed(name))) => {
@@ -193,7 +191,7 @@ impl Editor {
             Ok(Outcome::Catalog(Reply::Migration(migration))) => {
                 self.migration = Some(migration);
                 self.selected = None;
-                "Review both revisions before switching.".into()
+                String::new()
             }
             Ok(Outcome::Catalog(Reply::Removed { id, title })) => {
                 changed = true;
@@ -252,7 +250,15 @@ impl Editor {
         #[cfg(test)]
         let network = crate::fixture::network_state();
         let cancellable = !matches!(&task,Task::Catalog(job) if !job.cancellable());
-        self.status = if let Some(item) = self
+        let (registration, progress) = match &task {
+            Task::Catalog(job) => (job.registration(), job.package_progress()),
+            Task::News(_) => (None, None),
+        };
+        // A prior success does not identify the result of this request.
+        self.registered = None;
+        self.status = if let Some(progress) = progress {
+            progress.into()
+        } else if let Some(item) = self
             .selected
             .and_then(|index| self.results.get(index))
             .filter(|_| self.page == Page::Catalog)
@@ -292,6 +298,7 @@ impl Editor {
         });
         if started.is_ok() {
             self.pending = Some(Pending {
+                registration,
                 rx,
                 cancel,
                 cancellable,
@@ -409,11 +416,7 @@ impl Editor {
             let file = &offer.item().files[0];
             ui.text(format!("{} · {} bytes", file.name, file.size))
                 .w_fill();
-            ui.text("SHA-256").w_fill();
-            for chunk in file.sha256.as_bytes().chunks(16) {
-                ui.text(std::str::from_utf8(chunk).unwrap_or_default())
-                    .w_fill();
-            }
+            ui.text(offer.digest_label()).text_sm().w_fill();
             let package = item.creator_id.is_some();
             let inner = if package
                 && self
@@ -431,7 +434,7 @@ impl Editor {
                 ui.text("JSXBIN can be registered. Only standalone UTF-8 JS and JSX can run here.")
                     .w_fill();
             }
-            ui.text("Nothing runs automatically. Review scripts and packages before use.")
+            ui.text("Check scripts and packages. Nothing runs automatically.")
                 .w_fill();
             if crate::ui::actions::download(ui, package, self.saved).clicked() {
                 match offer.confirm() {
@@ -444,16 +447,8 @@ impl Editor {
                 self.status.clear()
             }
         } else {
-            if let Some((_, item)) = &self.registered {
-                ui.text(format!(
-                    "{} · r{} · {}",
-                    item.title, item.revision, item.content_id
-                ))
-                .w_fill();
-                if button(ui, "Open in Library") {
-                    self.opening = true;
-                    return None;
-                }
+            if self.open_registered(ui) {
+                return None;
             }
             ui.text_input(&mut self.query)
                 .placeholder("Search the catalog")
@@ -491,6 +486,23 @@ impl Editor {
             }
         }
         None
+    }
+
+    fn open_registered(&mut self, ui: &mut Ui<'_>) -> bool {
+        if let Some((_, source)) = &self.registered {
+            if matches!(
+                (self.page, source),
+                (Page::Packages, Registration::Package(..))
+                    | (Page::Catalog, Registration::Download(_))
+            ) {
+                ui.text(source.label()).w_fill();
+                if button(ui, "Open in Library") {
+                    self.opening = true;
+                    return true;
+                }
+            }
+        }
+        false
     }
 
     fn installed(&mut self, ui: &mut Ui<'_>) -> Option<Task> {
@@ -547,6 +559,9 @@ impl Editor {
                 self.selected = None
             }
         } else {
+            if self.open_registered(ui) {
+                return None;
+            }
             if button(ui, "Reload installed packages") {
                 return Some(Task::Catalog(Job::packages()));
             }
@@ -557,8 +572,13 @@ impl Editor {
                 ui.text(status).w_fill();
             }
             for (index, package) in self.packages.iter().enumerate() {
+                let status = if package.is_retained() {
+                    "Retained"
+                } else {
+                    "Current"
+                };
                 ui.text(format!(
-                    "{} · {} · r{}",
+                    "{status} · {} · {} · r{}",
                     package.title(),
                     package.id(),
                     package.revision()

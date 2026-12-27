@@ -136,6 +136,9 @@ impl Offer {
     pub fn destination(&self) -> &str {
         &self.destination
     }
+    pub fn digest_label(&self) -> String {
+        format!("SHA-256 {}", grouped_digest(&self.item.files[0].sha256))
+    }
     pub fn item(&self) -> &Item {
         &self.item
     }
@@ -244,6 +247,36 @@ impl Package {
     }
 }
 
+/// A successful worker reply supplies the registration ID. This records the
+/// source from that same request, independently of the current list selection.
+#[derive(Clone)]
+pub enum Registration {
+    Download(Box<Item>),
+    Package(Box<Package>, String),
+}
+
+impl Registration {
+    pub fn label(&self) -> String {
+        match self {
+            Self::Download(item) => {
+                format!("{} · r{} · {}", item.title, item.revision, item.content_id)
+            }
+            Self::Package(package, file) => {
+                format!("{} · r{} · {file}", package.title(), package.revision())
+            }
+        }
+    }
+
+    pub fn open(&self, root: &Path, id: &str) -> Result<crate::library::Entry, Failed> {
+        match self {
+            Self::Download(item) => registered(root, id, item),
+            Self::Package(package, file) => {
+                package::registered(&test_copy(root)?, id, package, file)
+            }
+        }
+    }
+}
+
 pub struct Job(Operation);
 
 enum Operation {
@@ -278,6 +311,29 @@ impl Job {
     pub fn page(query: &str, offset: u32) -> Self {
         Self(Operation::Search(query.trim().to_owned(), offset))
     }
+    pub fn registration(&self) -> Option<Registration> {
+        match &self.0 {
+            Operation::Register(package, file) => {
+                Some(Registration::Package(package.clone(), file.clone()))
+            }
+            Operation::Download(item, ..) => Some(Registration::Download(item.clone())),
+            _ => None,
+        }
+    }
+
+    pub fn package_progress(&self) -> Option<&'static str> {
+        match &self.0 {
+            Operation::Migrate(_) => {
+                Some("Keeping the current package and verifying the new revision…")
+            }
+            Operation::Restore(_) => {
+                Some("Checking both copies and restoring the selected revision…")
+            }
+            Operation::Register(..) => Some("Verifying and registering a package copy…"),
+            _ => None,
+        }
+    }
+
     pub fn cancellable(&self) -> bool {
         !matches!(self.0, Operation::Remove(_))
     }

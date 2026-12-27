@@ -19,7 +19,7 @@ pub fn place(ui: &mut Ui<'_>, destination: u8) -> Response {
 }
 
 pub fn migration(ui: &mut Ui<'_>, details: &str) -> [Response; 2] {
-    ui.text(details).w_fill();
+    ui.text(details).text_sm().w_fill();
     [
         ui.button("Cancel").w_fill().response(),
         ui.button("Keep old and install new").w_fill().response(),

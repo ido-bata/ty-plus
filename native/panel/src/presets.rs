@@ -30,7 +30,7 @@ use ty_plus_tiles::{
 enum Action {
     Load,
     OpenGroup(Entry),
-    OpenDownload(String, Box<ty_plus_tiles::catalog::Item>),
+    OpenRegistration(String, ty_plus_tiles::catalog::Registration),
     Create(String, New),
     Save(String, &'static str),
     Edit(Entry, Edit),
@@ -119,9 +119,7 @@ impl Action {
             Self::Load => "Reading registrations…".into(),
             Self::Create(_, New::Folder { path, .. }) => format!("Scanning {}…", path.display()),
             Self::Create(title, _) => format!("Registering {title}…"),
-            Self::OpenDownload(_, item) => {
-                format!("Verifying {} · r{}…", item.title, item.revision)
-            }
+            Self::OpenRegistration(_, source) => format!("Verifying {}…", source.label()),
             Self::OpenGroup(entry) => format!("Opening {}…", entry.title),
             Self::Edit(entry, Edit::Place(panel)) => {
                 format!("Placing {} on panel {panel}…", entry.title)
@@ -145,7 +143,7 @@ impl Action {
         }
         let changed = !matches!(
             self,
-            Self::Load | Self::OpenGroup(_) | Self::OpenDownload(..)
+            Self::Load | Self::OpenGroup(_) | Self::OpenRegistration(..)
         );
         let mut expected = None;
         let mut focus = None;
@@ -156,9 +154,16 @@ impl Action {
                 expected = Some(entry);
                 "Group members · no scripts or effects have run."
             }
-            Self::OpenDownload(id, item) => {
-                expected = Some(ty_plus_tiles::catalog::registered(root, &id, &item)?);
-                "Verified download. Choose a destination to place it."
+            Self::OpenRegistration(id, source) => {
+                expected = Some(source.open(root, &id)?);
+                match source {
+                    ty_plus_tiles::catalog::Registration::Download(_) => {
+                        "Verified download. Choose a destination to place it."
+                    }
+                    ty_plus_tiles::catalog::Registration::Package(..) => {
+                        "Verified package copy. Choose a destination to place it."
+                    }
+                }
             }
             Self::Create(title, source) => {
                 focus = Some(library::create_while(root, &title, source, active)?);
@@ -325,12 +330,12 @@ impl Editor {
         self.show.take()
     }
 
-    pub(crate) fn open_download(
+    pub(crate) fn open_registration(
         &mut self,
         ui: &mut Ui<'_>,
         root: &Path,
         id: String,
-        item: ty_plus_tiles::catalog::Item,
+        source: ty_plus_tiles::catalog::Registration,
     ) {
         if self.busy()
             || self.script.is_some()
@@ -342,7 +347,7 @@ impl Editor {
                 "Finish the open edit first. Return to Online to open the saved item.".into();
             return;
         }
-        self.start(ui, root, Action::OpenDownload(id, Box::new(item)));
+        self.start(ui, root, Action::OpenRegistration(id, source));
     }
 
     pub fn open_placement(
