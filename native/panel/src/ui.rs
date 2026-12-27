@@ -1,15 +1,14 @@
 mod alignment;
+use alignment::arrange;
 mod animation;
 use animation::{easing, motion};
 pub(crate) mod actions;
-mod arrange;
 pub(crate) mod details;
 mod grid;
 pub(crate) mod navigation;
 mod position;
 mod quick;
 mod shelf;
-mod spatial;
 
 use crate::host;
 use aepic_core::{plugin::PluginState, AeContext};
