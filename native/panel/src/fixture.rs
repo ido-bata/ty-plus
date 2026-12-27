@@ -28,6 +28,7 @@ struct State {
     layers: Vec<u32>,
     applied: Vec<String>,
     presets: Vec<(PathBuf, ty_plus_tiles::Target)>,
+    changes: Vec<Value>,
     bookmarks: Memory,
 }
 
@@ -35,6 +36,9 @@ struct State {
 pub struct AeContext {
     state: Arc<Mutex<State>>,
     dispatch: Arc<Mutex<()>>,
+    pub storage: Arc<Mutex<()>>,
+    ui_thread: std::thread::ThreadId,
+    pub visible: Arc<AtomicBool>,
 }
 
 pub type Ae = AeContext;
@@ -46,9 +50,13 @@ impl Default for AeContext {
                 layers: vec![1],
                 applied: Vec::new(),
                 presets: Vec::new(),
+                changes: Vec::new(),
                 bookmarks: Memory::default(),
             })),
             dispatch: Arc::default(),
+            storage: Arc::default(),
+            ui_thread: std::thread::current().id(),
+            visible: Arc::new(AtomicBool::new(true)),
         }
     }
 }
@@ -57,6 +65,10 @@ impl AeContext {
     pub fn call<T>(&self, action: impl FnOnce(&Ae) -> Result<T, ()>) -> Result<T, ()> {
         let _dispatch = self.dispatch.lock().map_err(|_| ())?;
         action(self)
+    }
+
+    pub fn changes(&self) -> Vec<Value> {
+        self.state.lock().unwrap().changes.clone()
     }
 
     pub fn applied(&self) -> Vec<String> {
@@ -92,8 +104,8 @@ pub mod host {
         pub label: String,
     }
 
-    pub fn visible(_: &Ae) -> bool {
-        true
+    pub fn visible(ae: &Ae) -> bool {
+        ae.visible.load(std::sync::atomic::Ordering::Acquire)
     }
 
     pub fn selection(ae: &Ae) -> Result<Target, Failed> {
@@ -152,6 +164,12 @@ pub mod dock {
         }
 
         pub fn active(&self) -> bool {
+            if let Some(ctx) = &self.ctx {
+                if std::thread::current().id() != ctx.ui_thread {
+                    // Hold the host's liveness reply to exercise in-flight edits.
+                    let _reply = ctx.storage.lock().unwrap();
+                }
+            }
             self.open.load(Ordering::Acquire)
         }
 
@@ -293,6 +311,10 @@ pub fn motion_snapshot(host: &Host<'_>) -> Result<motion::Snapshot, Failed> {
 }
 
 pub fn fade_apply(host: &Host<'_>, plan: motion::MotionPlan) -> Result<String, Failed> {
+    host.ae.state.lock().unwrap().changes.push(json!({
+        "motion":plan.definition, "layers":plan.target.layers,
+        "frames":plan.changes.fades.iter().map(|k|[k.start * plan.changes.fps, k.end * plan.changes.fps, k.opacity]).collect::<Vec<_>>()
+    }));
     host.ae.record("fade");
     let count = plan.changes.fades.len();
     Ok(if count == 1 {
@@ -323,7 +345,11 @@ pub fn easing_segment(_: &Host<'_>, layer: u32) -> Result<easing::Segment, Faile
     })
 }
 
-pub fn easing_apply(host: &Host<'_>, _: easing::EasingPlan) -> Result<String, Failed> {
+pub fn easing_apply(host: &Host<'_>, plan: easing::EasingPlan) -> Result<String, Failed> {
+    host.ae.state.lock().unwrap().changes.push(json!({
+        "easing":plan.definition,"layers":plan.target.layers,
+        "out":plan.changes.outgoing,"in":plan.changes.incoming
+    }));
     host.ae.record("easing");
     Ok("Applied easing to the selected keys.".into())
 }

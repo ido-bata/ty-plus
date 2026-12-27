@@ -1,5 +1,5 @@
 //! Library edits run off the AE and UI threads. No operation runs on registration.
-#[path = "registration.rs"]
+mod ffx_import;
 mod registration;
 #[cfg(test)]
 use crate::fixture::AeContext;
@@ -23,13 +23,15 @@ use std::{
 };
 use ty_plus_tiles::scripts::Review;
 use ty_plus_tiles::{
-    library::{self, Approval, Edit, Entry, New, Ticket},
+    library::{self, AnimationImport, Approval, Edit, Entry, New, Ticket},
     preview, Failed, Panel,
 };
 
 enum Action {
     Load,
     OpenGroup(Entry),
+    ReviewAnimation(PathBuf),
+    CopyAnimation(AnimationImport),
     OpenRegistration(String, ty_plus_tiles::catalog::Registration),
     Create(String, New),
     Save(String, &'static str),
@@ -80,6 +82,7 @@ impl Connection {
 
 enum Outcome {
     Listed(Reply),
+    Animation(AnimationImport),
     Review(Box<Review>, Vec<Entry>),
     Report(String),
 }
@@ -117,6 +120,8 @@ impl Action {
     fn progress(&self) -> String {
         match self {
             Self::Load => "Reading registrations…".into(),
+            Self::ReviewAnimation(path) => format!("Checking {}…", path.display()),
+            Self::CopyAnimation(review) => format!("Copying {} to the workspace…", review.title()),
             Self::Create(_, New::Folder { path, .. }) => format!("Scanning {}…", path.display()),
             Self::Create(title, _) => format!("Registering {title}…"),
             Self::OpenRegistration(_, source) => format!("Verifying {}…", source.label()),
@@ -163,6 +168,23 @@ impl Action {
                     ty_plus_tiles::catalog::Registration::Package(..) => {
                         "Verified package copy. Choose a destination to place it."
                     }
+                }
+            }
+            Self::ReviewAnimation(source) => {
+                let review = AnimationImport::inspect(root, &source)?;
+                if !active() {
+                    return Err(Failed::Expired);
+                }
+                return Ok(Outcome::Animation(review));
+            }
+            Self::CopyAnimation(review) => {
+                let entry = review.register(root, active)?;
+                destination = entry.panels.first().copied();
+                expected = Some(entry);
+                if destination.is_some() {
+                    "Already registered. Show the existing tile or place another."
+                } else {
+                    "Registered. Choose a panel to place the preset."
                 }
             }
             Self::Create(title, source) => {
@@ -275,6 +297,7 @@ pub struct Editor {
     on_panel: bool,
     editing: bool,
     kind: Creation,
+    import: ffx_import::Import,
     show: Option<(u8, Entry)>,
     selected: Option<String>,
     destination: Option<u8>,
@@ -307,6 +330,7 @@ impl Default for Editor {
             on_panel: false,
             editing: false,
             kind: Creation::File,
+            import: ffx_import::Import::default(),
             show: None,
             selected: None,
             destination: None,
@@ -400,6 +424,9 @@ impl Editor {
     pub fn busy(&self) -> bool {
         self.pending.is_some()
     }
+    fn importing(&self) -> bool {
+        self.creating && self.kind == Creation::Import
+    }
     pub fn poll(&mut self) -> bool {
         let Some(receiver) = &self.pending else {
             return false;
@@ -414,6 +441,15 @@ impl Editor {
         self.pending = None;
         let scanning = std::mem::take(&mut self.scanning);
         match reply {
+            Ok(Outcome::Animation(review)) => {
+                if self.active.load(Ordering::Acquire) {
+                    self.status.clear();
+                    self.import.review = Some(review);
+                } else {
+                    self.status = "Cancelled. No changes.".into();
+                }
+                false
+            }
             Ok(Outcome::Review(review, entries)) => {
                 self.entries = entries;
                 self.thumbnails.clear();
@@ -440,6 +476,9 @@ impl Editor {
             })) => {
                 self.entries = entries;
                 self.thumbnails = thumbnails;
+                if self.importing() {
+                    self.import = ffx_import::Import::default();
+                }
                 self.status = message;
                 self.selected = None;
                 self.destination = None;
@@ -455,6 +494,31 @@ impl Editor {
                     self.destination = destination;
                 }
                 changed
+            }
+            Err(failure) if self.importing() => {
+                self.import.dismiss();
+                let reload = matches!(
+                    failure,
+                    Failed::Changed | Failed::Partial(_) | Failed::Unknown(_)
+                );
+                if reload {
+                    self.entries.clear();
+                    self.thumbnails.clear();
+                }
+                self.status = match failure {
+                    Failed::Expired => {
+                        "Import stopped. Check your workspace and review the file again.".into()
+                    }
+                    Failed::Partial(message) | Failed::Unknown(message) => message,
+                    Failed::Changed => {
+                        "Registration changed. Check Library before trying again.".into()
+                    }
+                    other => format!(
+                        "{} Review the file again or choose another.",
+                        ty_plus_tiles::reason(other)
+                    ),
+                };
+                reload
             }
             Err(failure) => {
                 if scanning && matches!(failure, Failed::Expired | Failed::Partial(_)) {
@@ -619,6 +683,14 @@ impl Editor {
         }
         if !self.status.is_empty() {
             ui.text(tr(ui, &self.status)).text_sm().muted().w_fill();
+        }
+        if self.importing()
+            && self.busy()
+            && self.active.load(Ordering::Acquire)
+            && ui.button("Cancel import").w_fill().clicked()
+        {
+            self.active.store(false, Ordering::Release);
+            self.status = "Stopping the import. Checking what was saved…".into();
         }
         if self.scanning
             && self.active.load(Ordering::Acquire)

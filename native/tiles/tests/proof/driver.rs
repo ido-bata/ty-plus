@@ -15,6 +15,9 @@ use ty_plus_tiles::{
     workspace::{Board, Channel, Choice, Location, Subscription},
 };
 
+#[path = "personal.rs"]
+mod personal;
+
 struct Dock {
     ctx: Context,
     app: PanelApp,
@@ -97,7 +100,7 @@ impl Dock {
                 file,
                 "{}",
                 json!({"task": self.task, "step":self.step, "action":action, "target":label,
-                       "elapsed_us": elapsed.as_micros(), "host_results":self.host.applied()})
+                       "elapsed_us": elapsed.as_micros(), "host_results":self.host.applied(), "changes":self.host.changes()})
             )
             .unwrap();
         }
@@ -164,7 +167,12 @@ impl Dock {
             let start = Instant::now();
             self.ctx.input.pointer = Some((self.width - 12., self.height - 25.));
             self.ctx.input.scroll = delta;
-            self.settle();
+            if self.app.pending() {
+                self.frame();
+                self.frame();
+            } else {
+                self.settle();
+            }
             self.log("scroll", text, start.elapsed());
         }
         self.shot("failure");
@@ -625,8 +633,15 @@ impl Dock {
     }
 }
 
+// The test process shares the host preference path across storage workers.
+static HOME: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+#[path = "overwrite.rs"]
+mod overwrite;
+
 #[test]
 fn production_tasks() {
+    let _home = HOME.lock().unwrap_or_else(|e| e.into_inner());
     let capture = std::env::var_os("TY_PLUS_PROOF_TAG").map(|tag| {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.tmp/runs/panel-proof");
         assert!(tag
@@ -680,5 +695,6 @@ fn production_tasks() {
         );
         dock.start_empty(_run.path().join("fresh"));
         dock.import_copy(_run.path(), light);
+        dock.personal_preset(_run.path(), light);
     }
 }

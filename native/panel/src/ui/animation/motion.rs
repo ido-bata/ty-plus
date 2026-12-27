@@ -170,7 +170,11 @@ fn write_error(plan: &MotionPlan, failure: motion::Failure) -> Failed {
     if !failure.unknown && failure.changed.is_empty() {
         return Failed::Unchanged(format!("Could not insert a key on layer {stopped}."));
     }
-    let mut message = format!("Stopped at layer {stopped}.");
+    let mut message = if failure.unknown {
+        format!("Stopped at layer {stopped}. Check opacity on {stopped} in AE.")
+    } else {
+        format!("Stopped at layer {stopped}. Use Undo in AE to revert.")
+    };
     if !failure.changed.is_empty() {
         let changed = failure
             .changed
@@ -181,9 +185,9 @@ fn write_error(plan: &MotionPlan, failure: motion::Failure) -> Failed {
         message.push_str(&format!(" Changed {changed}."));
     }
     if failure.unknown {
-        Failed::Unknown(format!("{message} Check opacity on {stopped} in AE."))
+        Failed::Unknown(message)
     } else {
-        Failed::Partial(format!("{message} Use Undo in AE to revert."))
+        Failed::Partial(message)
     }
 }
 
@@ -211,7 +215,7 @@ fn apply(host: &Host<'_>, plan: MotionPlan) -> Result<String, Failed> {
 
 #[derive(Default)]
 pub struct Editor {
-    pub binding: Option<ty_plus_tiles::reuse::Origin>,
+    pub draft: crate::editing::Draft,
     revision: u64,
     definition: Motion,
     preview: Option<Result<Snapshot, String>>,
@@ -253,7 +257,7 @@ fn observe(
 
 impl Editor {
     pub fn use_saved(&mut self, definition: Motion) {
-        self.binding = None;
+        self.draft.open(None);
         self.definition = definition;
         self.preview = None;
         self.status.clear();
@@ -266,12 +270,14 @@ impl Editor {
             self.use_saved(*definition);
             if let Ok(settings) = controls.settings() {
                 use ty_plus_tiles::reuse::{Origin, Slot};
-                self.binding = Some(Origin::Saved(Slot::Fade, settings.clone()));
+                self.draft
+                    .open(Some(Origin::Saved(Slot::Fade, settings.clone())));
             }
         }
         if save.clicked() {
-            self.status = controls
-                .save(&self.definition)
+            self.status = self
+                .draft
+                .save(controls, &self.definition)
                 .err()
                 .map(reason)
                 .unwrap_or_default();
@@ -293,7 +299,11 @@ impl Editor {
     }
 
     pub fn ui(&mut self, ui: &mut cpui::Ui<'_>, controls: &mut Controls<'_>) {
-        if let Some(placement) = &self.binding {
+        use ty_plus_tiles::reuse::Slot;
+        if self.draft.reconcile(Slot::Fade) {
+            self.preview = None;
+        }
+        if let Some(placement) = &self.draft.origin {
             if !placement.visible() {
                 ui.text(tr(
                     ui,
@@ -309,6 +319,7 @@ impl Editor {
         }
         let displayed = self.definition;
         ui.text(tr(ui, "Fade in from each layer’s IN")).w_fill();
+        self.draft.explain(ui, Slot::Fade);
         self.saved(ui, controls);
         super::fade::parameters(ui, &mut self.definition);
         let refreshed = ui
@@ -334,16 +345,16 @@ impl Editor {
             self.revision = self.revision.wrapping_add(1);
         }
         let button = ui.key(self.revision, |ui| {
-            super::fade::review(ui, &preview, controls.busy())
+            super::fade::review(ui, &preview, controls.busy() || self.draft.failed)
         });
         #[cfg(all(not(test), feature = "e2e"))]
         observe(
             self.definition,
             &preview,
             button.rect(),
-            preview.is_ok() && !controls.busy(),
+            preview.is_ok() && !controls.busy() && !self.draft.failed,
         );
-        if button.clicked() {
+        if button.clicked() && !self.draft.failed {
             if refreshed || displayed != self.definition {
                 self.status = "Review the updated timing before applying.".into();
                 return;
@@ -351,7 +362,7 @@ impl Editor {
             if let Ok(plan) = preview {
                 self.preview = None;
                 self.status = controls
-                    .submit_from(self.binding.clone(), plan, resolve, apply)
+                    .submit_from(self.draft.origin.clone(), plan, resolve, apply)
                     .err()
                     .map(reason)
                     .unwrap_or_default();

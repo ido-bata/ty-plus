@@ -107,7 +107,7 @@ impl PanelApp {
         self.tool = match choice.parameters {
             Parameters::Fade(fade) => {
                 self.motion.use_saved(fade);
-                self.motion.binding = Some(choice.origin);
+                self.motion.draft.open(Some(choice.origin));
                 Tool::Motion
             }
             Parameters::Easing(curve) => {
@@ -268,11 +268,15 @@ impl App for PanelApp {
                 resuming || switched,
                 workspace_busy,
             );
-            let pinned = self.tool == Tool::Presets && self.shelf.root.is_some();
+            let editor = matches!(self.tool, Tool::Motion | Tool::Easing);
+            let pinned = editor || (self.tool == Tool::Presets && self.shelf.root.is_some());
             let long_notice = self.shelf.status.chars().count() > 84;
             if pinned {
                 let (_, _feedback) = ui.column().w_fill().px(8).py(4).gap(3).children_with_response(|ui| {
-                    controls.show(ui, true, false);
+                    controls.show(ui, true, false, true);
+                    if editor && !workspace_busy {
+                        return;
+                    }
                     if long_notice {
                         ui.text(tr(ui, "Check the full message above the panel tabs.")).text_sm().muted().w_fill();
                     } else if !self.shelf.status.is_empty() {
@@ -292,7 +296,9 @@ impl App for PanelApp {
                 {
                     if !pinned {
                         let adjusts = matches!(self.tool, Tool::Motion | Tool::Easing | Tool::Alignment | Tool::Layers);
-                        controls.show(ui, adjusts, adjusts);
+                        controls.show(ui, adjusts, adjusts, false);
+                    } else {
+                        controls.details(ui);
                     }
                     if workspace_busy {
                         if (!pinned || long_notice) && !self.shelf.status.is_empty() {

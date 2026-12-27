@@ -1,6 +1,8 @@
 //! Workspace-level preset registration and references. Never delete the asset.
 mod documents;
 mod folders;
+mod import;
+pub use import::AnimationImport;
 mod records;
 mod visibility;
 
