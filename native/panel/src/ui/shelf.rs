@@ -201,6 +201,7 @@ impl Shelf {
     /// Proof harness hook: keep the workspace reader pending so the busy
     /// presentation can be rendered without a live worker.
     #[doc(hidden)]
+    #[allow(dead_code)]
     pub fn hold_pending(&mut self) {
         let (send, receive) = channel();
         std::mem::forget(send);
