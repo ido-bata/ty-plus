@@ -7,7 +7,11 @@ mod visibility;
 use crate::{files, lock};
 use documents::Documents;
 pub use records::{register_download, Edit, New};
-use std::{io, path::Path};
+use std::{
+    fs,
+    io,
+    path::{Path, PathBuf},
+};
 pub(crate) use visibility::Visibility;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -272,6 +276,47 @@ pub fn unregister(root: &Path, expected: &Entry) -> Result<(), ChangeError> {
     modify(root, Some(expected), true, |docs, _| docs.remove(expected))
 }
 
+/// Remove the managed original together with its registration. This is a
+/// separate approval from `unregister`: only user-owned `assets/workspace`
+/// files qualify, a shared original is refused, and recorded bytes are
+/// re-verified before the registration commit. The file is removed only after
+/// the commit succeeds; a failed removal reports `Partial` with the
+/// registration already gone and the original left on disk.
+pub fn delete_original(
+    root: &Path,
+    expected: &Entry,
+    active: impl Fn() -> bool,
+) -> Result<(), ChangeError> {
+    use sha2::{Digest, Sha256};
+    use std::fs::File;
+
+    let root = files::root(root)?;
+    let relative = expected
+        .path
+        .as_deref()
+        .filter(|path| path.starts_with("assets/workspace/"))
+        .ok_or_else(|| files::invalid("original file"))?;
+    let asset: PathBuf = files::file(&root, Path::new(relative))?;
+    modify_while(&root, Some(expected), true, &active, |docs, root| {
+        if docs
+            .entries(root)?
+            .iter()
+            .any(|row| row.id != expected.id && row.path.as_deref() == Some(relative))
+        {
+            return Err(files::invalid("shared original"));
+        }
+        if let Some(digest) = expected.digest.as_deref() {
+            let mut hash = Sha256::new();
+            let bytes = io::copy(&mut File::open(&asset)?, &mut hash)?;
+            if bytes == 0 || format!("{:x}", hash.finalize()) != digest {
+                return Err(files::invalid("changed original"));
+            }
+        }
+        docs.remove(expected)
+    })?;
+    fs::remove_file(&asset).map_err(ChangeError::Partial)
+}
+
 pub fn edit(root: &Path, entry: &Entry, edit: Edit) -> Result<String, ChangeError> {
     let revoke = !matches!(edit, Edit::Duplicate(_) | Edit::Place(_));
     modify(root, Some(entry), revoke, |docs, root| {
@@ -371,5 +416,81 @@ mod tests {
         assert!(entries(root).unwrap().is_empty());
         assert!(load_ffx(root, 1).unwrap().is_empty());
         assert_eq!(fs::read(root.join(ASSET)).unwrap(), b"fixture");
+    }
+
+    fn sha256(bytes: &[u8]) -> String {
+        use sha2::{Digest, Sha256};
+        format!("{:x}", Sha256::digest(bytes))
+    }
+
+    #[test]
+    fn deleting_an_original_removes_the_registration_and_the_managed_file() {
+        let run = fixture();
+        let root = run.path();
+        let row = entries(root).unwrap().pop().unwrap();
+        delete_original(root, &row, || true).unwrap();
+        assert!(entries(root).unwrap().is_empty());
+        assert!(load_ffx(root, 1).unwrap().is_empty());
+        assert!(!root.join(ASSET).exists());
+    }
+
+    #[test]
+    fn a_shared_original_is_never_deleted() {
+        let run = fixture();
+        let root = run.path();
+        let mut presets: serde_json::Value =
+            serde_json::from_slice(&fs::read(root.join(PRESETS)).unwrap()).unwrap();
+        presets["presets"]
+            .as_array_mut()
+            .unwrap()
+            .push(serde_json::json!({"id":"copy","filePath":ASSET,"type":"preset"}));
+        fs::write(root.join(PRESETS), presets.to_string()).unwrap();
+        let row = entries(root)
+            .unwrap()
+            .into_iter()
+            .find(|row| row.id == "sample")
+            .unwrap();
+        assert!(matches!(
+            delete_original(root, &row, || true),
+            Err(ChangeError::Unchanged(_))
+        ));
+        assert_eq!(entries(root).unwrap().len(), 2);
+        assert_eq!(fs::read(root.join(ASSET)).unwrap(), b"fixture");
+    }
+
+    #[test]
+    fn changed_original_bytes_block_deletion() {
+        let run = fixture();
+        let root = run.path();
+        let mut presets: serde_json::Value =
+            serde_json::from_slice(&fs::read(root.join(PRESETS)).unwrap()).unwrap();
+        presets["presets"][0]["nativeSha256"] = serde_json::json!(sha256(b"other bytes"));
+        fs::write(root.join(PRESETS), presets.to_string()).unwrap();
+        let row = entries(root).unwrap().pop().unwrap();
+        assert!(matches!(
+            delete_original(root, &row, || true),
+            Err(ChangeError::Unchanged(_))
+        ));
+        assert_eq!(entries(root).unwrap().len(), 1);
+        assert_eq!(fs::read(root.join(ASSET)).unwrap(), b"fixture");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn an_original_that_cannot_be_removed_reports_partial_with_registration_gone() {
+        use std::os::unix::fs::PermissionsExt;
+        let run = fixture();
+        let root = run.path();
+        let row = entries(root).unwrap().pop().unwrap();
+        let dir = root.join("assets/workspace");
+        let mut perms = fs::metadata(&dir).unwrap().permissions();
+        perms.set_mode(0o555);
+        fs::set_permissions(&dir, perms.clone()).unwrap();
+        let result = delete_original(root, &row, || true);
+        perms.set_mode(0o755);
+        fs::set_permissions(&dir, perms).unwrap();
+        assert!(matches!(result, Err(ChangeError::Partial(_))));
+        assert!(entries(root).unwrap().is_empty());
+        assert!(root.join(ASSET).exists());
     }
 }
