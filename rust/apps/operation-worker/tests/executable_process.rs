@@ -80,6 +80,38 @@ fn worker_command(worker: &InstalledWorker) -> Command {
     command
 }
 
+#[test]
+fn bundled_worker_reports_its_native_update_contract_offline_then_exits() {
+    let worker = installed_worker();
+    let describe = |digest: &str| {
+        worker_command(&worker)
+            .env("TY_PLUS_WORKER_ARTIFACT_SHA256", digest)
+            .args(["--native-release", "describe"])
+            .stdin(Stdio::null())
+            .output()
+            .expect("run bundled worker without a network request")
+    };
+    let denied = describe(&"0".repeat(64));
+    assert!(!denied.status.success());
+    assert!(denied.stdout.is_empty() && denied.stderr.is_empty());
+    let reply = describe(&worker.digest);
+    assert!(reply.status.success() && reply.stderr.is_empty());
+    assert!(reply.stdout.len() <= 4096);
+    let actual: serde_json::Value = serde_json::from_slice(&reply.stdout).unwrap();
+    let package: serde_json::Value =
+        serde_json::from_str(include_str!("../../../../package.json")).unwrap();
+    assert_eq!(
+        actual,
+        serde_json::json!({
+            "productVersion": package["version"],
+            "protocolVersion": CURRENT_PROTOCOL_VERSION,
+            "platform": std::env::consts::OS,
+            "architecture": std::env::consts::ARCH,
+            "actions": ["feed", "archive"]
+        })
+    );
+}
+
 fn artifact_dir(label: &str) -> std::path::PathBuf {
     assert!(
         !label.is_empty()
