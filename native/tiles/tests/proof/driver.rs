@@ -482,6 +482,31 @@ impl Dock {
         assert_eq!(self.host.preset_targets(), [vec![1]]);
         assert_eq!(fs::read(file).unwrap(), original);
         self.shot("imported");
+        self.task = "appearance";
+        self.press("Setup");
+        let mut reload = "Reload workspace";
+        for (japanese, label) in [(true, "作業環境を再読込"), (false, "Reload workspace")] {
+            let snapshot = ty_plus_tiles::preferences::Snapshot::read(&copy).unwrap();
+            let mut next = snapshot.current().unwrap();
+            next.japanese = japanese;
+            snapshot.edit(next).apply(&copy, || copy.is_dir()).unwrap();
+            self.press(reload);
+            self.expect(label);
+            if japanese {
+                self.shot("japanese");
+            }
+            reload = label;
+        }
+        self.press("Board");
+        self.expect("Fade in");
+        let release = self.app.hold_workspace();
+        self.frame();
+        self.frame();
+        self.expect("Fade in");
+        self.shot("busy");
+        release();
+        self.settle();
+        assert_eq!(self.host.preset_targets(), [vec![1]]);
     }
 }
 

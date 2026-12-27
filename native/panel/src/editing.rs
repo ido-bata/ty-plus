@@ -3,7 +3,7 @@
 use crate::fixture::{Ae, AeContext};
 #[cfg(not(test))]
 use crate::generated::scripts;
-use crate::{dock::Lease, host};
+use crate::{dock::Lease, host, ui::navigation::labels::tr};
 #[cfg(not(test))]
 use aepic_core::{Ae, AeContext, Comp, Layer, ScriptContext};
 #[cfg(not(test))]
@@ -323,13 +323,19 @@ impl Controls<'_> {
         if target_relevant {
             if let Some(target) = &self.session.last {
                 let count = target.target.layers.len();
-                let noun = if count == 1 { "layer" } else { "layers" };
-                ui.text(format!("{} · {count} selected {noun}", target.label))
+                let layers = if ui.locale() == cpui::Locale::ja() {
+                    format!("選択中のレイヤー: {count}")
+                } else if count == 1 {
+                    "1 selected layer".into()
+                } else {
+                    format!("{count} selected layers")
+                };
+                ui.text(format!("{} · {layers}", target.label))
                     .text_sm()
                     .muted()
                     .w_fill();
             } else {
-                ui.text("Open a composition to edit layers.")
+                ui.text(tr(ui, "Open a composition to edit layers."))
                     .text_sm()
                     .muted();
             }
@@ -337,7 +343,7 @@ impl Controls<'_> {
         if self.session.busy()
             && self.session.can_cancel
             && ui
-                .button("Cancel pending edit")
+                .button(tr(ui, "Cancel pending edit"))
                 .small()
                 .response()
                 .clicked()
@@ -346,19 +352,25 @@ impl Controls<'_> {
             self.session.can_cancel = false;
         }
         if (editor_relevant || self.session.busy()) && !self.session.status.is_empty() {
-            ui.text(&self.session.status).text_sm().muted().w_fill();
+            ui.text(tr(ui, &self.session.status))
+                .text_sm()
+                .muted()
+                .w_fill();
         }
     }
 
     pub(crate) fn layers(&mut self, ui: &mut cpui::Ui<'_>) {
-        ui.heading("Project and layers").w_fill();
+        ui.heading(tr(ui, "Project and layers")).w_fill();
         let busy = self.busy();
         let previous = self.session.show_times;
-        ui.checkbox(&mut self.session.show_times, "Show selected layer times")
-            .disabled(busy);
+        ui.checkbox(
+            &mut self.session.show_times,
+            tr(ui, "Show selected layer times"),
+        )
+        .disabled(busy);
         let show_times = self.session.show_times;
         let refresh = ui
-            .button("Refresh info")
+            .button(tr(ui, "Refresh info"))
             .small()
             .w_fill()
             .disabled(busy)
@@ -410,9 +422,10 @@ impl Controls<'_> {
         if let Some(info) = &self.session.info {
             ui.text(info).w_fill();
         }
-        ui.text(
+        ui.text(tr(
+            ui,
             "Recall replaces the layer selection. Key and property selections are not restored.",
-        )
+        ))
         .w_fill();
         for (command, label) in [
             (
@@ -426,7 +439,7 @@ impl Controls<'_> {
                     command == crate::bookmark::Command::Remember && view.target.layers.is_empty()
                 });
             if ui
-                .button(label)
+                .button(tr(ui, label))
                 .w_fill()
                 .disabled(disabled)
                 .response()

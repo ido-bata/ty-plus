@@ -1,7 +1,11 @@
 //! Library edits run off the AE and UI threads. No operation runs on registration.
 #[cfg(test)]
 use crate::fixture::AeContext;
-use crate::{dock::Lease, host, ui::navigation::preset};
+use crate::{
+    dock::Lease,
+    host,
+    ui::navigation::{labels::tr, preset},
+};
 #[cfg(not(test))]
 use aepic_core::AeContext;
 use cpui::Ui;
@@ -427,8 +431,9 @@ impl Editor {
     }
 
     fn list(&mut self, ui: &mut Ui<'_>, panel: u8) -> Option<Action> {
+        let hint = tr(ui, "Find a preset or group");
         ui.text_input(&mut self.query)
-            .placeholder("Find a preset or group")
+            .placeholder(hint)
             .w_fill()
             .response();
         let (new, reload) = ui.row().gap(2).w_fill().children(|ui| {
@@ -463,7 +468,7 @@ impl Editor {
                 .copied()
                 .collect::<std::collections::BTreeSet<_>>();
             let placement = if panels.is_empty() {
-                "Not placed".into()
+                tr(ui, "Not placed").into()
             } else {
                 format!(
                     "Panel {}",
@@ -476,7 +481,7 @@ impl Editor {
             };
             if ui.key(&entry.id, |ui| {
                 let clicked = preset(ui, &entry.title, false, false).clicked();
-                ui.text(format!("{} · {placement}", entry.kind))
+                ui.text(format!("{} · {placement}", tr(ui, &entry.kind)))
                     .text_sm()
                     .muted()
                     .w_fill();
@@ -529,8 +534,8 @@ impl Editor {
             ui.text("Scripts run with AE permissions. They can change files and projects beyond this selection. Undo is not guaranteed.").w_fill();
             let (cancel, run) = ui.row().w_fill().gap(4).children(|ui| {
                 (
-                    ui.button("Cancel").clicked(),
-                    ui.button("Trust and run").w_fill().clicked(),
+                    ui.button(tr(ui, "Cancel")).clicked(),
+                    ui.button(tr(ui, "Trust and run")).w_fill().clicked(),
                 )
             });
             if cancel || run {
@@ -560,7 +565,7 @@ impl Editor {
             return self.list(ui, panel);
         }
         if ui
-            .button("Back to library")
+            .button(tr(ui, "Back to library"))
             .small()
             .ghost()
             .w_fill()
@@ -583,9 +588,12 @@ impl Editor {
             .cloned()
         {
             ui.heading(&entry.title).w_fill();
-            ui.text(&entry.kind).text_sm().muted().w_fill();
+            ui.text(tr(ui, &entry.kind)).text_sm().muted().w_fill();
             if !self.editing {
-                ui.text("Destination panel").text_sm().muted().w_fill();
+                ui.text(tr(ui, "Destination panel"))
+                    .text_sm()
+                    .muted()
+                    .w_fill();
                 let current = self.destination.unwrap_or(panel);
                 if let (Some(number), _) = crate::ui::navigation::panels(ui, current, false) {
                     self.destination = Some(number);
@@ -619,12 +627,23 @@ impl Editor {
                 }
                 if entry.kind == "script" {
                     if let Some(connection) = &self.connection {
-                        if ui.button("Review script…").small().w_fill().clicked() {
+                        if ui
+                            .button(tr(ui, "Review script…"))
+                            .small()
+                            .w_fill()
+                            .clicked()
+                        {
                             return Some(Action::Inspect(entry, connection.clone()));
                         }
                     }
                 }
-                if ui.button("Edit details").small().ghost().w_fill().clicked() {
+                if ui
+                    .button(tr(ui, "Edit details"))
+                    .small()
+                    .ghost()
+                    .w_fill()
+                    .clicked()
+                {
                     self.editing = true;
                 }
                 return None;
@@ -635,8 +654,8 @@ impl Editor {
                 .response();
             let (rename, duplicate) = ui.row().w_fill().gap(4).children(|ui| {
                 (
-                    ui.button("Rename").small().w_fill().clicked(),
-                    ui.button("Duplicate").small().w_fill().clicked(),
+                    ui.button(tr(ui, "Rename")).small().w_fill().clicked(),
+                    ui.button(tr(ui, "Duplicate")).small().w_fill().clicked(),
                 )
             });
             if rename {
@@ -650,10 +669,10 @@ impl Editor {
                     "Restore replaces the editor’s saved settings. It does not apply them in AE.",
                 )
                 .w_fill();
-                if ui.button("Restore to editor").w_fill().clicked() {
+                if ui.button(tr(ui, "Restore to editor")).w_fill().clicked() {
                     return Some(Action::Restore(entry));
                 }
-                if ui.button("Replace from editor").w_fill().clicked() {
+                if ui.button(tr(ui, "Replace from editor")).w_fill().clicked() {
                     return Some(Action::Update(entry));
                 }
             } else if entry.kind == "group" {
@@ -664,18 +683,18 @@ impl Editor {
                     }
                 }
                 let selected = self.group(ui);
-                if ui.button("Save group members").w_fill().clicked() {
+                if ui.button(tr(ui, "Save group members")).w_fill().clicked() {
                     return Some(Action::Edit(entry, Edit::Members(selected)));
                 }
             } else if matches!(entry.kind.as_str(), "script" | "preset") {
                 ui.text_input(&mut self.path)
                     .placeholder("Managed asset path")
                     .response();
-                if ui.button("Verify and relink").w_fill().clicked() {
+                if ui.button(tr(ui, "Verify and relink")).w_fill().clicked() {
                     return Some(Action::Edit(entry, Edit::Relink(PathBuf::from(&self.path))));
                 }
             }
-            if ui.button("Remove…").w_fill().clicked() {
+            if ui.button(tr(ui, "Remove…")).w_fill().clicked() {
                 match library::request_removal(&mut self.panel, &entry) {
                     Ok(ticket) => self.confirm = Some((ticket, entry.title)),
                     Err(error) => self.status = ty_plus_tiles::reason(error),
@@ -689,7 +708,7 @@ impl Editor {
                     ("Saved easing", CreateKind::Easing),
                     ("Group", CreateKind::Group),
                 ] {
-                    if ui.button(label).small().w_fill().clicked() {
+                    if ui.button(tr(ui, label)).small().w_fill().clicked() {
                         self.create_kind = Some(kind);
                     }
                 }
@@ -709,7 +728,7 @@ impl Editor {
                         .placeholder("Managed asset path")
                         .w_fill()
                         .response();
-                    ui.button("Verify and register")
+                    ui.button(tr(ui, "Verify and register"))
                         .small()
                         .primary()
                         .w_fill()
@@ -726,7 +745,7 @@ impl Editor {
                         CreateKind::Fade => ("Copy saved Fade settings", "motion"),
                         _ => ("Copy saved Easing curve", "easing"),
                     };
-                    ui.button(label)
+                    ui.button(tr(ui, label))
                         .small()
                         .primary()
                         .w_fill()
@@ -735,7 +754,7 @@ impl Editor {
                 }
                 CreateKind::Group => {
                     let selected = self.group(ui);
-                    ui.button("Create group")
+                    ui.button(tr(ui, "Create group"))
                         .small()
                         .primary()
                         .w_fill()
@@ -750,7 +769,7 @@ impl Editor {
     pub fn ui(&mut self, ui: &mut Ui<'_>, root: Option<&Path>, panel: u8) -> bool {
         let changed = self.poll();
         let Some(root) = root else {
-            ui.text("Choose a workspace first.").w_fill();
+            ui.text(tr(ui, "Choose a workspace first.")).w_fill();
             return changed;
         };
         if !self.busy() && self.entries.iter().any(|entry| !entry.visible()) {
@@ -776,7 +795,7 @@ impl Editor {
             self.start(ui, root, Action::Load);
         }
         if !self.status.is_empty() {
-            ui.text(&self.status).text_sm().muted().w_fill();
+            ui.text(tr(ui, &self.status)).text_sm().muted().w_fill();
         }
         if !self.busy() {
             if let Some(action) = self.edit(ui, panel) {

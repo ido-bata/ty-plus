@@ -1,17 +1,18 @@
 //! The panel and the portable CPUI driver use these exact controls and operation plans.
+use super::navigation::labels::tr;
 use cpui::{Response, Ui};
 use ty_plus_operations::motion::{Motion, MotionPlan, Order};
 
 pub fn saved(ui: &mut Ui<'_>, available: bool, busy: bool) -> [Response; 2] {
     ui.row().w_fill().gap(4).children(|ui| {
         [
-            ui.button("Use saved")
+            ui.button(tr(ui, "Use saved"))
                 .small()
                 .ghost()
                 .w_fill()
                 .disabled(!available || busy)
                 .response(),
-            ui.button("Save fade")
+            ui.button(tr(ui, "Save fade"))
                 .small()
                 .ghost()
                 .w_fill()
@@ -23,19 +24,21 @@ pub fn saved(ui: &mut Ui<'_>, available: bool, busy: bool) -> [Response; 2] {
 
 pub fn parameters(ui: &mut Ui<'_>, motion: &mut Motion) -> Response {
     ui.row().w_fill().gap(6).children(|ui| {
-        ui.text("Interval (f)");
+        ui.text(tr(ui, "Interval (f)"));
         ui.number_input(&mut motion.interval, 0..=u32::MAX)
             .small()
             .w_fill();
     });
     ui.row().w_fill().gap(6).children(|ui| {
-        ui.text("Duration (f)");
+        ui.text(tr(ui, "Duration (f)"));
         ui.number_input(&mut motion.duration, 1..=u32::MAX)
             .small()
             .w_fill();
     });
     let mut reversed = motion.order == Order::BottomFirst;
-    let toggle = ui.checkbox(&mut reversed, "Bottom layer first").response();
+    let toggle = ui
+        .checkbox(&mut reversed, tr(ui, "Bottom layer first"))
+        .response();
     motion.order = if reversed {
         Order::BottomFirst
     } else {
@@ -67,7 +70,7 @@ pub fn summary(preview: &Result<MotionPlan, String>) -> Vec<String> {
 pub fn review(ui: &mut Ui<'_>, preview: &Result<MotionPlan, String>, busy: bool) -> Response {
     let lines = summary(preview);
     for line in &lines {
-        ui.text(line).text_sm().muted().w_fill();
+        ui.text(tr(ui, line)).text_sm().muted().w_fill();
     }
     // A press belongs to the displayed change and all of its target IDs.
     // The dispatcher checks the full precision plan again before writing.
@@ -79,7 +82,7 @@ pub fn review(ui: &mut Ui<'_>, preview: &Result<MotionPlan, String>, busy: bool)
         )
     });
     ui.key((target, &lines), |ui| {
-        ui.button("Apply fade")
+        ui.button(tr(ui, "Apply fade"))
             .small()
             .primary()
             .w_fill()

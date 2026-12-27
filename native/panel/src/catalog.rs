@@ -1,6 +1,6 @@
 //! Catalog UI. Only a confirmation can send a download, install or removal.
 //! File access, network, verification, extraction and registration stay off the UI thread.
-use crate::ui::navigation::preset;
+use crate::ui::navigation::{labels::tr, preset};
 use cpui::Ui;
 #[cfg(all(unix, not(test)))]
 use std::{
@@ -127,7 +127,11 @@ pub struct Editor {
 }
 
 fn button(ui: &mut Ui<'_>, label: &str) -> bool {
-    ui.button(label).small().w_fill().response().clicked()
+    ui.button(tr(ui, label))
+        .small()
+        .w_fill()
+        .response()
+        .clicked()
 }
 
 fn message(error: Failed) -> String {
@@ -310,14 +314,14 @@ impl Editor {
         }
         let changed = self.poll();
         let Some(root) = root else {
-            ui.text("Choose a workspace before opening the catalog.")
+            ui.text(tr(ui, "Choose a workspace before opening the catalog."))
                 .w_fill();
             return changed;
         };
         if let Some(pending) = &self.pending {
-            ui.text(&pending.label).text_sm().w_fill();
+            ui.text(tr(ui, &pending.label)).text_sm().w_fill();
             if pending.cancel.load(Ordering::Acquire) {
-                ui.text("Cancelling. A completed change may still be saved.")
+                ui.text(tr(ui, "Cancelling. A completed change may still be saved."))
                     .text_sm()
                     .muted()
                     .w_fill();
@@ -353,13 +357,13 @@ impl Editor {
             }
         });
         if !self.status.is_empty() {
-            ui.text(&self.status).text_sm().muted().w_fill();
+            ui.text(tr(ui, &self.status)).text_sm().muted().w_fill();
         }
         if self.page == Page::Catalog
             && self.selected.is_none()
             && self.registered.is_some()
             && ui
-                .button("Choose board")
+                .button(tr(ui, "Choose board"))
                 .small()
                 .primary()
                 .w_fill()
@@ -456,8 +460,9 @@ impl Editor {
                 self.status.clear()
             }
         } else {
+            let hint = tr(ui, "Search the catalog");
             ui.text_input(&mut self.query)
-                .placeholder("Search the catalog")
+                .placeholder(hint)
                 .w_fill()
                 .response();
             if button(ui, "Search catalog") {

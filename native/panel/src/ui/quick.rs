@@ -1,5 +1,6 @@
 //! The shelf and Quick use the same controls. Opening one never approves an edit.
-use cpui::{Rect, Ui};
+use super::navigation::labels::tr;
+use cpui::{Locale, Rect, Ui};
 use std::collections::BTreeMap;
 use ty_plus_tiles::{
     library::{Parameters, Recipe},
@@ -21,11 +22,16 @@ pub fn saved(
     busy: bool,
     mut observe: impl FnMut(Slot, Rect),
 ) -> Option<Choice> {
+    if quick {
+        ui.heading(tr(ui, "Quick actions")).w_fill();
+        ui.text(tr(ui, "Review the current selection before applying."))
+            .w_fill();
+    }
     let settings = match settings {
         Ok(settings) => settings,
         Err(error) => {
             if quick {
-                ui.text(reason(error)).w_fill();
+                ui.text(tr(ui, &reason(error))).w_fill();
             }
             return None;
         }
@@ -37,7 +43,7 @@ pub fn saved(
         }
         let bytes = settings.get(slot.kind()).ok().flatten();
         let response = ui.key((slot, bytes), |ui| {
-            ui.button(slot.title())
+            ui.button(tr(ui, slot.title()))
                 .small()
                 .ghost()
                 .w_fill()
@@ -47,17 +53,16 @@ pub fn saved(
         observe(slot, response.rect());
         match parameters {
             Err(error) => {
-                ui.text(reason(error)).text_sm().muted().w_fill();
+                ui.text(tr(ui, &reason(error))).text_sm().muted().w_fill();
             }
             Ok(parameters) => {
                 if let Parameters::Fade(fade) = &parameters {
-                    ui.text(format!(
-                        "{} f apart · {} f long",
-                        fade.interval, fade.duration
-                    ))
-                    .text_sm()
-                    .muted()
-                    .w_fill();
+                    let summary = if ui.locale() == Locale::ja() {
+                        format!("間隔 {} f・長さ {} f", fade.interval, fade.duration)
+                    } else {
+                        format!("{} f apart · {} f long", fade.interval, fade.duration)
+                    };
+                    ui.text(summary).text_sm().muted().w_fill();
                 }
                 if response.clicked() && !busy {
                     return Some(Choice {
@@ -69,6 +74,19 @@ pub fn saved(
         }
     }
     None
+}
+
+pub fn search(ui: &mut Ui<'_>, items: Result<&[Recipe], &Failed>, query: &mut String) {
+    ui.heading(tr(ui, "Named operations")).w_fill();
+    if let Ok(items) = items {
+        if items.is_empty() {
+            ui.text(tr(ui, "Name a saved operation in Library."))
+                .w_fill();
+        } else {
+            let hint = tr(ui, "Find an operation");
+            ui.text_input(query).placeholder(hint).w_fill().response();
+        }
+    }
 }
 
 /// Only same-name registrations need an extra line. The full ID, rather than
@@ -83,7 +101,7 @@ pub fn named(
     let items = match items {
         Ok(items) => items,
         Err(error) => {
-            ui.text(reason(error.clone())).w_fill();
+            ui.text(tr(ui, &reason(error.clone()))).w_fill();
             return None;
         }
     };
@@ -110,7 +128,7 @@ pub fn named(
         };
         ui.text(recipe.title()).w_fill();
         let response = ui.key((index, id, revision), |ui| {
-            ui.button(label)
+            ui.button(tr(ui, label))
                 .w_fill()
                 .disabled(busy || parameters.is_err())
                 .response()
@@ -124,13 +142,13 @@ pub fn named(
                 });
             }
             Err(error) => {
-                ui.text(reason(error)).w_fill();
+                ui.text(tr(ui, &reason(error))).w_fill();
             }
             _ => {}
         }
     }
     if !matched && !query.is_empty() {
-        ui.text("No matching named operations.").w_fill();
+        ui.text(tr(ui, "No matching named operations.")).w_fill();
     }
     None
 }

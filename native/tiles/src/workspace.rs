@@ -73,6 +73,24 @@ fn read_location(file: &Path) -> Result<Option<PathBuf>, Failed> {
 }
 
 impl Location {
+    /// Read only the already selected copy's settings before catalog validation.
+    /// A damaged settings file cannot authorize opening another directory.
+    pub fn settings_root(&self) -> Result<PathBuf, Failed> {
+        let folder = match self {
+            Self::Isolated(path) => return test_copy(path),
+            Self::Preferences(folder) => folder,
+        };
+        if !folder.is_absolute() || folder.symlink_metadata().is_ok_and(|m| !m.is_dir()) {
+            return Err(unchanged("Invalid preferences folder."));
+        }
+        let path = read_location(&folder.join("location"))?.ok_or(Failed::NoTarget)?;
+        let root = test_copy(&path)?;
+        if root != path {
+            return Err(unchanged("Workspace moved."));
+        }
+        Ok(root)
+    }
+
     pub fn open(&self, choice: Choice, active: impl Fn() -> bool) -> Result<PathBuf, Failed> {
         if !active() {
             return Err(Failed::Expired);
@@ -91,11 +109,7 @@ impl Location {
         let mut private_parent = None;
         let root = match choice {
             Choice::Resume => {
-                let path = current.ok_or(Failed::NoTarget)?;
-                let root = test_copy(&path)?;
-                if root != path {
-                    return Err(unchanged("Workspace moved."));
-                }
+                let root = self.settings_root()?;
                 migration::validate(&root).map_err(unchanged)?;
                 return Ok(root);
             }
@@ -133,6 +147,9 @@ impl Location {
             }
             Choice::Open(copy) => test_copy(&copy)?,
         };
+        // A copy can pass migration checks but have unreadable settings history.
+        // Verify both files before publishing it as the selected workspace.
+        crate::preferences::Snapshot::read(&root).map_err(unchanged)?;
         migration::validate(&root).map_err(unchanged)?;
         if folder.starts_with(&root) || root.starts_with(folder) {
             return Err(unchanged("Choose a separate workspace."));

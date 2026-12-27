@@ -1,3 +1,4 @@
+use super::navigation::labels::tr;
 use cpui::{Response, Ui};
 use ty_plus_operations::{
     easing::{EasingPlan, Segment},
@@ -49,13 +50,17 @@ pub fn confirm(ui: &mut Ui<'_>, plan: &EasingPlan, busy: bool) -> [Response; 2] 
             ui.text(line).text_sm().muted().w_fill();
         }
     }
-    ui.text("Only this interval · One Undo")
+    ui.text(tr(ui, "Only this interval · One Undo"))
         .text_sm()
         .muted()
         .w_fill();
     [
-        ui.button("Cancel").small().ghost().w_fill().response(),
-        ui.button("Apply to two keys")
+        ui.button(tr(ui, "Cancel"))
+            .small()
+            .ghost()
+            .w_fill()
+            .response(),
+        ui.button(tr(ui, "Apply to two keys"))
             .small()
             .primary()
             .w_fill()

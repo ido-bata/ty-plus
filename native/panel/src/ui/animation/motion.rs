@@ -1,4 +1,5 @@
 //! Read AE once for the preview, edit locally, then bind a fresh plan at dispatch.
+use super::navigation::labels::tr;
 use crate::editing::{Controls, Failed, Host};
 #[cfg(test)]
 use crate::fixture::{fade_apply as apply, motion_snapshot as snapshot};
@@ -294,9 +295,12 @@ impl Editor {
     pub fn ui(&mut self, ui: &mut cpui::Ui<'_>, controls: &mut Controls<'_>) {
         if let Some(placement) = &self.binding {
             if !placement.visible() {
-                ui.text("This preset changed or was removed. Reopen it from Presets.")
-                    .w_fill();
-                if ui.button("Reset fade").w_fill().clicked() {
+                ui.text(tr(
+                    ui,
+                    "This preset changed or was removed. Reopen it from Presets.",
+                ))
+                .w_fill();
+                if ui.button(tr(ui, "Reset fade")).w_fill().clicked() {
                     *self = Self::default();
                 }
                 return;
@@ -304,11 +308,11 @@ impl Editor {
             ui.text(placement.title()).w_fill();
         }
         let displayed = self.definition;
-        ui.text("Fade in from each layer’s IN").w_fill();
+        ui.text(tr(ui, "Fade in from each layer’s IN")).w_fill();
         self.saved(ui, controls);
         super::fade::parameters(ui, &mut self.definition);
         let refreshed = ui
-            .button("Refresh selection")
+            .button(tr(ui, "Refresh selection"))
             .small()
             .ghost()
             .disabled(controls.busy())

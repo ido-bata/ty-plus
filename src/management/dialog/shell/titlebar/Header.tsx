@@ -1,4 +1,4 @@
-import { cx } from "@ty-plus/ui";
+import { BrandMark, cx } from "@ty-plus/ui";
 import type { HTMLAttributes, JSX } from "react";
 import { css } from "@/styled-system/css";
 
@@ -39,6 +39,9 @@ export function Header({
 			<h1
 				className={cx(
 					css({
+						display: "flex",
+						alignItems: "center",
+						gap: "2",
 						margin: "0",
 						fontSize: "var(--ty-text-size-md)",
 						fontWeight: "semibold",
@@ -47,7 +50,8 @@ export function Header({
 					titleClassName,
 				)}
 			>
-				{title}
+				<BrandMark className={css({ flexShrink: 0 })} />
+				<span>{title}</span>
 			</h1>
 			{meta ? (
 				<span

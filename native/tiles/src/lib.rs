@@ -9,6 +9,7 @@ pub mod settings;
 mod worker;
 use std::path::{Path, PathBuf};
 pub use ty_plus_commands::{Failed, Panel, Request};
+pub use ty_plus_workspace::preferences;
 use ty_plus_workspace::presets::resolve_ffx;
 pub use ty_plus_workspace::presets::{load_ffx, FfxTile};
 

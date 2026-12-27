@@ -1,5 +1,5 @@
 //! Layout commands share a panel's selection. They never enter the AE undo stack.
-use super::grid::Tab;
+use super::{grid::Tab, navigation::labels::tr};
 use cpui::{Response, Ui};
 use ty_plus_tiles::workspace::{Change, Widget};
 
@@ -30,7 +30,7 @@ pub fn edit(
     if let Some((id, rect)) = &tab.selected {
         let invalid = super::grid::draft_error(tab.board.as_deref()?, id, *rect).is_some();
         let response = ui
-            .button("Save position and size")
+            .button(tr(ui, "Save position and size"))
             .small()
             .primary()
             .disabled(busy || invalid)
@@ -46,7 +46,7 @@ pub fn edit(
     }
     if tab.selected.is_some() {
         let cancel = ui
-            .button("Cancel changes")
+            .button(tr(ui, "Cancel changes"))
             .small()
             .ghost()
             .disabled(busy)
@@ -59,7 +59,7 @@ pub fn edit(
     let locked = busy || tab.dirty();
     let board = tab.board.as_ref()?;
     let add = ui
-        .button("Add widget")
+        .button(tr(ui, "Add widget"))
         .small()
         .ghost()
         .disabled(locked)
@@ -89,7 +89,7 @@ pub fn edit(
             };
             if ui
                 .key(("widget", widget.kind()), |ui| {
-                    super::navigation::preset(ui, label, false, locked || change.is_none())
+                    super::navigation::preset(ui, tr(ui, label), false, locked || change.is_none())
                 })
                 .clicked()
                 && !locked
@@ -104,7 +104,12 @@ pub fn edit(
     }
     let mut edit = None;
     let mut button = |ui: &mut Ui<'_>, name: &'static str, change: Change, locked: bool| {
-        let response = ui.button(name).small().disabled(locked).w_fill().response();
+        let response = ui
+            .button(tr(ui, name))
+            .small()
+            .disabled(locked)
+            .w_fill()
+            .response();
         observe(name, response);
         if response.clicked() && !locked {
             edit = Some(change);

@@ -1,52 +1,78 @@
-# native panel UI/UX 改善の before/after 記録（#1129）
+# 制作パネルの画面と操作の比較（#1129）
 
-対象: `release-0-15-0` の native AE パネル（`native/panel`）。正本 Issue は
-`ido-bata/ty-plus#1129`。ここでは同一条件の実画面（CPUI Offscreen レンダリング）
-と操作記録の改善前後を記録する。AE 実機での確認は #1120 / #1101 の gate に委ねる。
+既存コピーを開いてから更新先の保存まで、幅 360・高さ 480 では入力が 53 回から 48 回、スクロールが 13 回から 0 回になった。反復適用は画面を移らず 1 クリックのまま。取得した素材をもう一度検索する必要がなくなり、配置を保存するボタンも移動先のすぐ下に出る。
 
-## 記録方法
+本番の `PanelApp` に CPUI のポインター・キー・文字列入力を送り、Windows の非対話セッションで画面を描いた。AE の選択と書き込み先、ドック、通信先、保存先の指定は試験用に置き換えた。登録・配置・設定は実際に試験用コピーに保存し、読み直した。**AE の映像やタイムラインが変わったことを示す記録ではない。**
 
-- ハーネス: `native/tiles/tests/proof/`（`#[path]` で panel の実 UI モジュールを
-  取り込み、`cpui::Offscreen` で実フレームを描画する）。
-- 条件: 幅 240 / 360 / 600、scale 1x / 2x。画面は chooser / presets / presets-edit /
-  presets-busy / quick の 5 系統。`TY_PLUS_PROOF_TAG=before|after` と
-  `TY_PLUS_CAPTURE_LAYOUT=1` で `.tmp/runs/panel-proof/` へ PPM と
-  `operations-<tag>.jsonl` を出力する。
-- 改善前: `release-0-15-0` @ `8a0f19fd`。改善後: 本変更を含む commit。
+## 画面で見る変更点
 
-## issue → 変更 → 結果
+比較画像は上段が変更前、下段が変更後。各コマはパネル全体で、内容が下に続く場合も表示域を切り詰めていない。画像は制作パネルの担当者が操作回帰の判断に使う。画面構成や主要操作が変わったときは、同じ条件で取り直す。
 
-| #1129 の要求 | 変更 | 結果 |
-| --- | --- | --- |
-| 頻度に応じた操作モデル（内部 module 数をそのまま並べない） | ツールナビを 8 個の大きな labeled button の 2/4 列 grid から、適用系→調整系→管理系の順に並べた 1 段の icon rail へ変更。label は tooltip と各画面の heading が担う | nav の占有高さが 140px→24px（`operations-*.jsonl` の `layout-metrics` で計測）。canvas 部分がその分広がる |
-| 初見でラベル・アイコンの意味が分かる | icon は `IconName`（Presets=Layers, Quick=Zap, Align=AlignCenter, Fade=Droplet, Easing=PenTool, Workspace=Folder, Library=Files, Online=Globe）。accessible name と tooltip に正式名を残す。heading を持たなかった Presets / Library / Online にも nav label と同じ heading を追加し、tooltip 非依存環境での手がかりを確保 | hover で正式名が出る。全 8 画面が見出しを持つ。`presets-*` / `quick` 画面（after 再取得）で heading を確認 |
-| 日常操作（preset の繰り返し適用、fade/easing の微調整→保存→再利用）の短縮 | 適用ボタンに `IconName::Play` を付与。Quick 画面の saved/named 導線は既存のまま nav が 1 段化して到達コストが下がる | `operations-after.jsonl` で select→apply-selected→double-click apply の経路を記録 |
-| 失敗・キャンセル時の復帰 | workspace 操作中（preset 適用・workspace 読み込み）は status 行を表示したまま全画面を維持する。Presets / Workspace / Quick / Layers は control を busy で disabled にし、editor 系画面（Fade / Easing / Align）も `Controls::busy()` が workspace busy を含むようになり action button が disabled になる（draft の編集は継続可能、dispatch は従来どおり gate）。Library / Online は各画面固有の busy 表示を維持 | proof harness を `PanelApp::ui` と同じ busy 分岐に揃え、`presets-busy` 画面（after 再取得）で status と canvas が同時に見えることを確認。editor 画面は host 依存で offscreen 対象外、`cargo check --features e2e` と既存 test で検証。実機での体感は #1120 / #1101 待ち |
-| 設定・dock 幅・theme | 幅 240/360/600 × scale 1/2 で全 control が画面内・非重複であることを `controls_fit_and_do_not_overlap_at_dock_widths` が検証 | icon rail は 240px でも 1 段に収まる（nav rect: y=0..24, 各 24px） |
-| widget 編集→通常利用の区別 | layout 編集の冒頭に "Edit layout" heading を追加し、toggle label を未編集時 "Edit layout" / 編集中 "Editing layout" に変えて mode を明示 | `presets-edit` 画面（after 再取得）で heading を確認。drag 中の視覚 feedback は未変更 |
+### 初回と反復適用
 
-## 操作記録の比較
+![初回、選択直後、反復適用後。360×480](../assets/board.webp)
 
-`operations-before.jsonl` / `operations-after.jsonl`（各 40 行前後）に、
-click / double-click / apply-selected / switch-panel / open-widget /
-edit-layout / layout-metrics を同じ順序で記録した。after では
-`apply-selected`（Apply selected preset ボタン経由の適用）も明示的に通る。
+初回の保存先未設定をエラーとして見せず、`Start empty` から保存先を入力せずに始められるようにした。既存コピーを開く経路と移行元からのコピーも残した。日常の入口は `Board`。上部の 8 アイコンを `Board / Adjust / Library / Setup` に分け、調整や管理の選択肢は必要なときだけ表示する。アイコンだけの一段表示は面積を節約できる反面、初見では各機能を探すのにホバーが必要だった。
 
-## 検証
+適用欄の位置は選択前後で変わらない。タイルの最初のクリックは選択だけで、二度押しと明示的な適用はそれぞれ 1 回だけ処理する。別の試験で対象をレイヤー 1 から 2 に切り替え、同じプリセットの次の適用先が 2 になることも確認した。
 
-- `RUSTUP_TOOLCHAIN=stable cargo test`（`native/tiles`）: 全 67 test 通過。
-  `navigation::tests` の layout test は icon rail 前提に更新（tool nav の
-  最小幅を 24px、それ以外は従来どおり 36/64px）。
-- `TY_PLUS_CAPTURE_LAYOUT=1 TY_PLUS_PROOF_TAG=after cargo test --test proof` で
-  after 側の PPM / JSONL を再生成済み。
+### 検索、取得、配置
 
-## 残る制約・未実施
+![検索結果、登録直後、配置先の選択、適用後。240×480](../assets/library.webp)
 
-- AE 実機・実 dock での表示確認は未実施（#1120 / #1101 の gate）。
-- 第三者による画面・操作レビューは未実施。今回は agent 自身の before/after
-  記録と layout test による機械的検証が範囲。
-- busy 中の画面維持は Library / Online を除く全画面に拡大した。編集中の
-  drag feedback、Library/Online 画面の個別 polish は今回の対象外。
-- アイコンのみの nav は tooltip 依存のため、tooltip を出せない環境では
-  各画面 heading が唯一の手がかりになる（Presets / Library / Online に
-  heading を追加済み）。
+以前は種類と版が先に並び、幅 240 で目的の名前が `Studi…` までしか読めなかった。新しい一覧では名前を先に示す。確認して取得した後は `Choose board` から登録 ID に対応する詳細を開く。配置先を決めるとその面に戻る。取得や配置では実行しない。ローカル一覧では同じ登録の重複をなくし、種類と配置先を示す。詳細、編集、新規作成、削除確認、スクリプトの確認は別の操作にした。
+
+### 制作と再利用
+
+![Fade、Easing、Quick。360×480](../assets/motion.webp)
+
+選択中のレイヤーを確認して Fade の順序や Easing の両端を変え、適用、保存、Quick から再利用する。カーブは適用前に全体が見える位置に置き、ハンドルの数値調整は `Fine tune` にまとめた。以前の画面で行った処理の成功表示は、別の調整画面には持ち越さない。
+
+### 移動とサイズ変更
+
+![編集開始と保存後。360×480](../assets/layout.webp)
+
+2 面目のタイルを 1 行下に動かし、幅を 1 から 2 に変更した。変更前は数値欄で入力、変更後は本体と右下のつまみをドラッグした。離しただけでは保存しない。保存または取消までは `Done`、別の面への移動、ほかのタイルの編集を無効にする。スナップショットは位置とサイズの保存とは別の操作で、AE の Undo には含めない。
+
+![変更後のみ。移動、拡大、衝突、ウィジェット追加後、登録削除の確認、新規作業面](../assets/guards.webp)
+
+移動先が埋まっている場合は赤い輪郭と理由を表示し、保存を禁止する。取り消した後に保存済みの座標と幅が変わっていないこと、追加したレイヤー情報ウィジェットが面を切り替えても残り、通常利用で開けることを確認した。
+
+### 失敗と復帰
+
+![選択なし、通信失敗、検索中、取消後。240×480](../assets/recovery.webp)
+
+適用ボタンを押したまま対象を解除しても書き込まず、通信失敗と取消の後も登録内容は変わらない。再検索、取得、配置、適用まで同じセッションで進めた。登録削除の確認で取り消した後は直前の全登録と照合した。
+
+![変更後のみ。処理中の作業面、設定の日本語再読込、対象を変えた反復適用、既存コピーの移行後](../assets/settings.webp)
+
+設定を日本語、英語の順に読み直し、適用回数が増えないことを確認した。日本語表示にも更新先の状態など一部英語が残る。
+
+## 同じ条件での操作数
+
+幅 360、高さ 480、暗色、1 倍。入力はクリック、キー、文字列入力、ドラッグを各 1 回とする。スクロールは 100 論理 px の入力ごとに数える。画面の再描画や処理待ちは入力に含めない。
+
+| 課題 | 入力 前→後 | スクロール 前→後 | 経路の差 |
+| --- | ---: | ---: | --- |
+| 既存コピーを開き初回適用 | 5→5 | 1→0 | 選択後に画面を送らず適用 |
+| 再適用と面の切替 | 4→4 | 0→0 | 再適用 1 回と、2→3→2 の切替 3 回 |
+| 移動、サイズ変更、保存、通常利用に戻る | 9→7 | 2→0 | 数値欄の選択とキー入力を 2 回のドラッグに変更 |
+| Fade の調整、保存、再利用 | 8→8 | 0→0 | 調整→Quick→調整 |
+| Easing の調整、保存、再利用 | 9→9 | 8→0 | 詳細設定を開かずにプレビューと適用が可能 |
+| 通信失敗、再検索、取消 | 4→5 | 0→0 | Online 直行から Library→Online へ 1 操作増加 |
+| 再試行から取得、配置、実行まで | 11→7 | 2→0 | 一覧での検索語の再入力と手動の面切替を廃止 |
+| 更新先を beta に変更して保存 | 3→3 | 0→0 | 更新自体は行わない |
+
+全条件で共通課題の入力は 53→48 回。1 倍と 2 倍でスクロール数は同じだった。幅 240 は 16→2 回、幅 360 と 600 は 13→0 回。明色の [360×320](../assets/compact.webp) では 29→10 回で、短いドックでは対象や確認内容を読むためのスクロールが残る。[幅 600 の一覧](../assets/wide.webp) と [幅 240 の 2 倍表示](../assets/scale.webp) も比較できる。
+
+幅 360、高さ 480、1 倍で入力後の描画と処理待ち（`settle`）の合計は 8.047 秒と 2.650 秒。各 1 回の観測で、キャッシュや端末負荷を統制した速度試験ではない。ドラッグ中の描画は含まない。利用者が迷った時間や人間の誤操作率は測っていない。変更後だけで追加した新規開始、コピー移行、別対象への反復、衝突と取消などは共通課題の合計から外した。
+
+## レビューと再現
+
+独立した操作記録のレビューで、最初の改修案でも配置保存と終了に合計 3 回のスクロールが必要だと分かった。別の画像レビューでは、登録済みなのに再登録に見える案内、適用欄の下で切れるカーブ、`Done` と保存の区別が指摘された。案内と曲線の位置を変え、保存を数値欄より前に移し、未保存時の離脱を防いだ。再撮影した画面と操作記録で確認した。いずれも人間による実測ではない。
+
+比較元は監査時の `f538861d` に試験境界を加えた `a52bd490`、変更後は `de915074` に #1128（`87b0f41e`）を統合して再検証した `native` ツリー `55db5da9482ee972960f759a0da4e35417256a10`。旧 `251e26bb` の構成、`8a0f19fd` 時点を基にした部品テスト、[v0.14.0 の Storybook 画像](https://github.com/ido-bata/ty-plus/actions/runs/51984177028) は同条件の操作計測には使っていない。旧版の一覧で名前、種類、配置状態を併記していた点は参考にしたが、1280×720 の部品表示を狭い AE ドックと同等には扱わない。
+
+変更直前の `a29d29a3` についても、`a52bd490` に同版の `mark.rs` と `navigation.rs` を重ね、7 条件で再測定した。監査時と入力数・スクロール数は同じだった。幅 360、高さ 480、1 倍の処理待ちは 3.888 秒で、同じ操作でも測定ごとに差が出る。変更後も #1147 のマークを使っている。
+
+各リビジョンの `native/tiles` で `TY_PLUS_PROOF_TAG=review1 cargo +stable test --locked --test proof production_tasks` を実行する。タグには未使用の英数字を使う。各条件の全画面と入力列は `.tmp/runs/panel-proof/` に出力される。[試験手順](../../native/tiles/tests/proof/README.md) と [統合先の PR #1150](https://github.com/ido-bata/ty-plus/pull/1150) を参照。実ドック、OS の入力、AE での適用結果と Undo は #1120 / #1101 の確認範囲。配布と公開は対象外。

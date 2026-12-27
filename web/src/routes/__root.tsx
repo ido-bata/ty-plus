@@ -60,7 +60,10 @@ export const Route = createRootRoute({
 			{ property: "og:type", content: "website" },
 			{ property: "og:url", content: SITE.url },
 		],
-		links: [{ rel: "icon", href: "/favicon.svg", type: "image/svg+xml" }],
+		links: [
+			{ rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+			{ rel: "apple-touch-icon", href: "/brand/touch.png" },
+		],
 	}),
 	component: RootComponent,
 });

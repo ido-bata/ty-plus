@@ -1,4 +1,5 @@
 //! Source and destination are separate selections. Only Apply opens an undo group.
+use super::navigation::labels::tr;
 use super::{
     curve_review::interval,
     transfer::{self, Preview},
@@ -124,12 +125,12 @@ fn graph(ui: &mut Ui<'_>, curve: Curve) {
 
 fn edit_handle(ui: &mut Ui<'_>, title: &str, handle: &mut Handle) {
     ui.row().w_fill().gap(6).children(|ui| {
-        ui.text(title);
+        ui.text(tr(ui, title));
         let mode = match handle.kind {
             Kind::Linear => "Linear",
             Kind::Bezier => "Bezier",
         };
-        if ui.button(mode).response().clicked() {
+        if ui.button(tr(ui, mode)).response().clicked() {
             *handle = match handle.kind {
                 Kind::Linear => Handle {
                     kind: Kind::Bezier,
@@ -141,7 +142,7 @@ fn edit_handle(ui: &mut Ui<'_>, title: &str, handle: &mut Handle) {
     });
     if handle.kind == Kind::Bezier {
         ui.row().w_fill().gap(6).children(|ui| {
-            ui.text("Slope");
+            ui.text(tr(ui, "Slope"));
             ui.number_input(&mut handle.slope, f64::MIN..=f64::MAX)
                 .step(0.1)
                 .decimals(4)
@@ -149,7 +150,7 @@ fn edit_handle(ui: &mut Ui<'_>, title: &str, handle: &mut Handle) {
                 .w_fill();
         });
         ui.row().w_fill().gap(6).children(|ui| {
-            ui.text("Influence %");
+            ui.text(tr(ui, "Influence %"));
             ui.number_input(&mut handle.influence, 0.1..=100.)
                 .step(1.)
                 .decimals(3)
@@ -186,14 +187,17 @@ impl Editor {
 
     pub fn ui(&mut self, ui: &mut Ui<'_>, controls: &mut Controls<'_>) {
         if self.binding.as_ref().is_some_and(|p| !p.visible()) {
-            ui.text("This preset changed or was removed. Reopen it from Presets.")
-                .w_fill();
-            if ui.button("Reset curve").w_fill().clicked() {
+            ui.text(tr(
+                ui,
+                "This preset changed or was removed. Reopen it from Presets.",
+            ))
+            .w_fill();
+            if ui.button(tr(ui, "Reset curve")).w_fill().clicked() {
                 *self = Self::default();
             }
             return;
         }
-        ui.text("Easing · Two adjacent keys on one numeric property")
+        ui.text(tr(ui, "Easing · Two adjacent keys on one numeric property"))
             .w_fill();
         if let Err(error) = self.edit(ui, controls) {
             self.status = ty_plus_tiles::reason(error);
@@ -233,13 +237,13 @@ impl Editor {
         let busy = controls.busy();
         let (take, load) = ui.row().w_fill().gap(4).children(|ui| {
             (
-                ui.button("Capture curve")
+                ui.button(tr(ui, "Capture curve"))
                     .small()
                     .ghost()
                     .w_fill()
                     .disabled(busy)
                     .clicked(),
-                ui.button("Use saved")
+                ui.button(tr(ui, "Use saved"))
                     .small()
                     .ghost()
                     .w_fill()
@@ -267,7 +271,7 @@ impl Editor {
             .w_fill();
         let _ = transfer::shape(ui, &mut curve, busy);
         if ui
-            .button("Fine tune")
+            .button(tr(ui, "Fine tune"))
             .small()
             .ghost()
             .disabled(busy)
@@ -288,13 +292,13 @@ impl Editor {
         graph(ui, curve);
         let (save, inspect) = ui.row().w_fill().gap(4).children(|ui| {
             (
-                ui.button("Save curve")
+                ui.button(tr(ui, "Save curve"))
                     .small()
                     .ghost()
                     .w_fill()
                     .disabled(controls.busy())
                     .clicked(),
-                ui.button("Preview target")
+                ui.button(tr(ui, "Preview target"))
                     .small()
                     .primary()
                     .w_fill()

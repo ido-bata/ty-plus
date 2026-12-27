@@ -1,4 +1,9 @@
-import { Button, heading1Class, mutedBodyTextClass } from "@ty-plus/ui";
+import {
+	BrandMark,
+	Button,
+	heading1Class,
+	mutedBodyTextClass,
+} from "@ty-plus/ui";
 import { type JSX, useCallback, useEffect } from "react";
 import { Animation } from "@/function/onboarding/ui/Animation";
 import { useCep } from "@/management/ae/cep/contexts/CepContext";
@@ -101,7 +106,12 @@ export function SetupRequired(): JSX.Element {
 		<div className={wrapperClass} data-testid="setup-required">
 			<div className={innerClass}>
 				<div className={headerClass}>
-					<h2 className={heading1Class}>{t("secondaryPanel.title")}</h2>
+					<h2 className={heading1Class}>
+						<span className={css({ display: "inline-block" })}>
+							<BrandMark />
+						</span>{" "}
+						{t("secondaryPanel.title")}
+					</h2>
 					<p className={mutedBodyTextClass}>
 						{t("secondaryPanel.description")}
 					</p>
