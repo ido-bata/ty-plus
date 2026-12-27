@@ -442,6 +442,7 @@ impl Shelf {
         });
         if ui
             .button(tr(ui, "Reload workspace"))
+            .small()
             .disabled(busy)
             .w_fill()
             .clicked()

@@ -256,6 +256,11 @@ impl App for Proof {
                 ui.text("Open a composition to edit layers.");
                 if busy {
                     ui.text(&self.shelf.status).w_fill();
+                    // Mirrors PanelApp::ui: canvas screens stay visible but
+                    // disabled while a workspace operation is in flight.
+                    if !matches!(self.tool, Tool::Presets | Tool::Workspace | Tool::Layers) {
+                        return;
+                    }
                 }
                 match self.tool {
                     Tool::Layers => {
@@ -541,6 +546,7 @@ fn reloading_the_same_panel_rereads_the_language_without_applying_a_preset() {
         app.wait_for_panel(&mut ctx, &mut surface, 1);
         let button = reload(&ctx, label);
         assert_eq!(button, english);
+        assert_eq!(button.h, Theme::dark().control_height_sm);
         assert!(app.tile_rect("tile-fade").is_some());
         assert!(app.operations.is_empty());
     }
