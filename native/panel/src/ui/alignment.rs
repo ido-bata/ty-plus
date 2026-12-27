@@ -5,14 +5,19 @@ mod spatial;
 
 use self::arrange::Mode;
 use super::navigation::labels::tr;
-use crate::{
-    editing::{unchanged, Controls, Failed, Host},
-    generated::scripts::{self, TsLayerTiming},
-};
+use crate::editing::{unchanged, Controls, Failed, Host};
+#[cfg(test)]
+use crate::fixture::{alignment_snapshot as snapshot, timing_apply as apply};
+#[cfg(not(test))]
+use crate::generated::scripts::{self, TsLayerTiming};
+#[cfg(not(test))]
 use aepic_core::script::ScriptContext;
-use ty_plus_operations::alignment::{frames, Alignment, AlignmentPlan, Snapshot, Span};
+#[cfg(not(test))]
+use ty_plus_operations::alignment::{frames, Snapshot, Span};
+use ty_plus_operations::alignment::{Alignment, AlignmentPlan};
 use ty_plus_tiles::reason;
 
+#[cfg(not(test))]
 fn snapshot(host: &Host<'_>) -> Result<Snapshot, Failed> {
     let unavailable = |_| unchanged("Cannot read the selected layer timing.");
     let fps = host.comp.fps(host.ctx).map_err(unavailable)?;
@@ -58,6 +63,7 @@ fn resolve(host: &Host<'_>, shown: &AlignmentPlan) -> Result<AlignmentPlan, Fail
     shown.definition.plan(&snapshot(host)?).map_err(unchanged)
 }
 
+#[cfg(not(test))]
 fn apply(host: &Host<'_>, plan: AlignmentPlan) -> Result<String, Failed> {
     let comp = plan.target.comp.id.into();
     let fps = plan.changes.fps;

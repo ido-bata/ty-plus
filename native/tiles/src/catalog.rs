@@ -1,9 +1,11 @@
 //! Approval binds a catalog row to one request. Only a verified, published
 //! loose asset reaches the library. No branch here dispatches an AE command.
 mod package;
+#[doc(hidden)]
+pub use crate::worker::Endpoint;
 use crate::{
     test_copy,
-    worker::{digest, is_digest, Endpoint, Worker},
+    worker::{digest, is_digest, Worker},
     Failed, Panel,
 };
 use package::{install, Removal};
@@ -17,13 +19,33 @@ use std::{
     sync::atomic::{AtomicBool, Ordering},
 };
 use ty_plus_commands::{catalog::Selection, Action, Ticket};
+#[doc(hidden)]
+pub use ty_plus_protocol::CanonicalMethod as Method;
 pub use ty_plus_protocol::OnlineCatalogSearchItem as Item;
-use ty_plus_protocol::{
-    CanonicalMethod as Method, OnlineCatalogSearchResult, OnlineDownloadRequest,
-};
+use ty_plus_protocol::{OnlineCatalogSearchResult, OnlineDownloadRequest};
 use ty_plus_workspace::{checked_file, downloads, presets::with_snapshot, publish_directory};
 
 pub type Register = fn(&Path, &str, &str, &Path, &str) -> io::Result<String>;
+
+/// No transport, consent or registration on this path. Reopen the exact loose
+/// file acknowledged by the worker, even if a second row has the same title.
+pub fn registered(root: &Path, id: &str, item: &Item) -> Result<crate::library::Entry, Failed> {
+    let selected = Selection::from_detail(item, 0).ok_or_else(mismatch)?;
+    let (content, file) = selected.detail();
+    let key = format!("{content}-r{}", file.revision);
+    ty_plus_workspace::library::downloaded(
+        &test_copy(root)?,
+        id,
+        &key,
+        Path::new(&selected.destination()),
+        &file.sha256.to_ascii_lowercase(),
+    )
+    .map_err(|_| {
+        Failed::Unchanged(
+            "Registration changed. Open Saved downloads and review this revision again.".into(),
+        )
+    })
+}
 
 fn mismatch() -> Failed {
     Failed::Unchanged("Catalog details, saved receipt or file changed. Refresh and review.".into())
@@ -221,7 +243,8 @@ impl Job {
         self.execute(root, &Worker(resources), register, cancel)
     }
 
-    fn execute(
+    #[doc(hidden)]
+    pub fn execute(
         self,
         root: &Path,
         worker: &impl Endpoint,

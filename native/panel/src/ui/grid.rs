@@ -48,7 +48,7 @@ pub struct Tab {
     pub board: Option<Arc<Board>>,
     pub focus_search: bool,
     pub(crate) detaching: Option<String>,
-    chosen: Option<FfxTile>,
+    pub(crate) chosen: Option<FfxTile>,
 }
 
 impl Tab {

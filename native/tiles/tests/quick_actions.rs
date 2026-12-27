@@ -476,6 +476,62 @@ fn two_clicks_reuse_each_named_operation_in_a_new_session_without_reentering_val
 }
 
 #[test]
+fn imported_named_edits_keep_their_ids_but_never_a_source_selection_or_approval() {
+    use ty_plus_tiles::workspace::{Choice, Location};
+    let (dir, root, fade, curve) = workspace();
+    let base = dir.path().canonicalize().unwrap();
+    let prefs = Location::Preferences(base.join("source-prefs"));
+    let dest = Location::Preferences(base.join("destination-prefs"));
+    let source = prefs.open(Choice::Open(root), || base.is_dir()).unwrap();
+    let out = base.join("export");
+    let target = base.join("import");
+    fs::create_dir(&out).unwrap();
+    fs::create_dir(&target).unwrap();
+    let mut old = View::open(&source, true);
+    Dock::new(&mut old, 360.).click(&mut old, &fade);
+    assert!(old.lines[0].contains("Comp ID 7"));
+    old.panel.set_visible(false);
+    let pack = prefs.export(&source, &out, || base.is_dir()).unwrap();
+    let imported = dest
+        .open(
+            Choice::ImportPack {
+                source: pack,
+                destination: target,
+            },
+            || base.is_dir(),
+        )
+        .unwrap();
+    assert_eq!(
+        dest.open(Choice::Resume, || base.is_dir()).unwrap(),
+        imported
+    );
+    for (id, quick) in [(&fade, true), (&curve, false)] {
+        let mut app = View::open(&imported, quick);
+        app.destination = composition(12, 24.);
+        app.keys.last.time = 4.;
+        let mut dock = Dock::new(&mut app, 240.);
+        dock.click(&mut app, id);
+        assert!(app.lines[0].contains("Comp ID 12"));
+        assert_eq!((app.calls, app.writes), (0, 0));
+        dock.click(&mut app, "apply");
+        assert_eq!(app.outcome, Some(Ok(())));
+        assert_eq!((app.calls, app.writes), (1, 1));
+        if quick {
+            assert_eq!(app.timeline.0[&32][1].time, 1.25);
+            assert_eq!(app.timeline.0[&22][1].value, 55.);
+        } else {
+            assert_eq!(app.keys.first.outgoing.speed, -30.);
+            assert_eq!(app.keys.last.incoming.speed, -10.);
+        }
+    }
+    assert_eq!((old.calls, old.writes), (0, 0));
+    assert_eq!(
+        prefs.open(Choice::Resume, || base.is_dir()).unwrap(),
+        source
+    );
+}
+
+#[test]
 fn saved_and_same_name_fades_share_one_confirmation_on_a_new_composition() {
     let (_dir, root, fade, _) = workspace();
     for quick in [false, true] {

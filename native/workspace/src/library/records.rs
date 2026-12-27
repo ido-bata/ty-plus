@@ -1,10 +1,10 @@
 //! Metadata-only edits. Groups hold ordered IDs; they are never executable batches.
 use super::{
-    documents::{Documents, RECIPES},
+    documents::{supported, Documents},
     modify, ChangeError, Entry,
 };
 use crate::{
-    catalog::{id, GROUPS, PRESETS},
+    catalog::{id, GROUPS, PRESETS, RECIPES},
     downloads,
     files::{self, invalid},
 };
@@ -19,6 +19,10 @@ use std::{
 
 pub enum New {
     Local(PathBuf),
+    Folder {
+        path: PathBuf,
+        recursive: bool,
+    },
     Group(Vec<Entry>),
     Recipe {
         operation: String,
@@ -28,6 +32,12 @@ pub enum New {
 
 pub enum Edit {
     Rename(String),
+    Description(String),
+    Picture {
+        path: PathBuf,
+        sha256: String,
+        icon: bool,
+    },
     Duplicate(String),
     Place(u8),
     Relink(PathBuf),
@@ -50,7 +60,7 @@ pub(super) fn unique() -> io::Result<String> {
     Ok(format!("native-{}-{}", std::process::id(), time.as_nanos()))
 }
 
-fn source(root: &Path, path: &Path) -> io::Result<Value> {
+pub(super) fn source(root: &Path, path: &Path) -> io::Result<Value> {
     let relative = files::managed(root, path)?;
     let asset = files::file(root, relative)?;
     let extension = asset
@@ -61,13 +71,15 @@ fn source(root: &Path, path: &Path) -> io::Result<Value> {
     let kind = match extension.as_str() {
         "jsx" | "js" | "jsxbin" => "script",
         "ffx" => "preset",
-        _ => return Err(invalid("supported preset file")),
+        "aex" | "plugin" => "plugin",
+        "" => return Err(invalid("asset file extension")),
+        _ => "footage",
     };
     let mut digest = Sha256::new();
     if io::copy(&mut File::open(&asset)?, &mut digest)? == 0 {
         return Err(invalid("empty file"));
     }
-    let file = relative.to_str().ok_or_else(|| invalid("asset path"))?;
+    let file = crate::assets::portable(relative)?;
     Ok(json!({"filePath":file,"type":kind,"nativeSha256":format!("{:x}",digest.finalize())}))
 }
 
@@ -84,16 +96,18 @@ fn members(docs: &Documents, root: &Path, selected: &[Entry]) -> io::Result<Vec<
 }
 
 impl Documents {
-    fn records(&mut self, name: &str) -> io::Result<&mut Vec<Value>> {
+    pub(super) fn records(&mut self, name: &str) -> io::Result<&mut Vec<Value>> {
         let field = if name == GROUPS { "groups" } else { "presets" };
         let doc = self
             .data
             .entry(name.to_owned())
             .or_insert_with(|| json!({"version":1,(field):[]}));
-        doc[field].as_array_mut().ok_or_else(|| invalid(name))
+        doc.get_mut(field)
+            .and_then(Value::as_array_mut)
+            .ok_or_else(|| invalid(name))
     }
 
-    fn insert(&mut self, name: &str, mut row: Value, label: &str) -> io::Result<String> {
+    pub(super) fn insert(&mut self, name: &str, mut row: Value, label: &str) -> io::Result<String> {
         let key = unique()?;
         row["id"] = json!(key);
         row["title"] = json!(title(label)?);
@@ -101,9 +115,16 @@ impl Documents {
         Ok(key)
     }
 
-    pub fn create(&mut self, root: &Path, label: &str, kind: New) -> io::Result<String> {
+    pub fn create(
+        &mut self,
+        root: &Path,
+        label: &str,
+        kind: New,
+        active: &dyn Fn() -> bool,
+    ) -> io::Result<String> {
         match kind {
             New::Local(path) => self.insert(PRESETS, source(root, &path)?, label),
+            New::Folder { path, recursive } => self.folder(root, &path, label, recursive, active),
             New::Group(selected) => {
                 let ids = members(self, root, &selected)?;
                 self.insert(GROUPS, json!({"presetIds":ids}), label)
@@ -111,11 +132,16 @@ impl Documents {
             New::Recipe {
                 operation,
                 definition,
-            } => self.insert(
-                RECIPES,
-                json!({"type":operation,"definition":definition,"panels":[]}),
-                label,
-            ),
+            } => {
+                if !supported(&operation, &definition) {
+                    return Err(invalid("unsupported operation or version"));
+                }
+                self.insert(
+                    RECIPES,
+                    json!({"type":operation,"definition":definition,"panels":[]}),
+                    label,
+                )
+            }
         }
     }
 
@@ -133,11 +159,24 @@ impl Documents {
             .clone();
         match change {
             Edit::Rename(label) => row["title"] = json!(title(&label)?),
+            Edit::Description(text) if name != RECIPES => row["description"] = json!(text.trim()),
+            Edit::Picture { path, sha256, icon } if name != RECIPES => {
+                let verified = source(root, &path)?;
+                if !crate::assets::image(&path) || verified["nativeSha256"] != sha256 {
+                    return Err(invalid("changed image"));
+                }
+                if icon {
+                    row["icon"] = json!({"type":"image","param":{"src":verified["filePath"]}});
+                } else {
+                    row["descriptionImage"] = verified["filePath"].clone();
+                }
+            }
             Edit::Duplicate(label) => {
                 if name == RECIPES {
                     row["panels"] = json!([]);
                 }
                 if let Some(record) = row.as_object_mut() {
+                    record.remove("nativeFolder");
                     record.remove("nativeDownload");
                     if let Some(data) = record.get_mut("data").and_then(Value::as_object_mut) {
                         data.remove("sourceCatalogId");
@@ -155,7 +194,9 @@ impl Documents {
                     self.place(entry, panel)?;
                 }
             }
-            Edit::Replace(definition) if name == RECIPES => row["definition"] = json!(definition),
+            Edit::Replace(definition) if name == RECIPES && supported(&entry.kind, &definition) => {
+                row["definition"] = json!(definition);
+            }
             Edit::Members(selected) if name == GROUPS => {
                 row["presetIds"] = json!(members(self, root, &selected)?)
             }
@@ -204,6 +245,7 @@ pub fn register_download(
         docs.insert(PRESETS, row, label)
     })
     .map_err(|error| match error {
+        ChangeError::Expired => io::Error::other("Download registration expired."),
         ChangeError::Unchanged(error) => error,
         ChangeError::Partial(_) | ChangeError::Unknown(_) => {
             io::Error::other("Check the download registration before retrying.")

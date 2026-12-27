@@ -32,4 +32,4 @@ Fade と Easing の各エディターで設定を保存し、ライブラリで�
 | `failed_last_publication_requires_a_fresh_review_of_the_remaining_registration` | 配置更新後に登録簿の置換だけを妨げ、部分変更を通知。再読込した登録でのみ解除を続行できる |
 | `operation_lock_appearing_before_acknowledgement_requires_reloading_the_result` | 保存中に操作ロックが現れたときは結果不明として扱い、再実行せず登録と配置を読み直す |
 
-パネルへの接続は #1098、旧種別の作成・移送と原本の削除は #1124、実機の変更結果と OS ごとの復旧は #1120・#1101 で検査する。
+パネルへの接続は #1098、[管理下の素材と操作の移送](workspace/packs.md) は #1124、旧種別の作成・再指定と原本の削除は #1144、実機の変更結果と OS ごとの復旧は #1120・#1101 で検査する。
