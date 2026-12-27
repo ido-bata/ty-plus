@@ -23,6 +23,7 @@
 | 日常操作（preset の繰り返し適用、fade/easing の微調整→保存→再利用）の短縮 | 適用ボタンに `IconName::Play` を付与。Quick 画面の saved/named 導線は既存のまま nav が 1 段化して到達コストが下がる | `operations-after.jsonl` で select→apply-selected→double-click apply の経路を記録 |
 | 失敗・キャンセル時の復帰 | workspace 操作中（preset 適用・workspace 読み込み）は Presets / Workspace / Quick の画面を status 行つきで表示したままにし、各 control は既存の busy 配管で disabled にする。dispatch は従来どおり `!busy` で gate。editor 系画面（Fade/Easing/Align/Library/Online）は従来の busy 契約を維持 | `PanelApp::ui` 本体の変更で offscreen harness の対象外（host 依存）。`cargo check --features e2e` と既存 test で検証。実機での体感は #1120 / #1101 待ち |
 | 設定・dock 幅・theme | 幅 240/360/600 × scale 1/2 で全 control が画面内・非重複であることを `controls_fit_and_do_not_overlap_at_dock_widths` が検証 | icon rail は 240px でも 1 段に収まる（nav rect: y=0..24, 各 24px） |
+| widget 編集→通常利用の区別 | layout 編集の冒頭に "Edit layout" heading を追加し、toggle label を未編集時 "Edit layout" / 編集中 "Editing layout" に変えて mode を明示 | `presets-edit` 画面（after 再取得）で heading を確認。drag 中の視覚 feedback は未変更 |
 
 ## 操作記録の比較
 
@@ -45,7 +46,7 @@ edit-layout / layout-metrics を同じ順序で記録した。after では
 - 第三者による画面・操作レビューは未実施。今回は agent 自身の before/after
   記録と layout test による機械的検証が範囲。
 - busy 中の画面維持は Presets / Workspace / Quick に限定した。editor 系
-  画面が操作中に白紙化する件、widget 編集モードの視覚的な「編集中」表示、
-  Library/Online 画面の個別 polish は今回の対象外。
+  画面が操作中に白紙化する件、編集中の drag feedback、Library/Online
+  画面の個別 polish は今回の対象外。
 - アイコンのみの nav は tooltip 依存のため、tooltip を出せない環境では
   各画面 heading が唯一の手がかりになる。
