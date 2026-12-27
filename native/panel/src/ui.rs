@@ -134,7 +134,7 @@ impl PanelApp {
         let lease = self.dock.lease.clone();
         std::thread::Builder::new()
             .spawn(move || {
-                let result = ty_plus_tiles::test_copy(&root)
+                let result = ty_plus_tiles::selected_root(&root)
                     .and_then(|path| action.run(&path, |ready| host::apply(&ctx, lease, ready)));
                 if send.send(result).is_ok() {
                     wake.wake();

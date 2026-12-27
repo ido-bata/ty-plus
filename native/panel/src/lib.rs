@@ -3,6 +3,9 @@
 // The panel embeds an AppKit view, so the plugin only exists on macOS.
 #![cfg(target_os = "macos")]
 
+#[cfg(all(feature = "installed", feature = "e2e"))]
+compile_error!("The installed panel cannot include the test protocol.");
+
 #[cfg(not(test))]
 mod bookmark;
 pub mod catalog;
@@ -52,4 +55,28 @@ aepic_panel::plugin! {
     height: PANEL_DEFAULT_HEIGHT,
     commands: bookmark::COMMANDS,
     init: bookmark::init,
+}
+
+#[cfg(test)]
+#[test]
+fn an_unbound_panel_never_dispatches_during_startup() {
+    use cpui::{Context, Offscreen, Theme};
+    use std::time::{Duration, Instant};
+    let host = fixture::AeContext::default();
+    let mut panel = ui::PanelApp::offscreen(host.clone());
+    let mut context = Context::new(Theme::dark());
+    let mut surface = Offscreen::new(240., 320., 1.).unwrap();
+    fixture::network("offline");
+    host.select(Vec::new());
+    context.frame(&mut surface, &mut panel);
+    let start = Instant::now();
+    while panel.pending() {
+        assert!(start.elapsed() < Duration::from_secs(10));
+        std::thread::sleep(Duration::from_millis(2));
+        context.frame(&mut surface, &mut panel);
+    }
+    host.select(vec![7]);
+    context.frame(&mut surface, &mut panel);
+    assert!(!context.accessibility().nodes.is_empty());
+    assert!(host.applied().is_empty() && host.presets().is_empty());
 }

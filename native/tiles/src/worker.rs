@@ -1,5 +1,6 @@
 //! One verified process per request. No shell, node runtime, shared stdin or implicit retries.
 mod bundle;
+pub(crate) mod releases;
 use crate::Failed;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -36,6 +37,46 @@ pub trait Endpoint {
 }
 
 pub(crate) struct Worker<'a>(pub &'a Path);
+
+pub(crate) fn attach(
+    image: &Path,
+    active: &dyn Fn() -> bool,
+) -> Result<ty_plus_workspace::generation::Running, Failed> {
+    let running = ty_plus_workspace::generation::Running::attach(image, &bundle::version())
+        .map_err(|e| Failed::Unchanged(e.to_string()))?;
+    let slot = running
+        .workspace()
+        .ok()
+        .and_then(Path::parent)
+        .ok_or_else(invalid)?;
+    let scratch = tempfile::tempdir_in(slot).map_err(|_| invalid())?;
+    // Only a verified copy can answer the offline readiness check.
+    let verified = bundle::command(running.resources(), scratch.path(), Some(&running))?;
+    releases::probe(verified, active).map_err(|_| invalid())?;
+    running.workspace().map_err(|_| Failed::Expired)?;
+    Ok(running)
+}
+
+fn active_installation(
+    parent: &Path,
+) -> Result<Option<&'static ty_plus_workspace::generation::Running>, Failed> {
+    if !cfg!(feature = "installed") {
+        return Ok(None);
+    }
+    let running = crate::workspace::running()?;
+    let root = running.workspace().map_err(|_| Failed::Expired)?;
+    let target = parent.join("ty-plus");
+    // Catalog downloads use one private staging child inside the selected tree.
+    if target != root
+        && (parent.parent() != Some(root)
+            || !parent.symlink_metadata().is_ok_and(|m| m.is_dir())
+            || !target.symlink_metadata().is_ok_and(|m| m.is_dir())
+            || target.canonicalize().ok().as_ref() != Some(&target))
+    {
+        return Err(Failed::Expired);
+    }
+    Ok(Some(running))
+}
 
 pub(crate) fn digest(path: &Path) -> io::Result<String> {
     let mut hash = Sha256::new();
@@ -221,9 +262,12 @@ impl Endpoint for Worker<'_> {
         payload: Value,
         cancel: &AtomicBool,
     ) -> Result<Value, Failed> {
+        let current = active_installation(parent)?;
         let req = request(parent, method, payload)?;
         let scratch = tempfile::tempdir_in(parent.join("ty-plus")).map_err(|_| invalid())?;
-        exchange(bundle::command(self.0, scratch.path())?, req, cancel)
+        let resources = current.map_or(self.0, |running| running.resources());
+        let command = bundle::command(resources, scratch.path(), current)?;
+        exchange(command, req, cancel)
     }
 }
 
