@@ -201,6 +201,7 @@ impl Shelf {
     /// Proof harness hook: keep the workspace reader pending so the busy
     /// presentation can be rendered without a live worker.
     #[doc(hidden)]
+    #[allow(dead_code)]
     pub fn hold_pending(&mut self) {
         let (send, receive) = channel();
         std::mem::forget(send);
@@ -365,8 +366,12 @@ impl Shelf {
             next = Some(Request::Switch(self.number));
         }
         if self.tab().board.is_some() {
-            ui.checkbox(&mut self.tab().unlocked, "Edit layout")
-                .disabled(busy);
+            let label = if self.tab().unlocked {
+                "Editing layout"
+            } else {
+                "Edit layout"
+            };
+            ui.checkbox(&mut self.tab().unlocked, label).disabled(busy);
         }
         next
     }
