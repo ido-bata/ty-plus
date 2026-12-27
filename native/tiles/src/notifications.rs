@@ -1,6 +1,6 @@
 //! The official notification feed is independent of catalog availability.
 //! All network and persistence calls run on the panel's background thread.
-use crate::{catalog::directory, test_copy, Failed};
+use crate::{catalog::directory, selected_root, Failed};
 use chrono::{DateTime, SecondsFormat, Utc};
 use serde_json::{json, Value};
 use std::{
@@ -170,7 +170,7 @@ impl Action {
         if cancel.load(Ordering::Acquire) {
             return Err(Failed::Expired);
         }
-        let root = test_copy(root)?;
+        let root = selected_root(root)?;
         let refreshing = matches!(self, Self::Refresh);
         let now = DateTime::<Utc>::from(SystemTime::now());
         let incoming = if refreshing {
@@ -212,7 +212,7 @@ impl Action {
                 if cancel.load(Ordering::Acquire) {
                     return Err(Failed::Expired);
                 }
-                test_copy(&root)?;
+                selected_root(&root)?;
                 let cache = directory(&root, "cache")?;
                 let bytes = serde_json::to_vec(&saved).map_err(|_| unavailable())?;
                 if bytes.len() as u64 > LIMIT {

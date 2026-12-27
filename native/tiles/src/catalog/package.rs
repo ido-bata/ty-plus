@@ -1,6 +1,6 @@
 //! Verify both the selected archive and the extracted payload before publication.
 use super::{
-    active, check_inventory, directory, exists, mismatch, read, read_bound, storage, test_copy,
+    active, check_inventory, directory, exists, mismatch, read, read_bound, selected_root, storage,
     verify, Endpoint, Failed, Item, Job, Method, Operation, Package, Reply,
 };
 use serde_json::{json, Value};
@@ -248,8 +248,9 @@ pub(super) fn install(
             if history::Current::read(managed, id)?.as_ref() != Some(original) {
                 return Err(mismatch());
             }
-            test_copy(root)?;
+            selected_root(root)?;
             active(cancel)?;
+            directory(managed, "packages")?;
             fs::hard_link(
                 copy.join(&relative).join("archive.json"),
                 target.join("archive.json"),

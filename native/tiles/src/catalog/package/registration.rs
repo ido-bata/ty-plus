@@ -86,7 +86,7 @@ pub(in crate::catalog) fn register(
         if &Revision::inspect(managed, record)? != expected {
             return Err(mismatch());
         }
-        test_copy(root)?;
+        selected_root(root)?;
         active(cancel)
     };
     valid()?;

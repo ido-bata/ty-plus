@@ -557,7 +557,7 @@ fn acquire(root: &Path, worker: &Sample<'_>, register: Register) -> Result<Reply
 fn cep_registration_preserves_the_id_and_all_placements_without_inventing_a_receipt() {
     use ty_plus_workspace::library;
     let root = loose(vec![legacy_row()], Some(b"abc"));
-    let root = test_copy(root.path()).unwrap();
+    let root = crate::test_copy(root.path()).unwrap();
     fs::create_dir(root.join("workspaces")).unwrap();
     let layout = json!({
         "gridCells":[{"id":"one","x":0,"y":0,"width":1,"height":1},

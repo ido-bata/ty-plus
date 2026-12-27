@@ -271,7 +271,7 @@ pub(super) fn switch(
         {
             return Err(mismatch());
         }
-        test_copy(root)?;
+        selected_root(root)?;
         active(cancel)?;
         let target = directory(managed, "packages")?.join(id);
         let mut backup = None;

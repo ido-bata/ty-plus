@@ -1,10 +1,12 @@
 //! Approval binds a catalog row to one request. Library registration verifies
 //! the asset separately. No branch here dispatches an AE command.
 mod package;
+#[cfg(all(test, feature = "installed"))]
+pub(crate) use crate::appearance::catalog::image;
 #[doc(hidden)]
 pub use crate::worker::Endpoint;
 use crate::{
-    test_copy,
+    selected_root,
     worker::{digest, is_digest, Worker},
     Failed, Panel,
 };
@@ -35,7 +37,7 @@ pub fn registered(root: &Path, id: &str, item: &Item) -> Result<crate::library::
     let (content, file) = selected.detail();
     let key = format!("{content}-r{}", file.revision);
     ty_plus_workspace::library::downloaded(
-        &test_copy(root)?,
+        &selected_root(root)?,
         id,
         &key,
         Path::new(&selected.destination()),
@@ -271,7 +273,7 @@ impl Registration {
         match self {
             Self::Download(item) => registered(root, id, item),
             Self::Package(package, file) => {
-                package::registered(&test_copy(root)?, id, package, file)
+                package::registered(&selected_root(root)?, id, package, file)
             }
         }
     }
@@ -366,7 +368,7 @@ impl Job {
         cancel: &AtomicBool,
     ) -> Result<Reply, Failed> {
         active(cancel)?;
-        let root = test_copy(root)?;
+        let root = selected_root(root)?;
         if let Operation::Download(item, request, local_only) = self.0 {
             return download(&root, *item, *request, local_only, worker, register, cancel);
         }
@@ -483,7 +485,7 @@ impl Job {
                 {
                     return Err(mismatch());
                 }
-                test_copy(&root)?;
+                selected_root(&root)?;
                 active(cancel)?;
                 let data = call(Method::OnlinePackageUninstall, json!(review));
                 let present = with_snapshot(&managed, || exists(&path))
@@ -750,7 +752,7 @@ fn download(
             ]),
         )?;
         with_snapshot(root, || {
-            test_copy(root)?;
+            selected_root(root)?;
             if existing(root, &key, &request)? != before {
                 return Err(Failed::Changed);
             }
@@ -780,7 +782,7 @@ fn download(
         return Err(Failed::Changed);
     }
     let path = checked_file(root, destination).map_err(storage)?;
-    test_copy(root)?;
+    selected_root(root)?;
     if cancel.load(Ordering::Acquire) {
         return Err(Failed::Unchanged(
             "File saved. Registration cancelled. Review the same item to resume.".into(),
