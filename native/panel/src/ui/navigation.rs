@@ -1,4 +1,7 @@
 //! Real CPUI controls shared with the windowless layout test.
+#[path = "mark.rs"]
+mod mark;
+
 use cpui::{IconName, Rect, Response, Ui};
 
 #[derive(Clone, Copy, PartialEq, Hash, Debug)]
@@ -30,7 +33,8 @@ const TOOLS: [(Tool, &str, IconName); 8] = [
 impl Tool {
     pub fn navigation(&mut self, ui: &mut Ui<'_>) -> [Rect; TOOLS.len()] {
         let mut regions = [Rect::default(); TOOLS.len()];
-        ui.row().gap(2).w_fill().children(|ui| {
+        let gap = if ui.available_width() < 228. { 1 } else { 2 };
+        ui.row().gap(gap).w_fill().children(|ui| {
             for (index, &(tool, title, icon)) in TOOLS.iter().enumerate() {
                 let response = ui.key(tool, |ui| {
                     let button = ui.button(title).icon(icon).icon_only().small().ghost();
@@ -46,6 +50,7 @@ impl Tool {
                     *self = tool;
                 }
             }
+            mark::draw(ui);
         });
         regions
     }

@@ -6,3 +6,4 @@
 *.ico binary
 *.zxp binary
 *.zip binary
+*.res binary
