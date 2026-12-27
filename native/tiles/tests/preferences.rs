@@ -2,9 +2,13 @@
 #[path = "proof/appearance.rs"]
 pub mod appearance;
 pub use appearance::{catalog, dock};
-use appearance::{click, press_at, settle, ui::preferences::Action, Form};
+use appearance::{
+    click, finish_palette, press_at, settle,
+    ui::{preferences::Action, shelf::Request},
+    Form,
+};
 use cpui::{Appearance, Color, Context, Locale, Offscreen, Rect, Theme};
-use std::{fs, path::PathBuf};
+use std::{cell::Cell, fs, path::PathBuf};
 use ty_plus_tiles::{
     preferences::Snapshot,
     workspace::{Choice, Location},
@@ -207,15 +211,7 @@ fn workspace_controls_discard_save_and_reload_both_languages_without_an_edit() {
         .push_str(r##"{"color-ty-accent":"#3366ff"}"##);
     settle(&mut ctx, &mut screen, &mut form);
     click(&mut ctx, &mut screen, &mut form, 7);
-    // CPUI fades between palettes over twice the theme motion duration.
-    // Advance the frame clock so the assertion is independent of CPU speed.
-    let start = std::time::Instant::now();
-    let step = std::time::Duration::from_millis(16);
-    let frames = (2. * ctx.theme().motion / step.as_secs_f32()).ceil() as u32;
-    for frame in 1..=frames + 1 {
-        ctx.input.time = Some(start + step * frame);
-        ctx.frame(&mut screen, &mut form);
-    }
+    finish_palette(&mut ctx, &mut screen, &mut form);
     assert_eq!(ctx.theme().accent, Color::hex(0x3366ff));
     form.editing = true;
     settle(&mut ctx, &mut screen, &mut form);
@@ -406,3 +402,9 @@ fn changed_location_failure_after_commit_retires_the_old_workspace() {
     assert_eq!(form.shelf.root, Some(second));
     assert_eq!(form.requests, ["reload"]);
 }
+
+#[path = "preferences/round_trip.rs"]
+mod round_trip;
+
+#[path = "preferences/archive.rs"]
+mod archive;

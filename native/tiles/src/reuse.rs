@@ -52,7 +52,7 @@ impl Origin {
     pub fn visible(&self) -> bool {
         match self {
             Self::Named(recipe) => recipe.visible(),
-            Self::Saved(..) => true, // Storage is read on the worker before dispatch.
+            Self::Saved(_, settings) => settings.current(),
         }
     }
 

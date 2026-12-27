@@ -1,4 +1,6 @@
 //! A tab has its own query, selection and layout history. All disk access runs off AE.
+#[path = "preferences/transfer.rs"]
+mod transfer;
 use super::grid::{Frame, Tab};
 use super::{
     navigation::labels::tr,
@@ -13,6 +15,7 @@ use std::{
         Arc,
     },
 };
+use transfer::Transfer;
 use ty_plus_tiles::{
     load_ffx,
     preferences::{Failure, Saved, Snapshot},
@@ -49,6 +52,7 @@ pub fn workspace_body<'a>(
 pub enum Request {
     Preferences(Action),
     Subscribe(Subscription, Channel),
+    Backup(PathBuf),
     Update(updates::Action<'static>),
     Switch(u8),
     Show(u8, Box<ty_plus_tiles::library::Entry>),
@@ -62,6 +66,7 @@ enum Load {
     Workspace(Box<Page>, Snapshot, bool),
     Recover(Snapshot),
     Detached(String),
+    BackedUp,
 }
 
 fn preference_failure(error: Failure) -> Failed {
@@ -93,6 +98,48 @@ struct Page {
     board: Option<Arc<Board>>,
     notice: String,
     focus: Option<FfxTile>,
+    reveal: Option<String>,
+}
+
+impl Page {
+    fn show(&mut self, entry: &ty_plus_tiles::library::Entry) -> Result<(), Failed> {
+        use ty_plus_tiles::library::{self, Destination};
+        if !library::entries(&self.root)?.contains(entry) {
+            return Err(Failed::Changed);
+        }
+        self.reveal = Some(match library::destination(entry) {
+            Ok(Destination::Recipe) => {
+                let board = self.board.as_ref().ok_or(Failed::Changed)?;
+                let items = self.items.as_ref().map_err(Clone::clone)?;
+                let placement = items
+                    .recipes
+                    .iter()
+                    .filter(|recipe| recipe.visible() && recipe.identity().0 == entry.id)
+                    .filter_map(|recipe| recipe.placement_id())
+                    .find(|id| board.registration(id) == Some(entry.id.as_str()))
+                    .ok_or(Failed::Changed)?;
+                self.notice = format!(
+                    "{} on panel {}. Open a tile to preview.",
+                    entry.title, self.number
+                );
+                placement.into()
+            }
+            Ok(Destination::Animation) => {
+                let tile = self
+                    .tiles
+                    .iter()
+                    .find(|tile| tile.current() && tile.preset_id == entry.id)
+                    .ok_or(Failed::Changed)?;
+                self.notice = tile.unavailable.clone().unwrap_or_else(|| {
+                    format!("{} selected. Check the layers before applying.", tile.title)
+                });
+                self.focus = Some(tile.clone());
+                tile.placement_id.clone()
+            }
+            _ => return Err(Failed::WrongCommand),
+        });
+        Ok(())
+    }
 }
 
 fn read(
@@ -122,6 +169,7 @@ fn read(
         board,
         notice,
         focus: None,
+        reveal: None,
     })
 }
 
@@ -163,10 +211,12 @@ pub struct Shelf {
     pub number: u8,
     pub status: String,
     tabs: [Tab; 5],
+    reveal: Option<String>,
     location: fn() -> Result<Location, Failed>,
     source: String,
     destination: String,
     pending: Option<Receiver<Result<Load, Failed>>>,
+    transfer: Option<Transfer>,
 }
 
 impl Default for Shelf {
@@ -184,10 +234,12 @@ impl Default for Shelf {
             number: 1,
             status: String::new(),
             tabs: Default::default(),
+            reveal: None,
             location,
             source: String::new(),
             destination: String::new(),
             pending: None,
+            transfer: None,
         }
     }
 }
@@ -235,7 +287,14 @@ impl Shelf {
             _ => "Checking workspace…",
         }
         .into();
-        let binding = if matches!(request, Request::Choose(_) | Request::Preferences(_)) {
+        let binding = if matches!(
+            request,
+            Request::Choose(_)
+                | Request::Preferences(_)
+                | Request::Backup(_)
+                | Request::Subscribe(_, _)
+                | Request::Edit(_)
+        ) {
             root.clone()
         } else {
             None
@@ -258,7 +317,8 @@ impl Shelf {
             | Request::Update(_)
             | Request::Subscribe(_, _)
             | Request::Preferences(_)
-            | Request::Export(_) => self.number,
+            | Request::Export(_)
+            | Request::Backup(_) => self.number,
         };
         if matches!(request, Request::Show(..)) {
             self.tab().chosen = None;
@@ -269,8 +329,16 @@ impl Shelf {
             self.tabs[usize::from(number - 1)].board.clone()
         };
         let (send, receive) = channel();
+        let transfer = matches!(
+            request,
+            Request::Backup(_) | Request::Choose(Choice::Restore { .. })
+        )
+        .then(Transfer::start);
+        let progress = transfer.clone();
+        let updating = matches!(request, Request::Update(_));
         let task = move |locate: &dyn Fn() -> Result<Location, Failed>| {
-            let active = || lease.active();
+            let active =
+                || lease.active() && progress.as_ref().and_then(Transfer::stopped).is_none();
             if !active() {
                 return Err(Failed::Expired);
             }
@@ -319,11 +387,35 @@ impl Shelf {
                     path
                 }
                 Request::Choose(Choice::Resume) => locate()?.settings_root_while(active)?,
+                Request::Backup(destination) => {
+                    let root = root.as_deref().ok_or(Failed::Expired)?;
+                    locate()?.backup(root, &destination, active)?;
+                    return Ok(Load::BackedUp);
+                }
+                Request::Choose(choice @ Choice::Restore { .. }) => {
+                    let location = locate()?;
+                    if let Some(displayed) = root {
+                        if displayed != location.settings_root_while(active)? {
+                            return Err(Failed::Expired);
+                        }
+                    }
+                    notice = "Backup restored. Review external references before reuse.".into();
+                    location.open(choice, active)?
+                }
                 Request::Choose(choice) => locate()?.open(choice, active)?,
                 other => {
                     let path =
                         root.ok_or_else(|| Failed::Unchanged("Choose a workspace first.".into()))?;
                     let path = ty_plus_tiles::selected_root(&path)?;
+                    let current = || {
+                        active()
+                            && locate()
+                                .and_then(|location| location.settings_root())
+                                .is_ok_and(|selected| selected == path)
+                    };
+                    if matches!(other, Request::Edit(_) | Request::Subscribe(_, _)) && !current() {
+                        return Err(Failed::Expired);
+                    }
                     if let Request::Show(_, entry) = other {
                         show = Some(entry);
                     } else if let Request::Export(destination) = other {
@@ -331,7 +423,7 @@ impl Shelf {
                         notice = format!("Library pack saved to {}.", saved.display());
                     } else if let Request::Subscribe(settings, channel) = other {
                         settings
-                            .save(&path, channel, active)
+                            .save(&path, channel, current)
                             .map_err(|error| Failed::Unchanged(error.to_string()))?;
                         notice = format!(
                             "Saved the {} subscription. No update installed.",
@@ -348,12 +440,13 @@ impl Shelf {
                             Change::Detach { .. } => "Tile detached. The registration was kept.",
                             _ => "Layout saved.",
                         };
-                        notice = match board.edit(&path, change, active) {
+                        notice = match board.edit(&path, change, current) {
                             Ok(true) => {
                                 previous = Some(Arc::new(board));
                                 success.into()
                             }
                             Ok(false) => "No change. Check placement, snapshot or history.".into(),
+                            Err(_) if !current() => return Err(Failed::Expired),
                             Err(error) => format!("Check the layout. {error}"),
                         };
                     }
@@ -375,20 +468,17 @@ impl Shelf {
                 if resume && locate()?.open(Choice::Resume, active)? != root {
                     return Err(Failed::Expired);
                 }
+                ty_plus_tiles::library::prepare_placements(&root, active).map_err(|error| {
+                    match error {
+                        Failed::Partial(message) | Failed::Unknown(message) => {
+                            Failed::Unchanged(message)
+                        }
+                        other => other,
+                    }
+                })?;
                 let mut page = read(root, number, previous, notice)?;
                 if let Some(entry) = show {
-                    if !ty_plus_tiles::library::entries(&page.root)?.contains(&entry) {
-                        return Err(Failed::Changed);
-                    }
-                    let tile = page
-                        .tiles
-                        .iter()
-                        .find(|tile| tile.current() && tile.preset_id == entry.id)
-                        .ok_or(Failed::Changed)?;
-                    page.notice = tile.unavailable.clone().unwrap_or_else(|| {
-                        format!("{} selected. Check the layers before applying.", tile.title)
-                    });
-                    page.focus = Some(tile.clone());
+                    page.show(&entry)?;
                 }
                 Ok(Load::Workspace(Box::new(page), preferences, resume))
             };
@@ -397,6 +487,15 @@ impl Shelf {
                 result => result,
             }
         };
+        if !updating {
+            self.status = if transfer.is_some() {
+                "Checking backup files…"
+            } else {
+                "Checking workspace…"
+            }
+            .into();
+        }
+        let state = transfer.clone();
         if std::thread::Builder::new()
             .spawn(move || {
                 let result = match task(&locate) {
@@ -413,6 +512,12 @@ impl Shelf {
                         };
                         Ok(Load::Detached(message))
                     }
+                    Err(error @ (Failed::Unchanged(_) | Failed::Expired)) => {
+                        match state.as_ref().and_then(Transfer::stopped) {
+                            Some(reason) => Err(Failed::Unchanged(reason.into())),
+                            None => Err(error),
+                        }
+                    }
                     result => result,
                 };
                 if send.send(result).is_ok() {
@@ -421,6 +526,7 @@ impl Shelf {
             })
             .is_ok()
         {
+            self.transfer = transfer;
             self.pending = Some(receive);
         } else {
             self.status = "Cannot start workspace reader.".into();
@@ -444,6 +550,7 @@ impl Shelf {
             Ok(result) => result,
         };
         self.pending = None;
+        self.transfer = None;
         let mut page = match result {
             Err(Failed::NoTarget) if self.root.is_none() => {
                 self.status.clear();
@@ -456,6 +563,16 @@ impl Shelf {
             }
             Err(error) => {
                 self.status = reason(error);
+                return None;
+            }
+            Ok(Load::BackedUp) => {
+                self.source = Path::new(&self.destination)
+                    .join("ty-plus-backup")
+                    .display()
+                    .to_string();
+                self.destination.clear();
+                self.status =
+                    "Backup verified in ty-plus-backup. The open workspace did not change.".into();
                 return None;
             }
             Ok(Load::Update(report)) => {
@@ -508,6 +625,13 @@ impl Shelf {
         self.tiles = page.tiles;
         self.items = page.items;
         self.tabs[usize::from(self.number - 1)].install(page.board, &self.tiles);
+        self.reveal = page.reveal;
+        if self.reveal.is_some() && page.focus.is_none() {
+            // A named operation opens a review from the grid, never an FFX action.
+            let tab = self.tab();
+            tab.query.clear();
+            tab.chosen = None;
+        }
         if let Some(tile) = page.focus {
             let tab = self.tab();
             tab.query.clear();
@@ -524,7 +648,36 @@ impl Shelf {
         Some(page.settings)
     }
 
-    fn subscription(&mut self, ui: &mut Ui<'_>, busy: bool) -> Option<Request> {
+    fn backup_controls(&self, ui: &mut Ui<'_>, disabled: bool) -> Option<Request> {
+        ui.heading(tr(ui, "Workspace backup")).w_fill();
+        ui.text(tr(ui,"Includes settings, layouts and managed files. External files and footage need relinking.")).w_fill();
+        let save = ui
+            .button(tr(ui, "Back up open workspace"))
+            .w_fill()
+            .disabled(disabled || self.root.is_none())
+            .response();
+        if save.clicked() {
+            return Some(Request::Backup(self.destination.clone().into()));
+        }
+        ui.text(tr(ui,"For recovery, enter the ty-plus-backup folder above. The restored copy opens separately.")).w_fill();
+        let open = ui
+            .button(tr(ui, "Restore and open backup"))
+            .w_fill()
+            .disabled(disabled || self.source.is_empty())
+            .response();
+        open.clicked().then(|| {
+            Request::Choose(Choice::Restore {
+                source: self.source.clone().into(),
+                destination: self.destination.clone().into(),
+            })
+        })
+    }
+
+    pub fn chooser(&mut self, ui: &mut Ui<'_>, busy: bool) -> Option<Request> {
+        if let Some(action) = self.appearance.ui(ui, busy) {
+            return Some(Request::Preferences(action));
+        }
+        let busy = busy || self.appearance.dirty();
         match &self.subscription {
             Some(Ok(state)) => {
                 let current = state.current.or_else(|| {
@@ -628,27 +781,16 @@ impl Shelf {
             }
             None => (),
         }
-        None
-    }
-
-    pub fn chooser(&mut self, ui: &mut Ui<'_>, busy: bool) -> Option<Request> {
-        let locked = busy || self.appearance.dirty();
-        if let Some(request) = self.subscription(ui, locked) {
-            return Some(request);
-        }
         if self.root.is_some()
             && ui
                 .button(tr(ui, "Reload workspace"))
                 .small()
-                .disabled(locked)
+                .disabled(busy)
                 .clicked()
         {
             return Some(Request::Switch(self.number));
         }
-        if let Some(action) = self.appearance.ui(ui, busy) {
-            return Some(Request::Preferences(action));
-        }
-        self.workspace_picker(ui, locked)
+        self.workspace_picker(ui, busy)
     }
 
     pub(super) fn workspace_picker(&mut self, ui: &mut Ui<'_>, busy: bool) -> Option<Request> {
@@ -682,6 +824,10 @@ impl Shelf {
         {
             return Some(Request::Choose(Choice::StartEmpty));
         }
+        self.location_controls(ui, busy)
+    }
+
+    pub(crate) fn location_controls(&mut self, ui: &mut Ui<'_>, busy: bool) -> Option<Request> {
         ui.text(tr(ui, "Open a native copy or copy a closed CEP workspace."))
             .text_sm()
             .muted()
@@ -713,6 +859,9 @@ impl Shelf {
             .w_fill()
             .response();
         let disabled = busy || self.destination.is_empty();
+        if let Some(transfer) = self.backup_controls(ui, disabled) {
+            return Some(transfer);
+        }
         if ui
             .button(tr(ui, "Copy from original"))
             .small()
@@ -803,18 +952,30 @@ impl Shelf {
     }
 
     pub fn grid(&mut self, ui: &mut Ui<'_>, busy: bool) -> Frame {
+        let query = self.query().trim().to_lowercase();
+        let operations = self
+            .items
+            .as_ref()
+            .ok()
+            .into_iter()
+            .flat_map(|items| items.recipes.iter().enumerate())
+            .filter(|(_, recipe)| {
+                query.is_empty() || recipe.title().to_lowercase().contains(&query)
+            })
+            .filter_map(super::grid::Registration::operation);
         let registrations = self
             .items
             .as_ref()
             .ok()
             .into_iter()
-            .flat_map(|items| items.matching(""))
+            .flat_map(|items| items.matching(&query))
             .map(|(index, tile)| {
                 use ty_plus_tiles::library::{destination, Destination};
                 let entry = tile.entry();
                 let kind = destination(entry);
                 super::grid::Registration {
                     id: &entry.id,
+                    placement: tile.placement_id(),
                     title: &entry.title,
                     revision: &entry.revision,
                     kind: match kind {
@@ -822,17 +983,23 @@ impl Shelf {
                         Ok(Destination::Script) => "Review",
                         _ => &entry.kind,
                     },
-                    index,
+                    item: super::grid::Item::Library(index),
                     reason: kind.err(),
                 }
             });
-        self.tabs[usize::from(self.number - 1)].show(
+        let frame = self.tabs[usize::from(self.number - 1)].show(
             ui,
             self.number,
             busy,
             &self.tiles,
-            registrations,
-        )
+            registrations.chain(operations),
+        );
+        if let Some(placement) = self.reveal.take() {
+            if let Some(hit) = frame.hits.iter().find(|hit| hit.placement == placement) {
+                ui.scroll_into_view(&hit.response);
+            }
+        }
+        frame
     }
 
     pub fn chosen(&self) -> Option<&FfxTile> {

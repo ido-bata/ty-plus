@@ -6,8 +6,11 @@ pub mod grid;
 mod membership;
 #[path = "../../../panel/src/ui/navigation.rs"]
 pub mod navigation;
+mod operations;
 #[path = "../../../panel/src/ui/position.rs"]
 pub mod position;
+#[path = "../../../panel/src/ui/quick.rs"]
+pub mod quick;
 
 use cpui::{App, Context, Key, Offscreen, Rect, Theme, Ui};
 use grid::{Frame, Intent, Item, Registration, Tab};
@@ -67,6 +70,7 @@ struct Dock {
     panel: u8,
     animations: Vec<FfxTile>,
     rows: Vec<Entry>,
+    recipes: Vec<library::Recipe>,
     frame: Frame,
     events: Vec<Intent>,
     buttons: BTreeMap<&'static str, Rect>,
@@ -79,6 +83,7 @@ impl Dock {
         self.panel = panel;
         self.animations = load_ffx(root, panel).unwrap();
         self.rows = library::entries(root).unwrap();
+        self.recipes = library::recipes(root, panel).unwrap();
         let tab = &mut self.tabs[usize::from(panel - 1)];
         let board = Tab::resume(tab.board.clone(), Board::read(root, panel).unwrap());
         tab.install(board, &self.animations);
@@ -112,15 +117,27 @@ impl App for Dock {
         let registrations = self.rows.iter().enumerate().filter_map(|(index, entry)| {
             (entry.kind == "script").then_some(Registration {
                 id: &entry.id,
+                placement: None,
                 revision: &entry.revision,
                 title: &entry.title,
                 kind: "Script",
-                index,
+                item: Item::Library(index),
                 reason: None,
             })
         });
         ui.scroll().fill().px(8).py(4).gap(6).children(|ui| {
-            self.frame = tab.show(ui, self.panel, self.busy, &self.animations, registrations);
+            let operations = self
+                .recipes
+                .iter()
+                .enumerate()
+                .filter_map(Registration::operation);
+            self.frame = tab.show(
+                ui,
+                self.panel,
+                self.busy,
+                &self.animations,
+                registrations.chain(operations),
+            );
             if let Some(intent) = self.frame.intent.take() {
                 self.events.push(intent);
             }

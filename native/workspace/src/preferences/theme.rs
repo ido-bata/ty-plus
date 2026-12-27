@@ -192,3 +192,45 @@ impl Palette {
         Ok(next)
     }
 }
+
+impl Palette {
+    /// Only consume the :root declaration format emitted by the CEP token
+    /// writer. Do not apply stylesheets, load URLs, or parse arbitrary CSS.
+    pub(super) fn import_css(self, bytes: &[u8]) -> io::Result<Option<Self>> {
+        let css = std::str::from_utf8(bytes).map_err(|_| invalid())?.trim();
+        if css.is_empty() {
+            return Ok(None);
+        }
+        let declarations = css
+            .strip_prefix(":root")
+            .and_then(|s| s.trim().strip_prefix('{'))
+            .and_then(|s| s.strip_suffix('}'))
+            .ok_or_else(invalid)?;
+        if declarations.contains(['{', '}']) {
+            return Err(invalid());
+        }
+        let known = self.tokens();
+        let mut colors = json!({});
+        for declaration in declarations
+            .split(';')
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        {
+            let (key, value) = declaration
+                .strip_prefix("--")
+                .and_then(|s| s.split_once(':'))
+                .ok_or_else(invalid)?;
+            let key = key.trim();
+            if key.is_empty() || value.trim().is_empty() || colors.get(key).is_some() {
+                return Err(invalid());
+            }
+            if known.get(key).is_some() {
+                colors[key] = json!(value.trim());
+            }
+        }
+        if colors == json!({}) {
+            return Ok(None);
+        }
+        self.import(&colors.to_string()).map(Some)
+    }
+}

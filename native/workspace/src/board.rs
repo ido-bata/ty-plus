@@ -127,7 +127,7 @@ fn snapshot_name(panel: u8) -> String {
     format!(".ty-plus-layout-{panel}.json")
 }
 
-fn load_snapshot(root: &Path, panel: u8) -> io::Result<Value> {
+pub(crate) fn load_snapshot(root: &Path, panel: u8) -> io::Result<Value> {
     let snapshot = files::document(root, &snapshot_name(panel))?;
     let rows = snapshot["positions"]
         .as_array()

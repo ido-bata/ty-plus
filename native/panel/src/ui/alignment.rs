@@ -4,7 +4,7 @@ pub(super) mod arrange;
 mod spatial;
 
 use self::arrange::Mode;
-use super::navigation::labels::tr;
+use super::navigation::{self, labels::tr};
 use crate::editing::{unchanged, Controls, Failed, Host};
 #[cfg(test)]
 use crate::fixture::{alignment_snapshot as snapshot, timing_apply as apply};
@@ -162,14 +162,21 @@ impl Editor {
         self.status.clear();
     }
 
-    pub fn ui(&mut self, ui: &mut cpui::Ui<'_>, controls: &mut Controls<'_>) {
+    pub fn ui(
+        &mut self,
+        ui: &mut cpui::Ui<'_>,
+        controls: &mut Controls<'_>,
+        gestures: Option<ty_plus_tiles::preferences::Preferences>,
+    ) {
         let mut requested = self.mode;
         let _ = arrange::tabs(ui, &mut requested);
         if requested != self.mode {
             self.open(requested);
         }
         if self.mode != Mode::Time {
-            return ui.key(self.mode, |ui| self.geometry.ui(ui, controls, self.mode));
+            return ui.key(self.mode, |ui| {
+                self.geometry.ui(ui, controls, self.mode, gestures)
+            });
         }
         ui.heading(tr(ui, "Align time")).w_fill();
         let refresh = ui.button(tr(ui, "Refresh timing")).w_fill().clicked()
@@ -205,7 +212,7 @@ impl Editor {
         let plan = match &self.plans[self.selected] {
             Ok(plan) => plan,
             Err(error) => {
-                ui.text(error).w_fill();
+                ui.text(tr(ui, error)).w_fill();
                 return;
             }
         };

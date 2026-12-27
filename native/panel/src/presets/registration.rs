@@ -7,6 +7,7 @@ use ty_plus_tiles::library::{self, Destination, Edit, Entry, New};
 
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum Creation {
+    Import,
     File,
     Folder,
     Group,
@@ -21,7 +22,7 @@ impl Editor {
                 .placeholder(hint)
                 .w_fill()
                 .response();
-            let (add, reload) = ui.row().w_fill().gap(2).children(|ui| {
+            let (add, import, reload) = ui.row().w_fill().gap(2).children(|ui| {
                 for (filter, label) in [(false, "All"), (true, "On panel")] {
                     if tab(ui, label, self.on_panel == filter, false).clicked() {
                         self.on_panel = filter;
@@ -29,17 +30,22 @@ impl Editor {
                 }
                 (
                     tab(ui, "New", false, false).clicked(),
+                    tab(ui, tr(ui, "Import .ffx"), false, false).clicked(),
                     tab(ui, "Reload", false, false).clicked(),
                 )
             });
             if reload {
                 return Some(Action::Load);
             }
-            if !add {
+            if !add && !import {
                 self.list(ui, panel);
                 return None;
             }
-            self.kind = Creation::File;
+            self.kind = if import {
+                Creation::Import
+            } else {
+                Creation::File
+            };
             self.creating = true;
             self.status.clear();
         }
@@ -49,6 +55,7 @@ impl Editor {
             .ghost()
             .clicked()
         {
+            self.import.dismiss();
             self.selected = None;
             self.destination = None;
             self.creating = false;
@@ -158,7 +165,7 @@ impl Editor {
             ))
             .text_sm()
             .w_fill();
-            if kind == Destination::Animation {
+            if matches!(kind, Destination::Animation | Destination::Recipe) {
                 let label = if ui.locale() == Locale::ja() {
                     format!("パネル {destination} に表示")
                 } else {
@@ -221,7 +228,7 @@ impl Editor {
             ui.text(tr(
                 ui,
                 if self.entries.is_empty() {
-                    "Add a managed file, FFX folder or saved operation."
+                    "Import your first .ffx, or add a managed file, FFX folder or saved operation."
                 } else if self.on_panel {
                     "No matching registrations on this panel."
                 } else {
@@ -283,7 +290,7 @@ impl Editor {
         }
     }
 
-    fn create(&mut self, ui: &mut Ui<'_>) -> Option<Action> {
+    fn registration_fields(&mut self, ui: &mut Ui<'_>) {
         ui.heading("Register without running").w_fill();
         for row in [
             [(Creation::File, "File"), (Creation::Folder, "FFX folder")],
@@ -311,8 +318,15 @@ impl Editor {
             .placeholder("Title")
             .w_fill()
             .response();
+    }
+
+    fn create(&mut self, ui: &mut Ui<'_>) -> Option<Action> {
+        if !self.importing() {
+            self.registration_fields(ui);
+        }
         let unnamed = self.title.trim().is_empty();
         match self.kind {
+            Creation::Import => return self.import_ffx(ui),
             Creation::File | Creation::Folder => {
                 ui.text("Choose a path under assets/workspace, downloads or presets/assets.")
                     .w_fill();

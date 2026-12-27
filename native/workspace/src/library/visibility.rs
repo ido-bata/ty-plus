@@ -33,7 +33,7 @@ impl Visibility {
         if let Some(shared) = entries.get(&key).and_then(Weak::upgrade) {
             return Self(shared);
         }
-        if entries.len().is_multiple_of(128) {
+        if entries.len() % 128 == 0 {
             entries.retain(|_, live| live.strong_count() > 0);
         }
         let shared = Arc::new(AtomicBool::new(true));
@@ -58,5 +58,44 @@ impl Visibility {
         if let Some(live) = entries.remove(&key).and_then(|v| v.upgrade()) {
             live.store(false, Ordering::Release);
         }
+    }
+}
+
+// A selection change revokes existing views even if the old folder is reopened
+// with identical bytes. No approval or generation is persisted in a backup.
+static GENERATIONS: Mutex<BTreeMap<PathBuf, u64>> = Mutex::new(BTreeMap::new());
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Generation(u64);
+
+impl Generation {
+    pub fn read(root: &Path) -> Self {
+        let values = GENERATIONS
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        Self(values.get(root).copied().unwrap_or_default())
+    }
+
+    pub(crate) fn bytes(self) -> [u8; 8] {
+        self.0.to_le_bytes()
+    }
+
+    /// Call only after the new location is durable.
+    pub fn leave(root: &Path) {
+        let mut values = GENERATIONS
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let value = values.entry(root.to_owned()).or_default();
+        *value = value.wrapping_add(1);
+        let mut entries = LEASES.lock().unwrap_or_else(|error| error.into_inner());
+        entries.retain(|(path, _, _), weak| {
+            if path != root {
+                return true;
+            }
+            if let Some(live) = weak.upgrade() {
+                live.store(false, Ordering::Release);
+            }
+            false
+        });
     }
 }
