@@ -46,7 +46,11 @@ fn workspace() -> (tempfile::TempDir, PathBuf) {
     fs::write(root.join(".ty-plus-test-copy"), []).unwrap();
     fs::create_dir_all(root.join("assets/workspace")).unwrap();
     for name in ["fade-in", "ease-out", "subtitle"] {
-        fs::write(root.join(format!("assets/workspace/{name}.ffx")), b"fixture").unwrap();
+        fs::write(
+            root.join(format!("assets/workspace/{name}.ffx")),
+            b"fixture",
+        )
+        .unwrap();
     }
     fs::write(root.join("assets/workspace/review.js"), "// fixture").unwrap();
     let presets = json!({"version":1,"presets":[
@@ -255,14 +259,20 @@ impl App for Proof {
                 match self.tool {
                     Tool::Layers => {
                         ui.heading("Quick actions").w_fill();
-                        ui.text("Review the current selection before applying.").w_fill();
+                        ui.text("Review the current selection before applying.")
+                            .w_fill();
                         let settings = self
                             .settings
                             .as_ref()
                             .ok_or_else(|| Failed::Unchanged("Choose a workspace first.".into()));
                         let _ = ui::quick::saved(ui, settings, true, false, |_, _| {});
                         ui.heading("Named operations").w_fill();
-                        if self.shelf.named.as_ref().is_ok_and(|items| items.is_empty()) {
+                        if self
+                            .shelf
+                            .named
+                            .as_ref()
+                            .is_ok_and(|items| items.is_empty())
+                        {
                             ui.text("Name a saved operation in Library.").w_fill();
                         } else if self.shelf.named.is_ok() {
                             ui.text_input(&mut self.shelf.operation_query)
@@ -377,7 +387,14 @@ fn directory() -> PathBuf {
     directory
 }
 
-fn shot(ctx: &mut Context, surface: &mut Offscreen, app: &mut Proof, screen: Screen, width: f32, scale: f32) {
+fn shot(
+    ctx: &mut Context,
+    surface: &mut Offscreen,
+    app: &mut Proof,
+    screen: Screen,
+    width: f32,
+    scale: f32,
+) {
     settle(ctx, surface, app, 3);
     app.operations.push(json!({
         "screen": screen.name(),
@@ -498,7 +515,8 @@ fn proof_operations() {
 
     // Task: switch to panel 2 through the numbered tabs' request.
     let waker = app.waker.clone().expect("waker");
-    app.shelf.start(waker, app.lease.clone(), Request::Switch(2));
+    app.shelf
+        .start(waker, app.lease.clone(), Request::Switch(2));
     for _ in 0..50 {
         settle(&mut ctx, &mut surface, &mut app, 1);
         if !app.shelf.busy() {
@@ -509,8 +527,11 @@ fn proof_operations() {
     assert_eq!(app.shelf.number, 2, "status: {}", app.shelf.status);
 
     // Task: open the Align widget from the grid.
-    app.shelf
-        .start(app.waker.clone().unwrap(), app.lease.clone(), Request::Switch(1));
+    app.shelf.start(
+        app.waker.clone().unwrap(),
+        app.lease.clone(),
+        Request::Switch(1),
+    );
     settle(&mut ctx, &mut surface, &mut app, 10);
     if let Some(widget) = app.tile_rect("wsi:align") {
         click(&mut ctx, &mut surface, &mut app, widget);

@@ -33,12 +33,7 @@ impl Tool {
         ui.row().gap(2).w_fill().children(|ui| {
             for (index, &(tool, title, icon)) in TOOLS.iter().enumerate() {
                 let response = ui.key(tool, |ui| {
-                    let button = ui
-                        .button(title)
-                        .icon(icon)
-                        .icon_only()
-                        .small()
-                        .ghost();
+                    let button = ui.button(title).icon(icon).icon_only().small().ghost();
                     let button = if tool == *self {
                         button.primary()
                     } else {
@@ -252,13 +247,14 @@ mod tests {
                     assert!(
                         r.x >= 0.
                             && r.y >= 0.
-                            && r.w >= if is_tab {
-                                36.
-                            } else if is_tool {
-                                24.
-                            } else {
-                                64.
-                            }
+                            && r.w
+                                >= if is_tab {
+                                    36.
+                                } else if is_tool {
+                                    24.
+                                } else {
+                                    64.
+                                }
                             && r.h > 0.
                             && r.right() <= width as f32 + 0.5
                             && r.bottom() <= height as f32 + 0.5,
