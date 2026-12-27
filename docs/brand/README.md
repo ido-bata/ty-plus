@@ -19,4 +19,4 @@ Web と CEP は `@ty-plus/ui` の BrandMark を共有する。原図のパスを
 
 ## 配布前の照合
 
-配布用の PNG は [6 ファイルだけを個別に指定する](../../.config/media-exceptions.json)。CEP の明暗別アイコン、合成用の透過素材、ホーム画面、共有画像の出力をそのまま検査に使う。画像を更新するときは制作担当が透過部分、輪郭、文字と解像度を原図と比較し、[照合値](../../scripts/check/bundle/brand.test.ts) を同じ変更で更新する。リポジトリのルートから `bun test scripts/check/bundle/brand.test.ts` を実行し、参照先と出力がそろっていることを確認する。
+配布用の PNG は [6 ファイルだけを個別に指定する](../../.config/media-exceptions.json)。CEP の明暗別アイコン、合成用の透過素材、ホーム画面、共有画像の出力をそのまま検査に使う。画像を更新するときは制作担当が透過部分、輪郭、文字と解像度を原図と比較し、[照合値](../../scripts/check/bundle/brand.test.ts) を同じ変更で更新する。リポジトリのルートから `bun run vitest run scripts/check/bundle/brand.test.ts` を実行し、参照先と出力がそろっていることを確認する。
