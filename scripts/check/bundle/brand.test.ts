@@ -1,10 +1,10 @@
-import { expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { expect, test } from "vitest";
 
 const read = (file: string) =>
-	readFileSync(resolve(import.meta.dir, "../../..", file));
+	readFileSync(resolve(import.meta.dirname, "../../..", file));
 const cep = read("cep.config.ts").toString();
 const home = read("web/src/routes/__root.tsx").toString();
 const download = read("web/src/routes/(marketing)/download.tsx").toString();
