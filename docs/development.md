@@ -24,8 +24,8 @@ Save position snapshot はパネルごとに 1 件、配置 ID と位置・サ�
 
 ## プリセットの作成と再利用
 
-1. Fade または Easing で設定を保存し、Library で New preset or group を選ぶ。設定に名前を付けて登録し、Destination panel で配置先を選ぶ。既存の配置数を確認して Place on panel を押す。同じ設定を複数の場所から参照できる。
-2. Presets の Review から目的の設定を開く。選択とフレームレートを読み直すので、別のコンポでも使える。Review は最後に保存した設定を上書きせず、適用前に編集できる。登録が古くなっていれば適用しない。Library の Restore to editor は最後に保存した設定を書き換える。
+1. Fade または Easing で設定を保存し、Library の Add to library から Operation を選ぶ。設定に名前を付けて登録し、Destination panel で配置先を選ぶ。既存の配置数を確認して Place on panel を押す。Show on panel で登録した操作のタイルを表示できる。同じ設定を複数の場所から参照できる。
+2. Presets のタイルまたは Quick から目的の設定を開く。選択とフレームレートを読み直すので、別のコンポでも使える。最後に保存した設定を上書きせず、適用前に編集できる。登録が古くなっていれば適用しない。Library の Restore to editor は最後に保存した設定を書き換える。
 3. Online の検索で配布条件と内容を確認する。単体ファイルは worker から受領後に検証し、ライブラリに登録する。取得と実行は別の操作。受領後に登録の応答が途切れたら Saved downloads から再確認する。Online の処理中も選択やローカル編集は使える。保存先を変更する前に処理を終了する。
 4. Library の Remove で登録解除を確認する。どのパネルの配置からも実行できなくなる。原本はそのまま残る。グループは個別のプリセットを探すために使い、一括実行しない。
 

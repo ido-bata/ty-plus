@@ -132,6 +132,15 @@ pub fn panel_items(root: &Path, panel: u8) -> Result<PanelItems, Failed> {
     Ok(items)
 }
 
+pub fn prepare_placements(root: &Path, active: impl Fn() -> bool) -> Result<(), Failed> {
+    library::prepare_placements(&test_copy(root)?, active).map_err(|error| match error {
+        ChangeError::Partial(error) => Failed::Partial(format!(
+            "Some panels were upgraded. Reload to finish placing the remaining operations. {error}"
+        )),
+        error => failure(error),
+    })
+}
+
 pub fn recipes(root: &Path, panel: u8) -> Result<Vec<Recipe>, Failed> {
     panel_items(root, panel).map(|items| items.recipes)
 }
@@ -149,6 +158,14 @@ fn stale() -> Failed {
 }
 
 impl Recipe {
+    pub fn placement_id(&self) -> Option<&str> {
+        self.0.placement_id()
+    }
+
+    pub fn kind(&self) -> &str {
+        &self.0.entry().kind
+    }
+
     pub fn visible(&self) -> bool {
         self.0.visible()
     }
@@ -159,7 +176,7 @@ impl Recipe {
 
     pub fn identity(&self) -> (&str, &str) {
         let row = self.0.entry();
-        (&row.id, &row.revision)
+        (&row.id, self.0.registration_revision())
     }
 
     pub fn parameters(&self) -> Result<Parameters, Failed> {

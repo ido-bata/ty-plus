@@ -133,7 +133,7 @@ impl Editor {
             ))
             .text_sm()
             .w_fill();
-            if kind == Destination::Animation
+            if matches!(kind, Destination::Animation | Destination::Recipe)
                 && ui
                     .button(format!("Show on panel {destination}"))
                     .primary()

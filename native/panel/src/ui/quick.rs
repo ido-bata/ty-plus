@@ -15,6 +15,17 @@ pub struct Choice {
     pub parameters: Parameters,
 }
 
+impl Choice {
+    /// Bind the editor to the actual grid instance or the unplaced Quick
+    /// registration. A shared title never selects an operation.
+    pub fn from_recipe(recipe: &Recipe) -> Result<Self, Failed> {
+        Ok(Self {
+            parameters: recipe.parameters()?,
+            origin: Origin::Named(Box::new(recipe.clone())),
+        })
+    }
+}
+
 pub fn saved(
     ui: &mut Ui<'_>,
     settings: Result<&Settings, Failed>,
@@ -133,12 +144,12 @@ pub fn named(
         });
         observe(id, response.rect());
         match parameters {
-            Ok(parameters) if response.clicked() && !busy => {
-                return Some(Choice {
-                    origin: Origin::Named(Box::new(recipe.clone())),
-                    parameters,
-                });
-            }
+            Ok(_) if response.clicked() && !busy => match Choice::from_recipe(recipe) {
+                Ok(choice) => return Some(choice),
+                Err(error) => {
+                    ui.text(reason(error)).w_fill();
+                }
+            },
             Err(error) => {
                 ui.text(tr(ui, &reason(error))).w_fill();
             }

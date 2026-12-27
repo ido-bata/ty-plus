@@ -359,6 +359,18 @@ impl App for PanelApp {
                             }
                             grid::Item::Info | grid::Item::Quick => Tool::Layers,
                             grid::Item::Easing => Tool::Easing,
+                            grid::Item::Recipe(index) => {
+                                let Some(recipe) = self.shelf.items.as_ref().ok()
+                                    .and_then(|items| items.recipes.get(index))
+                                else {
+                                    return;
+                                };
+                                match quick::Choice::from_recipe(recipe) {
+                                    Ok(choice) => self.review(ui, choice),
+                                    Err(error) => self.shelf.status = reason(error),
+                                }
+                                return;
+                            }
                             grid::Item::Library(index) => {
                                 let Some(tile) = self.shelf.items.as_ref().ok()
                                     .and_then(|items| items.other.get(index))
@@ -386,12 +398,6 @@ impl App for PanelApp {
                     if navigation::apply_selected(ui, busy).clicked() {
                         activate = Some(tile.clone());
                     }
-                }
-                if let Some(choice) = quick::named(
-                    ui, self.shelf.items.as_ref().map(|items| items.recipes.as_slice()), self.shelf.query(), busy, |_, _| {},
-                ) {
-                    self.review(ui, choice);
-                    return;
                 }
                 if let Some(edit) = self.shelf.layout(ui, busy) {
                     request = Some(edit);

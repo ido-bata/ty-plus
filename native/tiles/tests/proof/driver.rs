@@ -12,6 +12,9 @@ use ty_plus_tiles::{
     workspace::{Board, Channel, Choice, Location, Subscription},
 };
 
+#[path = "operations.rs"]
+mod operations;
+
 struct Dock {
     ctx: Context,
     app: PanelApp,
@@ -438,6 +441,7 @@ fn production_tasks() {
             task: "first",
         };
         dock.tasks(&root);
+        dock.operations(&root);
         assert_eq!(
             Location::Preferences(home)
                 .open(Choice::Resume, || root.join(".ty-plus-test-copy").is_file())

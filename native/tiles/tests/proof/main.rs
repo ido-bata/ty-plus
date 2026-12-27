@@ -338,13 +338,6 @@ impl App for Proof {
                 } else {
                     self.apply_rect = None;
                 }
-                let recipes = self
-                    .shelf
-                    .items
-                    .as_ref()
-                    .map(|items| items.recipes.as_slice());
-                let query = self.shelf.query().to_owned();
-                let _ = ui::quick::named(ui, recipes, &query, busy, |_, _| {});
                 if let Some(edit) = self.shelf.layout(ui, busy) {
                     request = Some(edit);
                 }
@@ -627,6 +620,36 @@ fn reloading_the_same_panel_rereads_the_language_without_applying_a_preset() {
     }
 }
 
+// Real operation placements can push the selected preset's action below
+// the fold. Read each current rectangle again after scrolling.
+#[track_caller]
+fn reveal(
+    ctx: &mut Context,
+    surface: &mut Offscreen,
+    app: &mut Proof,
+    target: impl Fn(&Proof) -> Option<Rect>,
+) -> Rect {
+    for _ in 0..12 {
+        let rect = target(app).expect("control rendered");
+        let top = app
+            .nav_regions
+            .iter()
+            .map(|r| r.bottom())
+            .fold(0., f32::max);
+        if rect.h > 0. && rect.y >= top && rect.bottom() <= HEIGHT {
+            return rect;
+        }
+        ctx.input.pointer = Some((348., HEIGHT - 24.));
+        ctx.input.scroll = if rect.h > 0. && rect.y < top {
+            -80.
+        } else {
+            80.
+        };
+        settle(ctx, surface, app, 3);
+    }
+    panic!("unreachable control at {:?}", target(app));
+}
+
 #[test]
 fn proof_operations() {
     let (_run, root) = workspace();
@@ -641,12 +664,14 @@ fn proof_operations() {
     settle(&mut ctx, &mut surface, &mut app, 3);
     app.record("select-preset", "click", json!({"tile": "tile-fade"}));
     assert!(app.shelf.chosen().is_some());
-    let apply = app.apply_rect.expect("selected preset has an apply button");
+    let apply = reveal(&mut ctx, &mut surface, &mut app, |app| app.apply_rect);
     click(&mut ctx, &mut surface, &mut app, apply);
     settle(&mut ctx, &mut surface, &mut app, 3);
 
     // Task: apply another preset with a double-click.
-    let ease = app.tile_rect("tile-ease").expect("easing preset rendered");
+    let ease = reveal(&mut ctx, &mut surface, &mut app, |app| {
+        app.tile_rect("tile-ease")
+    });
     double_click(&mut ctx, &mut surface, &mut app, ease);
     settle(&mut ctx, &mut surface, &mut app, 3);
     let applied: Vec<_> = app
@@ -664,6 +689,10 @@ fn proof_operations() {
     );
 
     // A pending reader must leave the grid visible without accepting old input.
+    let apply = reveal(&mut ctx, &mut surface, &mut app, |app| app.apply_rect);
+    let fade = reveal(&mut ctx, &mut surface, &mut app, |app| {
+        app.tile_rect("tile-fade")
+    });
     let previous = app.hits.len();
     let intents = app.operations.len();
     let disconnect = app.shelf.hold_pending();
@@ -694,9 +723,9 @@ fn proof_operations() {
         Request::Switch(1),
     );
     app.wait_for_panel(&mut ctx, &mut surface, 1);
-    let widget = app
-        .tile_rect("wsi:align")
-        .expect("alignment widget restored");
+    let widget = reveal(&mut ctx, &mut surface, &mut app, |app| {
+        app.tile_rect("wsi:align")
+    });
     click(&mut ctx, &mut surface, &mut app, widget);
     settle(&mut ctx, &mut surface, &mut app, 3);
     assert!(app
