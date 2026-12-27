@@ -43,3 +43,14 @@ pub fn removal(ui: &mut Ui<'_>, title: &str) -> [Response; 2] {
         ui.button(tr(ui, "Remove registration")).w_fill().response(),
     ]
 }
+
+pub fn deletion(ui: &mut Ui<'_>, title: &str) -> [Response; 2] {
+    ui.text(format!(
+        "Remove {title} from all panels and groups and delete its managed original file? This cannot be undone."
+    ))
+    .w_fill();
+    [
+        ui.button("Cancel").w_fill().response(),
+        ui.button("Delete original").w_fill().response(),
+    ]
+}

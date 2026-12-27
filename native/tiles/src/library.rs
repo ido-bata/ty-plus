@@ -1,7 +1,7 @@
 //! Confirmation is specific to the exact registration shown on screen.
 use crate::{test_copy, Failed, Panel};
-use std::path::Path;
-use ty_plus_commands::{Action, Preset};
+use std::path::{Path, PathBuf};
+use ty_plus_commands::{Action, Asset, Preset};
 pub use ty_plus_commands::{Approval, Ticket};
 use ty_plus_workspace::library::{self, ChangeError};
 pub use ty_plus_workspace::library::{Entry, Placement};
@@ -29,6 +29,42 @@ pub fn request_removal(panel: &mut Panel, entry: &Entry) -> Result<Ticket, Faile
     panel.ask(removal(entry)).ok_or(Failed::Busy)
 }
 
+fn deletion(entry: &Entry) -> Action {
+    Action::DeleteOriginal(Preset {
+        id: entry.id.clone(),
+        revision: entry.revision.clone(),
+        asset: entry.path.as_ref().map(|path| Asset {
+            path: PathBuf::from(path),
+            revision: entry
+                .digest
+                .clone()
+                .unwrap_or_else(|| entry.revision.clone()),
+        }),
+        members: entry.members.clone(),
+    })
+}
+
+/// Deleting the managed original is a separate approval from removing the
+/// registration. Only user-owned `assets/workspace` files qualify.
+pub fn request_deletion(panel: &mut Panel, entry: &Entry) -> Result<Ticket, Failed> {
+    if let Some(reason) = entry.unavailable {
+        return Err(Failed::Unchanged(reason.into()));
+    }
+    if !entry.visible() {
+        return Err(Failed::Changed);
+    }
+    if !entry
+        .path
+        .as_deref()
+        .is_some_and(|path| path.starts_with("assets/workspace/"))
+    {
+        return Err(Failed::Unchanged(
+            "This preset has no deletable managed original.".into(),
+        ));
+    }
+    panel.ask(deletion(entry)).ok_or(Failed::Busy)
+}
+
 fn failure(error: ChangeError) -> Failed {
     match error {
         ChangeError::Expired => Failed::Expired,
@@ -48,6 +84,30 @@ pub fn confirm_removal(root: &Path, approval: Approval) -> Result<(), Failed> {
             |action| find(action).map(removal),
             |action| {
                 library::unregister(root, find(&action).ok_or(Failed::Changed)?).map_err(failure)
+            },
+        )
+        .map_err(|error| {
+            if error == Failed::NoTarget {
+                Failed::Changed
+            } else {
+                error
+            }
+        })
+}
+
+pub fn confirm_deletion(root: &Path, approval: Approval) -> Result<(), Failed> {
+    let current = entries(root)?;
+    let find = |action: &Action| current.iter().find(|entry| deletion(entry) == *action);
+    approval
+        .dispatch(
+            |action| find(action).map(deletion),
+            |action| {
+                library::delete_original(
+                    root,
+                    find(&action).ok_or(Failed::Changed)?,
+                    || true,
+                )
+                .map_err(failure)
             },
         )
         .map_err(|error| {

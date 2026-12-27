@@ -27,6 +27,7 @@ impl App for Form {
                 0 => actions::download(ui, false, false),
                 1 => actions::place(ui, 4),
                 _ => {
+                    let _ = actions::deletion(ui, "日本語の字幕と時間差フェード");
                     let [cancel, remove] = actions::removal(ui, "日本語の字幕と時間差フェード");
                     self.cancel = cancel.rect();
                     self.cancelled |= cancel.clicked();
