@@ -8,8 +8,7 @@ use crate::{files, lock};
 use documents::Documents;
 pub use records::{register_download, Edit, New};
 use std::{
-    fs,
-    io,
+    fs, io,
     path::{Path, PathBuf},
 };
 pub(crate) use visibility::Visibility;
