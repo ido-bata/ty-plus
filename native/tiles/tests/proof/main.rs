@@ -252,16 +252,16 @@ impl App for Proof {
                 .start(ui.waker(), self.lease.clone(), Request::Switch(1));
         }
         let busy = self.shelf.busy();
+        self.hits.clear();
         let tools = self.tool.navigation(ui);
         self.nav_regions = tools;
         let mut request = None;
         ui.key(self.tool, |ui| {
-            ui.scroll().fill().px(8).py(4).gap(6).children(|ui| {
+            ui::shelf::workspace_body(ui, busy, |ui| {
                 // `Controls::show` with no host observation.
                 ui.text("Open a composition to edit layers.");
                 if busy {
                     ui.text(&self.shelf.status).w_fill();
-                    return;
                 }
                 match self.tool {
                     Tool::Layers => {
@@ -272,7 +272,7 @@ impl App for Proof {
                             .settings
                             .as_ref()
                             .ok_or_else(|| Failed::Unchanged("Choose a workspace first.".into()));
-                        let _ = ui::quick::saved(ui, settings, true, false, |_, _| {});
+                        let _ = ui::quick::saved(ui, settings, true, busy, |_, _| {});
                         ui.heading("Named operations").w_fill();
                         if self
                             .shelf
@@ -289,12 +289,12 @@ impl App for Proof {
                         }
                         let named = self.shelf.named.as_deref();
                         let query = self.shelf.operation_query.clone();
-                        let _ = ui::quick::named(ui, named, &query, false, |_, _| {});
+                        let _ = ui::quick::named(ui, named, &query, busy, |_, _| {});
                         ui.text("Project and layers (host-bound, not rendered offscreen)")
                             .w_fill();
                         return;
                     }
-                    Tool::Presets => {}
+                    Tool::Presets | Tool::Workspace => {}
                     _ => {
                         ui.text(format!(
                             "{:?} (host-bound, not rendered offscreen)",
@@ -304,16 +304,18 @@ impl App for Proof {
                         return;
                     }
                 }
-                ui.text(&self.shelf.status).w_fill();
+                if !busy {
+                    ui.text(&self.shelf.status).w_fill();
+                }
                 if self.tool == Tool::Workspace || self.shelf.root.is_none() {
-                    request = self.shelf.chooser(ui, false);
+                    request = self.shelf.chooser(ui, busy);
                     return;
                 }
-                request = self.shelf.tabs(ui, false);
+                request = self.shelf.tabs(ui, busy);
                 if request.is_some() {
                     return;
                 }
-                let grid = self.shelf.grid(ui, false);
+                let grid = self.shelf.grid(ui, busy);
                 self.hits = grid
                     .hits
                     .iter()
@@ -337,7 +339,7 @@ impl App for Proof {
                 if let Some(tile) = self.shelf.chosen() {
                     let title = tile.title.clone();
                     ui.text(&title).w_fill();
-                    let response = ui::navigation::apply_selected(ui, false);
+                    let response = ui::navigation::apply_selected(ui, busy);
                     self.apply_rect = Some(response.rect());
                     if response.clicked() {
                         self.record("apply-preset", "apply-selected", json!({"tile": title}));
@@ -351,8 +353,8 @@ impl App for Proof {
                     .as_ref()
                     .map(|items| items.recipes.as_slice());
                 let query = self.shelf.query().to_owned();
-                let _ = ui::quick::named(ui, recipes, &query, false, |_, _| {});
-                if let Some(edit) = self.shelf.layout(ui, false) {
+                let _ = ui::quick::named(ui, recipes, &query, busy, |_, _| {});
+                if let Some(edit) = self.shelf.layout(ui, busy) {
                     request = Some(edit);
                 }
             })
@@ -451,6 +453,7 @@ fn run_screen(screen: Screen, root: Option<&Path>) {
             let mut surface = Offscreen::new(width, HEIGHT, scale).unwrap();
             app.settle_frames(&mut ctx, &mut surface, screen);
             if screen == Screen::Busy && pending.is_none() {
+                app.shelf.status = "Checking workspace…".into();
                 pending = Some(app.shelf.hold_pending());
             }
             shot(&mut ctx, &mut surface, &mut app, screen, width, scale);
@@ -468,7 +471,27 @@ fn run_screen(screen: Screen, root: Option<&Path>) {
 }
 
 impl Proof {
+    fn wait_for_panel(&mut self, ctx: &mut Context, surface: &mut Offscreen, number: u8) {
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        ctx.frame(surface, self);
+        while self.shelf.busy() {
+            assert!(
+                std::time::Instant::now() < deadline,
+                "{}",
+                self.shelf.status
+            );
+            std::thread::yield_now();
+            ctx.frame(surface, self);
+        }
+        assert_eq!(self.shelf.number, number, "{}", self.shelf.status);
+        assert!(self.settings.is_some(), "{}", self.shelf.status);
+        settle(ctx, surface, self, 3);
+    }
+
     fn settle_frames(&mut self, ctx: &mut Context, surface: &mut Offscreen, screen: Screen) {
+        if !self.started && self.shelf.root.is_some() {
+            self.wait_for_panel(ctx, surface, 1);
+        }
         settle(ctx, surface, self, 10);
         if screen == Screen::Edit {
             // Unlock layout editing, then pick a tile through the real
@@ -529,7 +552,7 @@ fn proof_operations() {
     let mut app = Proof::new(Screen::Presets, Some(root.clone()));
     let mut ctx = Context::new(Theme::dark());
     let mut surface = Offscreen::new(360., HEIGHT, 2.).unwrap();
-    settle(&mut ctx, &mut surface, &mut app, 10);
+    app.wait_for_panel(&mut ctx, &mut surface, 1);
 
     // Task: pick a placed preset, then apply it to the AE selection.
     let fade = app.tile_rect("tile-fade").expect("fade tile rendered");
@@ -537,29 +560,51 @@ fn proof_operations() {
     settle(&mut ctx, &mut surface, &mut app, 3);
     app.record("select-preset", "click", json!({"tile": "tile-fade"}));
     assert!(app.shelf.chosen().is_some());
-    if let Some(apply) = app.apply_rect {
-        click(&mut ctx, &mut surface, &mut app, apply);
-        settle(&mut ctx, &mut surface, &mut app, 3);
-    }
+    let apply = app.apply_rect.expect("selected preset has an apply button");
+    click(&mut ctx, &mut surface, &mut app, apply);
+    settle(&mut ctx, &mut surface, &mut app, 3);
 
     // Task: apply another preset with a double-click.
-    if let Some(ease) = app.tile_rect("tile-ease") {
-        double_click(&mut ctx, &mut surface, &mut app, ease);
-        settle(&mut ctx, &mut surface, &mut app, 3);
-    }
+    let ease = app.tile_rect("tile-ease").expect("easing preset rendered");
+    double_click(&mut ctx, &mut surface, &mut app, ease);
+    settle(&mut ctx, &mut surface, &mut app, 3);
+    let applied: Vec<_> = app
+        .operations
+        .iter()
+        .filter(|op| op["task"] == "apply-preset")
+        .map(|op| (op["action"].as_str(), op["detail"]["tile"].as_str()))
+        .collect();
+    assert_eq!(
+        applied,
+        [
+            (Some("apply-selected"), Some("Fade in · 12 f")),
+            (Some("double-click"), Some("Ease out title"))
+        ]
+    );
+
+    // A pending reader must leave the grid visible without accepting old input.
+    let previous = app.hits.len();
+    let intents = app.operations.len();
+    let disconnect = app.shelf.hold_pending();
+    settle(&mut ctx, &mut surface, &mut app, 3);
+    assert_eq!(app.hits.len(), previous);
+    assert!(app.tile_rect("tile-fade").is_some());
+    double_click(&mut ctx, &mut surface, &mut app, fade);
+    click(&mut ctx, &mut surface, &mut app, apply);
+    assert!(app.shelf.busy());
+    assert_eq!(app.operations.len(), intents);
+    disconnect();
+    settle(&mut ctx, &mut surface, &mut app, 3);
+    assert!(!app.shelf.busy());
 
     // Task: switch to panel 2 through the numbered tabs' request.
     let waker = app.waker.clone().expect("waker");
     app.shelf
         .start(waker, app.lease.clone(), Request::Switch(2));
-    for _ in 0..50 {
-        settle(&mut ctx, &mut surface, &mut app, 1);
-        if !app.shelf.busy() {
-            break;
-        }
-    }
+    app.wait_for_panel(&mut ctx, &mut surface, 2);
+    assert!(app.tile_rect("tile-fade2").is_some());
+    assert!(app.tile_rect("tile-fade").is_none());
     app.record("switch-panel", "request", json!({"panel": 2}));
-    assert_eq!(app.shelf.number, 2, "status: {}", app.shelf.status);
 
     // Task: open the Align widget from the grid.
     app.shelf.start(
@@ -567,10 +612,17 @@ fn proof_operations() {
         app.lease.clone(),
         Request::Switch(1),
     );
-    settle(&mut ctx, &mut surface, &mut app, 10);
-    if let Some(widget) = app.tile_rect("wsi:align") {
-        click(&mut ctx, &mut surface, &mut app, widget);
-        settle(&mut ctx, &mut surface, &mut app, 3);
+    app.wait_for_panel(&mut ctx, &mut surface, 1);
+    let widget = app
+        .tile_rect("wsi:align")
+        .expect("alignment widget restored");
+    click(&mut ctx, &mut surface, &mut app, widget);
+    settle(&mut ctx, &mut surface, &mut app, 3);
+    assert!(app
+        .operations
+        .iter()
+        .any(|op| op["task"] == "open-widget" && op["detail"]["item"] == "Align"));
+    if std::env::var_os("TY_PLUS_CAPTURE_LAYOUT").is_some() {
+        append_operations(&app);
     }
-    append_operations(&app);
 }

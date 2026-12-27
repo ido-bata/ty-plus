@@ -17,6 +17,18 @@ use ty_plus_tiles::{
     Failed, FfxTile,
 };
 
+/// Keep the current workspace visible while its reader or a preset is running.
+/// Block input to the whole body, including controls that own their own busy state.
+pub fn workspace_body<'a>(ui: &mut Ui<'a>, pending: bool, draw: impl FnOnce(&mut Ui<'a>)) {
+    ui.scroll()
+        .fill()
+        .px(8)
+        .py(4)
+        .gap(6)
+        .disabled(pending)
+        .children(draw);
+}
+
 pub enum Request {
     Subscribe(Subscription, Channel),
     Update(updates::Action<'static>),
@@ -438,8 +450,12 @@ impl Shelf {
             next = Some(Request::Switch(self.number));
         }
         if self.tab().board.is_some() {
-            ui.checkbox(&mut self.tab().unlocked, "Edit layout")
-                .disabled(busy);
+            let label = if self.tab().unlocked {
+                "Editing layout"
+            } else {
+                "Edit layout"
+            };
+            ui.checkbox(&mut self.tab().unlocked, label).disabled(busy);
         }
         next
     }

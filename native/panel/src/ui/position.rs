@@ -15,6 +15,7 @@ pub fn edit(
         return None;
     }
     let mut edit = None;
+    ui.heading("Edit layout").w_fill();
     let mut button = |ui: &mut Ui<'_>, name: &'static str, change: Change| {
         let response = ui.button(name).disabled(busy).w_fill().response();
         observe(name, response);
