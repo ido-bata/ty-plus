@@ -162,7 +162,7 @@ fn edit_handle(ui: &mut Ui<'_>, title: &str, handle: &mut Handle) {
 
 #[derive(Default)]
 pub struct Editor {
-    binding: Option<Origin>,
+    draft: crate::editing::Draft,
     source: String,
     curve: Option<Curve>,
     pending: Preview,
@@ -173,12 +173,12 @@ pub struct Editor {
 impl Editor {
     pub fn reuse(&mut self, curve: Curve, origin: Origin) {
         self.use_curve(curve, origin.title());
-        self.binding = Some(origin);
+        self.draft.open(Some(origin));
         self.pending.start();
     }
 
     fn use_curve(&mut self, curve: Curve, source: String) {
-        self.binding = None;
+        self.draft.open(None);
         let _ = self.pending.take();
         self.source = source;
         self.curve = Some(curve);
@@ -186,7 +186,16 @@ impl Editor {
     }
 
     pub fn ui(&mut self, ui: &mut Ui<'_>, controls: &mut Controls<'_>) {
-        if self.binding.as_ref().is_some_and(|p| !p.visible()) {
+        if self.draft.reconcile(Slot::Easing) {
+            if self.draft.failed {
+                let _ = self.pending.take();
+            } else if matches!(self.draft.origin, Some(Origin::Saved(..))) {
+                self.source = Slot::Easing.title().into();
+                // An active preview follows the completed save via controls.changed().
+                // A cancelled preview stays closed until another explicit request.
+            }
+        }
+        if self.draft.origin.as_ref().is_some_and(|p| !p.visible()) {
             ui.text(tr(
                 ui,
                 "This preset changed or was removed. Reopen it from Presets.",
@@ -199,6 +208,7 @@ impl Editor {
         }
         ui.text(tr(ui, "Easing · Two adjacent keys on one numeric property"))
             .w_fill();
+        self.draft.explain(ui, Slot::Easing);
         if let Err(error) = self.edit(ui, controls) {
             self.status = ty_plus_tiles::reason(error);
         }
@@ -307,7 +317,7 @@ impl Editor {
             )
         });
         if save {
-            controls.save(&curve)?;
+            self.draft.save(controls, &curve)?;
             // Controls reports the worker result after the local write completes.
             self.status.clear();
         }
@@ -320,13 +330,16 @@ impl Editor {
         if refreshed {
             self.status.clear();
         }
-        if let Some([cancel, commit]) = self.pending.review(ui, controls.busy()) {
+        if let Some([cancel, commit]) = self
+            .pending
+            .review(ui, controls.busy() || self.draft.failed)
+        {
             if cancel.clicked() {
                 let _ = self.pending.take();
                 self.status = "Cancelled. Keys unchanged.".into();
-            } else if commit.clicked() && !refreshed {
+            } else if commit.clicked() && !refreshed && !self.draft.failed {
                 let plan = self.pending.take().ok_or(Failed::Expired)?;
-                controls.submit_from(self.binding.clone(), plan, resolve, apply)?;
+                controls.submit_from(self.draft.origin.clone(), plan, resolve, apply)?;
                 self.status.clear();
             }
         }
