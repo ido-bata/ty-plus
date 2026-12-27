@@ -63,6 +63,25 @@ impl Dock {
         );
     }
 
+    fn visible(&self, label: &str) {
+        let tree = self.ctx.accessibility();
+        let bounds = tree
+            .nodes
+            .iter()
+            .map(|(_, node)| node)
+            .find(|node| {
+                node.label()
+                    .or(node.value())
+                    .is_some_and(|text| text.contains(label))
+            })
+            .and_then(|node| node.bounds())
+            .unwrap_or_else(|| panic!("Missing {label}: {:?}", self.labels()));
+        assert!(
+            bounds.y0 >= 24. && bounds.y1 <= self.height as f64,
+            "{label}: {bounds:?}"
+        );
+    }
+
     fn log(&mut self, action: &str, label: &str, elapsed: Duration) {
         self.step += 1;
         if let Some(dir) = &self.output {
@@ -122,7 +141,7 @@ impl Dock {
                 ) {
                     0.
                 } else {
-                    24.
+                    self.app.viewport_top
                 };
                 if y > top && y < self.height && x > 0. && x < self.width {
                     assert!(!n.is_disabled(), "disabled: {text} {:?}", self.labels());
@@ -295,6 +314,7 @@ impl Dock {
         fixture::network("wait");
         self.click("Search catalog");
         self.frame();
+        self.expect("Searching all catalog items");
         self.shot("pending");
         self.press("Cancel request");
         self.expect("Cancel");
@@ -309,6 +329,7 @@ impl Dock {
         self.expect("Studio fade");
         self.shot("offer");
         self.press("Download and register");
+        assert!(!self.labels().iter().any(|s| s.contains("Applied easing")));
         self.shot("registered");
         assert!(ty_plus_tiles::library::entries(root)
             .unwrap()
@@ -354,6 +375,8 @@ impl Dock {
         assert_eq!(writes[2].0, path);
         assert_eq!(writes[2].1.layers, [1]);
         self.expect("Applied preset.");
+        self.visible("Studio composition");
+        self.visible("Applied preset.");
         self.shot("placed");
         self.task = "reuse";
         self.host.select(vec![8]);
@@ -364,6 +387,8 @@ impl Dock {
         assert_eq!(writes.len(), 4);
         assert_eq!(writes[3].0, path);
         assert_eq!(writes[3].1.layers, [8]);
+        self.visible("Studio composition");
+        self.visible("Applied preset.");
         self.shot("reused");
 
         // Find the same registration independently. Editing metadata is not an application.
@@ -378,6 +403,19 @@ impl Dock {
         self.shot("metadata");
         self.press("Back to library");
         assert_eq!(ty_plus_tiles::library::entries(root).unwrap(), entries);
+        assert_eq!(self.host.applied().len(), 8);
+        self.task = "layout-return";
+        self.press("Presets");
+        self.press("Edit layout");
+        self.press("Library");
+        self.press("*Studio fade");
+        self.press("Show on panel 1");
+        self.expect("Editing layout");
+        assert!(!self.labels().iter().any(|s| s == "Apply selected preset"));
+        self.expect("Exit layout editing");
+        self.shot("locked");
+        self.press("Editing layout");
+        self.expect("Apply selected preset");
         assert_eq!(self.host.applied().len(), 8);
         self.task = "settings";
         self.press("Workspace");

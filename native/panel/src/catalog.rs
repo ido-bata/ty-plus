@@ -250,6 +250,12 @@ impl Editor {
             .filter(|_| self.page == Page::Catalog)
         {
             format!("Checking {} · r{}…", item.title, item.revision)
+        } else if self.page == Page::Catalog {
+            if self.query.trim().is_empty() {
+                "Searching all catalog items…".into()
+            } else {
+                format!("Searching for “{}”…", self.query.trim())
+            }
         } else if cancellable {
             "Working…".into()
         } else {

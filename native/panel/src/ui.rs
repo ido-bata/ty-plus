@@ -42,6 +42,8 @@ pub struct PanelApp {
     refresh: bool,
     pending: Option<Receiver<Result<String, Failed>>>,
     initial: bool,
+    #[cfg(test)]
+    pub(crate) viewport_top: f32,
 }
 
 impl PanelApp {
@@ -90,6 +92,8 @@ impl PanelApp {
             refresh: false,
             pending: None,
             initial: true,
+            #[cfg(test)]
+            viewport_top: 0.,
         }
     }
 
@@ -175,7 +179,8 @@ impl PanelApp {
             Ok(result) => result,
         };
         self.pending = None;
-        self.shelf.status = reply.unwrap_or_else(reason);
+        let result = reply.unwrap_or_else(reason);
+        self.shelf.status = format!("Last preset · {result}");
     }
 
     fn busy(&self) -> bool {
@@ -231,6 +236,10 @@ impl App for PanelApp {
         }
         self.shelf.appearance.apply(ui);
         let _tools = self.tool.navigation(ui);
+        #[cfg(test)]
+        {
+            self.viewport_top = _tools.iter().map(|r| r.y + r.h).fold(0., f32::max);
+        }
         let switched = self.rendered.replace(self.tool) != Some(self.tool);
         let mut request = None;
         let mut activate = None;
@@ -239,18 +248,38 @@ impl App for PanelApp {
         let busy = self.busy();
         let workspace_busy = self.shelf.busy() || self.pending.is_some();
         ui.key(self.tool, |ui| {
+            let mut review = None;
+            let mut controls = self.editing.controls(
+                &self.ctx,
+                &mut self.panel,
+                &self.dock.lease,
+                ui.waker(),
+                resuming || switched,
+                workspace_busy,
+            );
+            let pinned = self.tool == Tool::Presets && self.shelf.root.is_some();
+            let long_notice = self.shelf.status.chars().count() > 84;
+            if pinned {
+                let (_, _feedback) = ui.column().w_fill().px(8).py(4).gap(3).children_with_response(|ui| {
+                    controls.show(ui);
+                    if long_notice {
+                        ui.text("Check the full message above the panel tabs.").w_fill();
+                    } else {
+                        ui.text(tr(ui, &self.shelf.status)).w_fill();
+                    }
+                });
+                #[cfg(test)]
+                {
+                    let bounds = _feedback.rect();
+                    self.viewport_top = bounds.y + bounds.h;
+                }
+            }
             shelf::workspace_body(ui, self.tool, workspace_busy, |ui, status_only| {
                 {
-                    let mut controls = self.editing.controls(
-                        &self.ctx,
-                        &mut self.panel,
-                        &self.dock.lease,
-                        ui.waker(),
-                        resuming || switched,
-                        workspace_busy,
-                    );
-                    controls.show(ui);
-                    if workspace_busy {
+                    if !pinned {
+                        controls.show(ui);
+                    }
+                    if workspace_busy && (!pinned || long_notice) {
                         ui.text(tr(ui, &self.shelf.status)).w_fill();
                         if status_only {
                             return;
@@ -303,7 +332,7 @@ impl App for PanelApp {
                             if let Some(choice) = quick::saved(
                                 ui, controls.settings(), quick, busy, |_, _| {},
                             ) {
-                                self.review(ui, choice);
+                                review = Some(choice);
                                 return;
                             }
                             if quick {
@@ -311,7 +340,7 @@ impl App for PanelApp {
                                 if let Some(choice) = quick::named(
                                     ui, self.shelf.named.as_deref(), &self.shelf.operation_query, busy, |_, _| {},
                                 ) {
-                                    self.review(ui, choice);
+                                    review = Some(choice);
                                     return;
                                 }
                                 controls.layers(ui);
@@ -321,7 +350,7 @@ impl App for PanelApp {
                         Tool::Workspace => {}
                     }
                 }
-                if !workspace_busy {
+                if !workspace_busy && (!pinned || long_notice) {
                     ui.text(tr(ui, &self.shelf.status)).w_fill();
                 }
                 if self.tool == Tool::Workspace || self.shelf.root.is_none() {
@@ -390,13 +419,16 @@ impl App for PanelApp {
                 if let Some(choice) = quick::named(
                     ui, self.shelf.items.as_ref().map(|items| items.recipes.as_slice()), self.shelf.query(), busy, |_, _| {},
                 ) {
-                    self.review(ui, choice);
+                    review = Some(choice);
                     return;
                 }
                 if let Some(edit) = self.shelf.layout(ui, busy) {
                     request = Some(edit);
                 }
-            })
+            });
+            if let Some(choice) = review {
+                self.review(ui, choice);
+            }
         });
         if !self.busy() {
             if let Some(request) = request {
