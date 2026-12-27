@@ -1,6 +1,6 @@
 # AE クライアント移行の受入表
 
-[現行の検証記録](e2e-acceptance/use-case-matrix.md) にある 91 件を、#1086 の監査起点 a34cf4ab と #1113・#1116・#1117・#1118・#1115 の変更に対応付けた。#1122・#1123 の作業分はこのブランチで確認できる範囲を記載した。現行結果は CEP 版の記録で、右端はネイティブ版の macOS と Windows の実測を示す。#1120 の Mac 先行実証、#1101 の両 OS での受入、公開判断はそれぞれ別に行う。
+[現行の検証記録](e2e-acceptance/use-case-matrix.md) にある 91 件を、#1086 の監査起点 a34cf4ab と #1113・#1116・#1117・#1118・#1115 の変更に対応付けた。#1121〜#1124 の作業分はこのブランチで確認できる範囲を記載した。現行結果は CEP 版の記録で、右端はネイティブ版の macOS と Windows の実測を示す。#1120 の Mac 先行実証、#1101 の両 OS での受入、公開判断はそれぞれ別に行う。
 
 担当欄は残る確認または開発を引き継ぐ Issue。接続欄の「接続」は記載した実装範囲でパネルから利用可能、「一部」は操作の一部だけが利用可能、「タブ」は 1 ドック内の論理面、「開発」は試験ビルド限定、「未接」は検査処理や基礎機能まで、「なし」はその目的への経路が未実装。局所欄は下記の試験群を参照し、「未」はその操作を検査していない。製品上の不足と実機に残る確認を区別する。
 
@@ -22,14 +22,14 @@
 | UC-B09 | ControlPanel collapse/向き/位置変更 → reload 後維持 | mac:自動PASS(AE2027 dev-0140@6ac4db15。collapse state) / win:未実施 | #1121 | 操作面を幅に合わせて組み替え | なし | 未 | 折り畳み・向き・位置を保存し再表示 | 未実施 |
 | UC-B10 | Layout Lock widget で編集ロック | mac:自動PASS(AE2027 dev-0140@6ac4db15) / win:未実施 | #1121 | 編集を許可したパネルだけで配置を変更 | 一部 | 配置 | ウィジェットからの切替と再起動後の状態を確認 | 未実施 |
 | UC-B11 | 破損 workspace-N.json で起動・編集 | mac:自動PASS(AE2027 dev-0140@6ac4db15。起動側のみ。編集 gesture は未カバー) / win:未実施 | #1121 | 未知形式や不正座標の上書きを拒否 | 一部 | 配置 | 原本を保全した復旧から再編集まで確認 | 未実施 |
-| UC-C01 | Local preset 作成（path 指定）→ presets.json + tile | mac:自動PASS(AE2027 dev-0140@6ac4db15。missing asset 拒否・footage 推論・duplicate path → distinct record) / win:未実施 | #1124 | 管理下の FFX とスクリプトを検証して登録 | 一部 | 登録 | 外部作成先、対応する全拡張子と重複パスを確認 | 未実施 |
-| UC-C02 | Group preset 作成（folder 走査・icon rules） | mac:自動PASS(AE2027 dev-0140@6ac4db15。folder scan→presets.json+groups.json+group tile+catalog 展開) / win:未実施 | #1124 | グループを参照順に展開。一括実行しない | 一部 | 登録 | フォルダー走査、画像、階層構造を確認 | 未実施 |
+| UC-C01 | Local preset 作成（path 指定）→ presets.json + tile | mac:自動PASS(AE2027 dev-0140@6ac4db15。missing asset 拒否・footage 推論・duplicate path → distinct record) / win:未実施 | #1124 | 管理下の既存ファイルを検証し、種別と参照を登録 | 一部 | 登録 | 種類別の作成・実行可否と実機への反映を確認 | 未実施 |
+| UC-C02 | Group preset 作成（folder 走査・icon rules） | mac:自動PASS(AE2027 dev-0140@6ac4db15。folder scan→presets.json+groups.json+group tile+catalog 展開) / win:未実施 | #1124 | 管理下のフォルダーを走査してグループを作り、構成を展開 | 一部 | 登録 | 既存の階層・アイコン規則の全設定と大量走査を照合 | 未実施 |
 | UC-C03 | Animation preset 作成（`.ffx` + AE save dialog） | mac:自動PASS(AE2027 dev-0140@6ac4db15。.ffx 未検出時の Create 拒否 + host no-selection guard) / win:未実施 | #1124 | 既存の .ffx を登録し、選択対象を照合 | なし | 未 | AE の保存ダイアログから新規作成を確認 | 未実施 |
 | UC-C04 | Code preset 作成（Script/Expression） | mac:自動PASS(AE2027 dev-0140@6ac4db15。panel 作成 script→.jsx on disk+catalog record) / win:未実施 | #1124 | 既存 JS・JSX の内容と実行先を毎回確認 | なし | 未 | スクリプトと式の新規作成、保存先と信頼確認を検証 | 未実施 |
 | UC-C05 | Layer/Comp preset 作成 | mac:自動PASS(AE2027 dev-0140@6ac4db15。AE-state 整合 outcome・失敗時 ghost record 非残留) / win:未実施 | #1124 | 記憶は既存レイヤーの選択のみ。構成の作成は未実装 | なし | 未 | レイヤーやコンポ自体の作成・復元を検証 | 未実施 |
 | UC-C06 | Footage/Import preset 作成・実行 | mac:自動PASS(AE2027 dev-0140@6ac4db15。両 dialog で record 生成、footage は AE へ import) / win:未実施 | #1124 | 保存データの原本保持 | なし | 未 | Footage と Import の作成・取込・実行を検証 | 未実施 |
 | UC-C07 | Easing preset 作成（カーブ→`.jsx`） | mac:自動PASS(AE2027 dev-0140@6ac4db15。cubic-bezier→.jsx under scriptRoot+data.easing record) / win:未実施 | #1124 | 曲線を再編集可能な設定として保存 | 一部 | 制作 | 既存の JSX 形式と相互利用できる範囲を確認 | 未実施 |
-| UC-C08 | preset 編集（名前/説明/icon/メンバー） | mac:自動PASS(AE2027 dev-0140@6ac4db15。group edit: member list/Run/rename + preset edit rename round-trip) / win:未実施 | #1124 | 名称・グループ構成と素材の再指定 | 一部 | 登録 | 説明・画像を含む編集と旧版形式への影響を確認 | 未実施 |
+| UC-C08 | preset 編集（名前/説明/icon/メンバー） | mac:自動PASS(AE2027 dev-0140@6ac4db15。group edit: member list/Run/rename + preset edit rename round-trip) / win:未実施 | #1124 | 名前・説明・画像・メンバー・再指定を別々に保存 | 一部 | 登録 | 実際の編集と旧版での読込、表示を確認 | 未実施 |
 | UC-C09 | preset 複製・削除 | 未実施（部分: journeys UC-J02 delete-attempt は host confirm gate まで確認） | #1124 | 複製、取消、登録解除時の参照失効。元ファイルは保持 | 接続 | 登録 | 各形式で登録解除前後の保存状態を実測 | 未実施 |
 | UC-C10 | `.ffx` preset を選択レイヤーへ実行 | mac:自動PASS(AE2027 dev-0140@6ac4db15) / win:未実施 | #1124 | ホスト呼出の直前に選択、配置、ファイルを再解決 | 接続 | 適用 | 2 層への適用、非対象不変、再表示、1 回の Undo を実測 | 未実施 |
 | UC-C11 | `.jsx` script preset 実行 | mac:自動PASS(AE2027 dev-0140@6ac4db15) / win:未実施 | #1124 | 単体 UTF-8 の JS と JSX を毎回承認。JSXBIN は配置不可 | 接続 | 承認 | 認定済みの試験用スクリプトで実行を確認。JSXBIN と外部依存は別途対応 | 未実施 |
@@ -38,7 +38,7 @@
 | UC-C14 | 実行失敗時の構造化エラー（alert 非モーダル） | mac:自動PASS(AE2027 dev-0140@6ac4db15。asset 欠落 preset の run 失敗が modal なく通知) / win:未実施 | #1124 | 無変更・一部変更・結果不明を分離 | 一部 | 要求 | 実際のエラーとパネル表示・再開手順を照合 | 未実施 |
 | UC-C15 | preset asset 欠落時の検出 | mac:自動PASS(AE2027 dev-0140@6ac4db15) / win:自動PASS | #1124 | 素材欠落を検出し再指定を検査 | 一部 | 適用 | 同じセッションで復旧から再実行を確認 | 未実施 |
 | UC-C16 | 破損 presets.json で起動・編集 | mac:自動PASS(AE2027 dev-0140@6ac4db15) / win:自動PASS | #1124 | 破損と未知形式は上書きせず中止 | 一部 | 登録 | 保全したデータからの復旧・編集を確認 | 未実施 |
-| UC-C17 | preset catalog browser（list/icon・検索・group 展開・hover actions） | 未実施（部分: journeys UC-J08 で grouped catalog・member 展開・実行を確認。検索・hover actions は未カバー） | #1124 | 一覧、検索、グループ構成、配置先選択 | 一部 | 入力 | 画像、階層、一覧からの各操作を確認 | 未実施 |
+| UC-C17 | preset catalog browser（list/icon・検索・group 展開・hover actions） | 未実施（部分: journeys UC-J08 で grouped catalog・member 展開・実行を確認。検索・hover actions は未カバー） | #1124 | 一覧・検索・構成・先頭 256 件の画像確認と名前の代替表示 | 一部 | 登録 | 長い説明・大量素材・全操作への到達を確認 | 未実施 |
 | UC-D01 | Add Widget dialog：検索・カテゴリ・view 切替・追加 | 未実施（部分: workspace UC-B02 で Add Widget dialog からの tile 追加を確認。検索・カテゴリ・view 切替は未カバー） | #1121 | 既存の配置から対応する操作を表示 | なし | 未 | 追加、検索、分類別表示と保存を実装・確認 | 未実施 |
 | UC-D02 | easing：カーブ編集 → AE 選択キーフレームへ apply | mac:自動PASS(AE2027 dev-0140@6ac4db15。空選択 notice 経路) / win:未実施 | #1122 | 独立スカラーの隣接 2 キーの曲線を採取し、ハンドルを編集・反転 | 一部 | 制作 | 実際の読戻し、区間外不変と Undo を確認 | 未実施 |
 | UC-D03 | easing：loop mode・複数セグメント・label colors | 未実施 | #1122 | 単一区間の転写 | なし | 未 | ループ・複数区間とラベル設定を確認 | 未実施 |
@@ -94,9 +94,9 @@
 | UC-J03 | レイアウトを作る：widget 追加→tile 配置→背景→snapshot→reload 復元 | mac:自動PASS(AE2027 dev-0140@6ac4db15。widget+tile+snapshot→reload→restore。背景エディタ B08 は未カバー) / win:PASS(AE2027 dev-0140@4e6c7ae3・journeys suite) | #1121 | 配置と位置スナップショット、Undo と Redo | 一部 | 配置 | ウィジェット追加・背景設定と再読込を通して確認 | 未実施 |
 | UC-J04 | 外観を整える：Style/Tokens/Grid/言語変更→live 反映→reload 維持 | mac:自動PASS(AE2027 dev-0140@6ac4db15。accent/grid/locale→live→reload) / win:PASS(AE2027 dev-0140@4e6c7ae3・journeys suite) | #1123・#1143 | 言語・色・テーマのプレビュー、保存と再読込 | 一部 | 設定 | グリッド変更と全画面での連続操作を確認 | 未実施 |
 | UC-J05 | トラブルから復旧：破損検知→backup import→動作確認 | mac:自動PASS(AE2027 dev-0140@6ac4db15。backup export→corrupt→boot fallback→import restore) / win:PASS(AE2027 dev-0140@4e6c7ae3・journeys suite) | #1123・#1143 | 破損検知から直前の設定の復旧・再読込まで照合 | 一部 | 設定 | 別の保存先にワークスペース全体を復元して参照と配置を確認 | 未実施 |
-| UC-J06 | preset を渡す/受け取る：export→別環境 import→実行 | mac:自動PASS(AE2027 dev-0140@6ac4db15。export bundle→catalog wipe→import→AE 実行) / win:PASS(AE2027 dev-0140@4e6c7ae3・journeys suite) | #1124 | ローカルでの設定の複製と再利用 | なし | 未 | 別環境への書出しと取込後の実行を確認 | 未実施 |
+| UC-J06 | preset を渡す/受け取る：export→別環境 import→実行 | mac:自動PASS(AE2027 dev-0140@6ac4db15。export bundle→catalog wipe→import→AE 実行) / win:PASS(AE2027 dev-0140@4e6c7ae3・journeys suite) | #1124 | 管理下の素材・参照を別コピーへ出力・取込。元の ID と複製を照合 | 一部 | 移行 | 別環境で実行結果を照合。依存ファイルと全種別が残る | 未実施 |
 | UC-J07 | 日常業務：quick-actions/menu から preset 連続実行 | mac:自動PASS(AE2027 dev-0140@6ac4db15。script→ffx 連続実行) / win:PASS(AE2027 dev-0140@4e6c7ae3・journeys suite) | #1122 | 選択の呼び戻しを同じ操作定義で共有 | 一部 | 要求 | クイック操作・メニューから連続実行して誤対象を検査 | 未実施 |
-| UC-J08 | 実プリセットpack：階層group・サムネイル・.ffx実行 | mac:自動PASS(AE2027 dev-0140@6ac4db15。69 presets/22 groups seed、grouped catalog・sibling thumbnails・.ffx 実行) / win:PASS(AE2027 dev-0140@4e6c7ae3・journeys suite) | #1124 | グループ参照と同じ .ffx の複数配置 | 一部 | 適用 | 実際のパックで階層と画像の保持、AE の変更結果を実測 | 未実施 |
+| UC-J08 | 実プリセットpack：階層group・サムネイル・.ffx実行 | mac:自動PASS(AE2027 dev-0140@6ac4db15。69 presets/22 groups seed、grouped catalog・sibling thumbnails・.ffx 実行) / win:PASS(AE2027 dev-0140@4e6c7ae3・journeys suite) | #1124 | グループ参照・画像・複数配置の移送と欠落した参照の修復 | 一部 | 登録 | 既存の実パックの階層と .ffx の適用・Undo を実測 | 未実施 |
 
 ## 局所試験の読み方
 
@@ -105,6 +105,7 @@
 | 局所欄 | 対象と証拠 |
 |---|---|
 | 設定 | [言語・配色・設定の復旧](../../native/workspace/preferences.md) |
+| 登録・移行 | [フォルダー・画像・パック移送](../../native/workspace/packs.md) |
 | 移行・保存・配置 | [保存と移行](../../native/workspace/tests)、[配置と履歴](../../native/tiles/tests/workspace.rs)、[設定の競合](../../native/tiles/src/settings.rs) |
 | 登録・承認・適用 | [複数配置、別面の再読込、解除、スクリプト承認](../../native/tiles/tests/activation.rs)、[.ffx の時刻と対象](../../native/panel/tests/bridge.test.ts) |
 | 制作・要求・読取 | [Quick とタイル](../../native/operations/quick-actions.md)、[位置・分布・アンカー](../../native/operations/spatial.md)、[操作定義](../../native/operations)、[確認と失効](../../native/commands)、[読み取りと変更の代役](../../native/panel/tests) |

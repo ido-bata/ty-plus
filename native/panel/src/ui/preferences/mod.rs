@@ -2,7 +2,6 @@
 //! request; drawing and editing never touch disk or call the host.
 use super::navigation::labels::tr;
 use cpui::{Appearance, Color, Locale, Rect, Theme, Ui};
-use std::cell::Cell;
 use ty_plus_tiles::preferences::{Edit, Mode, Palette, Preferences, Snapshot};
 
 pub enum Action {
@@ -19,7 +18,6 @@ pub struct Editor {
     message: &'static str,
     confirm: bool,
     verify: bool,
-    overrode_theme: Cell<bool>,
     #[cfg(test)]
     pub(crate) areas: [Rect; 13],
 }
@@ -86,7 +84,6 @@ impl Editor {
         *self = Self {
             draft: snapshot.current().unwrap_or_default(),
             snapshot: Some(snapshot),
-            overrode_theme: Cell::new(self.overrode_theme.get()),
             ..Self::default()
         };
     }
@@ -120,10 +117,6 @@ impl Editor {
         } else {
             Locale::en()
         });
-        let custom = palette != Palette::default();
-        if !self.overrode_theme.replace(custom) && !custom {
-            return;
-        }
         ui.set_themes(
             colors(Theme::light(), palette),
             colors(Theme::dark(), palette),

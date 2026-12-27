@@ -3,6 +3,7 @@
 pub mod catalog;
 pub mod library;
 pub mod notifications;
+pub mod preview;
 pub mod reuse;
 pub mod scripts;
 pub mod settings;

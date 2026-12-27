@@ -27,7 +27,7 @@ const DIMENSIONS: (i32, i32) = (1920, 1080);
 struct State {
     layers: Vec<u32>,
     applied: Vec<String>,
-    preset_targets: Vec<Vec<u32>>,
+    presets: Vec<(PathBuf, ty_plus_tiles::Target)>,
     bookmarks: Memory,
 }
 
@@ -45,7 +45,7 @@ impl Default for AeContext {
             state: Arc::new(Mutex::new(State {
                 layers: vec![1],
                 applied: Vec::new(),
-                preset_targets: Vec::new(),
+                presets: Vec::new(),
                 bookmarks: Memory::default(),
             })),
             dispatch: Arc::default(),
@@ -63,8 +63,8 @@ impl AeContext {
         self.state.lock().unwrap().applied.clone()
     }
 
-    pub fn preset_targets(&self) -> Vec<Vec<u32>> {
-        self.state.lock().unwrap().preset_targets.clone()
+    pub fn presets(&self) -> Vec<(PathBuf, ty_plus_tiles::Target)> {
+        self.state.lock().unwrap().presets.clone()
     }
 
     pub fn select(&self, mut ids: Vec<u32>) {
@@ -123,10 +123,9 @@ pub mod host {
             }
             Ok(ready.apply(
                 || selection(ae).ok(),
-                |_, target| {
-                    let mut state = ae.state.lock().unwrap();
-                    state.preset_targets.push(target.layers);
-                    state.applied.push("ffx".into());
+                |file, target| {
+                    ae.state.lock().unwrap().presets.push((file.into(), target));
+                    ae.record("ffx");
                     Ok("Applied preset.".into())
                 },
             ))

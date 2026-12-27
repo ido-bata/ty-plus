@@ -63,6 +63,25 @@ impl Dock {
         );
     }
 
+    fn visible(&self, label: &str) {
+        let tree = self.ctx.accessibility();
+        let bounds = tree
+            .nodes
+            .iter()
+            .map(|(_, node)| node)
+            .find(|node| {
+                node.label()
+                    .or(node.value())
+                    .is_some_and(|text| text.contains(label))
+            })
+            .and_then(|node| node.bounds())
+            .unwrap_or_else(|| panic!("Missing {label}: {:?}", self.labels()));
+        assert!(
+            bounds.y0 >= 24. && bounds.y1 <= self.height as f64,
+            "{label}: {bounds:?}"
+        );
+    }
+
     fn log(&mut self, action: &str, label: &str, elapsed: Duration) {
         self.step += 1;
         if let Some(dir) = &self.output {
@@ -129,7 +148,7 @@ impl Dock {
                 {
                     54.
                 } else {
-                    28.
+                    self.app.viewport_top.max(28.)
                 };
                 if y > top && y < self.height && x > 0. && x < self.width {
                     assert!(!n.is_disabled(), "disabled: {text} {:?}", self.labels());
@@ -334,6 +353,7 @@ impl Dock {
         fixture::network("wait");
         self.click("Search catalog");
         self.frame();
+        self.expect("Searching all catalog items");
         self.shot("pending");
         self.press("Cancel request");
         self.expect("Cancel");
@@ -347,27 +367,54 @@ impl Dock {
         self.expect("Studio fade");
         self.shot("offer");
         self.press("Download and register");
+        assert!(!self.labels().iter().any(|s| s.contains("Applied easing")));
         self.shot("registered");
         assert!(ty_plus_tiles::library::entries(root)
             .unwrap()
             .iter()
             .any(|e| e.title == "Studio fade"));
-        self.press("Choose board");
-        self.expect("Studio fade");
+        let registered = ty_plus_tiles::library::entries(root).unwrap();
+        let original = registered
+            .iter()
+            .find(|e| e.title == "Studio fade")
+            .unwrap();
+        assert!(original.panels.is_empty());
+        self.expect("Registered in Library");
+        self.press("Open in Library");
+        self.expect("Verified download");
+        self.expect(&original.id);
         self.shot("detail");
+        assert_eq!(self.host.applied().len(), 6);
         self.press("Place on panel 1");
         let entries = ty_plus_tiles::library::entries(root).unwrap();
         let entry = entries.iter().find(|e| e.title == "Studio fade").unwrap();
-        assert!(entry.panels.contains(&1));
+        assert_eq!(entry.id, original.id);
+        assert_eq!(entry.panels, [1]);
+        self.expect("Placed. Nothing has run.");
+        self.shot("destination");
         let board = Board::read(root, 1).unwrap().unwrap();
         assert!(board
             .cells()
             .any(|(k, _)| board.registration(k) == Some(entry.id.as_str())));
         assert_eq!(self.host.applied().len(), 6);
-        self.press("*Studio fade");
+        self.press("Show on panel 1");
+        self.expect("Studio fade selected");
+        self.shot("ready");
+        assert_eq!(self.host.applied().len(), 6);
         self.press("Apply selected preset");
         self.applied("ffx");
         assert_eq!(self.host.applied().len(), 7);
+        let path = root
+            .join(entry.path.as_deref().unwrap())
+            .canonicalize()
+            .unwrap();
+        let writes = self.host.presets();
+        assert_eq!(writes.len(), 3);
+        assert_eq!(writes[2].0, path);
+        assert_eq!(writes[2].1.layers, [1]);
+        self.expect("Applied preset.");
+        self.visible("Studio composition");
+        self.visible("Applied preset.");
         self.shot("placed");
         self.task = "settings";
         self.press("Setup");
@@ -408,9 +455,11 @@ impl Dock {
         self.expect("Project and layers");
         self.shot("layers");
         self.press("Library");
+        self.press("Back to library");
         self.enter("Find a preset or group", "Studio");
         self.press("*Studio fade");
-        self.press("Edit details");
+        self.expect(&original.id);
+        self.press("Edit registration");
         self.shot("modify");
         let before_removal = ty_plus_tiles::library::entries(root).unwrap();
         self.press("Remove…");
@@ -439,10 +488,11 @@ impl Dock {
         self.press("Search catalog");
         self.press("*Studio fade");
         self.press("Download and register");
-        self.press("Choose board");
+        self.press("Open in Library");
         self.press("Place on panel 1");
         assert!(self.host.applied().is_empty());
-        self.press("*Studio fade");
+        self.press("Show on panel 1");
+        self.expect("Studio fade selected");
         self.press("Apply selected preset");
         self.applied("ffx");
         assert_eq!(self.host.applied().len(), 1);
@@ -452,8 +502,28 @@ impl Dock {
         self.settle();
         self.press("Apply selected preset");
         self.applied("ffx");
-        assert_eq!(self.host.preset_targets(), [vec![1], vec![2]]);
+        assert_eq!(
+            self.host
+                .presets()
+                .into_iter()
+                .map(|(_, t)| t.layers)
+                .collect::<Vec<_>>(),
+            [vec![1], vec![2]]
+        );
         self.shot("retarget");
+        self.visible("Studio composition");
+        self.visible("Applied preset.");
+        self.task = "layout-return";
+        self.press("Edit layout");
+        self.press("Library");
+        self.press("Show on panel 1");
+        self.expect("Editing layout");
+        assert!(!self.labels().iter().any(|s| s == "Apply selected preset"));
+        self.expect("Exit layout editing");
+        self.shot("locked");
+        self.press("Done");
+        self.expect("Apply selected preset");
+        assert_eq!(self.host.applied().len(), 2);
     }
 
     fn import_copy(&mut self, parent: &Path) {
@@ -479,7 +549,14 @@ impl Dock {
         self.click("*Fade in");
         self.click("*Fade in");
         self.applied("ffx");
-        assert_eq!(self.host.preset_targets(), [vec![1]]);
+        assert_eq!(
+            self.host
+                .presets()
+                .into_iter()
+                .map(|(_, t)| t.layers)
+                .collect::<Vec<_>>(),
+            [vec![1]]
+        );
         assert_eq!(fs::read(file).unwrap(), original);
         self.shot("imported");
         self.task = "appearance";
@@ -506,7 +583,14 @@ impl Dock {
         self.shot("busy");
         release();
         self.settle();
-        assert_eq!(self.host.preset_targets(), [vec![1]]);
+        assert_eq!(
+            self.host
+                .presets()
+                .into_iter()
+                .map(|(_, t)| t.layers)
+                .collect::<Vec<_>>(),
+            [vec![1]]
+        );
     }
 }
 
@@ -555,6 +639,7 @@ fn production_tasks() {
             step: 0,
             task: "first",
         };
+        dock.ctx.set_system_dark(!light);
         dock.tasks(&root);
         assert_eq!(
             Location::Preferences(home)

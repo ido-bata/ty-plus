@@ -63,7 +63,7 @@ impl Task {
     fn search(query: &str, offset: u32) -> Self {
         let query = query.trim();
         let label = if query.is_empty() {
-            "Searching the catalog…".into()
+            "Searching all catalog items…".into()
         } else {
             format!("Searching for {query}…")
         };
@@ -119,11 +119,11 @@ pub struct Editor {
     updates: Vec<String>,
     notices: Vec<Notice>,
     selected: Option<usize>,
+    registered: Option<(String, Item)>,
+    opening: bool,
     pending: Option<Pending>,
     status: String,
     workspace: Option<PathBuf>,
-    registered: Option<String>,
-    library_request: Option<String>,
 }
 
 fn button(ui: &mut Ui<'_>, label: &str) -> bool {
@@ -143,12 +143,15 @@ fn message(error: Failed) -> String {
 }
 
 impl Editor {
-    pub(crate) fn take_library_request(&mut self) -> Option<String> {
-        self.library_request.take()
-    }
-
     pub(crate) fn library_blocked(&mut self) {
         self.status = "Finish the open Library edit or confirmation, then try again.".into();
+    }
+
+    pub(crate) fn take_registration(&mut self) -> Option<(String, Item)> {
+        if std::mem::take(&mut self.opening) {
+            return self.registered.clone();
+        }
+        None
     }
 
     pub fn busy(&self) -> bool {
@@ -209,9 +212,12 @@ impl Editor {
             }
             Ok(Outcome::Catalog(Reply::Registered(id))) => {
                 changed = true;
-                self.selected = None;
-                self.registered = Some(id);
-                "Saved in Library. Choose a board to place it.".into()
+                self.registered = self
+                    .selected
+                    .take()
+                    .and_then(|index| self.results.get(index).cloned())
+                    .map(|item| (id, item));
+                "Registered in Library. Nothing placed or run.".into()
             }
             Ok(Outcome::Catalog(Reply::Installed(name))) => {
                 changed = true;
@@ -359,19 +365,6 @@ impl Editor {
         if !self.status.is_empty() {
             ui.text(tr(ui, &self.status)).text_sm().muted().w_fill();
         }
-        if self.page == Page::Catalog
-            && self.selected.is_none()
-            && self.registered.is_some()
-            && ui
-                .button(tr(ui, "Choose board"))
-                .small()
-                .primary()
-                .w_fill()
-                .clicked()
-        {
-            self.library_request = self.registered.clone();
-            return changed;
-        }
         if task.is_none() {
             task = match self.page {
                 Page::Catalog => self.search(ui),
@@ -460,6 +453,23 @@ impl Editor {
                 self.status.clear()
             }
         } else {
+            if let Some((_, item)) = &self.registered {
+                ui.text(format!(
+                    "{} · r{} · {}",
+                    item.title, item.revision, item.content_id
+                ))
+                .w_fill();
+                if ui
+                    .button(tr(ui, "Open in Library"))
+                    .small()
+                    .primary()
+                    .w_fill()
+                    .clicked()
+                {
+                    self.opening = true;
+                    return None;
+                }
+            }
             let hint = tr(ui, "Search the catalog");
             ui.text_input(&mut self.query)
                 .placeholder(hint)

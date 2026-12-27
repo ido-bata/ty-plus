@@ -49,7 +49,9 @@ pub enum Request {
     Preferences(Action),
     Subscribe(Subscription, Channel),
     Switch(u8),
+    Show(u8, Box<ty_plus_tiles::library::Entry>),
     Choose(Choice),
+    Export(PathBuf),
     Edit(Change),
 }
 
@@ -87,6 +89,7 @@ struct Page {
     settings: Settings,
     board: Option<Arc<Board>>,
     notice: String,
+    focus: Option<FfxTile>,
 }
 
 fn read(
@@ -115,6 +118,7 @@ fn read(
         settings,
         board,
         notice,
+        focus: None,
     })
 }
 
@@ -218,9 +222,11 @@ impl Shelf {
         };
         let number = match &request {
             Request::Switch(n) if *n != self.number && self.dirty_layout() => return,
-            Request::Switch(n @ 1..=5) => *n,
-            Request::Switch(_) => return,
-            Request::Choose(_) if self.dirty_layout() => return,
+            Request::Show(..) | Request::Choose(_) | Request::Export(_) if self.dirty_layout() => {
+                return
+            }
+            Request::Switch(n @ 1..=5) | Request::Show(n @ 1..=5, _) => *n,
+            Request::Switch(_) | Request::Show(..) => return,
             Request::Choose(_) => 1,
             Request::Edit(_) if !self.tab().unlocked => return,
             Request::Edit(change)
@@ -228,8 +234,14 @@ impl Shelf {
             {
                 return
             }
-            Request::Edit(_) | Request::Subscribe(_, _) | Request::Preferences(_) => self.number,
+            Request::Edit(_)
+            | Request::Subscribe(_, _)
+            | Request::Preferences(_)
+            | Request::Export(_) => self.number,
         };
+        if matches!(request, Request::Show(..)) {
+            self.tab().chosen = None;
+        }
         let mut previous = if matches!(request, Request::Choose(_)) {
             None
         } else {
@@ -248,6 +260,7 @@ impl Shelf {
                 request,
                 Request::Choose(Choice::Resume) | Request::Preferences(_)
             );
+            let mut show = None;
             let root = match request {
                 Request::Preferences(action) => {
                     let path = locate()?.settings_root()?;
@@ -285,7 +298,12 @@ impl Shelf {
                     let path =
                         root.ok_or_else(|| Failed::Unchanged("Choose a workspace first.".into()))?;
                     let path = ty_plus_tiles::test_copy(&path)?;
-                    if let Request::Subscribe(settings, channel) = other {
+                    if let Request::Show(_, entry) = other {
+                        show = Some(entry);
+                    } else if let Request::Export(destination) = other {
+                        let saved = locate()?.export(&path, &destination, active)?;
+                        notice = format!("Library pack saved to {}.", saved.display());
+                    } else if let Request::Subscribe(settings, channel) = other {
                         settings
                             .save(&path, channel, active)
                             .map_err(|error| Failed::Unchanged(error.to_string()))?;
@@ -331,8 +349,22 @@ impl Shelf {
                 if resume && locate()?.open(Choice::Resume, active)? != root {
                     return Err(Failed::Expired);
                 }
-                read(root, number, previous, notice)
-                    .map(|page| Load::Workspace(Box::new(page), preferences, resume))
+                let mut page = read(root, number, previous, notice)?;
+                if let Some(entry) = show {
+                    if !ty_plus_tiles::library::entries(&page.root)?.contains(&entry) {
+                        return Err(Failed::Changed);
+                    }
+                    let tile = page
+                        .tiles
+                        .iter()
+                        .find(|tile| tile.current() && tile.preset_id == entry.id)
+                        .ok_or(Failed::Changed)?;
+                    page.notice = tile.unavailable.clone().unwrap_or_else(|| {
+                        format!("{} selected. Check the layers before applying.", tile.title)
+                    });
+                    page.focus = Some(tile.clone());
+                }
+                Ok(Load::Workspace(Box::new(page), preferences, resume))
             };
             match reload() {
                 Err(_) if receipt.is_some() => Err(unknown_settings()),
@@ -387,7 +419,7 @@ impl Shelf {
             Ok(result) => result,
         };
         self.pending = None;
-        let page = match result {
+        let mut page = match result {
             Err(Failed::NoTarget) if self.root.is_none() => {
                 self.status.clear();
                 return None;
@@ -446,6 +478,14 @@ impl Shelf {
         self.tiles = page.tiles;
         self.items = page.items;
         self.tabs[usize::from(self.number - 1)].install(page.board, &self.tiles);
+        if let Some(tile) = page.focus {
+            let tab = self.tab();
+            tab.query.clear();
+            if tab.unlocked && tile.unavailable.is_none() {
+                page.notice = "Exit layout editing to apply the selected preset.".into();
+            }
+            tab.chosen = Some(tile);
+        }
         self.status = if !page.notice.is_empty() {
             page.notice
         } else {
@@ -607,6 +647,31 @@ impl Shelf {
                 self.destination.clone().into(),
             )));
         }
+        ui.heading("Library pack").w_fill();
+        ui.text("Transfer registrations, placements and managed presets to an empty folder. Includes scripts and images. Excludes preferences, plugin binaries and footage. Relink media after import.").w_fill();
+        if ui
+            .button("Export current library")
+            .w_fill()
+            .disabled(disabled || self.root.is_none())
+            .clicked()
+        {
+            return Some(Request::Export(self.destination.clone().into()));
+        }
+        ui.text(
+            "Import a trusted pack folder into a new workspace and open it. No preset will run.",
+        )
+        .w_fill();
+        if ui
+            .button("Import and open library")
+            .w_fill()
+            .disabled(disabled || self.source.is_empty())
+            .clicked()
+        {
+            return Some(Request::Choose(Choice::ImportPack {
+                source: self.source.clone().into(),
+                destination: self.destination.clone().into(),
+            }));
+        }
         None
     }
 
@@ -636,6 +701,9 @@ impl Shelf {
                 tab.cancel_draft();
                 tab.choosing_widget = false;
                 tab.unlocked = !tab.unlocked;
+                if !tab.unlocked && tab.chosen().is_some() {
+                    self.status = "Check the selected preset and layers before applying.".into();
+                }
             }
         }
         next
@@ -680,15 +748,6 @@ impl Shelf {
 
     pub fn chosen(&self) -> Option<&FfxTile> {
         self.tabs[usize::from(self.number - 1)].chosen()
-    }
-
-    pub fn clear_search(&mut self, panel: u8) {
-        if let Some(tab) = panel
-            .checked_sub(1)
-            .and_then(|index| self.tabs.get_mut(usize::from(index)))
-        {
-            tab.query.clear();
-        }
     }
 
     pub fn empty(&self) -> bool {

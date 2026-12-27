@@ -82,7 +82,7 @@ pub struct Tab {
     pub(crate) detaching: Option<String>,
     pub(crate) choosing_widget: bool,
     drag: Option<Drag>,
-    chosen: Option<FfxTile>,
+    pub(crate) chosen: Option<FfxTile>,
 }
 
 impl Tab {
