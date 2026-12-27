@@ -454,7 +454,7 @@ impl Editor {
             return None;
         }
         if self.selected.is_none() && !self.creating {
-            if ui.button("Reload library").clicked() {
+            if ui.button("Reload library").small().clicked() {
                 return Some(Action::Load);
             }
             if ui.button("New preset or group").w_fill().clicked() {
@@ -594,6 +594,7 @@ impl Editor {
 
     pub fn ui(&mut self, ui: &mut Ui<'_>, root: Option<&Path>, panel: u8) -> bool {
         let changed = self.poll();
+        ui.heading("Library").w_fill();
         let Some(root) = root else {
             ui.text("Choose a workspace first.").w_fill();
             return changed;

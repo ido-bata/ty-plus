@@ -292,7 +292,9 @@ impl App for Proof {
                             .w_fill();
                         return;
                     }
-                    Tool::Presets => {}
+                    Tool::Presets => {
+                        ui.heading("Presets").w_fill();
+                    }
                     _ => {
                         ui.text(format!(
                             "{:?} (host-bound, not rendered offscreen)",

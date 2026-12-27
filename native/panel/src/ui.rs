@@ -253,6 +253,8 @@ impl App for PanelApp {
                             if quick {
                                 ui.heading("Quick actions").w_fill();
                                 ui.text("Review the current selection before applying.").w_fill();
+                            } else {
+                                ui.heading("Presets").w_fill();
                             }
                             if let Some(choice) = quick::saved(
                                 ui, controls.settings(), quick, busy, |_, _| {},
