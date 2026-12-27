@@ -468,7 +468,7 @@ fn production_tasks() {
         ]);
     }
     for (w, h, s, light) in sizes {
-        let (_run, root) = workspace();
+        let (_run, root) = workspace(light);
         let home = _run.path().join("preferences");
         std::env::set_var("TY_PLUS_PROOF_HOME", &home);
         let host = fixture::AeContext::default();

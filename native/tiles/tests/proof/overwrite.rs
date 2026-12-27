@@ -77,7 +77,7 @@ fn with_dock(task: &'static str, f: impl Fn(&Path, &mut Dock)) {
         ]);
     }
     for (w, h, scale) in sizes {
-        let (dir, root) = workspace();
+        let (dir, root) = workspace(h == 320);
         std::env::set_var("TY_PLUS_PROOF_HOME", dir.path().join("preferences"));
         if task == "invalid" {
             fs::write(root.join(".ty-plus-motion.json"), b"{broken").unwrap();
