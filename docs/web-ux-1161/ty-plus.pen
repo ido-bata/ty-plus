@@ -3667,6 +3667,7 @@
                       "type": "frame",
                       "id": "S8nIV5",
                       "name": "Step 1",
+                      "width": "fill_container",
                       "gap": 12,
                       "children": [
                         {
@@ -3715,6 +3716,7 @@
                       "type": "frame",
                       "id": "n5f2DW",
                       "name": "Step 2",
+                      "width": "fill_container",
                       "gap": 12,
                       "children": [
                         {
@@ -3763,6 +3765,7 @@
                       "type": "frame",
                       "id": "Nwg2r",
                       "name": "Step 3",
+                      "width": "fill_container",
                       "gap": 12,
                       "children": [
                         {
@@ -3811,6 +3814,7 @@
                       "type": "frame",
                       "id": "Fy45y",
                       "name": "Step 4",
+                      "width": "fill_container",
                       "gap": 12,
                       "children": [
                         {
