@@ -31,7 +31,7 @@
 | `/features` | home と同一の PresetStage と同一画像 3 点を再利用し、ページ固有の情報が薄かった | PresetStage は flagship として残し（サイト唯一の対話デモ）、surfaces 節は実画面で既に証明済みの内容をテキスト 2 行（widgets / appearance）に整理。同一ページ内の画像重複ゼロ |
 | `/download` | DL 前に費用・形式・対応環境が文章から読み取る必要があった | 「At a glance」スペック一覧（Cost / Format / Host app / Platforms / Updates）を lead 直下に追加。10 ロケール対応 |
 | `/docs` | 6 セクションが平坦なリストで、初見の読み順が不明瞭 | 「Get started」（user guide + installation）と「Reference」（main screen / presets / widgets / settings）の 2 グループに再編 |
-| `/catalog` | 公開者向けリンクが消費者向け導入文の中に混在。詳細の戻るリンクが 14px でタッチターゲット未達 | publishLink を結果一覧の後の独立行へ移動。back リンクに padding を足し 24px 以上のターゲットに |
+| `/catalog` | 公開者向けリンクが消費者向け導入文の中に混在。詳細の戻るリンクが 14px でタッチターゲット未達 | publishLink を結果一覧の後の独立行へ移動。back リンクを bare（14px）から secondary sm ボタンへ変更し 24px 以上のターゲットに |
 | header（全ルート） | モバイルメニューがクライアント遷移後も開いたまま残り、遷移先の上に被さった | `SiteHeader` が pathname 変化で popover を閉じる（journey J4 で before FAIL → after PASS を実測） |
 
 ## 結果
@@ -56,7 +56,7 @@ before は 18/22、after は **22/22 PASS**。J4 の失敗は製品側の実バ�
 ### 機械監査（`.tmp/audit.ts`、36 条件）
 
 - overflow-x / 見出しスキップ / h1 数 / 画像 alt・破損 / 小ターゲット: after 全ルート FAIL 0。
-- before→after で解消した指摘: catalog 詳細の back リンク 94×14px（ターゲット高 24px 未満）→ padding 付与で解消。
+- before→after で解消した指摘: catalog 詳細の back リンク 94×14px（ターゲット高 24px 未満）→ secondary sm ボタン化で解消（共有コンポーネントの className override は web-design ルールで禁止のため variant 側で解決）。
 
 ### 評価軸ごとの判定
 
