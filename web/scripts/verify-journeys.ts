@@ -237,12 +237,14 @@ for (const vp of [
 			const u = new URL(page.url());
 			if (u.searchParams.get("q") !== "work")
 				throw new Error(`url=${page.url()}`);
-			const showing = await page
+			const countText = page
 				.getByText(/showing|件|ergebnisse/i)
-				.first()
-				.textContent()
-				.catch(() => "");
-			return `q=work ${showing?.trim() ?? ""}`;
+				.first();
+			await countText.waitFor({ state: "visible" });
+			const showing = await countText.textContent();
+			if (!showing || !/\d/.test(showing))
+				throw new Error(`result count missing: ${JSON.stringify(showing)}`);
+			return `q=work ${showing.trim()}`;
 		},
 		p("j2-search"),
 		page,

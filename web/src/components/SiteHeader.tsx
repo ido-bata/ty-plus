@@ -169,15 +169,20 @@ export function SiteHeader() {
 	const reopenRef = useRef(false);
 	const [isWide, setIsWide] = useState(false);
 	const pathname = useRouterState({ select: (s) => s.location.pathname });
+	const locationHref = useRouterState({ select: (s) => s.location.href });
 
 	// Client-side navigation must dismiss the collapsed popover — an open
 	// menu left over the destination page is a dead end for pointer users.
-	// `pathname` is the trigger, not a value the effect reads.
-	// biome-ignore lint/correctness/useExhaustiveDependencies: pathname is the intended trigger
+	// `locationHref` covers query-only navigations (e.g. clearing ?q=) that
+	// leave `pathname` unchanged, and is the trigger, not a value the
+	// effect reads. The saved reopen flag is cleared too, so a later
+	// widen/narrow cycle cannot resurrect the dismissed menu.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: locationHref is the intended trigger
 	useEffect(() => {
 		const menu = menuRef.current;
+		reopenRef.current = false;
 		if (menu?.matches(":popover-open")) menu.hidePopover();
-	}, [pathname]);
+	}, [locationHref]);
 
 	// Sync popover presentation with the measured layout. Removing the
 	// attribute closes an open popover; re-adding it does not reopen, so a
