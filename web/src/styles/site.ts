@@ -57,6 +57,7 @@ export const figure = css({
 	display: "flex",
 	flexDirection: "column",
 	gap: "0.625rem",
+	minWidth: 0,
 });
 
 export const figcaption = css({
@@ -67,6 +68,7 @@ export const figcaption = css({
 export const shotImg = css({
 	display: "block",
 	width: "100%",
+	maxWidth: "100%",
 	height: "auto",
 });
 

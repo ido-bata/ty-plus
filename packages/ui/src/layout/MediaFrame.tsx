@@ -6,6 +6,7 @@ export type MediaFrameProps = HTMLAttributes<HTMLDivElement>;
 
 const frame = css({
 	overflow: "hidden",
+	minWidth: 0,
 	borderRadius: "surface-card",
 	borderWidth: "hairline",
 	borderStyle: "solid",
