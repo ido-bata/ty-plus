@@ -13,6 +13,8 @@ use std::{
     fs::{self, File},
     io::{self, Write},
     path::{Path, PathBuf},
+    thread,
+    time::Duration,
 };
 
 const LEGACY: &str = "cep";
@@ -119,6 +121,23 @@ fn initialize(stage: &Path) -> io::Result<()> {
     fs::write(workspace.join("settings/app.json"), b"{}")
 }
 
+/// flock(LOCK_NB) can report EWOULDBLOCK on macOS while the lock is actually
+/// free; retry briefly so genuine contention still fails fast.
+fn try_lock_exclusive(file: &File) -> io::Result<()> {
+    let mut attempt = 0;
+    loop {
+        match fs2::FileExt::try_lock_exclusive(file) {
+            Err(error)
+                if error.kind() == io::ErrorKind::WouldBlock && attempt < 4 =>
+            {
+                attempt += 1;
+                thread::sleep(Duration::from_millis(10));
+            }
+            result => return result,
+        }
+    }
+}
+
 impl Store {
     /// For a machine without CEP. An empty store has no current installation.
     pub fn fresh(root: &Path, target: Target) -> io::Result<Self> {
@@ -150,7 +169,7 @@ impl Store {
             }
             Err(e) => return Err(e),
         };
-        fs2::FileExt::try_lock_exclusive(&lock)?;
+        try_lock_exclusive(&lock)?;
         let store = Store {
             root,
             original,

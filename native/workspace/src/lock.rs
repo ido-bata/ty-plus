@@ -12,13 +12,36 @@ use std::{
 
 const WORKER: &str = "control/operation.lock";
 
+/// flock(LOCK_NB) can report EWOULDBLOCK on macOS while the lock is actually
+/// free; retry briefly so genuine contention still fails fast.
+fn retried(file: &File, lock: impl Fn(&File) -> io::Result<()>) -> io::Result<()> {
+    let mut attempt = 0;
+    loop {
+        match lock(file) {
+            Err(error) if error.kind() == io::ErrorKind::WouldBlock && attempt < 4 => {
+                attempt += 1;
+                thread::sleep(Duration::from_millis(10));
+            }
+            result => return result,
+        }
+    }
+}
+
+pub(crate) fn exclusive(file: &File) -> io::Result<()> {
+    retried(file, fs2::FileExt::try_lock_exclusive)
+}
+
+pub(crate) fn shared(file: &File) -> io::Result<()> {
+    retried(file, fs2::FileExt::try_lock_shared)
+}
+
 fn worker_lock(root: &Path) -> io::Result<Option<File>> {
     let path = match file(root, Path::new(WORKER)) {
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
         result => result?,
     };
     let guard = File::options().read(true).write(true).open(path)?;
-    fs2::FileExt::try_lock_exclusive(&guard)?;
+    exclusive(&guard)?;
     Ok(Some(guard))
 }
 
