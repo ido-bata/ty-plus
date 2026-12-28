@@ -239,8 +239,7 @@ for (const vp of VIEWPORTS) {
 	});
 	const page = await context.newPage();
 	for (const route of ROUTES) {
-		const name =
-			route === "/" ? "index" : route.slice(1).replaceAll("/", "-");
+		const name = route === "/" ? "index" : route.slice(1).replaceAll("/", "-");
 		await page.goto(new URL(route, baseUrl).href, {
 			waitUntil: "networkidle",
 		});
