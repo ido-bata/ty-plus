@@ -494,7 +494,8 @@ pub fn surface(
         return None;
     }
     let mut out = vec![0u8; w * h * 4];
-    for px in out.chunks_exact_mut(4) {
+    let (px, _) = out.as_chunks_mut::<4>();
+    for px in px {
         px[..3].copy_from_slice(&base);
         px[3] = 255;
     }
