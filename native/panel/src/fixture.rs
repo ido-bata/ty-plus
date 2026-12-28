@@ -346,7 +346,7 @@ pub fn fade_apply(host: &Host<'_>, plan: motion::MotionPlan) -> Result<String, F
     })
 }
 
-pub fn easing_segment(_: &Host<'_>, layer: u32) -> Result<easing::Segment, Failed> {
+pub fn easing_segment(_: &Host<'_>, layer: u32) -> Result<Vec<easing::Segment>, Failed> {
     let side = easing::Side {
         kind: easing::Kind::Linear,
         speed: 100.,
@@ -359,19 +359,29 @@ pub fn easing_segment(_: &Host<'_>, layer: u32) -> Result<easing::Segment, Faile
         incoming: side,
         outgoing: side,
     };
-    Ok(easing::Segment {
+    Ok(vec![easing::Segment {
         stream: format!("Layer {layer} / Opacity"),
         first: key(1., 0., 0.),
         last: key(2., 1., 100.),
         samples: [25., 50., 75.],
-    })
+    }])
 }
 
 pub fn easing_apply(host: &Host<'_>, plan: easing::EasingPlan) -> Result<String, Failed> {
+    let segments: Vec<_> = plan
+        .changes
+        .segments
+        .iter()
+        .map(|change| {
+            json!({
+                "before": change.before, "outgoing": change.outgoing,
+                "incoming": change.incoming,
+            })
+        })
+        .collect();
     host.ae.state.lock().unwrap().changes.push(json!({
         "easing":plan.definition,"layers":plan.target.layers,
-        "label":plan.changes.label,
-        "out":plan.changes.outgoing,"in":plan.changes.incoming
+        "label":plan.changes.label,"segments":segments
     }));
     host.ae.record("easing");
     host.ae.state.lock().unwrap().easing = Some(plan);

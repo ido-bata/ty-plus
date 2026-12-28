@@ -22,49 +22,68 @@ pub fn interval(target: &Selection, segment: &Segment) -> String {
     )
 }
 
-pub fn summary(plan: &EasingPlan) -> [String; 3] {
+pub fn summary(plan: &EasingPlan) -> Vec<String> {
     let changes = &plan.changes;
-    [
-        format!("Target · {}", interval(&plan.target, &changes.before)),
-        format!(
-            "Speed out {:.4} → {:.4}",
-            changes.before.first.outgoing.speed, changes.outgoing.speed
-        ),
-        format!(
-            "Speed in {:.4} → {:.4}",
-            changes.before.last.incoming.speed, changes.incoming.speed
-        ),
-    ]
+    let mut lines = vec![format!(
+        "Target · {}",
+        interval(&plan.target, &changes.segments[0].before)
+    )];
+    let many = changes.segments.len() > 1;
+    if many {
+        lines.push(format!("Intervals · {}", changes.segments.len()));
+    }
+    for (index, change) in changes.segments.iter().enumerate() {
+        let prefix = if many {
+            format!("Interval {} · ", index + 1)
+        } else {
+            String::new()
+        };
+        lines.push(format!(
+            "{prefix}Speed out {:.4} → {:.4}",
+            change.before.first.outgoing.speed, change.outgoing.speed
+        ));
+        lines.push(format!(
+            "{prefix}Speed in {:.4} → {:.4}",
+            change.before.last.incoming.speed, change.incoming.speed
+        ));
+    }
+    lines
 }
 
 pub fn confirm(ui: &mut Ui<'_>, plan: &EasingPlan, busy: bool) -> [Response; 2] {
-    let [target, outgoing, incoming] = summary(plan);
-    ui.text(target).text_sm().muted().w_fill();
-    if ui.available_width() >= 304. {
-        ui.text(format!("{outgoing} · {incoming}"))
-            .text_sm()
-            .muted()
-            .w_fill();
-    } else {
-        for line in [outgoing, incoming] {
-            ui.text(line).text_sm().muted().w_fill();
-        }
+    let many = plan.changes.segments.len() > 1;
+    for line in summary(plan) {
+        ui.text(line).text_sm().muted().w_fill();
     }
-    ui.text(tr(ui, "Only this interval · One Undo"))
-        .text_sm()
-        .muted()
-        .w_fill();
+    ui.text(tr(
+        ui,
+        if many {
+            "Every selected interval · One Undo"
+        } else {
+            "Only this interval · One Undo"
+        },
+    ))
+    .text_sm()
+    .muted()
+    .w_fill();
     [
         ui.button(tr(ui, "Cancel"))
             .small()
             .ghost()
             .w_fill()
             .response(),
-        ui.button(tr(ui, "Apply to two keys"))
-            .small()
-            .primary()
-            .w_fill()
-            .disabled(busy)
-            .response(),
+        ui.button(tr(
+            ui,
+            if many {
+                "Apply to intervals"
+            } else {
+                "Apply to two keys"
+            },
+        ))
+        .small()
+        .primary()
+        .w_fill()
+        .disabled(busy)
+        .response(),
     ]
 }

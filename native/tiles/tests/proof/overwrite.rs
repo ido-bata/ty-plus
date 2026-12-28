@@ -155,8 +155,9 @@ fn verify(root: &Path, dock: &mut Dock, slot: Slot) {
             assert_eq!(change["motion"]["order"], "topFirst");
         }
         Slot::Easing => {
-            assert_eq!(change["in"]["speed"], 0.);
-            assert_eq!(change["out"]["speed"], 0.);
+            let segment = &change["segments"][0];
+            assert_eq!(segment["incoming"]["speed"], 0.);
+            assert_eq!(segment["outgoing"]["speed"], 0.);
         }
     }
     dock.host.select(vec![8]);

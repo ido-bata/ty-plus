@@ -928,9 +928,9 @@ fn restored_definitions_build_new_editable_plans_and_removed_copies_cannot_resto
                 last: key(2., 2., 50.),
                 samples: [80., 70., 60.],
             };
-            let plan = curve.preview(target.clone(), destination).unwrap();
+            let plan = curve.preview(target.clone(), vec![destination]).unwrap();
             assert_eq!(plan.target, target);
-            assert_eq!(plan.changes.outgoing.speed, -15.);
+            assert_eq!(plan.changes.segments[0].outgoing.speed, -15.);
         }
         let ticket = library::request_removal(&mut panel, &row).unwrap();
         library::confirm_removal(&root, panel.answer(&ticket, true).unwrap()).unwrap();

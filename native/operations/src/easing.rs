@@ -55,11 +55,17 @@ pub struct Curve {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct Transfer {
+pub struct SegmentChange {
     pub before: Segment,
     pub outgoing: Side,
     pub incoming: Side,
-    /// AE label index 1-16 applied to both keys, or None to leave labels alone.
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Transfer {
+    /// One change per selected adjacent interval, in key order.
+    pub segments: Vec<SegmentChange>,
+    /// AE label index 1-16 applied to every interval's keys, or None to leave labels alone.
     pub label: Option<u8>,
 }
 
@@ -166,19 +172,34 @@ impl Definition for Curve {
 }
 
 impl Curve {
-    pub fn preview(&self, target: Selection, before: Segment) -> Result<EasingPlan, &'static str> {
+    pub fn preview(
+        &self,
+        target: Selection,
+        segments: Vec<Segment>,
+    ) -> Result<EasingPlan, &'static str> {
         self.validate()?;
         if target.layers.len() != 1 {
             return Err("Select a single layer.");
         }
-        let rate = before.rate()?;
+        if segments.is_empty() {
+            return Err("Select at least one interval.");
+        }
+        let changes = segments
+            .into_iter()
+            .map(|before| {
+                let rate = before.rate()?;
+                Ok(SegmentChange {
+                    outgoing: self.outgoing.at_rate(rate)?,
+                    incoming: self.incoming.at_rate(rate)?,
+                    before,
+                })
+            })
+            .collect::<Result<Vec<_>, &'static str>>()?;
         Ok(Plan {
             target,
             definition: *self,
             changes: Transfer {
-                before,
-                outgoing: self.outgoing.at_rate(rate)?,
-                incoming: self.incoming.at_rate(rate)?,
+                segments: changes,
                 label: self.label,
             },
         })
@@ -276,19 +297,28 @@ mod tests {
         destination.last.time = 13.;
         destination.first.value = 90.;
         destination.last.value = 80.;
-        let transfer = curve.preview(target(13), destination.clone()).unwrap();
-        assert_eq!(transfer.changes.outgoing.speed, -1.5);
-        assert_eq!(transfer.changes.incoming.speed, -0.75);
-        assert_eq!(transfer.changes.before, destination);
+        let transfer = curve
+            .preview(target(13), vec![destination.clone()])
+            .unwrap();
+        let change = &transfer.changes.segments[0];
+        assert_eq!(change.outgoing.speed, -1.5);
+        assert_eq!(change.incoming.speed, -0.75);
+        assert_eq!(change.before, destination);
+        assert_eq!(transfer.changes.segments.len(), 1);
         assert_ne!(
             transfer,
-            curve.preview(target(21), destination.clone()).unwrap()
+            curve
+                .preview(target(21), vec![destination.clone()])
+                .unwrap()
         );
-        destination.first.outgoing = transfer.changes.outgoing;
-        destination.last.incoming = transfer.changes.incoming;
+        destination.first.outgoing = change.outgoing;
+        destination.last.incoming = change.incoming;
         destination.samples = [87.734375, 84.625, 81.703125];
         assert_eq!(destination.capture(), Ok(curve));
-        assert_ne!(transfer, curve.preview(target(13), destination).unwrap());
+        assert_ne!(
+            transfer,
+            curve.preview(target(13), vec![destination]).unwrap()
+        );
     }
 
     #[test]
@@ -308,9 +338,10 @@ mod tests {
         assert_eq!(linear.outgoing, Handle::LINEAR);
         assert_eq!(
             linear
-                .preview(target(44), segment())
+                .preview(target(44), vec![segment()])
                 .unwrap()
                 .changes
+                .segments[0]
                 .incoming
                 .kind,
             Kind::Linear
@@ -353,12 +384,8 @@ mod tests {
         // Saves written before the label field existed still load.
         let mut legacy = curve;
         legacy.label = None;
-        let mut value: serde_json::Value =
-            serde_json::from_slice(&legacy.save().unwrap()).unwrap();
-        value["arguments"]
-            .as_object_mut()
-            .unwrap()
-            .remove("label");
+        let mut value: serde_json::Value = serde_json::from_slice(&legacy.save().unwrap()).unwrap();
+        value["arguments"].as_object_mut().unwrap().remove("label");
         assert_eq!(
             Curve::load(serde_json::to_string(&value).unwrap().as_bytes()),
             Ok(legacy)
@@ -383,7 +410,39 @@ mod tests {
         assert!(segment()
             .capture()
             .unwrap()
-            .preview(invalid_target, segment())
+            .preview(invalid_target, vec![segment()])
             .is_err());
+        assert!(segment()
+            .capture()
+            .unwrap()
+            .preview(target(13), vec![])
+            .is_err());
+    }
+
+    #[test]
+    fn previews_every_selected_interval_with_its_own_rate() {
+        let curve = segment().capture().unwrap();
+        let mut second = segment();
+        second.first.index = 5.;
+        second.last.index = 6.;
+        second.first.time = 20.;
+        second.last.time = 22.;
+        second.first.value = -50.;
+        second.last.value = 110.;
+        second.samples = [30., 55., 80.];
+        let plan = curve
+            .preview(target(13), vec![segment(), second.clone()])
+            .unwrap();
+        assert_eq!(plan.changes.segments.len(), 2);
+        assert_eq!(plan.changes.segments[0].before, segment());
+        assert_eq!(plan.changes.segments[1].before, second);
+        // The second interval runs four times faster, so its speeds scale up.
+        let first = plan.changes.segments[0].outgoing.speed;
+        let second_speed = plan.changes.segments[1].outgoing.speed;
+        assert!(second_speed.abs() > first.abs());
+        // One invalid interval rejects the whole preview instead of shrinking targets.
+        let mut invalid = segment();
+        invalid.last.value = invalid.first.value;
+        assert!(curve.preview(target(13), vec![segment(), invalid]).is_err());
     }
 }

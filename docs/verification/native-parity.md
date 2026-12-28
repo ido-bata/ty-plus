@@ -41,7 +41,7 @@
 | UC-C17 | preset catalog browser（list/icon・検索・group 展開・hover actions） | 未実施（部分: journeys UC-J08 で grouped catalog・member 展開・実行を確認。検索・hover actions は未カバー） | #1124 | 一覧・検索・構成・先頭 256 件の画像確認と名前の代替表示 | 一部 | 登録 | 長い説明・大量素材・全操作への到達を確認 | 未実施 |
 | UC-D01 | Add Widget dialog：検索・カテゴリ・view 切替・追加 | 未実施（部分: workspace UC-B02 で Add Widget dialog からの tile 追加を確認。検索・カテゴリ・view 切替は未カバー） | #1121 | 既存の配置から対応する操作を表示 | なし | 未 | 追加、検索、分類別表示と保存を実装・確認 | 未実施 |
 | UC-D02 | easing：カーブ編集 → AE 選択キーフレームへ apply | mac:自動PASS(AE2027 dev-0140@6ac4db15。空選択 notice 経路) / win:未実施 | #1122 | 独立スカラーの隣接 2 キーの曲線を採取し、ハンドルを編集・反転 | 一部 | 制作 | 実際の読戻し、区間外不変と Undo を確認 | 未実施 |
-| UC-D03 | easing：loop mode・複数セグメント・label colors | 未実施 | #1122 | 隣接 2 キーの曲線転写、適用時のキーへのラベル色付け（16 色・AE 設定名）、保存済みカーブへのラベル選択の保持 | 一部 | 未 | ループ・複数区間とラベルの実機確認 | 未実施 |
+| UC-D03 | easing：loop mode・複数セグメント・label colors | 未実施 | #1122 | 隣接キーの連続区間すべてへの曲線転写（区間ごとのレート換算・内側キー共有の外側側保持）、loop mode、適用時のキーへのラベル色付け（16 色・AE 設定名）、保存済みカーブへのラベル選択の保持 | 一部 | 未 | ループと複数区間・ラベルの実機確認 | 未実施 |
 | UC-D04 | easing：clipboard（copy/paste keyframe values） | 未実施 | #1122 | 単一選択プロパティの全キー値を捕捉し、先頭キーから位置対応で書き込み・読戻し検証 | 一部 | 未 | 実機でのコピー・貼り付けと Undo を確認 | 未実施 |
 | UC-D05 | align：選択レイヤー整列/分布 | mac:自動PASS(AE2027 dev-0140@6ac4db15。align-left) / win:未実施 | #1122 | 時間 5 操作と独立した静的 2D 層の位置整列 6 方向・分布 2 軸 | 一部 | 制作 | 変形の制約、実座標、時間変更後の相対キー位置を実測 | 未実施 |
 | UC-D06 | anchor-point：9 方向 + apply all/comp | mac:自動PASS(AE2027 dev-0140@6ac4db15。top-left) / win:未実施 | #1122 | 独立した静的 2D 層の選択に対して 9 方向と位置補正 | 一部 | 制作 | 全体・コンポ基準、変形、実機の表示位置と Undo を確認 | 未実施 |

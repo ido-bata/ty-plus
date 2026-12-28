@@ -75,6 +75,36 @@ class Stream {
 		);
 	}
 }
+// Two adjacent intervals sharing key 3: 90 -> 80 -> 60 over equal durations.
+class Stream4 extends Stream {
+	numKeys = 4;
+	keyVals: Record<number, number> = { 1: 50, 2: 90, 3: 80, 4: 60 };
+	keyTime = (i: number) => [5, 9, 13, 17][i - 1] ?? 0;
+	selectedKeys = [4, 3, 2];
+	kinds: Record<number, string[]> = {
+		2: ["linear", "bezier"],
+		3: ["bezier", "bezier"],
+		4: ["bezier", "bezier"],
+	};
+	sides: Record<number, Ease[]> = {
+		2: [new Ease(15), new Ease(0)],
+		3: [new Ease(0), new Ease(-12, 46)],
+		4: [new Ease(0), new Ease(-8, 50)],
+	};
+	valueAtTime(time: number, pre: boolean) {
+		expect(pre).toBe(true);
+		const first = time < 13;
+		const t = (time - (first ? 9 : 13)) / 4;
+		const u = 1 - t;
+		const out = first ? this.sides[2][1] : this.sides[3][1];
+		const inn = first ? this.sides[3][0] : this.sides[4][0];
+		return (
+			(first ? 90 : 80) +
+			(first ? -10 : -20) * t * t * (3 - 2 * t) +
+			4 * t * u * (u * out.speed - t * inn.speed)
+		);
+	}
+}
 class Composition {
 	id = 7;
 	selectedLayers = [
@@ -116,22 +146,22 @@ const layer = () => host.app.project.activeItem.selectedLayers[0];
 const stream = () => layer().selectedProperties[0];
 const read = () => readEasing(7, 31);
 const transfer = (
-	before: NonNullable<ReturnType<typeof read>["segment"]>,
+	before: NonNullable<ReturnType<typeof read>["segments"]>[number],
 	labelColor = 0,
 ) =>
 	applyEasing(
 		7,
 		31,
-		before,
-		{ kind: "bezier", speed: -1.5, influence: 100 / 3 },
-		{ kind: "bezier", speed: -0.75, influence: 100 / 3 },
+		[before],
+		[{ kind: "bezier", speed: -1.5, influence: 100 / 3 }],
+		[{ kind: "bezier", speed: -0.75, influence: 100 / 3 }],
 		[0.2265625, 0.5375, 0.8296875],
 		labelColor,
 	);
 
 test("reading and cancelling preserve selected keys, values, interpolation and undo", () => {
 	const original = JSON.stringify(stream());
-	expect(read().segment?.samples).toEqual([88.4375, 85, 81.5625]);
+	expect(read().segments[0]?.samples).toEqual([88.4375, 85, 81.5625]);
 	expect(JSON.stringify(stream())).toBe(original);
 });
 test("capture never changes separation, key times, values or the selection", () => {
@@ -158,24 +188,24 @@ test("capture never changes separation, key times, values or the selection", () 
 	Object.freeze(layer().selectedProperties);
 	Object.freeze(layer());
 	Object.freeze(host.app.project.activeItem.selectedLayers);
-	const expected = read().segment;
+	const expected = read().segments[0];
 	expect(expected?.first).toMatchObject({ index: 2, time: 9, value: 90 });
 	expect(expected?.last).toMatchObject({ index: 3, time: 13, value: 80 });
-	expect(read().segment).toEqual(expected);
+	expect(read().segments).toEqual([expected]);
 	expect(property.selectedKeys).toEqual([3, 2]);
 	expect(writes).toBe(0);
 });
 test("reject missing, disjoint and ambiguous selections without opening a larger interval", () => {
-	for (const keys of [[], [2], [2, 4], [1, 2, 3]]) {
+	for (const keys of [[], [2], [2, 4], [1, 2, 3], [1, 3]]) {
 		stream().selectedKeys = keys;
-		expect(read().segment).toBeNull();
+		expect(read().segments).toEqual([]);
 	}
 	stream().selectedKeys = [2, 3];
 	layer().selectedProperties.push(new Stream());
-	expect(read().segment).toBeNull();
+	expect(read().segments).toEqual([]);
 	layer().selectedProperties.pop();
 	host.app.project.activeItem.selectedLayers.push({ ...layer(), id: 32 });
-	expect(read().segment).toBeNull();
+	expect(read().segments).toEqual([]);
 	expect(stream().writes).toEqual([]);
 });
 test("do not approximate unsupported curves", () => {
@@ -193,13 +223,13 @@ test("do not approximate unsupported curves", () => {
 		},
 	]) {
 		layer().selectedProperties = [Object.assign(new Stream(), change)];
-		expect(read().segment).toBeNull();
+		expect(read().segments).toEqual([]);
 		expect(read().reason.length).toBeGreaterThan(0);
 		expect(stream().writes).toEqual([]);
 	}
 });
 test("recheck layer ID, property, indices, times, values and both sides just before editing", () => {
-	const before = read().segment!;
+	const before = read().segments[0]!;
 	layer().id = 33;
 	expect(transfer(before).outcome).toBe("unchanged");
 	layer().id = 31;
@@ -216,9 +246,9 @@ test("recheck layer ID, property, indices, times, values and both sides just bef
 	}
 });
 test("decreasing interval keeps outer interpolation, times and values and checks three AE samples", () => {
-	const before = read().segment!;
+	const before = read().segments[0]!;
 	expect(transfer(before).outcome).toBe("applied");
-	const after = read().segment!;
+	const after = read().segments[0]!;
 	expect(after.first).toEqual({
 		...before.first,
 		outgoing: { ...before.first.outgoing, speed: -1.5 },
@@ -231,7 +261,7 @@ test("decreasing interval keeps outer interpolation, times and values and checks
 	expect(stream().writes).toEqual([2, 3]);
 });
 test("an interrupted edit or an unexpected AE sample is never reported as success", () => {
-	const before = read().segment!;
+	const before = read().segments[0]!;
 	stream().setInterpolationTypeAtKey = () => {
 		throw Error("interrupted");
 	};
@@ -241,6 +271,67 @@ test("an interrupted edit or an unexpected AE sample is never reported as succes
 	stream().valueAtTime = (t, pre) =>
 		sample(t, pre) + (stream().writes.length ? 0.01 : 0);
 	expect(transfer(before).outcome).toBe("partial");
+});
+test("one curve applies to every adjacent interval with per-interval speeds", () => {
+	layer().selectedProperties = [new Stream4()];
+	const before = readEasing(7, 31);
+	expect(before.segments).toHaveLength(2);
+	expect(before.segments[0].first.index).toBe(2);
+	expect(before.segments[0].last.index).toBe(3);
+	expect(before.segments[1].first.index).toBe(3);
+	expect(before.segments[1].last.index).toBe(4);
+	const result = applyEasing(
+		7,
+		31,
+		before.segments,
+		[
+			{ kind: "bezier", speed: -1.5, influence: 100 / 3 },
+			{ kind: "bezier", speed: -3, influence: 100 / 3 },
+		],
+		[
+			{ kind: "bezier", speed: -0.75, influence: 100 / 3 },
+			{ kind: "bezier", speed: -1.5, influence: 100 / 3 },
+		],
+		[0.2265625, 0.5375, 0.8296875],
+		5,
+	);
+	expect(result.outcome).toBe("applied");
+	const property = layer().selectedProperties[0] as Stream4;
+	expect(property.writes).toEqual([2, 3, 3, 4]);
+	expect(property.labels).toEqual({ 2: 5, 3: 5, 4: 5 });
+	expect(property.sides[2][0].speed).toBe(15);
+	expect(property.sides[4][1].speed).toBe(-8);
+	const after = readEasing(7, 31);
+	expect(after.segments[0].samples).toEqual([87.734375, 84.625, 81.703125]);
+	expect(after.segments[1].samples).toEqual([75.46875, 69.25, 63.40625]);
+});
+test("a partial multi-interval write reports the changed count", () => {
+	layer().selectedProperties = [new Stream4()];
+	const before = readEasing(7, 31).segments;
+	const property = layer().selectedProperties[0] as Stream4;
+	const original = property.setTemporalEaseAtKey.bind(property);
+	let calls = 0;
+	property.setTemporalEaseAtKey = (i, left, right) => {
+		calls++;
+		if (calls === 3) throw Error("interrupted");
+		original(i, left, right);
+	};
+	const result = applyEasing(
+		7,
+		31,
+		before,
+		[
+			{ kind: "bezier", speed: -1.5, influence: 100 / 3 },
+			{ kind: "bezier", speed: -3, influence: 100 / 3 },
+		],
+		[
+			{ kind: "bezier", speed: -0.75, influence: 100 / 3 },
+			{ kind: "bezier", speed: -1.5, influence: 100 / 3 },
+		],
+		[0.2265625, 0.5375, 0.8296875],
+		0,
+	);
+	expect(result.outcome).toBe("partial");
 });
 test("capture reads every key value without writing", () => {
 	expect(captureKeyframeValues(7, 31)).toEqual({
@@ -295,12 +386,12 @@ test("an interrupted or unverifiable paste is never reported as success", () => 
 		outcome: "unchanged",
 	});
 });
-test("a label color marks both written keys and zero leaves labels alone", () => {
-	const before = read().segment!;
+test("a label color marks every written key and zero leaves labels alone", () => {
+	const before = read().segments[0]!;
 	expect(transfer(before, 5).outcome).toBe("applied");
 	expect(stream().labels).toEqual({ 2: 5, 3: 5 });
 	stream().labels = {};
-	expect(transfer(read().segment!, 0).outcome).toBe("applied");
+	expect(transfer(read().segments[0]!, 0).outcome).toBe("applied");
 	expect(stream().labels).toEqual({});
 });
 test("label color names come from AE preferences with per-version key shapes", () => {

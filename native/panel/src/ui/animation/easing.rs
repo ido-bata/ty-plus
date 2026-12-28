@@ -37,23 +37,34 @@ fn bridge<T: serde::Serialize, U: serde::de::DeserializeOwned>(value: T) -> Resu
         .map_err(|_| unchanged("Cannot represent this AE interval."))
 }
 
-fn read(host: &Host<'_>) -> Result<Segment, Failed> {
+fn read(host: &Host<'_>) -> Result<Vec<Segment>, Failed> {
     read_interval(host, single_layer(&host.target)?)
 }
 
 #[cfg(not(test))]
-fn read_interval(host: &Host<'_>, layer: u32) -> Result<Segment, Failed> {
+fn read_interval(host: &Host<'_>, layer: u32) -> Result<Vec<Segment>, Failed> {
     let reply = scripts::read_easing(
         &ScriptContext::new(host.ae),
         host.target.comp.id.into(),
         layer.into(),
     )
     .map_err(|_| unchanged("AE could not read the selected keys."))?;
-    bridge(reply.segment.ok_or(Failed::Unchanged(reply.reason))?)
+    if reply.segments.is_empty() {
+        return Err(Failed::Unchanged(reply.reason));
+    }
+    reply
+        .segments
+        .into_iter()
+        .map(bridge)
+        .collect::<Result<Vec<_>, _>>()
 }
 
 fn capture(host: &Host<'_>) -> Result<(Curve, String), Failed> {
-    let segment = read(host)?;
+    let mut segments = read(host)?;
+    if segments.len() != 1 {
+        return Err(unchanged("Select two adjacent keys to capture a curve."));
+    }
+    let segment = segments.pop().ok_or(Failed::NoTarget)?;
     let curve = segment.capture().map_err(unchanged)?;
     Ok((curve, interval(&host.target, &segment)))
 }
@@ -74,9 +85,24 @@ fn resolve(host: &Host<'_>, plan: &EasingPlan) -> Result<EasingPlan, Failed> {
 fn apply(host: &Host<'_>, plan: EasingPlan) -> Result<String, Failed> {
     let comp = plan.target.comp.id.into();
     let layer = single_layer(&plan.target)?.into();
-    let before = bridge(plan.changes.before)?;
-    let outgoing = bridge(plan.changes.outgoing)?;
-    let incoming = bridge(plan.changes.incoming)?;
+    let before: Vec<_> = plan
+        .changes
+        .segments
+        .iter()
+        .map(|change| bridge(change.before.clone()))
+        .collect::<Result<_, _>>()?;
+    let outgoing: Vec<_> = plan
+        .changes
+        .segments
+        .iter()
+        .map(|change| bridge(change.outgoing))
+        .collect::<Result<_, _>>()?;
+    let incoming: Vec<_> = plan
+        .changes
+        .segments
+        .iter()
+        .map(|change| bridge(change.incoming))
+        .collect::<Result<_, _>>()?;
     let samples = plan.definition.samples().to_vec();
     let label = f64::from(plan.changes.label.unwrap_or(0));
     let reply = host
@@ -303,7 +329,7 @@ impl Editor {
             }
             return;
         }
-        ui.text(tr(ui, "Easing · Two adjacent keys on one numeric property"))
+        ui.text(tr(ui, "Easing · Adjacent keys on one numeric property"))
             .w_fill();
         self.draft.explain(ui, Slot::Easing);
         if let Err(error) = self.edit(ui, controls) {
@@ -323,9 +349,11 @@ impl Editor {
             json!({
                 "comp": plan.target.comp.id,
                 "layer": plan.target.layers.first(),
-                "before": plan.changes.before,
-                "outgoing": plan.changes.outgoing,
-                "incoming": plan.changes.incoming,
+                "segments": plan.changes.segments.iter().map(|change| json!({
+                    "before": change.before,
+                    "outgoing": change.outgoing,
+                    "incoming": change.incoming,
+                })).collect::<Vec<_>>(),
                 "relativeSamples": plan.definition.samples(),
             })
         });

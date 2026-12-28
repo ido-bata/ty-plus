@@ -18,7 +18,7 @@ interface EaseSegment {
 	samples: number[];
 }
 interface EaseRead {
-	segment: EaseSegment | null;
+	segments: EaseSegment[];
 	reason: string;
 }
 interface EaseResult {
@@ -103,10 +103,7 @@ function readEaseKey(p: OneDProperty, index: number): EaseKey {
 	};
 }
 
-function easeSnapshot(p: OneDProperty): EaseSegment {
-	var keys = p.selectedKeys;
-	if (keys.length !== 2 || Math.abs(keys[0] - keys[1]) !== 1)
-		throw Error("Select exactly two adjacent keys.");
+function easePropertyPath(p: Property): string {
 	// Indexed children have no durable ID across reorder or replacement.
 	var path = p.matchName;
 	if (!path) throw Error("Cannot identify this property.");
@@ -116,8 +113,17 @@ function easeSnapshot(p: OneDProperty): EaseSegment {
 			throw Error("Cannot identify this indexed property reliably.");
 		path = [group.matchName, path].join("/");
 	}
-	var first = readEaseKey(p, Math.min(keys[0], keys[1]));
-	var last = readEaseKey(p, Math.max(keys[0], keys[1]));
+	return path;
+}
+
+function easeInterval(
+	p: OneDProperty,
+	path: string,
+	k1: number,
+	k2: number,
+): EaseSegment {
+	var first = readEaseKey(p, k1);
+	var last = readEaseKey(p, k2);
 	var duration = last.time - first.time;
 	if (
 		!(duration > 0) ||
@@ -125,7 +131,7 @@ function easeSnapshot(p: OneDProperty): EaseSegment {
 		first.value === last.value ||
 		!isEaseNumber(last.value - first.value)
 	)
-		throw Error("Select keys with different times and values.");
+		throw Error("Keys need different times and values.");
 	var samples: number[] = [];
 	for (var i = 1; i <= 3; i++) {
 		var sample = p.valueAtTime(first.time + (duration * i) / 4, true);
@@ -135,14 +141,38 @@ function easeSnapshot(p: OneDProperty): EaseSegment {
 	return { stream: path, first: first, last: last, samples: samples };
 }
 
+// Selected keys must form runs of adjacent key indices. Every consecutive
+// selected pair becomes one interval; a gap rejects the whole read instead of
+// silently shrinking the target set.
+function easeSegments(p: OneDProperty): EaseSegment[] {
+	var keys = p.selectedKeys;
+	if (!keys || keys.length < 2)
+		throw Error("Select at least two adjacent keys.");
+	var sorted: number[] = [];
+	for (var i = 0; i < keys.length; i++) sorted.push(Number(keys[i]));
+	sorted.sort(function (a, b) {
+		return a - b;
+	});
+	var path = easePropertyPath(p);
+	var segments: EaseSegment[] = [];
+	for (var j = 0; j < sorted.length - 1; j++) {
+		var a = sorted[j];
+		var b = sorted[j + 1];
+		if (b !== a + 1)
+			throw Error("Select consecutive adjacent keys on this property.");
+		segments.push(easeInterval(p, path, a, b));
+	}
+	return segments;
+}
+
 export function readEasing(compId: number, layerId: number): EaseRead {
 	try {
 		return {
-			segment: easeSnapshot(selectedEasingProperty(compId, layerId)),
+			segments: easeSegments(selectedEasingProperty(compId, layerId)),
 			reason: "",
 		};
 	} catch (error) {
-		return { segment: null, reason: String(error) };
+		return { segments: [], reason: String(error) };
 	}
 }
 
@@ -213,88 +243,155 @@ function samplesMatch(after: EaseSegment, expected: number[]): boolean {
 	return true;
 }
 
+function equalEaseSegments(
+	a: EaseSegment[],
+	b: EaseSegment[],
+): boolean {
+	if (a.length !== b.length) return false;
+	for (var i = 0; i < a.length; i++)
+		if (!equalEaseSnapshot(a[i], b[i])) return false;
+	return true;
+}
+
 // The caller owns a single undo group. Never resolve a key by nearest time.
+// outgoing[i]/incoming[i] apply to expected[i]; every interval is verified
+// before any write, and the whole read is checked again afterwards.
 export function applyEasing(
 	compId: number,
 	layerId: number,
-	expected: EaseSegment,
-	outgoing: EaseSide,
-	incoming: EaseSide,
+	expected: EaseSegment[],
+	outgoing: EaseSide[],
+	incoming: EaseSide[],
 	samples: number[],
 	labelColor: number,
 ): EaseResult {
+	var count = expected.length;
+	if (
+		count === 0 ||
+		outgoing.length !== count ||
+		incoming.length !== count ||
+		samples.length !== 3 ||
+		!isEaseNumber(samples[0]) ||
+		!isEaseNumber(samples[1]) ||
+		!isEaseNumber(samples[2])
+	)
+		return { outcome: "unchanged", message: "Nothing to apply." };
+	var p: OneDProperty;
+	var before: EaseSegment[];
+	var innerOut: [KeyframeEase][];
+	var innerIn: [KeyframeEase][];
+	var firstOuterIn: [KeyframeEase] | null = null;
+	var lastOuterOut: [KeyframeEase] | null = null;
 	try {
-		var p = selectedEasingProperty(compId, layerId);
-		var before = easeSnapshot(p);
-		if (!equalEaseSnapshot(before, expected))
+		p = selectedEasingProperty(compId, layerId);
+		before = easeSegments(p);
+		if (!equalEaseSegments(before, expected))
 			return {
 				outcome: "unchanged",
-				message: "The interval changed. Preview again.",
+				message: "The intervals changed. Preview again.",
 			};
-		if (
-			samples.length !== 3 ||
-			!isEaseNumber(samples[0]) ||
-			!isEaseNumber(samples[1]) ||
-			!isEaseNumber(samples[2])
-		)
-			throw Error("Cannot compare this curve.");
-		var a = before.first;
-		var b = before.last;
-		var outerIn = writableEase(p, a.incoming);
-		var innerOut = writableEase(p, outgoing);
-		var innerIn = writableEase(p, incoming);
-		var outerOut = writableEase(p, b.outgoing);
+		innerOut = [];
+		innerIn = [];
+		for (var i = 0; i < count; i++) {
+			innerOut.push(writableEase(p, outgoing[i]));
+			innerIn.push(writableEase(p, incoming[i]));
+		}
+		// Endpoint outer sides are preserved. Interior keys belong to two
+		// intervals, so their outer side is the neighbor's inner ease instead.
+		firstOuterIn = writableEase(p, before[0].first.incoming);
+		lastOuterOut = writableEase(p, before[count - 1].last.outgoing);
 	} catch (error) {
 		return { outcome: "unchanged", message: String(error) };
 	}
 	var interrupted = false;
 	try {
-		p.setTemporalEaseAtKey(a.index, outerIn, innerOut);
-		p.setInterpolationTypeAtKey(
-			a.index,
-			easeKind(a.incoming),
-			easeKind(outgoing),
-		);
-		p.setTemporalEaseAtKey(b.index, innerIn, outerOut);
-		p.setInterpolationTypeAtKey(
-			b.index,
-			easeKind(incoming),
-			easeKind(b.outgoing),
-		);
-		if (labelColor > 0) {
-			p.setLabelAtKey(a.index, labelColor);
-			p.setLabelAtKey(b.index, labelColor);
+		for (var s = 0; s < count; s++) {
+			var a = before[s].first;
+			var b = before[s].last;
+			var aIn =
+				s > 0
+					? innerIn[s - 1]
+					: (firstOuterIn as [KeyframeEase]);
+			var aInKind = s > 0 ? easeKind(incoming[s - 1]) : easeKind(a.incoming);
+			var bOut =
+				s < count - 1
+					? innerOut[s + 1]
+					: (lastOuterOut as [KeyframeEase]);
+			var bOutKind =
+				s < count - 1 ? easeKind(outgoing[s + 1]) : easeKind(b.outgoing);
+			p.setTemporalEaseAtKey(a.index, aIn, innerOut[s]);
+			p.setInterpolationTypeAtKey(
+				a.index,
+				aInKind,
+				easeKind(outgoing[s]),
+			);
+			p.setTemporalEaseAtKey(b.index, innerIn[s], bOut);
+			p.setInterpolationTypeAtKey(
+				b.index,
+				easeKind(incoming[s]),
+				bOutKind,
+			);
+			if (labelColor > 0) {
+				p.setLabelAtKey(a.index, labelColor);
+				p.setLabelAtKey(b.index, labelColor);
+			}
 		}
 	} catch {
 		interrupted = true;
 	}
-	var after = readEasing(compId, layerId).segment;
-	if (!after)
+	var readback = readEasing(compId, layerId);
+	var after = readback.segments;
+	if (after.length !== count)
 		return {
 			outcome: "unknown",
-			message: "Cannot verify the result. Check both keys in AE.",
+			message: "Cannot verify the result. Check the keys in AE.",
 		};
-	if (
-		!interrupted &&
-		equalEaseInterval(after, before) &&
-		appliedEaseSide(after.first.outgoing, outgoing) &&
-		appliedEaseSide(after.last.incoming, incoming) &&
-		samplesMatch(after, samples)
-	)
+	var applied = 0;
+	var unchangedCount = 0;
+	for (var v = 0; v < count; v++) {
+		var segment = after[v];
+		var innerInSide = segment.first.incoming;
+		var innerOutSide = segment.last.outgoing;
+		var firstInOk =
+			v > 0
+				? appliedEaseSide(innerInSide, incoming[v - 1])
+				: equalEaseSide(innerInSide, before[v].first.incoming);
+		var lastOutOk =
+			v < count - 1
+				? appliedEaseSide(innerOutSide, outgoing[v + 1])
+				: equalEaseSide(innerOutSide, before[v].last.outgoing);
+		if (
+			!interrupted &&
+			segment.stream === before[v].stream &&
+			equalEaseKey(segment.first, before[v].first) &&
+			equalEaseKey(segment.last, before[v].last) &&
+			firstInOk &&
+			lastOutOk &&
+			appliedEaseSide(segment.first.outgoing, outgoing[v]) &&
+			appliedEaseSide(segment.last.incoming, incoming[v]) &&
+			samplesMatch(segment, samples)
+		)
+			applied++;
+		else if (equalEaseSnapshot(segment, before[v])) unchangedCount++;
+	}
+	if (!interrupted && applied === count)
 		return {
 			outcome: "applied",
-			message: "Easing applied. Both keys and three samples verified.",
+			message:
+				"Easing applied to " +
+				count +
+				" intervals. Every key and sample verified.",
 		};
-	if (equalEaseSnapshot(after, before))
-		return { outcome: "unchanged", message: "The interval did not change." };
+	if (unchangedCount === count)
+		return { outcome: "unchanged", message: "The intervals did not change." };
 	return {
 		outcome: "partial",
 		message:
-			"Unexpected change to keys " +
-			a.index +
-			" and " +
-			b.index +
-			". Inspect or Undo in AE.",
+			"Unexpected change on " +
+			(count - unchangedCount) +
+			" of " +
+			count +
+			" intervals. Inspect or Undo in AE.",
 	};
 }
 
