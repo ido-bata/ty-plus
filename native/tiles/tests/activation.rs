@@ -495,6 +495,7 @@ fn saved_definitions_survive_copy_replacement_and_reload_without_ae_targets() {
             slope: -0.9182736456123876,
             influence: 31.987654321,
         },
+        label: None,
     }
     .save()
     .unwrap();
@@ -866,6 +867,7 @@ fn restored_definitions_build_new_editable_plans_and_removed_copies_cannot_resto
             slope: 0.5,
             influence: 25.,
         },
+        label: None,
     }
     .save()
     .unwrap();

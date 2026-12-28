@@ -33,6 +33,7 @@ pub fn shape(ui: &mut Ui<'_>, curve: &mut Curve, busy: bool) -> [Response; 2] {
             *curve = Curve {
                 outgoing: handle,
                 incoming: handle,
+                label: curve.label,
             };
         }
         [reverse, ease]

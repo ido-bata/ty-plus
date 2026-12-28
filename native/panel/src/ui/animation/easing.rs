@@ -263,7 +263,6 @@ pub struct Editor {
     fine_tune: bool,
     status: String,
     clipboard: Option<Vec<Vec<f64>>>,
-    label: u8,
     label_names: Option<Vec<Option<String>>>,
     label_names_tried: bool,
 }
@@ -444,7 +443,9 @@ impl Editor {
                     .unwrap_or_else(|| format!("Label {n}"));
                 options.push((n, name));
             }
-            ui.select(&mut self.label, &options).w_fill().response();
+            let mut choice = curve.label.unwrap_or(0);
+            ui.select(&mut choice, &options).w_fill().response();
+            curve.label = (choice > 0).then_some(choice);
         }
         let (save, inspect) = ui.row().w_fill().gap(4).children(|ui| {
             (
@@ -484,8 +485,7 @@ impl Editor {
                 let _ = self.pending.take();
                 self.status = "Cancelled. Keys unchanged.".into();
             } else if commit.clicked() && !refreshed && !self.draft.failed {
-                let mut plan = self.pending.take().ok_or(Failed::Expired)?;
-                plan.changes.label = (self.label > 0).then_some(self.label);
+                let plan = self.pending.take().ok_or(Failed::Expired)?;
                 controls.submit_from(self.draft.origin.clone(), plan, resolve, apply)?;
                 self.status.clear();
             }

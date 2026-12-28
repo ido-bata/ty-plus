@@ -107,6 +107,7 @@ pub fn workspace(light: bool) -> (tempfile::TempDir, PathBuf) {
             slope: 0.25,
             influence: 30.,
         },
+        label: None,
     };
     Settings::read(&root)
         .replace("motion", &motion.save().unwrap(), || root.is_dir())

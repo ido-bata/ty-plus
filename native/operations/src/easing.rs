@@ -49,6 +49,9 @@ pub struct Handle {
 pub struct Curve {
     pub outgoing: Handle,
     pub incoming: Handle,
+    /// AE label index 1-16 saved with this curve, or None to keep AE labels.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<u8>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -128,6 +131,7 @@ impl Segment {
         let curve = Curve {
             outgoing: Handle::from_side(self.first.outgoing, rate)?,
             incoming: Handle::from_side(self.last.incoming, rate)?,
+            label: None,
         };
         curve.validate()?;
         for (sample, expected) in self.samples.iter().zip(curve.samples()) {
@@ -152,6 +156,11 @@ impl Definition for Curve {
                 return Err("Use finite slopes and influences from 0.1% to 100%.");
             }
         }
+        if let Some(label) = self.label {
+            if !(1..=16).contains(&label) {
+                return Err("AE label indices run from 1 to 16.");
+            }
+        }
         Ok(())
     }
 }
@@ -170,7 +179,7 @@ impl Curve {
                 before,
                 outgoing: self.outgoing.at_rate(rate)?,
                 incoming: self.incoming.at_rate(rate)?,
-                label: None,
+                label: self.label,
             },
         })
     }
@@ -323,11 +332,37 @@ mod tests {
                 slope: 0.3,
                 influence: 100. / 3.,
             },
+            label: None,
         };
         source.samples = curve.samples().map(|sample| 10. + 40. * sample);
         assert_eq!(source.capture(), Ok(curve));
         source.first.outgoing.speed = f64::from_bits(1);
         assert!(source.capture().is_err());
+    }
+
+    #[test]
+    fn saved_label_round_trips_and_stays_in_range() {
+        let mut curve = segment().capture().unwrap();
+        curve.label = Some(7);
+        let saved = curve.save().unwrap();
+        assert_eq!(Curve::load(&saved), Ok(curve));
+        curve.label = Some(0);
+        assert!(curve.save().is_err());
+        curve.label = Some(17);
+        assert!(curve.save().is_err());
+        // Saves written before the label field existed still load.
+        let mut legacy = curve;
+        legacy.label = None;
+        let mut value: serde_json::Value =
+            serde_json::from_slice(&legacy.save().unwrap()).unwrap();
+        value["arguments"]
+            .as_object_mut()
+            .unwrap()
+            .remove("label");
+        assert_eq!(
+            Curve::load(serde_json::to_string(&value).unwrap().as_bytes()),
+            Ok(legacy)
+        );
     }
 
     #[test]

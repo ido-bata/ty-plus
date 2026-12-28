@@ -44,6 +44,7 @@ fn read_both_speeds_and_scroll_to_the_only_easing_commit() {
     let curve = Curve {
         outgoing: ease(0.6),
         incoming: ease(0.3),
+        label: None,
     };
     let side = Side {
         kind: Kind::Linear,

@@ -60,6 +60,7 @@ fn workspace() -> (tempfile::TempDir, std::path::PathBuf, String, String) {
             slope: 0.25,
             influence: 30.,
         },
+        label: None,
     };
     Settings::read(&root)
         .replace("motion", &saved.save().unwrap(), || root.is_dir())
@@ -645,6 +646,7 @@ fn replacing_either_slot_rejects_the_review_before_scheduling_the_host() {
             Slot::Easing => Curve {
                 outgoing: Handle::LINEAR,
                 incoming: Handle::LINEAR,
+                label: None,
             }
             .save(),
         }
