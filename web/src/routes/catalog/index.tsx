@@ -73,11 +73,6 @@ function CatalogPage() {
 						<span className={eyebrow}>{t("catalog.eyebrow")}</span>
 						<h1 className={s.h1}>{t("catalog.title")}</h1>
 						<p className={s.lead}>{t("catalog.lead")}</p>
-						<p className={s.muted}>
-							<Link className={s.link} to="/dashboard">
-								{t("catalog.publishLink")}
-							</Link>
-						</p>
 					</div>
 				</div>
 
@@ -111,6 +106,17 @@ function CatalogPage() {
 							</div>
 						</Notice>
 					)}
+				</div>
+
+				{/* Creator entry point — kept after the browse results so the
+				    publish flow reads as a separate audience path, not part of
+				    the catalog intro. */}
+				<div className={section({ variant: "prose" })}>
+					<p className={s.muted}>
+						<Link className={s.link} to="/dashboard">
+							{t("catalog.publishLink")}
+						</Link>
+					</p>
 				</div>
 			</section>
 		</main>

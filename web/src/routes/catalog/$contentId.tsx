@@ -113,7 +113,7 @@ function CatalogDetailPage() {
 			>
 				<div className={section({ variant: "prose" })}>
 					<p>
-						<Button as={Link} to="/catalog" variant="bare" uiSize="content">
+						<Button as={Link} to="/catalog" variant="secondary" uiSize="sm">
 							← {t("catalog.detail.backToCatalog")}
 						</Button>
 					</p>

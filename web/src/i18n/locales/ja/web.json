@@ -14,18 +14,19 @@
 			"offline": "完全オフラインで動作",
 			"platforms": "Windows · macOS",
 			"stable": "Stable {{version}}",
-			"demoCaption": "インタラクティブデモ — パネルと同じタイルと情報サーフェスです。ホバーまたはタップで確認、⌘/Ctrl+クリックまたは Shift+クリックで選択できます。通常のクリックではここでは適用されず、After Effects 内で適用されます。"
+			"visualAlt": "ty-plus ワークスペースのユーティリティウィジェット — クイックアクション、イージングカーブ、アライメント、アンカーポイントツール",
+			"visualCaption": "ワークスペースグリッド — プリセットとウィジェットが 1 つのサーフェスに並びます。実行中のパネルからキャプチャしています。"
 		},
 		"surfaces": {
 			"aria": "パネルのサーフェス",
-			"workspaceAlt": "ty-plus ワークスペースのユーティリティウィジェット — クイックアクション、イージングカーブ、アライメント、アンカーポイントツール",
-			"workspaceCaption": "ワークスペースグリッド — プリセットとウィジェットが 1 つのサーフェスに並びます。実行中のパネルからキャプチャしています。",
 			"presetsAlt": "ty-plus の Local Presets ブラウザがローカルカタログのプリセットを一覧表示している様子",
 			"presetsCaption": "Local Presets — カタログのプリセットを閲覧・絞り込み・配置できます。",
 			"addWidgetAlt": "ty-plus の Add Widget セレクタが利用可能なウィジェットタイプを一覧表示している様子",
 			"addWidgetCaption": "Add Widget — 内蔵ツールでワークスペースを拡張できます。",
 			"offlineNote": "すべてのサーフェスは After Effects 内で動作し、ネットワークが切断されていても動き続けます。",
-			"allFeatures": "すべての機能"
+			"allFeatures": "すべての機能",
+			"gridAlt": "ty-plus ワークスペースグリッド上のプリセットタイル — ウィジェットの隣に並ぶ名前付きプリセットのアイコン棚",
+			"gridCaption": "タイルとしてのプリセット — ウィジェットと同じグリッド上にあり、実行中のパネルからキャプチャしています。"
 		},
 		"principles": {
 			"aria": "設計原則",
@@ -82,12 +83,6 @@
 			"aria": "サーフェス",
 			"eyebrow": "ワークスペース",
 			"title": "ウィジェットとダイアログが同じグリッドに",
-			"easingAlt": "ty-plus のイージングウィジェット — Curve、Loop、Bounce、Elastic モードと Apply アクションを持つカーブエディタ。アライメントツールと並んでいる",
-			"easingCaption": "イージングカーブエディタは速度カーブを描き、Keyframe に適用します。アライメント、分布、間隔ツールは同じグリッド上にあります。",
-			"presetsAlt": "オフライン通知付きでカタログプリセットを一覧表示する ty-plus の Local Presets ブラウザ",
-			"presetsCaption": "Local Presets — カタログを検索し、各プリセットがどのワークスペースにあるか確認できます。閲覧はオフラインでも動作します。",
-			"addWidgetAlt": "CORE と UTILITY のウィジェットタイプを一覧表示する ty-plus の Add Widget セレクタ",
-			"addWidgetCaption": "Add Widget — CORE または UTILITY ウィジェットを選択します。ダイアログにはグリッド上の配置先が表示されます。",
 			"widgetsTitle": "オンデマンドのウィジェット",
 			"widgetsBody": "イージングは Keyframe に適用する速度カーブを描き、Align は選択したレイヤーを整列し、アンカーポイントはアンカーを設定します。ディレクトリブラウザ、フォントビューワー、クイックアクション、メニュー、情報、レイアウトロックが残りをカバーします。Add Widget で選択すると、プリセットタイルと同じグリッドに加わります — ネットワークが切断されていてもすべてのウィジェットが動作し続けます。",
 			"appearanceTitle": "カスタマイズ可能な外観",
@@ -106,6 +101,14 @@
 		"metaDescription": "Windows または macOS 向けの Adobe After Effects 用 ty-plus をダウンロード。GitHub Releases の無料・オープンソース ZXP ビルド。",
 		"title": "ダウンロード",
 		"lead": "ty-plus は GitHub Releases を通じて ZXP 拡張として配布されています。MIT License のもとで無料・オープンソースです — 以下からお使いの OS 向けのビルドを選んでください。",
+		"spec": {
+			"title": "概要",
+			"cost": "料金: 無料 — MIT License。アカウント不要。",
+			"format": "形式: ZXP パッケージ。CEP 対応インストーラーでインストール。",
+			"host": "対応アプリ: Adobe After Effects（CEP 拡張パネル）。",
+			"os": "対応 OS: Windows x64 と macOS。",
+			"updates": "アップデート: アプリ内のリリースチャンネル — Stable / Beta / Insider。"
+		},
 		"latest": {
 			"fallbackTitle": "GitHub Releases",
 			"published": "{{name}} — {{date}} 公開。",
@@ -137,6 +140,10 @@
 		"title": "ドキュメント",
 		"lead": "ユーザーガイドはリポジトリで管理されており、常にリリース済みの製品と一致しています。現在は日本語で書かれています。",
 		"sectionsTitle": "ユーザーガイドのセクション",
+		"groups": {
+			"start": "はじめに",
+			"reference": "リファレンス"
+		},
 		"sections": {
 			"userGuide": {
 				"title": "ユーザーガイド",

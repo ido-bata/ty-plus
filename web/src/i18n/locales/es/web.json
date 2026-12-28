@@ -14,18 +14,19 @@
 			"offline": "Funciona totalmente sin conexión",
 			"platforms": "Windows · macOS",
 			"stable": "Estable {{version}}",
-			"demoCaption": "Demo interactiva: las mismas fichas y superficies de información que el panel. Pasa el cursor o toca para inspeccionar; ⌘/Ctrl+clic o Mayús+clic para seleccionar. Un clic normal aplica en After Effects, no aquí."
+			"visualAlt": "Widgets de utilidad en el espacio de trabajo de ty-plus: acciones rápidas, curva de easing, herramientas de alineación y de anchor point",
+			"visualCaption": "La cuadrícula del espacio de trabajo: preajustes y widgets en una sola superficie, capturada del panel en ejecución."
 		},
 		"surfaces": {
 			"aria": "Superficies del panel",
-			"workspaceAlt": "Widgets de utilidad en el espacio de trabajo de ty-plus: acciones rápidas, curva de easing, herramientas de alineación y de anchor point",
-			"workspaceCaption": "La cuadrícula del espacio de trabajo: preajustes y widgets en una sola superficie, capturada del panel en ejecución.",
 			"presetsAlt": "El navegador Local Presets de ty-plus, que lista los preajustes del catálogo local",
 			"presetsCaption": "Local Presets: explora, filtra y coloca los preajustes del catálogo.",
 			"addWidgetAlt": "El selector Añadir widget de ty-plus, que lista los tipos de widget disponibles",
 			"addWidgetCaption": "Añadir widget: amplía el espacio de trabajo con herramientas integradas.",
 			"offlineNote": "Cada superficie se ejecuta dentro de After Effects y sigue funcionando sin conexión a la red.",
-			"allFeatures": "Todas las funciones"
+			"allFeatures": "Todas las funciones",
+			"gridAlt": "Mosaicos de preajustes en la cuadrícula del espacio de trabajo de ty-plus — preajustes con nombre como estantería de iconos junto a los widgets",
+			"gridCaption": "Preajustes como mosaicos: la misma cuadrícula donde viven tus widgets, capturada del panel en ejecución."
 		},
 		"principles": {
 			"aria": "Principios",
@@ -82,12 +83,6 @@
 			"aria": "Superficies",
 			"eyebrow": "Espacio de trabajo",
 			"title": "Widgets y diálogos en la misma cuadrícula",
-			"easingAlt": "El widget Easing de ty-plus: un editor de curvas con modos Curve, Loop, Bounce y Elastic y una acción Apply, junto a las herramientas de alineación y distribución",
-			"easingCaption": "El editor de curvas Easing moldea curvas de velocidad y las aplica a los keyframes; las herramientas de alineación, distribución y espaciado están en la misma cuadrícula.",
-			"presetsAlt": "El navegador Local Presets de ty-plus, que lista los preajustes del catálogo con un aviso de funcionamiento sin conexión",
-			"presetsCaption": "Local Presets: busca en el catálogo y descubre qué espacio de trabajo contiene cada preajuste; la navegación sigue funcionando sin conexión.",
-			"addWidgetAlt": "El selector Añadir widget de ty-plus, que lista los tipos de widget CORE y UTILITY",
-			"addWidgetCaption": "Añadir widget: elige un widget CORE o UTILITY; el diálogo indica dónde se colocará en la cuadrícula.",
 			"widgetsTitle": "Widgets a demanda",
 			"widgetsBody": "Easing dibuja una curva de velocidad que aplicas a los keyframes; Align alinea las capas seleccionadas y Anchor point define el ancla. Directory browser, Font viewer, Quick actions, Menú, Info y Layout lock cubren el resto. Elígelos en Añadir widget y se unirán a la misma cuadrícula que tus fichas de preajustes; todos los widgets siguen funcionando sin conexión a la red.",
 			"appearanceTitle": "Apariencia personalizable",
@@ -106,6 +101,14 @@
 		"metaDescription": "Descarga ty-plus para Adobe After Effects en Windows o macOS. Compilaciones ZXP gratuitas y de código abierto desde GitHub Releases.",
 		"title": "Descargar",
 		"lead": "ty-plus se distribuye como una extensión ZXP a través de GitHub Releases. Es gratuita y de código abierto bajo la licencia MIT: elige la compilación para tu sistema operativo a continuación.",
+		"spec": {
+			"title": "De un vistazo",
+			"cost": "Coste: gratis — licencia MIT, sin cuenta.",
+			"format": "Formato: paquete ZXP, se instala con un instalador compatible con CEP.",
+			"host": "Aplicación anfitriona: Adobe After Effects (panel de extensión CEP).",
+			"os": "Plataformas: Windows x64 y macOS.",
+			"updates": "Actualizaciones: canales de versión en la app — Stable, Beta e Insider."
+		},
 		"latest": {
 			"fallbackTitle": "GitHub Releases",
 			"published": "{{name}} — publicada el {{date}}.",
@@ -137,6 +140,10 @@
 		"title": "Documentación",
 		"lead": "La guía de usuario se mantiene en el repositorio para que siempre coincida con el producto publicado. Actualmente está escrita en japonés.",
 		"sectionsTitle": "Secciones de la guía de usuario",
+		"groups": {
+			"start": "Primeros pasos",
+			"reference": "Referencia"
+		},
 		"sections": {
 			"userGuide": {
 				"title": "Guía de usuario",

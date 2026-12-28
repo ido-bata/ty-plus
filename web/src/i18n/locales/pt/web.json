@@ -14,18 +14,19 @@
 			"offline": "Funciona totalmente offline",
 			"platforms": "Windows · macOS",
 			"stable": "Estável {{version}}",
-			"demoCaption": "Demo interativo — os mesmos tiles e superfícies de informações do painel. Passe o cursor ou toque para inspecionar, ⌘/Ctrl+clique ou Shift+clique para selecionar; um clique simples aplica no After Effects, não aqui."
+			"visualAlt": "Widgets utilitários na área de trabalho do ty-plus — ações rápidas, curva de easing, ferramentas de alinhamento e de anchor point",
+			"visualCaption": "A grade da área de trabalho — predefinições e widgets em uma única superfície, capturada do painel em execução."
 		},
 		"surfaces": {
 			"aria": "Superfícies do painel",
-			"workspaceAlt": "Widgets utilitários na área de trabalho do ty-plus — ações rápidas, curva de easing, ferramentas de alinhamento e de anchor point",
-			"workspaceCaption": "A grade da área de trabalho — predefinições e widgets em uma única superfície, capturada do painel em execução.",
 			"presetsAlt": "O navegador Predefinições locais do ty-plus listando predefinições do catálogo local",
 			"presetsCaption": "Predefinições locais — navegue, filtre e posicione predefinições do catálogo.",
 			"addWidgetAlt": "O seletor Adicionar widget do ty-plus listando os tipos de widget disponíveis",
 			"addWidgetCaption": "Adicionar widget — estenda a área de trabalho com ferramentas integradas.",
 			"offlineNote": "Cada superfície roda dentro do After Effects e continua funcionando com a rede desconectada.",
-			"allFeatures": "Todos os recursos"
+			"allFeatures": "Todos os recursos",
+			"gridAlt": "Ladrilhos de predefinições na grade da área de trabalho do ty-plus — predefinições nomeadas como prateleira de ícones ao lado dos widgets",
+			"gridCaption": "Predefinições em ladrilhos — a mesma grade onde seus widgets vivem, capturada do painel em execução."
 		},
 		"principles": {
 			"aria": "Princípios",
@@ -82,12 +83,6 @@
 			"aria": "Superfícies",
 			"eyebrow": "Área de trabalho",
 			"title": "Widgets e diálogos na mesma grade",
-			"easingAlt": "O widget de easing do ty-plus — um editor de curvas com os modos Curve, Loop, Bounce e Elastic e uma ação Apply — ao lado de ferramentas de alinhamento e distribuição",
-			"easingCaption": "O editor de curva de easing molda curvas de velocidade e as aplica a keyframes; ferramentas de alinhamento, distribuição e espaçamento ficam na mesma grade.",
-			"presetsAlt": "O navegador Predefinições locais do ty-plus listando predefinições do catálogo com um aviso de offline",
-			"presetsCaption": "Predefinições locais — pesquise no catálogo e veja qual área de trabalho guarda cada predefinição; a navegação continua funcionando offline.",
-			"addWidgetAlt": "O seletor Adicionar widget do ty-plus listando os tipos de widget CORE e UTILITY",
-			"addWidgetCaption": "Adicionar widget — escolha um widget CORE ou UTILITY; o diálogo indica onde ele será posicionado na grade.",
 			"widgetsTitle": "Widgets sob demanda",
 			"widgetsBody": "Easing desenha uma curva de velocidade que você aplica a keyframes; Align alinha as camadas selecionadas e Anchor Point define a âncora da camada. Directory Browser, Font Viewer, Quick Actions, Menu, Info e Layout Lock cobrem o restante. Escolha-os em Adicionar widget e eles se juntam à mesma grade dos seus tiles de predefinições — todos os widgets continuam funcionando com a rede desconectada.",
 			"appearanceTitle": "Aparência personalizável",
@@ -106,6 +101,14 @@
 		"metaDescription": "Baixe ty-plus para Adobe After Effects no Windows ou macOS. Builds ZXP gratuitos e de código aberto no GitHub Releases.",
 		"title": "Download",
 		"lead": "ty-plus é distribuído como uma extensão ZXP pelo GitHub Releases. É gratuito e de código aberto sob a Licença MIT — escolha o build para o seu SO abaixo.",
+		"spec": {
+			"title": "Num relance",
+			"cost": "Custo: gratuito — licença MIT, sem conta.",
+			"format": "Formato: pacote ZXP, instalado com um instalador compatível com CEP.",
+			"host": "Aplicativo host: Adobe After Effects (painel de extensão CEP).",
+			"os": "Plataformas: Windows x64 e macOS.",
+			"updates": "Atualizações: canais de versão no app — Stable, Beta e Insider."
+		},
 		"latest": {
 			"fallbackTitle": "GitHub Releases",
 			"published": "{{name}} — publicado em {{date}}.",
@@ -137,6 +140,10 @@
 		"title": "Documentação",
 		"lead": "O guia do usuário é mantido no repositório para sempre corresponder ao produto lançado. No momento, está escrito em japonês.",
 		"sectionsTitle": "Seções do guia do usuário",
+		"groups": {
+			"start": "Primeiros passos",
+			"reference": "Referência"
+		},
 		"sections": {
 			"userGuide": {
 				"title": "Guia do usuário",

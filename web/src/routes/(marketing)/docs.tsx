@@ -23,36 +23,48 @@ export const Route = createFileRoute("/(marketing)/docs")({
 	component: DocsPage,
 });
 
-const DOC_SECTIONS = [
+/* Two reading orders: "start" gets a visitor from zero to a working
+   panel; "reference" covers the surfaces once they are inside. */
+const DOC_GROUPS = [
 	{
-		titleKey: "docs.sections.userGuide.title",
-		descriptionKey: "docs.sections.userGuide.description",
-		href: SITE.userGuide,
+		titleKey: "docs.groups.start",
+		sections: [
+			{
+				titleKey: "docs.sections.userGuide.title",
+				descriptionKey: "docs.sections.userGuide.description",
+				href: SITE.userGuide,
+			},
+			{
+				titleKey: "docs.sections.installation.title",
+				descriptionKey: "docs.sections.installation.description",
+				href: SITE.installation,
+			},
+		],
 	},
 	{
-		titleKey: "docs.sections.installation.title",
-		descriptionKey: "docs.sections.installation.description",
-		href: SITE.installation,
-	},
-	{
-		titleKey: "docs.sections.mainScreen.title",
-		descriptionKey: "docs.sections.mainScreen.description",
-		href: `${SITE.repo}/blob/main/docs/user-guide/main-screen/`,
-	},
-	{
-		titleKey: "docs.sections.presets.title",
-		descriptionKey: "docs.sections.presets.description",
-		href: `${SITE.repo}/blob/main/docs/user-guide/presets/`,
-	},
-	{
-		titleKey: "docs.sections.widgets.title",
-		descriptionKey: "docs.sections.widgets.description",
-		href: `${SITE.repo}/blob/main/docs/user-guide/widgets/`,
-	},
-	{
-		titleKey: "docs.sections.settings.title",
-		descriptionKey: "docs.sections.settings.description",
-		href: `${SITE.repo}/blob/main/docs/user-guide/settings/`,
+		titleKey: "docs.groups.reference",
+		sections: [
+			{
+				titleKey: "docs.sections.mainScreen.title",
+				descriptionKey: "docs.sections.mainScreen.description",
+				href: `${SITE.repo}/blob/main/docs/user-guide/main-screen/`,
+			},
+			{
+				titleKey: "docs.sections.presets.title",
+				descriptionKey: "docs.sections.presets.description",
+				href: `${SITE.repo}/blob/main/docs/user-guide/presets/`,
+			},
+			{
+				titleKey: "docs.sections.widgets.title",
+				descriptionKey: "docs.sections.widgets.description",
+				href: `${SITE.repo}/blob/main/docs/user-guide/widgets/`,
+			},
+			{
+				titleKey: "docs.sections.settings.title",
+				descriptionKey: "docs.sections.settings.description",
+				href: `${SITE.repo}/blob/main/docs/user-guide/settings/`,
+			},
+		],
 	},
 ] as const;
 
@@ -81,18 +93,23 @@ function DocsPage() {
 					<h2 className={s.h2} id="sections">
 						{t("docs.sectionsTitle")}
 					</h2>
-					<dl className={s.defList}>
-						{DOC_SECTIONS.map((d) => (
-							<div className={s.defRow} key={d.titleKey}>
-								<dt className={s.defTerm}>
-									<a className={s.link} href={d.href}>
-										{t(d.titleKey)}
-									</a>
-								</dt>
-								<dd className={s.defDesc}>{t(d.descriptionKey)}</dd>
-							</div>
-						))}
-					</dl>
+					{DOC_GROUPS.map((group) => (
+						<div className={stack({ gap: 2 })} key={group.titleKey}>
+							<h3 className={s.h3}>{t(group.titleKey)}</h3>
+							<dl className={s.defList}>
+								{group.sections.map((d) => (
+									<div className={s.defRow} key={d.titleKey}>
+										<dt className={s.defTerm}>
+											<a className={s.link} href={d.href}>
+												{t(d.titleKey)}
+											</a>
+										</dt>
+										<dd className={s.defDesc}>{t(d.descriptionKey)}</dd>
+									</div>
+								))}
+							</dl>
+						</div>
+					))}
 				</div>
 			</section>
 
