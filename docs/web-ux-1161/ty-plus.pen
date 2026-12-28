@@ -154,7 +154,7 @@
                           "fill": {
                             "type": "image",
                             "enabled": true,
-                            "url": "assets/workspace-widgets.webp",
+                            "url": "workspace-widgets.webp",
                             "mode": "cover"
                           },
                           "cornerRadius": 8

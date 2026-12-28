@@ -126,7 +126,7 @@
 ## 9. 証跡
 
 - `ty-plus.pen`: 編集可能な設計正本。ページ構成は `Screens` / `Components` / `Flows` / `Compare`（IA比較ボード）。
-- `assets/`: `.pen` が参照する検証済み実キャプチャ。
+- `workspace-widgets.webp`: `.pen` が参照する検証済み実キャプチャ。
 - `screens/pages/`: 各画面のレンダリング（WebP・2x）。`home` / `tools` / `tools-empty` / `tools-offline` / `itemWorkArea` / `getTyPlus` / `docs` / `support` / `publish` / `manage`。
 - `screens/flows/`: 代表動線ボード `j-core` / `j-install` / `j-share` / `j-creator` / `j-recover`。
 - `screens/compare.webp`: IA 比較ボード（`.pen` の `Compare` ページ）のレンダリング。
