@@ -2,7 +2,6 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Badge, Button, cx, MediaFrame } from "@ty-plus/ui";
 import { useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
-import { PresetStage } from "../components/PresetStage";
 import { i18n } from "../i18n";
 import { findLatestStable } from "../lib/releases";
 import { SITE } from "../lib/site";
@@ -103,9 +102,10 @@ function HomePage() {
 
 	return (
 		<main>
-			{/* Hero — the working demo IS the hero visual. Copy rail (span 4)
-			    carries claim + actions; the wide rail (span 8) renders the
-			    shared product tile stage, interactive on first paint. */}
+			{/* Hero — copy rail (span 4) carries claim + actions; the wide rail
+			    (span 8) shows the real workspace capture so the first screen
+			    proves what the panel looks like in use. The interactive demo
+			    lives on /features, where trying the tiles is the page's job. */}
 			<section
 				className={cx(
 					container({ size: "wide" }),
@@ -141,15 +141,25 @@ function HomePage() {
 						</div>
 					</div>
 					<div className={cx(span8, css({ minWidth: 0 }))}>
-						<PresetStage />
-						<p className={cx(s.body, css({ marginBlockStart: "0.75rem" }))}>
-							{t("home.hero.demoCaption")}
-						</p>
+						<figure className={s.figure}>
+							<MediaFrame>
+								<img
+									src="/images/workspace-widgets.webp"
+									alt={t("home.hero.visualAlt")}
+									width={2160}
+									height={1040}
+									className={s.shotImg}
+								/>
+							</MediaFrame>
+							<figcaption className={s.figcaption}>
+								{t("home.hero.visualCaption")}
+							</figcaption>
+						</figure>
 					</div>
 				</div>
 			</section>
 
-			{/* Mosaic — the workspace strip gets a full evidence band; the
+			{/* Mosaic — the preset tile strip gets a full evidence band; the
 			    two dialogs and the offline note fill the row beneath at
 			    unequal weights. */}
 			<section
@@ -163,16 +173,16 @@ function HomePage() {
 					<figure className={cx(s.figure, span8)}>
 						<MediaFrame>
 							<img
-								src="/images/workspace-widgets.webp"
-								alt={t("home.surfaces.workspaceAlt")}
+								src="/images/preset-grid.webp"
+								alt={t("home.surfaces.gridAlt")}
 								width={2160}
-								height={1040}
+								height={820}
 								loading="lazy"
 								className={s.shotImg}
 							/>
 						</MediaFrame>
 						<figcaption className={s.figcaption}>
-							{t("home.surfaces.workspaceCaption")}
+							{t("home.surfaces.gridCaption")}
 						</figcaption>
 					</figure>
 					<figure className={cx(s.figure, span5)}>

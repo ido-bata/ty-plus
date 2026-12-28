@@ -14,18 +14,19 @@
 			"offline": "完全支持离线使用",
 			"platforms": "Windows · macOS",
 			"stable": "Stable {{version}}",
-			"demoCaption": "交互式演示——与面板相同的图块和信息界面。悬停或轻点可查看详情，⌘/Ctrl+点击或 Shift+点击可选择；普通点击会在 After Effects 中应用预设，而不是在这里。"
+			"visualAlt": "ty-plus 工作区上的实用小组件——快捷操作、缓动曲线、对齐和锚点工具",
+			"visualCaption": "工作区网格——预设与小组件共处于同一界面，截图来自正在运行的面板。"
 		},
 		"surfaces": {
 			"aria": "面板界面",
-			"workspaceAlt": "ty-plus 工作区上的实用小组件——快捷操作、缓动曲线、对齐和锚点工具",
-			"workspaceCaption": "工作区网格——预设与小组件共处于同一界面，截图来自正在运行的面板。",
 			"presetsAlt": "ty-plus 中的 Local Presets 浏览器，列出本地目录中的预设",
 			"presetsCaption": "Local Presets——浏览、筛选并放置目录预设。",
 			"addWidgetAlt": "ty-plus 中的 Add Widget 选择器，列出可用的小组件类型",
 			"addWidgetCaption": "Add Widget——用内置工具扩展工作区。",
 			"offlineNote": "每个界面都在 After Effects 内部运行，拔掉网线也能正常工作。",
-			"allFeatures": "全部功能"
+			"allFeatures": "全部功能",
+			"gridAlt": "ty-plus 工作区网格上的预设磁贴——带名称的预设图标架，位于小组件旁",
+			"gridCaption": "作为磁贴的预设——与小组件共处的同一网格，截图来自正在运行的面板。"
 		},
 		"principles": {
 			"aria": "设计原则",
@@ -82,12 +83,6 @@
 			"aria": "界面",
 			"eyebrow": "工作区",
 			"title": "小组件与对话框，同在一张网格上",
-			"easingAlt": "ty-plus 的 Easing 小组件——带 Curve、Loop、Bounce 和 Elastic 模式及 Apply 操作的曲线编辑器——旁边是对齐与分布工具",
-			"easingCaption": "Easing 曲线编辑器用于绘制速度曲线并应用到 Keyframe；对齐、分布和间距工具位于同一网格上。",
-			"presetsAlt": "ty-plus 中的 Local Presets 浏览器，列出目录预设并带有离线提示",
-			"presetsCaption": "Local Presets——搜索目录，查看每个预设位于哪个工作区；即使离线，浏览依然可用。",
-			"addWidgetAlt": "ty-plus 中的 Add Widget 选择器，列出 CORE 和 UTILITY 小组件类型",
-			"addWidgetCaption": "Add Widget——选择 CORE 或 UTILITY 小组件；对话框会说明它将落在网格的哪个位置。",
 			"widgetsTitle": "随需取用的小组件",
 			"widgetsBody": "Easing 绘制速度曲线并应用到 Keyframe；对齐把选中的图层排成一线，锚点设置锚点位置。目录浏览器、字体查看器、快捷操作、菜单、信息和布局锁定覆盖了其余场景。在 Add Widget 中挑选，它们会加入与预设图块相同的网格——每个小组件在拔掉网线时依然可用。",
 			"appearanceTitle": "可自定义的外观",
@@ -106,6 +101,14 @@
 		"metaDescription": "为 Windows 或 macOS 下载 Adobe After Effects 的 ty-plus。来自 GitHub Releases 的免费开源 ZXP 构建。",
 		"title": "下载",
 		"lead": "ty-plus 以 ZXP 扩展的形式通过 GitHub Releases 分发。它在 MIT 许可证下免费且开源——请在下方选择适用于您操作系统的构建。",
+		"spec": {
+			"title": "速览",
+			"cost": "费用：免费——MIT 许可证，无需账户。",
+			"format": "格式：ZXP 包，用 CEP 兼容的安装程序安装。",
+			"host": "宿主应用：Adobe After Effects（CEP 扩展面板）。",
+			"os": "平台：Windows x64 和 macOS。",
+			"updates": "更新：应用内发布渠道——Stable、Beta 和 Insider。"
+		},
 		"latest": {
 			"fallbackTitle": "GitHub Releases",
 			"published": "{{name}} — 发布于 {{date}}。",
@@ -137,6 +140,10 @@
 		"title": "文档",
 		"lead": "用户指南在仓库中维护，因此始终与已发布的产品保持一致。目前内容为日语。",
 		"sectionsTitle": "用户指南章节",
+		"groups": {
+			"start": "快速上手",
+			"reference": "参考"
+		},
 		"sections": {
 			"userGuide": {
 				"title": "用户指南",

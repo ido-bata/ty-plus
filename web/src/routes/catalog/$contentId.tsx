@@ -1,6 +1,7 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { Button, Notice } from "@ty-plus/ui";
 import { useTranslation } from "react-i18next";
+import { css } from "@/styled-system/css";
 import { CatalogEntryDetail } from "../../components/CatalogEntryDetail";
 import { i18n } from "../../i18n";
 import { SITE } from "../../lib/site";
@@ -113,7 +114,16 @@ function CatalogDetailPage() {
 			>
 				<div className={section({ variant: "prose" })}>
 					<p>
-						<Button as={Link} to="/catalog" variant="bare" uiSize="content">
+						<Button
+							as={Link}
+							to="/catalog"
+							variant="bare"
+							uiSize="content"
+							className={css({
+								paddingBlock: "0.375rem",
+								marginBlock: "-0.375rem",
+							})}
+						>
 							← {t("catalog.detail.backToCatalog")}
 						</Button>
 					</p>

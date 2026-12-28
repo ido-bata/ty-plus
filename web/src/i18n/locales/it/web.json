@@ -14,18 +14,19 @@
 			"offline": "Funziona completamente offline",
 			"platforms": "Windows · macOS",
 			"stable": "Stable {{version}}",
-			"demoCaption": "Demo interattiva — le stesse tile e superfici informative del pannello. Passa il mouse o tocca per ispezionare, ⌘/Ctrl+click o Shift+click per selezionare; un click semplice applica in After Effects, non qui."
+			"visualAlt": "Widget di utilità sul Workspace di ty-plus — azioni rapide, curva easing, strumenti di allineamento e di Anchor Point",
+			"visualCaption": "La griglia del Workspace — preset e widget su un'unica superficie, catturata dal pannello in esecuzione."
 		},
 		"surfaces": {
 			"aria": "Superfici del pannello",
-			"workspaceAlt": "Widget di utilità sul Workspace di ty-plus — azioni rapide, curva easing, strumenti di allineamento e di Anchor Point",
-			"workspaceCaption": "La griglia del Workspace — preset e widget su un'unica superficie, catturata dal pannello in esecuzione.",
 			"presetsAlt": "Il browser dei preset locali in ty-plus che elenca i preset dal catalogo locale",
 			"presetsCaption": "Preset locali — sfoglia, filtra e posiziona i preset del catalogo.",
 			"addWidgetAlt": "Il selettore Add Widget in ty-plus che elenca i tipi di widget disponibili",
 			"addWidgetCaption": "Add Widget — estendi il Workspace con strumenti integrati.",
 			"offlineNote": "Ogni superficie gira dentro After Effects e continua a funzionare con la rete scollegata.",
-			"allFeatures": "Tutte le funzionalità"
+			"allFeatures": "Tutte le funzionalità",
+			"gridAlt": "Riquadri di preset nella griglia del Workspace di ty-plus — preset con nome come una mensola di icone accanto ai widget",
+			"gridCaption": "I preset come riquadri — la stessa griglia in cui vivono i tuoi widget, catturata dal pannello in esecuzione."
 		},
 		"principles": {
 			"aria": "Principi",
@@ -82,12 +83,6 @@
 			"aria": "Superfici",
 			"eyebrow": "Workspace",
 			"title": "Widget e dialoghi sulla stessa griglia",
-			"easingAlt": "Il widget Easing di ty-plus — un editor di curve con modalità Curve, Loop, Bounce ed Elastic e un'azione Apply — accanto agli strumenti di allineamento e distribuzione",
-			"easingCaption": "L'editor di curve Easing disegna curve di velocità e le applica ai Keyframe; gli strumenti di allineamento, distribuzione e spaziatura risiedono sulla stessa griglia.",
-			"presetsAlt": "Il browser dei preset locali in ty-plus che elenca i preset del catalogo con un avviso offline",
-			"presetsCaption": "Preset locali — cerca nel catalogo e vedi quale Workspace contiene ogni preset; la navigazione continua a funzionare offline.",
-			"addWidgetAlt": "Il selettore Add Widget in ty-plus che elenca i tipi di widget CORE e UTILITY",
-			"addWidgetCaption": "Add Widget — scegli un widget CORE o UTILITY; il dialogo indica dove finisce sulla griglia.",
 			"widgetsTitle": "Widget su richiesta",
 			"widgetsBody": "Easing disegna una curva di velocità da applicare ai Keyframe; Align allinea i layer selezionati e Anchor Point imposta l'ancoraggio. Directory Browser, Font Viewer, Quick Actions, Menu, Info e Layout Lock coprono il resto. Sceglili in Add Widget e si uniscono alla stessa griglia delle tue tile di preset — ogni widget continua a funzionare con la rete scollegata.",
 			"appearanceTitle": "Aspetto personalizzabile",
@@ -106,6 +101,14 @@
 		"metaDescription": "Scarica ty-plus per Adobe After Effects su Windows o macOS. Build ZXP gratuite e open source da GitHub Releases.",
 		"title": "Scarica",
 		"lead": "ty-plus è distribuito come estensione ZXP tramite GitHub Releases. È gratuito e open source sotto Licenza MIT — scegli qui sotto la build per il tuo sistema operativo.",
+		"spec": {
+			"title": "In breve",
+			"cost": "Costo: gratuito — licenza MIT, nessun account richiesto.",
+			"format": "Formato: pacchetto ZXP, installato con un installer compatibile CEP.",
+			"host": "App host: Adobe After Effects (pannello estensione CEP).",
+			"os": "Piattaforme: Windows x64 e macOS.",
+			"updates": "Aggiornamenti: canali di rilascio in-app — Stable, Beta e Insider."
+		},
 		"latest": {
 			"fallbackTitle": "GitHub Releases",
 			"published": "{{name}} — pubblicato il {{date}}.",
@@ -137,6 +140,10 @@
 		"title": "Documentazione",
 		"lead": "La guida utente è mantenuta nel repository in modo che corrisponda sempre al prodotto rilasciato. Attualmente è scritta in giapponese.",
 		"sectionsTitle": "Sezioni della guida utente",
+		"groups": {
+			"start": "Per iniziare",
+			"reference": "Riferimento"
+		},
 		"sections": {
 			"userGuide": {
 				"title": "Guida utente",
