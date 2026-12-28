@@ -402,6 +402,12 @@ impl App for PanelApp {
                 if request.is_some() {
                     return;
                 }
+                if self.shelf.background_editing() {
+                    request = self.shelf.background_ui(ui, busy);
+                    if self.shelf.background_editing() {
+                        return;
+                    }
+                }
                 if self.shelf.editing_layout() {
                     let tip = if self.shelf.dirty_layout() {
                         "Save or cancel before leaving."

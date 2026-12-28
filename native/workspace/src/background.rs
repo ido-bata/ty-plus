@@ -181,6 +181,19 @@ fn layer(raw: &Value) -> Option<Layer> {
 }
 
 impl Background {
+    /// An empty document: no legacy fields and no layers.
+    pub fn empty() -> Self {
+        Self {
+            ty: None,
+            value: None,
+            path: None,
+            source: None,
+            pattern_color: None,
+            background_color: None,
+            layers: Vec::new(),
+        }
+    }
+
     /// Loose restore: invalid documents and layers degrade to "no background"
     /// rather than failing the panel load.
     pub fn parse(raw: Value) -> Option<Self> {

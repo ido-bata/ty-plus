@@ -3,7 +3,7 @@
 mod transfer;
 use super::grid::{Frame, Tab};
 use super::{
-    background::{self, Data},
+    background::{self, edit, Data},
     navigation::labels::tr,
     preferences::{Action, Editor},
 };
@@ -23,7 +23,7 @@ use ty_plus_tiles::{
     reason,
     settings::Settings,
     updates,
-    workspace::{Board, Change, Channel, Choice, Location, Subscription},
+    workspace::{background::Background, Board, Change, Channel, Choice, Location, Subscription},
     Failed, FfxTile,
 };
 
@@ -60,6 +60,7 @@ pub enum Request {
     Choose(Choice),
     Export(PathBuf),
     Edit(Change),
+    Background(Box<edit::Save>),
 }
 
 enum Load {
@@ -214,6 +215,8 @@ pub struct Shelf {
     pub tiles: Vec<FfxTile>,
     pub number: u8,
     pub status: String,
+    background_edit: Option<edit::Editor>,
+    background_doc: Option<Background>,
     tabs: [Tab; 5],
     reveal: Option<String>,
     location: fn() -> Result<Location, Failed>,
@@ -237,6 +240,8 @@ impl Default for Shelf {
             items: Ok(Default::default()),
             number: 1,
             status: String::new(),
+            background_edit: None,
+            background_doc: None,
             tabs: Default::default(),
             reveal: None,
             location,
@@ -298,6 +303,7 @@ impl Shelf {
                 | Request::Backup(_)
                 | Request::Subscribe(_, _)
                 | Request::Edit(_)
+                | Request::Background(_)
         ) {
             root.clone()
         } else {
@@ -322,7 +328,8 @@ impl Shelf {
             | Request::Subscribe(_, _)
             | Request::Preferences(_)
             | Request::Export(_)
-            | Request::Backup(_) => self.number,
+            | Request::Backup(_)
+            | Request::Background(_) => self.number,
         };
         if matches!(request, Request::Show(..)) {
             self.tab().chosen = None;
@@ -425,7 +432,11 @@ impl Shelf {
                                 .and_then(|location| location.settings_root())
                                 .is_ok_and(|selected| selected == path)
                     };
-                    if matches!(other, Request::Edit(_) | Request::Subscribe(_, _)) && !current() {
+                    if matches!(
+                        other,
+                        Request::Edit(_) | Request::Subscribe(_, _) | Request::Background(_)
+                    ) && !current()
+                    {
                         return Err(Failed::Expired);
                     }
                     if let Request::Show(_, entry) = other {
@@ -441,6 +452,15 @@ impl Shelf {
                             "Saved the {} subscription. No update installed.",
                             channel.key()
                         );
+                    } else if let Request::Background(save) = other {
+                        ty_plus_tiles::workspace::background::save(
+                            &path,
+                            save.panel,
+                            &save.next,
+                            save.previous.as_ref(),
+                        )
+                        .map_err(|error| Failed::Unchanged(error.to_string()))?;
+                        notice = "Background saved.".into();
                     } else if let Request::Edit(change) = other {
                         let mut board = previous.as_deref().ok_or(Failed::Expired)?.clone();
                         let success = match change {
@@ -630,17 +650,29 @@ impl Shelf {
             self.tabs = Default::default();
             self.source.clear();
             self.destination.clear();
+            self.background_edit = None;
         }
         self.number = page.number;
+        if self
+            .background_edit
+            .as_ref()
+            .is_some_and(|editor| editor.panel() != self.number)
+        {
+            self.background_edit = None;
+        }
         self.named = page.named;
         self.root = Some(page.root);
         self.tiles = page.tiles;
         self.items = page.items;
+        self.background_doc = page.background.as_ref().map(|data| data.document().clone());
         let background = page.background.map(|data| {
             let data: Arc<dyn super::grid::Backdrop> = data;
             data
         });
         self.tabs[usize::from(self.number - 1)].install(page.board, &self.tiles, background);
+        if let Some(editor) = self.background_edit.as_mut() {
+            editor.observe(self.background_doc.clone());
+        }
         self.reveal = page.reveal;
         if self.reveal.is_some() && page.focus.is_none() {
             // A named operation opens a review from the grid, never an FFX action.
@@ -960,7 +992,34 @@ impl Shelf {
                 }
             }
         }
+        if ui
+            .button(tr(ui, "Background"))
+            .small()
+            .ghost()
+            .disabled(locked || self.tab().unlocked)
+            .clicked()
+        {
+            self.background_edit =
+                Some(edit::Editor::open(self.number, self.background_doc.clone()));
+        }
         next
+    }
+
+    pub fn background_editing(&self) -> bool {
+        self.background_edit.is_some()
+    }
+
+    /// Draw the open background editor. `Some` carries the request to start;
+    /// closing the editor clears the state and returns `None`.
+    pub fn background_ui(&mut self, ui: &mut Ui<'_>, busy: bool) -> Option<Request> {
+        match self.background_edit.as_mut()?.ui(ui, busy) {
+            Some(edit::Outcome::Save(save)) => Some(Request::Background(save)),
+            Some(edit::Outcome::Close) => {
+                self.background_edit = None;
+                None
+            }
+            None => None,
+        }
     }
 
     pub fn query(&self) -> &str {
