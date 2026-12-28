@@ -11,6 +11,10 @@ compile_error!("The installed panel cannot include the test protocol.");
 mod bookmark;
 #[cfg(target_os = "macos")]
 pub mod catalog;
+#[cfg(target_os = "macos")]
+// Compiled under `cfg(test)` too so the display generation contract is testable.
+#[path = "dock/display.rs"]
+mod display;
 #[cfg(all(target_os = "macos", not(test)))]
 mod dock;
 #[cfg(target_os = "macos")]

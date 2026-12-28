@@ -1,8 +1,6 @@
 //! AEPIC 0.2 has no close hook. Observe visibility even when the dock stops painting.
-mod display;
-use crate::host;
+use crate::{display::Display, host};
 use aepic_core::{Ae, AeContext};
-use display::Display;
 use std::{
     sync::{Arc, Mutex},
     time::Duration,
