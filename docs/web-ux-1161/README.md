@@ -1,6 +1,6 @@
-# ty-plus 公開 Web UX/IA 設計 v4（#1161）
+# ty-plus 公開 Web UX/IA + デザインシステム設計 v5（#1161）
 
-この文書は、公開サイト `web/` の UX / IA / 視覚設計を、Issue #1161 本文冒頭の「役割別設計方針・参考サイト・受入条件」と、2026-12-28 再監査（v3 NO-GO）の具体反例に従って再構築した結果の正本である。編集可能な設計正本は同ディレクトリの `ty-plus.pen`、レンダリング画像は `screens/` に置く。実装は設計承認後の別工程。
+この文書は、公開サイト `web/` の UX / IA / 視覚設計を、Issue #1161 本文冒頭の「役割別設計方針・参考サイト・受入条件」と、2026-12-28 再監査（v3 NO-GO）の具体反例に従って再構築した結果の正本である。v5 ではさらに「web/CEP 共通デザインシステムとしての完成度」指摘（コンポーネント網羅・アイコン一覧・トークン変数化・アプリアイコン・レイアウト設計・Dashboard 機能）へ対応し、`.pen` を Screens だけでなく Tokens / Components / Brand / Layout の設計システム層へ拡張した。編集可能な設計正本は同ディレクトリの `ty-plus.pen`、レンダリング画像は `screens/` に置く。実装は設計承認後の別工程。
 
 v3（commit `88aaa2ce`）は監査で NO-GO となった稿であり、`compare-v3/` に監査が引用した実レンダリングを保存して同一条件比較の証拠とする。v2 は Git 履歴に残る。
 
@@ -56,6 +56,8 @@ v4 での役割別構成の原則（監査指摘「役割ごとに構図を分�
 
 ## 4. 画面設計（Screens ページ・全て 1440pt 実寸）
 
+画面は 13 フレーム: Home, Tools, Tools-empty, Tools-offline, Item Work Area, Item Ease Pack, Get, Docs, Support, Publish, Manage, **Dashboard（signed-in）**, **Dashboard（signed-out）**。Dashboard は `web/src/components/publisher/Dashboard.tsx` の実構造（AccountBar → PackageList+PackageActions → PublishForm、未認証時は SignIn card）をそのまま設計したもので、統計ダッシュボードではなく「状態+操作」の面である。
+
 | フレーム | 役割 | 主役の視覚素材 | 次の一手 | 操作後の変化 |
 |---------|------|--------------|---------|------------|
 | `Home` | R1+R2 | AE+パネル複合の実キャプチャ（hero）+ gather→place→run 3 枚の実キャプチャ | Download for macOS/Windows | Get ty-plus |
@@ -69,6 +71,8 @@ v4 での役割別構成の原則（監査指摘「役割ごとに構図を分�
 | `Support` | R5 | 症状リスト(340px) + 広い detail（CHECK/FIX/RETRY/STILL STUCK?） | 報告フォーム（ループ失敗時のみ） | 同じ操作の再試行で成功判定 |
 | `Publish` | R6 | manifest フィールド + ZIP dropzone + visibility + 受け手 preview（実 Item 構造） | Publish / Save as draft | share URL が発行される |
 | `Manage` | R6 | account bar + パッケージ状態行（status/revision/share URL/操作）+ GitHub Release sync | Copy link / New version / Revoke | 影響説明つきで公開停止・新版は新 revision |
+| `Dashboard`（signed-in） | R6 状態+操作 | AccountBar（provider+sign out）→ PackageList（status badge+行操作）→ PublishForm（metadata/source/publishNow） | Publish package / Refresh | upsert で一覧に反映・publishNow で即公開 |
+| `Dashboard`（sign-in） | R6 ゲート | SignIn card + policy note + Google/GitHub ボタン | Continue with … | returnTo=/dashboard で復帰 |
 
 ナビゲーション（全公開画面共通）: `Home / Tools / Docs / Support` + 右端 `Get ty-plus`（primary）+ GitHub アイコン。サインインは Publish/Manage の dashboard 文脈に限定し、消費者ナビには置かない。フッターに Creators 列（Publish a tool / Manage packages / Dashboard sign-in）を設け、投稿導線を消費者導線から分離する。
 
@@ -114,6 +118,17 @@ v4 での役割別構成の原則（監査指摘「役割ごとに構図を分�
 - **Publish/Manage = 状態と操作**: 受け手に実際に見える構造・公開後の状態・revision/撤回の影響を主役に。
 - 操作アイコンはラベルと併用。手順は番号付きで「どこを見れば変化が分かるか」を各段に添える。
 
+## 6.5 デザインシステム層（v5 追加 — web/CEP 共通）
+
+指摘「コンポーネントが web/CEP 共通なのに表示が足りない」「トークンが可変なのに変数化されていない」「アイコンを全て並べるべき」「アプリアイコンが古い」「レイアウト設計がなく Dashboard 機能を満たさない」への対応。全て `ty-plus.pen` 内の編集可能ノードで、値の正本は `packages/ui/src/tokens/designDefaults.ts`・`packages/ui/src/**`・`web/src/styles/layout.ts`・`web/src/components/publisher/`。
+
+- **Tokens ページ（`Tokens` + `Tokens (cont.)`）**: `DESIGN_TOKENS_DEFAULTS` を 13 ドメイン（rgb-channels / semantic / color-primitives / ink / quickactions-cat / opacity / spacing / radius / typography / motion / zindex / layout-metrics / shell-metrics）に分類し全 380 件を一覧化。各行は token 名 + shipped 値 + 色見本。可変層は Pen 変数 22 個（`$tyAccent` `$tyText` `$tyPanel` `$tyWidget` `$tyApp` `$tySurface` `$tyStatusOk/Warn/Err` `$tySpace*` `$tyRadius*` `$tyText*` `$tyFontSystem`）として `SetVariables` 済みで、settings.ui.* への対応を明記。残りは出荷固定値または Settings → Tokens のユーザー上書き。
+- **Components ページ拡張**: v4 の共有シートに加え、`@ty-plus/ui` の実 inventory を 17 spec セルで網羅 — Button 8 variant×3 size、IconButton、SegmentedControl、ViewModeToggle、Badge 5 tone、Fields 系（Input/SearchField/Textarea/NumberField/PathField/Checkbox/ListSelect/RangeField/ColorField/Swatch）、Surface 4 variant、MediaFrame、ScrollArea、Notice 4 tone、LoadingSpinner、DialogBody、AnchoredPopover、Icon 12/16/20、BrandMark。さらに Settings → ComponentPreviewSection の全群（Dialog Editors Token/Number/Color、Surface colors、Interactive states、PreviewCard、PresetIconEditor、MarkdownLiveEditor、CodeEditor、DirectoryBrowser list/icons、InputsPreview error/results/disabled）を別 7 セルで再現。
+- **アイコンカタログ**: `lucide-react` から実際に import されている 45 アイコン全てをグリッド表示（lucide id + PascalCase 名）。Icon.tsx の 12/16/20 制約とライブラリ限定を明記。
+- **Brand ページ**: アプリアイコン案 4 件（A accent node / B mono mark / C accent spine / D inverted glyph）を t-mark path（favicon.svg と同一 geometry）で 16–192px のサイズランプ付きで提示。CEP panel 23px・favicon/touch・web brand の用途差も記載。採用はレビュー判断。
+- **Layout ページ**: `web/src/styles/layout.ts` の座標系を図解 — container narrow/content/wide（768/1152/1440px + gutter 20/32/40px）、section flow/band/prose/flush のリズム値、12 列 grid（gap 32px・span 例・cols 2/3/4・モバイル 1 列化）、stack/cluster プリミティブ。
+- **Dashboard 画面**: signed-in（AccountBar・PackageList 4 状態・PublishForm metadata/source/publishNow）と signed-out（SignIn card + Google/GitHub）の 2 実寸フレームを Screens に追加。
+
 ## 7. v3 → v4 比較（監査反例への対応・同一条件）
 
 同じ利用条件（初見=手持ち資産あり / 投稿者→未ログイン受け手 / データ=work-area 1 件+community package 例 + v0.14.0）で、監査が NO-GO とした反例ごとに比較する。`Compare` ページに v3 の実レンダリング（`compare-v3/`）と v4 の初期 viewport（`screens/viewport/`）を並べたボードがある。
@@ -133,10 +148,10 @@ v4 での役割別構成の原則（監査指摘「役割ごとに構図を分�
 
 ## 8. ファイル構成
 
-- `ty-plus.pen`: 編集可能な設計正本。`Screens`（11 実寸フレーム: Home, Tools, Tools-empty, Tools-offline, Item Work Area, Item Ease Pack, Get, Docs, Support, Publish, Manage）/ `Components`（共有コンポーネント）/ `Flows`（3 動線ボード）/ `Compare`（v3→v4 比較 + 初期 viewport 索引）。
+- `ty-plus.pen`: 編集可能な設計正本。8 ページ — `Screens`（13 実寸フレーム）/ `Components`（v4 共有シート + @ty-plus/ui 全 inventory 17 セル + Settings ComponentPreview 7 セル + アイコンカタログ 45 点）/ `Tokens` + `Tokens (cont.)`（--ty-* 全 380 件 + 変数 22）/ `Brand`（アイコン案 4）/ `Layout`（座標系図解）/ `Flows`（3 動線ボード）/ `Compare`（v3→v4 比較）。Pen 変数は計 33（汎用 11 + 製品トークン 22）。
 - `references/`: 参考サイト 10 ページの実ブラウザ viewport キャプチャ（1440×900 WebP）。aescripts は実 Chrome、他は headless Chrome で取得。
 - `compare-v3/`: 監査が引用した v3 実レンダリング + `viewport/` の 1440×900 初期 viewport 切り出し。
-- `screens/pages/`: v4 全画面の実寸レンダリング（WebP・2x）。
+- `screens/pages/`: 全画面・デザインシステムページのレンダリング（WebP・scale 1。tokens/components はページ高が大きく 2x では 8192px 上限に達するため scale 1 で出力）。新規: `system/tokens.webp` `system/tokens-b.webp` `system/brand.webp` `system/layout.webp` `system/components.webp` `system/dashboard.webp` `system/dashboardSignIn.webp`。
 - `screens/viewport/`: 各画面の初期 1440×900 viewport 切り出し（`.pen` の Flows/Compare が参照）。
 - `screens/flows/`: `jFirst` / `jShare` / `jRecover` ボードのレンダリング。`screens/flows-all.webp` は Flows ページ全体、`screens/compare-all.webp` は Compare ページ全体。
 - `assets/`: `.pen` が参照する検証済み実キャプチャ（preset-create / groups / workspace / preset-applied / library / onboarding 等、`docs/user-guide/screenshots/` 由来）。
