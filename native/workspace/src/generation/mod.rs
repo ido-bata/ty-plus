@@ -1,4 +1,4 @@
-//! Read-only attachment to one committed distribution and data pair.
+//! Attachment to one committed distribution and data pair.
 //! The updater owns the exclusive side of update.lock. Opening a panel must
 //! never run installation recovery or make a pending trial writable.
 use crate::{
@@ -15,6 +15,8 @@ use std::{
 
 const MAC: &str = "TyPlus.bundle/Contents/MacOS/TyPlus";
 const WINDOWS: &str = "TyPlus.aex";
+mod startup;
+pub use startup::incomplete_start;
 
 #[derive(Debug)]
 pub struct Running {
@@ -79,6 +81,10 @@ impl Running {
     /// The caller supplies the **loaded plugin's** image, never the host executable,
     /// a workspace preference, a test marker or a path from a download.
     pub fn attach(image: &Path, product: &str) -> io::Result<Self> {
+        Self::attach_inner(image, product, false).map(|(running, _)| running)
+    }
+
+    fn attach_inner(image: &Path, product: &str, panel: bool) -> io::Result<(Self, bool)> {
         let (relative, platform) = if image.ends_with(MAC) {
             (MAC, "macos")
         } else if image.ends_with(WINDOWS) {
@@ -106,12 +112,14 @@ impl Running {
             .ok_or_else(|| invalid("active generation"))?;
         if state["source"]["platform"] != platform
             || state.get("trial") != Some(&Value::Null)
+            || state.get("prior").is_some()
             || state.get("previous").is_none()
             || root(slot)? != store.join(active)
             || root(distribution)? != store.join(active).join("distribution")
         {
             return Err(invalid("active distribution"));
         }
+        let first = state["verifyStartup"] == true && startup::begin(&store.join(active), panel)?;
         let release = read(distribution, "native.json")?;
         if release.as_object().is_none_or(|fields| fields.len() != 7)
             || release["format"] != "ty-plus.native/1"
@@ -146,7 +154,7 @@ impl Running {
             _lease: lease,
         };
         running.workspace()?;
-        Ok(running)
+        Ok((running, first))
     }
 
     /// Keep the lease alive for the entire user session, including background work.

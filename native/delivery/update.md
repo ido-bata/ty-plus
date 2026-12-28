@@ -30,9 +30,11 @@
 
 ## 停止後にだけ適用する
 
-製品版は読み込んだプラグインの位置から `Running::attach` を呼ぶ。確定済みの世代を選び、AE セッション中は `update.lock` の共有ロックを保つ。別の世代や試行中の世代、開発用の `.ty-plus-test-copy` がある保存先は拒否する。CEP 原本にこの印を付けない。
+製品版は読み込んだプラグインの位置から `Running::open_panel` を呼ぶ。`Running::attach` と同じ条件で確定済みの世代を選び、AE セッション中は `update.lock` の共有ロックを保つ。別の世代や試行中の世代、開発用の `.ty-plus-test-copy` がある保存先は拒否する。CEP 原本にこの印を付けない。
 
-適用側は、AE、worker、ほかの書き込み処理がすべて停止したことを確認し、排他ロックを持つ `Store` から `resume_reserved` を呼ぶ。パネルが閉じたことやロックの取得だけでは停止を証明できない。停止を確認できなければ予約を維持する。プロセスを強制終了しない。
+[#1145](https://github.com/ido-bata/ty-plus/issues/1145) の[更新プログラム](src/store/updater_cli.rs)は AE を終了した利用者が明示的に起動する。新規導入では `ty-plus-updater STORE`、移行済みなら `ty-plus-updater STORE ORIGINAL_CEP_DIRECTORY ORIGINAL_VERSION` で導入元と版を照合する。パスは絶対パスを使う。候補のパスや発行元のハッシュは引数に取らない。署名済みの更新プログラム自身から発行元を確認し、現行版の署名済み worker から候補を取り直す。
+
+適用前には AE、レンダラー、worker の稼働を確認する。プロセスの一覧を取得できなければ開始しない。パネルが閉じたことや `update.lock` の取得だけでは停止を証明できないため、保存処理と worker のロックも確認する。確認前にほかのプロセスを終了させない。処理中なら予約を残す。新しい版の確定直前には旧世代への書き込みを排除した状態でもう一度稼働状況を確認する。
 
 | 条件 | 確認する結果 |
 | --- | --- |
@@ -45,12 +47,22 @@
 
 適用側は予約を `attempt-*` の下に移してから配布物の検査と試行に進む。診断用に残したファイルを手で予約先に戻さない。発行元の証明書は導入済み製品の信頼情報から取得する。ダウンロードした ZIP や一覧にあるハッシュだけでは発行元を確認できない。
 
+## 試行と通常起動の境界
+
+1. [試行時](src/store/launch.rs)には、対象 OS と CPU、プラグインと worker の形式・署名元・SHA-256、版・プロトコル・能力を確かめる。保存データは移行済みのコピーを検証する。通常のパネルも別の更新処理も、試行中の世代を開けない。
+2. 選んだ配布物から複写した worker だけを一時領域で `--native-release trial` により起動する。引数はスロット、配布物・データ全体の照合結果、試行ごとに異なる一時領域を結び付けた値 1 件。パスや URL を渡さない。worker は通信、保存先の読書き、AE 起動、CEP 更新を行わず、照合値と自身のハッシュ、版、OS、CPU、プロトコル、対応操作を返す。応答が 4 KiB を超えた場合、10 秒を過ぎた場合、異常終了した場合、いずれかの値が一致しない場合は確定しない。
+3. [切替処理](src/store/activation.rs)は、新旧の配布物とデータのパス、ファイル集合、サイズと内容を比較する。更新対象の選択を仮に書き換え、読んだ結果を再確認するまで `trial` と直前の選択を保持する。中断後に更新プログラムを開くと、前の配布物とデータへ一緒に戻る。試行が済む前に処理が止まった候補を再実行しない。
+4. **初回の通常起動**ではパネルが読み込んだプラグインの位置から同じ世代の worker を検証し、通常の `describe` 応答と終了状態、保存先を照合する。署名済み worker の試行だけではパネル起動を確認したことにならない。試行に成功した後、パネルの初回起動が途中で止まった場合は繰り返し起動を拒否する。AE を閉じ、更新プログラムを再実行すると、直前の組を復元する。旧版がない新規導入では未選択へ戻す。
+5. [起動結果](../workspace/src/generation/startup.rs)は選択中の世代についてだけ表示する。通信断・書込中なら原因を解消して更新プログラムを再実行する。切替失敗や中断後は「Check now」から承認を取り直す。表示用ファイルが読めなくても通常の制作は続けられる。
+
+[プラグインの探索](../panel/src/installation/mod.rs)は macOS のバンドルと Windows x64 の `TyPlus.aex` を区別する。Windows では読み込んだモジュールの位置を取得し、配布先直下を基準に worker と Authenticode の発行元を照合する。Windows 版の AE への登録、ドックへの埋め込みは [aepic #6](https://github.com/ido-bata/aepic/issues/6)・[aepic #7](https://github.com/ido-bata/aepic/issues/7) の対応を要する。現時点では Windows 版を実際にロードできるとは判定していない。
+
 ## 一時領域で個別に試す
 
 リポジトリのルートで、Bun、Rust stable と依存パッケージが準備済みの環境を使う。試験は模擬 ZIP、署名応答、Bun の子プロセスで再現する。AE の起動や実際の更新サーバーへの接続は不要。各コマンドの出力で対象のテストが 1 件以上走ったことを確認する。
 
 ```sh
-export TMPDIR="$PWD/.tmp/runs/1125"
+export TMPDIR="$PWD/.tmp/runs/1145"
 export TMP="$TMPDIR" TEMP="$TMPDIR"
 mkdir -p "$TMPDIR"
 bun test ./native/panel/tests/installation.test.ts
@@ -60,8 +72,10 @@ cargo +stable test --offline --locked --manifest-path native/tiles/Cargo.toml --
 cargo +stable test --offline --locked --manifest-path native/tiles/Cargo.toml --features installed --lib workspace::installed::
 cargo +stable test --offline --locked --manifest-path native/tiles/Cargo.toml --lib updates::
 cargo +stable test --offline --locked --manifest-path native/tiles/Cargo.toml --lib worker::
-cargo +stable test --offline --locked --manifest-path native/delivery/Cargo.toml --lib store::
+cargo +stable test --offline --locked --manifest-path native/delivery/Cargo.toml --all-targets
+# Run the worker tests on macOS or Windows.
 cargo +stable test --offline --locked --manifest-path rust/Cargo.toml -p ty-plus-operation-worker --bin ty-plus-operation-worker native_release::
+cargo +stable test --offline --locked --manifest-path rust/Cargo.toml -p ty-plus-operation-worker --test executable_process isolated_trial_identifies_the_verified_worker_and_only_the_requested_attempt
 ```
 
 [製品入力の試験](../tiles/src/updates.rs) は、初回と再予約のそれぞれで、一覧の取得、承認後の再取得、ZIP 取得の順と回数を調べる。破損の確認、取消、隔離で通信が増えないことも確かめる。
@@ -80,6 +94,8 @@ cargo +stable test --offline --locked --manifest-path rust/Cargo.toml -p ty-plus
 | [原本・試験印だけのコピー・失効した世代](../tiles/src/workspace/controls.rs) | 保存先、画像の読込と差し替え、タイルの読込を拒否する。下位の保存処理で取り出した有効な `.ffx` タイルを渡すと、修正前は原本で配送要求が 1 件発生した。修正後は 3 条件とも 0 件。原本と製品データに開発用の印は付かない。 |
 
 この試験で確認するのは CPUI 部品の入力、保存先の照合、ファイルの変化、操作内容と配送回数まで。AE でのキー生成、署名済み worker の起動、Windows のパネル起動は含まない。上記の worker 本体の検査は Windows または macOS で行う。
+
+[起動試験](src/store/launch_tests.rs)では新規・移行の両方について署名応答と配布物を制御し、別プロセスから返された試行結果、次回の通常応答、選択した保存先とバイト列、元の世代への復帰を照合する。[障害試験](src/trial.rs)は旧世代を使用中の 2 プロセス、仮選択直後の中断と初回パネル起動の失敗を扱う。診断用の固定入力や任意評価を製品版に加えない。UC-G01・G02・G04 と H01 の開発用診断は従来の検査を使う。
 
 ## 同梱した実行ファイルの応答を確かめる
 

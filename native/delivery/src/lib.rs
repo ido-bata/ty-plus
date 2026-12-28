@@ -13,8 +13,11 @@ mod package_tests;
 mod release;
 mod signature;
 mod store;
+#[path = "store/updater.rs"]
+mod updater;
 pub use release::{Candidate, Target};
 pub use store::{Installation, Review, Store, Update};
+pub use updater::apply_reserved;
 
 use sha2::{Digest, Sha256};
 use std::io;

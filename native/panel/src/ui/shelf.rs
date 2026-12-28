@@ -402,7 +402,15 @@ impl Shelf {
                     notice = "Backup restored. Review external references before reuse.".into();
                     location.open(choice, active)?
                 }
-                Request::Choose(choice) => locate()?.open(choice, active)?,
+                Request::Choose(choice) => {
+                    let path = locate()?.open(choice, active)?;
+                    if cfg!(feature = "installed") {
+                        notice = ty_plus_tiles::workspace::running()?
+                            .update_notice()
+                            .unwrap_or_default();
+                    }
+                    path
+                }
                 other => {
                     let path =
                         root.ok_or_else(|| Failed::Unchanged("Choose a workspace first.".into()))?;

@@ -361,10 +361,34 @@ impl Store {
         releases: impl FnOnce() -> io::Result<Value>,
         check: impl FnOnce(&Installation) -> io::Result<()>,
     ) -> io::Result<Option<Installation>> {
-        self.resume_with(publisher, stopped, releases, signature::verify, check)
+        let target = self.target;
+        self.resume_with(publisher, stopped, releases, signature::verify, |trial| {
+            super::launch::request(trial, target, publisher, super::launch::Request::Trial)?;
+            check(trial)
+        })
     }
 
-    fn resume_with(
+    /// The standalone updater calls this after the operator has closed AE.
+    /// Contact the release feed only through the current verified worker.
+    pub fn apply_pending(
+        &mut self,
+        publisher: &str,
+        stopped: impl Fn() -> bool,
+    ) -> io::Result<Option<Installation>> {
+        if !pending(&self.root)? {
+            return Ok(None);
+        }
+        let current = self.current()?;
+        let target = self.target;
+        self.resume_reserved(
+            publisher,
+            stopped,
+            || super::launch::request(&current, target, publisher, super::launch::Request::Feed),
+            |_| Ok(()),
+        )
+    }
+
+    pub(super) fn resume_with(
         &mut self,
         publisher: &str,
         stopped: impl Fn() -> bool,
@@ -384,38 +408,53 @@ impl Store {
             }
             Ok(())
         };
-        quiet()?;
+        quiet().inspect_err(|_| {
+            let _ = self.report("busy");
+        })?;
         let folder = self.root.join(PENDING);
         let installed = self.current()?;
+        let idle = || {
+            with_snapshot(&installed.workspace, || ()).map_err(|_| {
+                let _ = self.report("busy");
+                io::Error::new(
+                    io::ErrorKind::WouldBlock,
+                    "Close all workspace writers first.",
+                )
+            })
+        };
+        idle()?;
         let source = context(
             &installed.workspace,
             &installed.version,
             &self.subscription()?,
             self.target,
         )?;
-        let reject = |reason| {
+        let reject = |reason, result: &str| {
             quiet()?;
+            let _ = self.report(result);
             retain(&self.root, QUARANTINE)?;
             Err(invalid(reason))
         };
         let Some(candidate) = approved(&folder, &source, self.target)? else {
-            return reject("invalid reservation set aside; check again");
+            return reject("invalid reservation set aside; check again", "invalid");
         };
         let saved = receipt(&source, &candidate);
-        let releases = releases()?;
+        let releases = releases().inspect_err(|_| {
+            let _ = self.report("offline");
+        })?;
         let selected = self.check_updates(&releases)?;
         quiet()?;
         let Some(update) = selected.filter(|u| receipt(&source, u.candidate()) == saved) else {
-            return reject("candidate changed; check again");
+            return reject("candidate changed; check again", "expired");
         };
         let Some(bytes) = local(archive(&folder, update.candidate()))? else {
-            return reject("invalid archive set aside; check again");
+            return reject("invalid archive set aside; check again", "invalid");
         };
         quiet()?;
         if approved(&folder, &source, self.target)?
             .is_none_or(|candidate| receipt(&source, &candidate) != saved)
         {
-            return reject("changed reservation set aside; check again");
+            return reject("changed reservation set aside; check again", "invalid");
         }
         if self.current()? != installed
             || context(
@@ -425,17 +464,29 @@ impl Store {
                 self.target,
             )? != source
         {
-            return reject("selection changed during release check");
+            return reject("selection changed during release check", "expired");
         }
-        // Claim before any trial so process death or rollback cannot replay approval.
+        idle()?;
         quiet()?;
+        // Claim before any trial so process death or rollback cannot replay approval.
         retain(&self.root, "attempt-")?;
-        self.attempt(&update, &bytes, publisher, inspect, |trial| {
-            quiet()?;
-            check(trial)?;
-            quiet()
-        })
-        .map(Some)
+        self.report("claimed")?;
+        let result = self.attempt_checked(
+            &update,
+            &bytes,
+            publisher,
+            inspect,
+            |trial| {
+                quiet()?;
+                check(trial)?;
+                quiet()
+            },
+            quiet,
+        );
+        if result.is_err() && read(&self.root.join("last-update.json"))?["result"] == "claimed" {
+            self.report("invalid")?;
+        }
+        result.map(Some)
     }
 }
 

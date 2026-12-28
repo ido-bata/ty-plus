@@ -69,7 +69,7 @@
 | UC-F05 | notification feed 確認 | mac:自動PASS(AE2027 dev-0140@6ac4db15。empty cache → remote sync → items or empty に settle) / win:PASS(AE2027 dev-0140@4e6c7ae3・online suite) | #1096・#1098 | 通知応答の検証とキャッシュ | 接続 | 通知 | 実フィードと破損応答からの復旧を確認 | 未実施 |
 | UC-G01 | debug console：ログ集約・filter・eval・clear | win:自動PASS / mac:自動PASS(AE2027 dev-0140@6ac4db15) | #1100・#1125 | 検証ビルドに限定した診断と固定入力 | 開発 | 診断 | 任意評価を開放せず、ログとエラーの表示・消去を実測 | 未実施 |
 | UC-G02 | console reopen で replay | mac:自動PASS(AE2027 dev-0140@6ac4db15) / win:自動PASS | #1100・#1125 | 同一セッションの診断履歴を保持 | 開発 | 診断 | パネル再表示後の連番と履歴を実測 | 未実施 |
-| UC-G03 | operation worker verify（spawn→accept→result→exit） | mac:自動PASS(AE2027 dev-0140@6ac4db15) / win:自動PASS | #1096・#1125 | 同梱 worker の版・能力・署名と実行応答を確認する経路 | 一部 | 通信 | 実署名の Windows 配布先と両 OS の起動・終了を確認 | 未実施 |
+| UC-G03 | operation worker verify（spawn→accept→result→exit） | mac:自動PASS(AE2027 dev-0140@6ac4db15) / win:自動PASS | #1096・#1125・#1145 | 署名・版・能力を照合。試行応答と通常起動時の確認を分離 | 一部 | 通信 | 両 OS で実署名のパネルから起動と終了を実測 | 未実施 |
 | UC-G04 | panel surface の unhandled error が console に出る | 未実施 | #1100・#1125 | 診断イベントと絞り込み | 開発 | 診断 | 実際の未処理エラーと出所の表示を照合 | 未実施 |
 | UC-H01 | host context 取得（getHostContext/ping） | win:自動PASS / mac:自動PASS(AE2027 dev-0140@6ac4db15) | #1125 | 試験ビルドのホスト識別と OS・CPU 情報 | 開発 | 診断 | 認定したホストと観測結果を比較 | 未実施 |
 | UC-H02 | 複数機能連続操作（preset 作成→配置→実行→保存→reload→再実行） | mac:自動PASS(AE2027 dev-0140@6ac4db15) / win:未実施 | #1124 | 取得から再読込・適用・登録解除までの局所試験 | 一部 | 取得 | 作成から再実行までを同じ環境で連続測定 | 未実施 |
@@ -77,9 +77,9 @@
 | UC-H04 | 日本語・空白・記号・長いパスでの preset/設定 | 未実施 | #1123・#1124・#1143 | 長い日本語名と管理下のファイル参照 | 一部 | 移行 | 各 OS で空白・記号・長いパスを含む実素材を確認 | 未実施 |
 | UC-H05 | 表示倍率 100/125/150%・4K でのレイアウト | 未実施 | #1121 | 240・360・600 論理 px の 1 倍と 2 倍。全画面や 4K は未検査 | 一部 | 入力 | 100・125・150 % と 4K の実際のドックで測定 | 未実施 |
 | UC-H06 | AE 2026 / 1 世代前での smoke | 未実施 | #1101 | aepic v0.2.0 の SDK 型検査 | 未接 | 未 | 各対応世代の AE で実行 | 未実施 |
-| UC-H07 | 未署名 worker の Windows SmartScreen/SAC 観察 | 未実施 | #1125 | Windows で署名元を照合。未署名時の起動を拒否 | 一部 | 配布 | 実署名と SmartScreen・SAC による動作を実測 | 未実施 |
-| UC-H08 | ZXP インストール → 起動 | 未実施 | #1125 | ZXP とネイティブ ZIP を区別 | 未接 | 配布 | 両 OS の初回導入・起動と旧版からの移行を実測 | 未実施 |
-| UC-H09 | 更新上書き → ユーザーデータ保持 → 旧版復旧 | 未実施 | #1125 | 稼働中は予約まで。停止確認後の切替と中断・復旧を模擬試験 | 一部 | 配布 | 停止状態を確かめるランチャー、実際の起動と旧版復帰を確認 | 未実施 |
+| UC-H07 | 未署名 worker の Windows SmartScreen/SAC 観察 | 未実施 | #1125・#1145 | Windows の配置、署名元、形式を照合。未署名なら起動しない | 一部 | 配布 | 実環境の Authenticode と SmartScreen・SAC を確認 | 未実施 |
+| UC-H08 | ZXP インストール → 起動 | 未実施 | #1125・#1145 | ZXP と ZIP を区別。新規・旧版移行の両方で起動先を模擬確認 | 未接 | 配布 | 両 OS の導入、旧版からの移行、初回のパネル起動を実測 | 未実施 |
+| UC-H09 | 更新上書き → ユーザーデータ保持 → 旧版復旧 | 未実施 | #1125・#1145 | 書込中は延期。候補を隔離して試行し、応答不一致・中断・初回起動失敗で復旧 | 一部 | 配布 | 署名済み更新プログラムと実際のパネルで切替・復旧を確認 | 未実施 |
 | UC-H10 | 30 分/2 時間の耐久（メモリ・CPU・ログ） | 未実施 | #1101 | 未測定 | なし | 未 | 隔離環境で 30 分・2 時間の CPU・メモリ・ログを記録 | 未実施 |
 | UC-I01 | 破損 workspace-N.json 起動（D-09） | mac:自動PASS(AE2027 dev-0140@6ac4db15) / win:自動PASS | #1121 | 不正な配置の上書きを防止 | 一部 | 配置 | 隔離コピーから復旧し起動確認 | 未実施 |
 | UC-I02 | 破損 widgets.json 起動・編集（D-10） | mac:自動PASS(AE2027 dev-0140@6ac4db15) / win:自動PASS | #1121 | 定義の型・参照の検査 | 一部 | 移行 | 破損通知と復旧後の再編集を確認 | 未実施 |
@@ -89,7 +89,7 @@
 | UC-I06 | surface teardown/reload 連続（10 回） | 未実施 | #1121 | 観測できた閉鎖で発行済み要求を失効し、再表示で再照合 | 一部 | 要求 | 観測の合間の閉鎖と再表示は aepic #72。実ドックの再生成を 10 回確認 | 未実施 |
 | UC-I07 | AE 強制終了後の再起動 → 状態復元 | 未実施 | #1121・#1123・#1143・#1145 | 設定の本体置換失敗と模擬配布更新の中断を再現。強制終了は未実施 | 未接 | 配布 | 認定された異常終了試験で保存状態と復帰を確認 | 未実施 |
 | UC-I08 | preset scan timeout/大量ファイル | 未実施 | #1123・#1143 | バックアップで 256 素材、時間制限、待機中の取消を検査 | 一部 | 設定 | ライブラリの走査期限、上限付近の大量ファイルと OS の応答を確認 | 未実施 |
-| UC-J01 | 初めて使う：インストール→起動→onboarding→preset 取込→最初の preset 実行 | 未実施（部分: UC-A01 onboarding PASS、UC-J08 実 pack 実行 PASS。通しの単一ジャーニーとしては未実施） | #1121・#1125・#1145 | 導入版の選択世代と保存先を照合し、開発用コピーを拒否 | 一部 | 配布 | 初回導入・移行後の実起動から最初の適用までを確認 | 未実施 |
+| UC-J01 | 初めて使う：インストール→起動→onboarding→preset 取込→最初の preset 実行 | 未実施（部分: UC-A01 onboarding PASS、UC-J08 実 pack 実行 PASS。通しの単一ジャーニーとしては未実施） | #1121・#1125・#1145 | 導入版の選択世代と保存先を照合し、開発用コピーを拒否。新規と移行済みの両方で配布物とデータの組、起動結果を照合 | 一部 | 配布 | 初回導入・移行後の実起動から最初の適用までを確認 | 未実施 |
 | UC-J02 | preset を作って使う：作成→配置→実行→編集→削除 | mac:自動PASS(AE2027 dev-0140@6ac4db15。create→place→run→edit→delete-attempt) / win:FAIL(AE2027 dev-0140@4e6c7ae3。journey本体はPASS、delete の host confirm modal(#32770)が間欠的に未出現。evalScript bridge健全を計測済み、ae-a8n#483系のhost modal render flakeとして記録) | #1099・#1124 | 取得、2 面 3 配置、適用、解除、保留要求の失効を隔離コピーで照合 | 一部 | 取得 | 各形式で作成から編集・登録解除までを通し、#1095 の再発がないことを確認 | 未実施 |
 | UC-J03 | レイアウトを作る：widget 追加→tile 配置→背景→snapshot→reload 復元 | mac:自動PASS(AE2027 dev-0140@6ac4db15。widget+tile+snapshot→reload→restore。背景エディタ B08 は未カバー) / win:PASS(AE2027 dev-0140@4e6c7ae3・journeys suite) | #1121 | 配置と位置スナップショット、Undo と Redo | 一部 | 配置 | ウィジェット追加・背景設定と再読込を通して確認 | 未実施 |
 | UC-J04 | 外観を整える：Style/Tokens/Grid/言語変更→live 反映→reload 維持 | mac:自動PASS(AE2027 dev-0140@6ac4db15。accent/grid/locale→live→reload) / win:PASS(AE2027 dev-0140@4e6c7ae3・journeys suite) | #1123・#1143 | 言語・色・テーマのプレビュー、保存と再読込 | 一部 | 設定 | グリッド変更と全画面での連続操作を確認 | 未実施 |

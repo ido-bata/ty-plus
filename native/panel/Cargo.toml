@@ -20,6 +20,9 @@ e2e = ["plugin-bundle", "aepic-panel/e2e"]
 [dependencies]
 # Pin the official release, including code generation and host bindings.
 ty-plus-tiles = { path = "../tiles" }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+libc = "0.2"
 ty-plus-operations = { path = "../operations" }
 aepic-core = { git = "https://github.com/ido-bata/aepic", tag = "v0.2.0" }
 aepic-panel = { git = "https://github.com/ido-bata/aepic", tag = "v0.2.0" }
@@ -27,9 +30,6 @@ aepic-sys = { git = "https://github.com/ido-bata/aepic", tag = "v0.2.0" }
 cpui = "0.1.0"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
-
-[target.'cfg(target_os = "macos")'.dependencies]
-libc = "0.2"
 
 [build-dependencies]
 aepic-build = { git = "https://github.com/ido-bata/aepic", tag = "v0.2.0" }
