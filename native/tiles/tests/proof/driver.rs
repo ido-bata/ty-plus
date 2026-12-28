@@ -15,7 +15,9 @@ use ty_plus_tiles::{
     workspace::{Board, Channel, Choice, Location, Subscription},
 };
 
-#[path = "personal.rs"]
+#[path = "tasks/operations.rs"]
+mod operations;
+#[path = "tasks/personal.rs"]
 mod personal;
 
 struct Dock {
@@ -120,13 +122,21 @@ impl Dock {
     fn point(&mut self, text: &str) -> (f32, f32) {
         for _ in 0..20 {
             let tree = self.ctx.accessibility();
-            let node = tree.nodes.iter().map(|(_, n)| n).find(|n| {
-                !matches!(n.role(), Role::Label | Role::Heading)
-                    && [n.label(), n.placeholder()].into_iter().flatten().any(|s| {
-                        text.strip_prefix('*')
-                            .map_or(s == text, |part| s.contains(part))
-                    })
-            });
+            let node = if let Some(index) = text.strip_prefix("spin:") {
+                tree.nodes
+                    .iter()
+                    .map(|(_, n)| n)
+                    .filter(|n| n.role() == Role::SpinButton)
+                    .nth(index.parse().unwrap())
+            } else {
+                tree.nodes.iter().map(|(_, n)| n).find(|n| {
+                    !matches!(n.role(), Role::Label | Role::Heading)
+                        && [n.label(), n.placeholder()].into_iter().flatten().any(|s| {
+                            text.strip_prefix('*')
+                                .map_or(s == text, |part| s.contains(part))
+                        })
+                })
+            };
             let mut delta = 100.;
             if let Some(n) = node {
                 let r = n.bounds().unwrap();
@@ -205,6 +215,14 @@ impl Dock {
         self.ctx.input.text.push_str(value);
         self.settle();
         self.log("text", label, start.elapsed());
+    }
+
+    fn increment(&mut self, field: &str) {
+        self.press(field);
+        let start = Instant::now();
+        self.ctx.input.push_key(cpui::Key::Up);
+        self.settle();
+        self.log("key", "Up", start.elapsed());
     }
 
     fn drag(&mut self, label: &str, resize: bool, delta: (f32, f32), name: &str) {
@@ -636,7 +654,7 @@ impl Dock {
 // The test process shares the host preference path across storage workers.
 static HOME: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
-#[path = "overwrite.rs"]
+#[path = "tasks/overwrite.rs"]
 mod overwrite;
 
 #[test]
@@ -687,6 +705,7 @@ fn production_tasks() {
         };
         dock.ctx.set_system_dark(!light);
         dock.tasks(&root);
+        dock.operations(&root);
         assert_eq!(
             Location::Preferences(home)
                 .open(Choice::Resume, || root.join(".ty-plus-test-copy").is_file())

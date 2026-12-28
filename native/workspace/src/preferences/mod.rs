@@ -100,6 +100,24 @@ fn decode(doc: &Value) -> io::Result<Preferences> {
 }
 
 impl Preferences {
+    /// Only portable presentation and input choices. Never copy an authoring
+    /// path, update channel, recent file, approval or unknown extension here.
+    pub fn export(self) -> String {
+        json!({"tyPlusPreferences":1,"settings":self.fields()}).to_string()
+    }
+
+    pub fn import(input: &str) -> io::Result<Self> {
+        if input.len() > 65536 {
+            return Err(invalid());
+        }
+        let doc: Value = serde_json::from_str(input).map_err(|_| invalid())?;
+        let values = decode(&doc["settings"])?;
+        if doc != json!({"tyPlusPreferences":1,"settings":values.fields()}) {
+            return Err(invalid());
+        }
+        Ok(values)
+    }
+
     fn fields(self) -> Value {
         let mut ui = self.palette.fields();
         ui["language"] = json!(if self.japanese { "ja" } else { "en" });
@@ -129,6 +147,8 @@ fn merge(base: &Value, current: &Value, next: &Value, target: &mut Value) -> io:
 
 #[derive(Clone, Debug)]
 pub struct Snapshot {
+    legacy: Result<Option<Palette>, &'static str>,
+    generation: crate::library::Generation,
     root: PathBuf,
     source: Bytes,
     backup: Bytes,
@@ -140,6 +160,7 @@ pub struct Snapshot {
 impl Snapshot {
     pub fn read(root: &Path) -> io::Result<Self> {
         let root = files::root(root)?;
+        let generation = crate::library::Generation::read(&root);
         let source = read(&root, APP)?;
         let backup = read(&root, BACKUP)?;
         let previous = if backup.is_some() {
@@ -148,6 +169,12 @@ impl Snapshot {
             None
         };
         let current = parse(&source).ok().map(|(_, p)| p);
+        let legacy=read(&root,"styles/theme.css")
+            .and_then(|css|match css {
+                Some(data)=>current.unwrap_or_default().palette.import_css(&data),
+                None=>Ok(None),
+            })
+            .map_err(|_|"Cannot read legacy colors. Panel settings are still available. Fix styles/theme.css and reload.");
         // Unknown but parseable settings may be owned by a newer version. Do
         // not offer a reset for such a document.
         let damaged = current.is_none()
@@ -155,6 +182,8 @@ impl Snapshot {
                 !serde_json::from_slice::<Value>(bytes).is_ok_and(|doc| doc.is_object())
             });
         Ok(Self {
+            legacy,
+            generation,
             root,
             source,
             backup,
@@ -162,6 +191,10 @@ impl Snapshot {
             previous,
             damaged,
         })
+    }
+
+    pub fn legacy_colors(&self) -> Result<Option<Palette>, &'static str> {
+        self.legacy
     }
 
     pub fn current(&self) -> Option<Preferences> {

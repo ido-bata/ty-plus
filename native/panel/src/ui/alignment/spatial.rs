@@ -1,5 +1,6 @@
 //! aepic owns all transform reads and writes. The bridge never sets a property.
 use super::arrange::{self, Mode, Parameters};
+use super::tr;
 use crate::editing::{Controls, Failed, Host};
 #[cfg(test)]
 use crate::fixture::{spatial_apply as apply, spatial_scene as snapshot};
@@ -169,6 +170,7 @@ fn apply(host: &Host<'_>, plan: Arrangement) -> Result<String, Failed> {
 #[derive(Default)]
 pub struct Editor {
     parameters: Parameters,
+    pad: arrange::Pad,
     preview: Option<Result<Scene, String>>,
     revision: u64,
     status: String,
@@ -176,25 +178,40 @@ pub struct Editor {
 
 impl Editor {
     pub fn invalidate(&mut self) {
+        self.pad.reset();
         self.preview = None;
         self.status.clear();
     }
 
-    pub fn ui(&mut self, ui: &mut Ui<'_>, controls: &mut Controls<'_>, mode: Mode) {
-        ui.heading(if mode == Mode::Anchor {
-            "Move anchors"
-        } else {
-            "Arrange 2D layers"
-        })
+    pub fn ui(
+        &mut self,
+        ui: &mut Ui<'_>,
+        controls: &mut Controls<'_>,
+        mode: Mode,
+        gestures: Option<ty_plus_tiles::preferences::Preferences>,
+    ) {
+        ui.heading(tr(
+            ui,
+            if mode == Mode::Anchor {
+                "Move anchors"
+            } else {
+                "Arrange 2D layers"
+            },
+        ))
         .w_fill();
         if controls.busy() {
             self.invalidate();
-            ui.text("Wait for the current edit to finish.").w_fill();
+            ui.text(tr(ui, "Wait for the current edit to finish."))
+                .w_fill();
             return;
         }
         let before = self.parameters;
         let _ = self.parameters.controls(ui, mode);
-        let refresh = ui.button("Refresh geometry").w_fill().clicked()
+        if controls.changed() {
+            self.pad.reset();
+        }
+        self.pad.ui(ui, mode, gestures, &mut self.parameters);
+        let refresh = ui.button(tr(ui, "Refresh geometry")).w_fill().clicked()
             || controls.changed()
             || self.preview.is_none();
         if refresh {
@@ -215,7 +232,7 @@ impl Editor {
         };
         match preview {
             Err(message) => {
-                ui.text(message).w_fill();
+                ui.text(tr(ui, &message)).w_fill();
             }
             Ok(plan) => {
                 let button = arrange::review(ui, &plan, self.revision, controls.busy());
@@ -228,7 +245,7 @@ impl Editor {
             }
         }
         if !self.status.is_empty() {
-            ui.text(&self.status).w_fill();
+            ui.text(tr(ui, &self.status)).w_fill();
         }
     }
 }

@@ -7,12 +7,15 @@ use std::{
     path::{Path, PathBuf},
 };
 
+use ty_plus_workspace::library::Generation;
+
 const LIMIT: u64 = 65_536;
 const KINDS: [&str; 2] = ["motion", "easing"];
 type Slot = Result<Option<Vec<u8>>, Failed>;
 
 #[derive(Clone)]
 pub struct Settings {
+    generation: Generation,
     root: PathBuf,
     slots: BTreeMap<&'static str, Slot>,
 }
@@ -44,6 +47,7 @@ fn read_slot(path: &Path) -> Slot {
 
 impl Settings {
     pub fn read(root: &Path) -> Self {
+        let generation = Generation::read(root);
         let slots = KINDS
             .into_iter()
             .map(|kind| {
@@ -53,12 +57,20 @@ impl Settings {
             })
             .collect();
         Self {
+            generation,
             root: root.to_owned(),
             slots,
         }
     }
 
+    pub(crate) fn current(&self) -> bool {
+        self.generation == Generation::read(&self.root)
+    }
+
     pub fn get(&self, kind: &str) -> Result<Option<&[u8]>, Failed> {
+        if !self.current() {
+            return Err(Failed::Expired);
+        }
         self.slots
             .get(kind)
             .ok_or(Failed::WrongCommand)?
@@ -83,7 +95,7 @@ impl Settings {
         let mut sent = false;
         ty_plus_workspace::presets::with_snapshot(&root, || {
             let path = root.join(format!(".ty-plus-{kind}.json"));
-            if read_slot(&path)?.as_deref() != Some(expected) {
+            if !self.current() || read_slot(&path)?.as_deref() != Some(expected) {
                 return Err(Failed::Unchanged(
                     "Saved settings changed. Reload and review them again.".into(),
                 ));
@@ -121,7 +133,7 @@ impl Settings {
                     "Saved settings changed. Reload before saving.".into(),
                 ));
             }
-            if !active() {
+            if !active() || !self.current() {
                 return Err(Failed::Expired);
             }
             selected_root(&root)?;

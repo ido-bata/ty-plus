@@ -14,6 +14,7 @@ use std::{
     fs::File,
     io,
     path::{Path, PathBuf},
+    sync::atomic::{AtomicU64, Ordering},
     time::{SystemTime, UNIX_EPOCH},
 };
 
@@ -54,10 +55,17 @@ fn title(value: &str) -> io::Result<&str> {
 }
 
 pub(super) fn unique() -> io::Result<String> {
+    // Rapid upgrades can create several placements within one clock tick.
+    static SEQUENCE: AtomicU64 = AtomicU64::new(0);
     let time = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_err(io::Error::other)?;
-    Ok(format!("native-{}-{}", std::process::id(), time.as_nanos()))
+    Ok(format!(
+        "native-{}-{}-{}",
+        std::process::id(),
+        time.as_nanos(),
+        SEQUENCE.fetch_add(1, Ordering::Relaxed)
+    ))
 }
 
 pub(super) fn source(root: &Path, path: &Path) -> io::Result<Value> {
@@ -186,13 +194,10 @@ impl Documents {
             }
             Edit::Place(panel) if (1..=5).contains(&panel) => {
                 if name == RECIPES {
-                    let panels = row["panels"]
-                        .as_array_mut()
-                        .ok_or_else(|| invalid("operation panels"))?;
-                    panels.push(json!(panel));
-                } else {
-                    self.place(entry, panel)?;
+                    self.upgrade_placements(root, &|| true)?;
                 }
+                self.place(entry, panel)?;
+                return Ok(entry.id.clone());
             }
             Edit::Replace(definition) if name == RECIPES && supported(&entry.kind, &definition) => {
                 row["definition"] = json!(definition);
