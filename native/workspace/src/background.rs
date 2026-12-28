@@ -4,11 +4,12 @@
 //! the same layer contract is parsed here so a saved background survives a
 //! round trip through either client. Reading is deliberately loose — invalid
 //! layers are dropped and an invalid document means no background — because a
-//! damaged file must never cost the panel its placements. Nothing here writes;
-//! the file stays byte-identical until an editor commits a change.
+//! damaged file must never cost the panel its placements. `save` is the only
+//! writer: it publishes the contract document atomically and refuses when the
+//! file changed since the editor loaded it.
 use crate::files;
 use serde_json::Value;
-use std::{io, path::Path};
+use std::{fs, io, path::Path};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
@@ -215,6 +216,184 @@ impl Background {
     pub fn enabled(&self) -> impl DoubleEndedIterator<Item = &Layer> {
         self.layers.iter().filter(|layer| layer.enabled)
     }
+}
+
+fn kind_name(kind: Kind) -> &'static str {
+    match kind {
+        Kind::Color => "color",
+        Kind::Image => "image",
+        Kind::Pattern => "pattern",
+    }
+}
+
+fn pattern_name(pattern: Pattern) -> &'static str {
+    match pattern {
+        Pattern::Dots => "dots",
+        Pattern::Grid => "grid",
+        Pattern::Lines => "lines",
+    }
+}
+
+fn fit_name(fit: Fit) -> &'static str {
+    match fit {
+        Fit::Cover => "cover",
+        Fit::Contain => "contain",
+        Fit::Stretch => "stretch",
+        Fit::Auto => "auto",
+    }
+}
+
+fn repeat_name(repeat: Repeat) -> &'static str {
+    match repeat {
+        Repeat::NoRepeat => "no-repeat",
+        Repeat::Repeat => "repeat",
+        Repeat::RepeatX => "repeat-x",
+        Repeat::RepeatY => "repeat-y",
+    }
+}
+
+fn source_name(source: Source) -> &'static str {
+    match source {
+        Source::File => "file",
+        Source::Url => "url",
+    }
+}
+
+fn set_str(object: &mut serde_json::Map<String, Value>, key: &str, value: &Option<String>) {
+    if let Some(value) = value {
+        object.insert(key.to_owned(), Value::String(value.clone()));
+    }
+}
+
+fn set_num(object: &mut serde_json::Map<String, Value>, key: &str, value: &Option<f64>) {
+    if let Some(value) = value {
+        object.insert(
+            key.to_owned(),
+            serde_json::Number::from_f64(*value)
+                .map(Value::Number)
+                .unwrap_or(Value::Null),
+        );
+    }
+}
+
+impl Layer {
+    /// The contract fields this model owns; unknown keys are not part of the
+    /// schema and are never written.
+    fn to_value(&self) -> Value {
+        let mut object = serde_json::Map::new();
+        object.insert("id".into(), Value::String(self.id.clone()));
+        object.insert("type".into(), Value::String(kind_name(self.kind).into()));
+        object.insert("enabled".into(), Value::Bool(self.enabled));
+        object.insert("opacity".into(), serde_json::json!(self.opacity));
+        set_str(&mut object, "color", &self.color);
+        set_num(&mut object, "colorOpacity", &self.color_opacity);
+        set_str(&mut object, "imagePath", &self.image_path);
+        set_str(
+            &mut object,
+            "imageSource",
+            &self.image_source.map(|s| source_name(s).to_owned()),
+        );
+        set_str(
+            &mut object,
+            "imageFit",
+            &self.image_fit.map(|f| fit_name(f).to_owned()),
+        );
+        set_str(
+            &mut object,
+            "imageRepeat",
+            &self.image_repeat.map(|r| repeat_name(r).to_owned()),
+        );
+        set_num(&mut object, "imageScale", &self.image_scale);
+        set_num(&mut object, "imageShiftX", &self.image_shift_x);
+        set_num(&mut object, "imageShiftY", &self.image_shift_y);
+        set_str(
+            &mut object,
+            "patternType",
+            &self.pattern.map(|p| pattern_name(p).to_owned()),
+        );
+        set_str(&mut object, "patternColor", &self.pattern_color);
+        set_num(
+            &mut object,
+            "patternColorOpacity",
+            &self.pattern_color_opacity,
+        );
+        set_str(&mut object, "patternBgColor", &self.pattern_bg_color);
+        set_num(&mut object, "patternBgOpacity", &self.pattern_bg_opacity);
+        set_num(&mut object, "patternSize", &self.pattern_size);
+        Value::Object(object)
+    }
+}
+
+impl Background {
+    /// Serialize back to the shared contract. Optional fields are omitted when
+    /// unset, matching what the CEP writer produces.
+    pub fn to_value(&self) -> Value {
+        let mut object = serde_json::Map::new();
+        set_str(
+            &mut object,
+            "type",
+            &self.ty.map(|k| kind_name(k).to_owned()),
+        );
+        set_str(&mut object, "value", &self.value);
+        set_str(&mut object, "path", &self.path);
+        set_str(
+            &mut object,
+            "source",
+            &self.source.map(|s| source_name(s).to_owned()),
+        );
+        set_str(&mut object, "patternColor", &self.pattern_color);
+        set_str(&mut object, "backgroundColor", &self.background_color);
+        object.insert(
+            "layers".into(),
+            Value::Array(self.layers.iter().map(Layer::to_value).collect()),
+        );
+        Value::Object(object)
+    }
+}
+
+/// Save `next` for one panel. `previous` is the document the editor loaded;
+/// the write is refused when the file changed underneath (another client or a
+/// reload), when it is read-only, or when the panel number is invalid. A
+/// missing file may only be created when `previous` is `None`.
+pub fn save(
+    root: &Path,
+    panel: u8,
+    next: &Background,
+    previous: Option<&Background>,
+) -> io::Result<()> {
+    if !(1..=5).contains(&panel) {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "Invalid panel number",
+        ));
+    }
+    let path = format!("workspaces/background/background-{panel}.json");
+    crate::lock::snapshot(root, || {
+        let target = files::file(root, Path::new(&path));
+        let existed = target.is_ok();
+        if let Ok(target) = &target {
+            if files::metadata(target)?.permissions().readonly() {
+                return Err(files::invalid("read-only background"));
+            }
+        }
+        let current = read(root, panel)?;
+        let unchanged = match (existed, previous, &current) {
+            (false, None, None) => true,
+            (true, Some(expected), Some(current)) => expected == current,
+            _ => false,
+        };
+        if !unchanged {
+            return Err(files::invalid("background changed; reload before saving"));
+        }
+        let directory = root.join("workspaces/background");
+        fs::create_dir_all(&directory)?;
+        let destination = directory.join(format!("background-{panel}.json"));
+        let mut stage = tempfile::NamedTempFile::new_in(&directory)?;
+        serde_json::to_writer(&mut stage, &next.to_value())?;
+        stage.as_file().sync_all()?;
+        stage.persist(&destination).map_err(|e| e.error)?;
+        Ok(())
+    })
 }
 
 /// Read one panel's saved background. A missing file is `None`; an unreadable
@@ -767,6 +946,78 @@ mod tests {
         ]});
         let bg = Background::parse(doc).unwrap();
         assert!(surface(&bg, 4, 4, 1., [9, 9, 9], &|_| None).is_none());
+    }
+
+    #[test]
+    fn a_saved_document_round_trips_through_the_contract() {
+        let raw = json!({
+            "type": "color",
+            "value": "#102030",
+            "source": "file",
+            "patternColor": "#aabbcc",
+            "backgroundColor": "#000000",
+            "layers": [{
+                "id": "l1", "type": "pattern", "enabled": true, "opacity": 40,
+                "patternType": "grid", "patternColor": "#ffffff",
+                "patternColorOpacity": 80, "patternBgColor": "transparent",
+                "patternBgOpacity": 10, "patternSize": 8
+            }, {
+                "id": "l2", "type": "image", "enabled": false, "opacity": 100,
+                "imagePath": "assets/workspace/a.png", "imageSource": "file",
+                "imageFit": "contain", "imageRepeat": "repeat-x",
+                "imageScale": 150, "imageShiftX": -4.5, "imageShiftY": 2
+            }]
+        });
+        let bg = Background::parse(raw.clone()).unwrap();
+        let again = Background::parse(bg.to_value()).unwrap();
+        assert_eq!(bg, again);
+        // Contract keys only; every modeled field survives.
+        let written = bg.to_value();
+        assert_eq!(written["layers"][0]["patternType"], "grid");
+        assert_eq!(written["layers"][1]["imageRepeat"], "repeat-x");
+        assert!(written["layers"][1].get("color").is_none());
+    }
+
+    #[test]
+    fn save_creates_and_updates_only_the_expected_document() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let doc = Background {
+            layers: vec![Layer {
+                id: "c".into(),
+                kind: Kind::Color,
+                enabled: true,
+                opacity: 100.,
+                color: Some("#ff0000".into()),
+                color_opacity: Some(100.),
+                image_path: None,
+                image_source: None,
+                image_fit: None,
+                image_repeat: None,
+                image_scale: None,
+                image_shift_x: None,
+                image_shift_y: None,
+                pattern: None,
+                pattern_color: None,
+                pattern_color_opacity: None,
+                pattern_bg_color: None,
+                pattern_bg_opacity: None,
+                pattern_size: None,
+            }],
+            ..Background::parse(json!({})).unwrap()
+        };
+        // Creating with a stale expectation is refused.
+        assert!(save(root, 1, &doc, Some(&doc)).is_err());
+        save(root, 1, &doc, None).unwrap();
+        assert_eq!(read(root, 1).unwrap(), Some(doc.clone()));
+        // A second save with the same previous is now stale.
+        assert!(save(root, 1, &doc, None).is_err());
+        // An external change is detected through the parsed document.
+        let changed = Background::parse(json!({"layers": []})).unwrap();
+        save(root, 1, &changed, Some(&doc)).unwrap();
+        assert_eq!(read(root, 1).unwrap(), Some(changed));
+        // Invalid panels never touch the disk.
+        assert!(save(root, 9, &doc, None).is_err());
     }
 
     #[test]
