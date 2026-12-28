@@ -1,6 +1,6 @@
 # 公開 Web UX 再設計 — ty-plus（#1161 設計フェーズ）
 
-この文書は、公開サイト `web/` の UX / IA を利用者の目的から再設計した結果の正本である。画面の編集可能な設計正本は同ディレクトリの `ty-plus-web.pen`、各画面のレンダリング画像は `screens/` に置く。実装は設計承認後の別工程とし、本 PR では設計と証跡のみを扱う。
+この文書は、公開サイト `web/` の UX / IA を利用者の目的から再設計した結果の正本である。画面の編集可能な設計正本は同ディレクトリの `ty-plus.pen`、各画面のレンダリング画像は `screens/` に置く。実装は設計承認後の別工程とし、本 PR では設計と証跡のみを扱う。
 
 ## 1. 目的と範囲
 
@@ -190,7 +190,10 @@ After Effects で映像を制作する人が、ty-plus の「何ができるか�
 
 ## 9. 証跡
 
-- `ty-plus-web.pen`: 編集可能な画面設計正本（Pen）。
-- `screens/`: 各画面・状態のレンダリング画像。
+- `ty-plus.pen`: 編集可能な画面設計正本（Pen）。ページ構成は `Screens`（8画面）/ `Components`（共有コンポーネント）/ `Flows`（J1–J4）の3枚。
+- `assets/`: `.pen` が参照する検証済み実キャプチャ（`docs/user-guide` と `web/public/images` からの複製）。
+- `screens/pages/`: 各画面のレンダリング画像（`.pen` から 2x で書き出し、WebP）。
+  - `home.webp` / `catalog.webp` / `catalog-detail.webp` / `download.webp` / `docs.webp` / `features.webp` / `changelog.webp` / `support.webp`
+- `screens/flows/`: 主要動線ボード `flow-j1.webp`〜`flow-j4.webp`。
 - `flows.md`: 主要動線 J1–J4 の詳細。
 - 本文書: ペルソナ、現行の問題、IA、画面構成、素材と未決事項の根拠。
