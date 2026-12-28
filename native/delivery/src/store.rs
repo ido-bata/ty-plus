@@ -127,9 +127,7 @@ fn try_lock_exclusive(file: &File) -> io::Result<()> {
     let mut attempt = 0;
     loop {
         match fs2::FileExt::try_lock_exclusive(file) {
-            Err(error)
-                if error.kind() == io::ErrorKind::WouldBlock && attempt < 4 =>
-            {
+            Err(error) if error.kind() == io::ErrorKind::WouldBlock && attempt < 4 => {
                 attempt += 1;
                 thread::sleep(Duration::from_millis(10));
             }
