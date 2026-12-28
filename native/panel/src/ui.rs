@@ -1,4 +1,5 @@
 mod alignment;
+mod background;
 use alignment::arrange;
 mod animation;
 use animation::{easing, motion};

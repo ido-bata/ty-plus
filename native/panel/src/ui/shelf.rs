@@ -3,6 +3,7 @@
 mod transfer;
 use super::grid::{Frame, Tab};
 use super::{
+    background::{self, Data},
     navigation::labels::tr,
     preferences::{Action, Editor},
 };
@@ -96,6 +97,7 @@ struct Page {
     tiles: Vec<FfxTile>,
     settings: Settings,
     board: Option<Arc<Board>>,
+    background: Option<Arc<Data>>,
     notice: String,
     focus: Option<FfxTile>,
     reveal: Option<String>,
@@ -158,6 +160,7 @@ fn read(
     let items = ty_plus_tiles::library::panel_items(&root, number);
     let settings = Settings::read(&root);
     let subscription = Subscription::read(&root).map_err(|error| error.to_string());
+    let background = background::load(&root, number);
     Ok(Page {
         named: ty_plus_tiles::library::named_recipes(&root),
         subscription,
@@ -167,6 +170,7 @@ fn read(
         tiles,
         settings,
         board,
+        background,
         notice,
         focus: None,
         reveal: None,
@@ -632,7 +636,11 @@ impl Shelf {
         self.root = Some(page.root);
         self.tiles = page.tiles;
         self.items = page.items;
-        self.tabs[usize::from(self.number - 1)].install(page.board, &self.tiles);
+        let background = page.background.map(|data| {
+            let data: Arc<dyn super::grid::Backdrop> = data;
+            data
+        });
+        self.tabs[usize::from(self.number - 1)].install(page.board, &self.tiles, background);
         self.reveal = page.reveal;
         if self.reveal.is_some() && page.focus.is_none() {
             // A named operation opens a review from the grid, never an FFX action.

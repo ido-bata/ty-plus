@@ -2,6 +2,7 @@
 #[cfg(windows)]
 pub use generation::authenticode;
 pub use pack::assets;
+pub mod background;
 pub mod board;
 mod catalog;
 pub mod recovery;
