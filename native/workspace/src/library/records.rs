@@ -228,6 +228,47 @@ impl Documents {
     }
 }
 
+/// A package copy belongs to a specific revision. Neither the catalog ID of
+/// a loose download nor the currently selected package can retarget this row.
+pub fn register_package_asset(
+    root: &Path,
+    path: &Path,
+    label: &str,
+    sha256: &str,
+    active: impl Fn() -> bool,
+) -> Result<String, ChangeError> {
+    modify(root, None, false, |docs, root| {
+        let relative = files::managed(root, path)?;
+        let row = source(root, relative)?;
+        if !relative.starts_with("assets/workspace/packages") || row["nativeSha256"] != sha256 {
+            return Err(invalid("package asset path or digest"));
+        }
+        let mut owner = None;
+        for entry in docs.entries(root)? {
+            if entry
+                .path
+                .as_deref()
+                .is_some_and(|p| files::managed(root, Path::new(p)).ok() == Some(relative))
+            {
+                if owner.is_some()
+                    || entry.digest.as_deref() != Some(sha256)
+                    || row["type"] != entry.kind
+                {
+                    return Err(invalid("ambiguous or changed package asset"));
+                }
+                owner = Some(entry.id);
+            }
+        }
+        if !active() {
+            return Err(invalid("expired package registration"));
+        }
+        match owner {
+            Some(id) => Ok(id),
+            None => docs.insert(PRESETS, row, label),
+        }
+    })
+}
+
 /// Register a single verified loose download after the worker releases its lock.
 /// A repeated completion cannot replace another revision or an altered file.
 pub fn register_download(
