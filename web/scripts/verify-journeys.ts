@@ -237,9 +237,7 @@ for (const vp of [
 			const u = new URL(page.url());
 			if (u.searchParams.get("q") !== "work")
 				throw new Error(`url=${page.url()}`);
-			const countText = page
-				.getByText(/showing|件|ergebnisse/i)
-				.first();
+			const countText = page.getByText(/showing|件|ergebnisse/i).first();
 			await countText.waitFor({ state: "visible" });
 			const showing = await countText.textContent();
 			if (!showing || !/\d/.test(showing))
