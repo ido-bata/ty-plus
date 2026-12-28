@@ -39,7 +39,7 @@
 ### 証跡の同一性
 
 - **before**: merge 済み main `73a7e60c` の production build（`vite build --mode development` + `vite preview`、port 43123）。`capture-meta.json` の `dirtyPaths` は撮影時点の working tree 差分を示すが、配信 build は当該差分より前に作成されたもので、round-2 のソース変更を含まない。catalog/publisher は preview publisher Worker 経由で本番公開データ（`work-area` entry）を表示。
-- **after**: `d681fcf8`、`--require-clean` で未コミット差分なしを機械保証（`dirty: false`）。
+- **after**: `d681fcf8`、`--require-clean` で未コミット差分なしを機械保証（`dirty: false`）。その後の review 対応 commit `f941de4f` は SiteHeader の遷移時 menu 閉鎖条件（query のみの遷移・reopen フラグ）と journey script の件数検査強化のみで、静止画の描画には影響しない。
 - 静止画: 12 ルート × 3 viewport（desktop 1440×900 / tablet 834×1112 / mobile 390×844）× before/after = 309 枚の PNG + `capture-meta.json`（menu 開閉・アンカー位置の全 assertion 記録）。PR 閲覧用に変更のあった 6 ルート × 3 viewport の top shot 36 枚を `docs/assets/web_ux_1161_r2/{before,after}/{desktop,tablet,mobile}/` へ webp で commit。
 
 ### 実操作 journey（`web/scripts/verify-journeys.ts`、Playwright 実クリック）
@@ -51,7 +51,7 @@
 | J3 docs→installation 導線 | PASS | PASS |
 | J4 mobile menu→Features 遷移 | **FAIL**: `menu still open after navigation`（実バグ） | **PASS**: 遷移で menu が閉じることを実測 |
 
-before は 18/22、after は **22/22 PASS**。J4 の失敗は製品側の実バグで、`SiteHeader` の pathname 監視で修正した。
+before は 18/22、after は **22/22 PASS**。J4 の失敗は製品側の実バグで、`SiteHeader` の遷移監視で修正した。`f941de4f` で件数検査を「表示が可視で数値を含む」ことを必須とする形に強化した後、最終 build で再実行して 22/22 PASS（`q=work Showing 1–1 of 1` の実データ件数を確認）。
 
 ### 機械監査（`.tmp/audit.ts`、36 条件）
 
