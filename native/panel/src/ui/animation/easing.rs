@@ -6,7 +6,10 @@ use super::{
 };
 use crate::editing::{unchanged, Controls, Failed, Host};
 #[cfg(test)]
-use crate::fixture::{easing_apply as apply, easing_segment as read_interval};
+use crate::fixture::{
+    easing_apply as apply, easing_paste as paste_fixture, easing_segment as read_interval,
+    easing_values as values_fixture,
+};
 #[cfg(not(test))]
 use crate::generated::scripts;
 #[cfg(not(test))]
@@ -98,6 +101,81 @@ fn apply(host: &Host<'_>, plan: EasingPlan) -> Result<String, Failed> {
     }
 }
 
+#[derive(Clone, PartialEq)]
+struct ValuesPlan {
+    target: Selection,
+    values: Vec<Vec<f64>>,
+}
+
+fn resolve_values(host: &Host<'_>, plan: &ValuesPlan) -> Result<ValuesPlan, Failed> {
+    single_layer(&plan.target)?;
+    #[cfg(not(test))]
+    {
+        host.resolve(&plan.target.layers)?;
+    }
+    #[cfg(test)]
+    {
+        let _ = host;
+    }
+    Ok(plan.clone())
+}
+
+#[cfg(not(test))]
+fn capture_values(host: &Host<'_>) -> Result<Vec<Vec<f64>>, Failed> {
+    let layer = single_layer(&host.target)?;
+    let reply = scripts::capture_keyframe_values(
+        &ScriptContext::new(host.ae),
+        host.target.comp.id.into(),
+        layer.into(),
+    )
+    .map_err(|_| unchanged("AE could not read the key values."))?;
+    if reply.values.is_empty() {
+        return Err(Failed::Unchanged(if reply.reason.is_empty() {
+            "The selected property has no key values.".into()
+        } else {
+            reply.reason
+        }));
+    }
+    Ok(reply.values)
+}
+
+#[cfg(test)]
+fn capture_values(host: &Host<'_>) -> Result<Vec<Vec<f64>>, Failed> {
+    values_fixture(host, single_layer(&host.target)?)
+}
+
+#[cfg(not(test))]
+fn apply_values(host: &Host<'_>, plan: ValuesPlan) -> Result<String, Failed> {
+    let ValuesPlan { target, values } = plan;
+    let comp = target.comp.id.into();
+    let layer = single_layer(&target)?.into();
+    let reply = host
+        .ctx
+        .with_undo_group("Ty Plus Key Values", move |ctx| {
+            ctx.call(move |ae| {
+                Ok(scripts::paste_keyframe_values(
+                    &ScriptContext::new(ae),
+                    comp,
+                    layer,
+                    values,
+                ))
+            })
+        })
+        .map_err(|_| Failed::Unknown("Check the keys and the Undo history in AE.".into()))?
+        .map_err(|_| Failed::Unknown("AE did not confirm the paste.".into()))?;
+    match reply.outcome.as_str() {
+        "applied" => Ok(reply.message),
+        "unchanged" => Err(Failed::Unchanged(reply.message)),
+        "partial" => Err(Failed::Partial(reply.message)),
+        _ => Err(Failed::Unknown(reply.message)),
+    }
+}
+
+#[cfg(test)]
+fn apply_values(host: &Host<'_>, plan: ValuesPlan) -> Result<String, Failed> {
+    paste_fixture(host, &plan.target, plan.values)
+}
+
 fn graph(ui: &mut Ui<'_>, curve: Curve) {
     ui.canvas(Sizing::FILL, 48).paint(|p| {
         let (width, height) = p.size();
@@ -168,6 +246,7 @@ pub struct Editor {
     pending: Preview,
     fine_tune: bool,
     status: String,
+    clipboard: Option<Vec<Vec<f64>>>,
 }
 
 impl Editor {
@@ -271,6 +350,39 @@ impl Editor {
                 controls.load::<Curve>()?,
                 Origin::Saved(Slot::Easing, controls.settings()?.clone()),
             );
+        }
+        let (copy, paste) = ui.row().w_fill().gap(4).children(|ui| {
+            (
+                ui.button(tr(ui, "Copy values"))
+                    .small()
+                    .ghost()
+                    .w_fill()
+                    .disabled(busy)
+                    .clicked(),
+                ui.button(tr(ui, "Paste values"))
+                    .small()
+                    .ghost()
+                    .w_fill()
+                    .disabled(busy || self.clipboard.is_none())
+                    .clicked(),
+            )
+        });
+        if copy {
+            self.clipboard = Some(controls.inspect(capture_values)?);
+            self.status = "Key values copied.".into();
+        }
+        if paste {
+            if let Some(values) = self.clipboard.clone() {
+                let plan = controls.inspect(move |host| {
+                    single_layer(&host.target)?;
+                    Ok(ValuesPlan {
+                        target: host.target.clone(),
+                        values,
+                    })
+                })?;
+                controls.submit(plan, resolve_values, apply_values)?;
+                self.status.clear();
+            }
         }
         let Some(mut curve) = self.curve else {
             return Ok(());

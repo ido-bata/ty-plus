@@ -25,6 +25,14 @@ interface EaseResult {
 	outcome: "unchanged" | "applied" | "partial" | "unknown";
 	message: string;
 }
+interface ValuesRead {
+	values: number[][];
+	reason: string;
+}
+interface ValuesResult {
+	outcome: "unchanged" | "applied" | "partial" | "unknown";
+	message: string;
+}
 
 function selectedEasingProperty(compId: number, layerId: number): OneDProperty {
 	if (!app.project) throw Error("Open a project.");
@@ -278,5 +286,115 @@ export function applyEasing(
 			" and " +
 			b.index +
 			". Inspect or Undo in AE.",
+	};
+}
+
+function readKeyValues(p: OneDProperty): number[][] {
+	var values: number[][] = [];
+	for (var i = 1; i <= p.numKeys; i++) {
+		var v = p.keyValue(i);
+		if (typeof v !== "number" || !isEaseNumber(v))
+			throw Error("Cannot read a numeric key value.");
+		values.push([v]);
+	}
+	return values;
+}
+
+// The caller owns a single undo group. Values cover every key of the one
+// selected property, matching the CEP clipboard contract.
+export function captureKeyframeValues(
+	compId: number,
+	layerId: number,
+): ValuesRead {
+	try {
+		return {
+			values: readKeyValues(selectedEasingProperty(compId, layerId)),
+			reason: "",
+		};
+	} catch (error) {
+		return { values: [], reason: String(error) };
+	}
+}
+
+function isList(value: unknown): value is unknown[] {
+	return Object.prototype.toString.call(value) === "[object Array]";
+}
+
+function validValuesInput(values: number[][]): boolean {
+	if (!isList(values) || values.length === 0) return false;
+	for (var i = 0; i < values.length; i++) {
+		var entry = values[i];
+		if (!isList(entry) || entry.length !== 1) return false;
+		if (typeof entry[0] !== "number" || !isEaseNumber(entry[0])) return false;
+	}
+	return true;
+}
+
+function sameValues(a: number[][], b: number[][], count: number): boolean {
+	for (var i = 0; i < count; i++) {
+		if (a[i].length !== b[i].length) return false;
+		for (var j = 0; j < a[i].length; j++) if (a[i][j] !== b[i][j]) return false;
+	}
+	return true;
+}
+
+// Writes values[i] to key i + 1 for as many leading keys as both sides have.
+// Extra captured values are ignored; a short capture leaves later keys alone.
+// The caller owns a single undo group. Never resolve a key by nearest time.
+export function pasteKeyframeValues(
+	compId: number,
+	layerId: number,
+	values: number[][],
+): ValuesResult {
+	if (!validValuesInput(values))
+		return { outcome: "unchanged", message: "No key values to paste." };
+	var p: OneDProperty;
+	try {
+		p = selectedEasingProperty(compId, layerId);
+	} catch (error) {
+		return { outcome: "unchanged", message: String(error) };
+	}
+	var count = Math.min(p.numKeys, values.length);
+	if (count === 0)
+		return { outcome: "unchanged", message: "The property has no keys." };
+	var before: number[][];
+	try {
+		before = readKeyValues(p);
+	} catch {
+		return {
+			outcome: "unknown",
+			message: "Cannot read the keys before pasting.",
+		};
+	}
+	var interrupted = false;
+	try {
+		for (var i = 1; i <= count; i++) {
+			p.setValueAtKey(i, values[i - 1][0]);
+		}
+	} catch {
+		interrupted = true;
+	}
+	var after: number[][];
+	try {
+		after = readKeyValues(p);
+	} catch {
+		return {
+			outcome: "unknown",
+			message: "Cannot verify the result. Check the keys in AE.",
+		};
+	}
+	if (!interrupted && sameValues(after, before, before.length))
+		return { outcome: "unchanged", message: "The keys did not change." };
+	if (!interrupted && sameValues(after, values, count))
+		return {
+			outcome: "applied",
+			message: "Key values pasted. " + count + " keys verified.",
+		};
+	return {
+		outcome: "partial",
+		message:
+			"Unexpected key values after pasting " +
+			count +
+			" keys. Inspect or Undo in AE.",
 	};
 }

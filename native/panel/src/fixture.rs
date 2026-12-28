@@ -13,7 +13,11 @@ use std::{
     },
     time::{Duration, Instant},
 };
-use ty_plus_operations::{alignment, easing, motion, selection::Memory, spatial};
+use ty_plus_operations::{
+    alignment, easing, motion,
+    selection::{Memory, Selection},
+    spatial,
+};
 use ty_plus_tiles::{
     catalog::{Endpoint, Method},
     workspace::Location,
@@ -371,6 +375,24 @@ pub fn easing_apply(host: &Host<'_>, plan: easing::EasingPlan) -> Result<String,
     host.ae.record("easing");
     host.ae.state.lock().unwrap().easing = Some(plan);
     Ok("Applied easing to the selected keys.".into())
+}
+
+pub fn easing_values(_: &Host<'_>, layer: u32) -> Result<Vec<Vec<f64>>, Failed> {
+    let _ = layer;
+    Ok(vec![vec![0.], vec![100.]])
+}
+
+pub fn easing_paste(
+    host: &Host<'_>,
+    target: &Selection,
+    values: Vec<Vec<f64>>,
+) -> Result<String, Failed> {
+    let count = values.len();
+    host.ae.state.lock().unwrap().changes.push(json!({
+        "keyValues": values, "layers": target.layers,
+    }));
+    host.ae.record("key-values");
+    Ok(format!("Pasted {count} key values."))
 }
 
 pub fn alignment_snapshot(host: &Host<'_>) -> Result<alignment::Snapshot, Failed> {

@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { applyEasing, readEasing } from "../scripts/easing";
+import {
+	applyEasing,
+	captureKeyframeValues,
+	pasteKeyframeValues,
+	readEasing,
+} from "../scripts/easing";
 
 class Ease {
 	constructor(
@@ -18,12 +23,14 @@ class Stream {
 	propertyValueType = "one";
 	selectedKeys = [3, 2];
 	expression = "";
+	numKeys = 3;
+	keyVals: Record<number, number> = { 1: 50, 2: 90, 3: 80 };
 	isSpatial = false;
 	isSeparationFollower = false;
 	keyTemporalContinuous = () => false;
 	keyTemporalAutoBezier = () => false;
 	keyTime = (i: number) => (i === 2 ? 9 : 13);
-	keyValue = (i: number) => (i === 2 ? 90 : 80);
+	keyValue = (i: number) => this.keyVals[i] ?? 0;
 	kinds: Record<number, string[]> = {
 		2: ["linear", "bezier"],
 		3: ["bezier", "bezier"],
@@ -46,6 +53,10 @@ class Stream {
 	}
 	setInterpolationTypeAtKey(i: number, left: string, right: string) {
 		this.kinds[i] = [left, right];
+	}
+	setValueAtKey(i: number, v: number | number[]) {
+		this.writes.push(i);
+		this.keyVals[i] = Array.isArray(v) ? v[0] : v;
 	}
 	valueAtTime(time: number, pre: boolean) {
 		expect(pre).toBe(true);
@@ -214,4 +225,57 @@ test("an interrupted edit or an unexpected AE sample is never reported as succes
 	stream().valueAtTime = (t, pre) =>
 		sample(t, pre) + (stream().writes.length ? 0.01 : 0);
 	expect(transfer(before).outcome).toBe("partial");
+});
+test("capture reads every key value without writing", () => {
+	expect(captureKeyframeValues(7, 31)).toEqual({
+		values: [[50], [90], [80]],
+		reason: "",
+	});
+	expect(stream().writes).toEqual([]);
+	layer().selectedProperties.push(new Stream());
+	expect(captureKeyframeValues(7, 31).reason.length).toBeGreaterThan(0);
+});
+test("paste writes leading key values and verifies the readback", () => {
+	expect(pasteKeyframeValues(7, 31, [[1], [2], [3], [4]])).toEqual({
+		outcome: "applied",
+		message: "Key values pasted. 3 keys verified.",
+	});
+	expect(stream().keyVals).toEqual({ 1: 1, 2: 2, 3: 3 });
+	expect(stream().writes).toEqual([1, 2, 3]);
+});
+test("a short clipboard leaves later keys untouched and identical values report unchanged", () => {
+	expect(pasteKeyframeValues(7, 31, [[7], [8]])).toMatchObject({
+		outcome: "applied",
+	});
+	expect(stream().keyVals).toEqual({ 1: 7, 2: 8, 3: 80 });
+	expect(pasteKeyframeValues(7, 31, [[7], [8], [80]])).toMatchObject({
+		outcome: "unchanged",
+	});
+});
+test("invalid input and ambiguous selections never reach setValueAtKey", () => {
+	for (const bad of [[], [["x"]], [[Number.NaN]], [null], "x", [[1, "x"]]]) {
+		expect(pasteKeyframeValues(7, 31, bad).outcome).toBe("unchanged");
+	}
+	expect(stream().writes).toEqual([]);
+	layer().selectedProperties.push(new Stream());
+	expect(pasteKeyframeValues(7, 31, [[1]]).outcome).toBe("unchanged");
+});
+test("an interrupted or unverifiable paste is never reported as success", () => {
+	const original = stream().setValueAtKey.bind(stream());
+	let calls = 0;
+	stream().setValueAtKey = (i, v) => {
+		calls++;
+		if (calls === 2) throw Error("interrupted");
+		original(i, v);
+	};
+	expect(pasteKeyframeValues(7, 31, [[9], [8], [7]])).toMatchObject({
+		outcome: "partial",
+	});
+	expect(stream().keyVals[1]).toBe(9);
+	expect(stream().keyVals[3]).toBe(80);
+	layer().selectedProperties = [new Stream()];
+	stream().numKeys = 0;
+	expect(pasteKeyframeValues(7, 31, [[1]])).toMatchObject({
+		outcome: "unchanged",
+	});
 });
