@@ -1,74 +1,40 @@
-# 代表動線と画面対応 — Web UX 再設計 v2
+# 動線（flows）— v3
 
-各動線について「どの画面で・何を操作し・何が変わるか」を記す。画面名は `ty-plus.pen` の `Screens` ページのフレーム名と一致させる。Web で完結しない操作は、実在する引き継ぎ先（AE メニュー・Docs・Support）と確認方法を明示する。
+Issue #1161 の受入条件に対応する 2 本の主要体験 + 復旧動線。各ボードは `.pen` の `Flows` ページ、レンダリングは `screens/flows/`。
 
-## J-core: 「選択レイヤーの区間だけプレビューしたい」（題材動線）
+## J-first — 手持ち資産を持つ初見利用者
 
-入口は2つ。サイト内発見（Home → Tools → 項目ページ）と共有リンク直入（項目ページに直接到着）。以降は同一ページ。
+価値判断 → 導入 → 再利用までを 1 本で。
 
-| # | 場所 | 操作 | 画面上の変化・次の状態 |
-| --- | --- | --- | --- |
-| 1 | Home | job 導線「プレビュー/レンダー範囲を絞りたい」または目的検索に「work area」等を入力 | Tools へ遷移（検索語・job フィルタを引き継ぐ） |
-| 2 | Tools | 結果行「Work Area from Selection」を開く | 項目ページへ。0件なら条件リセット、通信失敗なら再試行（J-recover と共用） |
-| 3 | 項目ページ | 「自分に合うか」を確認: AE でコンポを開きレイヤー選択済み・ExtendScript 実行可・macOS/Windows | 不適合ならここで離脱（導入不要の単体 .jsx であることも明記） |
-| 4 | 項目ページ | 「何が変わるか」模式図で Before/After を確認 | タイムライン上のワークエリアが選択レイヤー範囲へ縮む模式図（模式図と明記） |
-| 5a | 項目ページ（ty-plus なし） | 「fit-selection.jsx をダウンロード」 | `.jsx` 1ファイルを取得。次は AE 側の手順へ |
-| 5b | 項目ページ（ty-plus あり） | 「パネルから追加する」→ Docs のパネル経由手順 | Preset Library のオンラインカタログから追加しワークスペースで実行 |
-| 6 | 項目ページ「AE での手順」 | AE: レイヤー選択 → ［ファイル］→［スクリプト］→［スクリプトファイルを実行］→ ダウンロードした `.jsx` を指定 | Web では完結しないため、実在メニューと対象ファイルを番号つきで示す |
-| 7 | 項目ページ「結果の確認」 | AE: ワークエリアバーが選択レイヤー範囲と一致することを目視。戻すときは一度の取り消し | 確認方法と復帰方法を同じ画面に置く。動かない場合は症状別リンク → Support |
+`Home`（実素材で導入価値を判断）→ `Get ty-plus`（OS 選択 → v0.14.0 ZXP）→ AE で install/restart → panel open → catalog から Work Area 追加 → 選択レイヤーで実行 → work area が選択範囲に変わることを確認（⌘Z で復帰）
 
-失敗分岐: レイヤー未選択・コンポ未選択・選択とコンポが非重複のとき、スクリプトは alert を出して終了する（実挙動）。項目ページの「うまくいかないとき」にこの3条件を先に確認させ、解消しない場合のみ Support の症状別復旧へ。
+- 画面: `screens/pages/home.webp`, `getTyPlus.webp`, `itemWorkArea.webp`
+- ボード: `screens/flows/jFirst.webp`
+- 「どこまでできればよいか」の終端 = work-area バーが選択レイヤー範囲をカバーし、Space でその範囲だけプレビューできること。
 
-## J-install: 初回導入と最初の成功
+## J-share — 投稿者が公開し、未ログインの受け手が AE で確かめる
 
-| # | 場所 | 操作 | 画面上の変化・次の状態 |
-| --- | --- | --- | --- |
-| 1 | Home | 「Get ty-plus」 | Get ty-plus へ |
-| 2 | Get ty-plus | 費用（無料/MIT）・形式（ZXP）・OS・AE・更新チャネルを確認し、自分の OS の取得ボタンを押す | 最新 Stable v0.10.3 の OS 別アセット。変更点抜粋が更新判断の文脈に置かれる |
-| 3 | Get ty-plus | 「3ステップ」: ZXP を CEP インストーラで導入 → AE 再起動 → ［ウィンドウ］→［拡張機能］→ ty-plus | Web 外作業は手順と確認方法のみ。署名/公証の注意も同画面 |
-| 4 | Docs（つまずき時） | 「パネルが表示されない」等の症状から復旧手順へ | 症状別の確認項目。解消しなければ Support へ |
-| 5 | AE | パネルを開き、Preset Library のオンラインカタログから work-area を追加して実行 | J-core の 5b 以降に合流。完了の観測はワークエリア変化 |
+`Publish`（ZIP → 詳細 → recipient preview → publish）→ `Manage`（share URL をコピーして送る）→ 受け手が未ログインで URL を直接開く → `Item — work-area`（何が変わるか・前提・作者・license・2 経路が単独で完結）→ 分岐:
 
-## J-share: 共有リンク直入
+- **Branch A（未導入）**: `.jsx` ダウンロード → AE File → Scripts → Run Script File
+- **Branch B（導入済み）**: パネルの catalog → workspace に追加 → 実行
 
-| # | 場所 | 操作 | 画面上の変化・次の状態 |
-| --- | --- | --- | --- |
-| 1 | 項目ページ（リンク直入） | タイトル・用途・適否を確認 | サイト内発見と同一ページ。パンくず的に「Tools に戻る」「このページの URL をコピー」を置き、共有の往復を支える |
-| 2 | 項目ページ | ty-plus 未導入なら単体 `.jsx` 経路、導入済みならパネル経路を選択 | 導入要否がページ内で分岐し、不要なら AE 手順へ直行できる |
-| 3 | 項目ページ | 「結果の確認」で完了を観測 | J-core と同じ確認・復帰・失敗分岐 |
+どちらも AE で実行 → 結果確認 → 必要なら `Get ty-plus` へ。
 
-## J-creator: 投稿と管理
+- 画面: `screens/pages/publish.webp`, `manage.webp`, `itemWorkArea.webp`, `getTyPlus.webp`
+- ボード: `screens/flows/jShare.webp`
 
-| # | 場所 | 操作 | 画面上の変化・次の状態 |
-| --- | --- | --- | --- |
-| 1 | フッター / Docs | 「Share your work」→ `/dashboard` | ログイン画面（Google / GitHub）。消費ナビには出さない |
-| 2 | Publish | 入力源を選択: ZIP アップロード or 既存 GitHub Release（リポジトリ・任意でタグ） | ZIP の場合、タイトル・バージョン・ライセンス等をフォーム入力。`ty-plus.manifest.json` は入力から自動生成される旨を明示 |
-| 3 | Publish | メタデータ入力: タイトル、説明、ライセンス、対応 platform、権利確認 | contentId/version/licenseId/platforms の生入力を求めない。適合しない形式・検証失敗はその場で明示 |
-| 4 | Publish（公開前確認） | 公開される内容・メタデータ・ファイル一覧を確認し、権利に問題ないことをチェックして公開 | 確認を通らないと公開ボタンは活性化しない設計。修正はフォームへ戻る |
-| 5 | Manage | パッケージ一覧から対象を開く | 版一覧・メタデータ・公開状態 |
-| 6 | Manage | メタデータ更新（新版入力で既存値を引き継ぐ）または撤回 | 撤回は「カタログから消える・既に取得した利用者への影響」を説明する確認ダイアログを経て実行 |
+## J-recover — いまの作業に戻る
 
-## J-recover: 失敗と復帰
+入口は Item の trouble リンク / Docs / `Support — recover` の 3 箇所。「パネルが開かない」（導入系）と「実行したが範囲が変わらない」（実行系）を分離。
 
-| # | 場所 | 操作 | 画面上の変化・次の状態 |
-| --- | --- | --- | --- |
-| 1 | Tools / 項目ページ | ダウンロード失敗・API 不通 | 再試行ボタンと「ローカルのパネル機能は影響を受けない」旨。繰り返し失敗なら Support の症状別へ |
-| 2 | Tools | 検索0件 | 「条件をリセット」と job 絞り込み候補。存在しない項目を装わない |
-| 3 | 項目ページ | スクリプトが動かない | 3条件（コンポ選択・レイヤー選択・重なり）の確認を先に提示 → 解消しなければ Support「スクリプトが動かない」 |
-| 4 | Support | 症状索引から該当症状を選ぶ | 復旧手順（導入確認・再起動・権限/セキュリティ設定等、実在する確認項目）を番号つきで提示 |
-| 5 | Support | 手順で解決しない | 報告フォームへ。ページ URL・試したこと・環境の記入を促す。報告は未解決時の最終手段として位置づける |
+症状選択 → check（comp/選択/重なり）→ fix → **同じ操作を再試行** → judge（work area が選択範囲か）→ 未解決時のみ GitHub 報告（ページ URL・失敗 step・OS+AE version を要求）。
 
-## 画面-動線対応表
+- 画面: `screens/pages/support.webp`, `itemWorkArea.webp`
+- ボード: `screens/flows/jRecover.webp`
 
-| .pen フレーム（Screens ページ） | 主に使う動線 |
-| --- | --- |
-| Home | J-core(1), J-install(1), J-creator 導線の入口 |
-| Tools | J-core(1-2), J-recover(1-2) |
-| Tools — empty | J-recover(2) |
-| Tools — offline | J-recover(1) |
-| Item — work-area | J-core(3-7), J-share 全体 |
-| Get ty-plus | J-install(1-3), 更新判断の文脈 |
-| Docs | J-install(4), J-creator(1) 導線, J-recover(4) の詳細版 |
-| Support | J-recover(3-5) |
-| Publish | J-creator(2-4) |
-| Manage | J-creator(5-6) |
+## 状態画面
+
+- `Tools — empty`: 0 件を正直に表示 + リセット導線（`screens/pages/toolsEmpty.webp`）
+- `Tools — offline`: catalog 未到達。パネルのローカル機能は無影響と明記 + Retry（`screens/pages/toolsOffline.webp`）
+- 公開後撤回: `Manage` の影響説明つき確認ダイアログ（`screens/pages/manage.webp`）
