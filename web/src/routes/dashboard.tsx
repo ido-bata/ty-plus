@@ -10,6 +10,7 @@ export const Route = createFileRoute("/dashboard")({
 	head: () => ({
 		meta: [
 			{ title: i18n.t("dashboard.metaTitle", { ns: "web" }) },
+			{ name: "robots", content: "noindex" },
 			{
 				name: "description",
 				content: i18n.t("dashboard.metaDescription", { ns: "web" }),

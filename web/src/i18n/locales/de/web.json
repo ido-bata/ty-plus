@@ -345,6 +345,7 @@
 		},
 		"results": {
 			"showing": "{{from}}–{{to}} von {{total}} angezeigt",
+			"title": "Ergebnisse",
 			"emptyTitle": "Keine Ergebnisse",
 			"emptyBody": "Nichts passt zur aktuellen Suche oder den Filtern. Versuche andere Stichwörter oder setze die Filter zurück."
 		},

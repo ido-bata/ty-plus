@@ -345,6 +345,7 @@
 		},
 		"results": {
 			"showing": "{{total}}개 중 {{from}}–{{to}}개 표시",
+			"title": "결과",
 			"emptyTitle": "결과 없음",
 			"emptyBody": "현재 검색 또는 필터와 일치하는 항목이 없습니다. 다른 키워드를 사용하거나 필터를 지워 보세요."
 		},

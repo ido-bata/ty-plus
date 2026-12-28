@@ -346,6 +346,7 @@
 		},
 		"results": {
 			"showing": "A mostrar {{from}}–{{to}} de {{total}}",
+			"title": "Resultados",
 			"emptyTitle": "Sem resultados",
 			"emptyBody": "Nada corresponde à pesquisa ou aos filtros atuais. Tenta outras palavras-chave ou repõe os filtros."
 		},

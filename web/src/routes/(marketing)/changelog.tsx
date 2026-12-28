@@ -3,6 +3,7 @@ import { Badge, Button, cx, Notice } from "@ty-plus/ui";
 import { Trans, useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
 import { i18n } from "../../i18n";
+import { formatPublishedDate } from "../../lib/catalog/format";
 import { releaseExcerpt } from "../../lib/release-excerpt";
 import {
 	classifyChannel,
@@ -62,6 +63,7 @@ const notesDetails = css({
 
 const notesBody = css({
 	whiteSpace: "pre-wrap",
+	overflowWrap: "anywhere",
 	color: "text.muted",
 	marginBlockStart: "0.5rem",
 });
@@ -106,7 +108,7 @@ function ReleaseRow({ release }: { release: ReleaseInfo }) {
 			</div>
 			<div className={s.releaseMeta}>
 				<time dateTime={release.publishedAt}>
-					{release.publishedAt.slice(0, 10)}
+					{formatPublishedDate(release.publishedAt, i18n.language)}
 				</time>
 				<Badge tone={channelTone[channel]}>
 					{t(

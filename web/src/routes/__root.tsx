@@ -84,7 +84,9 @@ function RootComponent() {
 					{t("chrome:skipToContent")}
 				</a>
 				<SiteHeader />
-				<Outlet />
+				<div id="main" tabIndex={-1}>
+					<Outlet />
+				</div>
 				<SiteFooter />
 			</RootDocument>
 		</I18nextProvider>
@@ -100,7 +102,7 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
 				<HeadContent />
 			</head>
 			<body>
-				<div id="main">{children}</div>
+				{children}
 				<Scripts />
 			</body>
 		</html>

@@ -31,6 +31,8 @@ const header = css({
 		position: "static",
 		display: "flex",
 		flexDirection: "row",
+		alignItems: "center",
+		gap: "0.25rem",
 		inlineSize: "auto",
 		maxInlineSize: "none",
 		blockSize: "auto",
@@ -43,12 +45,16 @@ const header = css({
 		backgroundColor: "transparent",
 		boxShadow: "none",
 	},
-	"&.is-measuring [data-menu-button], &.is-measuring [data-header-cta]": {
+	"&.is-measuring [data-menu-button]": {
 		display: "none",
 	},
 	// Wide layout: inline navigation, hide the collapsed trigger.
 	"&.is-wide [data-menu-button]": { display: "none" },
 	"&:not(.is-wide) [data-header-cta]": { display: "none" },
+	// The measuring pass simulates the wide layout, where the CTA is
+	// visible — hiding it would underestimate the row width and flip the
+	// layout to wide while the CTA still overflows the header.
+	"&.is-measuring [data-header-cta]": { display: "contents" },
 	"&.is-wide [data-site-menu]": {
 		position: "static",
 		display: "flex",
@@ -244,6 +250,7 @@ export function SiteHeader() {
 				<nav className={nav} aria-label={t("chrome:nav.primary")}>
 					<IconButton
 						data-menu-button
+						size="lg"
 						aria-label={t("chrome:nav.menu")}
 						aria-controls={MENU_ID}
 						popoverTarget={MENU_ID}
@@ -274,7 +281,11 @@ export function SiteHeader() {
 								<Link
 									to={link.to}
 									className={menuLink}
-									aria-current={pathname === link.to ? "page" : undefined}
+									aria-current={
+										pathname === link.to || pathname.startsWith(`${link.to}/`)
+											? "page"
+											: undefined
+									}
 								>
 									{t(link.labelKey)}
 								</Link>

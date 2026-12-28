@@ -27,12 +27,14 @@ const cardTitle = css({
 	lineHeight: "snug",
 	color: "text.primary",
 	margin: 0,
+	overflowWrap: "break-word",
 });
 
 const description = css({
 	fontSize: "sm",
 	color: "text.muted",
 	margin: 0,
+	overflowWrap: "break-word",
 });
 
 const metaRow = css({

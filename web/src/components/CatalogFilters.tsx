@@ -66,7 +66,13 @@ export function CatalogFilters({ search }: { search: CatalogRouteSearch }) {
 	};
 
 	return (
-		<form className={form} onSubmit={onSubmit} role="search">
+		<form
+			key={JSON.stringify(search)}
+			className={form}
+			onSubmit={onSubmit}
+			role="search"
+			aria-label={t("catalog.filters.queryLabel")}
+		>
 			<div className={qField}>
 				<SearchField
 					icon={Search}
