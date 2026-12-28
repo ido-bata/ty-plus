@@ -21,6 +21,25 @@ pub enum Target {
 }
 
 impl Target {
+    pub fn current() -> io::Result<Self> {
+        match (std::env::consts::OS, std::env::consts::ARCH) {
+            ("macos", "aarch64") => Ok(Self::MacArm64),
+            ("macos", "x86_64") => Ok(Self::MacX64),
+            ("windows", "x86_64") => Ok(Self::WindowsX64),
+            _ => Err(io::Error::new(
+                io::ErrorKind::Unsupported,
+                "Unsupported native update target.",
+            )),
+        }
+    }
+
+    pub fn architecture(self) -> &'static str {
+        match self {
+            Self::MacArm64 => "aarch64",
+            Self::MacX64 | Self::WindowsX64 => "x86_64",
+        }
+    }
+
     pub fn platform(self) -> &'static str {
         match self {
             Self::MacArm64 | Self::MacX64 => "macos",

@@ -31,6 +31,9 @@ fn prepare_bridge(out: &Path) -> std::io::Result<()> {
 }
 
 fn main() {
+    if env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("macos") {
+        return;
+    }
     let root = Path::new(".");
     let scratch = PathBuf::from(env::var_os("OUT_DIR").expect("Cargo output")).join("bridge");
     let project = if root.join("node_modules/.bin/tsc").is_file() {

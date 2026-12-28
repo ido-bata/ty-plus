@@ -7,6 +7,10 @@ license = "MIT"
 
 [workspace]
 
+[[bin]]
+name = "ty-plus-updater"
+path = "src/store/updater_cli.rs"
+
 [dependencies]
 fs2 = "0.4"
 memchr = "2"

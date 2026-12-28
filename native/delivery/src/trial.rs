@@ -14,6 +14,138 @@ const MAC: Target = Target::MacArm64;
 const SETTINGS: &str = "settings/app.json";
 const ORIGINAL: &[u8] = br#"{"language":"ja"}"#;
 const NATIVE: &[u8] = br#"{"language":"en"}"#;
+use ty_plus_workspace::generation::Running;
+
+fn plugin(pair: &Installation) -> PathBuf {
+    pair.distribution
+        .as_ref()
+        .unwrap()
+        .join(crate::fixtures::MAC)
+}
+
+#[test]
+fn failed_first_panel_cannot_loop_or_approve_the_worker_only_trial() {
+    let (_tmp, root, old) = setup();
+    let open = || Store::open(&root, &old, "0.14.0", MAC).unwrap();
+    let mut store = open();
+    let first = run(&mut store, "0.15.0", |_| Ok(())).unwrap();
+    fs::write(first.workspace.join(SETTINGS), NATIVE).unwrap();
+    let second = run(&mut store, "0.16.0", |_| Ok(())).unwrap();
+    drop(store);
+    assert!(
+        Running::open_panel(&plugin(&second), "0.16.0", |_| Err(io::Error::other(
+            "worker exited"
+        )))
+        .is_err()
+    );
+    assert!(Running::open_panel(&plugin(&second), "0.16.0", |_| panic!(
+        "repeated failed startup"
+    ))
+    .is_err());
+    let store = open();
+    assert_eq!(store.current().unwrap(), first);
+    drop(store);
+    assert!(Running::attach(&plugin(&second), "0.16.0").is_err());
+    let panel = Running::open_panel(&plugin(&first), "0.15.0", |_| Ok(())).unwrap();
+    let message = panel.update_notice().unwrap();
+    assert!(message.contains("First startup failed") && message.contains("Check now"));
+    assert_eq!(
+        fs::read(panel.workspace().unwrap().join(SETTINGS)).unwrap(),
+        NATIVE
+    );
+    assert_eq!(fs::read(old.join(SETTINGS)).unwrap(), ORIGINAL);
+    drop(panel);
+    let repeated = Running::open_panel(&plugin(&first), "0.15.0", |_| Ok(())).unwrap();
+    assert_eq!(repeated.workspace().unwrap(), first.workspace);
+}
+
+#[test]
+fn restart_after_provisional_publication_restores_both_previous_components() {
+    let (_tmp, root, old) = setup();
+    let open = || Store::open(&root, &old, "0.14.0", MAC).unwrap();
+    let mut store = open();
+    let first = run(&mut store, "0.15.0", |_| Ok(())).unwrap();
+    let before = super::read(&root.join(STATE)).unwrap();
+    let second = run(&mut store, "0.16.0", |_| Ok(())).unwrap();
+    let mut interrupted = super::read(&root.join(STATE)).unwrap();
+    interrupted["trial"] = interrupted["active"].clone();
+    interrupted["prior"] = before.clone();
+    store.write(&interrupted).unwrap();
+    drop(store);
+    assert!(Running::attach(&plugin(&second), "0.16.0").is_err());
+    assert!(Running::attach(&plugin(&first), "0.15.0").is_err());
+    let recovered = open();
+    assert_eq!(recovered.current().unwrap(), first);
+    assert_eq!(super::read(&root.join(STATE)).unwrap(), before);
+    drop(recovered);
+    let session = Running::open_panel(&plugin(&first), "0.15.0", |_| Ok(())).unwrap();
+    assert!(session.update_notice().unwrap().contains("interrupted"));
+}
+
+#[test]
+fn rollback_preserves_a_busy_workspace_and_its_writer() {
+    let (_tmp, root, old) = setup();
+    let mut store = Store::open(&root, &old, "0.14.0", MAC).unwrap();
+    let current = run(&mut store, "0.15.0", |_| Ok(())).unwrap();
+    let lock = current.workspace.join("locks/persistence.lock");
+    fs::create_dir_all(&lock).unwrap();
+    assert!(store.rollback().is_err());
+    assert_eq!(store.current().unwrap(), current);
+    assert!(lock.is_dir());
+    assert_eq!(fs::read(old.join(SETTINGS)).unwrap(), ORIGINAL);
+}
+
+#[test]
+fn updater_waits_until_the_last_panel_process_exits() {
+    use std::{
+        io::{Read, Write},
+        process::{Command, Stdio},
+        thread,
+        time::{Duration, Instant},
+    };
+    const IMAGE: &str = "TY_PLUS_TEST_WRITER_GUARD";
+    const READY: &str = "TY_PLUS_TEST_WRITER_READY";
+    if let Some(image) = std::env::var_os(IMAGE) {
+        let guard = Running::attach(Path::new(&image), "0.15.0").unwrap();
+        fs::write(PathBuf::from(std::env::var_os(READY).unwrap()), b"attached").unwrap();
+        let mut one = [0];
+        io::stdin().read_exact(&mut one).unwrap();
+        assert_eq!(one, [1]);
+        drop(guard);
+        return;
+    }
+    let (_tmp, root, old) = setup();
+    let open = || Store::open(&root, &old, "0.14.0", MAC);
+    let first = run(&mut open().unwrap(), "0.15.0", |_| Ok(())).unwrap();
+    let mut children = Vec::new();
+    for number in 0..2 {
+        let ready = root.join(format!("writer-{number}"));
+        let mut child = Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "store::trial::updater_waits_until_the_last_panel_process_exits",
+            ])
+            .env(IMAGE, plugin(&first))
+            .env(READY, &ready)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .spawn()
+            .unwrap();
+        let start = Instant::now();
+        while !ready.is_file() {
+            assert!(child.try_wait().unwrap().is_none());
+            assert!(start.elapsed() < Duration::from_secs(10));
+            thread::sleep(Duration::from_millis(10));
+        }
+        children.push(child);
+    }
+    for mut child in children {
+        assert!(open().is_err());
+        child.stdin.take().unwrap().write_all(&[1]).unwrap();
+        assert!(child.wait().unwrap().success());
+    }
+    assert_eq!(open().unwrap().current().unwrap(), first);
+}
 
 fn setup() -> (tempfile::TempDir, PathBuf, PathBuf) {
     let tmp = tempfile::tempdir().unwrap();
@@ -44,14 +176,46 @@ fn run(
 }
 
 #[test]
+fn trial_response_does_not_approve_a_changed_distribution_or_workspace() {
+    for relative in [
+        "distribution/TyPlus.bundle/Contents/MacOS/TyPlus",
+        "ty-plus/presets/presets.json",
+    ] {
+        let (_tmp, root, old) = setup();
+        let mut store = Store::open(&root, &old, "0.14.0", MAC).unwrap();
+        let first = run(&mut store, "0.15.0", |_| Ok(())).unwrap();
+        let result = run(&mut store, "0.16.0", |trial| {
+            fs::write(trial.workspace.parent().unwrap().join(relative), b"changed")?;
+            Ok(())
+        });
+        assert!(result.is_err(), "a changed {relative} was activated");
+        assert_eq!(store.current().unwrap(), first);
+        assert_eq!(fs::read(old.join(SETTINGS)).unwrap(), ORIGINAL);
+    }
+}
+
+#[test]
+fn trial_response_cannot_commit_while_an_old_data_writer_is_active() {
+    let (_tmp, root, old) = setup();
+    let mut store = Store::open(&root, &old, "0.14.0", MAC).unwrap();
+    let first = run(&mut store, "0.15.0", |_| Ok(())).unwrap();
+    let lock = first.workspace.join("locks/persistence.lock");
+    let result = run(&mut store, "0.16.0", |_| {
+        fs::create_dir_all(&lock)?;
+        Ok(())
+    });
+    assert!(result.is_err(), "an active writer was ignored");
+    assert_eq!(store.current().unwrap(), first);
+    assert!(lock.is_dir());
+}
+
+#[test]
 fn fresh_installation_can_upgrade_without_a_cep_workspace() {
     let root = tempfile::tempdir().unwrap();
     let mut store = Store::fresh(root.path(), MAC).unwrap();
     assert!(store.current().is_err());
-    run(&mut store, "0.15.0", |trial| {
-        fs::write(trial.workspace.join(SETTINGS), NATIVE)
-    })
-    .unwrap();
+    let first = run(&mut store, "0.15.0", |_| Ok(())).unwrap();
+    fs::write(first.workspace.join(SETTINGS), NATIVE).unwrap();
     let second = run(&mut store, "0.16.0", |_| Ok(())).unwrap();
     assert_eq!(fs::read(second.workspace.join(SETTINGS)).unwrap(), NATIVE);
     assert_eq!(store.rollback().unwrap().version, "0.15.0");
@@ -63,9 +227,10 @@ fn copy_on_upgrade_and_return_to_the_untouched_original() {
     let mut store = Store::open(&root, &old, "0.14.0", MAC).unwrap();
     let active = run(&mut store, "0.15.0", |trial| {
         assert_eq!(fs::read(trial.workspace.join(SETTINGS))?, ORIGINAL);
-        fs::write(trial.workspace.join(SETTINGS), NATIVE)
+        Ok(())
     })
     .unwrap();
+    fs::write(active.workspace.join(SETTINGS), NATIVE).unwrap();
     assert!(active.distribution.unwrap().join("TyPlus.bundle").is_dir());
     assert_eq!(
         fs::read(store.current().unwrap().workspace.join(SETTINGS)).unwrap(),
@@ -82,10 +247,8 @@ fn recover_after_interrupted_validation_then_retry_and_roll_back_both_components
     let (_tmp, root, old) = setup();
     let open = || Store::open(&root, &old, "0.14.0", MAC).unwrap();
     let mut store = open();
-    let first = run(&mut store, "0.15.0", |trial| {
-        fs::write(trial.workspace.join(SETTINGS), NATIVE)
-    })
-    .unwrap();
+    let first = run(&mut store, "0.15.0", |_| Ok(())).unwrap();
+    fs::write(first.workspace.join(SETTINGS), NATIVE).unwrap();
     let interrupted = catch_unwind(AssertUnwindSafe(|| {
         run(&mut store, "0.16.0", |trial| {
             assert_eq!(fs::read(trial.workspace.join(SETTINGS))?, NATIVE);
@@ -102,10 +265,8 @@ fn recover_after_interrupted_validation_then_retry_and_roll_back_both_components
     assert_eq!(restored.distribution, first.distribution);
     assert_eq!(restored.workspace, first.workspace);
     assert_eq!(fs::read(restored.workspace.join(SETTINGS)).unwrap(), NATIVE);
-    run(&mut store, "0.16.0", |trial| {
-        fs::write(trial.workspace.join(SETTINGS), ORIGINAL)
-    })
-    .unwrap();
+    let next = run(&mut store, "0.16.0", |_| Ok(())).unwrap();
+    fs::write(next.workspace.join(SETTINGS), ORIGINAL).unwrap();
     assert_eq!(store.current().unwrap().version, "0.16.0");
     let previous = store.rollback().unwrap();
     assert_eq!(previous.version, "0.15.0");

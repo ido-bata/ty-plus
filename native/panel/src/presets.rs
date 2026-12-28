@@ -40,8 +40,14 @@ enum Action {
     Restore(Entry),
     Update(Entry),
     Remove(Approval),
+    DeleteOriginal(Approval),
     Inspect(Entry, Connection),
     Run(Box<Review>, Approval, Connection),
+}
+
+enum Confirm {
+    Removal(Ticket, String),
+    Deletion(Ticket, String),
 }
 
 #[derive(Clone)]
@@ -135,6 +141,7 @@ impl Action {
             Self::Save(title, _) => format!("Saving {title}…"),
             Self::Restore(entry) => format!("Restoring {}…", entry.title),
             Self::Remove(_) => "Removing the registration…".into(),
+            Self::DeleteOriginal(_) => "Deleting the registration and original…".into(),
             Self::Inspect(entry, _) => {
                 format!("Checking {} and the current selection…", entry.title)
             }
@@ -228,6 +235,10 @@ impl Action {
                 library::confirm_removal(root, approval)?;
                 "Removed every placement. Original files are unchanged."
             }
+            Self::DeleteOriginal(approval) => {
+                library::confirm_deletion(root, approval)?;
+                "Removed every placement and deleted the managed original."
+            }
             Self::Inspect(entry, Connection { ctx, lease }) => {
                 let review = Review::inspect_with(root, entry, || {
                     ctx.call(move |ae| {
@@ -291,7 +302,7 @@ pub struct Editor {
     pending: Option<Receiver<Result<Outcome, Failed>>>,
     connection: Option<Connection>,
     script: Option<(Ticket, Box<Review>)>,
-    confirm: Option<(Ticket, String)>,
+    confirm: Option<Confirm>,
     started: bool,
     creating: bool,
     on_panel: bool,
@@ -637,16 +648,30 @@ impl Editor {
             }
             return None;
         }
-        if let Some((ticket, title)) = &self.confirm {
-            let [abort, confirm] = crate::ui::actions::removal(ui, title);
-            let (cancel, remove) = (abort.clicked(), confirm.clicked());
+        if let Some(confirm) = &self.confirm {
+            let (ticket, title, deleting) = match confirm {
+                Confirm::Removal(ticket, title) => (ticket, title, false),
+                Confirm::Deletion(ticket, title) => (ticket, title, true),
+            };
+            let [abort, confirm_button] = if deleting {
+                crate::ui::actions::deletion(ui, title)
+            } else {
+                crate::ui::actions::removal(ui, title)
+            };
+            let (cancel, remove) = (abort.clicked(), confirm_button.clicked());
             if cancel || remove {
                 let approval = self.panel.answer(ticket, remove && !cancel);
                 self.confirm = None;
                 if cancel {
                     self.status = "Cancelled. No changes.".into();
                 }
-                return approval.map(Action::Remove);
+                return approval.map(|approval| {
+                    if deleting {
+                        Action::DeleteOriginal(approval)
+                    } else {
+                        Action::Remove(approval)
+                    }
+                });
             }
             return None;
         }

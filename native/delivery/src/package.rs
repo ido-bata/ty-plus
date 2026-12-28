@@ -101,15 +101,28 @@ fn worker_path(
     let manifest = format!("{resources}worker/manifest.json");
     let bytes = entry(archive, &manifest, MANIFEST_LIMIT)?;
     let doc: Value = serde_json::from_slice(&bytes)?;
-    let worker = &doc["workers"][platform];
     let version = &candidate.version;
     let core = format!("{}.{}.{}", version.major, version.minor, version.patch);
+    let relative = validate_manifest(&doc, platform, &core, hash, pin)?;
+    save(root, &manifest, &bytes, false)?;
+    Ok(format!("{resources}{relative}"))
+}
+
+pub(crate) fn validate_manifest(
+    doc: &Value,
+    platform: &str,
+    core: &str,
+    hash: &str,
+    pin: &str,
+) -> io::Result<String> {
+    let worker = &doc["workers"][platform];
+    let mac = platform == "macos";
     let ext = if mac { "" } else { ".exe" };
     let relative = format!("worker/versions/{hash}/{platform}/operation-worker{ext}");
     let algorithm = if mac { "codesign" } else { "authenticode" };
     if doc["productVersion"] != core
         || doc["extensionVersion"] != core
-        || !compatible_protocol(&doc)
+        || !compatible_protocol(doc)
         || doc["trust"]["mode"] != "release"
         || doc["trust"]
             .get("signature")
@@ -123,8 +136,7 @@ fn worker_path(
     {
         return Err(invalid("worker manifest"));
     }
-    save(root, &manifest, &bytes, false)?;
-    Ok(format!("{resources}{relative}"))
+    Ok(relative)
 }
 
 fn companion_files(archive: &mut Archive<'_>, root: &Path, mac: bool) -> io::Result<()> {

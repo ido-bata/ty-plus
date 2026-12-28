@@ -169,16 +169,29 @@ fn listing(mut fetch: impl FnMut(&str) -> io::Result<Vec<u8>>) -> io::Result<Vec
 }
 
 pub fn run(args: Vec<String>) -> io::Result<()> {
-    if args == ["describe"] {
+    if args == ["describe"] || args.first().is_some_and(|a| a == "trial") {
         let package: serde_json::Value =
             serde_json::from_str(include_str!("../../../../package.json"))?;
-        let description = serde_json::json!({
+        let mut description = serde_json::json!({
             "productVersion": package["version"].as_str().ok_or_else(rejected)?,
             "protocolVersion": ty_plus_protocol::CURRENT_PROTOCOL_VERSION,
             "platform": std::env::consts::OS,
             "architecture": std::env::consts::ARCH,
             "actions": ["feed", "archive"]
         });
+        if args[0] == "trial" {
+            let [_, challenge] = args.as_slice() else {
+                return Err(rejected());
+            };
+            if challenge.len() != 64 || !challenge.bytes().all(|c| c.is_ascii_hexdigit()) {
+                return Err(rejected());
+            }
+            // main has already checked this digest against the running image.
+            // The opaque challenge supplies no file path, URL or write ability.
+            let digest = std::env::var("TY_PLUS_WORKER_ARTIFACT_SHA256").map_err(|_| rejected())?;
+            description["trial"] = serde_json::json!(challenge);
+            description["worker"] = serde_json::json!(digest);
+        }
         return io::stdout()
             .lock()
             .write_all(&serde_json::to_vec(&description)?);
