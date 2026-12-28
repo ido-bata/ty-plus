@@ -24,6 +24,11 @@ impl Data {
     pub(crate) fn document(&self) -> &Background {
         &self.doc
     }
+
+    /// Decoded pixels of the committed document's image layers.
+    pub(crate) fn images(&self) -> &Images {
+        &self.images
+    }
 }
 
 impl super::grid::Backdrop for Data {
@@ -497,13 +502,22 @@ pub(crate) mod edit {
             }
         }
 
-        pub fn ui(&mut self, ui: &mut Ui<'_>, busy: bool) -> Option<Outcome> {
+        /// `preview` is the draft composited by the shelf; `None` hides it.
+        pub fn ui(
+            &mut self,
+            ui: &mut Ui<'_>,
+            busy: bool,
+            preview: Option<cpui::Bitmap>,
+        ) -> Option<Outcome> {
             let mut outcome = None;
             ui.heading(tr(ui, "Panel background")).w_fill();
             ui.text(format!("Panel {}", self.panel))
                 .text_sm()
                 .muted()
                 .w_fill();
+            if let Some(bitmap) = preview {
+                ui.image(&bitmap).size(320., 180.);
+            }
             for i in 0..self.doc.layers.len() {
                 let active = i == self.selected;
                 ui.row().gap(4).w_fill().children(|ui| {

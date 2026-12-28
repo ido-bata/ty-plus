@@ -8,8 +8,9 @@ use super::{
     preferences::{Action, Editor},
 };
 use crate::dock::Lease;
-use cpui::Ui;
+use cpui::{Bitmap, Ui};
 use std::{
+    collections::BTreeSet,
     path::{Path, PathBuf},
     sync::{
         mpsc::{channel, Receiver, TryRecvError},
@@ -217,6 +218,10 @@ pub struct Shelf {
     pub status: String,
     background_edit: Option<edit::Editor>,
     background_doc: Option<Background>,
+    background_data: Option<Arc<Data>>,
+    preview_images: background::Images,
+    preview_tried: BTreeSet<String>,
+    preview_cache: Option<(String, Bitmap)>,
     tabs: [Tab; 5],
     reveal: Option<String>,
     location: fn() -> Result<Location, Failed>,
@@ -242,6 +247,10 @@ impl Default for Shelf {
             status: String::new(),
             background_edit: None,
             background_doc: None,
+            background_data: None,
+            preview_images: Default::default(),
+            preview_tried: Default::default(),
+            preview_cache: None,
             tabs: Default::default(),
             reveal: None,
             location,
@@ -651,6 +660,10 @@ impl Shelf {
             self.source.clear();
             self.destination.clear();
             self.background_edit = None;
+            self.background_data = None;
+            self.preview_images.clear();
+            self.preview_tried.clear();
+            self.preview_cache = None;
         }
         self.number = page.number;
         if self
@@ -665,6 +678,7 @@ impl Shelf {
         self.tiles = page.tiles;
         self.items = page.items;
         self.background_doc = page.background.as_ref().map(|data| data.document().clone());
+        self.background_data = page.background.clone();
         let background = page.background.map(|data| {
             let data: Arc<dyn super::grid::Backdrop> = data;
             data
@@ -1009,10 +1023,74 @@ impl Shelf {
         self.background_edit.is_some()
     }
 
+    /// Composite the editor's draft so layer edits are visible before saving.
+    /// Image paths the saved document never decoded are read once through the
+    /// same managed-file checks as the committed surface.
+    fn background_preview(&mut self, ui: &Ui<'_>) -> Option<Bitmap> {
+        const WIDTH: u32 = 640;
+        const HEIGHT: u32 = 360;
+        let editor = self.background_edit.as_ref()?;
+        let root = self.root.as_ref()?;
+        let data = self.background_data.as_ref()?;
+        for layer in editor.doc.enabled() {
+            let Some(path) = layer.image_path.as_deref().map(str::trim) else {
+                continue;
+            };
+            if path.is_empty()
+                || layer.image_source == Some(ty_plus_tiles::workspace::background::Source::Url)
+                || self.preview_tried.contains(path)
+                || self.preview_images.contains_key(path)
+                || data.images().contains_key(path)
+            {
+                continue;
+            }
+            if data.images().len() + self.preview_images.len() >= 16 {
+                break;
+            }
+            self.preview_tried.insert(path.to_owned());
+            if let Ok(image) = ty_plus_tiles::preview::surface(root, Path::new(path)) {
+                self.preview_images
+                    .insert(path.to_owned(), (image.width, image.height, image.rgba));
+            }
+        }
+        let signature = format!("{:?}", editor.doc);
+        if let Some((cached, bitmap)) = &self.preview_cache {
+            if *cached == signature {
+                return Some(bitmap.clone());
+            }
+        }
+        let saved = data.images();
+        let extra = &self.preview_images;
+        let lookup = |path: &str| {
+            saved
+                .get(path)
+                .cloned()
+                .or_else(|| extra.get(path).cloned())
+        };
+        let theme = ui.theme();
+        let base = [
+            (theme.background.r * 255.).round() as u8,
+            (theme.background.g * 255.).round() as u8,
+            (theme.background.b * 255.).round() as u8,
+        ];
+        let (w, h, rgba) = ty_plus_tiles::workspace::background::surface(
+            &editor.doc,
+            WIDTH,
+            HEIGHT,
+            1.0,
+            base,
+            &lookup,
+        )?;
+        let bitmap = Bitmap::from_rgba(w, h, rgba)?;
+        self.preview_cache = Some((signature, bitmap.clone()));
+        Some(bitmap)
+    }
+
     /// Draw the open background editor. `Some` carries the request to start;
     /// closing the editor clears the state and returns `None`.
     pub fn background_ui(&mut self, ui: &mut Ui<'_>, busy: bool) -> Option<Request> {
-        match self.background_edit.as_mut()?.ui(ui, busy) {
+        let preview = self.background_preview(ui);
+        match self.background_edit.as_mut()?.ui(ui, busy, preview) {
             Some(edit::Outcome::Save(save)) => Some(Request::Background(save)),
             Some(edit::Outcome::Close) => {
                 self.background_edit = None;
