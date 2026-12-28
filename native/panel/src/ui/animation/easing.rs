@@ -7,8 +7,8 @@ use super::{
 use crate::editing::{unchanged, Controls, Failed, Host};
 #[cfg(test)]
 use crate::fixture::{
-    easing_apply as apply, easing_paste as paste_fixture, easing_segment as read_interval,
-    easing_values as values_fixture,
+    easing_apply as apply, easing_label_names as names_fixture, easing_paste as paste_fixture,
+    easing_segment as read_interval, easing_values as values_fixture,
 };
 #[cfg(not(test))]
 use crate::generated::scripts;
@@ -65,7 +65,9 @@ fn preview(host: &Host<'_>, curve: Curve) -> Result<EasingPlan, Failed> {
 }
 
 fn resolve(host: &Host<'_>, plan: &EasingPlan) -> Result<EasingPlan, Failed> {
-    preview(host, plan.definition)
+    let mut next = preview(host, plan.definition)?;
+    next.changes.label = plan.changes.label;
+    Ok(next)
 }
 
 #[cfg(not(test))]
@@ -76,6 +78,7 @@ fn apply(host: &Host<'_>, plan: EasingPlan) -> Result<String, Failed> {
     let outgoing = bridge(plan.changes.outgoing)?;
     let incoming = bridge(plan.changes.incoming)?;
     let samples = plan.definition.samples().to_vec();
+    let label = f64::from(plan.changes.label.unwrap_or(0));
     let reply = host
         .ctx
         .with_undo_group("Ty Plus Easing", move |ctx| {
@@ -88,6 +91,7 @@ fn apply(host: &Host<'_>, plan: EasingPlan) -> Result<String, Failed> {
                     outgoing,
                     incoming,
                     samples,
+                    label,
                 ))
             })
         })
@@ -176,6 +180,18 @@ fn apply_values(host: &Host<'_>, plan: ValuesPlan) -> Result<String, Failed> {
     paste_fixture(host, &plan.target, plan.values)
 }
 
+#[cfg(not(test))]
+fn label_names(host: &Host<'_>) -> Result<Vec<Option<String>>, Failed> {
+    scripts::label_color_names(&ScriptContext::new(host.ae))
+        .map(|reply| reply.names)
+        .map_err(|_| unchanged("AE could not read the label colors."))
+}
+
+#[cfg(test)]
+fn label_names(host: &Host<'_>) -> Result<Vec<Option<String>>, Failed> {
+    names_fixture(host)
+}
+
 fn graph(ui: &mut Ui<'_>, curve: Curve) {
     ui.canvas(Sizing::FILL, 48).paint(|p| {
         let (width, height) = p.size();
@@ -247,6 +263,9 @@ pub struct Editor {
     fine_tune: bool,
     status: String,
     clipboard: Option<Vec<Vec<f64>>>,
+    label: u8,
+    label_names: Option<Vec<Option<String>>>,
+    label_names_tried: bool,
 }
 
 impl Editor {
@@ -412,6 +431,21 @@ impl Editor {
             self.status = "Curve edited. Preview the target again.".into();
         }
         graph(ui, curve);
+        if self.label_names.is_none() && !self.label_names_tried {
+            self.label_names_tried = true;
+            self.label_names = controls.inspect(label_names).ok();
+        }
+        if let Some(names) = &self.label_names {
+            let mut options: Vec<(u8, String)> = vec![(0, tr(ui, "Keep AE labels").into())];
+            for n in 1..=16u8 {
+                let name = names
+                    .get(usize::from(n - 1))
+                    .and_then(|name| name.clone())
+                    .unwrap_or_else(|| format!("Label {n}"));
+                options.push((n, name));
+            }
+            ui.select(&mut self.label, &options).w_fill().response();
+        }
         let (save, inspect) = ui.row().w_fill().gap(4).children(|ui| {
             (
                 ui.button(tr(ui, "Save curve"))
@@ -450,7 +484,8 @@ impl Editor {
                 let _ = self.pending.take();
                 self.status = "Cancelled. Keys unchanged.".into();
             } else if commit.clicked() && !refreshed && !self.draft.failed {
-                let plan = self.pending.take().ok_or(Failed::Expired)?;
+                let mut plan = self.pending.take().ok_or(Failed::Expired)?;
+                plan.changes.label = (self.label > 0).then_some(self.label);
                 controls.submit_from(self.draft.origin.clone(), plan, resolve, apply)?;
                 self.status.clear();
             }

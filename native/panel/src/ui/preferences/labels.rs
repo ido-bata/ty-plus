@@ -270,6 +270,7 @@ pub fn tr<'s>(ui: &Ui<'_>, message: &'s str) -> &'s str {
         "Copy values" => "値をコピー",
         "Paste values" => "値を貼り付け",
         "Key values copied." => "キーの値をコピーしました。",
+        "Keep AE labels" => "AE のラベルを保持",
         "Slope" => "傾き",
         "Influence %" => "影響度（%）",
         "Outgoing" => "出る側",

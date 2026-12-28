@@ -33,6 +33,10 @@ interface ValuesResult {
 	outcome: "unchanged" | "applied" | "partial" | "unknown";
 	message: string;
 }
+interface LabelNamesRead {
+	names: (string | null)[];
+	reason: string;
+}
 
 function selectedEasingProperty(compId: number, layerId: number): OneDProperty {
 	if (!app.project) throw Error("Open a project.");
@@ -217,6 +221,7 @@ export function applyEasing(
 	outgoing: EaseSide,
 	incoming: EaseSide,
 	samples: number[],
+	labelColor: number,
 ): EaseResult {
 	try {
 		var p = selectedEasingProperty(compId, layerId);
@@ -256,6 +261,10 @@ export function applyEasing(
 			easeKind(incoming),
 			easeKind(b.outgoing),
 		);
+		if (labelColor > 0) {
+			p.setLabelAtKey(a.index, labelColor);
+			p.setLabelAtKey(b.index, labelColor);
+		}
 	} catch {
 		interrupted = true;
 	}
@@ -397,4 +406,46 @@ export function pasteKeyframeValues(
 			count +
 			" keys. Inspect or Undo in AE.",
 	};
+}
+
+// AE label preference key shapes vary across versions; try each in order.
+// names[i] is the display name for label index i + 1, or null when unset.
+export function labelColorNames(): LabelNamesRead {
+	var names: (string | null)[] = [];
+	for (var i = 0; i < 16; i++) names.push(null);
+	try {
+		var prefs = app.preferences;
+		if (!prefs || typeof prefs.getPrefAsString !== "function")
+			return { names: names, reason: "" };
+		var keyShapes = function (n: number): string[] {
+			return [
+				"Label Color - " + n,
+				"Label Color " + n,
+				"Label_Color_" + n,
+				"LabelColor" + n,
+			];
+		};
+		for (var n = 1; n <= 16; n++) {
+			var shapes = keyShapes(n);
+			for (var s = 0; s < shapes.length; s++) {
+				var value = "";
+				try {
+					value = String(
+						prefs.getPrefAsString(
+							"Main Pref Section",
+							shapes[s],
+							PREFType.PREF_Type_MACHINE_INDEPENDENT,
+						),
+					);
+				} catch {}
+				if (value) {
+					names[n - 1] = value;
+					break;
+				}
+			}
+		}
+		return { names: names, reason: "" };
+	} catch (error) {
+		return { names: names, reason: String(error) };
+	}
 }

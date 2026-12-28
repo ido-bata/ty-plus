@@ -370,6 +370,7 @@ pub fn easing_segment(_: &Host<'_>, layer: u32) -> Result<easing::Segment, Faile
 pub fn easing_apply(host: &Host<'_>, plan: easing::EasingPlan) -> Result<String, Failed> {
     host.ae.state.lock().unwrap().changes.push(json!({
         "easing":plan.definition,"layers":plan.target.layers,
+        "label":plan.changes.label,
         "out":plan.changes.outgoing,"in":plan.changes.incoming
     }));
     host.ae.record("easing");
@@ -380,6 +381,12 @@ pub fn easing_apply(host: &Host<'_>, plan: easing::EasingPlan) -> Result<String,
 pub fn easing_values(_: &Host<'_>, layer: u32) -> Result<Vec<Vec<f64>>, Failed> {
     let _ = layer;
     Ok(vec![vec![0.], vec![100.]])
+}
+
+pub fn easing_label_names(_: &Host<'_>) -> Result<Vec<Option<String>>, Failed> {
+    Ok((1..=16)
+        .map(|n| Some(format!("Fixture label {n}")))
+        .collect())
 }
 
 pub fn easing_paste(

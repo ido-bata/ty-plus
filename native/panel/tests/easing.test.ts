@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import {
 	applyEasing,
 	captureKeyframeValues,
+	labelColorNames,
 	pasteKeyframeValues,
 	readEasing,
 } from "../scripts/easing";
@@ -58,6 +59,10 @@ class Stream {
 		this.writes.push(i);
 		this.keyVals[i] = Array.isArray(v) ? v[0] : v;
 	}
+	labels: Record<number, number> = {};
+	setLabelAtKey(i: number, color: number) {
+		this.labels[i] = color;
+	}
 	valueAtTime(time: number, pre: boolean) {
 		expect(pre).toBe(true);
 		const t = (time - 9) / 4;
@@ -78,7 +83,13 @@ class Composition {
 }
 const previous = Object.getOwnPropertyDescriptors(globalThis);
 const host = {
-	app: { project: { activeItem: new Composition() } },
+	app: {
+		project: { activeItem: new Composition() },
+		preferences: {
+			getPrefAsString: (_section: string, key: string) =>
+				key === "Label Color 5" ? "Rose" : "",
+		},
+	},
 	CompItem: Composition,
 	Property: Stream,
 	PropertyValueType: { OneD: "one" },
@@ -89,6 +100,7 @@ const host = {
 		HOLD: "hold",
 	},
 	KeyframeEase: Ease,
+	PREFType: { PREF_Type_MACHINE_INDEPENDENT: 8813 },
 };
 beforeEach(() => {
 	host.app.project.activeItem = new Composition();
@@ -103,7 +115,10 @@ afterEach(() => {
 const layer = () => host.app.project.activeItem.selectedLayers[0];
 const stream = () => layer().selectedProperties[0];
 const read = () => readEasing(7, 31);
-const transfer = (before: NonNullable<ReturnType<typeof read>["segment"]>) =>
+const transfer = (
+	before: NonNullable<ReturnType<typeof read>["segment"]>,
+	labelColor = 0,
+) =>
 	applyEasing(
 		7,
 		31,
@@ -111,6 +126,7 @@ const transfer = (before: NonNullable<ReturnType<typeof read>["segment"]>) =>
 		{ kind: "bezier", speed: -1.5, influence: 100 / 3 },
 		{ kind: "bezier", speed: -0.75, influence: 100 / 3 },
 		[0.2265625, 0.5375, 0.8296875],
+		labelColor,
 	);
 
 test("reading and cancelling preserve selected keys, values, interpolation and undo", () => {
@@ -278,4 +294,21 @@ test("an interrupted or unverifiable paste is never reported as success", () => 
 	expect(pasteKeyframeValues(7, 31, [[1]])).toMatchObject({
 		outcome: "unchanged",
 	});
+});
+test("a label color marks both written keys and zero leaves labels alone", () => {
+	const before = read().segment!;
+	expect(transfer(before, 5).outcome).toBe("applied");
+	expect(stream().labels).toEqual({ 2: 5, 3: 5 });
+	stream().labels = {};
+	expect(transfer(read().segment!, 0).outcome).toBe("applied");
+	expect(stream().labels).toEqual({});
+});
+test("label color names come from AE preferences with per-version key shapes", () => {
+	const readNames = labelColorNames();
+	expect(readNames.reason).toBe("");
+	expect(readNames.names).toHaveLength(16);
+	expect(readNames.names[4]).toBe("Rose");
+	expect(readNames.names[0]).toBeNull();
+	delete (host.app as { preferences?: unknown }).preferences;
+	expect(labelColorNames().names.every((n) => n === null)).toBe(true);
 });

@@ -56,6 +56,8 @@ pub struct Transfer {
     pub before: Segment,
     pub outgoing: Side,
     pub incoming: Side,
+    /// AE label index 1-16 applied to both keys, or None to leave labels alone.
+    pub label: Option<u8>,
 }
 
 pub type EasingPlan = Plan<Curve, Transfer>;
@@ -168,6 +170,7 @@ impl Curve {
                 before,
                 outgoing: self.outgoing.at_rate(rate)?,
                 incoming: self.incoming.at_rate(rate)?,
+                label: None,
             },
         })
     }
