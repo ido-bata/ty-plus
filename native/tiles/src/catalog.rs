@@ -1,5 +1,5 @@
-//! Approval binds a catalog row to one request. Only a verified, published
-//! loose asset reaches the library. No branch here dispatches an AE command.
+//! Approval binds a catalog row to one request. Library registration verifies
+//! the asset separately. No branch here dispatches an AE command.
 mod package;
 #[cfg(all(test, feature = "installed"))]
 pub(crate) use crate::appearance::catalog::image;
@@ -10,7 +10,8 @@ use crate::{
     worker::{digest, is_digest, Worker},
     Failed, Panel,
 };
-use package::{install, Removal};
+pub use package::Migration;
+use package::{install, Restore, Revision};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::{
@@ -137,6 +138,9 @@ impl Offer {
     pub fn destination(&self) -> &str {
         &self.destination
     }
+    pub fn digest_label(&self) -> String {
+        format!("SHA-256 {}", grouped_digest(&self.item.files[0].sha256))
+    }
     pub fn item(&self) -> &Item {
         &self.item
     }
@@ -156,11 +160,12 @@ impl Offer {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Package {
     record: Value,
     managed: PathBuf,
-    removal: Option<Removal>,
+    verified: Option<Revision>,
+    restore: Option<Restore>,
 }
 
 impl Package {
@@ -178,17 +183,99 @@ impl Package {
             .expect("validated revision")
     }
     pub fn removal_details(&self) -> Option<String> {
-        self.removal.as_ref().map(|review| {
+        self.verified.as_ref()?.removal.as_ref()?;
+        self.archive_details()
+    }
+    pub fn archive_details(&self) -> Option<String> {
+        self.verified.as_ref()?.archive.as_ref().map(|review| {
             let files = self.record["files"].as_array().expect("verified inventory");
             let names = files.iter().take(5).filter_map(|entry| entry["path"].as_str()).collect::<Vec<_>>().join("\n");
             let more = if files.len() > 5 { format!("\n{} more",files.len()-5) } else {String::new()};
-            let hash = review.sha256.as_bytes().chunks(16).filter_map(|chunk| std::str::from_utf8(chunk).ok()).collect::<Vec<_>>().join(" ");
+            let hash = grouped_digest(&review.sha256);
             format!("{} · {} bytes\nSHA-256 {hash}\n{} files in packages/{}/revisions/r{}\n{names}{more}",
                 review.name, review.size, files.len(), self.id(), self.revision())
         })
     }
     pub fn confirm_removal(self) -> Job {
         Job(Operation::Remove(Box::new(self)))
+    }
+
+    pub fn is_retained(&self) -> bool {
+        self.restore.is_some()
+    }
+
+    pub fn legacy(&self) -> bool {
+        self.verified
+            .as_ref()
+            .is_some_and(|proof| proof.archive.is_none())
+    }
+
+    pub fn restore_details(&self) -> Option<String> {
+        self.restore.as_ref().map(|restore| restore.describe(self))
+    }
+
+    pub fn confirm_restore(self) -> Job {
+        Job(Operation::Restore(Box::new(self)))
+    }
+
+    pub fn files(&self) -> Vec<&str> {
+        if self
+            .verified
+            .as_ref()
+            .is_none_or(|proof| proof.archive.is_none())
+        {
+            return Vec::new();
+        }
+        self.record["files"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|file| file["path"].as_str())
+            .filter(|name| {
+                let extension = Path::new(name)
+                    .extension()
+                    .and_then(|ext| ext.to_str())
+                    .unwrap_or("");
+                matches!(
+                    extension.to_ascii_lowercase().as_str(),
+                    "ffx" | "js" | "jsx" | "jsxbin"
+                )
+            })
+            .collect()
+    }
+
+    pub fn register(self, path: String) -> Job {
+        Job(Operation::Register(Box::new(self), path))
+    }
+}
+
+/// A successful worker reply supplies the registration ID. This records the
+/// source from that same request, independently of the current list selection.
+#[derive(Clone)]
+pub enum Registration {
+    Download(Box<Item>),
+    Package(Box<Package>, String),
+}
+
+impl Registration {
+    pub fn label(&self) -> String {
+        match self {
+            Self::Download(item) => {
+                format!("{} · r{} · {}", item.title, item.revision, item.content_id)
+            }
+            Self::Package(package, file) => {
+                format!("{} · r{} · {file}", package.title(), package.revision())
+            }
+        }
+    }
+
+    pub fn open(&self, root: &Path, id: &str) -> Result<crate::library::Entry, Failed> {
+        match self {
+            Self::Download(item) => registered(root, id, item),
+            Self::Package(package, file) => {
+                package::registered(&selected_root(root)?, id, package, file)
+            }
+        }
     }
 }
 
@@ -199,6 +286,9 @@ enum Operation {
     Download(Box<Item>, Box<OnlineDownloadRequest>, bool),
     Saved,
     Install(Box<Item>),
+    Migrate(Box<Migration>),
+    Restore(Box<Package>),
+    Register(Box<Package>, String),
     Packages,
     Updates,
     Remove(Box<Package>),
@@ -210,6 +300,7 @@ pub enum Reply {
     Saved(Vec<Item>, usize),
     Registered(String),
     Installed(String),
+    Migration(Box<Migration>),
     Removed { id: String, title: String },
     Packages(Vec<Package>),
     Updates(Vec<String>),
@@ -222,6 +313,29 @@ impl Job {
     pub fn page(query: &str, offset: u32) -> Self {
         Self(Operation::Search(query.trim().to_owned(), offset))
     }
+    pub fn registration(&self) -> Option<Registration> {
+        match &self.0 {
+            Operation::Register(package, file) => {
+                Some(Registration::Package(package.clone(), file.clone()))
+            }
+            Operation::Download(item, ..) => Some(Registration::Download(item.clone())),
+            _ => None,
+        }
+    }
+
+    pub fn package_progress(&self) -> Option<&'static str> {
+        match &self.0 {
+            Operation::Migrate(_) => {
+                Some("Keeping the current package and verifying the new revision…")
+            }
+            Operation::Restore(_) => {
+                Some("Checking both copies and restoring the selected revision…")
+            }
+            Operation::Register(..) => Some("Verifying and registering a package copy…"),
+            _ => None,
+        }
+    }
+
     pub fn cancellable(&self) -> bool {
         !matches!(self.0, Operation::Remove(_))
     }
@@ -303,12 +417,20 @@ impl Job {
                         return Err(mismatch());
                     }
                     active(cancel)?;
+                    if packages
+                        .iter()
+                        .any(|p: &Package| p.id() == value["contentId"])
+                    {
+                        return Err(mismatch());
+                    }
                     packages.push(Package {
                         record: value.clone(),
                         managed: managed.clone(),
-                        removal: Removal::review(&managed, value).ok(),
+                        verified: Revision::inspect(&managed, value).ok(),
+                        restore: None,
                     });
                 }
+                package::retained(&managed, &mut packages, cancel)?;
                 Ok(Reply::Packages(packages))
             }
             Operation::Updates => {
@@ -334,9 +456,18 @@ impl Job {
                 }
                 Ok(Reply::Updates(updates))
             }
-            Operation::Install(item) => install(&root, &managed, &item, worker, cancel),
+            Operation::Install(item) => install(&root, &managed, &item, None, worker, cancel),
+            Operation::Migrate(migration) => migration.apply(&root, &managed, worker, cancel),
+            Operation::Restore(package) => package::restore(&root, &managed, &package, cancel),
+            Operation::Register(package, path) => {
+                package::register(&root, &managed, &package, &path, cancel)
+            }
             Operation::Remove(package) => {
-                let review = package.removal.as_ref().ok_or_else(mismatch)?;
+                let review = package
+                    .verified
+                    .as_ref()
+                    .and_then(|p| p.removal.as_ref())
+                    .ok_or_else(mismatch)?;
                 if package.managed != managed {
                     return Err(mismatch());
                 }
@@ -347,12 +478,16 @@ impl Job {
                         title: package.title().into(),
                     });
                 }
-                if &Removal::review(&managed, &package.record)? != review {
+                if Revision::inspect(&managed, &package.record)?
+                    .removal
+                    .as_ref()
+                    != Some(review)
+                {
                     return Err(mismatch());
                 }
                 selected_root(&root)?;
                 active(cancel)?;
-                let data = call(Method::OnlinePackageUninstall, json!(review.approval));
+                let data = call(Method::OnlinePackageUninstall, json!(review));
                 let present = with_snapshot(&managed, || exists(&path))
                     .ok()
                     .and_then(Result::ok);
@@ -375,6 +510,15 @@ impl Job {
             Operation::Download(..) | Operation::Saved => unreachable!(),
         }
     }
+}
+
+fn grouped_digest(digest: &str) -> String {
+    digest
+        .as_bytes()
+        .chunks(16)
+        .filter_map(|chunk| std::str::from_utf8(chunk).ok())
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 fn exists(path: &Path) -> Result<bool, Failed> {

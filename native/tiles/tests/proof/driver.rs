@@ -1,3 +1,6 @@
+#[path = "package_migration.rs"]
+mod package_migration;
+
 use crate::{fixture, ui::PanelApp, workspace::workspace};
 use cpui::{accesskit::Role, Context, Offscreen, Theme};
 use serde_json::json;
@@ -12,9 +15,9 @@ use ty_plus_tiles::{
     workspace::{Board, Channel, Choice, Location, Subscription},
 };
 
-#[path = "operations.rs"]
+#[path = "tasks/operations.rs"]
 mod operations;
-#[path = "personal.rs"]
+#[path = "tasks/personal.rs"]
 mod personal;
 
 struct Dock {
@@ -442,6 +445,32 @@ impl Dock {
         self.visible("Studio composition");
         self.visible("Applied preset.");
         self.shot("placed");
+        self.task = "reuse";
+        self.host.select(vec![8]);
+        self.settle();
+        self.press("Apply selected preset");
+        self.applied("ffx");
+        let writes = self.host.presets();
+        assert_eq!(writes.len(), 4);
+        assert_eq!(writes[3].0, path);
+        assert_eq!(writes[3].1.layers, [8]);
+        self.visible("Studio composition");
+        self.visible("Applied preset.");
+        self.shot("reused");
+
+        // Find the same registration independently. Editing metadata is not an application.
+        self.task = "organize";
+        self.press("Library");
+        self.press("Back to library");
+        self.enter("Find a preset or group", "Studio");
+        self.shot("library");
+        self.press("*Studio fade");
+        self.expect(&original.id);
+        self.press("Edit registration");
+        self.shot("metadata");
+        self.press("Back to library");
+        assert_eq!(ty_plus_tiles::library::entries(root).unwrap(), entries);
+        assert_eq!(self.host.applied().len(), 8);
         self.task = "settings";
         self.press("Setup");
         self.shot("settings");
@@ -452,6 +481,7 @@ impl Dock {
             Subscription::read(root).unwrap().current,
             Some(Channel::Beta)
         );
+        self.package_migration(root);
         self.task = "guardrails";
         self.press("Board");
         self.press("2");
@@ -482,6 +512,7 @@ impl Dock {
         self.shot("layers");
         self.press("Library");
         self.press("Back to library");
+        self.press("Clear");
         self.enter("Find a preset or group", "Studio");
         self.press("*Studio fade");
         self.expect(&original.id);
@@ -495,7 +526,7 @@ impl Dock {
             before_removal,
             ty_plus_tiles::library::entries(root).unwrap()
         );
-        assert_eq!(self.host.applied().len(), 7);
+        assert_eq!(self.host.applied().len(), 10);
     }
 
     fn start_empty(&mut self, home: PathBuf) {
@@ -623,7 +654,7 @@ impl Dock {
 // The test process shares the host preference path across storage workers.
 static HOME: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
-#[path = "overwrite.rs"]
+#[path = "tasks/overwrite.rs"]
 mod overwrite;
 
 #[test]

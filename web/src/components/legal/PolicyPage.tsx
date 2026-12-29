@@ -73,25 +73,28 @@ export function PolicyPage({
 				<h1 className={s.h1}>{t(titleKey)}</h1>
 				<p className={s.lead}>{t(leadKey)}</p>
 			</header>
-			{sections.map((sec) => (
-				<section
-					key={sec.titleKey}
-					className={cx(
-						container({ size: "content" }),
-						section({ variant: "prose" }),
-					)}
-					aria-labelledby={sec.titleKey}
-				>
-					<div className={stack({ gap: 2 })}>
-						<h2 className={s.h2} id={sec.titleKey}>
-							{t(sec.titleKey)}
-						</h2>
-						<p className={s.body}>
-							<Trans i18nKey={sec.bodyKey} ns="web" components={bodyLinks} />
-						</p>
-					</div>
-				</section>
-			))}
+			{sections.map((sec, index) => {
+				const headingId = `policy-section-${index}`;
+				return (
+					<section
+						key={sec.titleKey}
+						className={cx(
+							container({ size: "content" }),
+							section({ variant: "prose" }),
+						)}
+						aria-labelledby={headingId}
+					>
+						<div className={stack({ gap: 2 })}>
+							<h2 className={s.h2} id={headingId}>
+								{t(sec.titleKey)}
+							</h2>
+							<p className={s.body}>
+								<Trans i18nKey={sec.bodyKey} ns="web" components={bodyLinks} />
+							</p>
+						</div>
+					</section>
+				);
+			})}
 		</main>
 	);
 }

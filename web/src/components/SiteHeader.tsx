@@ -31,6 +31,8 @@ const header = css({
 		position: "static",
 		display: "flex",
 		flexDirection: "row",
+		alignItems: "center",
+		gap: "0.25rem",
 		inlineSize: "auto",
 		maxInlineSize: "none",
 		blockSize: "auto",
@@ -43,12 +45,16 @@ const header = css({
 		backgroundColor: "transparent",
 		boxShadow: "none",
 	},
-	"&.is-measuring [data-menu-button], &.is-measuring [data-header-cta]": {
+	"&.is-measuring [data-menu-button]": {
 		display: "none",
 	},
 	// Wide layout: inline navigation, hide the collapsed trigger.
 	"&.is-wide [data-menu-button]": { display: "none" },
 	"&:not(.is-wide) [data-header-cta]": { display: "none" },
+	// The measuring pass simulates the wide layout, where the CTA is
+	// visible — hiding it would underestimate the row width and flip the
+	// layout to wide while the CTA still overflows the header.
+	"&.is-measuring [data-header-cta]": { display: "contents" },
 	"&.is-wide [data-site-menu]": {
 		position: "static",
 		display: "flex",
@@ -163,6 +169,20 @@ export function SiteHeader() {
 	const reopenRef = useRef(false);
 	const [isWide, setIsWide] = useState(false);
 	const pathname = useRouterState({ select: (s) => s.location.pathname });
+	const locationHref = useRouterState({ select: (s) => s.location.href });
+
+	// Client-side navigation must dismiss the collapsed popover — an open
+	// menu left over the destination page is a dead end for pointer users.
+	// `locationHref` covers query-only navigations (e.g. clearing ?q=) that
+	// leave `pathname` unchanged, and is the trigger, not a value the
+	// effect reads. The saved reopen flag is cleared too, so a later
+	// widen/narrow cycle cannot resurrect the dismissed menu.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: locationHref is the intended trigger
+	useEffect(() => {
+		const menu = menuRef.current;
+		reopenRef.current = false;
+		if (menu?.matches(":popover-open")) menu.hidePopover();
+	}, [locationHref]);
 
 	// Sync popover presentation with the measured layout. Removing the
 	// attribute closes an open popover; re-adding it does not reopen, so a
@@ -244,6 +264,7 @@ export function SiteHeader() {
 				<nav className={nav} aria-label={t("chrome:nav.primary")}>
 					<IconButton
 						data-menu-button
+						size="lg"
 						aria-label={t("chrome:nav.menu")}
 						aria-controls={MENU_ID}
 						popoverTarget={MENU_ID}
@@ -274,7 +295,11 @@ export function SiteHeader() {
 								<Link
 									to={link.to}
 									className={menuLink}
-									aria-current={pathname === link.to ? "page" : undefined}
+									aria-current={
+										pathname === link.to || pathname.startsWith(`${link.to}/`)
+											? "page"
+											: undefined
+									}
 								>
 									{t(link.labelKey)}
 								</Link>

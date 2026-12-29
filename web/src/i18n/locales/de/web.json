@@ -14,18 +14,19 @@
 			"offline": "Funktioniert vollständig offline",
 			"platforms": "Windows · macOS",
 			"stable": "Stable {{version}}",
-			"demoCaption": "Interaktive Demo — dieselben Kachel- und Infoblenden wie im Panel. Fahren Sie mit der Maus darüber oder tippen Sie zum Ansehen; ⌘/Strg+Klick oder Umschalt+Klick zum Auswählen; ein normaler Klick wendet das Preset in After Effects an, nicht hier."
+			"visualAlt": "Utility-Widgets auf dem ty-plus-Workspace — Quick Actions, Easing-Kurve sowie Ausrichtungs- und Anchor-Point-Werkzeuge",
+			"visualCaption": "Das Workspace-Raster — Presets und Widgets auf einer Oberfläche, aufgenommen aus dem laufenden Panel."
 		},
 		"surfaces": {
 			"aria": "Panel-Oberflächen",
-			"workspaceAlt": "Utility-Widgets auf dem ty-plus-Workspace — Quick Actions, Easing-Kurve sowie Ausrichtungs- und Anchor-Point-Werkzeuge",
-			"workspaceCaption": "Das Workspace-Raster — Presets und Widgets auf einer Oberfläche, aufgenommen aus dem laufenden Panel.",
 			"presetsAlt": "Der Local-Presets-Browser in ty-plus listet Presets aus dem lokalen Katalog",
 			"presetsCaption": "Local Presets — durchsuchen, filtern und Presets aus dem Katalog platzieren.",
 			"addWidgetAlt": "Der Add-Widget-Selektor in ty-plus listet die verfügbaren Widget-Typen",
 			"addWidgetCaption": "Add Widget — erweitern Sie den Workspace mit integrierten Werkzeugen.",
 			"offlineNote": "Jede Oberfläche läuft in After Effects und funktioniert weiterhin, wenn das Netzwerk getrennt ist.",
-			"allFeatures": "Alle Funktionen"
+			"allFeatures": "Alle Funktionen",
+			"gridAlt": "Preset-Kacheln im ty-plus-Workspace-Raster — benannte Presets als Symbolregal neben den Widgets",
+			"gridCaption": "Presets als Kacheln — dasselbe Raster, auf dem auch Ihre Widgets liegen, aufgenommen aus dem laufenden Panel."
 		},
 		"principles": {
 			"aria": "Prinzipien",
@@ -82,12 +83,6 @@
 			"aria": "Oberflächen",
 			"eyebrow": "Workspace",
 			"title": "Widgets und Dialoge auf demselben Raster",
-			"easingAlt": "Das ty-plus-Easing-Widget — ein Kurveneditor mit den Modi Curve, Loop, Bounce und Elastic sowie einer Apply-Aktion — neben Ausrichtungs- und Verteilungswerkzeugen",
-			"easingCaption": "Der Easing-Kurveneditor formt Geschwindigkeitskurven und wendet sie auf Keyframes an; Ausrichtungs-, Verteilungs- und Abstandswerkzeuge liegen auf demselben Raster.",
-			"presetsAlt": "Der Local-Presets-Browser in ty-plus listet Katalog-Presets mit einem Offline-Hinweis",
-			"presetsCaption": "Local Presets — durchsuchen Sie den Katalog und sehen Sie, welcher Workspace jedes Preset enthält; das Durchsuchen funktioniert auch offline.",
-			"addWidgetAlt": "Der Add-Widget-Selektor in ty-plus listet die Widget-Typen CORE und UTILITY",
-			"addWidgetCaption": "Add Widget — wählen Sie ein CORE- oder UTILITY-Widget; der Dialog zeigt, wo es im Raster landet.",
 			"widgetsTitle": "Widgets nach Bedarf",
 			"widgetsBody": "Easing zeichnet eine Geschwindigkeitskurve, die Sie auf Keyframes anwenden; Align richtet ausgewählte Ebenen aus und Anchor Point setzt den Anker. Directory Browser, Font Viewer, Quick Actions, Menu, Info und Layout Lock decken den Rest ab. Wählen Sie sie in Add Widget, und sie gesellen sich zu demselben Raster wie Ihre Preset-Kacheln — jedes Widget funktioniert auch ohne Netzverbindung.",
 			"appearanceTitle": "Anpassbares Erscheinungsbild",
@@ -106,6 +101,14 @@
 		"metaDescription": "Laden Sie ty-plus für Adobe After Effects unter Windows oder macOS herunter. Kostenlose, quelloffene ZXP-Builds von GitHub Releases.",
 		"title": "Herunterladen",
 		"lead": "ty-plus wird als ZXP-Erweiterung über GitHub Releases vertrieben. Sie ist kostenlos und quelloffen unter der MIT-Lizenz — wählen Sie unten den Build für Ihr OS.",
+		"spec": {
+			"title": "Auf einen Blick",
+			"cost": "Kosten: Kostenlos — MIT-Lizenz, kein Konto erforderlich.",
+			"format": "Format: ZXP-Paket, Installation mit einem CEP-kompatiblen Installer.",
+			"host": "Host-Anwendung: Adobe After Effects (CEP-Erweiterungspanel).",
+			"os": "Plattformen: Windows x64 und macOS.",
+			"updates": "Updates: In-App-Release-Kanäle — Stable, Beta und Insider."
+		},
 		"latest": {
 			"fallbackTitle": "GitHub Releases",
 			"published": "{{name}} — veröffentlicht am {{date}}.",
@@ -137,6 +140,10 @@
 		"title": "Dokumentation",
 		"lead": "Das Benutzerhandbuch wird im Repository gepflegt, damit es immer zum veröffentlichten Produkt passt. Es ist derzeit auf Japanisch verfasst.",
 		"sectionsTitle": "Abschnitte des Benutzerhandbuchs",
+		"groups": {
+			"start": "Erste Schritte",
+			"reference": "Referenz"
+		},
 		"sections": {
 			"userGuide": {
 				"title": "Benutzerhandbuch",
@@ -345,6 +352,7 @@
 		},
 		"results": {
 			"showing": "{{from}}–{{to}} von {{total}} angezeigt",
+			"title": "Ergebnisse",
 			"emptyTitle": "Keine Ergebnisse",
 			"emptyBody": "Nichts passt zur aktuellen Suche oder den Filtern. Versuche andere Stichwörter oder setze die Filter zurück."
 		},

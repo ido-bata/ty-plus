@@ -106,6 +106,29 @@ function DownloadPage() {
 				<p className={s.lead}>{t("download.lead")}</p>
 			</header>
 
+			{/* Spec strip — the facts a visitor checks before downloading:
+			    cost, format, host app, OS, and how updates arrive. */}
+			<section
+				className={cx(
+					container({ size: "narrow" }),
+					section({ variant: "prose" }),
+				)}
+				aria-labelledby="spec"
+			>
+				<div className={stack({ gap: 3 })}>
+					<h2 className={s.h2} id="spec">
+						{t("download.spec.title")}
+					</h2>
+					<ul className={s.bulletList}>
+						<li>{t("download.spec.cost")}</li>
+						<li>{t("download.spec.format")}</li>
+						<li>{t("download.spec.host")}</li>
+						<li>{t("download.spec.os")}</li>
+						<li>{t("download.spec.updates")}</li>
+					</ul>
+				</div>
+			</section>
+
 			{source !== "live" && (
 				<div
 					className={cx(

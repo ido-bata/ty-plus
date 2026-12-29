@@ -75,18 +75,30 @@ export const grid = cva({
 		display: "grid",
 		width: "100%",
 		gap: { base: "1.25rem", md: "2rem" },
-		gridTemplateColumns: { base: "1fr", md: "repeat(12, minmax(0, 1fr))" },
+		gridTemplateColumns: {
+			base: "minmax(0, 1fr)",
+			md: "repeat(12, minmax(0, 1fr))",
+		},
 	},
 	variants: {
 		cols: {
 			2: {
-				gridTemplateColumns: { base: "1fr", md: "repeat(2, minmax(0, 1fr))" },
+				gridTemplateColumns: {
+					base: "minmax(0, 1fr)",
+					md: "repeat(2, minmax(0, 1fr))",
+				},
 			},
 			3: {
-				gridTemplateColumns: { base: "1fr", md: "repeat(3, minmax(0, 1fr))" },
+				gridTemplateColumns: {
+					base: "minmax(0, 1fr)",
+					md: "repeat(3, minmax(0, 1fr))",
+				},
 			},
 			4: {
-				gridTemplateColumns: { base: "1fr", md: "repeat(4, minmax(0, 1fr))" },
+				gridTemplateColumns: {
+					base: "minmax(0, 1fr)",
+					md: "repeat(4, minmax(0, 1fr))",
+				},
 			},
 		},
 		gap: {

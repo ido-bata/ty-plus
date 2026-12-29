@@ -10,7 +10,7 @@ mod visibility;
 use crate::{files, lock};
 use documents::Documents;
 pub use placements::prepare_placements;
-pub use records::{register_download, Edit, New};
+pub use records::{register_download, register_package_asset, Edit, New};
 use std::{
     fs, io,
     path::{Path, PathBuf},

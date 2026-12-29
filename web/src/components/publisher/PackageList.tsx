@@ -74,7 +74,11 @@ export function PackageList({
 								</div>
 								<p className={metaRow}>
 									<span>{pkg.contentId}</span>
-									<span>{pkg.type}</span>
+									<span>
+										{t(`dashboard.form.types.${pkg.type}`, {
+											defaultValue: pkg.type,
+										})}
+									</span>
 									{source?.kind === "github-release" && source.repo ? (
 										<span>
 											{t("dashboard.packages.sourceGitHub", {

@@ -323,14 +323,11 @@ impl App for PanelApp {
                                 self.refresh = true;
                                 ui.waker().wake();
                             }
-                            if let (Some((id, item)), Some(root)) = (self.catalog.take_registration(), self.shelf.root.as_deref()) {
+                            if let (Some((id, source)), Some(root)) = (self.catalog.take_registration(), self.shelf.root.as_deref()) {
                                 self.library.bind(&self.ctx, &self.dock.lease);
-                                if self.library.open_download(ui, root, id, item) {
-                                    self.tool = Tool::Library;
-                                    ui.waker().wake();
-                                } else {
-                                    self.catalog.library_blocked();
-                                }
+                                self.library.open_registration(ui, root, id, source);
+                                self.tool = Tool::Library;
+                                ui.waker().wake();
                             }
                             return;
                         }

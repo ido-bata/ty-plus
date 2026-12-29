@@ -21,6 +21,14 @@ pub fn download(ui: &mut Ui<'_>, package: bool, saved: bool) -> Response {
         .response()
 }
 
+pub fn migration(ui: &mut Ui<'_>, details: &str) -> [Response; 2] {
+    ui.text(details).text_sm().w_fill();
+    [
+        ui.button("Cancel").w_fill().response(),
+        ui.button("Keep old and install new").w_fill().response(),
+    ]
+}
+
 pub fn place(ui: &mut Ui<'_>, destination: u8) -> Response {
     let label = if ui.locale() == Locale::ja() {
         format!("パネル {destination} に配置")

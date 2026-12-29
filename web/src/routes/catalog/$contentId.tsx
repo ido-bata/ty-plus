@@ -21,7 +21,7 @@ export const Route = createFileRoute("/catalog/$contentId")({
 		return result;
 	},
 	notFoundComponent: CatalogNotFound,
-	head: ({ loaderData }) => ({
+	head: ({ loaderData, params }) => ({
 		meta:
 			loaderData?.status === "ok"
 				? [
@@ -31,6 +31,18 @@ export const Route = createFileRoute("/catalog/$contentId")({
 								title: loaderData.entry.title,
 								name: SITE.name,
 							}),
+						},
+						{
+							property: "og:title",
+							content: i18n.t("catalog.detail.metaTitle", {
+								ns: "web",
+								title: loaderData.entry.title,
+								name: SITE.name,
+							}),
+						},
+						{
+							property: "og:url",
+							content: `${SITE.url}/catalog/${params.contentId}`,
 						},
 						...(loaderData.entry.description
 							? [
@@ -56,11 +68,8 @@ function CatalogNotFound() {
 		<main>
 			<section className={container({ size: "narrow" })}>
 				<div className={section({ variant: "prose" })}>
-					<Notice tone="info">
-						<strong>{t("catalog.detail.notFoundTitle")}</strong>
-						<br />
-						{t("catalog.detail.notFoundBody")}
-					</Notice>
+					<h1 className={s.h1}>{t("catalog.detail.notFoundTitle")}</h1>
+					<Notice tone="info">{t("catalog.detail.notFoundBody")}</Notice>
 					<p className={s.body}>
 						<Button as={Link} to="/catalog" variant="secondary" uiSize="sm">
 							{t("catalog.detail.backToCatalog")}
@@ -81,9 +90,8 @@ function CatalogDetailPage() {
 			<main>
 				<section className={container({ size: "narrow" })}>
 					<div className={section({ variant: "prose" })}>
-						<Notice tone="error">
-							<strong>{t("catalog.states.unavailableTitle")}</strong>
-							<br />
+						<h1 className={s.h1}>{t("catalog.states.unavailableTitle")}</h1>
+						<Notice tone="error" role="alert">
 							{t("catalog.states.unavailableBody")}
 						</Notice>
 						<p>
@@ -105,7 +113,7 @@ function CatalogDetailPage() {
 			>
 				<div className={section({ variant: "prose" })}>
 					<p>
-						<Button as={Link} to="/catalog" variant="bare" uiSize="content">
+						<Button as={Link} to="/catalog" variant="secondary" uiSize="sm">
 							← {t("catalog.detail.backToCatalog")}
 						</Button>
 					</p>

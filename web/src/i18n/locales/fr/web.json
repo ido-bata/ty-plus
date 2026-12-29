@@ -14,18 +14,19 @@
 			"offline": "Fonctionne entièrement hors ligne",
 			"platforms": "Windows · macOS",
 			"stable": "Stable {{version}}",
-			"demoCaption": "Démo interactive — les mêmes surfaces de tuiles et d'infos que le panneau. Survolez ou touchez pour inspecter, ⌘/Ctrl+clic ou Maj+clic pour sélectionner ; un clic simple applique le preset dans After Effects, pas ici."
+			"visualAlt": "Widgets utilitaires sur l'espace de travail ty-plus — actions rapides, courbes d'easing, outils d'alignement et de point d'ancrage",
+			"visualCaption": "La grille de l'espace de travail — presets et widgets sur une même surface, capturée depuis le panneau en cours d'exécution."
 		},
 		"surfaces": {
 			"aria": "Surfaces du panneau",
-			"workspaceAlt": "Widgets utilitaires sur l'espace de travail ty-plus — actions rapides, courbes d'easing, outils d'alignement et de point d'ancrage",
-			"workspaceCaption": "La grille de l'espace de travail — presets et widgets sur une même surface, capturée depuis le panneau en cours d'exécution.",
 			"presetsAlt": "Le navigateur Local Presets de ty-plus, listant les presets du catalogue local",
 			"presetsCaption": "Local Presets — parcourez, filtrez et placez les presets du catalogue.",
 			"addWidgetAlt": "Le sélecteur Ajouter un widget de ty-plus, listant les types de widgets disponibles",
 			"addWidgetCaption": "Ajouter un widget — étendez l'espace de travail avec des outils intégrés.",
 			"offlineNote": "Chaque surface s'exécute dans After Effects et continue de fonctionner réseau débranché.",
-			"allFeatures": "Toutes les fonctionnalités"
+			"allFeatures": "Toutes les fonctionnalités",
+			"gridAlt": "Tuiles de presets sur la grille de l'espace de travail ty-plus — des presets nommés en étagère d'icônes aux côtés des widgets",
+			"gridCaption": "Les presets en tuiles — la même grille que vos widgets, capturée depuis le panneau en cours d'exécution."
 		},
 		"principles": {
 			"aria": "Principes",
@@ -82,12 +83,6 @@
 			"aria": "Surfaces",
 			"eyebrow": "Espace de travail",
 			"title": "Widgets et dialogues sur la même grille",
-			"easingAlt": "Le widget Easing de ty-plus — un éditeur de courbes avec les modes Curve, Loop, Bounce et Elastic et une action Apply — aux côtés des outils d'alignement et de distribution",
-			"easingCaption": "L'éditeur de courbes d'Easing façonne les courbes de vitesse et les applique aux keyframes ; les outils d'alignement, de distribution et d'espacement occupent la même grille.",
-			"presetsAlt": "Le navigateur Local Presets de ty-plus, listant les presets du catalogue avec un avis hors ligne",
-			"presetsCaption": "Local Presets — recherchez dans le catalogue et voyez quel espace de travail contient chaque preset ; la navigation continue de fonctionner hors ligne.",
-			"addWidgetAlt": "Le sélecteur Ajouter un widget de ty-plus, listant les types de widgets CORE et UTILITY",
-			"addWidgetCaption": "Ajouter un widget — choisissez un widget CORE ou UTILITY ; le dialogue indique où il se placera sur la grille.",
 			"widgetsTitle": "Des widgets à la demande",
 			"widgetsBody": "Easing trace une courbe de vitesse que vous appliquez aux keyframes ; Align aligne les calques sélectionnés et Anchor point définit le point d'ancrage. Directory browser, Font viewer, Quick actions, Menu, Info et Layout lock couvrent le reste. Choisissez-les dans Ajouter un widget et ils rejoignent la même grille que vos tuiles de presets — chaque widget continue de fonctionner réseau débranché.",
 			"appearanceTitle": "Apparence personnalisable",
@@ -106,6 +101,14 @@
 		"metaDescription": "Téléchargez ty-plus pour Adobe After Effects sur Windows ou macOS. Versions ZXP gratuites et open source depuis GitHub Releases.",
 		"title": "Télécharger",
 		"lead": "ty-plus est distribué sous forme d'extension ZXP via GitHub Releases. Il est gratuit et open source sous licence MIT — choisissez la version pour votre OS ci-dessous.",
+		"spec": {
+			"title": "En bref",
+			"cost": "Coût : gratuit — licence MIT, aucun compte requis.",
+			"format": "Format : paquet ZXP, installé avec un installateur compatible CEP.",
+			"host": "Application hôte : Adobe After Effects (panneau d'extension CEP).",
+			"os": "Plateformes : Windows x64 et macOS.",
+			"updates": "Mises à jour : canaux de version dans l'app — Stable, Beta et Insider."
+		},
 		"latest": {
 			"fallbackTitle": "GitHub Releases",
 			"published": "{{name}} — publié le {{date}}.",
@@ -137,6 +140,10 @@
 		"title": "Documentation",
 		"lead": "Le guide utilisateur est maintenu dans le dépôt pour qu'il corresponde toujours au produit publié. Il est actuellement rédigé en japonais.",
 		"sectionsTitle": "Sections du guide utilisateur",
+		"groups": {
+			"start": "Pour commencer",
+			"reference": "Référence"
+		},
 		"sections": {
 			"userGuide": {
 				"title": "Guide utilisateur",
@@ -346,6 +353,7 @@
 		},
 		"results": {
 			"showing": "{{from}}–{{to}} sur {{total}} affichés",
+			"title": "Résultats",
 			"emptyTitle": "Aucun résultat",
 			"emptyBody": "Rien ne correspond à la recherche ou aux filtres actuels. Essayez d'autres mots-clés ou réinitialisez les filtres."
 		},

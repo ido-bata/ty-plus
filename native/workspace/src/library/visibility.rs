@@ -28,6 +28,8 @@ impl Visibility {
         Self::bind_key((root.to_owned(), Some(panel), id.to_owned()))
     }
 
+    // `usize::is_multiple_of` needs rustc 1.87; the pinned toolchain is 1.85.
+    #[allow(unknown_lints, clippy::manual_is_multiple_of)]
     fn bind_key(key: Key) -> Self {
         let mut entries = LEASES.lock().unwrap_or_else(|error| error.into_inner());
         if let Some(shared) = entries.get(&key).and_then(Weak::upgrade) {

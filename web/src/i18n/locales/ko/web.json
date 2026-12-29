@@ -14,18 +14,19 @@
 			"offline": "완전히 오프라인에서 작동",
 			"platforms": "Windows · macOS",
 			"stable": "Stable {{version}}",
-			"demoCaption": "인터랙티브 데모 — 패널과 동일한 타일 및 정보 화면입니다. 호버하거나 탭하면 확인할 수 있고, ⌘/Ctrl+클릭 또는 Shift+클릭으로 선택합니다. 일반 클릭은 여기서가 아니라 After Effects에서 프리셋을 적용합니다."
+			"visualAlt": "ty-plus 워크스페이스의 유틸리티 위젯 — 빠른 작업, 이징 커브, 정렬, 앵커 포인트 도구",
+			"visualCaption": "워크스페이스 그리드 — 프리셋과 위젯이 한 화면에 있으며, 실행 중인 패널에서 캡처했습니다."
 		},
 		"surfaces": {
 			"aria": "패널 화면",
-			"workspaceAlt": "ty-plus 워크스페이스의 유틸리티 위젯 — 빠른 작업, 이징 커브, 정렬, 앵커 포인트 도구",
-			"workspaceCaption": "워크스페이스 그리드 — 프리셋과 위젯이 한 화면에 있으며, 실행 중인 패널에서 캡처했습니다.",
 			"presetsAlt": "ty-plus의 Local Presets 브라우저가 로컬 카탈로그의 프리셋을 나열하는 모습",
 			"presetsCaption": "Local Presets — 카탈로그 프리셋을 탐색하고 필터링하고 배치하세요.",
 			"addWidgetAlt": "ty-plus의 Add Widget 선택기가 사용 가능한 위젯 유형을 나열하는 모습",
 			"addWidgetCaption": "Add Widget — 내장 도구로 워크스페이스를 확장하세요.",
 			"offlineNote": "모든 화면이 After Effects 안에서 실행되며 네트워크가 없어도 계속 작동합니다.",
-			"allFeatures": "모든 기능"
+			"allFeatures": "모든 기능",
+			"gridAlt": "ty-plus 워크스페이스 그리드의 프리셋 타일 — 위젯 옆의 이름 붙은 프리셋 아이콘 선반",
+			"gridCaption": "타일로서의 프리셋 — 위젯이 함께 사는 동일한 그리드, 실행 중인 패널에서 캡처했습니다."
 		},
 		"principles": {
 			"aria": "원칙",
@@ -82,12 +83,6 @@
 			"aria": "화면",
 			"eyebrow": "워크스페이스",
 			"title": "같은 그리드 위의 위젯과 대화상자",
-			"easingAlt": "ty-plus 이징 위젯 — Curve, Loop, Bounce, Elastic 모드와 Apply 동작이 있는 커브 편집기 — 옆에는 정렬 및 분배 도구",
-			"easingCaption": "이징 커브 편집기는 속도 커브를 만들고 Keyframe에 적용합니다. 정렬, 분배, 간격 도구가 같은 그리드에 있습니다.",
-			"presetsAlt": "ty-plus의 Local Presets 브라우저가 오프라인 안내와 함께 카탈로그 프리셋을 나열하는 모습",
-			"presetsCaption": "Local Presets — 카탈로그를 검색하고 각 프리셋이 어느 워크스페이스에 있는지 확인하세요. 브라우징은 오프라인에서도 작동합니다.",
-			"addWidgetAlt": "ty-plus의 Add Widget 선택기가 CORE 및 UTILITY 위젯 유형을 나열하는 모습",
-			"addWidgetCaption": "Add Widget — CORE 또는 UTILITY 위젯을 고르세요. 대화상자는 그리드의 어느 위치에 배치되는지 알려 줍니다.",
 			"widgetsTitle": "필요할 때 위젯",
 			"widgetsBody": "이징은 Keyframe에 적용하는 속도 커브를 그립니다. Align은 선택한 레이어를 정렬하고 Anchor Point는 앵커를 설정합니다. 디렉터리 브라우저, 폰트 뷰어, 빠른 작업, 메뉴, 정보, 레이아웃 잠금이 나머지를 담당합니다. Add Widget에서 골라 프리셋 타일과 같은 그리드에 합류시키세요 — 모든 위젯은 네트워크가 없어도 작동합니다.",
 			"appearanceTitle": "사용자 지정 가능한 외관",
@@ -106,6 +101,14 @@
 		"metaDescription": "Windows 또는 macOS용 ty-plus for Adobe After Effects를 다운로드하세요. GitHub Releases의 무료 오픈 소스 ZXP 빌드입니다.",
 		"title": "다운로드",
 		"lead": "ty-plus는 GitHub Releases를 통해 ZXP 확장으로 배포됩니다. MIT License 하의 무료 오픈 소스입니다 — 아래에서 OS에 맞는 빌드를 고르세요.",
+		"spec": {
+			"title": "한눈에 보기",
+			"cost": "비용: 무료 — MIT 라이선스, 계정 불필요.",
+			"format": "형식: ZXP 패키지, CEP 호환 인스톨러로 설치.",
+			"host": "호스트 앱: Adobe After Effects(CEP 확장 패널).",
+			"os": "플랫폼: Windows x64 및 macOS.",
+			"updates": "업데이트: 앱 내 릴리스 채널 — Stable, Beta, Insider."
+		},
 		"latest": {
 			"fallbackTitle": "GitHub Releases",
 			"published": "{{name}} — {{date}}에 게시됨.",
@@ -137,6 +140,10 @@
 		"title": "문서",
 		"lead": "사용자 가이드는 항상 출시된 제품과 일치하도록 리포지토리에서 관리됩니다. 현재는 일본어로 작성되어 있습니다.",
 		"sectionsTitle": "사용자 가이드 섹션",
+		"groups": {
+			"start": "시작하기",
+			"reference": "레퍼런스"
+		},
 		"sections": {
 			"userGuide": {
 				"title": "사용자 가이드",
@@ -345,6 +352,7 @@
 		},
 		"results": {
 			"showing": "{{total}}개 중 {{from}}–{{to}}개 표시",
+			"title": "결과",
 			"emptyTitle": "결과 없음",
 			"emptyBody": "현재 검색 또는 필터와 일치하는 항목이 없습니다. 다른 키워드를 사용하거나 필터를 지워 보세요."
 		},
