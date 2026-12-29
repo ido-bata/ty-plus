@@ -281,3 +281,39 @@ test("the native mapping carries over CEP outcomes including cross-feature journ
 		expect(coverage.every(Boolean), id).toBe(true);
 	}
 });
+
+test("the eight native workflows track implementation and both device gates separately", () => {
+	const expected = [
+		"#1102 選択を記憶・呼び戻し",
+		"#1104 時間差フェード",
+		"#1103 イーズの採取・転写",
+		"#1098 名前付き設定",
+		"#1098 時間整列",
+		"#1122 Quick から再利用",
+		"#1122 位置整列・分布",
+		"#1122 アンカー移動",
+	];
+	const source = new URL(
+		"../../docs/verification/native-parity.md",
+		import.meta.url,
+	);
+	const section =
+		readFileSync(source, "utf8")
+			.split("## AE の新しい制作操作")[1]
+			?.split("\n## ")[0] ?? "";
+	const rows = section
+		.split("\n")
+		.filter((line) => /^\s*\|\s*#/.test(line))
+		.map((line) =>
+			line
+				.trim()
+				.split("|")
+				.slice(1, -1)
+				.map((cell) => cell.trim()),
+		);
+	expect(rows.map((row) => row[0]).sort()).toEqual(expected.sort());
+	for (const row of rows) {
+		expect(row, row[0]).toHaveLength(6);
+		expect(row.every(Boolean), row[0]).toBe(true);
+	}
+});

@@ -85,7 +85,12 @@ impl Dock {
             .and_then(|node| node.bounds())
             .unwrap_or_else(|| panic!("Missing {label}: {:?}", self.labels()));
         assert!(
-            bounds.y0 >= 24. && bounds.y1 <= self.height as f64,
+            bounds.y0 >= 24.
+                && bounds.y1 <= f64::from(self.height)
+                && bounds.x0 >= 0.
+                && bounds.x1 <= f64::from(self.width)
+                && bounds.x1 > bounds.x0
+                && bounds.y1 > bounds.y0,
             "{label}: {bounds:?}"
         );
     }
