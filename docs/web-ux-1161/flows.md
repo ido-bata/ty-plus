@@ -8,7 +8,7 @@
 
 インストールしてパネルを開いたら、After Effects で選んだ内容をプリセットとして保存します。ライブラリにまとめたプリセットをワークスペースに置き、対象レイヤーを選んで実行します。次の編集ではこの配置から再開できます。
 
-すでにパネルを使っている人は、Home の **Explore tools** から [Tools](screens/viewport/tools.webp) へ直接進めます。[Plugins に絞り込んで 0 件](screens/viewport/toolsEmpty.webp)なら **Clear filters** で全種類に戻ります。
+すでにパネルを使っている人は、Home の **Explore tools** から [Tools](screens/viewport/tools.webp) へ直接進めます。設計例では単体スクリプトの Work Area from Selection と、パネル向けの Ease Curve Pack を並べています。[Plugins に絞り込んで 0 件](screens/viewport/toolsEmpty.webp)なら **Clear filters** で全種類に戻り、各カードの **View details** から詳細を確認します。
 
 [J-first ボードを見る](screens/flows/jFirst.webp)
 
@@ -16,7 +16,7 @@
 
 既存パッケージを管理する場合は、[未認証の Home](screens/viewport/home.webp) のヘッダーから **Sign in** を選びます。[認証画面](screens/viewport/creator/dashboardSignIn.webp) で Google または GitHub を選ぶと、[Dashboard](screens/viewport/creator/dashboard.webp) に進みます。[認証済みの Home](screens/viewport/creator/homeSignedIn.webp) ではヘッダーの **Dashboard** から直接開けます。どちらの経路でも公開フォームは通りません。
 
-新規公開は別の入口です。Home または Tools で **Publish a tool** を選び、必要なら認証して [Publish](screens/viewport/creator/publish.webp) へ進みます。Ease Curve Pack の ZIP と公開情報を入力し、受け手向けの表示を確かめて公開します。Dashboard で公開状態とリビジョンを確認し、**Copy link** で取得した URL を送ります。
+新規公開は別の入口です。Home または Tools で **Publish a tool** を選び、必要なら認証して [Publish](screens/viewport/creator/publish.webp) へ進みます。Ease Curve Pack の ZIP と公開情報を入力し、受け手に表示される画像や説明を確かめて公開します。Dashboard で公開状態とリビジョンを確認し、**Copy link** で取得した URL を送ります。
 
 受け手はサインインせずに[パッケージ詳細](screens/viewport/itemEasePack.webp)を開き、**Download package** から ZIP を取得できます。パネルがなければ、要件のそばにある **Install the panel** から導入します。準備ができたら ZIP を Preset Library に取り込み、ワークスペースに配置して実行します。[Work Area from Selection](screens/viewport/itemWorkArea.webp) の単体 `.jsx` は、パネルを導入しなくても実行できます。
 

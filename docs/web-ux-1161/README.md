@@ -15,7 +15,7 @@
 
 初めてパネルを使う人には、Home のボタンの下に **Install the panel** をテキストリンクで置きます。[導入ページ](screens/viewport/getTyPlus.webp) で OS を選び、ZXP インストーラーまたは手動インストール用 ZIP を入手できます。導入のリンクは共通ナビゲーションには置かず、パネルを必要とする Ease Curve Pack の要件のそばにも置きます。サインインの有無で導入済みかどうかは判断しません。
 
-ツール詳細では、何が変わるか、何が必要か、どのファイルを取得するかを示します。Tools が実データとして扱うカタログ項目は公式の [Work Area from Selection](screens/viewport/itemWorkArea.webp) 1 件です。パネルなしでも実行できる単体の `.jsx` です。[Ease Curve Pack](screens/viewport/itemEasePack.webp) は、パネルの Preset Library に取り込む ZIP を想定した共有例で、実際の掲載件数には含めません。
+[Tools](screens/viewport/tools.webp) の設計には 2 件を載せています。公式の [Work Area from Selection](screens/viewport/itemWorkArea.webp) は、パネルなしで実行できる `.jsx` です。[Ease Curve Pack](screens/viewport/itemEasePack.webp) は、パネルの Preset Library に取り込む ZIP を想定した掲載例です。実際に公開されているカタログの件数を示すものではありません。各カードの **View details** から、作者、種類、対応環境、入手方法を確認できます。
 
 [Dashboard](screens/viewport/creator/dashboard.webp) にはパッケージ一覧、検索と状態フィルター、選択項目の詳細を置きます。Dashboard と [Manage](screens/viewport/creator/manage.webp) の 4 件は、公開済み 2 件、下書き 1 件、公開取り消し 1 件を見せるための架空データです。選択中の Ease Curve Pack は版 `0.1.0`、リビジョン `1`。公開リンクをコピーでき、新版は同じ URL で公開されます。公開を取り消すとカタログから外れ、その URL からはダウンロードできなくなります。新規パッケージの入力と受け手向けプレビューは Publish が担当します。[Docs](screens/viewport/docs.webp) は操作手順、[Support](screens/viewport/support.webp) は症状からの復旧手順を示します。
 
@@ -112,10 +112,27 @@ Pencil では、Storybook の青いフォーカスリングを使わず、同じ
 
 Storybook の画像はブラウザーで描画した記録で、テストの合格を示すものではありません。単独の iframe では 6 件の `play` が Vitest Browser Mode を必要としたため、Button・IconButton・SegmentedControl のホバー、SegmentedControl の選択、ListSelect の選択、RangeField のキー操作をブラウザー入力で再現しました。IconButton のホバーとフォーカスは記録元のストーリーにアイコンがなく、Pencil では同じ `+` を置いて通常時と見比べられるようにしています。
 
+## 画像を差し替えても、操作や説明は残る
+
+Web の `MediaFrame` は画像を枠内に収める `contain` と、枠いっぱいに切り抜く `cover` を選べます。カードは画像の読み込み中だけ表示領域を確保します。画像の情報がない、または読み込めない場合は、空欄を残さず説明と詳細リンクを表示します。Ease Curve Pack の一覧、詳細、公開時のプレビュー、CEP のタイルには同じ作例を使います。Work Area の図は適用結果を説明するために残しています。
+
+| 確認する部品 | Pencil の見本 | Storybook の実画面 |
+| --- | --- | --- |
+| Web の画像枠・カタログ・詳細 | [Media](screens/states/media.webp) | 既存の [MediaFrame](storybook/display/layout.webp) を参照。画像と掲載状態は設計例です。 |
+| ファイル・フォルダー・サムネイル | [Files](screens/states/files.webp) | [EntryThumb・ThumbnailTile](storybook/files/thumbnails.webp) / [FileEntryGlyph](storybook/files/glyphs.webp) / [FileEntryCard](storybook/files/cards.webp) |
+| プリセットの画像・アイコン編集・説明画像 | [Presets](screens/states/presets.webp) | [Workspace Glyph](storybook/media/workspace.webp) / [Icon Editor](storybook/media/icon-editor.webp) / [PresetIconTile](storybook/media/preset-tiles.webp) / [詳細と画像の入力欄](storybook/media/icon-sections.webp) |
+| CEP のカタログ・通知・背景 | [Library](screens/states/library.webp) | [ギャラリーと一覧](storybook/media/catalog.webp) / [カードとパッケージ](storybook/media/packages.webp) / [通知詳細](storybook/media/notifications.webp) / [プリセット情報](storybook/media/preset-info.webp) / [背景画像](storybook/media/background.webp) |
+
+確認範囲は Storybook の 527 件のうち 172 件です。共通 UI の 110 件と、CEP の画像に関連する 17 種類・62 件を参照しています。残りの 355 件、および製品全体の操作はこの資料の確認範囲に含みません。
+
+画像に関連するストーリーでは、13 件でブラウザーが画像を表示しました。12 件はストーリー用の画像、1 件は Archive Details の代替画像です。外部の画像は取得していません。CEP のカタログ例はサムネイルの代わりに頭文字を表示し、通知詳細は画像を含みません。ファイルの隣接画像の例は、ブラウザーでローカルファイルを開けず、種別アイコンを表示しました。Pencil の画像例には `ease.webp`、`glow.webp`、`ribbon.webp` のオリジナル作例を使っています。
+
+CEP の追加分では、カードとプリセットタイルのホバー、カタログの一覧とカードへの切り替え、通知の詳細と読み込み中の計 7 件をブラウザー入力で再現しました。これらのストーリーは単独の iframe で Vitest Browser Mode を読み込めないため、操作後の見た目だけを記録しています。
+
 ## ロゴは文字と周囲の余白ごと再利用する
 
 [Brand](screens/pages/system/brand.webp) の `BrandLockup` は、`web/public/ty-plus.svg` を元にした 24px 四方のマークと、IBM Plex Sans 700・16px の `ty-plus` を 8px 離して並べます。周囲 12px はロゴ専用の余白です。ロゴ内の 8px と周囲の 12px は固定で、`gap` を変えても連動しません。ヘッダー、フッター、Dashboard、CEP にはこの組み合わせを使い、Web ヘッダーの `for After Effects` は別のラベルとして置きます。
 
 ## プレビューの読み方
 
-`screens/pages/` は画面全体と設計シート、`screens/viewport/` は画面上部の 1440×900、`screens/flows/` は利用手順のボードです。`assets/` はボードに使うパネル実写とその切り出しです。これらは画面設計の資料であり、公開機能の実装や動作確認の結果ではありません。
+`screens/pages/` は画面全体と設計シート、`screens/viewport/` は画面上部の 1440×900、`screens/flows/` は利用手順のボードです。`assets/` にはパネル実写とその切り出し、サムネイル用のオリジナル作例が入っています。これらは画面設計の資料であり、公開機能の実装や動作確認の結果ではありません。
