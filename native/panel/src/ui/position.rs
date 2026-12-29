@@ -159,10 +159,14 @@ pub fn edit(
             };
             if ui
                 .key(("widget", widget.kind()), |ui| {
-                    let response =
-                        super::navigation::preset(ui, label, false, locked || change.is_none());
+                    let response = ui
+                        .button(label)
+                        .small()
+                        .w_fill()
+                        .disabled(locked || change.is_none())
+                        .response();
                     if picker.details {
-                        ui.text(tr(ui, description)).text_sm().muted().w_fill();
+                        ui.text(tr(ui, description)).text_sm().muted().self_center();
                     }
                     response
                 })

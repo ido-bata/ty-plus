@@ -17,7 +17,7 @@ pub fn tr<'s>(ui: &Ui<'_>, message: &'s str) -> &'s str {
         "Packages" => "パッケージ",
         "Notices" => "お知らせ",
         "Select a preset to apply" => "適用するプリセットを選択",
-        "Drag to move · resize from the corner" => "ドラッグで移動・角からサイズ変更",
+        "Drag to move. Resize at a corner." => "ドラッグで移動・角からサイズ変更",
         "Save or cancel before leaving." => "移動する前に変更を保存または取消してください。",
         "This board is empty." => "このボードは空です。",
         "Browse online" => "オンラインで探す",

@@ -73,7 +73,7 @@ pub fn saved(
                     } else {
                         format!("{} f apart · {} f long", fade.interval, fade.duration)
                     };
-                    ui.text(summary).text_sm().muted().w_fill();
+                    ui.text(summary).text_sm().muted().self_center();
                 }
                 if response.clicked() && !busy {
                     return Some(Choice {

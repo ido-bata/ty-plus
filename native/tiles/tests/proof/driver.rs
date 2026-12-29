@@ -522,6 +522,7 @@ impl Dock {
         self.press("Show details");
         self.visible("Layer info");
         self.visible("Project and layer info");
+        assert!(!self.labels().iter().any(|s| s.contains("Drag to move.")));
         self.shot("widget-search");
         self.press("Compact list");
         self.visible("Layer info");
