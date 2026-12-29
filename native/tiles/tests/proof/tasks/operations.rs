@@ -283,7 +283,7 @@ impl Dock {
             Curve::load(curve.definition.as_ref().unwrap().as_bytes()).unwrap()
         );
         assert_eq!(plan.target.layers, [27].into());
-        assert_eq!(plan.changes.before.stream, "Layer 27 / Opacity");
+        assert_eq!(plan.changes.segments[0].before.stream, "Layer 27 / Opacity");
         self.log(
             "verified",
             "Easing · Arc · Layer 27 / Opacity",

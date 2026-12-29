@@ -155,8 +155,9 @@ fn verify(root: &Path, dock: &mut Dock, slot: Slot) {
             assert_eq!(change["motion"]["order"], "topFirst");
         }
         Slot::Easing => {
-            assert_eq!(change["in"]["speed"], 0.);
-            assert_eq!(change["out"]["speed"], 0.);
+            let segment = &change["segments"][0];
+            assert_eq!(segment["incoming"]["speed"], 0.);
+            assert_eq!(segment["outgoing"]["speed"], 0.);
         }
     }
     dock.host.select(vec![8]);
@@ -186,6 +187,40 @@ fn overwrite_and_reuse_fade() {
 #[test]
 fn overwrite_and_reuse_curve() {
     with_dock("curve", |root, dock| verify(root, dock, Slot::Easing));
+}
+
+#[test]
+fn paste_reviews_the_current_property_before_one_write() {
+    with_dock("paste", |_, dock| {
+        dock.press("Adjust");
+        dock.press("Easing");
+        dock.press("Copy values");
+        dock.host.select(vec![8]);
+        dock.settle();
+        dock.press("Paste values");
+        dock.expect("Layer 8 / Opacity");
+        dock.expect("8 → 1");
+        dock.press("Cancel");
+
+        dock.press("Paste values");
+        dock.host.select(vec![9]);
+        dock.settle();
+        dock.disallow("Confirm paste");
+        assert!(dock.host.applied().is_empty());
+
+        dock.press("Paste values");
+        dock.expect("Layer 9 / Opacity");
+        dock.expect("9 → 1");
+        dock.point("Confirm paste");
+        dock.shot("review");
+        assert!(dock.host.applied().is_empty());
+        dock.press("Confirm paste");
+        assert_eq!(dock.host.applied(), ["key-values"]);
+        assert_eq!(
+            dock.host.changes(),
+            [json!({"layers":[9],"keyValues":[[1.0],[100.0]]})]
+        );
+    });
 }
 
 #[test]
@@ -321,6 +356,51 @@ fn invalid_slot_blocks_an_old_named_confirmation() {
             fs::read(root.join(".ty-plus-motion.json")).unwrap(),
             b"{broken"
         );
+        assert!(dock.host.applied().is_empty());
+    });
+}
+
+#[test]
+fn background_draft_does_not_escape_or_apply_a_preset() {
+    with_dock("background", |root, dock| {
+        use ty_plus_tiles::workspace::background;
+        assert!(background::read(root, 1).unwrap().is_none());
+        dock.press("Background");
+        dock.press("Pattern");
+        dock.expect("Preview only. Save to keep changes.");
+        dock.disallow("Library");
+        dock.disallow("Close");
+        dock.disallow("Apply selected preset");
+        dock.shot("preview");
+        dock.press("Discard");
+        dock.press("Close");
+        assert!(background::read(root, 1).unwrap().is_none());
+        dock.press("Background");
+        dock.press("Pattern");
+        dock.press("Save background");
+        dock.press("Close");
+        dock.press("2");
+        dock.press("1");
+        let saved = background::read(root, 1).unwrap().unwrap();
+        assert_eq!(saved.layers[0].kind, background::Kind::Pattern);
+        assert!(background::read(root, 2).unwrap().is_none());
+        assert!(dock.host.applied().is_empty());
+    });
+}
+
+#[test]
+fn opening_a_sparse_background_is_not_an_edit() {
+    with_dock("sparse", |root, dock| {
+        let folder = root.join("workspaces/background");
+        fs::create_dir_all(&folder).unwrap();
+        let path = folder.join("background-2.json");
+        let bytes = br#"{"layers":[{"id":"dots","type":"pattern","enabled":true,"opacity":100}]}"#;
+        fs::write(&path, bytes).unwrap();
+        dock.press("2");
+        dock.press("Background");
+        dock.disallow("Save background");
+        dock.press("Close");
+        assert_eq!(fs::read(path).unwrap(), bytes);
         assert!(dock.host.applied().is_empty());
     });
 }

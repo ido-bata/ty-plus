@@ -38,6 +38,8 @@ pub use fixture::{bookmark, dock, host};
 #[cfg(all(target_os = "macos", not(test)))]
 pub mod generated {
     pub mod config;
+    // aepic emits one wrapper per script export; arity follows the script.
+    #[allow(clippy::too_many_arguments)]
     pub mod scripts;
 }
 

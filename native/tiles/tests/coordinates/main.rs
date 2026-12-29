@@ -86,7 +86,7 @@ impl Dock {
         self.recipes = library::recipes(root, panel).unwrap();
         let tab = &mut self.tabs[usize::from(panel - 1)];
         let board = Tab::resume(tab.board.clone(), Board::read(root, panel).unwrap());
-        tab.install(board, &self.animations);
+        tab.install(board, &self.animations, None);
     }
 
     fn commit(&mut self, root: &Path) -> bool {
@@ -96,7 +96,7 @@ impl Dock {
         let changed = next.edit(root, self.edit.take().unwrap(), active).unwrap();
         let reloaded = Tab::resume(Some(Arc::new(next)), Board::read(root, self.panel).unwrap());
         self.animations = load_ffx(root, self.panel).unwrap();
-        tab.install(reloaded, &self.animations);
+        tab.install(reloaded, &self.animations, None);
         changed
     }
 
