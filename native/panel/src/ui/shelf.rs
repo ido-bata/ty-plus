@@ -294,6 +294,14 @@ impl Shelf {
         if self.busy() {
             return;
         }
+        if self
+            .background_edit
+            .as_ref()
+            .is_some_and(edit::Editor::dirty)
+            && !matches!(&request, Request::Background(_))
+        {
+            return;
+        }
         let root = self.root.clone();
         self.offer = None;
         self.status = match &request {
@@ -661,10 +669,8 @@ impl Shelf {
             self.destination.clear();
             self.background_edit = None;
             self.background_data = None;
-            self.preview_images.clear();
-            self.preview_tried.clear();
-            self.preview_cache = None;
         }
+        self.clear_background_preview();
         self.number = page.number;
         if self
             .background_edit
@@ -1023,6 +1029,12 @@ impl Shelf {
         self.background_edit.is_some()
     }
 
+    fn clear_background_preview(&mut self) {
+        self.preview_images.clear();
+        self.preview_tried.clear();
+        self.preview_cache = None;
+    }
+
     /// Composite the editor's draft so layer edits are visible before saving.
     /// Image paths the saved document never decoded are read once through the
     /// same managed-file checks as the committed surface.
@@ -1031,7 +1043,12 @@ impl Shelf {
         const HEIGHT: u32 = 360;
         let editor = self.background_edit.as_ref()?;
         let root = self.root.as_ref()?;
-        let data = self.background_data.as_ref()?;
+        let empty = background::Images::new();
+        let saved = self
+            .background_data
+            .as_ref()
+            .map(|data| data.images())
+            .unwrap_or(&empty);
         for layer in editor.doc.enabled() {
             let Some(path) = layer.image_path.as_deref().map(str::trim) else {
                 continue;
@@ -1040,11 +1057,11 @@ impl Shelf {
                 || layer.image_source == Some(ty_plus_tiles::workspace::background::Source::Url)
                 || self.preview_tried.contains(path)
                 || self.preview_images.contains_key(path)
-                || data.images().contains_key(path)
+                || saved.contains_key(path)
             {
                 continue;
             }
-            if data.images().len() + self.preview_images.len() >= 16 {
+            if saved.len() + self.preview_images.len() >= 16 {
                 break;
             }
             self.preview_tried.insert(path.to_owned());
@@ -1053,13 +1070,18 @@ impl Shelf {
                     .insert(path.to_owned(), (image.width, image.height, image.rgba));
             }
         }
-        let signature = format!("{:?}", editor.doc);
+        let theme = ui.theme();
+        let base = [
+            (theme.background.r * 255.).round() as u8,
+            (theme.background.g * 255.).round() as u8,
+            (theme.background.b * 255.).round() as u8,
+        ];
+        let signature = format!("{:?}:{base:?}", editor.doc);
         if let Some((cached, bitmap)) = &self.preview_cache {
             if *cached == signature {
                 return Some(bitmap.clone());
             }
         }
-        let saved = data.images();
         let extra = &self.preview_images;
         let lookup = |path: &str| {
             saved
@@ -1067,12 +1089,6 @@ impl Shelf {
                 .cloned()
                 .or_else(|| extra.get(path).cloned())
         };
-        let theme = ui.theme();
-        let base = [
-            (theme.background.r * 255.).round() as u8,
-            (theme.background.g * 255.).round() as u8,
-            (theme.background.b * 255.).round() as u8,
-        ];
         let (w, h, rgba) = ty_plus_tiles::workspace::background::surface(
             &editor.doc,
             WIDTH,
@@ -1094,6 +1110,7 @@ impl Shelf {
             Some(edit::Outcome::Save(save)) => Some(Request::Background(save)),
             Some(edit::Outcome::Close) => {
                 self.background_edit = None;
+                self.clear_background_preview();
                 None
             }
             None => None,
@@ -1171,7 +1188,10 @@ impl Shelf {
     }
 
     pub(super) fn dirty_layout(&self) -> bool {
-        self.editing_layout() && self.tabs[usize::from(self.number - 1)].dirty()
+        self.background_edit
+            .as_ref()
+            .is_some_and(edit::Editor::dirty)
+            || (self.editing_layout() && self.tabs[usize::from(self.number - 1)].dirty())
     }
 
     pub fn cancel_drag(&mut self) {

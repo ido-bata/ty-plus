@@ -15,8 +15,15 @@ pub(crate) type Images = BTreeMap<String, (u32, u32, Vec<u8>)>;
 pub(crate) struct Data {
     doc: Background,
     images: Images,
-    signature: String,
-    surface: Mutex<Option<(String, u32, u32, Bitmap)>>,
+    surface: Mutex<Option<Surface>>,
+}
+
+struct Surface {
+    width: u32,
+    height: u32,
+    scale: f32,
+    base: [u8; 3],
+    bitmap: Bitmap,
 }
 
 impl Data {
@@ -33,11 +40,15 @@ impl Data {
 
 impl super::grid::Backdrop for Data {
     /// Composite `doc` at `width`×`height` device pixels over `base`, reusing
-    /// the last bitmap while document, size and scale are unchanged.
+    /// the last bitmap while size, scale and base are unchanged.
     fn bitmap(&self, width: u32, height: u32, scale: f32, base: [u8; 3]) -> Option<Bitmap> {
-        if let Some((signature, w, h, bitmap)) = &*self.surface.lock().ok()? {
-            if signature == &self.signature && *w == width && *h == height {
-                return Some(bitmap.clone());
+        if let Some(cached) = &*self.surface.lock().ok()? {
+            if cached.width == width
+                && cached.height == height
+                && cached.scale.to_bits() == scale.to_bits()
+                && cached.base == base
+            {
+                return Some(cached.bitmap.clone());
             }
         }
         let images = &self.images;
@@ -45,7 +56,13 @@ impl super::grid::Backdrop for Data {
         let (w, h, rgba) = background::surface(&self.doc, width, height, scale, base, &lookup)?;
         let bitmap = Bitmap::from_rgba(w, h, rgba)?;
         if let Ok(mut slot) = self.surface.lock() {
-            *slot = Some((self.signature.clone(), w, h, bitmap.clone()));
+            *slot = Some(Surface {
+                width,
+                height,
+                scale,
+                base,
+                bitmap: bitmap.clone(),
+            });
         }
         Some(bitmap)
     }
@@ -75,7 +92,6 @@ pub(crate) fn load(root: &Path, panel: u8) -> Option<Arc<Data>> {
         }
     }
     Some(Arc::new(Data {
-        signature: format!("{doc:?}"),
         doc,
         images,
         surface: Mutex::new(None),
@@ -337,7 +353,9 @@ pub(crate) mod edit {
     impl Editor {
         pub fn open(panel: u8, loaded: Option<Background>) -> Self {
             let mut doc = loaded.clone().unwrap_or_else(Background::empty);
-            doc.layers = migrated(&doc);
+            if doc.layers.is_empty() && (loaded.is_none() || doc.ty.is_some()) {
+                doc.layers = migrated(&doc);
+            }
             let saved = doc.clone();
             Self {
                 panel,
@@ -356,13 +374,12 @@ pub(crate) mod edit {
         /// draft follows the file; a dirty draft is kept so the next save still
         /// carries the document the editor last loaded as its check.
         pub fn observe(&mut self, committed: Option<Background>) {
-            let fresh = Self::open(self.panel, committed);
-            if self.doc == self.saved {
-                self.doc = fresh.doc.clone();
+            if self.dirty() && committed.as_ref() != Some(&self.doc) {
+                return;
             }
-            self.loaded = fresh.loaded;
-            self.saved = fresh.saved;
-            self.selected = self.selected.min(fresh.doc.layers.len().saturating_sub(1));
+            let selected = self.selected;
+            *self = Self::open(self.panel, committed);
+            self.selected = selected.min(self.doc.layers.len().saturating_sub(1));
         }
 
         pub fn dirty(&self) -> bool {
@@ -370,7 +387,11 @@ pub(crate) mod edit {
         }
 
         fn add(&mut self, layer: Kind) {
-            self.doc.layers.insert(0, fresh(layer));
+            let mut next = fresh(layer);
+            while self.doc.layers.iter().any(|layer| layer.id == next.id) {
+                next = fresh(layer);
+            }
+            self.doc.layers.insert(0, next);
             self.selected = 0;
         }
 
@@ -386,6 +407,9 @@ pub(crate) mod edit {
         fn remove_layer(&mut self) {
             if self.selected < self.doc.layers.len() {
                 self.doc.layers.remove(self.selected);
+                if self.doc.layers.is_empty() {
+                    self.doc = Background::empty();
+                }
                 self.selected = self.selected.min(self.doc.layers.len().saturating_sub(1));
             }
         }
@@ -516,7 +540,8 @@ pub(crate) mod edit {
                 .muted()
                 .w_fill();
             if let Some(bitmap) = preview {
-                ui.image(&bitmap).size(320., 180.);
+                let width = ui.available_width().clamp(1., 320.);
+                ui.image(&bitmap).size(width, width * 9. / 16.);
             }
             for i in 0..self.doc.layers.len() {
                 let active = i == self.selected;
@@ -645,6 +670,13 @@ pub(crate) mod edit {
         }
 
         #[test]
+        fn opening_an_empty_saved_document_keeps_it_empty() {
+            let editor = Editor::open(1, doc(json!({"layers": []})));
+            assert!(editor.doc.layers.is_empty());
+            assert!(!editor.dirty());
+        }
+
+        #[test]
         fn a_legacy_document_migrates_to_one_layer_like_the_cep_dialog() {
             let loaded = doc(
                 json!({"type": "pattern", "value": "grid", "patternColor": "#123456", "backgroundColor": "#654321"}),
@@ -686,6 +718,15 @@ pub(crate) mod edit {
         }
 
         #[test]
+        fn removing_the_last_migrated_layer_does_not_restore_legacy_fields() {
+            let mut editor = Editor::open(1, doc(json!({"type": "color", "value": "#ffffff"})));
+            editor.remove_layer();
+            assert!(editor.dirty());
+            let reopened = Editor::open(1, Some(editor.doc));
+            assert!(reopened.doc.layers.is_empty());
+        }
+
+        #[test]
         fn observe_adopts_a_clean_reload_but_keeps_a_dirty_draft() {
             let loaded = doc(json!({"layers": [
                 {"id": "a", "type": "color", "enabled": true, "opacity": 100, "color": "#111111"}
@@ -698,9 +739,22 @@ pub(crate) mod edit {
             editor.observe(committed);
             assert_eq!(editor.doc.layers[0].color.as_deref(), Some("#222222"));
             assert!(editor.dirty());
+            assert_eq!(editor.loaded, loaded);
             editor.doc = editor.saved.clone();
             editor.observe(loaded);
             assert_eq!(editor.doc.layers[0].color.as_deref(), Some("#111111"));
+            assert!(!editor.dirty());
+        }
+
+        #[test]
+        fn observing_a_saved_draft_marks_it_clean() {
+            let mut editor = Editor::open(1, None);
+            editor.add(Kind::Pattern);
+            assert!(editor.dirty());
+            let committed = editor.doc.clone();
+            editor.observe(Some(committed.clone()));
+            assert_eq!(editor.doc, committed);
+            assert_eq!(editor.loaded, Some(committed));
             assert!(!editor.dirty());
         }
     }

@@ -326,6 +326,34 @@ fn invalid_slot_blocks_an_old_named_confirmation() {
 }
 
 #[test]
+fn background_draft_does_not_escape_or_apply_a_preset() {
+    with_dock("background", |root, dock| {
+        use ty_plus_tiles::workspace::background;
+        assert!(background::read(root, 1).unwrap().is_none());
+        dock.press("Background");
+        dock.press("Pattern");
+        dock.expect("Preview only. Save to keep changes.");
+        dock.disallow("Library");
+        dock.disallow("Close");
+        dock.disallow("Apply selected preset");
+        dock.shot("preview");
+        dock.press("Discard");
+        dock.press("Close");
+        assert!(background::read(root, 1).unwrap().is_none());
+        dock.press("Background");
+        dock.press("Pattern");
+        dock.press("Save background");
+        dock.press("Close");
+        dock.press("2");
+        dock.press("1");
+        let saved = background::read(root, 1).unwrap().unwrap();
+        assert_eq!(saved.layers[0].kind, background::Kind::Pattern);
+        assert!(background::read(root, 2).unwrap().is_none());
+        assert!(dock.host.applied().is_empty());
+    });
+}
+
+#[test]
 fn two_layer_order_changes_the_actual_start_frames() {
     with_dock("order", |_, dock| {
         dock.host.select(vec![1, 5]);

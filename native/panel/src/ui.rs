@@ -386,6 +386,10 @@ impl App for PanelApp {
                     };
                     return;
                 }
+                if self.shelf.background_editing() {
+                    request = self.shelf.background_ui(ui, busy);
+                    return;
+                }
                 let chosen = self.shelf.chosen().cloned();
                 let layout = self.shelf.editing_layout();
                 let title = if layout {
@@ -398,12 +402,6 @@ impl App for PanelApp {
                 request = self.shelf.tabs(ui, busy);
                 if request.is_some() {
                     return;
-                }
-                if self.shelf.background_editing() {
-                    request = self.shelf.background_ui(ui, busy);
-                    if self.shelf.background_editing() {
-                        return;
-                    }
                 }
                 if self.shelf.editing_layout() {
                     let tip = if self.shelf.dirty_layout() {

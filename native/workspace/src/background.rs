@@ -364,6 +364,19 @@ impl Background {
     }
 }
 
+fn represented(raw: &Value, known: &Value) -> bool {
+    match (raw, known) {
+        (Value::Object(a), Value::Object(b)) => a
+            .iter()
+            .all(|(k, v)| b.get(k).is_some_and(|w| represented(v, w))),
+        (Value::Array(a), Value::Array(b)) => {
+            a.len() == b.len() && a.iter().zip(b).all(|(v, w)| represented(v, w))
+        }
+        (Value::Number(a), Value::Number(b)) => a.as_f64() == b.as_f64(),
+        _ => raw == known,
+    }
+}
+
 /// Save `next` for one panel. `previous` is the document the editor loaded;
 /// the write is refused when the file changed underneath (another client or a
 /// reload), when it is read-only, or when the panel number is invalid. A
@@ -382,14 +395,29 @@ pub fn save(
     }
     let path = format!("workspaces/background/background-{panel}.json");
     crate::lock::snapshot(root, || {
-        let target = files::file(root, Path::new(&path));
-        let existed = target.is_ok();
-        if let Ok(target) = &target {
-            if files::metadata(target)?.permissions().readonly() {
-                return Err(files::invalid("read-only background"));
+        let existed = match files::file(root, Path::new(&path)) {
+            Ok(target) => {
+                if files::metadata(&target)?.permissions().readonly() {
+                    return Err(files::invalid("read-only background"));
+                }
+                true
             }
-        }
-        let current = read(root, panel)?;
+            Err(error) if error.kind() == io::ErrorKind::NotFound => false,
+            Err(error) => return Err(error),
+        };
+        let current = if existed {
+            let raw = files::document(root, &path)?;
+            let doc = Background::parse(raw.clone())
+                .ok_or_else(|| files::invalid("invalid background"))?;
+            if !represented(&raw, &doc.to_value()) {
+                return Err(files::invalid(
+                    "unsupported background fields or layers; original preserved",
+                ));
+            }
+            Some(doc)
+        } else {
+            None
+        };
         let unchanged = match (existed, previous, &current) {
             (false, None, None) => true,
             (true, Some(expected), Some(current)) => expected == current,
@@ -398,11 +426,18 @@ pub fn save(
         if !unchanged {
             return Err(files::invalid("background changed; reload before saving"));
         }
+        let mut ids = std::collections::BTreeSet::new();
+        let encoded = next.to_value();
+        if next.layers.iter().any(|layer| !ids.insert(&layer.id))
+            || Background::parse(encoded.clone()).as_ref() != Some(next)
+        {
+            return Err(files::invalid("invalid background layers"));
+        }
         let directory = root.join("workspaces/background");
         fs::create_dir_all(&directory)?;
         let destination = directory.join(format!("background-{panel}.json"));
         let mut stage = tempfile::NamedTempFile::new_in(&directory)?;
-        serde_json::to_writer(&mut stage, &next.to_value())?;
+        serde_json::to_writer(&mut stage, &encoded)?;
         stage.as_file().sync_all()?;
         stage.persist(&destination).map_err(|e| e.error)?;
         Ok(())
@@ -1032,6 +1067,50 @@ mod tests {
         assert_eq!(read(root, 1).unwrap(), Some(changed));
         // Invalid panels never touch the disk.
         assert!(save(root, 9, &doc, None).is_err());
+    }
+
+    #[test]
+    fn save_refuses_to_replace_content_the_reader_drops() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let folder = root.join("workspaces/background");
+        fs::create_dir_all(&folder).unwrap();
+        let path = folder.join("background-1.json");
+        for (raw, visible_layers) in [
+            (json!({"layers": [{"id": "unknown", "type": "future"}]}), 0),
+            (json!({"layers": [], "future": true}), 0),
+            (json!({"layers": [layer_json(), 7]}), 1),
+        ] {
+            let bytes = serde_json::to_vec(&raw).unwrap();
+            fs::write(&path, &bytes).unwrap();
+            let previous = read(root, 1).unwrap().unwrap();
+            assert_eq!(previous.layers.len(), visible_layers);
+            let error = save(root, 1, &Background::empty(), Some(&previous)).unwrap_err();
+            assert_eq!(error.kind(), io::ErrorKind::InvalidData);
+            assert!(error.to_string().contains("original preserved"));
+            assert_eq!(fs::read(&path).unwrap(), bytes);
+        }
+    }
+
+    #[test]
+    fn save_can_edit_a_document_with_integer_opacity() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let folder = root.join("workspaces/background");
+        fs::create_dir_all(&folder).unwrap();
+        let mut layer = layer_json();
+        layer["opacity"] = json!(100);
+        fs::write(
+            folder.join("background-1.json"),
+            json!({"layers": [layer]}).to_string(),
+        )
+        .unwrap();
+        let previous = read(root, 1).unwrap().unwrap();
+        assert_eq!(previous.layers[0].opacity, 100.);
+        let mut next = previous.clone();
+        next.layers[0].color = Some("#101010".into());
+        save(root, 1, &next, Some(&previous)).unwrap();
+        assert_eq!(read(root, 1).unwrap(), Some(next));
     }
 
     #[test]
