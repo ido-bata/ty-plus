@@ -128,6 +128,7 @@ pub fn tr<'s>(ui: &Ui<'_>, message: &'s str) -> &'s str {
         "Verify and relink" => "検証して再リンク",
         "Remove…" => "削除…",
         "Verify and register" => "検証して登録",
+        "Import .ffx" => "FFX 取込",
         "Create group" => "グループを作成",
         "Copy saved Fade settings" => "保存したフェード設定をコピー",
         "Copy saved Easing curve" => "保存したイーズ曲線をコピー",

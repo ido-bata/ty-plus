@@ -56,18 +56,29 @@ impl Editor {
             if self.managed.is_some() {
                 return self.managed_folder(ui);
             }
-            let (add, import, reload) = ui.row().w_fill().gap(2).children(|ui| {
+            let mut filters = |ui: &mut Ui<'_>| {
                 for (filter, label) in [(false, "All"), (true, "On panel")] {
                     if tab(ui, label, self.on_panel == filter, false).clicked() {
                         self.on_panel = filter;
                     }
                 }
+            };
+            let actions = |ui: &mut Ui<'_>| {
                 (
                     tab(ui, "New", false, false).clicked(),
-                    tab(ui, tr(ui, "Import .ffx"), false, false).clicked(),
+                    tab(ui, "Import .ffx", false, false).clicked(),
                     tab(ui, "Reload", false, false).clicked(),
                 )
-            });
+            };
+            let (add, import, reload) = if ui.available_width() < 340. {
+                ui.row().w_fill().gap(2).children(filters);
+                ui.row().w_fill().gap(2).children(actions)
+            } else {
+                ui.row().w_fill().gap(2).children(|ui| {
+                    filters(ui);
+                    actions(ui)
+                })
+            };
             if reload {
                 return Some(Action::Load);
             }

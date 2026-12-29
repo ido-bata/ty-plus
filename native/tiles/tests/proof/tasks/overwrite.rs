@@ -409,6 +409,11 @@ fn managed_folder_only_registers_on_confirmation() {
         let entries = || ty_plus_tiles::library::entries(root).unwrap();
         let before = entries().len();
         dock.press("Library");
+        dock.visible("Import .ffx");
+        dock.visible("Reload");
+        dock.settled_shot("actions");
+        dock.press("Reload");
+        dock.expect("Fade in");
         dock.press("Folders");
         dock.press("Browse workspace files");
         dock.press("*fade-in.ffx");
