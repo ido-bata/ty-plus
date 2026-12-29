@@ -333,7 +333,7 @@ impl Controls<'_> {
             if let Some(target) = &self.session.last {
                 let count = target.target.layers.len();
                 let layers = if ui.locale() == cpui::Locale::ja() {
-                    format!("選択中のレイヤー: {count}")
+                    format!("{count}層を選択")
                 } else if count == 1 {
                     "1 selected layer".into()
                 } else {
