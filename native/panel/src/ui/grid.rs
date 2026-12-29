@@ -396,6 +396,17 @@ fn caption(
     let radius = (radius as f32).min(size.w.min(size.h) * 0.5);
     let theme = ui.theme();
     let label = format!("{} · {}", face.caption, face.title);
+    let compact = match face.item {
+        Item::Info => Some(("Layer", "Info")),
+        Item::Align => Some(("Align", "Layers")),
+        Item::Anchor => Some(("Move", "Anchor")),
+        Item::Quick => Some(("Quick", "Tools")),
+        Item::Search => Some(("Find", "Tiles")),
+        Item::Lock => Some(("Edit", "Layout")),
+        Item::Easing => Some(("Ease", "Keys")),
+        _ => None,
+    }
+    .map(|(a, b)| (tr(ui, a), tr(ui, b)));
     let response = ui
         .canvas(size.w, size.h)
         .keys(&[Key::Enter, Key::Space])
@@ -438,19 +449,30 @@ fn caption(
                 (Item::Library(_), "Review") => "JS",
                 (Item::Library(_), "Group") => "GR",
                 (Item::Library(_), _) => "◆",
-                (Item::Info, _) => "ⓘ",
+                (Item::Info, _) => "Info",
                 (Item::Align | Item::Anchor, _) => "↔",
                 (Item::Search, _) => "Find",
                 (Item::Quick, _) => "Q",
                 (Item::Lock, _) => "Edit",
                 _ => "◇",
             };
+            let (first, second) = if size.w < 80. {
+                compact.unwrap_or((code, face.title))
+            } else {
+                (code, face.title)
+            };
             let lines = [
-                (Font::ui(10.).bold(), code),
-                (Font::ui(11.).bold(), face.title),
+                (Font::ui(10.).bold(), first),
+                (Font::ui(11.).bold(), second),
             ];
+            let shrink_to_fit = (44.0..80.0).contains(&size.w);
             for (line, (font, title)) in lines.into_iter().enumerate() {
                 let available = size.w - 12.;
+                let font = if shrink_to_fit && paint.measure(font, title) > available {
+                    Font::ui(10.)
+                } else {
+                    font
+                };
                 let mut end = title.len();
                 if paint.measure(font, title) > available {
                     let space = available - paint.measure(font, "…");

@@ -1021,7 +1021,7 @@ impl Shelf {
             .is_none_or(|board| board.cells().next().is_none())
     }
 
-    pub(super) fn picking_widget(&self) -> bool {
+    pub fn picking_widget(&self) -> bool {
         self.editing_layout()
             && self.tabs[usize::from(self.number - 1)]
                 .widget_picker

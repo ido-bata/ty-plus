@@ -251,6 +251,11 @@ jobs:
         run: |
           echo 'TY_PLUS_PROOF_TAG=board' >> "$GITHUB_ENV"
           echo 'TY_PLUS_OVERWRITE_TAG=editors' >> "$GITHUB_ENV"
+          if ! fc-list :lang=ja | grep -q .; then
+            mkdir -p .tmp/panel-fonts
+            (cd .tmp/panel-fonts && apt-get download fonts-ipafont-gothic && dpkg-deb -x ./*.deb unpacked)
+            echo "XDG_DATA_HOME=$PWD/.tmp/panel-fonts/unpacked/usr/share" >> "$GITHUB_ENV"
+          fi
       - run: bash native/check.sh
       - name: Check panel evidence for every dock size
         if: env.TY_PLUS_PROOF_TAG == 'board'
