@@ -5,24 +5,6 @@ use std::sync::atomic::Ordering;
 use ty_plus_tiles::reuse::Slot;
 
 impl Dock {
-    fn visible_text(&self, text: &str) {
-        let tree = self.ctx.accessibility();
-        let node = tree
-            .nodes
-            .iter()
-            .map(|(_, node)| node)
-            .find(|n| n.label().or(n.value()).is_some_and(|s| s.contains(text)))
-            .unwrap_or_else(|| panic!("missing {text}: {:?}", self.labels()));
-        let bounds = node.bounds().unwrap();
-        assert!(
-            bounds.y0 >= 24.
-                && bounds.y1 <= f64::from(self.height)
-                && bounds.x0 >= 0.
-                && bounds.x1 <= f64::from(self.width),
-            "{text} is outside the visible dock: {bounds:?}"
-        );
-    }
-
     fn settled_shot(&mut self, name: &str) {
         if self.output.is_some() {
             // CPUI animates checkboxes in real time, independently of host I/O.
@@ -132,16 +114,16 @@ fn verify(root: &Path, dock: &mut Dock, slot: Slot) {
     dock.expect("Saved to this workspace");
     dock.expect(summary);
     assert!(dock.host.applied().is_empty());
-    dock.visible_text("Saved to this workspace");
+    dock.visible("Saved to this workspace");
     dock.settled_shot("saved");
     dock.point(apply);
     dock.settled_shot("confirm");
     dock.press(apply);
-    dock.visible_text(match slot {
+    dock.visible(match slot {
         Slot::Fade => "Added two opacity keys",
         Slot::Easing => "Applied easing",
     });
-    dock.visible_text("Studio composition");
+    dock.visible("Studio composition");
     dock.settled_shot("applied");
     assert_eq!(dock.host.applied().len(), 1, "{:?}", dock.labels());
     let changes = dock.host.changes();
@@ -373,7 +355,12 @@ fn background_draft_does_not_escape_or_apply_a_preset() {
         dock.disallow("Apply selected preset");
         dock.shot("preview");
         dock.press("Discard");
+        let _ = dock.point("Close");
+        dock.visible("Close");
+        dock.visible("Discard");
+        dock.shot("after-discard");
         dock.press("Close");
+        dock.expect("Edit layout");
         assert!(background::read(root, 1).unwrap().is_none());
         dock.press("Background");
         dock.press("Pattern");
@@ -411,10 +398,10 @@ fn two_layer_order_changes_the_actual_start_frames() {
         dock.host.select(vec![1, 5]);
         dock.open_slot(Slot::Fade);
         dock.press("Save fade");
-        dock.visible_text("Saved to this workspace");
+        dock.visible("Saved to this workspace");
         dock.expect("27.00–33.00 f");
         dock.press("Apply fade");
-        dock.visible_text("each of 2 layers");
+        dock.visible("each of 2 layers");
         let changes = dock.host.changes();
         assert_eq!(changes.len(), 1);
         assert_eq!(changes[0]["layers"], json!([1, 5]));

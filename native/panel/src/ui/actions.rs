@@ -44,21 +44,29 @@ pub fn removal(ui: &mut Ui<'_>, title: &str) -> [Response; 2] {
     } else {
         format!("Remove {title} from all panels and groups? Original files stay on disk.")
     };
-    ui.text(question).w_fill();
+    ui.text(question).text_sm().w_fill();
     // A translated title must never crowd the cancellation target off a narrow dock.
     [
-        ui.button(tr(ui, "Cancel")).w_fill().response(),
-        ui.button(tr(ui, "Remove registration")).w_fill().response(),
+        ui.button(tr(ui, "Cancel")).small().w_fill().response(),
+        ui.button(tr(ui, "Remove registration"))
+            .small()
+            .w_fill()
+            .response(),
     ]
 }
 
 pub fn deletion(ui: &mut Ui<'_>, title: &str) -> [Response; 2] {
-    ui.text(format!(
-        "Remove {title} from all panels and groups and delete its managed original file? This cannot be undone."
-    ))
-    .w_fill();
+    let question = if ui.locale() == Locale::ja() {
+        format!("「{title}」をすべてのパネルとグループから外し、管理下の原本を削除します。元に戻せません。")
+    } else {
+        format!("Remove {title} from all panels and groups and delete the managed original? This cannot be undone.")
+    };
+    ui.text(question).text_sm().w_fill();
     [
-        ui.button("Cancel").w_fill().response(),
-        ui.button("Delete original").w_fill().response(),
+        ui.button(tr(ui, "Cancel")).small().w_fill().response(),
+        ui.button(tr(ui, "Delete original"))
+            .small()
+            .w_fill()
+            .response(),
     ]
 }

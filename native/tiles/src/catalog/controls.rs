@@ -146,7 +146,8 @@ fn confirming_each_stage_once_does_not_execute_downloaded_content() {
                         && r.h > 0.
                         && r.x >= 0.
                         && r.right() <= width + 0.5
-                        && r.bottom() <= 340.
+                        && r.bottom() <= 340.,
+                    "stage={stage} width={width} scale={scale} bounds={r:?}"
                 );
                 assert!(app.pending.is_none());
                 if stage == 2 {

@@ -1005,17 +1005,13 @@ impl Shelf {
         if self.tab().board.is_some() {
             let tab = self.tab();
             let label = if tab.unlocked { "Done" } else { "Edit layout" };
-            if ui
-                .button(tr(ui, label))
-                .small()
-                .ghost()
-                .disabled(locked)
-                .clicked()
-            {
+            if ui.button(tr(ui, label)).small().disabled(locked).clicked() {
                 tab.cancel_draft();
-                tab.choosing_widget = false;
+                tab.widget_picker = None;
                 tab.unlocked = !tab.unlocked;
-                if !tab.unlocked && tab.chosen().is_some() {
+                if tab.unlocked {
+                    self.status.clear();
+                } else if tab.chosen().is_some() {
                     self.status = "Check the selected preset and layers before applying.".into();
                 }
             }
@@ -1234,6 +1230,13 @@ impl Shelf {
             .board
             .as_ref()
             .is_none_or(|board| board.cells().next().is_none())
+    }
+
+    pub fn picking_widget(&self) -> bool {
+        self.editing_layout()
+            && self.tabs[usize::from(self.number - 1)]
+                .widget_picker
+                .is_some()
     }
 
     pub(super) fn editing_layout(&self) -> bool {
