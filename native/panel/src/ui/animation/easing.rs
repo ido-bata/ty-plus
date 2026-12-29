@@ -132,26 +132,31 @@ fn apply(host: &Host<'_>, plan: EasingPlan) -> Result<String, Failed> {
 }
 
 #[derive(Clone, PartialEq)]
+#[cfg_attr(not(test), derive(serde::Serialize, serde::Deserialize))]
+struct ValuesSnapshot {
+    stream: String,
+    times: Vec<f64>,
+    values: Vec<Vec<f64>>,
+    reason: String,
+}
+
+#[derive(Clone, PartialEq)]
 struct ValuesPlan {
     target: Selection,
+    before: ValuesSnapshot,
     values: Vec<Vec<f64>>,
 }
 
 fn resolve_values(host: &Host<'_>, plan: &ValuesPlan) -> Result<ValuesPlan, Failed> {
-    single_layer(&plan.target)?;
-    #[cfg(not(test))]
-    {
-        host.resolve(&plan.target.layers)?;
-    }
-    #[cfg(test)]
-    {
-        let _ = host;
-    }
-    Ok(plan.clone())
+    Ok(ValuesPlan {
+        target: host.target.clone(),
+        before: capture_values(host)?,
+        values: plan.values.clone(),
+    })
 }
 
 #[cfg(not(test))]
-fn capture_values(host: &Host<'_>) -> Result<Vec<Vec<f64>>, Failed> {
+fn capture_values(host: &Host<'_>) -> Result<ValuesSnapshot, Failed> {
     let layer = single_layer(&host.target)?;
     let reply = scripts::capture_keyframe_values(
         &ScriptContext::new(host.ae),
@@ -166,19 +171,31 @@ fn capture_values(host: &Host<'_>) -> Result<Vec<Vec<f64>>, Failed> {
             reply.reason
         }));
     }
-    Ok(reply.values)
+    bridge(reply)
 }
 
 #[cfg(test)]
-fn capture_values(host: &Host<'_>) -> Result<Vec<Vec<f64>>, Failed> {
-    values_fixture(host, single_layer(&host.target)?)
+fn capture_values(host: &Host<'_>) -> Result<ValuesSnapshot, Failed> {
+    let layer = single_layer(&host.target)?;
+    let values = values_fixture(host, layer)?;
+    Ok(ValuesSnapshot {
+        stream: format!("Layer {layer} / Opacity"),
+        times: (0..values.len()).map(|i| i as f64).collect(),
+        values,
+        reason: String::new(),
+    })
 }
 
 #[cfg(not(test))]
 fn apply_values(host: &Host<'_>, plan: ValuesPlan) -> Result<String, Failed> {
-    let ValuesPlan { target, values } = plan;
+    let ValuesPlan {
+        target,
+        before,
+        values,
+    } = plan;
     let comp = target.comp.id.into();
     let layer = single_layer(&target)?.into();
+    let expected = bridge(before)?;
     let reply = host
         .ctx
         .with_undo_group("Ty Plus Key Values", move |ctx| {
@@ -188,6 +205,7 @@ fn apply_values(host: &Host<'_>, plan: ValuesPlan) -> Result<String, Failed> {
                     comp,
                     layer,
                     values,
+                    expected,
                 ))
             })
         })
@@ -204,6 +222,50 @@ fn apply_values(host: &Host<'_>, plan: ValuesPlan) -> Result<String, Failed> {
 #[cfg(test)]
 fn apply_values(host: &Host<'_>, plan: ValuesPlan) -> Result<String, Failed> {
     paste_fixture(host, &plan.target, plan.values)
+}
+
+fn review_values(ui: &mut Ui<'_>, plan: &ValuesPlan, busy: bool) -> Result<(bool, bool), Failed> {
+    let layer = single_layer(&plan.target)?;
+    let source_count = plan.values.len();
+    let target_count = plan.before.values.len();
+    let count = source_count.min(target_count);
+    ui.text(&plan.before.stream).w_fill();
+    ui.text(format!("{} {layer}", tr(ui, "Layer ID"))).w_fill();
+    ui.text(format!(
+        "{} {count} · {} {source_count} · {} {target_count}",
+        tr(ui, "Keys to replace"),
+        tr(ui, "Copied keys"),
+        tr(ui, "Destination keys"),
+    ))
+    .w_fill();
+    for (i, ((time, before), after)) in plan
+        .before
+        .times
+        .iter()
+        .zip(&plan.before.values)
+        .zip(&plan.values)
+        .enumerate()
+    {
+        if let ([before], [after]) = (before.as_slice(), after.as_slice()) {
+            ui.text(format!("{} · {time} s · {before} → {after}", i + 1))
+                .w_fill();
+        }
+    }
+    Ok(ui.row().w_fill().gap(4).children(|ui| {
+        (
+            ui.button(tr(ui, "Cancel"))
+                .small()
+                .w_fill()
+                .disabled(busy)
+                .clicked(),
+            ui.button(tr(ui, "Confirm paste"))
+                .small()
+                .primary()
+                .w_fill()
+                .disabled(busy)
+                .clicked(),
+        )
+    }))
 }
 
 #[cfg(not(test))]
@@ -289,6 +351,7 @@ pub struct Editor {
     fine_tune: bool,
     status: String,
     clipboard: Option<Vec<Vec<f64>>>,
+    paste: Option<ValuesPlan>,
     label_names: Option<Vec<Option<String>>>,
     label_names_tried: bool,
 }
@@ -303,6 +366,7 @@ impl Editor {
     fn use_curve(&mut self, curve: Curve, source: String) {
         self.draft.open(None);
         let _ = self.pending.take();
+        self.paste = None;
         self.source = source;
         self.curve = Some(curve);
         self.status = "Select a destination interval in AE.".into();
@@ -336,7 +400,7 @@ impl Editor {
             self.status = ty_plus_tiles::reason(error);
         }
         if !self.status.is_empty() {
-            ui.text(&self.status).w_fill();
+            ui.text(tr(ui, &self.status)).w_fill();
         }
         #[cfg(all(not(test), feature = "e2e"))]
         self.observe();
@@ -370,6 +434,24 @@ impl Editor {
 
     fn edit(&mut self, ui: &mut Ui<'_>, controls: &mut Controls<'_>) -> Result<(), Failed> {
         let busy = controls.busy();
+        if let Some(plan) = &self.paste {
+            if controls.changed() {
+                self.paste = None;
+                self.status =
+                    "The selected property or keys changed. Review the destination again.".into();
+                return Ok(());
+            }
+            let (cancel, confirm) = review_values(ui, plan, busy)?;
+            if cancel && !busy {
+                self.paste = None;
+                self.status = "Cancelled. Keys unchanged.".into();
+            } else if confirm && !busy {
+                let plan = self.paste.take().ok_or(Failed::Expired)?;
+                controls.submit(plan, resolve_values, apply_values)?;
+                self.status.clear();
+            }
+            return Ok(());
+        }
         let (take, load) = ui.row().w_fill().gap(4).children(|ui| {
             (
                 ui.button(tr(ui, "Capture curve"))
@@ -414,20 +496,22 @@ impl Editor {
             )
         });
         if copy {
-            self.clipboard = Some(controls.inspect(capture_values)?);
+            self.clipboard = None;
+            self.clipboard = Some(controls.inspect(capture_values)?.values);
             self.status = "Key values copied.".into();
         }
         if paste {
             if let Some(values) = self.clipboard.clone() {
-                let plan = controls.inspect(move |host| {
-                    single_layer(&host.target)?;
+                let _ = self.pending.take();
+                self.paste = Some(controls.inspect(move |host| {
                     Ok(ValuesPlan {
                         target: host.target.clone(),
+                        before: capture_values(host)?,
                         values,
                     })
-                })?;
-                controls.submit(plan, resolve_values, apply_values)?;
+                })?);
                 self.status.clear();
+                return Ok(());
             }
         }
         let Some(mut curve) = self.curve else {
@@ -473,7 +557,11 @@ impl Editor {
             }
             let mut choice = curve.label.unwrap_or(0);
             ui.select(&mut choice, &options).w_fill().response();
-            curve.label = (choice > 0).then_some(choice);
+            let label = (choice > 0).then_some(choice);
+            if curve.label != label {
+                curve.label = label;
+                self.curve = Some(curve);
+            }
         }
         let (save, inspect) = ui.row().w_fill().gap(4).children(|ui| {
             (

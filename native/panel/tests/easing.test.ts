@@ -30,7 +30,7 @@ class Stream {
 	isSeparationFollower = false;
 	keyTemporalContinuous = () => false;
 	keyTemporalAutoBezier = () => false;
-	keyTime = (i: number) => (i === 2 ? 9 : 13);
+	keyTime = (i: number) => [0, 9, 13][i - 1] ?? 0;
 	keyValue = (i: number) => this.keyVals[i] ?? 0;
 	kinds: Record<number, string[]> = {
 		2: ["linear", "bezier"],
@@ -335,6 +335,8 @@ test("a partial multi-interval write reports the changed count", () => {
 });
 test("capture reads every key value without writing", () => {
 	expect(captureKeyframeValues(7, 31)).toEqual({
+		stream: "ADBE Transform Group/ADBE Opacity",
+		times: [0, 9, 13],
 		values: [[50], [90], [80]],
 		reason: "",
 	});
@@ -342,8 +344,54 @@ test("capture reads every key value without writing", () => {
 	layer().selectedProperties.push(new Stream());
 	expect(captureKeyframeValues(7, 31).reason.length).toBeGreaterThan(0);
 });
+test("paste refuses a different property on the same layer", () => {
+	const before = captureKeyframeValues(7, 31);
+	stream().matchName = "ADBE Rotation";
+	expect(pasteKeyframeValues(7, 31, [[1]], before).outcome).toBe("unchanged");
+	expect(stream().writes).toEqual([]);
+});
+test.each([
+	[
+		"time",
+		(p: Stream) => {
+			p.keyTime = (i) => [0, 10, 13][i - 1] ?? 0;
+		},
+	],
+	[
+		"value",
+		(p: Stream) => {
+			p.keyVals[3] = 81;
+		},
+	],
+	[
+		"count",
+		(p: Stream) => {
+			p.numKeys = 2;
+		},
+	],
+] as const)("paste refuses a stale destination key %s", (_, change) => {
+	const before = captureKeyframeValues(7, 31);
+	change(stream());
+	expect(pasteKeyframeValues(7, 31, [[1]], before).outcome).toBe("unchanged");
+	expect(stream().writes).toEqual([]);
+});
+test("paste refuses a malformed destination snapshot", () => {
+	const before = captureKeyframeValues(7, 31);
+	expect(
+		pasteKeyframeValues(7, 31, [[1]], { ...before, values: [[], [90], [80]] })
+			.outcome,
+	).toBe("unchanged");
+	expect(stream().writes).toEqual([]);
+});
 test("paste writes leading key values and verifies the readback", () => {
-	expect(pasteKeyframeValues(7, 31, [[1], [2], [3], [4]])).toEqual({
+	expect(
+		pasteKeyframeValues(
+			7,
+			31,
+			[[1], [2], [3], [4]],
+			captureKeyframeValues(7, 31),
+		),
+	).toEqual({
 		outcome: "applied",
 		message: "Key values pasted. 3 keys verified.",
 	});
@@ -351,21 +399,26 @@ test("paste writes leading key values and verifies the readback", () => {
 	expect(stream().writes).toEqual([1, 2, 3]);
 });
 test("a short clipboard leaves later keys untouched and identical values report unchanged", () => {
-	expect(pasteKeyframeValues(7, 31, [[7], [8]])).toMatchObject({
+	expect(
+		pasteKeyframeValues(7, 31, [[7], [8]], captureKeyframeValues(7, 31)),
+	).toMatchObject({
 		outcome: "applied",
 	});
 	expect(stream().keyVals).toEqual({ 1: 7, 2: 8, 3: 80 });
-	expect(pasteKeyframeValues(7, 31, [[7], [8], [80]])).toMatchObject({
+	expect(
+		pasteKeyframeValues(7, 31, [[7], [8], [80]], captureKeyframeValues(7, 31)),
+	).toMatchObject({
 		outcome: "unchanged",
 	});
 });
 test("invalid input and ambiguous selections never reach setValueAtKey", () => {
+	const before = captureKeyframeValues(7, 31);
 	for (const bad of [[], [["x"]], [[Number.NaN]], [null], "x", [[1, "x"]]]) {
-		expect(pasteKeyframeValues(7, 31, bad).outcome).toBe("unchanged");
+		expect(pasteKeyframeValues(7, 31, bad, before).outcome).toBe("unchanged");
 	}
 	expect(stream().writes).toEqual([]);
 	layer().selectedProperties.push(new Stream());
-	expect(pasteKeyframeValues(7, 31, [[1]]).outcome).toBe("unchanged");
+	expect(pasteKeyframeValues(7, 31, [[1]], before).outcome).toBe("unchanged");
 });
 test("an interrupted or unverifiable paste is never reported as success", () => {
 	const original = stream().setValueAtKey.bind(stream());
@@ -375,16 +428,48 @@ test("an interrupted or unverifiable paste is never reported as success", () => 
 		if (calls === 2) throw Error("interrupted");
 		original(i, v);
 	};
-	expect(pasteKeyframeValues(7, 31, [[9], [8], [7]])).toMatchObject({
+	expect(
+		pasteKeyframeValues(7, 31, [[9], [8], [7]], captureKeyframeValues(7, 31)),
+	).toMatchObject({
 		outcome: "partial",
 	});
 	expect(stream().keyVals[1]).toBe(9);
 	expect(stream().keyVals[3]).toBe(80);
 	layer().selectedProperties = [new Stream()];
 	stream().numKeys = 0;
-	expect(pasteKeyframeValues(7, 31, [[1]])).toMatchObject({
+	expect(
+		pasteKeyframeValues(7, 31, [[1]], captureKeyframeValues(7, 31)),
+	).toMatchObject({
 		outcome: "unchanged",
 	});
+});
+test("a write that throws before changing any key reports unchanged", () => {
+	stream().setValueAtKey = () => {
+		throw Error("write refused");
+	};
+	const before = captureKeyframeValues(7, 31);
+	expect(pasteKeyframeValues(7, 31, [[1]], before).outcome).toBe("unchanged");
+	expect(captureKeyframeValues(7, 31)).toEqual(before);
+});
+test("a paste that also touches the untouched suffix reports partial", () => {
+	const original = stream().setValueAtKey.bind(stream());
+	stream().setValueAtKey = (i, v) => {
+		original(i, v);
+		stream().keyVals[3] = 0;
+	};
+	expect(
+		pasteKeyframeValues(7, 31, [[1]], captureKeyframeValues(7, 31)).outcome,
+	).toBe("partial");
+});
+test("a paste that changes the destination key count reports unknown", () => {
+	const original = stream().setValueAtKey.bind(stream());
+	stream().setValueAtKey = (i, v) => {
+		original(i, v);
+		stream().numKeys = 2;
+	};
+	expect(
+		pasteKeyframeValues(7, 31, [[1]], captureKeyframeValues(7, 31)).outcome,
+	).toBe("unknown");
 });
 test("a label color marks every written key and zero leaves labels alone", () => {
 	const before = read().segments[0]!;

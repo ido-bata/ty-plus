@@ -389,8 +389,7 @@ pub fn easing_apply(host: &Host<'_>, plan: easing::EasingPlan) -> Result<String,
 }
 
 pub fn easing_values(_: &Host<'_>, layer: u32) -> Result<Vec<Vec<f64>>, Failed> {
-    let _ = layer;
-    Ok(vec![vec![0.], vec![100.]])
+    Ok(vec![vec![f64::from(layer)], vec![100.]])
 }
 
 pub fn easing_label_names(_: &Host<'_>) -> Result<Vec<Option<String>>, Failed> {

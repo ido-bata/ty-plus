@@ -190,6 +190,40 @@ fn overwrite_and_reuse_curve() {
 }
 
 #[test]
+fn paste_reviews_the_current_property_before_one_write() {
+    with_dock("paste", |_, dock| {
+        dock.press("Adjust");
+        dock.press("Easing");
+        dock.press("Copy values");
+        dock.host.select(vec![8]);
+        dock.settle();
+        dock.press("Paste values");
+        dock.expect("Layer 8 / Opacity");
+        dock.expect("8 → 1");
+        dock.press("Cancel");
+
+        dock.press("Paste values");
+        dock.host.select(vec![9]);
+        dock.settle();
+        dock.disallow("Confirm paste");
+        assert!(dock.host.applied().is_empty());
+
+        dock.press("Paste values");
+        dock.expect("Layer 9 / Opacity");
+        dock.expect("9 → 1");
+        dock.point("Confirm paste");
+        dock.shot("review");
+        assert!(dock.host.applied().is_empty());
+        dock.press("Confirm paste");
+        assert_eq!(dock.host.applied(), ["key-values"]);
+        assert_eq!(
+            dock.host.changes(),
+            [json!({"layers":[9],"keyValues":[[1.0],[100.0]]})]
+        );
+    });
+}
+
+#[test]
 fn editing_during_the_write_keeps_new_input_but_not_the_old_version() {
     with_dock("typing", |root, dock| {
         dock.open_slot(Slot::Fade);

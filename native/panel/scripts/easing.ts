@@ -26,6 +26,8 @@ interface EaseResult {
 	message: string;
 }
 interface ValuesRead {
+	stream: string;
+	times: number[];
 	values: number[][];
 	reason: string;
 }
@@ -243,10 +245,7 @@ function samplesMatch(after: EaseSegment, expected: number[]): boolean {
 	return true;
 }
 
-function equalEaseSegments(
-	a: EaseSegment[],
-	b: EaseSegment[],
-): boolean {
+function equalEaseSegments(a: EaseSegment[], b: EaseSegment[]): boolean {
 	if (a.length !== b.length) return false;
 	for (var i = 0; i < a.length; i++)
 		if (!equalEaseSnapshot(a[i], b[i])) return false;
@@ -308,29 +307,16 @@ export function applyEasing(
 		for (var s = 0; s < count; s++) {
 			var a = before[s].first;
 			var b = before[s].last;
-			var aIn =
-				s > 0
-					? innerIn[s - 1]
-					: (firstOuterIn as [KeyframeEase]);
+			var aIn = s > 0 ? innerIn[s - 1] : (firstOuterIn as [KeyframeEase]);
 			var aInKind = s > 0 ? easeKind(incoming[s - 1]) : easeKind(a.incoming);
 			var bOut =
-				s < count - 1
-					? innerOut[s + 1]
-					: (lastOuterOut as [KeyframeEase]);
+				s < count - 1 ? innerOut[s + 1] : (lastOuterOut as [KeyframeEase]);
 			var bOutKind =
 				s < count - 1 ? easeKind(outgoing[s + 1]) : easeKind(b.outgoing);
 			p.setTemporalEaseAtKey(a.index, aIn, innerOut[s]);
-			p.setInterpolationTypeAtKey(
-				a.index,
-				aInKind,
-				easeKind(outgoing[s]),
-			);
+			p.setInterpolationTypeAtKey(a.index, aInKind, easeKind(outgoing[s]));
 			p.setTemporalEaseAtKey(b.index, innerIn[s], bOut);
-			p.setInterpolationTypeAtKey(
-				b.index,
-				easeKind(incoming[s]),
-				bOutKind,
-			);
+			p.setInterpolationTypeAtKey(b.index, easeKind(incoming[s]), bOutKind);
 			if (labelColor > 0) {
 				p.setLabelAtKey(a.index, labelColor);
 				p.setLabelAtKey(b.index, labelColor);
@@ -406,6 +392,21 @@ function readKeyValues(p: OneDProperty): number[][] {
 	return values;
 }
 
+function valueSnapshot(p: OneDProperty): ValuesRead {
+	var times: number[] = [];
+	for (var i = 1; i <= p.numKeys; i++) {
+		var t = p.keyTime(i);
+		if (!isEaseNumber(t)) throw Error("Invalid key time.");
+		times.push(t);
+	}
+	return {
+		stream: easePropertyPath(p),
+		times: times,
+		values: readKeyValues(p),
+		reason: "",
+	};
+}
+
 // The caller owns a single undo group. Values cover every key of the one
 // selected property, matching the CEP clipboard contract.
 export function captureKeyframeValues(
@@ -413,12 +414,10 @@ export function captureKeyframeValues(
 	layerId: number,
 ): ValuesRead {
 	try {
-		return {
-			values: readKeyValues(selectedEasingProperty(compId, layerId)),
-			reason: "",
-		};
+		var p = selectedEasingProperty(compId, layerId);
+		return valueSnapshot(p);
 	} catch (error) {
-		return { values: [], reason: String(error) };
+		return { stream: "", times: [], values: [], reason: String(error) };
 	}
 }
 
@@ -444,6 +443,34 @@ function sameValues(a: number[][], b: number[][], count: number): boolean {
 	return true;
 }
 
+function sameKeyLayout(a: ValuesRead, b: ValuesRead): boolean {
+	if (
+		!b ||
+		!a.stream ||
+		a.stream !== b.stream ||
+		a.reason !== "" ||
+		b.reason !== "" ||
+		!isList(b.times) ||
+		!isList(b.values) ||
+		a.times.length !== a.values.length ||
+		a.times.length !== b.times.length ||
+		a.values.length !== b.values.length
+	)
+		return false;
+	for (var i = 0; i < a.times.length; i++) {
+		if (a.times[i] !== b.times[i]) return false;
+	}
+	return true;
+}
+
+function sameDestination(current: ValuesRead, expected: ValuesRead): boolean {
+	return (
+		sameKeyLayout(current, expected) &&
+		validValuesInput(expected.values) &&
+		sameValues(current.values, expected.values, current.values.length)
+	);
+}
+
 // Writes values[i] to key i + 1 for as many leading keys as both sides have.
 // Extra captured values are ignored; a short capture leaves later keys alone.
 // The caller owns a single undo group. Never resolve a key by nearest time.
@@ -451,47 +478,54 @@ export function pasteKeyframeValues(
 	compId: number,
 	layerId: number,
 	values: number[][],
+	expected: ValuesRead,
 ): ValuesResult {
 	if (!validValuesInput(values))
 		return { outcome: "unchanged", message: "No key values to paste." };
 	var p: OneDProperty;
+	var current: ValuesRead;
 	try {
 		p = selectedEasingProperty(compId, layerId);
+		current = valueSnapshot(p);
 	} catch (error) {
 		return { outcome: "unchanged", message: String(error) };
 	}
-	var count = Math.min(p.numKeys, values.length);
+	var count = Math.min(current.values.length, values.length);
 	if (count === 0)
 		return { outcome: "unchanged", message: "The property has no keys." };
-	var before: number[][];
-	try {
-		before = readKeyValues(p);
-	} catch {
+	if (!sameDestination(current, expected))
 		return {
-			outcome: "unknown",
-			message: "Cannot read the keys before pasting.",
+			outcome: "unchanged",
+			message:
+				"The selected property or keys changed. Review the destination again.",
 		};
-	}
+	var before = current.values;
+	var intended = values.slice(0, count).concat(before.slice(count));
 	var interrupted = false;
 	try {
-		for (var i = 1; i <= count; i++) {
-			p.setValueAtKey(i, values[i - 1][0]);
+		for (var i = 0; i < count; i++) {
+			p.setValueAtKey(i + 1, intended[i][0]);
 		}
 	} catch {
 		interrupted = true;
 	}
-	var after: number[][];
+	var result: ValuesRead;
 	try {
-		after = readKeyValues(p);
+		result = valueSnapshot(p);
 	} catch {
 		return {
 			outcome: "unknown",
 			message: "Cannot verify the result. Check the keys in AE.",
 		};
 	}
-	if (!interrupted && sameValues(after, before, before.length))
+	if (!sameKeyLayout(result, current))
+		return {
+			outcome: "unknown",
+			message: "Cannot verify the result. Check the keys in AE.",
+		};
+	if (sameValues(result.values, before, before.length))
 		return { outcome: "unchanged", message: "The keys did not change." };
-	if (!interrupted && sameValues(after, values, count))
+	if (!interrupted && sameValues(result.values, intended, intended.length))
 		return {
 			outcome: "applied",
 			message: "Key values pasted. " + count + " keys verified.",
