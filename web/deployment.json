@@ -5,6 +5,6 @@
 	},
 	"production": {
 		"worker": "ty-plus-web",
-		"origin": "https://ty-plus-web.ty-plus-catalog.workers.dev"
+		"origin": "https://ty-plus.cc"
 	}
 }
