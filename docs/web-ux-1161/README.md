@@ -1,6 +1,6 @@
 # ty-plus の Web と制作パネル
 
-[現物と設計を比べる](observed/README.md) ｜ [編集用 Pen](ty-plus.pen) ｜ [操作の流れ](flows.md) ｜ [ソースと Story の対応](ledger/README.md)
+[配布 CEP の実装と再現](observed/baseline.md) ｜ [編集用 Pen](ty-plus.pen) ｜ [操作の流れ](flows.md) ｜ [ソースと Story の対応](ledger/README.md)
 
 普段の作業は、手持ちの素材をもう一度使うことです。素材を探す、入手する、置く、実行する操作を分け、配置済みの素材を使うたびに一覧へ戻らずに済むようにします。
 
@@ -12,7 +12,7 @@
 | 通信や保存に失敗したときの戻り先 | [処理結果と配信記事の違い](observed/routing.md) | [復旧の流れ](screens/flows/jRecover.webp) |
 | 入力、画像、選択、フォーカスの違い | [共有 UI](ledger/shared.md) | [部品](screens/pages/system/components.webp)・[トークン](screens/pages/system/tokens.webp)・[ロゴ](screens/pages/system/brand.webp) |
 
-**実装の画像と設計例の見分け方**：`observed/` は製品の描画、`storybook/` は部品の撮影、`screens/` は Pen の提案です。配布中の CEP と Native は同じインストーラーから開けるものではありません。現物の撮影条件と未観測の範囲は[比較の条件](observed/README.md)、指定サイトのどこを採用したかは[画面ごとの判断](ledger/decisions.md)に記載しています。
+**CEP の基準は配布版の実装です。** `observed/` は実装の描画、`storybook/` は部品の撮影、`screens/baseline/` は実装を基に部品を組んだ Pen の再現です。無彩色の選択や操作名の省略は変更案で、現行仕様ではありません。配布中の CEP と Native は同じインストーラーから開けるものではありません。[比較の条件](observed/README.md)と[参考画面の採否](ledger/decisions.md)を分けて記録しています。
 
 ## 目的から画面を選ぶ
 
@@ -38,9 +38,9 @@
 
 AE は読み物の余白を持ち込みません。幅 240、360、600、高さ 320 の条件では、対象名、選択、操作を先に確保します。広幅では選択中の項目の隣に編集面を並べ、狭幅は同じ項目の下で開きます。
 
-## 入力を変えると、部品を通じて Web と CEP に反映される
+## 変更案の共通部品と入力値
 
-[Tokens](screens/pages/system/tokens.webp) は、入力値から用途と操作状態を定め、[Components](screens/pages/system/components.webp) の共通部品を経由して Web と [CEP](screens/pages/system/cep-preview.webp) に反映する規則を示します。検索欄、カード、フィルター、ボタンはそれぞれ部品の参照を使います。特定の画面だけのトークンは作りません。
+[Tokens](screens/pages/system/tokens.webp) と [Components](screens/pages/system/components.webp) は Web と制作パネルの変更案です。ここで定める文字サイズ、選択色、角丸は、[配布 CEP の再現](observed/baseline.md)には適用しません。
 
 | 基本入力 | 既定値 |
 | --- | --- |

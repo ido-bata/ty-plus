@@ -138,7 +138,7 @@
 | system-layout | `Kz1zD` | 1440 × 1850 | [全体](../screens/pages/system/layout.webp) |
 | system-brand | `AkHhb` | 1440 × 1060 | [全体](../screens/pages/system/brand.webp) |
 | system-components | `G4ZsqC` | 1440 × 2392 | [全体](../screens/pages/system/components.webp) |
-| system-cep | `kmSCn` | 1440 × 760 | [全体](../screens/pages/system/cep-preview.webp) |
+| CEP 設定・Appearance | `kmSCn` | 880 × 640 | [単体](../screens/pages/system/cep-preview.webp) / [配布版との比較](../observed/baseline.md) |
 | shared-controls | `S5EAw` | 1440 × 1723 | [全体](../screens/states/controls.webp) |
 | shared-fields | `chHHd` | 1440 × 4999 | [全体](../screens/states/fields.webp) |
 | shared-feedback | `Q2d4to` | 1440 × 1199 | [全体](../screens/states/feedback.webp) |
