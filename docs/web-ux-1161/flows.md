@@ -1,16 +1,33 @@
 # ty-plus の利用の流れ
 
-[全体ボード](screens/flows-all.webp)で、パネルの導入、パッケージの共有、失敗からの復旧を確認できます。[Pencil](ty-plus.pen) の各画面は設計見本です。公開済みの CEP で使える操作と、native AE Dock の提案を分けています。Home 下部の旧版の実写は、パネルの位置を示す参考です。
+[全体ボード](screens/flows-all.webp) ｜ [現物と設計](observed/README.md) ｜ [通知と復帰](observed/routing.md) ｜ [Pencil](ty-plus.pen)
 
 ## J-first：Opening に使ったプリセットを Credits でも使う
 
-[Home](screens/viewport/home.webp) から [Install the panel](screens/viewport/getTyPlus.webp) に進むと、公式 CEP 拡張を OS 別に取得できます。以降の Dock 画面は native 版の設計案で、この ZXP には含まれません。設計案では手持ちの `Title Rise.ffx` をローカルライブラリーに登録し、Titles に整理します。この段階では元のファイルの移動も実行も行いません。
+[Home](screens/viewport/home.webp) から [配布版](screens/viewport/getTyPlus.webp) に進み、使う OS の CEP 拡張を導入します。AE で **Window → Extensions → ty-plus** を開き、[初回設定](screens/cep/welcome.webp)で言語と書き込み可能な保存先を選びます。すでに配置済みなら、以下の「適用」から始めます。
 
-Opening の作業面にタイルを置き、After Effects で Opening のタイトルレイヤーを選んでからタイルを押します。適用後も同じ作業面に留まり、結果はコンポジションで確認します。次のコンポジションでは Credits のタイトルレイヤーを選び、同じファイルを使います。ボードでは両方のタイトルの適用前後をイラストで示します。
+| 配布 CEP | 操作 | 結果と次の操作 |
+| --- | --- | --- |
+| 登録 | コントロールパネルの追加、または[右クリック](screens/cep/commands.webp)から Local Preset を選び、[ファイル](screens/dialogs/picker.webp)で `Title Rise.ffx` と名前を指定して保存。 | 登録は実行ではありません。すでにタイルがあるなら配置を重ねません。 |
+| 配置 | 未配置なら[プリセット一覧](screens/dialogs/browser.webp)から登録した素材を選び、使う面に置きます。 | [作業面](screens/cep/grid.webp)にタイルが残ります。 |
+| 適用 | Opening のタイトルレイヤーを選択し、配置した単独の FFX タイルを 1 回クリック。 | コンポを再生し、タイトルが現れる位置とタイミングを確認します。 |
+| 再利用 | Credits に切り替え、対象レイヤーを選んで同じタイルを 1 回クリック。 | 登録や配置をやり直さず、Credits 側の結果を再生して確認します。 |
 
-公式の [Work Area from Selection](screens/viewport/itemWorkArea.webp) は別経路です。[Tools](screens/viewport/tools.webp) または直接リンクから `fit-selection.jsx` を取得し、After Effects で対象レイヤーを選びます。**File → Scripts → Run Script File** でファイルを開くと、最初の In 点から最後の Out 点に作業範囲が揃います。このスクリプトの実行にパネルは要りません。
+操作の根拠は[起動手順](../user-guide/getting-started.md)と[配布版のクリック処理](https://github.com/ido-bata/ty-plus/blob/46b1a91b951d7d30a9679e6dddbab15ae80f0605/src/management/workspace/events/handler.ts#L1312-L1339)です。[以前の実機記録](../user-guide/presets/index.md)にはダブルクリックとありますが、配布版でグループに属さないタイルは修飾キーなしのクリックで実行します。グループの展開や Ctrl/Cmd での選択とは別です。Title Rise は説明用の素材で、図は AE の撮影ではありません。
+
+**Native の別経路**：[空の作業面](observed/native/setup/unused.webp) → [手持ちの FFX を確認](observed/native/local/review-file.webp) → [コピーして登録](observed/native/local/registered-file.webp) → [配置を表示](observed/native/local/on-board.webp)。[対象を選び](observed/native/local/select-layers.webp)、[レイヤー 7](observed/native/local/arrival-7.webp) と [9](observed/native/local/arrival-9.webp) に順に適用した入力試験です。選択と適用は別操作です。配布 ZXP からこのドックには移動しません。
 
 [J-first の画面を見る](screens/flows/jFirst.webp)
+
+## 選んだレイヤーの区間だけをプレビューする
+
+[検索から別カットでの再利用まで](screens/flows/workarea.webp)
+
+サイト内で探す場合は [Tools](screens/viewport/tools.webp) に `work` と入力し、[検索結果](screens/viewport/browse/search.webp)のタイトルを開きます。共有リンクを受け取った人は、直接 [Work Area from Selection](screens/viewport/itemWorkArea.webp) に進みます。どちらもログインやパネルの導入は不要です。
+
+図では Title と Glow を選び、背景と粒子は選びません。レイヤー自体は動かさず、再生区間だけを絞る用途なら `fit-selection.jsx` を取得します。Web での操作はここまでです。
+
+AE のコンポジションで対象を選び、**File → Scripts → Run Script File** から取得したファイルを開きます。タイムラインの作業範囲が Title の In 点から Glow の Out 点までに変わったことを確認し、プレビューします。別のカットでは対象を選び直し、手元の同じファイルを実行します。選択が違っていた場合も再取得は不要です。
 
 ## J-share：受け手が見るページを確かめてから共有する
 
@@ -18,19 +35,19 @@ Opening の作業面にタイルを置き、After Effects で Opening のタイ�
 
 受け手は[パッケージ詳細](screens/viewport/itemEasePack.webp)で `ease-curve-pack-0.1.0.zip` を匿名で取得できます。**CEP で使う場合**は、パネルの **Preset Library** からオンラインカタログを開き、同じ名前を検索して **Install** を選びます。パネルがなければ、先に公式 CEP ZXP を導入します。Web の ZIP を取得しただけではインストールされません。Ease Curve Pack は掲載例で、実際に取得できる配布物ではありません。
 
-**native Dock の提案**では、Web の ZIP を手動で取り込み、カーブを Opening に置きます。隣り合う二つのキーに対してプレビューし、適用すると補間だけが変わる想定です。これは現在の CEP に備わる ZIP インストール経路ではありません。
+**Native の別経路**では [Library → Online](screens/dock/online.webp) で Studio fade を選び、取得先を確認して登録します。配置した後で初めて適用できます。CEP の配布物や Web で取得した ZIP が自動で Native に渡ることはありません。
 
 [J-share の画面を見る](screens/flows/jShare.webp)
 
 ## J-recover：検索条件を保ったまま再試行する
 
-[Tools が接続できない状態](screens/viewport/states/toolsOffline.webp)でも、入力した `ease` は残します。**Retry** で[同じ検索結果](screens/viewport/utility/restored.webp)に戻り、Ease Curve Pack の詳細からダウンロードを続けます。その間もローカルのプリセットは使えます。
+[Tools に接続できない状態](screens/viewport/states/toolsOffline.webp)でも、入力した `work` は残します。**Retry search** で[同じ条件の結果](screens/viewport/utility/restored.webp)に戻り、Work Area from Selection の詳細からダウンロードを続けます。その間もローカルのプリセットは使えます。
 
-まだ取得できない場合は、[報告の下書き](screens/viewport/utility/support-next.webp)で期待した結果と実際の結果を確認します。この設計では下書きから GitHub に移り、自分で送信します。[公開のためのサインインが中断された場合](screens/viewport/review/signin-failed.webp)は再認証して Publish に戻ります。公開ツールの閲覧や取得は、サインインの成否にかかわらず可能です。
+[投稿時にサインインが中断された場合](screens/viewport/review/signin-failed.webp)は再認証して Publish に戻ります。公開ツールの閲覧や取得は、サインインの成否にかかわらず可能です。
 
 CEP パネルが表示されない場合は、[Support](screens/viewport/support.webp) で拡張の配置場所を確かめ、After Effects を終了して起動し直します。**Window → Extensions → ty-plus** から同じ作業面を開きます。それでも表示されなければ、OS と After Effects の版、試した手順を報告します。
 
-Work Area from Selection の対象が違う場合は、意図したレイヤーを選び直して同じ `.jsx` を実行します。変更後の作業範囲が最初の In 点から最後の Out 点までになったことを確かめます。
+[パネルが開かない場合の報告例](screens/viewport/utility/support-next.webp)では、送信前に環境と症状を確認します。下書きから GitHub に移り、本人が送信します。
 
 [J-recover の画面を見る](screens/flows/jRecover.webp)
 
