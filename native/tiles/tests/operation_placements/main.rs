@@ -112,6 +112,7 @@ fn mixed(root: &Path) -> (String, String) {
         Curve {
             outgoing: Handle::LINEAR,
             incoming: Handle::LINEAR,
+            label: None,
         },
     );
     for panel in [1, 1, 3] {

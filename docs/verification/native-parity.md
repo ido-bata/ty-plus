@@ -41,8 +41,8 @@
 | UC-C17 | preset catalog browser（list/icon・検索・group 展開・hover actions） | 未実施（部分: journeys UC-J08 で grouped catalog・member 展開・実行を確認。検索・hover actions は未カバー） | #1124 | 一覧・検索・構成・先頭 256 件の画像確認と名前の代替表示 | 一部 | 登録 | 長い説明・大量素材・全操作への到達を確認 | 未実施 |
 | UC-D01 | Add Widget dialog：検索・カテゴリ・view 切替・追加 | 未実施（部分: workspace UC-B02 で Add Widget dialog からの tile 追加を確認。検索・カテゴリ・view 切替は未カバー） | #1121 | 既存の配置から対応する操作を表示 | なし | 未 | 追加、検索、分類別表示と保存を実装・確認 | 未実施 |
 | UC-D02 | easing：カーブ編集 → AE 選択キーフレームへ apply | mac:自動PASS(AE2027 dev-0140@6ac4db15。空選択 notice 経路) / win:未実施 | #1122 | 独立スカラーの隣接 2 キーの曲線を採取し、ハンドルを編集・反転 | 一部 | 制作 | 実際の読戻し、区間外不変と Undo を確認 | 未実施 |
-| UC-D03 | easing：loop mode・複数セグメント・label colors | 未実施 | #1122 | 単一区間の転写 | なし | 未 | ループ・複数区間とラベル設定を確認 | 未実施 |
-| UC-D04 | easing：clipboard（copy/paste keyframe values） | 未実施 | #1122 | 相対曲線の保存と再利用 | なし | 未 | キー値のコピーと貼り付けを確認 | 未実施 |
+| UC-D03 | easing：loop mode・複数セグメント・label colors | 未実施 | #1122 | 連続する各区間に同じカーブを適用し、共有キーは1回だけ変更。カーブと一緒にラベル色を保存し、適用後に色を照合 | 一部 | 制作 | ループの作成・解除を実装。実機で複数区間の速度、両端の補間、ラベルを確認 | 未実施 |
+| UC-D04 | easing：clipboard（copy/paste keyframe values） | 未実施 | #1122 | 1次元の数値プロパティから全キー値をコピー。貼り付け先の時刻と変更前後の値を確認し、先頭から共通する件数だけ置換 | 一部 | 制作・入力 | 実機で対象変更時の中止、範囲外の値の保持と Undo を確認 | 未実施 |
 | UC-D05 | align：選択レイヤー整列/分布 | mac:自動PASS(AE2027 dev-0140@6ac4db15。align-left) / win:未実施 | #1122 | 時間 5 操作と独立した静的 2D 層の位置整列 6 方向・分布 2 軸 | 一部 | 制作 | 変形の制約、実座標、時間変更後の相対キー位置を実測 | 未実施 |
 | UC-D06 | anchor-point：9 方向 + apply all/comp | mac:自動PASS(AE2027 dev-0140@6ac4db15。top-left) / win:未実施 | #1122 | 独立した静的 2D 層の選択に対して 9 方向と位置補正 | 一部 | 制作 | 全体・コンポ基準、変形、実機の表示位置と Undo を確認 | 未実施 |
 | UC-D07 | info widget：comp/project 情報表示 | mac:未実施(AE2027 dev-0140@6ac4db15 で SKIP: info widget が panel-1 に未 mount。fixture seed が必要) / win:未実施 | #1122 | Quick でコンポと選択層の情報を表示 | 接続 | 読取 | 選択・コンポ切替時の表示内容を実測 | 未実施 |

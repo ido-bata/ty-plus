@@ -60,6 +60,7 @@ fn workspace() -> (tempfile::TempDir, std::path::PathBuf, String, String) {
             slope: 0.25,
             influence: 30.,
         },
+        label: None,
     };
     Settings::read(&root)
         .replace("motion", &saved.save().unwrap(), || root.is_dir())
@@ -262,13 +263,13 @@ impl View {
                     .preview
                     .update(*curve, changed, || {
                         curve
-                            .preview(target.clone(), keys.clone())
+                            .preview(target.clone(), vec![keys.clone()])
                             .map_err(|s| Failed::Unchanged(s.into()))
                     })
                     .unwrap();
                 if let Some([cancel, commit]) = self.preview.review(ui, false) {
                     let plan = self.preview.plan().unwrap();
-                    self.lines = curve_review::summary(plan).into();
+                    self.lines = curve_review::summary(plan);
                     self.lines.extend(transfer::handles(plan));
                     self.regions.insert("cancel".into(), cancel.rect());
                     self.regions.insert("apply".into(), commit.rect());
@@ -281,13 +282,13 @@ impl View {
                             request.try_dispatch(
                                 |p| {
                                     p.definition
-                                        .preview(target, keys)
+                                        .preview(target, vec![keys])
                                         .map_err(|s| Failed::Unchanged(s.into()))
                                 },
                                 |plan| {
                                     self.writes += 1;
-                                    self.keys.first.outgoing = plan.changes.outgoing;
-                                    self.keys.last.incoming = plan.changes.incoming;
+                                    self.keys.first.outgoing = plan.changes.segments[0].outgoing;
+                                    self.keys.last.incoming = plan.changes.segments[0].incoming;
                                     Ok(())
                                 },
                             )
@@ -645,6 +646,7 @@ fn replacing_either_slot_rejects_the_review_before_scheduling_the_host() {
             Slot::Easing => Curve {
                 outgoing: Handle::LINEAR,
                 incoming: Handle::LINEAR,
+                label: None,
             }
             .save(),
         }
