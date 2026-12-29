@@ -60,6 +60,9 @@ class Stream {
 		this.keyVals[i] = Array.isArray(v) ? v[0] : v;
 	}
 	labels: Record<number, number> = {};
+	keyLabel(i: number) {
+		return this.labels[i] ?? 0;
+	}
 	setLabelAtKey(i: number, color: number) {
 		this.labels[i] = color;
 	}
@@ -297,7 +300,7 @@ test("one curve applies to every adjacent interval with per-interval speeds", ()
 	);
 	expect(result.outcome).toBe("applied");
 	const property = layer().selectedProperties[0] as Stream4;
-	expect(property.writes).toEqual([2, 3, 3, 4]);
+	expect(property.writes).toEqual([2, 3, 4]);
 	expect(property.labels).toEqual({ 2: 5, 3: 5, 4: 5 });
 	expect(property.sides[2][0].speed).toBe(15);
 	expect(property.sides[4][1].speed).toBe(-8);
@@ -478,6 +481,55 @@ test("a label color marks every written key and zero leaves labels alone", () =>
 	stream().labels = {};
 	expect(transfer(read().segments[0]!, 0).outcome).toBe("applied");
 	expect(stream().labels).toEqual({});
+});
+test("ignored labels do not confirm a completed transfer", () => {
+	const before = read().segments[0]!;
+	stream().setLabelAtKey = () => {};
+	expect(transfer(before, 5).outcome).toBe("partial");
+});
+test("invalid label indices are rejected before writing any key", () => {
+	const before = read().segments[0]!;
+	for (const color of [0.5, 17, Number.NaN, -1]) {
+		expect(transfer(before, color).outcome).toBe("unchanged");
+	}
+	expect(stream().writes).toEqual([]);
+	expect(stream().labels).toEqual({});
+});
+test("unreadable labels block the write only when a label is requested", () => {
+	const before = read().segments[0]!;
+	stream().keyLabel = () => {
+		throw Error("Cannot read labels.");
+	};
+	expect(transfer(before, 5).outcome).toBe("unchanged");
+	expect(stream().writes).toEqual([]);
+	expect(stream().labels).toEqual({});
+	expect(transfer(before, 0).outcome).toBe("applied");
+});
+test("unreadable labels after a write leave the result unknown", () => {
+	const before = read().segments[0]!;
+	const original = stream().keyLabel.bind(stream());
+	stream().keyLabel = (i) => {
+		if (stream().writes.length) throw Error("Cannot verify labels.");
+		return original(i);
+	};
+	expect(transfer(before, 5).outcome).toBe("unknown");
+	expect(stream().writes).toEqual([2, 3]);
+});
+test("a label change alone is not reported as unchanged", () => {
+	const before = read().segments[0]!;
+	stream().setTemporalEaseAtKey = () => {};
+	stream().setInterpolationTypeAtKey = () => {};
+	expect(transfer(before, 5).outcome).toBe("partial");
+	expect(stream().labels).toEqual({ 2: 5, 3: 5 });
+});
+test("a different key value in readback leaves the result unknown", () => {
+	const before = read().segments[0]!;
+	const original = stream().setLabelAtKey.bind(stream());
+	stream().setLabelAtKey = (i, color) => {
+		original(i, color);
+		stream().keyVals[3] = 81;
+	};
+	expect(transfer(before, 5).outcome).toBe("unknown");
 });
 test("label color names come from AE preferences with per-version key shapes", () => {
 	const readNames = labelColorNames();

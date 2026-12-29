@@ -31,6 +31,19 @@ pub fn summary(plan: &EasingPlan) -> Vec<String> {
     let many = changes.segments.len() > 1;
     if many {
         lines.push(format!("Intervals · {}", changes.segments.len()));
+        if let Some(change) = changes.segments.last() {
+            let last = &change.before.last;
+            lines.push(format!(
+                "Through key {} · {:.3} s · {}",
+                last.index, last.time, last.value
+            ));
+        }
+    }
+    if let Some(label) = changes.label {
+        lines.push(format!(
+            "AE label {label} · {} keys",
+            changes.segments.len() + 1
+        ));
     }
     for (index, change) in changes.segments.iter().enumerate() {
         let prefix = if many {

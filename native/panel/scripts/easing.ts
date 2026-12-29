@@ -252,6 +252,25 @@ function equalEaseSegments(a: EaseSegment[], b: EaseSegment[]): boolean {
 	return true;
 }
 
+function validLabel(label: number): boolean {
+	return (
+		isEaseNumber(label) &&
+		label === Math.floor(label) &&
+		label >= 0 &&
+		label <= 16
+	);
+}
+
+function readLabels(p: OneDProperty, first: number, count: number): number[] {
+	var labels: number[] = [];
+	for (var i = 0; i < count; i++) {
+		var label = p.keyLabel(first + i);
+		if (!validLabel(label)) throw Error("Cannot verify key labels.");
+		labels.push(label);
+	}
+	return labels;
+}
+
 // The caller owns a single undo group. Never resolve a key by nearest time.
 // outgoing[i]/incoming[i] apply to expected[i]; every interval is verified
 // before any write, and the whole read is checked again afterwards.
@@ -272,7 +291,8 @@ export function applyEasing(
 		samples.length !== 3 ||
 		!isEaseNumber(samples[0]) ||
 		!isEaseNumber(samples[1]) ||
-		!isEaseNumber(samples[2])
+		!isEaseNumber(samples[2]) ||
+		!validLabel(labelColor)
 	)
 		return { outcome: "unchanged", message: "Nothing to apply." };
 	var p: OneDProperty;
@@ -281,6 +301,7 @@ export function applyEasing(
 	var innerIn: [KeyframeEase][];
 	var firstOuterIn: [KeyframeEase] | null = null;
 	var lastOuterOut: [KeyframeEase] | null = null;
+	var labelsBefore: number[] = [];
 	try {
 		p = selectedEasingProperty(compId, layerId);
 		before = easeSegments(p);
@@ -299,39 +320,60 @@ export function applyEasing(
 		// intervals, so their outer side is the neighbor's inner ease instead.
 		firstOuterIn = writableEase(p, before[0].first.incoming);
 		lastOuterOut = writableEase(p, before[count - 1].last.outgoing);
+		if (labelColor > 0)
+			labelsBefore = readLabels(p, before[0].first.index, count + 1);
 	} catch (error) {
 		return { outcome: "unchanged", message: String(error) };
 	}
 	var interrupted = false;
 	try {
+		var first = before[0].first;
+		p.setTemporalEaseAtKey(
+			first.index,
+			firstOuterIn as [KeyframeEase],
+			innerOut[0],
+		);
+		p.setInterpolationTypeAtKey(
+			first.index,
+			easeKind(first.incoming),
+			easeKind(outgoing[0]),
+		);
+		if (labelColor > 0) p.setLabelAtKey(first.index, labelColor);
 		for (var s = 0; s < count; s++) {
-			var a = before[s].first;
 			var b = before[s].last;
-			var aIn = s > 0 ? innerIn[s - 1] : (firstOuterIn as [KeyframeEase]);
-			var aInKind = s > 0 ? easeKind(incoming[s - 1]) : easeKind(a.incoming);
 			var bOut =
 				s < count - 1 ? innerOut[s + 1] : (lastOuterOut as [KeyframeEase]);
 			var bOutKind =
 				s < count - 1 ? easeKind(outgoing[s + 1]) : easeKind(b.outgoing);
-			p.setTemporalEaseAtKey(a.index, aIn, innerOut[s]);
-			p.setInterpolationTypeAtKey(a.index, aInKind, easeKind(outgoing[s]));
 			p.setTemporalEaseAtKey(b.index, innerIn[s], bOut);
 			p.setInterpolationTypeAtKey(b.index, easeKind(incoming[s]), bOutKind);
-			if (labelColor > 0) {
-				p.setLabelAtKey(a.index, labelColor);
-				p.setLabelAtKey(b.index, labelColor);
-			}
+			if (labelColor > 0) p.setLabelAtKey(b.index, labelColor);
 		}
 	} catch {
 		interrupted = true;
 	}
-	var readback = readEasing(compId, layerId);
-	var after = readback.segments;
-	if (after.length !== count)
+	var after: EaseSegment[];
+	var labelsAfter: number[] = [];
+	try {
+		var destination = selectedEasingProperty(compId, layerId);
+		after = easeSegments(destination);
+		if (after.length !== count) throw Error("The interval count changed.");
+		for (var r = 0; r < count; r++) {
+			if (
+				after[r].stream !== before[r].stream ||
+				!equalEaseKey(after[r].first, before[r].first) ||
+				!equalEaseKey(after[r].last, before[r].last)
+			)
+				throw Error("The keys changed.");
+		}
+		if (labelColor > 0)
+			labelsAfter = readLabels(destination, after[0].first.index, count + 1);
+	} catch {
 		return {
 			outcome: "unknown",
 			message: "Cannot verify the result. Check the keys in AE.",
 		};
+	}
 	var applied = 0;
 	var unchangedCount = 0;
 	for (var v = 0; v < count; v++) {
@@ -348,9 +390,8 @@ export function applyEasing(
 				: equalEaseSide(innerOutSide, before[v].last.outgoing);
 		if (
 			!interrupted &&
-			segment.stream === before[v].stream &&
-			equalEaseKey(segment.first, before[v].first) &&
-			equalEaseKey(segment.last, before[v].last) &&
+			(labelColor === 0 ||
+				(labelsAfter[v] === labelColor && labelsAfter[v + 1] === labelColor)) &&
 			firstInOk &&
 			lastOutOk &&
 			appliedEaseSide(segment.first.outgoing, outgoing[v]) &&
@@ -358,7 +399,13 @@ export function applyEasing(
 			samplesMatch(segment, samples)
 		)
 			applied++;
-		else if (equalEaseSnapshot(segment, before[v])) unchangedCount++;
+		else if (
+			equalEaseSnapshot(segment, before[v]) &&
+			(labelColor === 0 ||
+				(labelsAfter[v] === labelsBefore[v] &&
+					labelsAfter[v + 1] === labelsBefore[v + 1]))
+		)
+			unchangedCount++;
 	}
 	if (!interrupted && applied === count)
 		return {
