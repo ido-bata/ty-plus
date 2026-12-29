@@ -53,11 +53,13 @@ Dashboard と Tools は、左右の余白を除いた利用可能な幅を使い
 
 `tight` はアイコンとラベル、`gap` は操作部品、`group` は関連するまとまり、`section` は画面内の区画を離す間隔です。角は内側の入力枠やバッジに `inset`、一般の操作部品に `radius`、カードなど外側の枠に `outer` を使います。文字は補足に `caption`、通常のラベルに `body`、グループ見出しに `title` を割り当てます。表示用の大見出しやロゴの寸法はこの尺度とは別です。
 
-入力欄の左右の余白は、小 `gap`（8px）、中 `fieldX`（10px）、大 `fieldXL`（12px）です。単行の入力値は枠内で上下中央にそろえます。3 行の `Textarea` は上から配置し、上下を `gap`、左右を `fieldX` だけ空けます。ラベルは入力欄の上に `tight` を空けて置き、入力欄どうしは既定で 12px 離します。Settings の入力例、公開フォーム、検索欄で共通の部品を使います。
+ボタンと単行の入力欄は、高さを小 28px、中 32px、大 36px とします。左右の余白はそれぞれ `gap`（8px）、`fieldX`（10px）、`fieldXL`（12px）です。Home の主要ボタンや Tools の検索など、Web の入口で強調する部品には同じ部品の大きなインスタンスを使います。単行の入力値は上下中央にそろえ、複数行の `Textarea` は上寄せで、上下を `gap`、左右を `fieldX` だけ空けます。ラベルと入力欄の間は `tight`、入力欄どうしの間は既定で 12px です。Settings、公開フォーム、検索欄で共通の部品を使います。
 
 画面の地に `bg`、パネルに `surface`、パネル内の入力欄・操作部品・カードに `control`（`#2D2D2D`）を使います。内側はパネルより少し明るくし、影で盛り上がりやくぼみを付けません。通常の枠は `edge`（`#0E0E0E`）。フォーカス時は `focusEdge`（`#454545`）に色だけを変え、枠の太さは `line` のままにします。
 
-ホバーと押下では `control` に `text` をそれぞれ `hover`、`pressed` の強さで重ねます。主ボタンのホバーでは `accent` に `bg` を重ねます。選択は `control` に `accent` を重ねた面とチェックで伝え、枠には `edge` を使います。無効状態の不透明度は `0.4`。公開済み・下書き・公開取り消しは、ラベルとアイコンで区別します。
+ホバーと押下では `control` に `text` をそれぞれ `hover`、`pressed` の強さで重ねます。主ボタンのホバーでは `accent` に `bg` を重ねます。無効な主ボタンはアクセント色を外し、通常の面と枠を不透明度 `0.5` で表示します。
+
+選択の示し方は部品によって異なります。絞り込みには薄いアクセント色とチェック、セグメントの選択にはアクセント色の塗り、表示モードの切り替えには無彩色の明度差を使います。公開済み・下書き・公開取り消しは、ラベルとアイコンで区別します。
 
 Tokens と Settings は静止した状態見本です。同じラベルの通常時とフォーカス時を並べていますが、実際の操作でキーボードフォーカスを見分けられるかは別途評価が必要です。この配色は設計上の指定であり、現行の製品コードを変更したものではありません。
 
@@ -88,8 +90,27 @@ SetVariables({
   edge: color(gray(Math.floor(level / 2))),
   focusEdge: color(gray(level + 40)),
   control: color(gray(parseInt(v.surface.value.slice(1, 3), 16) + 8)),
+  rangeTrack: color(gray(level + 90)),
+  statusSuccess: color("#4ADE80"),
+  statusWarning: color("#FBBF24"),
+  statusError: color("#F87171"),
 });
 ```
+
+## 共通部品の状態は Storybook の ID で照合する
+
+`packages/ui/src` の 25 種類・110 ストーリーに対応する見本を、Pencil の Components ページに置いています。各見本には Storybook の ID を付けました。設計を確認するときは中央の列、実装の見た目と照らし合わせるときは右の列を参照してください。Pencil の見本は編集できますが、操作はできません。値が変わる例は操作前後、ListSelect は 5 言語のメニューを開いた状態と Deutsch を選んで閉じた状態を並べています。
+
+| 確認する部品 | Pencil の見本 | Storybook の実画面 |
+| --- | --- | --- |
+| ボタン・切り替え | [Controls](screens/states/controls.webp) | [Button](storybook/controls/button.webp) / [IconButton](storybook/controls/icon-button.webp) / [SegmentedControl・ViewModeToggle](storybook/controls/selection.webp) |
+| 入力・選択 | [Fields](screens/states/fields.webp) | [Input・Textarea](storybook/fields/text.webp) / [SearchField](storybook/fields/search.webp) / [PathField・RegexEditor](storybook/fields/path-regex.webp) / [NumberField・RangeField](storybook/fields/numeric.webp) / [ColorField・ColorSwatch](storybook/fields/color.webp) / [Checkbox・ListSelect](storybook/fields/choice.webp) |
+| 通知・アイコン | [Feedback, icons & brand](screens/states/feedback.webp) | [Notice・Badge・LoadingSpinner](storybook/display/feedback.webp) / [BrandMark・Icon](storybook/display/icons.webp) |
+| 面・スクロール・ポップオーバー | [Layout & overlays](screens/states/layout.webp) | [Surface・MediaFrame・ScrollArea](storybook/display/layout.webp) / [DialogBody](storybook/display/dialog.webp) / [AnchoredPopover](storybook/display/popovers.webp) |
+
+Pencil では、Storybook の青いフォーカスリングを使わず、同じ太さの無彩色の枠でフォーカスを示します。入力欄や操作部品の内側は周囲より明るくし、Surface の差は面の色と角で付けます。選択色とフォーカス色は別です。入力エラーはメッセージで示し、無効状態と区別します。通知とバッジの成功・警告・エラーの文字色は製品の既定値を使い、テーマ入力には加えません。ロゴと文字の組み合わせには、下記のブランド仕様を使います。
+
+Storybook の画像はブラウザーで描画した記録で、テストの合格を示すものではありません。単独の iframe では 6 件の `play` が Vitest Browser Mode を必要としたため、Button・IconButton・SegmentedControl のホバー、SegmentedControl の選択、ListSelect の選択、RangeField のキー操作をブラウザー入力で再現しました。IconButton のホバーとフォーカスは記録元のストーリーにアイコンがなく、Pencil では同じ `+` を置いて通常時と見比べられるようにしています。
 
 ## ロゴは文字と周囲の余白ごと再利用する
 
