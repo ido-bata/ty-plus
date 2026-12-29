@@ -387,6 +387,7 @@ fn folder_navigation_keeps_execution_explicit() {
         assert!(!dock.labels().iter().any(|s| s.contains("Ease out title")));
         dock.press("Up one folder");
         dock.press("workspace/");
+        dock.settled_shot("filtered");
         dock.press("*Fade in");
         dock.expect("ID fade-in");
         dock.press("Show on panel 1");
@@ -394,6 +395,58 @@ fn folder_navigation_keeps_execution_explicit() {
         dock.press("Apply selected preset");
         dock.applied("ffx");
         assert_eq!(dock.host.presets().len(), 1);
+    });
+}
+
+#[test]
+fn toolbar_preferences_follow_the_board() {
+    with_dock("toolbar", |root, dock| {
+        use ty_plus_tiles::workspace::toolbar::Toolbar;
+
+        dock.press("2");
+        dock.press("Toolbar");
+        dock.press("top-left");
+        dock.press("Toolbar");
+        dock.press("Use vertical toolbar");
+        let _ = dock.point("Collapse");
+        {
+            let tree = dock.ctx.accessibility();
+            let bounds = |label: &str| {
+                tree.nodes
+                    .iter()
+                    .map(|(_, n)| n)
+                    .find(|n| n.label() == Some(label))
+                    .unwrap()
+                    .bounds()
+                    .unwrap()
+            };
+            let a = bounds("Collapse");
+            let b = bounds("Widgets");
+            let c = bounds("Toolbar");
+            assert!(
+                a.y1 <= b.y0 && b.y1 <= c.y0 && a.x0 <= 12.0 && b.x0 <= 12.0 && c.x0 <= 12.0,
+                "{a:?} {b:?} {c:?}"
+            );
+        }
+        dock.settled_shot("vertical");
+        dock.press("Collapse");
+        dock.press("1");
+        dock.expect("Widgets");
+        dock.press("2");
+        dock.expect("Show tools");
+        let _ = dock.point("Show tools");
+        dock.visible("Show tools");
+        dock.settled_shot("collapsed");
+        let saved = Toolbar::read(root, 2).unwrap();
+        assert_eq!(saved.controls.position, "top-left");
+        assert!(saved.controls.collapsed && saved.controls.vertical);
+        assert!(!root.join("panels/panel-1.json").exists());
+        dock.press("Show tools");
+        dock.press("Widgets");
+        dock.expect("Back to layout");
+        dock.press("Back to layout");
+        dock.press("Done");
+        assert!(dock.host.applied().is_empty());
     });
 }
 

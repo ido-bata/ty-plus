@@ -8,7 +8,7 @@ use std::{
 };
 pub use ty_plus_workspace::{
     background,
-    board::{Board, Change, Grid, Widget},
+    board::{toolbar, Board, Change, Grid, Widget},
     generation::Running,
     layout::Rect,
     subscription::{Channel, Subscription},

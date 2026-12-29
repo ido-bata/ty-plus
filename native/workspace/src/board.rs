@@ -1,5 +1,6 @@
 //! Layout edits are stored independently of the After Effects undo stack.
 mod grid;
+pub mod toolbar;
 mod transfer;
 use crate::{
     catalog::{key, Catalog},

@@ -425,6 +425,10 @@ pub(crate) mod edit {
             ui.slider(&mut layer.opacity, 0.0..=100.0)
                 .w_fill()
                 .response();
+            ui.text(format!("{:.0}%", layer.opacity))
+                .text_sm()
+                .muted()
+                .w_fill();
             match layer.kind {
                 Kind::Color => {
                     color_slot(ui, "Color", &mut layer.color, DEFAULT_COLOR);
