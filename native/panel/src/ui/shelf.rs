@@ -27,6 +27,7 @@ use ty_plus_tiles::{
     updates,
     workspace::{
         background::{Background, Source},
+        toolbar::{Controls, Toolbar, POSITIONS},
         Board, Change, Channel, Choice, Location, Subscription,
     },
     Failed, FfxTile,
@@ -58,6 +59,7 @@ pub fn workspace_body<'a>(
 pub enum Request {
     Preferences(Action),
     Subscribe(Subscription, Channel),
+    Toolbar(Toolbar, Controls),
     Backup(PathBuf),
     Update(updates::Action<'static>),
     Switch(u8),
@@ -97,6 +99,7 @@ fn unknown_settings() -> Failed {
 struct Page {
     named: Result<Vec<ty_plus_tiles::library::Recipe>, Failed>,
     subscription: Result<Subscription, String>,
+    toolbar: Result<Toolbar, String>,
     items: Result<ty_plus_tiles::library::PanelItems, Failed>,
     root: PathBuf,
     number: u8,
@@ -166,10 +169,12 @@ fn read(
     let items = ty_plus_tiles::library::panel_items(&root, number);
     let settings = Settings::read(&root);
     let subscription = Subscription::read(&root).map_err(|error| error.to_string());
+    let toolbar = Toolbar::read(&root, number).map_err(|error| error.to_string());
     let background = background::load(&root, number);
     Ok(Page {
         named: ty_plus_tiles::library::named_recipes(&root),
         subscription,
+        toolbar,
         items,
         root,
         number,
@@ -215,6 +220,8 @@ pub struct Shelf {
     pub named: Result<Vec<ty_plus_tiles::library::Recipe>, Failed>,
     pub appearance: Editor,
     subscription: Option<Result<Subscription, String>>,
+    toolbar: Option<Result<Toolbar, String>>,
+    toolbar_settings: bool,
     next_channel: Option<Channel>,
     pub items: Result<ty_plus_tiles::library::PanelItems, Failed>,
     offer: Option<Box<updates::Review<'static>>>,
@@ -245,6 +252,8 @@ impl Default for Shelf {
             named: Ok(vec![]),
             appearance: Editor::default(),
             subscription: None,
+            toolbar: None,
+            toolbar_settings: false,
             next_channel: None,
             offer: None,
             root: None,
@@ -327,6 +336,7 @@ impl Shelf {
                 | Request::Preferences(_)
                 | Request::Backup(_)
                 | Request::Subscribe(_, _)
+                | Request::Toolbar(_, _)
                 | Request::Edit(_)
                 | Request::Background(_)
         ) {
@@ -351,6 +361,7 @@ impl Shelf {
             Request::Edit(_)
             | Request::Update(_)
             | Request::Subscribe(_, _)
+            | Request::Toolbar(_, _)
             | Request::Preferences(_)
             | Request::Export(_)
             | Request::Backup(_)
@@ -459,7 +470,10 @@ impl Shelf {
                     };
                     if matches!(
                         other,
-                        Request::Edit(_) | Request::Subscribe(_, _) | Request::Background(_)
+                        Request::Edit(_)
+                            | Request::Subscribe(_, _)
+                            | Request::Toolbar(_, _)
+                            | Request::Background(_)
                     ) && !current()
                     {
                         return Err(Failed::Expired);
@@ -469,6 +483,11 @@ impl Shelf {
                     } else if let Request::Export(destination) = other {
                         let saved = locate()?.export(&path, &destination, active)?;
                         notice = format!("Library pack saved to {}.", saved.display());
+                    } else if let Request::Toolbar(snapshot, next) = other {
+                        snapshot
+                            .save(&path, next, current)
+                            .map_err(|error| Failed::Unchanged(error.to_string()))?;
+                        notice = "Toolbar saved.".into();
                     } else if let Request::Subscribe(settings, channel) = other {
                         settings
                             .save(&path, channel, current)
@@ -670,6 +689,8 @@ impl Shelf {
             self.next_channel = None;
         }
         self.subscription = Some(page.subscription);
+        self.toolbar = Some(page.toolbar);
+        self.toolbar_settings = false;
         if self.root.as_ref() != Some(&page.root) {
             self.operation_query.clear();
             self.tabs = Default::default();
@@ -985,6 +1006,109 @@ impl Shelf {
                 source: self.source.clone().into(),
                 destination: self.destination.clone().into(),
             }));
+        }
+        None
+    }
+
+    pub fn toolbar(&mut self, ui: &mut Ui<'_>, busy: bool, anchor: &str) -> Option<Request> {
+        if self.editing_layout() || self.background_editing() {
+            return None;
+        }
+        let Some(Ok(state)) = &self.toolbar else {
+            if anchor == "bottom" && matches!(&self.toolbar, Some(Err(_))) {
+                ui.text(tr(
+                    ui,
+                    "Cannot read toolbar settings. Repair the panel file, then reload.",
+                ))
+                .text_sm()
+                .w_fill();
+            }
+            return None;
+        };
+        let c = state.controls;
+        let location = if c.position.ends_with("-bottom") || c.position.starts_with("bottom-") {
+            "bottom"
+        } else if matches!(c.position, "left-center" | "right-center") {
+            "middle"
+        } else {
+            "top"
+        };
+        if location != anchor {
+            return None;
+        }
+        let right = c.position.starts_with("right-") || c.position.ends_with("-right");
+        let centered = matches!(c.position, "top-center" | "bottom-center");
+        let narrow = ui.available_width() < 220.;
+        let mut next = c;
+        let mut widget = false;
+        let strip = if c.vertical || narrow {
+            ui.column()
+        } else {
+            ui.row()
+        };
+        let strip = if right {
+            strip.self_end()
+        } else if centered {
+            strip.self_center()
+        } else {
+            strip.self_start()
+        };
+        strip.gap(3).disabled(busy).children(|ui| {
+            let toggle = if c.collapsed {
+                "Show tools"
+            } else {
+                "Collapse"
+            };
+            if ui.button(tr(ui, toggle)).small().clicked() {
+                next.collapsed = !c.collapsed;
+            }
+            if !c.collapsed {
+                widget = ui.button(tr(ui, "Widgets")).small().clicked();
+                if ui.button(tr(ui, "Toolbar")).small().clicked() && !busy {
+                    self.toolbar_settings = !self.toolbar_settings;
+                }
+            }
+        });
+        if self.toolbar_settings && !c.collapsed {
+            ui.text(tr(ui, "Toolbar position")).text_sm().w_fill();
+            for positions in POSITIONS.chunks(if narrow { 1 } else { 2 }) {
+                ui.row().gap(3).w_fill().disabled(busy).children(|ui| {
+                    for &position in positions {
+                        if super::navigation::tab(ui, position, position == c.position, busy)
+                            .clicked()
+                        {
+                            next.position = position;
+                        }
+                    }
+                });
+            }
+            let orientation = if c.vertical {
+                "Use horizontal toolbar"
+            } else {
+                "Use vertical toolbar"
+            };
+            if ui
+                .button(tr(ui, orientation))
+                .small()
+                .disabled(busy)
+                .clicked()
+            {
+                next.vertical = !c.vertical;
+            }
+        }
+        if !busy && next != c {
+            return Some(Request::Toolbar(state.clone(), next));
+        }
+        if widget && !busy {
+            let tab = self.tab();
+            if tab.board.is_some() {
+                tab.cancel_draft();
+                tab.unlocked = true;
+                tab.widget_picker = Some(Default::default());
+                self.toolbar_settings = false;
+                self.status.clear();
+                ui.waker().wake();
+            }
         }
         None
     }

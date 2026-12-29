@@ -376,6 +376,34 @@ fn background_draft_does_not_escape_or_apply_a_preset() {
 }
 
 #[test]
+fn toolbar_preferences_follow_the_board() {
+    with_dock("toolbar", |root, dock| {
+        use ty_plus_tiles::workspace::toolbar::Toolbar;
+
+        dock.press("2");
+        dock.press("Toolbar");
+        dock.press("top-left");
+        dock.press("Toolbar");
+        dock.press("Use vertical toolbar");
+        dock.press("Collapse");
+        dock.press("1");
+        dock.expect("Widgets");
+        dock.press("2");
+        dock.expect("Show tools");
+        let saved = Toolbar::read(root, 2).unwrap();
+        assert_eq!(saved.controls.position, "top-left");
+        assert!(saved.controls.collapsed && saved.controls.vertical);
+        assert!(!root.join("panels/panel-1.json").exists());
+        dock.press("Show tools");
+        dock.press("Widgets");
+        dock.expect("Back to layout");
+        dock.press("Back to layout");
+        dock.press("Done");
+        assert!(dock.host.applied().is_empty());
+    });
+}
+
+#[test]
 fn opening_a_sparse_background_is_not_an_edit() {
     with_dock("sparse", |root, dock| {
         let folder = root.join("workspaces/background");

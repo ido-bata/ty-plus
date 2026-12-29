@@ -431,6 +431,11 @@ impl App for PanelApp {
                         }
                     });
                 }
+                request = self.shelf.toolbar(ui, busy, "top");
+                if request.is_some() || self.shelf.picking_widget() {
+                    activate = None;
+                    return;
+                }
                 let grid = self.shelf.grid(ui, busy);
                 #[cfg(all(not(test), feature = "e2e"))]
                 for hit in &grid.hits {
@@ -494,6 +499,11 @@ impl App for PanelApp {
                     activate = None;
                     return;
                 }
+                request = self.shelf.toolbar(ui, busy, "middle");
+                if request.is_some() || self.shelf.picking_widget() {
+                    activate = None;
+                    return;
+                }
                 if let Some(choice) = quick::saved(
                     ui, controls.settings(), false, busy, |_, _| {},
                 ) {
@@ -504,6 +514,9 @@ impl App for PanelApp {
                     ui, self.shelf.items.as_ref().map(|items| items.recipes.as_slice()), self.shelf.query(), busy, |_, _| {},
                 ) {
                     review = Some(choice);
+                }
+                if review.is_none() && activate.is_none() {
+                    request = self.shelf.toolbar(ui, busy, "bottom");
                 }
             });
             if let Some(choice) = review {
