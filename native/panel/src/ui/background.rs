@@ -601,16 +601,16 @@ pub(crate) mod edit {
                     if back.clicked() {
                         self.move_layer(false);
                     }
-                    let remove = ui
-                        .button(tr(ui, "Remove layer"))
-                        .small()
-                        .w_fill()
-                        .disabled(busy)
-                        .response();
-                    if remove.clicked() {
-                        self.remove_layer();
-                    }
                 });
+                let remove = ui
+                    .button(tr(ui, "Remove layer"))
+                    .small()
+                    .w_fill()
+                    .disabled(busy)
+                    .response();
+                if remove.clicked() {
+                    self.remove_layer();
+                }
                 self.fields(ui);
             }
             if self.dirty() {
@@ -619,21 +619,21 @@ pub(crate) mod edit {
                     .muted()
                     .w_fill();
             }
+            let save = ui
+                .button(tr(ui, "Save background"))
+                .small()
+                .primary()
+                .w_fill()
+                .disabled(busy || !self.dirty())
+                .response();
+            if save.clicked() {
+                outcome = Some(Outcome::Save(Box::new(Save {
+                    panel: self.panel,
+                    next: self.doc.clone(),
+                    previous: self.loaded.clone(),
+                })));
+            }
             ui.row().gap(4).w_fill().children(|ui| {
-                let save = ui
-                    .button(tr(ui, "Save background"))
-                    .small()
-                    .primary()
-                    .w_fill()
-                    .disabled(busy || !self.dirty())
-                    .response();
-                if save.clicked() {
-                    outcome = Some(Outcome::Save(Box::new(Save {
-                        panel: self.panel,
-                        next: self.doc.clone(),
-                        previous: self.loaded.clone(),
-                    })));
-                }
                 let discard = ui
                     .button(tr(ui, "Discard"))
                     .small()

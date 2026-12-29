@@ -355,7 +355,12 @@ fn background_draft_does_not_escape_or_apply_a_preset() {
         dock.disallow("Apply selected preset");
         dock.shot("preview");
         dock.press("Discard");
+        let _ = dock.point("Close");
+        dock.visible("Close");
+        dock.visible("Discard");
+        dock.shot("after-discard");
         dock.press("Close");
+        dock.expect("Edit layout");
         assert!(background::read(root, 1).unwrap().is_none());
         dock.press("Background");
         dock.press("Pattern");
