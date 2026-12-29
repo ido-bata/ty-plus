@@ -432,8 +432,12 @@ pub(crate) mod edit {
                 }
                 Kind::Pattern => {
                     let mut pattern = layer.pattern.unwrap_or(Pattern::Dots);
-                    ui.select(&mut pattern, &PATTERNS).w_fill().response();
-                    if Some(pattern) != layer.pattern {
+                    if ui
+                        .select(&mut pattern, &PATTERNS)
+                        .w_fill()
+                        .response()
+                        .changed()
+                    {
                         layer.pattern = Some(pattern);
                     }
                     color_slot(
@@ -473,7 +477,7 @@ pub(crate) mod edit {
                     let mut path = layer.image_path.clone().unwrap_or_default();
                     let response = ui.key(("background-image", layer.id.clone()), |ui| {
                         ui.text_input(&mut path)
-                            .placeholder("assets/image.png")
+                            .placeholder("assets/workspace/image.png")
                             .w_fill()
                             .response()
                     });
@@ -492,13 +496,16 @@ pub(crate) mod edit {
                         });
                     }
                     let mut fit = layer.image_fit.unwrap_or(Fit::Cover);
-                    ui.select(&mut fit, &FITS).w_fill().response();
-                    if Some(fit) != layer.image_fit {
+                    if ui.select(&mut fit, &FITS).w_fill().response().changed() {
                         layer.image_fit = Some(fit);
                     }
                     let mut repeat = layer.image_repeat.unwrap_or(Repeat::NoRepeat);
-                    ui.select(&mut repeat, &REPEATS).w_fill().response();
-                    if Some(repeat) != layer.image_repeat {
+                    if ui
+                        .select(&mut repeat, &REPEATS)
+                        .w_fill()
+                        .response()
+                        .changed()
+                    {
                         layer.image_repeat = Some(repeat);
                     }
                     number_slot(

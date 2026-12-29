@@ -21,10 +21,14 @@ use transfer::Transfer;
 use ty_plus_tiles::{
     load_ffx,
     preferences::{Failure, Saved, Snapshot},
+    preview::{self, Preview},
     reason,
     settings::Settings,
     updates,
-    workspace::{background::Background, Board, Change, Channel, Choice, Location, Subscription},
+    workspace::{
+        background::{Background, Source},
+        Board, Change, Channel, Choice, Location, Subscription,
+    },
     Failed, FfxTile,
 };
 
@@ -204,6 +208,8 @@ fn location() -> Result<Location, Failed> {
     Err(Failed::Expired)
 }
 
+type PreviewReply = (String, Option<Preview>);
+
 pub struct Shelf {
     pub operation_query: String,
     pub named: Result<Vec<ty_plus_tiles::library::Recipe>, Failed>,
@@ -221,6 +227,7 @@ pub struct Shelf {
     background_data: Option<Arc<Data>>,
     preview_images: background::Images,
     preview_tried: BTreeSet<String>,
+    preview_pending: Option<Receiver<PreviewReply>>,
     preview_cache: Option<(String, Bitmap)>,
     tabs: [Tab; 5],
     reveal: Option<String>,
@@ -250,6 +257,7 @@ impl Default for Shelf {
             background_data: None,
             preview_images: Default::default(),
             preview_tried: Default::default(),
+            preview_pending: None,
             preview_cache: None,
             tabs: Default::default(),
             reveal: None,
@@ -1032,11 +1040,12 @@ impl Shelf {
     fn clear_background_preview(&mut self) {
         self.preview_images.clear();
         self.preview_tried.clear();
+        self.preview_pending = None;
         self.preview_cache = None;
     }
 
     /// Composite the editor's draft so layer edits are visible before saving.
-    /// Image paths the saved document never decoded are read once through the
+    /// The UI thread does no file I/O; the worker decodes images through the
     /// same managed-file checks as the committed surface.
     fn background_preview(&mut self, ui: &Ui<'_>) -> Option<Bitmap> {
         const WIDTH: u32 = 640;
@@ -1049,25 +1058,55 @@ impl Shelf {
             .as_ref()
             .map(|data| data.images())
             .unwrap_or(&empty);
-        for layer in editor.doc.enabled() {
-            let Some(path) = layer.image_path.as_deref().map(str::trim) else {
-                continue;
-            };
-            if path.is_empty()
-                || layer.image_source == Some(ty_plus_tiles::workspace::background::Source::Url)
-                || self.preview_tried.contains(path)
-                || self.preview_images.contains_key(path)
-                || saved.contains_key(path)
+        let paths: BTreeSet<_> = editor
+            .doc
+            .enabled()
+            .filter(|layer| layer.image_source != Some(Source::Url))
+            .filter_map(|layer| layer.image_path.as_deref().map(str::trim))
+            .filter(|path| !path.is_empty())
+            .collect();
+        self.preview_tried
+            .retain(|path| paths.contains(path.as_str()));
+        self.preview_images
+            .retain(|path, _| paths.contains(path.as_str()));
+        if let Some(rx) = &self.preview_pending {
+            match rx.try_recv() {
+                Ok((path, image)) => {
+                    self.preview_pending = None;
+                    if paths.contains(path.as_str()) {
+                        self.preview_tried.insert(path.clone());
+                        if let Some(image) = image {
+                            self.preview_images
+                                .insert(path, (image.width, image.height, image.rgba));
+                            self.preview_cache = None;
+                        }
+                    }
+                }
+                Err(TryRecvError::Disconnected) => self.preview_pending = None,
+                Err(TryRecvError::Empty) => {}
+            }
+        }
+        if self.preview_pending.is_none() && saved.len() + self.preview_images.len() < 16 {
+            if let Some(path) = paths
+                .into_iter()
+                .find(|path| !saved.contains_key(*path) && !self.preview_tried.contains(*path))
             {
-                continue;
-            }
-            if saved.len() + self.preview_images.len() >= 16 {
-                break;
-            }
-            self.preview_tried.insert(path.to_owned());
-            if let Ok(image) = ty_plus_tiles::preview::surface(root, Path::new(path)) {
-                self.preview_images
-                    .insert(path.to_owned(), (image.width, image.height, image.rgba));
+                let path = path.to_owned();
+                self.preview_tried.insert(path.clone());
+                let root = root.clone();
+                let wake = ui.waker();
+                let (send, recv) = channel();
+                if std::thread::Builder::new()
+                    .spawn(move || {
+                        let image = preview::surface(&root, Path::new(&path)).ok();
+                        if send.send((path, image)).is_ok() {
+                            wake.wake();
+                        }
+                    })
+                    .is_ok()
+                {
+                    self.preview_pending = Some(recv);
+                }
             }
         }
         let theme = ui.theme();
@@ -1106,6 +1145,20 @@ impl Shelf {
     /// closing the editor clears the state and returns `None`.
     pub fn background_ui(&mut self, ui: &mut Ui<'_>, busy: bool) -> Option<Request> {
         let preview = self.background_preview(ui);
+        if self.preview_pending.is_some() {
+            ui.text(tr(ui, "Loading image…")).text_sm().muted().w_fill();
+        } else if self
+            .preview_tried
+            .iter()
+            .any(|path| !self.preview_images.contains_key(path))
+        {
+            ui.text(tr(
+                ui,
+                "Check the image path in workspace assets or downloads.",
+            ))
+            .text_sm()
+            .w_fill();
+        }
         match self.background_edit.as_mut()?.ui(ui, busy, preview) {
             Some(edit::Outcome::Save(save)) => Some(Request::Background(save)),
             Some(edit::Outcome::Close) => {

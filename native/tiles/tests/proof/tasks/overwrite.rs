@@ -354,6 +354,23 @@ fn background_draft_does_not_escape_or_apply_a_preset() {
 }
 
 #[test]
+fn opening_a_sparse_background_is_not_an_edit() {
+    with_dock("sparse", |root, dock| {
+        let folder = root.join("workspaces/background");
+        fs::create_dir_all(&folder).unwrap();
+        let path = folder.join("background-2.json");
+        let bytes = br#"{"layers":[{"id":"dots","type":"pattern","enabled":true,"opacity":100}]}"#;
+        fs::write(&path, bytes).unwrap();
+        dock.press("2");
+        dock.press("Background");
+        dock.disallow("Save background");
+        dock.press("Close");
+        assert_eq!(fs::read(path).unwrap(), bytes);
+        assert!(dock.host.applied().is_empty());
+    });
+}
+
+#[test]
 fn two_layer_order_changes_the_actual_start_frames() {
     with_dock("order", |_, dock| {
         dock.host.select(vec![1, 5]);

@@ -333,6 +333,8 @@ pub fn tr<'s>(ui: &Ui<'_>, message: &'s str) -> &'s str {
         "Color" => "カラー",
         "Pattern" => "パターン",
         "Image" => "画像",
+        "Loading image…" => "画像を読み込み中…",
+        "Check the image path in workspace assets or downloads." => "作業環境の素材またはダウンロード内にある画像のパスを確認してください。",
         "Color opacity" => "カラーの不透明度",
         "Pattern color" => "パターンの色",
         "Pattern opacity" => "パターンの不透明度",
