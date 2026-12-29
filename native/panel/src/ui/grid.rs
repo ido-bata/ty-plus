@@ -141,6 +141,9 @@ impl Tab {
     pub fn install(&mut self, next: Option<Arc<Board>>, files: &[FfxTile]) {
         self.detaching = None;
         self.cancel_drag();
+        if next.is_none() {
+            self.widget_picker = None;
+        }
         if !self.dirty() && !matches!((&self.board, &next), (Some(a), Some(b)) if Arc::ptr_eq(a, b))
         {
             self.selected = self.selected.as_ref().and_then(|(id, _)| {

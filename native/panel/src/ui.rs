@@ -394,6 +394,10 @@ impl App for PanelApp {
                 };
                 ui.text(title)
                     .text_sm().truncate().w_fill();
+                if self.shelf.picking_widget() {
+                    request = self.shelf.layout(ui, busy);
+                    return;
+                }
                 request = self.shelf.tabs(ui, busy);
                 if request.is_some() {
                     return;

@@ -60,18 +60,34 @@ pub fn edit(
         }
     }
     let locked = busy || tab.dirty();
-    let board = tab.board.as_ref()?;
-    let add = ui
-        .button(tr(ui, "Add widget"))
-        .small()
-        .ghost()
-        .disabled(locked)
-        .response();
-    observe("Add widget", add);
-    if add.clicked() && !locked {
-        tab.widget_picker = tab.widget_picker.is_none().then(Default::default);
+    if tab.widget_picker.is_none() && tab.board.is_some() {
+        let add = ui
+            .button(tr(ui, "Add widget"))
+            .small()
+            .ghost()
+            .disabled(locked)
+            .response();
+        observe("Add widget", add);
+        if add.clicked() && !locked {
+            tab.cancel_draft();
+            tab.widget_picker = Some(Default::default());
+            ui.waker().wake();
+            return None;
+        }
     }
+    let board = tab.board.as_ref()?;
     if let Some(picker) = &mut tab.widget_picker {
+        let back = ui
+            .button(tr(ui, "Back to layout"))
+            .small()
+            .ghost()
+            .disabled(busy)
+            .clicked();
+        if !busy && (back || ui.input().keys.contains(&cpui::Key::Escape)) {
+            tab.widget_picker = None;
+            ui.waker().wake();
+            return None;
+        }
         ui.row().gap(4).w_fill().children(|ui| {
             let placeholder = tr(ui, "Search widgets");
             ui.text_input(&mut picker.query)
@@ -158,8 +174,8 @@ pub fn edit(
         }
         if placement.is_some() {
             tab.widget_picker = None;
-            return placement;
         }
+        return placement;
     }
     let mut edit = None;
     let mut button = |ui: &mut Ui<'_>, name: &'static str, change: Change, locked: bool| {

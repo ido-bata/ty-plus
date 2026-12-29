@@ -28,6 +28,7 @@ pub fn tr<'s>(ui: &Ui<'_>, message: &'s str) -> &'s str {
         "Done" => "完了",
         "Cancel changes" => "変更を取り消す",
         "Add widget" => "ウィジェットを追加",
+        "Back to layout" => "配置編集に戻る",
         "Search widgets" => "ウィジェットを検索",
         "Board tools" => "ボード操作",
         "Show details" => "詳細を表示",
