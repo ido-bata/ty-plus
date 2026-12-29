@@ -37,10 +37,11 @@ pub enum Widget {
     Quick,
     Search,
     Lock,
+    Folders,
 }
 
 impl Widget {
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 8] = [
         Self::Info,
         Self::Easing,
         Self::Align,
@@ -48,6 +49,7 @@ impl Widget {
         Self::Quick,
         Self::Search,
         Self::Lock,
+        Self::Folders,
     ];
 
     pub fn kind(self) -> &'static str {
@@ -59,6 +61,7 @@ impl Widget {
             Self::Quick => "quick-actions",
             Self::Search => "search",
             Self::Lock => "layout-lock",
+            Self::Folders => "directory-browser",
         }
     }
 }

@@ -376,6 +376,28 @@ fn background_draft_does_not_escape_or_apply_a_preset() {
 }
 
 #[test]
+fn folder_navigation_keeps_execution_explicit() {
+    with_dock("folders", |_, dock| {
+        dock.press("Library");
+        dock.press("Folders");
+        dock.press("assets/");
+        dock.press("workspace/");
+        dock.enter("Find a preset or group", "FaDe-In");
+        dock.expect("Fade in");
+        assert!(!dock.labels().iter().any(|s| s.contains("Ease out title")));
+        dock.press("Up one folder");
+        dock.press("workspace/");
+        dock.press("*Fade in");
+        dock.expect("ID fade-in");
+        dock.press("Show on panel 1");
+        assert!(dock.host.applied().is_empty());
+        dock.press("Apply selected preset");
+        dock.applied("ffx");
+        assert_eq!(dock.host.presets().len(), 1);
+    });
+}
+
+#[test]
 fn opening_a_sparse_background_is_not_an_edit() {
     with_dock("sparse", |root, dock| {
         let folder = root.join("workspaces/background");

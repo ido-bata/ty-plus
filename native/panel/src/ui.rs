@@ -455,6 +455,10 @@ impl App for PanelApp {
                             }
                             grid::Item::Info | grid::Item::Quick => Tool::Layers,
                             grid::Item::Easing => Tool::Easing,
+                            grid::Item::Folders => {
+                                self.library.open_folders();
+                                Tool::Library
+                            }
                             grid::Item::Recipe(index) => {
                                 let Some(recipe) = self.shelf.items.as_ref().ok()
                                     .and_then(|items| items.recipes.get(index))
