@@ -100,7 +100,7 @@ impl Running {
         let slot = distribution.parent().ok_or_else(|| invalid("generation"))?;
         let store = root(slot.parent().ok_or_else(|| invalid("store"))?)?;
         let lease = File::open(file(&store, Path::new("update.lock"))?)?;
-        fs2::FileExt::try_lock_shared(&lease)?;
+        crate::lock::shared(&lease)?;
         let state = read(&store, "activation.json")?;
         let active = state["active"]
             .as_str()
