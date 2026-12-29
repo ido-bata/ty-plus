@@ -125,7 +125,7 @@ v4 での役割別構成の原則（監査指摘「役割ごとに構図を分�
 - **Tokens ページ（`Tokens` + `Tokens (cont.)`）**: `DESIGN_TOKENS_DEFAULTS` を 13 ドメイン（rgb-channels / semantic / color-primitives / ink / quickactions-cat / opacity / spacing / radius / typography / motion / zindex / layout-metrics / shell-metrics）に分類し全 380 件を一覧化。各行は token 名 + shipped 値 + 色見本。可変層は Pen 変数 22 個（`$tyAccent` `$tyText` `$tyPanel` `$tyWidget` `$tyApp` `$tySurface` `$tyStatusOk/Warn/Err` `$tySpace*` `$tyRadius*` `$tyText*` `$tyFontSystem`）として `SetVariables` 済みで、settings.ui.* への対応を明記。残りは出荷固定値または Settings → Tokens のユーザー上書き。
 - **Components ページ拡張**: v4 の共有シートに加え、`@ty-plus/ui` の実 inventory を 17 spec セルで網羅 — Button 8 variant×3 size、IconButton、SegmentedControl、ViewModeToggle、Badge 5 tone、Fields 系（Input/SearchField/Textarea/NumberField/PathField/Checkbox/ListSelect/RangeField/ColorField/Swatch）、Surface 4 variant、MediaFrame、ScrollArea、Notice 4 tone、LoadingSpinner、DialogBody、AnchoredPopover、Icon 12/16/20、BrandMark。さらに Settings → ComponentPreviewSection の全群（Dialog Editors Token/Number/Color、Surface colors、Interactive states、PreviewCard、PresetIconEditor、MarkdownLiveEditor、CodeEditor、DirectoryBrowser list/icons、InputsPreview error/results/disabled）を別 7 セルで再現。
 - **アイコンカタログ**: `lucide-react` から実際に import されている 45 アイコン全てをグリッド表示（lucide id + PascalCase 名）。Icon.tsx の 12/16/20 制約とライブラリ限定を明記。
-- **Brand ページ**: アプリアイコン案 4 件（A accent node / B mono mark / C accent spine / D inverted glyph）を t-mark path（favicon.svg と同一 geometry）で 16–192px のサイズランプ付きで提示。CEP panel 23px・favicon/touch・web brand の用途差も記載。採用はレビュー判断。
+- **Brand ページ**: 確定済みブランドマークの正本仕様。t-glyph（`BrandMark.tsx` = `ty-plus.svg` = `favicon.svg` の同一 path、viewBox 512）と favicon タイル（#1A1A1A rx≈21%）の 2 形態をサイズランプで提示し、既存アセット 9 点（favicon / ty-plus.svg / BrandMark / panel dark・light 23px / web black・white 1024 / touch 180 / share 1200×630）の用途と同期ルール（currentColor 継承・タイルは favicon のみ・23px PNG は再生成が必要）を一覧化。新規マークは作らず既存資産の導出のみ。
 - **Layout ページ**: `web/src/styles/layout.ts` の座標系を図解 — container narrow/content/wide（768/1152/1440px + gutter 20/32/40px）、section flow/band/prose/flush のリズム値、12 列 grid（gap 32px・span 例・cols 2/3/4・モバイル 1 列化）、stack/cluster プリミティブ。
 - **Dashboard 画面**: signed-in（AccountBar・PackageList 4 状態・PublishForm metadata/source/publishNow）と signed-out（SignIn card + Google/GitHub）の 2 実寸フレームを Screens に追加。
 
@@ -148,7 +148,7 @@ v4 での役割別構成の原則（監査指摘「役割ごとに構図を分�
 
 ## 8. ファイル構成
 
-- `ty-plus.pen`: 編集可能な設計正本。8 ページ — `Screens`（13 実寸フレーム）/ `Components`（v4 共有シート + @ty-plus/ui 全 inventory 17 セル + Settings ComponentPreview 7 セル + アイコンカタログ 45 点）/ `Tokens` + `Tokens (cont.)`（--ty-* 全 380 件 + 変数 22）/ `Brand`（アイコン案 4）/ `Layout`（座標系図解）/ `Flows`（3 動線ボード）/ `Compare`（v3→v4 比較）。Pen 変数は計 33（汎用 11 + 製品トークン 22）。
+- `ty-plus.pen`: 編集可能な設計正本。8 ページ — `Screens`（13 実寸フレーム）/ `Components`（v4 共有シート + @ty-plus/ui 全 inventory 17 セル + Settings ComponentPreview 7 セル + アイコンカタログ 45 点）/ `Tokens` + `Tokens (cont.)`（--ty-* 全 380 件 + 変数 22）/ `Brand`（確定マーク正本仕様）/ `Layout`（座標系図解）/ `Flows`（3 動線ボード）/ `Compare`（v3→v4 比較）。Pen 変数は計 33（汎用 11 + 製品トークン 22）。
 - `references/`: 参考サイト 10 ページの実ブラウザ viewport キャプチャ（1440×900 WebP）。aescripts は実 Chrome、他は headless Chrome で取得。
 - `compare-v3/`: 監査が引用した v3 実レンダリング + `viewport/` の 1440×900 初期 viewport 切り出し。
 - `screens/pages/`: 全画面・デザインシステムページのレンダリング（WebP・scale 1。tokens/components はページ高が大きく 2x では 8192px 上限に達するため scale 1 で出力）。新規: `system/tokens.webp` `system/tokens-b.webp` `system/brand.webp` `system/layout.webp` `system/components.webp` `system/dashboard.webp` `system/dashboardSignIn.webp`。
