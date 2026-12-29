@@ -44,6 +44,7 @@ fn read_both_speeds_and_scroll_to_the_only_easing_commit() {
     let curve = Curve {
         outgoing: ease(0.6),
         incoming: ease(0.3),
+        label: None,
     };
     let side = Side {
         kind: Kind::Linear,
@@ -64,7 +65,7 @@ fn read_both_speeds_and_scroll_to_the_only_easing_commit() {
         samples: [87.5, 85., 82.5],
     };
     let plan = curve
-        .preview(Selection::new("B".into(), 17, &[6]).unwrap(), segment)
+        .preview(Selection::new("B".into(), 17, &[6]).unwrap(), vec![segment])
         .unwrap();
     let summary = curve_review::summary(&plan);
     assert!(summary[0].contains("Comp ID 17 · Layer ID 6"));

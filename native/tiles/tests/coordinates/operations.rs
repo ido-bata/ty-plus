@@ -37,6 +37,7 @@ fn named_operations_have_independent_hits_and_keyboard_editing_never_runs_them()
         Curve {
             incoming: Handle::LINEAR,
             outgoing: Handle::LINEAR,
+            label: None,
         },
         &[1],
     );
