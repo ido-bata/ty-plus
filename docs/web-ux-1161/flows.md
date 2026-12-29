@@ -1,40 +1,29 @@
-# 動線（flows）
+# ty-plus の利用の流れ
 
-Issue #1161 の受入条件に対応する 2 本の主要体験 + 復旧動線。各ボードは `.pen` の `Flows` ページ、レンダリングは `screens/flows/`。各 step に実寸アンカー（1440×900 viewport 切り出し `screens/viewport/`、または検証済み実キャプチャ `assets/`）を添え、「ボードを読むだけで各画面の第一 viewport が分かる」構成にした。
+[全体ボード](screens/flows-all.webp)で各手順と対応する画面を確認できます。編集用のデータは [ty-plus.pen](ty-plus.pen) です。
 
-## J-first — 手持ち資産を持つ初見利用者
+## J-first：自分のプリセットを保存し、次の編集でも使う
 
-価値判断 → 導入 → 資産の再利用までを 1 本で。監査指摘「手持ち資産を使わない」への対応として、gather→place→run を `docs/user-guide/screenshots/` の実キャプチャで構成する。
+[Home](screens/viewport/home.webp) で After Effects 上のパネルを確認します。初めて使う人は **Get ty-plus** から [OS 選択](screens/viewport/getTyPlus.webp)へ進みます。
 
-`Home`（AE+パネル複合キャプチャと OS download が第一 viewport）→ `Get ty-plus`（OS 選択 → v0.14.0 ZXP/ZIP）→ AE で install/restart → panel open → preset 作成（実キャプチャ preset-create）→ library で整理（groups）→ workspace に配置（workspace）→ 選択レイヤーで実行（preset-applied）→ work area 変化を確認（⌘Z で復帰）→ 次のカットは配置から再開
+インストールしてパネルを開いたら、After Effects で選んだ内容をプリセットとして保存します。ライブラリにまとめたプリセットをワークスペースに置き、対象レイヤーを選んで実行します。次の編集ではこの配置から再開できます。
 
-- 画面: `screens/pages/home.webp`, `getTyPlus.webp`
-- ボード: `screens/flows/jFirst.webp`
-- 「どこまでできればよいか」の終端 = work-area が選択レイヤー範囲をカバーし、Space でその範囲だけプレビューできること。
+すでにパネルを使っている人は、Home の **Explore tools** から [Tools](screens/viewport/tools.webp) へ直接進めます。[Plugins に絞り込んで 0 件](screens/viewport/toolsEmpty.webp)なら **Clear filters** で全種類に戻ります。
 
-## J-share — 投稿者が公開し、未ログインの受け手が AE で確かめる
+[J-first ボードを見る](screens/flows/jFirst.webp)
 
-1 つの例 package（**Ease Curve Pack**, type=preset）を publish→manage→recipient landing→2 分岐まで一貫して使う。監査指摘「公式 .jsx と community package の混在」「受け手 landing が浅い」への対応。
+## J-share：公開リンクを送り、受け手が After Effects で使う
 
-`Publish`（manifest フィールド → ZIP → visibility → 受け手 preview = 実 Item 構造 → publish）→ `Manage`（status/revision/share URL/copy・new version・revoke）→ 受け手が未ログインで URL を直接開く → `Item Ease Pack`（何が変わるか・要件・作者・license・Get カードが第一 viewport）→ 分岐:
+投稿者は Home または Tools の **Publish a tool** を選び、必要なら[サインイン](screens/viewport/creator/dashboardSignIn.webp)します。[Publish](screens/viewport/creator/publish.webp) で Ease Curve Pack の ZIP と公開情報を入力し、受け手向けの表示を確認して公開します。[Dashboard](screens/viewport/creator/dashboard.webp) で公開状態とリビジョンを確認し、**Copy link** で取得した URL を送ります。
 
-- **Branch A（未導入）**: `Get ty-plus` → install → Preset Library import → workspace tile → run
-- **Branch B（導入済み）**: Preset Library（実キャプチャ library.webp）→ tile 配置 → クリック実行
+受け手はサインインせずに[パッケージ詳細](screens/viewport/itemEasePack.webp)を開けます。前提を確認し、**Download package** から ZIP を取得します。パネルを導入済みなら Preset Library に取り込み、ワークスペースに配置して実行します。未導入なら先に **Get ty-plus** へ進みます。パネルを使わない単体 `.jsx` の手順は、[Work Area from Selection](screens/viewport/itemWorkArea.webp) を参照してください。
 
-- 画面: `screens/pages/publish.webp`, `manage.webp`, `itemEasePack.webp`, `getTyPlus.webp`
-- ボード: `screens/flows/jShare.webp`
+[J-share ボードを見る](screens/flows/jShare.webp)
 
-## J-recover — いまの作業に戻る
+## J-recover：同じ操作を再試行して、作業に戻る
 
-入口は Item の trouble リンク / Docs / `Support` の 3 箇所。「パネルが開かない」（導入系）と「実行したが範囲が変わらない」（実行系）を分離。
+パネルが見つからない場合は、[Support](screens/viewport/support.webp) で **Panel won't open** を選びます。対象の After Effects にインストール済みか、拡張フォルダーが合っているか、After Effects を再起動したかを確認します。必要に応じて再インストールし、アプリを終了して起動し直します。
 
-症状選択（左 340px）→ detail pane（約 900px）で check（検証可能な前提条件）→ fix（番号付き）→ **同じ操作を再試行** → judge（成功判定）→ 未解決時のみ GitHub 報告（ページ URL・失敗 step・OS+AE version を要求、認証情報は求めない）。catalog 未到達は `Tools — offline` の別状態として「ローカル機能は無影響」を明示。
+**Window → Extensions → ty-plus** を再度選び、パネルが開けば作業に戻れます。まだ開かなければ、OS、After Effects の版、試した操作と表示結果を添えて報告します。[Tools がカタログに接続できない場合](screens/viewport/toolsOffline.webp)は別の状態です。**Retry** で接続を試し直せます。既存のローカルプリセットやパネル内のツールは引き続き使えます。
 
-- 画面: `screens/pages/support.webp`, `states/toolsOffline.webp`
-- ボード: `screens/flows/jRecover.webp`
-
-## 状態画面
-
-- `Tools — empty`: 0 件を正直に表示 + リセット導線（`screens/pages/states/toolsEmpty.webp`）
-- `Tools — offline`: catalog 未到達。パネルのローカル機能は無影響と明記 + Retry（`screens/pages/states/toolsOffline.webp`）
-- 公開後撤回: `Manage` の状態行で影響を確認してから revoke（`screens/pages/manage.webp`）
+[J-recover ボードを見る](screens/flows/jRecover.webp)
