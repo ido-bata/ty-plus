@@ -20937,1098 +20937,6 @@
     },
     {
       "type": "page",
-      "id": "eHoGb",
-      "name": "Compare",
-      "children": [
-        {
-          "type": "frame",
-          "id": "FA6B5",
-          "x": 0,
-          "y": 0,
-          "name": "Compare Root",
-          "width": 1440,
-          "fill": "$bg",
-          "layout": "vertical",
-          "clip": true,
-          "children": [
-            {
-              "type": "frame",
-              "id": "kAv0s",
-              "name": "Head",
-              "width": "fill_container",
-              "layout": "vertical",
-              "gap": 10,
-              "padding": [
-                56,
-                64,
-                24,
-                64
-              ],
-              "children": [
-                {
-                  "type": "text",
-                  "id": "W7FBF",
-                  "name": "T:COMPARE",
-                  "fill": "$text",
-                  "fontFamily": "$fontSans",
-                  "fontSize": 15,
-                  "fontWeight": "normal",
-                  "content": "COMPARE"
-                },
-                {
-                  "type": "text",
-                  "id": "xhnLc",
-                  "name": "T:What the audit rejected,",
-                  "fill": "$text",
-                  "fontFamily": "$fontSans",
-                  "fontSize": 30,
-                  "fontWeight": "700",
-                  "content": "What the audit rejected, and what replaced it."
-                },
-                {
-                  "type": "text",
-                  "id": "JBF5Y",
-                  "name": "T:Each pair shows the reje",
-                  "width": 900,
-                  "fill": "$muted",
-                  "fontFamily": "$fontSans",
-                  "fontSize": 14,
-                  "fontWeight": "normal",
-                  "lineHeight": 1.6,
-                  "content": "Each pair shows the rejected v3 render next to the v4 render at the same 1440px desktop width. v3 images are the exact files the audit cited.",
-                  "textGrowth": "fixed-width"
-                }
-              ]
-            },
-            {
-              "type": "frame",
-              "id": "SxzO7",
-              "name": "Cmp HOME",
-              "width": "fill_container",
-              "layout": "vertical",
-              "gap": 12,
-              "children": [
-                {
-                  "type": "text",
-                  "id": "KAIfm",
-                  "name": "T:HOME",
-                  "fill": "$accent",
-                  "fontFamily": "$fontMono",
-                  "fontSize": 12,
-                  "fontWeight": "normal",
-                  "letterSpacing": 1.4,
-                  "content": "HOME"
-                },
-                {
-                  "type": "frame",
-                  "id": "ZAiYy",
-                  "name": "Pair",
-                  "width": "fill_container",
-                  "gap": 20,
-                  "children": [
-                    {
-                      "type": "frame",
-                      "id": "J0kIcD",
-                      "name": "v3",
-                      "width": "fill_container",
-                      "layout": "vertical",
-                      "gap": 6,
-                      "children": [
-                        {
-                          "type": "text",
-                          "id": "v3tlf",
-                          "name": "T:v3 (rejected)",
-                          "fill": "$muted",
-                          "fontFamily": "$fontSans",
-                          "fontSize": 11,
-                          "fontWeight": "normal",
-                          "content": "v3 (rejected)"
-                        },
-                        {
-                          "type": "rectangle",
-                          "id": "lQNvT",
-                          "name": "Img",
-                          "width": 560,
-                          "height": 350,
-                          "fill": {
-                            "type": "image",
-                            "enabled": true,
-                            "url": "compare-v3/viewport/home.webp",
-                            "mode": "cover"
-                          },
-                          "cornerRadius": 6
-                        }
-                      ]
-                    },
-                    {
-                      "type": "frame",
-                      "id": "ymJA6",
-                      "name": "v4",
-                      "width": "fill_container",
-                      "layout": "vertical",
-                      "gap": 6,
-                      "children": [
-                        {
-                          "type": "text",
-                          "id": "TZ2pU",
-                          "name": "T:v4",
-                          "fill": "$ok",
-                          "fontFamily": "$fontSans",
-                          "fontSize": 11,
-                          "fontWeight": "normal",
-                          "content": "v4"
-                        },
-                        {
-                          "type": "rectangle",
-                          "id": "ssSom",
-                          "name": "Img",
-                          "width": 560,
-                          "height": 350,
-                          "fill": {
-                            "type": "image",
-                            "enabled": true,
-                            "url": "screens/viewport/home.webp",
-                            "mode": "cover"
-                          },
-                          "cornerRadius": 6
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "type": "text",
-                  "id": "xHRkf",
-                  "name": "T:Hero was a cropped curve",
-                  "width": "fill_container",
-                  "fill": "$muted",
-                  "fontFamily": "$fontSans",
-                  "fontSize": 12,
-                  "fontWeight": "normal",
-                  "lineHeight": 1.5,
-                  "content": "Hero was a cropped curve-editing detail with a broken 3-column strip; v4 leads with the real AE+panel composite and OS download, then a gather→place→run loop of real captures.",
-                  "textGrowth": "fixed-width"
-                }
-              ]
-            },
-            {
-              "type": "frame",
-              "id": "RhQ9o",
-              "name": "Cmp TOOLS",
-              "width": "fill_container",
-              "layout": "vertical",
-              "gap": 12,
-              "children": [
-                {
-                  "type": "text",
-                  "id": "p0tOJz",
-                  "name": "T:TOOLS",
-                  "fill": "$accent",
-                  "fontFamily": "$fontMono",
-                  "fontSize": 12,
-                  "fontWeight": "normal",
-                  "letterSpacing": 1.4,
-                  "content": "TOOLS"
-                },
-                {
-                  "type": "frame",
-                  "id": "K7UQ9",
-                  "name": "Pair",
-                  "width": "fill_container",
-                  "gap": 20,
-                  "children": [
-                    {
-                      "type": "frame",
-                      "id": "Eqw1y",
-                      "name": "v3",
-                      "width": "fill_container",
-                      "layout": "vertical",
-                      "gap": 6,
-                      "children": [
-                        {
-                          "type": "text",
-                          "id": "F6I90O",
-                          "name": "T:v3 (rejected)",
-                          "fill": "$muted",
-                          "fontFamily": "$fontSans",
-                          "fontSize": 11,
-                          "fontWeight": "normal",
-                          "content": "v3 (rejected)"
-                        },
-                        {
-                          "type": "rectangle",
-                          "id": "p63nu",
-                          "name": "Img",
-                          "width": 560,
-                          "height": 350,
-                          "fill": {
-                            "type": "image",
-                            "enabled": true,
-                            "url": "compare-v3/viewport/tools.webp",
-                            "mode": "cover"
-                          },
-                          "cornerRadius": 6
-                        }
-                      ]
-                    },
-                    {
-                      "type": "frame",
-                      "id": "ijzYl",
-                      "name": "v4",
-                      "width": "fill_container",
-                      "layout": "vertical",
-                      "gap": 6,
-                      "children": [
-                        {
-                          "type": "text",
-                          "id": "TQOaD",
-                          "name": "T:v4",
-                          "fill": "$ok",
-                          "fontFamily": "$fontSans",
-                          "fontSize": 11,
-                          "fontWeight": "normal",
-                          "content": "v4"
-                        },
-                        {
-                          "type": "rectangle",
-                          "id": "i9rOXj",
-                          "name": "Img",
-                          "width": 560,
-                          "height": 350,
-                          "fill": {
-                            "type": "image",
-                            "enabled": true,
-                            "url": "screens/viewport/tools.webp",
-                            "mode": "cover"
-                          },
-                          "cornerRadius": 6
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "type": "text",
-                  "id": "QAWMa",
-                  "name": "T:v3 list was text-only ca",
-                  "width": "fill_container",
-                  "fill": "$muted",
-                  "fontFamily": "$fontSans",
-                  "fontSize": 12,
-                  "fontWeight": "normal",
-                  "lineHeight": 1.5,
-                  "content": "v3 list was text-only cards; v4 gives the single published tool a visual result block, badges, author/license and Get in the first viewport, with search+filters on their own row.",
-                  "textGrowth": "fixed-width"
-                }
-              ]
-            },
-            {
-              "type": "frame",
-              "id": "wmhW5",
-              "name": "Cmp ITEM",
-              "width": "fill_container",
-              "layout": "vertical",
-              "gap": 12,
-              "children": [
-                {
-                  "type": "text",
-                  "id": "XomGl",
-                  "name": "T:ITEM",
-                  "fill": "$accent",
-                  "fontFamily": "$fontMono",
-                  "fontSize": 12,
-                  "fontWeight": "normal",
-                  "letterSpacing": 1.4,
-                  "content": "ITEM"
-                },
-                {
-                  "type": "frame",
-                  "id": "GJPRc",
-                  "name": "Pair",
-                  "width": "fill_container",
-                  "gap": 20,
-                  "children": [
-                    {
-                      "type": "frame",
-                      "id": "a4hIF",
-                      "name": "v3",
-                      "width": "fill_container",
-                      "layout": "vertical",
-                      "gap": 6,
-                      "children": [
-                        {
-                          "type": "text",
-                          "id": "t7Zbv5",
-                          "name": "T:v3 (rejected)",
-                          "fill": "$muted",
-                          "fontFamily": "$fontSans",
-                          "fontSize": 11,
-                          "fontWeight": "normal",
-                          "content": "v3 (rejected)"
-                        },
-                        {
-                          "type": "rectangle",
-                          "id": "c1rcb",
-                          "name": "Img",
-                          "width": 560,
-                          "height": 350,
-                          "fill": {
-                            "type": "image",
-                            "enabled": true,
-                            "url": "compare-v3/viewport/itemWorkArea.webp",
-                            "mode": "cover"
-                          },
-                          "cornerRadius": 6
-                        }
-                      ]
-                    },
-                    {
-                      "type": "frame",
-                      "id": "o8Ns5m",
-                      "name": "v4",
-                      "width": "fill_container",
-                      "layout": "vertical",
-                      "gap": 6,
-                      "children": [
-                        {
-                          "type": "text",
-                          "id": "mt9cp",
-                          "name": "T:v4",
-                          "fill": "$ok",
-                          "fontFamily": "$fontSans",
-                          "fontSize": 11,
-                          "fontWeight": "normal",
-                          "content": "v4"
-                        },
-                        {
-                          "type": "rectangle",
-                          "id": "BD1eY",
-                          "name": "Img",
-                          "width": 560,
-                          "height": 350,
-                          "fill": {
-                            "type": "image",
-                            "enabled": true,
-                            "url": "screens/viewport/itemWorkArea.webp",
-                            "mode": "cover"
-                          },
-                          "cornerRadius": 6
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "type": "text",
-                  "id": "geW35",
-                  "name": "T:v3 buried the Get action",
-                  "width": "fill_container",
-                  "fill": "$muted",
-                  "fontFamily": "$fontSans",
-                  "fontSize": 12,
-                  "fontWeight": "normal",
-                  "lineHeight": 1.5,
-                  "content": "v3 buried the Get action at ~3300px of stacked explanation; v4 puts effect diagram, requirements, two run paths and a persistent Get rail in the first viewport. A second item frame covers the community package path.",
-                  "textGrowth": "fixed-width"
-                }
-              ]
-            },
-            {
-              "type": "frame",
-              "id": "eJIlL",
-              "name": "Cmp GET",
-              "width": "fill_container",
-              "layout": "vertical",
-              "gap": 12,
-              "children": [
-                {
-                  "type": "text",
-                  "id": "rB2qN",
-                  "name": "T:GET",
-                  "fill": "$accent",
-                  "fontFamily": "$fontMono",
-                  "fontSize": 12,
-                  "fontWeight": "normal",
-                  "letterSpacing": 1.4,
-                  "content": "GET"
-                },
-                {
-                  "type": "frame",
-                  "id": "temRm",
-                  "name": "Pair",
-                  "width": "fill_container",
-                  "gap": 20,
-                  "children": [
-                    {
-                      "type": "frame",
-                      "id": "w15DQy",
-                      "name": "v3",
-                      "width": "fill_container",
-                      "layout": "vertical",
-                      "gap": 6,
-                      "children": [
-                        {
-                          "type": "text",
-                          "id": "z0YkrL",
-                          "name": "T:v3 (rejected)",
-                          "fill": "$muted",
-                          "fontFamily": "$fontSans",
-                          "fontSize": 11,
-                          "fontWeight": "normal",
-                          "content": "v3 (rejected)"
-                        },
-                        {
-                          "type": "rectangle",
-                          "id": "U7aNbP",
-                          "name": "Img",
-                          "width": 560,
-                          "height": 350,
-                          "fill": {
-                            "type": "image",
-                            "enabled": true,
-                            "url": "compare-v3/viewport/getTyPlus.webp",
-                            "mode": "cover"
-                          },
-                          "cornerRadius": 6
-                        }
-                      ]
-                    },
-                    {
-                      "type": "frame",
-                      "id": "HF7XF",
-                      "name": "v4",
-                      "width": "fill_container",
-                      "layout": "vertical",
-                      "gap": 6,
-                      "children": [
-                        {
-                          "type": "text",
-                          "id": "fpjL8",
-                          "name": "T:v4",
-                          "fill": "$ok",
-                          "fontFamily": "$fontSans",
-                          "fontSize": 11,
-                          "fontWeight": "normal",
-                          "content": "v4"
-                        },
-                        {
-                          "type": "rectangle",
-                          "id": "LAzMB",
-                          "name": "Img",
-                          "width": 560,
-                          "height": 350,
-                          "fill": {
-                            "type": "image",
-                            "enabled": true,
-                            "url": "screens/viewport/getTyPlus.webp",
-                            "mode": "cover"
-                          },
-                          "cornerRadius": 6
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "type": "text",
-                  "id": "iiFCa",
-                  "name": "T:v3 squeezed steps into n",
-                  "width": "fill_container",
-                  "fill": "$muted",
-                  "fontFamily": "$fontSans",
-                  "fontSize": 12,
-                  "fontWeight": "normal",
-                  "lineHeight": 1.5,
-                  "content": "v3 squeezed steps into narrow cards; v4 uses an OBS-style OS selector with grouped artifacts and post-install steps beside a real capture.",
-                  "textGrowth": "fixed-width"
-                }
-              ]
-            },
-            {
-              "type": "frame",
-              "id": "dOLcp",
-              "name": "Cmp SUPPORT",
-              "width": "fill_container",
-              "layout": "vertical",
-              "gap": 12,
-              "children": [
-                {
-                  "type": "text",
-                  "id": "fNBaY",
-                  "name": "T:SUPPORT",
-                  "fill": "$accent",
-                  "fontFamily": "$fontMono",
-                  "fontSize": 12,
-                  "fontWeight": "normal",
-                  "letterSpacing": 1.4,
-                  "content": "SUPPORT"
-                },
-                {
-                  "type": "frame",
-                  "id": "d7OOQ6",
-                  "name": "Pair",
-                  "width": "fill_container",
-                  "gap": 20,
-                  "children": [
-                    {
-                      "type": "frame",
-                      "id": "jVv2i",
-                      "name": "v3",
-                      "width": "fill_container",
-                      "layout": "vertical",
-                      "gap": 6,
-                      "children": [
-                        {
-                          "type": "text",
-                          "id": "WpnU9",
-                          "name": "T:v3 (rejected)",
-                          "fill": "$muted",
-                          "fontFamily": "$fontSans",
-                          "fontSize": 11,
-                          "fontWeight": "normal",
-                          "content": "v3 (rejected)"
-                        },
-                        {
-                          "type": "rectangle",
-                          "id": "UTwZK",
-                          "name": "Img",
-                          "width": 560,
-                          "height": 350,
-                          "fill": {
-                            "type": "image",
-                            "enabled": true,
-                            "url": "compare-v3/viewport/support.webp",
-                            "mode": "cover"
-                          },
-                          "cornerRadius": 6
-                        }
-                      ]
-                    },
-                    {
-                      "type": "frame",
-                      "id": "Qj0xz",
-                      "name": "v4",
-                      "width": "fill_container",
-                      "layout": "vertical",
-                      "gap": 6,
-                      "children": [
-                        {
-                          "type": "text",
-                          "id": "lqN9o",
-                          "name": "T:v4",
-                          "fill": "$ok",
-                          "fontFamily": "$fontSans",
-                          "fontSize": 11,
-                          "fontWeight": "normal",
-                          "content": "v4"
-                        },
-                        {
-                          "type": "rectangle",
-                          "id": "jg3lP",
-                          "name": "Img",
-                          "width": 560,
-                          "height": 350,
-                          "fill": {
-                            "type": "image",
-                            "enabled": true,
-                            "url": "screens/viewport/support.webp",
-                            "mode": "cover"
-                          },
-                          "cornerRadius": 6
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "type": "text",
-                  "id": "dDAQW",
-                  "name": "T:v3 wrapped words inside ",
-                  "width": "fill_container",
-                  "fill": "$muted",
-                  "fontFamily": "$fontSans",
-                  "fontSize": 12,
-                  "fontWeight": "normal",
-                  "lineHeight": 1.5,
-                  "content": "v3 wrapped words inside narrow symptom columns; v4 gives the detail pane ~900px with check→fix→retry as full-width vertical steps.",
-                  "textGrowth": "fixed-width"
-                }
-              ]
-            },
-            {
-              "type": "frame",
-              "id": "GGUgR",
-              "name": "Cmp PUBLISH",
-              "width": "fill_container",
-              "layout": "vertical",
-              "gap": 12,
-              "children": [
-                {
-                  "type": "text",
-                  "id": "K3uqA",
-                  "name": "T:PUBLISH",
-                  "fill": "$accent",
-                  "fontFamily": "$fontMono",
-                  "fontSize": 12,
-                  "fontWeight": "normal",
-                  "letterSpacing": 1.4,
-                  "content": "PUBLISH"
-                },
-                {
-                  "type": "frame",
-                  "id": "n7xtV",
-                  "name": "Pair",
-                  "width": "fill_container",
-                  "gap": 20,
-                  "children": [
-                    {
-                      "type": "frame",
-                      "id": "hUsJJ",
-                      "name": "v3",
-                      "width": "fill_container",
-                      "layout": "vertical",
-                      "gap": 6,
-                      "children": [
-                        {
-                          "type": "text",
-                          "id": "XYWVB",
-                          "name": "T:v3 (rejected)",
-                          "fill": "$muted",
-                          "fontFamily": "$fontSans",
-                          "fontSize": 11,
-                          "fontWeight": "normal",
-                          "content": "v3 (rejected)"
-                        },
-                        {
-                          "type": "rectangle",
-                          "id": "RLzBk",
-                          "name": "Img",
-                          "width": 560,
-                          "height": 350,
-                          "fill": {
-                            "type": "image",
-                            "enabled": true,
-                            "url": "compare-v3/viewport/publish.webp",
-                            "mode": "cover"
-                          },
-                          "cornerRadius": 6
-                        }
-                      ]
-                    },
-                    {
-                      "type": "frame",
-                      "id": "pakTJ",
-                      "name": "v4",
-                      "width": "fill_container",
-                      "layout": "vertical",
-                      "gap": 6,
-                      "children": [
-                        {
-                          "type": "text",
-                          "id": "kdqmQ",
-                          "name": "T:v4",
-                          "fill": "$ok",
-                          "fontFamily": "$fontSans",
-                          "fontSize": 11,
-                          "fontWeight": "normal",
-                          "content": "v4"
-                        },
-                        {
-                          "type": "rectangle",
-                          "id": "D8lszj",
-                          "name": "Img",
-                          "width": 560,
-                          "height": 350,
-                          "fill": {
-                            "type": "image",
-                            "enabled": true,
-                            "url": "screens/viewport/publish.webp",
-                            "mode": "cover"
-                          },
-                          "cornerRadius": 6
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "type": "text",
-                  "id": "x6YLX",
-                  "name": "T:v3 preview was a few lin",
-                  "width": "fill_container",
-                  "fill": "$muted",
-                  "fontFamily": "$fontSans",
-                  "fontSize": 12,
-                  "fontWeight": "normal",
-                  "lineHeight": 1.5,
-                  "content": "v3 preview was a few lines of text; v4 previews the actual item-page structure recipients see, and J-share uses one consistent example package.",
-                  "textGrowth": "fixed-width"
-                }
-              ]
-            },
-            {
-              "type": "frame",
-              "id": "K4XjIn",
-              "name": "Viewport Index",
-              "width": "fill_container",
-              "layout": "vertical",
-              "gap": 16,
-              "padding": [
-                48,
-                64
-              ],
-              "children": [
-                {
-                  "type": "text",
-                  "id": "Ff0N0",
-                  "name": "T:INITIAL VIEWPORTS",
-                  "fill": "$text",
-                  "fontFamily": "$fontSans",
-                  "fontSize": 15,
-                  "fontWeight": "normal",
-                  "content": "INITIAL VIEWPORTS"
-                },
-                {
-                  "type": "frame",
-                  "id": "O7XE5y",
-                  "name": "Grid Row 1",
-                  "width": "fill_container",
-                  "gap": 16,
-                  "children": [
-                    {
-                      "type": "frame",
-                      "id": "Yjeoi",
-                      "name": "VP home",
-                      "width": "fill_container",
-                      "layout": "vertical",
-                      "gap": 6,
-                      "children": [
-                        {
-                          "type": "rectangle",
-                          "id": "cd84D",
-                          "name": "Image",
-                          "width": "fill_container",
-                          "height": 267,
-                          "fill": {
-                            "type": "image",
-                            "enabled": true,
-                            "url": "screens/viewport/home.webp",
-                            "mode": "cover"
-                          },
-                          "cornerRadius": 6
-                        },
-                        {
-                          "type": "text",
-                          "id": "jGge0",
-                          "name": "T:home",
-                          "fill": "$muted",
-                          "fontFamily": "$fontMono",
-                          "fontSize": 10,
-                          "fontWeight": "normal",
-                          "content": "home"
-                        }
-                      ]
-                    },
-                    {
-                      "type": "frame",
-                      "id": "fg4IY",
-                      "name": "VP tools",
-                      "width": "fill_container",
-                      "layout": "vertical",
-                      "gap": 6,
-                      "children": [
-                        {
-                          "type": "rectangle",
-                          "id": "inkTG",
-                          "name": "Image",
-                          "width": "fill_container",
-                          "height": 267,
-                          "fill": {
-                            "type": "image",
-                            "enabled": true,
-                            "url": "screens/viewport/tools.webp",
-                            "mode": "cover"
-                          },
-                          "cornerRadius": 6
-                        },
-                        {
-                          "type": "text",
-                          "id": "A80GuT",
-                          "name": "T:tools",
-                          "fill": "$muted",
-                          "fontFamily": "$fontMono",
-                          "fontSize": 10,
-                          "fontWeight": "normal",
-                          "content": "tools"
-                        }
-                      ]
-                    },
-                    {
-                      "type": "frame",
-                      "id": "doqJ3",
-                      "name": "VP itemWorkArea",
-                      "width": "fill_container",
-                      "layout": "vertical",
-                      "gap": 6,
-                      "children": [
-                        {
-                          "type": "rectangle",
-                          "id": "FqDY0",
-                          "name": "Image",
-                          "width": "fill_container",
-                          "height": 267,
-                          "fill": {
-                            "type": "image",
-                            "enabled": true,
-                            "url": "screens/viewport/itemWorkArea.webp",
-                            "mode": "cover"
-                          },
-                          "cornerRadius": 6
-                        },
-                        {
-                          "type": "text",
-                          "id": "u0ay3",
-                          "name": "T:itemWorkArea",
-                          "fill": "$muted",
-                          "fontFamily": "$fontMono",
-                          "fontSize": 10,
-                          "fontWeight": "normal",
-                          "content": "itemWorkArea"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "type": "frame",
-                  "id": "mqeNM",
-                  "name": "Grid Row 2",
-                  "width": "fill_container",
-                  "gap": 16,
-                  "children": [
-                    {
-                      "type": "frame",
-                      "id": "SMH65",
-                      "name": "VP itemEasePack",
-                      "width": "fill_container",
-                      "layout": "vertical",
-                      "gap": 6,
-                      "children": [
-                        {
-                          "type": "rectangle",
-                          "id": "YnLZ8",
-                          "name": "Image",
-                          "width": "fill_container",
-                          "height": 267,
-                          "fill": {
-                            "type": "image",
-                            "enabled": true,
-                            "url": "screens/viewport/itemEasePack.webp",
-                            "mode": "cover"
-                          },
-                          "cornerRadius": 6
-                        },
-                        {
-                          "type": "text",
-                          "id": "k3BN6R",
-                          "name": "T:itemEasePack",
-                          "fill": "$muted",
-                          "fontFamily": "$fontMono",
-                          "fontSize": 10,
-                          "fontWeight": "normal",
-                          "content": "itemEasePack"
-                        }
-                      ]
-                    },
-                    {
-                      "type": "frame",
-                      "id": "q6gJK",
-                      "name": "VP getTyPlus",
-                      "width": "fill_container",
-                      "layout": "vertical",
-                      "gap": 6,
-                      "children": [
-                        {
-                          "type": "rectangle",
-                          "id": "A1iI8",
-                          "name": "Image",
-                          "width": "fill_container",
-                          "height": 267,
-                          "fill": {
-                            "type": "image",
-                            "enabled": true,
-                            "url": "screens/viewport/getTyPlus.webp",
-                            "mode": "cover"
-                          },
-                          "cornerRadius": 6
-                        },
-                        {
-                          "type": "text",
-                          "id": "LpquB",
-                          "name": "T:getTyPlus",
-                          "fill": "$muted",
-                          "fontFamily": "$fontMono",
-                          "fontSize": 10,
-                          "fontWeight": "normal",
-                          "content": "getTyPlus"
-                        }
-                      ]
-                    },
-                    {
-                      "type": "frame",
-                      "id": "wGV6z",
-                      "name": "VP docs",
-                      "width": "fill_container",
-                      "layout": "vertical",
-                      "gap": 6,
-                      "children": [
-                        {
-                          "type": "rectangle",
-                          "id": "mUMPf",
-                          "name": "Image",
-                          "width": "fill_container",
-                          "height": 267,
-                          "fill": {
-                            "type": "image",
-                            "enabled": true,
-                            "url": "screens/viewport/docs.webp",
-                            "mode": "cover"
-                          },
-                          "cornerRadius": 6
-                        },
-                        {
-                          "type": "text",
-                          "id": "DZw1H",
-                          "name": "T:docs",
-                          "fill": "$muted",
-                          "fontFamily": "$fontMono",
-                          "fontSize": 10,
-                          "fontWeight": "normal",
-                          "content": "docs"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "type": "frame",
-                  "id": "Z6tYl7",
-                  "name": "Grid Row 3",
-                  "width": "fill_container",
-                  "gap": 16,
-                  "children": [
-                    {
-                      "type": "frame",
-                      "id": "txnqA",
-                      "name": "VP support",
-                      "width": "fill_container",
-                      "layout": "vertical",
-                      "gap": 6,
-                      "children": [
-                        {
-                          "type": "rectangle",
-                          "id": "Xf6UZ",
-                          "name": "Image",
-                          "width": "fill_container",
-                          "height": 267,
-                          "fill": {
-                            "type": "image",
-                            "enabled": true,
-                            "url": "screens/viewport/support.webp",
-                            "mode": "cover"
-                          },
-                          "cornerRadius": 6
-                        },
-                        {
-                          "type": "text",
-                          "id": "ojuZQ",
-                          "name": "T:support",
-                          "fill": "$muted",
-                          "fontFamily": "$fontMono",
-                          "fontSize": 10,
-                          "fontWeight": "normal",
-                          "content": "support"
-                        }
-                      ]
-                    },
-                    {
-                      "type": "frame",
-                      "id": "YamXV",
-                      "name": "VP publish",
-                      "width": "fill_container",
-                      "layout": "vertical",
-                      "gap": 6,
-                      "children": [
-                        {
-                          "type": "rectangle",
-                          "id": "OkMwR",
-                          "name": "Image",
-                          "width": "fill_container",
-                          "height": 267,
-                          "fill": {
-                            "type": "image",
-                            "enabled": true,
-                            "url": "screens/viewport/publish.webp",
-                            "mode": "cover"
-                          },
-                          "cornerRadius": 6
-                        },
-                        {
-                          "type": "text",
-                          "id": "t3IPy",
-                          "name": "T:publish",
-                          "fill": "$muted",
-                          "fontFamily": "$fontMono",
-                          "fontSize": 10,
-                          "fontWeight": "normal",
-                          "content": "publish"
-                        }
-                      ]
-                    },
-                    {
-                      "type": "frame",
-                      "id": "pNChY",
-                      "name": "VP manage",
-                      "width": "fill_container",
-                      "layout": "vertical",
-                      "gap": 6,
-                      "children": [
-                        {
-                          "type": "rectangle",
-                          "id": "enD4p",
-                          "name": "Image",
-                          "width": "fill_container",
-                          "height": 267,
-                          "fill": {
-                            "type": "image",
-                            "enabled": true,
-                            "url": "screens/viewport/manage.webp",
-                            "mode": "cover"
-                          },
-                          "cornerRadius": 6
-                        },
-                        {
-                          "type": "text",
-                          "id": "h3rf8O",
-                          "name": "T:manage",
-                          "fill": "$muted",
-                          "fontFamily": "$fontMono",
-                          "fontSize": 10,
-                          "fontWeight": "normal",
-                          "content": "manage"
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "type": "page",
       "id": "q38gz",
       "name": "Tokens",
       "children": [
@@ -32196,8 +31104,8 @@
             },
             {
               "type": "frame",
-              "id": "WTe9V",
-              "name": "SEC ASSET INVENTORY — decided files",
+              "id": "eobrm",
+              "name": "SEC ASSET INVENTORY — docs/brand/guide.md",
               "width": "fill_container",
               "stroke": "$hairline",
               "strokeWidth": 1,
@@ -32210,31 +31118,31 @@
               "children": [
                 {
                   "type": "text",
-                  "id": "S187I",
-                  "name": "T:ASSET INVENTORY — decided fi",
+                  "id": "voLuB",
+                  "name": "T:ASSET INVENTORY — docs/brand",
                   "fill": "$accent",
                   "fontFamily": "$fontMono",
                   "fontSize": 12,
                   "fontWeight": "600",
                   "letterSpacing": 1.2,
-                  "content": "ASSET INVENTORY — decided files"
+                  "content": "ASSET INVENTORY — docs/brand/guide.md"
                 },
                 {
                   "type": "text",
-                  "id": "uTGYO",
-                  "name": "T:Do not generate new marks; p",
+                  "id": "S2h4Yq",
+                  "name": "T:編集用原本と書き出し済み素材。原図パスを変えるときは B",
                   "width": "fill_container",
                   "fill": "$muted",
                   "fontFamily": "$fontSans",
                   "fontSize": 12,
                   "fontWeight": "normal",
-                  "content": "Do not generate new marks; produce derivatives of these files only.",
+                  "content": "編集用原本と書き出し済み素材。原図パスを変えるときは BrandMark・favicon・このディレクトリの SVG の path と evenodd 規則を同時に合わせる。",
                   "textGrowth": "fixed-width"
                 },
                 {
                   "type": "frame",
-                  "id": "ytMvT",
-                  "name": "Inv",
+                  "id": "IsRkQ",
+                  "name": "Inv2",
                   "width": "fill_container",
                   "stroke": "$hairline",
                   "fill": "$surface",
@@ -32247,8 +31155,8 @@
                   "children": [
                     {
                       "type": "frame",
-                      "id": "KolCs",
-                      "name": "A web/public/favicon.svg",
+                      "id": "l7TN49",
+                      "name": "A2 web/public/ty-plus.svg",
                       "width": "fill_container",
                       "height": 36,
                       "gap": 16,
@@ -32260,60 +31168,7 @@
                       "children": [
                         {
                           "type": "text",
-                          "id": "v23Ers",
-                          "name": "T:web/public/favicon.svg",
-                          "width": 280,
-                          "fill": "$text",
-                          "fontFamily": "$fontMono",
-                          "fontSize": 11,
-                          "fontWeight": "normal",
-                          "content": "web/public/favicon.svg",
-                          "textGrowth": "fixed-width"
-                        },
-                        {
-                          "type": "text",
-                          "id": "wtqRB",
-                          "name": "T:512 viewBox · tile+glyph",
-                          "width": 220,
-                          "fill": "$muted",
-                          "fontFamily": "$fontMono",
-                          "fontSize": 10,
-                          "fontWeight": "normal",
-                          "content": "512 viewBox · tile+glyph",
-                          "textGrowth": "fixed-width"
-                        },
-                        {
-                          "type": "text",
-                          "id": "T4aK9P",
-                          "name": "T:browser tab / PWA",
-                          "width": "fill_container",
-                          "fill": "$muted",
-                          "fontFamily": "$fontSans",
-                          "fontSize": 11,
-                          "fontWeight": "normal",
-                          "content": "browser tab / PWA",
-                          "textGrowth": "fixed-width"
-                        }
-                      ]
-                    },
-                    {
-                      "type": "frame",
-                      "id": "YwiKz",
-                      "name": "A web/public/ty-plus.svg",
-                      "width": "fill_container",
-                      "height": 36,
-                      "stroke": "$hairline",
-                      "strokeWidth": 1,
-                      "gap": 16,
-                      "padding": [
-                        0,
-                        8
-                      ],
-                      "alignItems": "center",
-                      "children": [
-                        {
-                          "type": "text",
-                          "id": "vrwY6",
+                          "id": "XhRak",
                           "name": "T:web/public/ty-plus.svg",
                           "width": 280,
                           "fill": "$text",
@@ -32325,34 +31180,34 @@
                         },
                         {
                           "type": "text",
-                          "id": "Fgnxw",
-                          "name": "T:512 viewBox · glyph only, cu",
-                          "width": 220,
+                          "id": "mD0ah",
+                          "name": "T:512 · glyph only, currentCol",
+                          "width": 240,
                           "fill": "$muted",
                           "fontFamily": "$fontMono",
                           "fontSize": 10,
                           "fontWeight": "normal",
-                          "content": "512 viewBox · glyph only, currentColor",
+                          "content": "512 · glyph only, currentColor",
                           "textGrowth": "fixed-width"
                         },
                         {
                           "type": "text",
-                          "id": "nwn2a",
-                          "name": "T:inline logo lockup",
+                          "id": "x3VYe",
+                          "name": "T:原図 SVG（拡大・印刷・ベクター編集）",
                           "width": "fill_container",
                           "fill": "$muted",
                           "fontFamily": "$fontSans",
                           "fontSize": 11,
                           "fontWeight": "normal",
-                          "content": "inline logo lockup",
+                          "content": "原図 SVG（拡大・印刷・ベクター編集）",
                           "textGrowth": "fixed-width"
                         }
                       ]
                     },
                     {
                       "type": "frame",
-                      "id": "G6O2mg",
-                      "name": "A packages/ui/src/BrandMark.tsx",
+                      "id": "Dpwqs",
+                      "name": "A2 web/public/favicon.svg",
                       "width": "fill_container",
                       "height": 36,
                       "stroke": "$hairline",
@@ -32366,46 +31221,46 @@
                       "children": [
                         {
                           "type": "text",
-                          "id": "N0c54",
-                          "name": "T:packages/ui/src/BrandMark.ts",
+                          "id": "C6VjTw",
+                          "name": "T:web/public/favicon.svg",
                           "width": 280,
                           "fill": "$text",
                           "fontFamily": "$fontMono",
                           "fontSize": 11,
                           "fontWeight": "normal",
-                          "content": "packages/ui/src/BrandMark.tsx",
+                          "content": "web/public/favicon.svg",
                           "textGrowth": "fixed-width"
                         },
                         {
                           "type": "text",
-                          "id": "e8oVbm",
-                          "name": "T:React wrapper, 1em",
-                          "width": 220,
+                          "id": "HQUXY",
+                          "name": "T:512 · tile #1A1A1A rx21% + g",
+                          "width": 240,
                           "fill": "$muted",
                           "fontFamily": "$fontMono",
                           "fontSize": 10,
                           "fontWeight": "normal",
-                          "content": "React wrapper, 1em",
+                          "content": "512 · tile #1A1A1A rx21% + glyph",
                           "textGrowth": "fixed-width"
                         },
                         {
                           "type": "text",
-                          "id": "sc0RR",
-                          "name": "T:in-app brand mark",
+                          "id": "OeBHw",
+                          "name": "T:正方形プロフィール/背景付き SVG",
                           "width": "fill_container",
                           "fill": "$muted",
                           "fontFamily": "$fontSans",
                           "fontSize": 11,
                           "fontWeight": "normal",
-                          "content": "in-app brand mark",
+                          "content": "正方形プロフィール/背景付き SVG",
                           "textGrowth": "fixed-width"
                         }
                       ]
                     },
                     {
                       "type": "frame",
-                      "id": "zy2ex",
-                      "name": "A public/brand/dark.png",
+                      "id": "jsnPd",
+                      "name": "A2 web/public/brand/share.svg",
                       "width": "fill_container",
                       "height": 36,
                       "stroke": "$hairline",
@@ -32419,46 +31274,46 @@
                       "children": [
                         {
                           "type": "text",
-                          "id": "d44jvg",
-                          "name": "T:public/brand/dark.png",
+                          "id": "IYi6P",
+                          "name": "T:web/public/brand/share.svg",
                           "width": 280,
                           "fill": "$text",
                           "fontFamily": "$fontMono",
                           "fontSize": 11,
                           "fontWeight": "normal",
-                          "content": "public/brand/dark.png",
+                          "content": "docs/brand/share.svg",
                           "textGrowth": "fixed-width"
                         },
                         {
                           "type": "text",
-                          "id": "hejfL",
-                          "name": "T:23×23",
-                          "width": 220,
+                          "id": "dwkAP",
+                          "name": "T:編集用",
+                          "width": 240,
                           "fill": "$muted",
                           "fontFamily": "$fontMono",
                           "fontSize": 10,
                           "fontWeight": "normal",
-                          "content": "23×23",
+                          "content": "編集用",
                           "textGrowth": "fixed-width"
                         },
                         {
                           "type": "text",
-                          "id": "B1CPhl",
-                          "name": "T:CEP panel iconNormal (cep.co",
+                          "id": "Pq2RL",
+                          "name": "T:OG 共有画像の原稿（Inter SemiBold）",
                           "width": "fill_container",
                           "fill": "$muted",
                           "fontFamily": "$fontSans",
                           "fontSize": 11,
                           "fontWeight": "normal",
-                          "content": "CEP panel iconNormal (cep.config.ts:157)",
+                          "content": "OG 共有画像の原稿（Inter SemiBold）",
                           "textGrowth": "fixed-width"
                         }
                       ]
                     },
                     {
                       "type": "frame",
-                      "id": "Ih9bk",
-                      "name": "A public/brand/light.png",
+                      "id": "W6ZeOz",
+                      "name": "A2 web/public/brand/touch.svg",
                       "width": "fill_container",
                       "height": 36,
                       "stroke": "$hairline",
@@ -32472,46 +31327,46 @@
                       "children": [
                         {
                           "type": "text",
-                          "id": "IBWVt",
-                          "name": "T:public/brand/light.png",
+                          "id": "X8QSkd",
+                          "name": "T:web/public/brand/touch.svg",
                           "width": 280,
                           "fill": "$text",
                           "fontFamily": "$fontMono",
                           "fontSize": 11,
                           "fontWeight": "normal",
-                          "content": "public/brand/light.png",
+                          "content": "docs/brand/touch.svg",
                           "textGrowth": "fixed-width"
                         },
                         {
                           "type": "text",
-                          "id": "AWx1r",
-                          "name": "T:23×23",
-                          "width": 220,
+                          "id": "Sj5nE",
+                          "name": "T:編集用",
+                          "width": 240,
                           "fill": "$muted",
                           "fontFamily": "$fontMono",
                           "fontSize": 10,
                           "fontWeight": "normal",
-                          "content": "23×23",
+                          "content": "編集用",
                           "textGrowth": "fixed-width"
                         },
                         {
                           "type": "text",
-                          "id": "I8Q9G1",
-                          "name": "T:CEP panel iconDarkNormal (ce",
+                          "id": "hfTHQ",
+                          "name": "T:ホーム画面アイコン原稿",
                           "width": "fill_container",
                           "fill": "$muted",
                           "fontFamily": "$fontSans",
                           "fontSize": 11,
                           "fontWeight": "normal",
-                          "content": "CEP panel iconDarkNormal (cep.config.ts:156)",
+                          "content": "ホーム画面アイコン原稿",
                           "textGrowth": "fixed-width"
                         }
                       ]
                     },
                     {
                       "type": "frame",
-                      "id": "vSvg8",
-                      "name": "A web/public/brand/black.png",
+                      "id": "P13Yj",
+                      "name": "A2 web/public/brand/black.png",
                       "width": "fill_container",
                       "height": 36,
                       "stroke": "$hairline",
@@ -32525,7 +31380,7 @@
                       "children": [
                         {
                           "type": "text",
-                          "id": "vpXAn",
+                          "id": "z1VMVf",
                           "name": "T:web/public/brand/black.png",
                           "width": 280,
                           "fill": "$text",
@@ -32537,34 +31392,34 @@
                         },
                         {
                           "type": "text",
-                          "id": "Cv97W",
-                          "name": "T:1024×1024",
-                          "width": 220,
+                          "id": "XZyCU",
+                          "name": "T:1024×1024 透過",
+                          "width": 240,
                           "fill": "$muted",
                           "fontFamily": "$fontMono",
                           "fontSize": 10,
                           "fontWeight": "normal",
-                          "content": "1024×1024",
+                          "content": "1024×1024 透過",
                           "textGrowth": "fixed-width"
                         },
                         {
                           "type": "text",
-                          "id": "H8E0Vx",
-                          "name": "T:web brand on light",
+                          "id": "QUWkR",
+                          "name": "T:明るい背景用（currentColor→黒）",
                           "width": "fill_container",
                           "fill": "$muted",
                           "fontFamily": "$fontSans",
                           "fontSize": 11,
                           "fontWeight": "normal",
-                          "content": "web brand on light",
+                          "content": "明るい背景用（currentColor→黒）",
                           "textGrowth": "fixed-width"
                         }
                       ]
                     },
                     {
                       "type": "frame",
-                      "id": "N72XQN",
-                      "name": "A web/public/brand/white.png",
+                      "id": "jePCn",
+                      "name": "A2 web/public/brand/white.png",
                       "width": "fill_container",
                       "height": 36,
                       "stroke": "$hairline",
@@ -32578,7 +31433,7 @@
                       "children": [
                         {
                           "type": "text",
-                          "id": "b8mpA",
+                          "id": "WT0mq",
                           "name": "T:web/public/brand/white.png",
                           "width": 280,
                           "fill": "$text",
@@ -32590,34 +31445,34 @@
                         },
                         {
                           "type": "text",
-                          "id": "g4BQcU",
-                          "name": "T:1024×1024",
-                          "width": 220,
+                          "id": "XqxFg",
+                          "name": "T:1024×1024 透過",
+                          "width": 240,
                           "fill": "$muted",
                           "fontFamily": "$fontMono",
                           "fontSize": 10,
                           "fontWeight": "normal",
-                          "content": "1024×1024",
+                          "content": "1024×1024 透過",
                           "textGrowth": "fixed-width"
                         },
                         {
                           "type": "text",
-                          "id": "xCxKW",
-                          "name": "T:web brand on dark",
+                          "id": "xwSz1",
+                          "name": "T:暗い背景用（currentColor→白）",
                           "width": "fill_container",
                           "fill": "$muted",
                           "fontFamily": "$fontSans",
                           "fontSize": 11,
                           "fontWeight": "normal",
-                          "content": "web brand on dark",
+                          "content": "暗い背景用（currentColor→白）",
                           "textGrowth": "fixed-width"
                         }
                       ]
                     },
                     {
                       "type": "frame",
-                      "id": "l2QOo7",
-                      "name": "A web/public/brand/touch.png",
+                      "id": "k8eL5",
+                      "name": "A2 web/public/brand/touch.png",
                       "width": "fill_container",
                       "height": 36,
                       "stroke": "$hairline",
@@ -32631,7 +31486,7 @@
                       "children": [
                         {
                           "type": "text",
-                          "id": "rtxlq",
+                          "id": "j7JK4l",
                           "name": "T:web/public/brand/touch.png",
                           "width": 280,
                           "fill": "$text",
@@ -32643,9 +31498,9 @@
                         },
                         {
                           "type": "text",
-                          "id": "RatKR",
+                          "id": "c2yGum",
                           "name": "T:180×180",
-                          "width": 220,
+                          "width": 240,
                           "fill": "$muted",
                           "fontFamily": "$fontMono",
                           "fontSize": 10,
@@ -32655,7 +31510,7 @@
                         },
                         {
                           "type": "text",
-                          "id": "nkEEL",
+                          "id": "Jjjqp",
                           "name": "T:apple-touch-icon",
                           "width": "fill_container",
                           "fill": "$muted",
@@ -32669,8 +31524,8 @@
                     },
                     {
                       "type": "frame",
-                      "id": "h7Xzm",
-                      "name": "A web/public/brand/share.png",
+                      "id": "ZZJOS",
+                      "name": "A2 web/public/brand/share.png",
                       "width": "fill_container",
                       "height": 36,
                       "stroke": "$hairline",
@@ -32684,7 +31539,7 @@
                       "children": [
                         {
                           "type": "text",
-                          "id": "vnxIs",
+                          "id": "N2INvY",
                           "name": "T:web/public/brand/share.png",
                           "width": 280,
                           "fill": "$text",
@@ -32696,9 +31551,9 @@
                         },
                         {
                           "type": "text",
-                          "id": "QJ3pb",
+                          "id": "zyXrb",
                           "name": "T:1200×630",
-                          "width": 220,
+                          "width": 240,
                           "fill": "$muted",
                           "fontFamily": "$fontMono",
                           "fontSize": 10,
@@ -32708,7 +31563,7 @@
                         },
                         {
                           "type": "text",
-                          "id": "eCPAT",
+                          "id": "zzhOJ",
                           "name": "T:OG share card",
                           "width": "fill_container",
                           "fill": "$muted",
@@ -32719,6 +31574,165 @@
                           "textGrowth": "fixed-width"
                         }
                       ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "Bah4O",
+                      "name": "A2 public/brand/dark.png",
+                      "width": "fill_container",
+                      "height": 36,
+                      "stroke": "$hairline",
+                      "strokeWidth": 1,
+                      "gap": 16,
+                      "padding": [
+                        0,
+                        8
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "Eq056",
+                          "name": "T:public/brand/dark.png",
+                          "width": 280,
+                          "fill": "$text",
+                          "fontFamily": "$fontMono",
+                          "fontSize": 11,
+                          "fontWeight": "normal",
+                          "content": "public/brand/dark.png",
+                          "textGrowth": "fixed-width"
+                        },
+                        {
+                          "type": "text",
+                          "id": "U35RZ9",
+                          "name": "T:23×23",
+                          "width": 240,
+                          "fill": "$muted",
+                          "fontFamily": "$fontMono",
+                          "fontSize": 10,
+                          "fontWeight": "normal",
+                          "content": "23×23",
+                          "textGrowth": "fixed-width"
+                        },
+                        {
+                          "type": "text",
+                          "id": "HMvFu",
+                          "name": "T:CEP iconNormal / iconNormalR",
+                          "width": "fill_container",
+                          "fill": "$muted",
+                          "fontFamily": "$fontSans",
+                          "fontSize": 11,
+                          "fontWeight": "normal",
+                          "content": "CEP iconNormal / iconNormalRollOver",
+                          "textGrowth": "fixed-width"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "ayIGd",
+                      "name": "A2 public/brand/light.png",
+                      "width": "fill_container",
+                      "height": 36,
+                      "stroke": "$hairline",
+                      "strokeWidth": 1,
+                      "gap": 16,
+                      "padding": [
+                        0,
+                        8
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "N1DGw2",
+                          "name": "T:public/brand/light.png",
+                          "width": 280,
+                          "fill": "$text",
+                          "fontFamily": "$fontMono",
+                          "fontSize": 11,
+                          "fontWeight": "normal",
+                          "content": "public/brand/light.png",
+                          "textGrowth": "fixed-width"
+                        },
+                        {
+                          "type": "text",
+                          "id": "QVxyX",
+                          "name": "T:23×23",
+                          "width": 240,
+                          "fill": "$muted",
+                          "fontFamily": "$fontMono",
+                          "fontSize": 10,
+                          "fontWeight": "normal",
+                          "content": "23×23",
+                          "textGrowth": "fixed-width"
+                        },
+                        {
+                          "type": "text",
+                          "id": "BhNj1",
+                          "name": "T:CEP iconDarkNormal / RollOve",
+                          "width": "fill_container",
+                          "fill": "$muted",
+                          "fontFamily": "$fontSans",
+                          "fontSize": 11,
+                          "fontWeight": "normal",
+                          "content": "CEP iconDarkNormal / RollOver",
+                          "textGrowth": "fixed-width"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "d2WP5",
+                      "name": "A2 packages/ui/src/BrandMark.tsx",
+                      "width": "fill_container",
+                      "height": 36,
+                      "stroke": "$hairline",
+                      "strokeWidth": 1,
+                      "gap": 16,
+                      "padding": [
+                        0,
+                        8
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "p4yfN",
+                          "name": "T:packages/ui/src/BrandMark.ts",
+                          "width": 280,
+                          "fill": "$text",
+                          "fontFamily": "$fontMono",
+                          "fontSize": 11,
+                          "fontWeight": "normal",
+                          "content": "packages/ui/src/BrandMark.tsx",
+                          "textGrowth": "fixed-width"
+                        },
+                        {
+                          "type": "text",
+                          "id": "upHZf",
+                          "name": "T:React · 1em · currentColor",
+                          "width": 240,
+                          "fill": "$muted",
+                          "fontFamily": "$fontMono",
+                          "fontSize": 10,
+                          "fontWeight": "normal",
+                          "content": "React · 1em · currentColor",
+                          "textGrowth": "fixed-width"
+                        },
+                        {
+                          "type": "text",
+                          "id": "FgVgZ",
+                          "name": "T:Web/CEP 共通マーク",
+                          "width": "fill_container",
+                          "fill": "$muted",
+                          "fontFamily": "$fontSans",
+                          "fontSize": 11,
+                          "fontWeight": "normal",
+                          "content": "Web/CEP 共通マーク",
+                          "textGrowth": "fixed-width"
+                        }
+                      ]
                     }
                   ]
                 }
@@ -32726,8 +31740,8 @@
             },
             {
               "type": "frame",
-              "id": "HGdIu",
-              "name": "SEC USAGE RULES",
+              "id": "qTvzt",
+              "name": "SEC USAGE RULES — docs/brand/guide.md",
               "width": "fill_container",
               "stroke": "$hairline",
               "strokeWidth": 1,
@@ -32740,45 +31754,45 @@
               "children": [
                 {
                   "type": "text",
-                  "id": "CK6ql",
-                  "name": "T:USAGE RULES",
+                  "id": "RmBWW",
+                  "name": "T:USAGE RULES — docs/brand/gui",
                   "fill": "$accent",
                   "fontFamily": "$fontMono",
                   "fontSize": 12,
                   "fontWeight": "600",
                   "letterSpacing": 1.2,
-                  "content": "USAGE RULES"
+                  "content": "USAGE RULES — docs/brand/guide.md"
                 },
                 {
                   "type": "text",
-                  "id": "EZWby",
-                  "name": "T:Clearance + color behavior",
+                  "id": "iOaLz",
+                  "name": "T:ブランドガイドの規則をそのまま設計制約として使う",
                   "width": "fill_container",
                   "fill": "$muted",
                   "fontFamily": "$fontSans",
                   "fontSize": 12,
                   "fontWeight": "normal",
-                  "content": "Clearance + color behavior",
+                  "content": "ブランドガイドの規則をそのまま設計制約として使う",
                   "textGrowth": "fixed-width"
                 },
                 {
                   "type": "frame",
-                  "id": "FtjEj",
-                  "name": "Rules",
+                  "id": "n6FI6y",
+                  "name": "Rules2",
                   "width": "fill_container",
                   "layout": "vertical",
                   "gap": 8,
                   "children": [
                     {
                       "type": "frame",
-                      "id": "ZFOCV",
-                      "name": "Rule",
+                      "id": "jShA8",
+                      "name": "Rule2",
                       "width": "fill_container",
                       "gap": 10,
                       "children": [
                         {
                           "type": "text",
-                          "id": "JHmMd",
+                          "id": "hnaZC",
                           "name": "T:—",
                           "fill": "$accent",
                           "fontFamily": "$fontSans",
@@ -32788,29 +31802,29 @@
                         },
                         {
                           "type": "text",
-                          "id": "XoQ7Z",
-                          "name": "T:Glyph-only mark needs ≥16px ",
+                          "id": "a09bm",
+                          "name": "T:縦横比固定。中央の三角形（evenodd の穴）は背景が",
                           "width": "fill_container",
                           "fill": "$muted",
                           "fontFamily": "$fontSans",
                           "fontSize": 12,
                           "fontWeight": "normal",
                           "lineHeight": 1.5,
-                          "content": "Glyph-only mark needs ≥16px render size; below that use the favicon tile version.",
+                          "content": "縦横比固定。中央の三角形（evenodd の穴）は背景が透ける状態を保つ。",
                           "textGrowth": "fixed-width"
                         }
                       ]
                     },
                     {
                       "type": "frame",
-                      "id": "bkEVs",
-                      "name": "Rule",
+                      "id": "FGNfL",
+                      "name": "Rule2",
                       "width": "fill_container",
                       "gap": 10,
                       "children": [
                         {
                           "type": "text",
-                          "id": "uxZnm",
+                          "id": "dPSxI",
                           "name": "T:—",
                           "fill": "$accent",
                           "fontFamily": "$fontSans",
@@ -32820,29 +31834,29 @@
                         },
                         {
                           "type": "text",
-                          "id": "p6zRh",
-                          "name": "T:currentColor mark inherits s",
+                          "id": "kgDZw",
+                          "name": "T:正方形枠・丸いプロフィール枠では四辺に余白を確保する。",
                           "width": "fill_container",
                           "fill": "$muted",
                           "fontFamily": "$fontSans",
                           "fontSize": 12,
                           "fontWeight": "normal",
                           "lineHeight": 1.5,
-                          "content": "currentColor mark inherits surrounding text color — never hardcode a brand hex in components.",
+                          "content": "正方形枠・丸いプロフィール枠では四辺に余白を確保する。",
                           "textGrowth": "fixed-width"
                         }
                       ]
                     },
                     {
                       "type": "frame",
-                      "id": "mOsR5",
-                      "name": "Rule",
+                      "id": "TSTgK",
+                      "name": "Rule2",
                       "width": "fill_container",
                       "gap": 10,
                       "children": [
                         {
                           "type": "text",
-                          "id": "t33TQ4",
+                          "id": "V5dg68",
                           "name": "T:—",
                           "fill": "$accent",
                           "fontFamily": "$fontSans",
@@ -32852,29 +31866,29 @@
                         },
                         {
                           "type": "text",
-                          "id": "f75T5S",
-                          "name": "T:Panel icons are pre-rendered",
+                          "id": "PN3c2",
+                          "name": "T:ty-plus の名前を併記するときは画像を装飾扱いにし",
                           "width": "fill_container",
                           "fill": "$muted",
                           "fontFamily": "$fontSans",
                           "fontSize": 12,
                           "fontWeight": "normal",
                           "lineHeight": 1.5,
-                          "content": "Panel icons are pre-rendered 23×23 PNGs (dark/light) — they cannot follow theme variables; regenerate from the canonical path when the mark changes.",
+                          "content": "ty-plus の名前を併記するときは画像を装飾扱いにし、読み上げを重複させない。",
                           "textGrowth": "fixed-width"
                         }
                       ]
                     },
                     {
                       "type": "frame",
-                      "id": "D8HBsC",
-                      "name": "Rule",
+                      "id": "RXNCr",
+                      "name": "Rule2",
                       "width": "fill_container",
                       "gap": 10,
                       "children": [
                         {
                           "type": "text",
-                          "id": "H8eEnb",
+                          "id": "H9BcJS",
                           "name": "T:—",
                           "fill": "$accent",
                           "fontFamily": "$fontSans",
@@ -32884,29 +31898,29 @@
                         },
                         {
                           "type": "text",
-                          "id": "VFWgw",
-                          "name": "T:favicon.svg is the ONLY tile",
+                          "id": "Mxn0V",
+                          "name": "T:透過 PNG は原図の currentColor を黒/",
                           "width": "fill_container",
                           "fill": "$muted",
                           "fontFamily": "$fontSans",
                           "fontSize": 12,
                           "fontWeight": "normal",
                           "lineHeight": 1.5,
-                          "content": "favicon.svg is the ONLY tiled variant; do not add tiles to ty-plus.svg or BrandMark.",
+                          "content": "透過 PNG は原図の currentColor を黒/白にして幅 1024px で書き出す。",
                           "textGrowth": "fixed-width"
                         }
                       ]
                     },
                     {
                       "type": "frame",
-                      "id": "U6Ed2O",
-                      "name": "Rule",
+                      "id": "YhFwO",
+                      "name": "Rule2",
                       "width": "fill_container",
                       "gap": 10,
                       "children": [
                         {
                           "type": "text",
-                          "id": "e7tmq",
+                          "id": "cXHFX",
                           "name": "T:—",
                           "fill": "$accent",
                           "fontFamily": "$fontSans",
@@ -32916,15 +31930,79 @@
                         },
                         {
                           "type": "text",
-                          "id": "CxpB2",
-                          "name": "T:OG share card (share.png 120",
+                          "id": "duyUY",
+                          "name": "T:共有画像は Inter SemiBold。touch/s",
                           "width": "fill_container",
                           "fill": "$muted",
                           "fontFamily": "$fontSans",
                           "fontSize": 12,
                           "fontWeight": "normal",
                           "lineHeight": 1.5,
-                          "content": "OG share card (share.png 1200×630) is a composed card, not the bare mark.",
+                          "content": "共有画像は Inter SemiBold。touch/share は原稿 SVG から原寸 PNG へ書き出す。",
+                          "textGrowth": "fixed-width"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "ZcpZl",
+                      "name": "Rule2",
+                      "width": "fill_container",
+                      "gap": 10,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "U0Fa3Z",
+                          "name": "T:—",
+                          "fill": "$accent",
+                          "fontFamily": "$fontSans",
+                          "fontSize": 12,
+                          "fontWeight": "normal",
+                          "content": "—"
+                        },
+                        {
+                          "type": "text",
+                          "id": "nNLg0",
+                          "name": "T:CEP の明暗別 23px アイコンはテーマ変数に追従し",
+                          "width": "fill_container",
+                          "fill": "$muted",
+                          "fontFamily": "$fontSans",
+                          "fontSize": 12,
+                          "fontWeight": "normal",
+                          "lineHeight": 1.5,
+                          "content": "CEP の明暗別 23px アイコンはテーマ変数に追従しない。マーク変更時は dark/light 両方を再生成する。",
+                          "textGrowth": "fixed-width"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "qmixZ",
+                      "name": "Rule2",
+                      "width": "fill_container",
+                      "gap": 10,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "ITrMr",
+                          "name": "T:—",
+                          "fill": "$accent",
+                          "fontFamily": "$fontSans",
+                          "fontSize": 12,
+                          "fontWeight": "normal",
+                          "content": "—"
+                        },
+                        {
+                          "type": "text",
+                          "id": "sNezC",
+                          "name": "T:配布前照合: scripts/check/bundle/",
+                          "width": "fill_container",
+                          "fill": "$muted",
+                          "fontFamily": "$fontSans",
+                          "fontSize": 12,
+                          "fontWeight": "normal",
+                          "lineHeight": 1.5,
+                          "content": "配布前照合: scripts/check/bundle/brand.test.ts が参照先と出力の整合を検査する（.config/media-exceptions.json の6ファイル指定）。",
                           "textGrowth": "fixed-width"
                         }
                       ]

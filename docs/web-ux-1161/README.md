@@ -1,8 +1,6 @@
-# ty-plus 公開 Web UX/IA + デザインシステム設計 v5（#1161）
+# ty-plus 公開 Web UX/IA + デザインシステム設計（#1161）
 
-この文書は、公開サイト `web/` の UX / IA / 視覚設計を、Issue #1161 本文冒頭の「役割別設計方針・参考サイト・受入条件」と、2026-12-28 再監査（v3 NO-GO）の具体反例に従って再構築した結果の正本である。v5 ではさらに「web/CEP 共通デザインシステムとしての完成度」指摘（コンポーネント網羅・アイコン一覧・トークン変数化・アプリアイコン・レイアウト設計・Dashboard 機能）へ対応し、`.pen` を Screens だけでなく Tokens / Components / Brand / Layout の設計システム層へ拡張した。編集可能な設計正本は同ディレクトリの `ty-plus.pen`、レンダリング画像は `screens/` に置く。実装は設計承認後の別工程。
-
-v3（commit `88aaa2ce`）は監査で NO-GO となった稿であり、`compare-v3/` に監査が引用した実レンダリングを保存して同一条件比較の証拠とする。v2 は Git 履歴に残る。
+この文書は、公開サイト `web/` の UX / IA / 視覚設計と、web/CEP 共通デザインシステムの正本である。Issue #1161 本文冒頭の「役割別設計方針・参考サイト・受入条件」と監査の具体反例に従って再構築し、「コンポーネント網羅・アイコン一覧・トークン変数化・ブランドマーク・レイアウト設計・Dashboard 機能」の指摘にも対応済み。編集可能な設計正本は同ディレクトリの `ty-plus.pen`、レンダリング画像は `screens/` に置く。実装は設計承認後の別工程。
 
 ## 1. 前提と役割モデル
 
@@ -19,7 +17,7 @@ Web は 2 つの場である: ①本体の価値と導入を判断する場、�
 | R5 | 再利用・復旧 | いまの作業に戻れる？ | Docs（学習）+ Support（recover） |
 | R6 | 公開と管理 | 相手に何が届き、後でどう直せる？ | Publish + Manage（dashboard） |
 
-v4 での役割別構成の原則（監査指摘「役割ごとに構図を分ける」への対応）:
+役割別構成の原則（監査指摘「役割ごとに構図を分ける」への対応）:
 
 - **intro（Home）= 実演**: 製品が AE の中で動いている実キャプチャを主役にし、OS 入手を同一 viewport に置く。機能説明文で代用しない。
 - **catalog（Tools）= 比較・探索**: 検索・種類フィルタ・件数を一覧の上部に集約し、各項目は「ビジュアル結果 + 効果の一文 + 作者/ライセンス」で見比べられる単位にする。
@@ -35,11 +33,11 @@ v4 での役割別構成の原則（監査指摘「役割ごとに構図を分�
 - GitHub Latest Release = **v0.14.0**（2026-12-28 確認）。配布物は OS 別に `zxp` + `zip`（macos / windows 各 1 系統 + manifest.json）。
 - 公開サイトは 10 ロケール（en/ja/de/es/fr/it/ko/pt/ru/zh）を持ち、ダークテーマの共有 `--ty-*` トークン系。設計は英語コピーで代表させ、i18n は実装工程の論点とする。
 - ダッシュボード（`/dashboard`）は公開・管理用に実在し、GitHub/Google ログイン、role=creator|admin を持つ。ZIP アップロードと GitHub Release 追跡の 2 つの publish source がある。
-- 実プロダクトの画面キャプチャが `docs/user-guide/screenshots/` に検証済みで存在する（preset-create / groups / workspace / preset-applied / library / onboarding 等）。v4 の Home ループ・Docs・J-first/J-share ボードはこれら実キャプチャをそのまま使う。
+- 実プロダクトの画面キャプチャが `docs/user-guide/screenshots/` に検証済みで存在する（preset-create / groups / workspace / preset-applied / library / onboarding 等）。Home ループ・Docs・J-first/J-share ボードはこれら実キャプチャをそのまま使う。
 
 ## 3. 参考サイト調査ログ（実ブラウザ視覚観察 → 設計判断）
 
-観察方法: 全 10 ページを **1440×900 の実ブラウザ viewport で撮影**し `references/*.webp` に保存した。aescripts.com（Cloudflare 保護）は headless ではチャレンジに阻まれたため実 Chrome で取得、他は headless Chrome で取得。v3 の「DOM/AX 構造のみ」という限界を解消し、レイアウト・密度・視覚的主従を実画面で確認した。
+観察方法: 全 10 ページを **1440×900 の実ブラウザ viewport で撮影**し `references/*.webp` に保存した。aescripts.com（Cloudflare 保護）は headless ではチャレンジに阻まれたため実 Chrome で取得、他は headless Chrome で取得。旧稿の「DOM/AX 構造のみ」という限界を解消し、レイアウト・密度・視覚的主従を実画面で確認した。
 
 | 参照先 | 観察した構成・挙動 | 解決する判断 | 採用/見送り | 対応 Pen フレーム |
 |--------|------------------|------------|------------|------------------|
@@ -51,7 +49,7 @@ v4 での役割別構成の原則（監査指摘「役割ごとに構図を分�
 | Flow (aescripts.com/flow) | KBar3 同テンプレート。冒頭実写 + 「What's Flow?」+ 適用例の図解 | 価値は「適用前→適用後」の具体例で示す | **採用**: Item の BEFORE/AFTER work-area 図。見出しを隠しても操作対象と変化が追える構成 | `Screens/Item Work Area` |
 | OBS Download | OS 選択→OS 別に Installer/Zip をまとめて提示→注意事項を各カード内に→代替導線 | 「何を入れるか」の決定を 1 画面の選択エリアに集約 | **採用**: Get を OS リスト + 選択 OS の成果物カード（zxp/zip・注意・GitHub assets 導線）に | `Screens/Get ty-plus` |
 | OBS Quick Start | 「5 Easy Steps」→各 Step が実際にテストする操作→完了を明示 | 初回成功は「どこまでやればよいか」を手順の終端で定義 | **採用**: Get 下部の first run を install→panel→run→確認の段にし、成功判定を明示 | `Screens/Get ty-plus` |
-| OBS Troubleshooting | 症状→原因を絞る Solutions（Quick Fix→個別→複合） | 復旧は「症状→確認→対処→同じ操作の再試行→成功判定」 | **採用**: Support を症状 index(340px) + 広い detail pane(~900px) の check→fix→retry→judge に。v3 の狭い段組み・語中改行を解消 | `Screens/Support` |
+| OBS Troubleshooting | 症状→原因を絞る Solutions（Quick Fix→個別→複合） | 復旧は「症状→確認→対処→同じ操作の再試行→成功判定」 | **採用**: Support を症状 index(340px) + 広い detail pane(~900px) の check→fix→retry→judge に。旧稿の狭い段組み・語中改行を解消 | `Screens/Support` |
 | itch.io dashboard | 全ページ・売上・分析の中央ハブ→Basic info→Content→Publishing→Updating | 公開は「受け手に何が見えるか」を公開前に確認、公開後は URL を渡す | **採用**: Publish に受け手 preview（実 Item ページ構造の再現）、Manage に状態・revision・share URL・revoke。販売 UI なし | `Screens/Publish`, `Screens/Manage` |
 
 ## 4. 画面設計（Screens ページ・全て 1440pt 実寸）
@@ -101,7 +99,7 @@ v4 での役割別構成の原則（監査指摘「役割ごとに構図を分�
 
 ### J-recover — いまの作業に戻る
 
-症状の入口は Item の trouble リンク・Docs・Support の 3 箇所。`Support` は症状リストと detail pane を分け、detail は check→fix→retry→judge を全幅の縦 step で示す（v3 の狭い段組み・語中改行を解消）。catalog 未到達は `Tools — offline` として「ローカル機能は無影響」を明示する別状態。
+症状の入口は Item の trouble リンク・Docs・Support の 3 箇所。`Support` は症状リストと detail pane を分け、detail は check→fix→retry→judge を全幅の縦 step で示す（旧稿の狭い段組み・語中改行を解消）。catalog 未到達は `Tools — offline` として「ローカル機能は無影響」を明示する別状態。
 
 ボード: `screens/flows/jRecover.webp`
 
@@ -118,49 +116,48 @@ v4 での役割別構成の原則（監査指摘「役割ごとに構図を分�
 - **Publish/Manage = 状態と操作**: 受け手に実際に見える構造・公開後の状態・revision/撤回の影響を主役に。
 - 操作アイコンはラベルと併用。手順は番号付きで「どこを見れば変化が分かるか」を各段に添える。
 
-## 6.5 デザインシステム層（v5 追加 — web/CEP 共通）
+## 6.5 デザインシステム層（web/CEP 共通）
 
 指摘「コンポーネントが web/CEP 共通なのに表示が足りない」「トークンが可変なのに変数化されていない」「アイコンを全て並べるべき」「アプリアイコンが古い」「レイアウト設計がなく Dashboard 機能を満たさない」への対応。全て `ty-plus.pen` 内の編集可能ノードで、値の正本は `packages/ui/src/tokens/designDefaults.ts`・`packages/ui/src/**`・`web/src/styles/layout.ts`・`web/src/components/publisher/`。
 
 - **Tokens ページ（`Tokens` + `Tokens (cont.)`）**: `DESIGN_TOKENS_DEFAULTS` を 13 ドメイン（rgb-channels / semantic / color-primitives / ink / quickactions-cat / opacity / spacing / radius / typography / motion / zindex / layout-metrics / shell-metrics）に分類し全 380 件を一覧化。各行は token 名 + shipped 値 + 色見本。可変層は Pen 変数 22 個（`$tyAccent` `$tyText` `$tyPanel` `$tyWidget` `$tyApp` `$tySurface` `$tyStatusOk/Warn/Err` `$tySpace*` `$tyRadius*` `$tyText*` `$tyFontSystem`）として `SetVariables` 済みで、settings.ui.* への対応を明記。残りは出荷固定値または Settings → Tokens のユーザー上書き。
-- **Components ページ拡張**: v4 の共有シートに加え、`@ty-plus/ui` の実 inventory を 17 spec セルで網羅 — Button 8 variant×3 size、IconButton、SegmentedControl、ViewModeToggle、Badge 5 tone、Fields 系（Input/SearchField/Textarea/NumberField/PathField/Checkbox/ListSelect/RangeField/ColorField/Swatch）、Surface 4 variant、MediaFrame、ScrollArea、Notice 4 tone、LoadingSpinner、DialogBody、AnchoredPopover、Icon 12/16/20、BrandMark。さらに Settings → ComponentPreviewSection の全群（Dialog Editors Token/Number/Color、Surface colors、Interactive states、PreviewCard、PresetIconEditor、MarkdownLiveEditor、CodeEditor、DirectoryBrowser list/icons、InputsPreview error/results/disabled）を別 7 セルで再現。
+- **Components ページ拡張**: 共有シートに加え、`@ty-plus/ui` の実 inventory を 17 spec セルで網羅 — Button 8 variant×3 size、IconButton、SegmentedControl、ViewModeToggle、Badge 5 tone、Fields 系（Input/SearchField/Textarea/NumberField/PathField/Checkbox/ListSelect/RangeField/ColorField/Swatch）、Surface 4 variant、MediaFrame、ScrollArea、Notice 4 tone、LoadingSpinner、DialogBody、AnchoredPopover、Icon 12/16/20、BrandMark。さらに Settings → ComponentPreviewSection の全群（Dialog Editors Token/Number/Color、Surface colors、Interactive states、PreviewCard、PresetIconEditor、MarkdownLiveEditor、CodeEditor、DirectoryBrowser list/icons、InputsPreview error/results/disabled）を別 7 セルで再現。
 - **アイコンカタログ**: `lucide-react` から実際に import されている 45 アイコン全てをグリッド表示（lucide id + PascalCase 名）。Icon.tsx の 12/16/20 制約とライブラリ限定を明記。
 - **Brand ページ**: 確定済みブランドマークの正本仕様。t-glyph（`BrandMark.tsx` = `ty-plus.svg` = `favicon.svg` の同一 path、viewBox 512）と favicon タイル（#1A1A1A rx≈21%）の 2 形態をサイズランプで提示し、既存アセット 9 点（favicon / ty-plus.svg / BrandMark / panel dark・light 23px / web black・white 1024 / touch 180 / share 1200×630）の用途と同期ルール（currentColor 継承・タイルは favicon のみ・23px PNG は再生成が必要）を一覧化。新規マークは作らず既存資産の導出のみ。
 - **Layout ページ**: `web/src/styles/layout.ts` の座標系を図解 — container narrow/content/wide（768/1152/1440px + gutter 20/32/40px）、section flow/band/prose/flush のリズム値、12 列 grid（gap 32px・span 例・cols 2/3/4・モバイル 1 列化）、stack/cluster プリミティブ。
 - **Dashboard 画面**: signed-in（AccountBar・PackageList 4 状態・PublishForm metadata/source/publishNow）と signed-out（SignIn card + Google/GitHub）の 2 実寸フレームを Screens に追加。
 
-## 7. v3 → v4 比較（監査反例への対応・同一条件）
+## 7. 監査反例への対応（同一条件）
 
-同じ利用条件（初見=手持ち資産あり / 投稿者→未ログイン受け手 / データ=work-area 1 件+community package 例 + v0.14.0）で、監査が NO-GO とした反例ごとに比較する。`Compare` ページに v3 の実レンダリング（`compare-v3/`）と v4 の初期 viewport（`screens/viewport/`）を並べたボードがある。
+同じ利用条件（初見=手持ち資産あり / 投稿者→未ログイン受け手 / データ=work-area 1 件+community package 例 + v0.14.0）で、監査が NO-GO とした反例ごとに現行設計の対応を示す。
 
-| 監査の反例 | v3 | v4 |
+| 監査の反例 | 旧稿 | 現行 |
 |-----------|----|----|
 | Home hero が curve 編集の切り抜き | 抽象的なクローズアップが主役 | AE+パネル複合の実キャプチャ + OS download、続けて実キャプチャ 3 枚の gather→place→run |
 | Gather/Place/Run の段組みが異常に狭い | 3 等分の細カラムで図が潰れた | 各段を横長カード（図 410px + 見出し + 説明）に再構成 |
 | Get/Support の step card が圧縮・Support に語中改行 | 狭いカードに step を押し込み | Get は OS+成果物の横並び選択、Support は症状 340px + detail ~900px の全幅 step |
-| Tools/Item が文字だらけ、Item detail が 3317px で Get が埋没 | テキスト積層、Get が末尾 | Item は効果図+要件+経路+Get レールを第一 viewport に集約（全高 約1500px、v3 の約3300px から半減） |
+| Tools/Item が文字だらけ、Item detail が 3317px で Get が埋没 | テキスト積層、Get が末尾 | Item は効果図+要件+経路+Get レールを第一 viewport に集約（全高 約1500px） |
 | Publish の recipient preview がテキスト要約 | 数行の説明文 | 実 `/catalog/:contentId` 構造（badges/title/author/effect/Get）を再現した preview カード |
 | J-share が公式 .jsx と community package を混在 | 公式 script のみで package 経路が曖昧 | Ease Curve Pack（preset package）1 例で publish→manage→landing→installed/未導入分岐まで一貫 |
 | J-first が手持ち資産を使わない | 汎用の導入説明のみ | preset 作成→整理→配置→実行の実キャプチャで「次のカットで再利用」まで描く |
 | 参考サイトが DOM 観察のみ | AX/DOM 構造ベース | 全 10 ページを 1440×900 実ブラウザで撮影（`references/`） |
 
-失われた文脈の点検: v3 の Home 検索は intent を Item に運ばなかった。v4 でも共有リンク着地は URL 自体が文脈を運ぶ設計を維持し、Item は単独で判断完結する。見出しと文章を隠しても、Item の BEFORE/AFTER 図・Get の OS カード・Support の番号付きループ・Tools の結果ビジュアルは操作対象と変化の対応が追える構成にした。
+失われた文脈の点検: 旧稿の Home 検索は intent を Item に運ばなかった。現行も共有リンク着地は URL 自体が文脈を運ぶ設計を維持し、Item は単独で判断完結する。見出しと文章を隠しても、Item の BEFORE/AFTER 図・Get の OS カード・Support の番号付きループ・Tools の結果ビジュアルは操作対象と変化の対応が追える構成にした。
 
 ## 8. ファイル構成
 
-- `ty-plus.pen`: 編集可能な設計正本。8 ページ — `Screens`（13 実寸フレーム）/ `Components`（v4 共有シート + @ty-plus/ui 全 inventory 17 セル + Settings ComponentPreview 7 セル + アイコンカタログ 45 点）/ `Tokens` + `Tokens (cont.)`（--ty-* 全 380 件 + 変数 22）/ `Brand`（確定マーク正本仕様）/ `Layout`（座標系図解）/ `Flows`（3 動線ボード）/ `Compare`（v3→v4 比較）。Pen 変数は計 33（汎用 11 + 製品トークン 22）。
+- `ty-plus.pen`: 編集可能な設計正本。7 ページ — `Screens`（13 実寸フレーム）/ `Components`（共有シート + @ty-plus/ui 全 inventory 17 セル + Settings ComponentPreview 7 セル + アイコンカタログ 45 点）/ `Tokens` + `Tokens (cont.)`（--ty-* 全 380 件 + 変数 22）/ `Brand`（確定マーク正本仕様）/ `Layout`（座標系図解）/ `Flows`（3 動線ボード）。Pen 変数は計 33（汎用 11 + 製品トークン 22）。
 - `references/`: 参考サイト 10 ページの実ブラウザ viewport キャプチャ（1440×900 WebP）。aescripts は実 Chrome、他は headless Chrome で取得。
-- `compare-v3/`: 監査が引用した v3 実レンダリング + `viewport/` の 1440×900 初期 viewport 切り出し。
 - `screens/pages/`: 全画面・デザインシステムページのレンダリング（WebP・scale 1。tokens/components はページ高が大きく 2x では 8192px 上限に達するため scale 1 で出力）。新規: `system/tokens.webp` `system/tokens-b.webp` `system/brand.webp` `system/layout.webp` `system/components.webp` `system/dashboard.webp` `system/dashboardSignIn.webp`。
-- `screens/viewport/`: 各画面の初期 1440×900 viewport 切り出し（`.pen` の Flows/Compare が参照）。
-- `screens/flows/`: `jFirst` / `jShare` / `jRecover` ボードのレンダリング。`screens/flows-all.webp` は Flows ページ全体、`screens/compare-all.webp` は Compare ページ全体。
+- `screens/viewport/`: 各画面の初期 1440×900 viewport 切り出し（`.pen` の Flows が参照）。
+- `screens/flows/`: `jFirst` / `jShare` / `jRecover` ボードのレンダリング。`screens/flows-all.webp` は Flows ページ全体。
 - `assets/`: `.pen` が参照する検証済み実キャプチャ（preset-create / groups / workspace / preset-applied / library / onboarding 等、`docs/user-guide/screenshots/` 由来）。
 
 ## 9. 観測限界と未解決事項
 
 - 参考サイトのキャプチャは **初期 viewport（1440×900）のみ**。ページ後半・ホバー/直後状態・モバイル幅は未観測。採用判断は観察した viewport の構造・密度・視覚的主従に基づく。
-- `.pen` 内の画像参照は `./assets/` `./screens/viewport/` `./compare-v3/viewport/` の `.pen` 相対パス。全参照先の存在を機械的に検証済み（22 URL・missing 0）。Pen で開き直した際のパス解決は環境依存の可能性が残る。
-- Pen の bounds/problems レポートには系統的な ~50px オフセットによる誤検知がある（全画面の `Main: partially clipped`、画像ノードの `partially clipped` 等）。実レンダリングで確認できる範囲では v4 のレイアウト欠陥（テキストの実オーバーフロー・Actions 行の圧縮）は修正済みだが、Hero Visual 等の bounds 値はノイズを含むため、最終的な画素評価はレビュー時の目視に委ねる。
+- `.pen` 内の画像参照は `./assets/` `./screens/viewport/` の `.pen` 相対パス。全参照先の存在を機械的に検証済み（missing 0）。Pen で開き直した際のパス解決は環境依存の可能性が残る。
+- Pen の bounds/problems レポートには系統的な ~50px オフセットによる誤検知がある（全画面の `Main: partially clipped`、画像ノードの `partially clipped` 等）。実レンダリングで確認できる範囲ではレイアウト欠陥（テキストの実オーバーフロー・Actions 行の圧縮）は修正済みだが、Hero Visual 等の bounds 値はノイズを含むため、最終的な画素評価はレビュー時の目視に委ねる。
 - Item の BEFORE/AFTER と Tools の結果ビジュアルは模式図（「diagram — not a capture」と明記）。実キャプチャが用意できれば差し替える。
 - v0.14.0 の配布物名・署名状態は GitHub Releases の asset 名から確認したが、インストール手順の詳細（Gatekeeper/署名の実挙動）は実機未検証。Get ページの注意書きは「Docs のガイド参照」に留め、断定的な回避手順は書いていない。
 - i18n（10 ロケール）・モバイル/タブレット幅・フォーカス順・実際のクリック操作は設計対象外（Desktop 1440 基準）。実装工程で扱う。

@@ -1,6 +1,6 @@
-# 動線（flows）— v4
+# 動線（flows）
 
-Issue #1161 の受入条件に対応する 2 本の主要体験 + 復旧動線。各ボードは `.pen` の `Flows` ページ、レンダリングは `screens/flows/`。v4 では各 step に実寸アンカー（1440×900 viewport 切り出し `screens/viewport/`、または検証済み実キャプチャ `assets/`）を添え、「ボードを読むだけで各画面の第一 viewport が分かる」構成にした。
+Issue #1161 の受入条件に対応する 2 本の主要体験 + 復旧動線。各ボードは `.pen` の `Flows` ページ、レンダリングは `screens/flows/`。各 step に実寸アンカー（1440×900 viewport 切り出し `screens/viewport/`、または検証済み実キャプチャ `assets/`）を添え、「ボードを読むだけで各画面の第一 viewport が分かる」構成にした。
 
 ## J-first — 手持ち資産を持つ初見利用者
 
