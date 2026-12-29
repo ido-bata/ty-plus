@@ -501,7 +501,26 @@ impl Dock {
             .cells()
             .any(|(id, r)| id == "tile-fade2" && r.y == 1 && r.width == 2));
         self.press("Add widget");
+        let writes = self.host.applied().len();
+        self.press("Board tools");
+        self.enter("Search widgets", "InFo");
+        self.expect("No matching widgets.");
+        self.press("Layers");
+        self.press("Show details");
+        self.expect("Project and layer info");
+        self.shot("widget-search");
+        self.press("Compact list");
         self.press("Layer info");
+        assert_eq!(self.host.applied().len(), writes);
+        let saved = Board::read(root, 2).unwrap().unwrap();
+        assert_eq!(
+            saved
+                .widgets()
+                .iter()
+                .filter(|(_, kind)| *kind == "info")
+                .count(),
+            1
+        );
         self.press("Done");
         self.press("1");
         self.press("2");

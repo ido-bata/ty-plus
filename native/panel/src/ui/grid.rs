@@ -1,5 +1,6 @@
 //! Use one CPUI control for the complete footprint of a saved placement.
 //! The declaration order also determines keyboard focus traversal.
+use super::navigation::labels::tr;
 use cpui::{accesskit::Role, Font, Key, Response, Ui};
 use std::{collections::BTreeMap, sync::Arc};
 use ty_plus_tiles::{
@@ -98,6 +99,21 @@ impl Drag {
     }
 }
 
+#[derive(Default)]
+pub struct WidgetPicker {
+    pub query: String,
+    pub category: WidgetCategory,
+    pub details: bool,
+}
+
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+pub enum WidgetCategory {
+    #[default]
+    All,
+    Layers,
+    Board,
+}
+
 /// Search, a draft rectangle and a selected animation belong to one panel.
 #[derive(Default)]
 pub struct Tab {
@@ -107,7 +123,7 @@ pub struct Tab {
     pub board: Option<Arc<Board>>,
     pub focus_search: bool,
     pub(crate) detaching: Option<String>,
-    pub(crate) choosing_widget: bool,
+    pub(crate) widget_picker: Option<WidgetPicker>,
     drag: Option<Drag>,
     pub(crate) chosen: Option<FfxTile>,
 }
@@ -192,7 +208,7 @@ impl Tab {
         }
         if self.unlocked && ui.input().keys.contains(&Key::Escape) {
             self.cancel_draft();
-            self.choosing_widget = false;
+            self.widget_picker = None;
         }
         if let Some(drag) = self.drag.take() {
             let input = ui.input();
@@ -295,7 +311,7 @@ struct Face<'a> {
     reason: Option<&'a str>,
 }
 
-fn widget(kind: &str) -> Face<'_> {
+fn widget<'a>(ui: &Ui<'_>, kind: &'a str) -> Face<'a> {
     let (title, item) = match kind {
         "align" => ("Align positions", Item::Align),
         "anchor-point" => ("Move anchors", Item::Anchor),
@@ -307,9 +323,13 @@ fn widget(kind: &str) -> Face<'_> {
         _ => (kind, Item::Unavailable),
     };
     Face {
-        title,
+        title: if item == Item::Unavailable {
+            title
+        } else {
+            tr(ui, title)
+        },
         item,
-        caption: "Widget",
+        caption: tr(ui, "Widget"),
         revision: kind,
         reason: (item == Item::Unavailable).then_some("Not available in this version."),
     }
@@ -490,7 +510,7 @@ impl View<'_> {
         let mut bottom: f32 = 0.;
         for (id, area) in self.board.cells() {
             let face = if let Some(kind) = widgets.get(id) {
-                widget(kind)
+                widget(ui, kind)
             } else if let Some(&(index, tile)) = files.get(id) {
                 if self.board.registration(id) != Some(tile.preset_id.as_str()) || tile.rect != area
                 {

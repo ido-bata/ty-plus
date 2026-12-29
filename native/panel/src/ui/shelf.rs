@@ -945,7 +945,7 @@ impl Shelf {
                 .clicked()
             {
                 tab.cancel_draft();
-                tab.choosing_widget = false;
+                tab.widget_picker = None;
                 tab.unlocked = !tab.unlocked;
                 if !tab.unlocked && tab.chosen().is_some() {
                     self.status = "Check the selected preset and layers before applying.".into();
