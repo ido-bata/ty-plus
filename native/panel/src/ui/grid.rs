@@ -1,6 +1,6 @@
 //! Use one CPUI control for the complete footprint of a saved placement.
 //! The declaration order also determines keyboard focus traversal.
-use cpui::{accesskit::Role, Font, Key, Response, Ui};
+use cpui::{accesskit::Role, Bitmap, Font, Key, Response, Ui};
 use std::{collections::BTreeMap, sync::Arc};
 use ty_plus_tiles::{
     workspace::{Board, Grid, Rect},
@@ -57,6 +57,13 @@ impl<'a> Registration<'a> {
     }
 }
 
+/// Painted behind the board cells. Implemented by the panel's saved workspace
+/// background; defined here so this module stays self-contained for the test
+/// crates that include it directly.
+pub trait Backdrop {
+    fn bitmap(&self, width: u32, height: u32, scale: f32, base: [u8; 3]) -> Option<Bitmap>;
+}
+
 pub struct View<'a> {
     pub board: &'a Board,
     pub panel: u8,
@@ -66,6 +73,7 @@ pub struct View<'a> {
     dirty: bool,
     pub editing: bool,
     pub busy: bool,
+    pub background: Option<&'a dyn Backdrop>,
 }
 
 struct Drag {
@@ -110,6 +118,7 @@ pub struct Tab {
     pub(crate) choosing_widget: bool,
     drag: Option<Drag>,
     pub(crate) chosen: Option<FfxTile>,
+    pub background: Option<Arc<dyn Backdrop>>,
 }
 
 impl Tab {
@@ -122,7 +131,12 @@ impl Tab {
         )
     }
 
-    pub fn install(&mut self, next: Option<Arc<Board>>, files: &[FfxTile]) {
+    pub fn install(
+        &mut self,
+        next: Option<Arc<Board>>,
+        files: &[FfxTile],
+        background: Option<Arc<dyn Backdrop>>,
+    ) {
         self.detaching = None;
         self.cancel_drag();
         if !self.dirty() && !matches!((&self.board, &next), (Some(a), Some(b)) if Arc::ptr_eq(a, b))
@@ -142,6 +156,7 @@ impl Tab {
             self.chosen = None;
         }
         self.board = next;
+        self.background = background;
     }
 
     pub fn chosen(&self) -> Option<&FfxTile> {
@@ -231,6 +246,7 @@ impl Tab {
             dirty: self.unlocked && self.dirty(),
             editing: self.unlocked,
             busy,
+            background: self.background.as_deref(),
         }
         .show(ui, animations, registrations);
         if let Some(tile) = &self.chosen {
@@ -576,6 +592,20 @@ impl View<'_> {
                 .h(bottom + 12.)
                 .children(|ui| {
                     ui.stack().size(right, bottom).self_start().children(|ui| {
+                        if let Some(data) = self.background {
+                            let scale = ui.scale_factor();
+                            let theme = ui.theme();
+                            let base = [
+                                (theme.background.r * 255.).round() as u8,
+                                (theme.background.g * 255.).round() as u8,
+                                (theme.background.b * 255.).round() as u8,
+                            ];
+                            let w = (right * scale).round().max(1.) as u32;
+                            let h = (bottom * scale).round().max(1.) as u32;
+                            if let Some(bitmap) = data.bitmap(w, h, scale, base) {
+                                ui.image(&bitmap).size(right, bottom).self_start();
+                            }
+                        }
                         for (id, area, size, face) in cells {
                             let selected = self.selected.is_some_and(|(key, _)| key == id);
                             let disabled = self.busy

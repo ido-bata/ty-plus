@@ -1,6 +1,8 @@
 //! Panel UI modules compiled into this test crate so the offscreen proof
 //! renders the same controls the dock uses. `super::` inside each module
 //! resolves to this `ui` module, mirroring `panel/src/ui/`.
+#[path = "../../../panel/src/ui/background.rs"]
+pub mod background;
 #[path = "../../../panel/src/ui/grid.rs"]
 pub mod grid;
 #[path = "../../../panel/src/ui/navigation.rs"]

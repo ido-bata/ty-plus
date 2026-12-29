@@ -1,4 +1,5 @@
 mod alignment;
+mod background;
 use alignment::arrange;
 mod animation;
 use animation::{easing, motion};
@@ -383,6 +384,10 @@ impl App for PanelApp {
                     } else {
                         self.shelf.workspace_picker(ui, locked)
                     };
+                    return;
+                }
+                if self.shelf.background_editing() {
+                    request = self.shelf.background_ui(ui, busy);
                     return;
                 }
                 let chosen = self.shelf.chosen().cloned();
