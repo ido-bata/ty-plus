@@ -137,40 +137,6 @@
                             },
                             {
                               "type": "frame",
-                              "id": "ZDwuN",
-                              "name": "Get ty-plus entry",
-                              "width": "fill_container",
-                              "gap": 12,
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "id": "x2zkk",
-                                  "type": "ref",
-                                  "ref": "y4PvKp",
-                                  "name": "Get ty-plus",
-                                  "context": "Get ty-plus · public OS selection",
-                                  "width": 152,
-                                  "descendants": {
-                                    "yoKSf": {
-                                      "content": "Get ty-plus"
-                                    }
-                                  }
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "EcyGp",
-                                  "name": "Audience hint",
-                                  "opacity": 0.72,
-                                  "fill": "$text",
-                                  "fontFamily": "IBM Plex Sans",
-                                  "fontSize": "$body",
-                                  "fontWeight": "normal",
-                                  "content": "Choose an installer for your OS."
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
                               "id": "q7hyC",
                               "name": "Publish a tool entry",
                               "width": "fill_container",
@@ -200,6 +166,39 @@
                                   "fontSize": "$body",
                                   "fontWeight": "normal",
                                   "content": "Share your own After Effects package."
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "ZDwuN",
+                              "name": "First setup",
+                              "width": "fill_container",
+                              "gap": "$gap",
+                              "padding": [
+                                4,
+                                0,
+                                0,
+                                0
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "EcyGp",
+                                  "name": "First setup cue",
+                                  "opacity": 0.68,
+                                  "fill": "$text",
+                                  "fontFamily": "IBM Plex Sans",
+                                  "fontSize": "$body",
+                                  "fontWeight": "normal",
+                                  "content": "New to ty-plus?"
+                                },
+                                {
+                                  "id": "XUMOj",
+                                  "type": "ref",
+                                  "ref": "y7O2I",
+                                  "name": "Install the panel"
                                 }
                               ]
                             }
@@ -705,64 +704,6 @@
                           "fontSize": "$caption",
                           "fontWeight": "normal",
                           "content": "ty-plus · published 2026-12-13 →"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "type": "frame",
-                  "id": "JPtfK",
-                  "name": "CTA",
-                  "context": "Centered wide band · 90rem maximum",
-                  "width": 1440,
-                  "layout": "vertical",
-                  "gap": 20,
-                  "padding": [
-                    56,
-                    48
-                  ],
-                  "alignItems": "center",
-                  "children": [
-                    {
-                      "type": "text",
-                      "id": "nRznx",
-                      "name": "T:Start with the panel. Ad",
-                      "fill": "$text",
-                      "fontFamily": "IBM Plex Sans",
-                      "fontSize": 26,
-                      "fontWeight": "600",
-                      "content": "Find a tool or set up the panel."
-                    },
-                    {
-                      "type": "frame",
-                      "id": "TCIJv",
-                      "name": "CTA Row",
-                      "gap": 12,
-                      "children": [
-                        {
-                          "id": "vIfUb",
-                          "type": "ref",
-                          "ref": "AxFBU",
-                          "name": "Get ty-plus",
-                          "context": "Get ty-plus · public OS selection",
-                          "descendants": {
-                            "WubUY": {
-                              "content": "Get ty-plus"
-                            }
-                          }
-                        },
-                        {
-                          "id": "npFhY",
-                          "type": "ref",
-                          "ref": "y4PvKp",
-                          "name": "Explore tools",
-                          "context": "Tools · public",
-                          "descendants": {
-                            "yoKSf": {
-                              "content": "Explore tools"
-                            }
-                          }
                         }
                       ]
                     }
@@ -2168,18 +2109,61 @@
                           "content": "REQUIREMENTS"
                         },
                         {
-                          "id": "nZmoe",
-                          "type": "ref",
-                          "ref": "yoQ0x",
+                          "type": "frame",
+                          "id": "H4FER",
+                          "name": "Panel requirement and setup",
                           "width": "fill_container",
-                          "descendants": {
-                            "zguR7": {
-                              "content": "ty-plus panel installed in After Effects"
+                          "layout": "vertical",
+                          "gap": "$tight",
+                          "children": [
+                            {
+                              "id": "nZmoe",
+                              "type": "ref",
+                              "ref": "yoQ0x",
+                              "width": "fill_container",
+                              "descendants": {
+                                "zguR7": {
+                                  "content": "ty-plus panel installed in After Effects"
+                                },
+                                "R4Fw2": {
+                                  "content": "preset packages run inside the panel workspace"
+                                }
+                              }
                             },
-                            "R4Fw2": {
-                              "content": "preset packages run inside the panel workspace"
+                            {
+                              "type": "frame",
+                              "id": "EEpgC",
+                              "name": "Missing-panel setup",
+                              "width": "fill_container",
+                              "gap": "$gap",
+                              "padding": [
+                                0,
+                                0,
+                                0,
+                                26
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "pRH8W",
+                                  "name": "Missing panel cue",
+                                  "opacity": 0.68,
+                                  "fill": "$text",
+                                  "fontFamily": "IBM Plex Sans",
+                                  "fontSize": "$body",
+                                  "fontWeight": "normal",
+                                  "content": "Not installed?"
+                                },
+                                {
+                                  "id": "q5weC",
+                                  "type": "ref",
+                                  "ref": "y7O2I",
+                                  "name": "Install the panel"
+                                }
+                              ]
                             }
-                          }
+                          ]
                         },
                         {
                           "id": "a7DdTP",
@@ -3424,7 +3408,7 @@
                           "name": "Fields",
                           "width": "fill_container",
                           "layout": "vertical",
-                          "gap": "$gap",
+                          "gap": "$fieldXL",
                           "children": [
                             {
                               "id": "AJ8vv",
@@ -6643,21 +6627,6 @@
                               "content": "Sign in"
                             }
                           }
-                        },
-                        {
-                          "id": "kcgR2",
-                          "type": "ref",
-                          "ref": "AxFBU",
-                          "name": "Get ty-plus",
-                          "descendants": {
-                            "WubUY": {
-                              "content": "Get ty-plus"
-                            },
-                            "tmEKn": {
-                              "enabled": true,
-                              "icon": "arrow-right"
-                            }
-                          }
                         }
                       ]
                     }
@@ -6749,17 +6718,6 @@
                                   "fontWeight": "normal",
                                   "letterSpacing": 1.4,
                                   "content": "PRODUCT"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "SYzXS",
-                                  "name": "Link Get ty-plus",
-                                  "opacity": 0.68,
-                                  "fill": "$text",
-                                  "fontFamily": "IBM Plex Sans",
-                                  "fontSize": "$body",
-                                  "fontWeight": "normal",
-                                  "content": "Get ty-plus"
                                 },
                                 {
                                   "type": "text",
@@ -7042,24 +7000,6 @@
                       }
                     },
                     {
-                      "id": "lMqLY",
-                      "type": "ref",
-                      "ref": "y4PvKp",
-                      "name": "Get",
-                      "width": 60,
-                      "height": 30,
-                      "padding": 0,
-                      "justifyContent": "center",
-                      "fill": [],
-                      "strokeWidth": 0,
-                      "descendants": {
-                        "yoKSf": {
-                          "content": "Get",
-                          "opacity": 0.72
-                        }
-                      }
-                    },
-                    {
                       "id": "aJnup",
                       "type": "ref",
                       "ref": "y4PvKp",
@@ -7238,7 +7178,7 @@
                               "fontFamily": "IBM Plex Sans",
                               "fontSize": "$body",
                               "fontWeight": "600",
-                              "content": "Get ty-plus"
+                              "content": "Explore tools"
                             },
                             {
                               "type": "icon",
@@ -7569,12 +7509,12 @@
                           "stroke": "$edge",
                           "strokeWidth": "$line",
                           "fill": "$control",
-                          "cornerRadius": "$radius",
+                          "cornerRadius": "$inset",
                           "reusable": true,
                           "gap": "$gap",
                           "padding": [
                             0,
-                            "$group"
+                            "$fieldX"
                           ],
                           "alignItems": "center",
                           "children": [
@@ -7612,6 +7552,19 @@
                               "fontSize": "$caption",
                               "fontWeight": "normal",
                               "content": "/"
+                            },
+                            {
+                              "id": "PSxDn",
+                              "type": "ref",
+                              "ref": "jlTkm",
+                              "name": "Clear search",
+                              "width": 26,
+                              "enabled": false,
+                              "descendants": {
+                                "t6jiJ": {
+                                  "icon": "x"
+                                }
+                              }
                             }
                           ]
                         }
@@ -7965,6 +7918,37 @@
                       "library": "lucide",
                       "icon": "chevron-right",
                       "fill": "$text"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "y7O2I",
+                  "name": "Install the panel link",
+                  "context": "Open the dedicated Get ty-plus page to choose an OS. Offer in first-setup and required-panel contexts.",
+                  "reusable": true,
+                  "gap": "$tight",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "ZmfTV",
+                      "name": "Link label",
+                      "fill": "$accent",
+                      "fontFamily": "IBM Plex Sans",
+                      "fontSize": "$body",
+                      "fontWeight": "500",
+                      "content": "Install the panel"
+                    },
+                    {
+                      "type": "icon",
+                      "id": "OtJwY",
+                      "name": "Arrow right",
+                      "width": 14,
+                      "height": 14,
+                      "library": "lucide",
+                      "icon": "arrow-right",
+                      "fill": "$accent"
                     }
                   ]
                 }
@@ -8846,7 +8830,7 @@
                       "fill": "$surface",
                       "cornerRadius": "$outer",
                       "layout": "vertical",
-                      "gap": "$gap",
+                      "gap": "$fieldXL",
                       "padding": [
                         14,
                         "$group"
@@ -8875,230 +8859,135 @@
                           "fontSize": 10,
                           "fontWeight": "normal",
                           "lineHeight": 1.4,
-                          "content": "Input · SearchField · Textarea · NumberField · PathField · Checkbox (fields/*.tsx)",
+                          "content": "Input · SearchField · NumberField · PathField · Textarea · Checkbox",
                           "textGrowth": "fixed-width"
                         },
                         {
+                          "id": "oCw8V",
+                          "type": "ref",
+                          "ref": "tJpkD",
+                          "name": "Input specimen",
+                          "width": "fill_container",
+                          "descendants": {
+                            "bBeUb": {
+                              "content": "Text input"
+                            },
+                            "xh6Gq": {
+                              "content": "Enter package name…"
+                            }
+                          }
+                        },
+                        {
                           "type": "frame",
-                          "id": "l1k8sC",
-                          "name": "Field/Input",
+                          "id": "v5Sa3",
+                          "name": "Search field",
                           "width": "fill_container",
                           "layout": "vertical",
                           "gap": "$tight",
                           "children": [
                             {
                               "type": "text",
-                              "id": "z4CpqT",
-                              "name": "T:Input",
-                              "opacity": 0.68,
+                              "id": "LdD7Y",
+                              "name": "Field label",
                               "fill": "$text",
                               "fontFamily": "IBM Plex Sans",
-                              "fontSize": 11,
+                              "fontSize": "$caption",
                               "fontWeight": "normal",
-                              "content": "Input"
+                              "content": "Search field"
                             },
                             {
-                              "type": "frame",
-                              "id": "zTDk8",
-                              "name": "Input",
+                              "id": "l1ljq",
+                              "type": "ref",
+                              "ref": "B0wIhi",
+                              "name": "Search with result count",
                               "width": "fill_container",
-                              "height": 30,
-                              "stroke": "$edge",
-                              "strokeWidth": "$line",
-                              "fill": "$control",
-                              "padding": [
-                                0,
-                                10
-                              ],
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "lLmdq",
-                                  "name": "T:Enter package name…",
-                                  "opacity": 0.68,
-                                  "fill": "$text",
-                                  "fontFamily": "IBM Plex Sans",
-                                  "fontSize": "$caption",
-                                  "fontWeight": "normal",
-                                  "content": "Enter package name…"
+                              "height": 38,
+                              "descendants": {
+                                "U2MAUe": {
+                                  "content": "ease",
+                                  "opacity": 1
+                                },
+                                "f80IO9": {
+                                  "content": "12 results",
+                                  "opacity": 1
+                                },
+                                "PSxDn": {
+                                  "enabled": true
                                 }
-                              ]
+                              }
                             }
                           ]
                         },
                         {
-                          "id": "UWPFa",
+                          "id": "BkBXQ",
                           "type": "ref",
-                          "ref": "B0wIhi",
-                          "name": "Search Field specimen",
+                          "ref": "g6OzDP",
+                          "name": "Number without unit",
                           "width": "fill_container",
-                          "height": 30,
-                          "padding": [
-                            0,
-                            "$gap"
-                          ],
                           "descendants": {
-                            "U2MAUe": {
-                              "content": "Search tools…"
+                            "RbgZd": {
+                              "content": "Number field"
                             },
-                            "f80IO9": {
-                              "enabled": false
+                            "Qstqk/xh6Gq": {
+                              "content": "42"
+                            },
+                            "Qstqk/dHOmq": {
+                              "enabled": false,
+                              "content": ""
                             }
                           }
                         },
                         {
                           "type": "frame",
-                          "id": "mN7hd",
-                          "name": "Textarea",
+                          "id": "KND7T",
+                          "name": "Path field",
                           "width": "fill_container",
-                          "height": 56,
-                          "stroke": "$edge",
-                          "strokeWidth": "$line",
-                          "fill": "$control",
                           "layout": "vertical",
+                          "gap": "$tight",
                           "children": [
                             {
                               "type": "text",
-                              "id": "gV1YV",
-                              "name": "T:Release notes…",
-                              "opacity": 0.68,
+                              "id": "Opicx",
+                              "name": "Field label",
                               "fill": "$text",
                               "fontFamily": "IBM Plex Sans",
                               "fontSize": "$caption",
                               "fontWeight": "normal",
-                              "content": "Release notes…"
+                              "content": "Path field"
+                            },
+                            {
+                              "id": "mtp4D",
+                              "type": "ref",
+                              "ref": "N2BQf",
+                              "name": "PathField specimen",
+                              "width": "fill_container"
                             }
                           ]
                         },
                         {
                           "type": "frame",
-                          "id": "g6OzDP",
-                          "name": "Num",
+                          "id": "u6R1X",
+                          "name": "Textarea",
                           "width": "fill_container",
-                          "height": 30,
-                          "stroke": "$edge",
-                          "strokeWidth": "$line",
-                          "fill": "$control",
-                          "alignItems": "center",
-                          "children": [
-                            {
-                              "type": "frame",
-                              "id": "U9w9pt",
-                              "name": "-",
-                              "width": 30,
-                              "height": "fill_container",
-                              "justifyContent": "center",
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "GBcd2",
-                                  "name": "T:−",
-                                  "opacity": 0.68,
-                                  "fill": "$text",
-                                  "fontFamily": "IBM Plex Sans",
-                                  "fontSize": "$body",
-                                  "fontWeight": "normal",
-                                  "content": "−"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "XyfWQ",
-                              "name": "V",
-                              "width": "fill_container",
-                              "height": "fill_container",
-                              "justifyContent": "center",
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "x3nOX",
-                                  "name": "T:1.0.0",
-                                  "fill": "$text",
-                                  "fontFamily": "IBM Plex Sans",
-                                  "fontSize": "$caption",
-                                  "fontWeight": "normal",
-                                  "content": "1.0.0"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "pE5An",
-                              "name": "+",
-                              "width": 30,
-                              "height": "fill_container",
-                              "justifyContent": "center",
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "LDpkt",
-                                  "name": "T:+",
-                                  "opacity": 0.68,
-                                  "fill": "$text",
-                                  "fontFamily": "IBM Plex Sans",
-                                  "fontSize": "$body",
-                                  "fontWeight": "normal",
-                                  "content": "+"
-                                }
-                              ]
-                            }
-                          ]
-                        },
-                        {
-                          "type": "frame",
-                          "id": "N2BQf",
-                          "name": "Path",
-                          "width": "fill_container",
-                          "height": 30,
-                          "stroke": "$edge",
-                          "strokeWidth": "$line",
-                          "fill": "$control",
-                          "gap": "$gap",
-                          "padding": [
-                            0,
-                            10
-                          ],
-                          "alignItems": "center",
+                          "layout": "vertical",
+                          "gap": "$tight",
                           "children": [
                             {
                               "type": "text",
-                              "id": "bFttV",
-                              "name": "T:C:\\Users\\…\\project.aep",
-                              "opacity": 0.68,
+                              "id": "D240g",
+                              "name": "Field label",
                               "fill": "$text",
-                              "fontFamily": "IBM Plex Mono",
-                              "fontSize": 11,
+                              "fontFamily": "IBM Plex Sans",
+                              "fontSize": "$caption",
                               "fontWeight": "normal",
-                              "content": "C:\\Users\\…\\project.aep"
+                              "content": "Textarea"
                             },
                             {
-                              "type": "frame",
-                              "id": "e36kz",
-                              "name": "Browse",
-                              "width": 56,
-                              "height": 22,
-                              "fill": "$control",
-                              "cornerRadius": "$inset",
-                              "justifyContent": "center",
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "zZ8GF",
-                                  "name": "T:…",
-                                  "opacity": 0.68,
-                                  "fill": "$text",
-                                  "fontFamily": "IBM Plex Sans",
-                                  "fontSize": "$caption",
-                                  "fontWeight": "normal",
-                                  "content": "…"
-                                }
-                              ]
+                              "id": "dqdlI",
+                              "type": "ref",
+                              "ref": "mN7hd",
+                              "name": "Textarea specimen",
+                              "width": "fill_container"
                             }
                           ]
                         },
@@ -9158,7 +9047,7 @@
                       "fill": "$surface",
                       "cornerRadius": "$outer",
                       "layout": "vertical",
-                      "gap": "$gap",
+                      "gap": "$fieldXL",
                       "padding": [
                         14,
                         "$group"
@@ -9191,188 +9080,65 @@
                           "textGrowth": "fixed-width"
                         },
                         {
-                          "type": "frame",
-                          "id": "pcFUM",
-                          "name": "Range",
-                          "width": "fill_container",
-                          "layout": "vertical",
-                          "gap": 6,
-                          "children": [
-                            {
-                              "type": "text",
-                              "id": "IXtra",
-                              "name": "T:Opacity 72%",
-                              "opacity": 0.68,
-                              "fill": "$text",
-                              "fontFamily": "IBM Plex Sans",
-                              "fontSize": 11,
-                              "fontWeight": "normal",
-                              "content": "Opacity 72%"
-                            },
-                            {
-                              "type": "frame",
-                              "id": "nKfg8",
-                              "name": "Track",
-                              "width": "fill_container",
-                              "height": 16,
-                              "fill": "$surface",
-                              "cornerRadius": 2,
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "frame",
-                                  "id": "O774v9",
-                                  "name": "Fill",
-                                  "width": 244,
-                                  "height": 4,
-                                  "fill": "$accent",
-                                  "cornerRadius": 2,
-                                  "layout": "vertical"
-                                },
-                                {
-                                  "type": "frame",
-                                  "id": "zIkpY",
-                                  "name": "Knob",
-                                  "width": 12,
-                                  "height": 12,
-                                  "stroke": "$edge",
-                                  "strokeWidth": "$line",
-                                  "fill": "$text",
-                                  "layout": "vertical"
-                                },
-                                {
-                                  "type": "rectangle",
-                                  "id": "mpS3K",
-                                  "name": "Remaining track",
-                                  "width": "fill_container",
-                                  "height": 4,
-                                  "fill": "$control"
-                                }
-                              ]
-                            }
-                          ]
+                          "id": "i0pmrj",
+                          "type": "ref",
+                          "ref": "pcFUM",
+                          "name": "RangeField specimen",
+                          "width": "fill_container"
                         },
                         {
                           "type": "frame",
-                          "id": "d00B3Y",
-                          "name": "ListSel",
+                          "id": "tNpaL",
+                          "name": "List select",
                           "width": "fill_container",
-                          "height": 30,
-                          "stroke": "$edge",
-                          "strokeWidth": "$line",
-                          "fill": "$control",
-                          "gap": "$gap",
-                          "padding": [
-                            0,
-                            10
-                          ],
-                          "alignItems": "center",
+                          "layout": "vertical",
+                          "gap": "$tight",
                           "children": [
                             {
                               "type": "text",
-                              "id": "J8iwFH",
-                              "name": "T:Ease Curve Pack",
+                              "id": "jSpFM",
+                              "name": "Field label",
                               "fill": "$text",
                               "fontFamily": "IBM Plex Sans",
                               "fontSize": "$caption",
                               "fontWeight": "normal",
-                              "content": "Ease Curve Pack"
+                              "content": "List select"
                             },
                             {
-                              "type": "frame",
-                              "id": "A6IeRW",
-                              "name": "chev",
-                              "width": 16,
-                              "height": 16,
-                              "layout": "vertical",
-                              "justifyContent": "center",
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "icon",
-                                  "id": "QBS4C",
-                                  "name": "chevron-down",
-                                  "opacity": 0.68,
-                                  "width": 12,
-                                  "height": 12,
-                                  "library": "lucide",
-                                  "icon": "chevron-down",
-                                  "fill": "$text"
-                                }
-                              ]
+                              "id": "D0qEQ9",
+                              "type": "ref",
+                              "ref": "d00B3Y",
+                              "name": "ListSelect specimen",
+                              "width": "fill_container"
                             }
                           ]
                         },
                         {
                           "type": "frame",
-                          "id": "Y1VCUe",
-                          "name": "Row",
+                          "id": "txOg4",
+                          "name": "Color field",
                           "width": "fill_container",
-                          "gap": "$gap",
-                          "alignItems": "center",
+                          "layout": "vertical",
+                          "gap": "$tight",
                           "children": [
                             {
-                              "type": "rectangle",
-                              "id": "edemm",
-                              "name": "Sw #58A6FF",
-                              "width": 26,
-                              "height": 26,
-                              "stroke": "$edge",
-                              "strokeWidth": "$line",
-                              "fill": "$accent"
+                              "type": "text",
+                              "id": "GytZz",
+                              "name": "Field label",
+                              "fill": "$text",
+                              "fontFamily": "IBM Plex Sans",
+                              "fontSize": "$caption",
+                              "fontWeight": "normal",
+                              "content": "Color field"
                             },
                             {
-                              "type": "rectangle",
-                              "id": "m73TRw",
-                              "name": "Sw #FBBF24",
-                              "width": 26,
-                              "height": 26,
-                              "stroke": "$edge",
-                              "strokeWidth": "$line",
-                              "fill": "$text"
-                            },
-                            {
-                              "type": "rectangle",
-                              "id": "LjIjh",
-                              "name": "Sw #4ADE80",
-                              "width": 26,
-                              "height": 26,
-                              "stroke": "$edge",
-                              "strokeWidth": "$line",
-                              "fill": "$text"
-                            },
-                            {
-                              "type": "rectangle",
-                              "id": "YR7fn",
-                              "name": "Sw #F87171",
-                              "width": 26,
-                              "height": 26,
-                              "stroke": "$edge",
-                              "strokeWidth": "$line",
-                              "fill": "$text"
-                            },
-                            {
-                              "type": "rectangle",
-                              "id": "pBbhw",
-                              "name": "Sw #E8E9EB",
-                              "width": 26,
-                              "height": 26,
-                              "stroke": "$edge",
-                              "strokeWidth": "$line",
-                              "fill": "$text"
+                              "id": "bKlsS",
+                              "type": "ref",
+                              "ref": "Y1VCUe",
+                              "name": "ColorField specimen",
+                              "width": "fill_container"
                             }
                           ]
-                        },
-                        {
-                          "type": "text",
-                          "id": "n75La",
-                          "name": "T:ColorField swatches + Swatch",
-                          "opacity": 0.68,
-                          "fill": "$text",
-                          "fontFamily": "IBM Plex Sans",
-                          "fontSize": 10,
-                          "fontWeight": "normal",
-                          "content": "ColorField swatches + Swatch"
                         }
                       ]
                     },
@@ -9414,12 +9180,15 @@
                           "id": "Xk1vt",
                           "name": "Regex source",
                           "width": "fill_container",
+                          "height": 34,
+                          "stroke": "$edge",
+                          "strokeWidth": "$line",
                           "fill": "$control",
-                          "cornerRadius": "$radius",
+                          "cornerRadius": "$inset",
                           "gap": "$gap",
                           "padding": [
-                            7,
-                            12
+                            0,
+                            "$fieldX"
                           ],
                           "justifyContent": "space_between",
                           "alignItems": "center",
@@ -9452,12 +9221,15 @@
                           "id": "NK5PC",
                           "name": "Flags",
                           "width": "fill_container",
+                          "height": 34,
+                          "stroke": "$edge",
+                          "strokeWidth": "$line",
                           "fill": "$control",
-                          "cornerRadius": "$radius",
+                          "cornerRadius": "$inset",
                           "gap": "$gap",
                           "padding": [
-                            7,
-                            12
+                            0,
+                            "$fieldX"
                           ],
                           "justifyContent": "space_between",
                           "alignItems": "center",
@@ -9490,12 +9262,15 @@
                           "id": "msixi",
                           "name": "Test text",
                           "width": "fill_container",
+                          "height": 34,
+                          "stroke": "$edge",
+                          "strokeWidth": "$line",
                           "fill": "$control",
-                          "cornerRadius": "$radius",
+                          "cornerRadius": "$inset",
                           "gap": "$gap",
                           "padding": [
-                            7,
-                            12
+                            0,
+                            "$fieldX"
                           ],
                           "justifyContent": "space_between",
                           "alignItems": "center",
@@ -10861,6 +10636,460 @@
                       ]
                     }
                   ]
+                },
+                {
+                  "type": "frame",
+                  "id": "txNC7",
+                  "name": "Field masters",
+                  "width": "fill_container",
+                  "fill": "$surface",
+                  "cornerRadius": "$outer",
+                  "layout": "vertical",
+                  "gap": "$group",
+                  "padding": "$group",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "l0seeQ",
+                      "name": "Heading",
+                      "fill": "$text",
+                      "fontFamily": "IBM Plex Sans",
+                      "fontSize": "$title",
+                      "fontWeight": "600",
+                      "content": "Field controls · reusable masters"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "JlF2D",
+                      "name": "Field master row 1",
+                      "width": "fill_container",
+                      "gap": "$group",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "HhKXk",
+                          "name": "Field master cell 1",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$tight",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "mN7hd",
+                              "name": "Textarea",
+                              "width": "fill_container",
+                              "height": 78,
+                              "stroke": "$edge",
+                              "strokeWidth": "$line",
+                              "fill": "$control",
+                              "cornerRadius": "$inset",
+                              "reusable": true,
+                              "layout": "vertical",
+                              "padding": [
+                                "$gap",
+                                "$fieldX"
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "gV1YV",
+                                  "name": "Multiline value",
+                                  "opacity": 0.68,
+                                  "width": "fill_container",
+                                  "fill": "$text",
+                                  "fontFamily": "IBM Plex Sans",
+                                  "fontSize": "$body",
+                                  "fontWeight": "normal",
+                                  "lineHeight": 1.4,
+                                  "content": "Release notes for this package.\nImproved easing for short keyframes.",
+                                  "textGrowth": "fixed-width"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "FxkoY",
+                          "name": "Field master cell 2",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$tight",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "g6OzDP",
+                              "name": "NumberField",
+                              "width": "fill_container",
+                              "reusable": true,
+                              "layout": "vertical",
+                              "gap": "$tight",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "RbgZd",
+                                  "name": "Number label",
+                                  "fill": "$text",
+                                  "fontFamily": "IBM Plex Sans",
+                                  "fontSize": "$caption",
+                                  "fontWeight": "normal",
+                                  "content": "Number field"
+                                },
+                                {
+                                  "id": "Qstqk",
+                                  "type": "ref",
+                                  "ref": "BRh7g",
+                                  "name": "Numeric Input",
+                                  "width": "fill_container",
+                                  "descendants": {
+                                    "xh6Gq": {
+                                      "content": "42"
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "g9apZ",
+                          "name": "Field master cell 3",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$gap",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "N2BQf",
+                              "name": "PathField",
+                              "width": "fill_container",
+                              "height": 34,
+                              "stroke": "$edge",
+                              "strokeWidth": "$line",
+                              "fill": "$control",
+                              "cornerRadius": "$inset",
+                              "reusable": true,
+                              "gap": "$gap",
+                              "padding": [
+                                0,
+                                "$gap"
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "bFttV",
+                                  "name": "Path value",
+                                  "opacity": 0.68,
+                                  "width": "fill_container",
+                                  "fill": "$text",
+                                  "fontFamily": "IBM Plex Mono",
+                                  "fontSize": 11,
+                                  "fontWeight": "normal",
+                                  "content": "/host/presets/example.zip",
+                                  "textGrowth": "fixed-width"
+                                },
+                                {
+                                  "id": "e36kz",
+                                  "type": "ref",
+                                  "ref": "jlTkm",
+                                  "name": "Browse folders",
+                                  "width": 26
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "jlTkm",
+                              "name": "Inline Icon Button",
+                              "width": 26,
+                              "height": 26,
+                              "cornerRadius": "$inset",
+                              "reusable": true,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "t6jiJ",
+                                  "name": "Action icon",
+                                  "width": 16,
+                                  "height": 16,
+                                  "library": "lucide",
+                                  "icon": "folder-open",
+                                  "fill": "$text"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "iJxPM",
+                      "name": "Field master row 2",
+                      "width": "fill_container",
+                      "gap": "$group",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "ik43W",
+                          "name": "Field master cell 4",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$tight",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "d00B3Y",
+                              "name": "ListSelect",
+                              "width": "fill_container",
+                              "height": 34,
+                              "stroke": "$edge",
+                              "strokeWidth": "$line",
+                              "fill": "$control",
+                              "cornerRadius": "$inset",
+                              "reusable": true,
+                              "gap": "$gap",
+                              "padding": [
+                                0,
+                                "$fieldX"
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "J8iwFH",
+                                  "name": "Selected option",
+                                  "width": "fill_container",
+                                  "fill": "$text",
+                                  "fontFamily": "IBM Plex Sans",
+                                  "fontSize": "$caption",
+                                  "fontWeight": "normal",
+                                  "content": "Ease Curve Pack",
+                                  "textGrowth": "fixed-width"
+                                },
+                                {
+                                  "type": "icon",
+                                  "id": "A6IeRW",
+                                  "name": "Open options",
+                                  "width": 16,
+                                  "height": 16,
+                                  "library": "lucide",
+                                  "icon": "chevron-down",
+                                  "fill": "$text"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "R1nBE8",
+                          "name": "Field master cell 5",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$tight",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "pcFUM",
+                              "name": "RangeField",
+                              "width": "fill_container",
+                              "reusable": true,
+                              "layout": "vertical",
+                              "gap": "$tight",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "IXtra",
+                                  "name": "Range label",
+                                  "opacity": 0.68,
+                                  "fill": "$text",
+                                  "fontFamily": "IBM Plex Sans",
+                                  "fontSize": 11,
+                                  "fontWeight": "normal",
+                                  "content": "Opacity"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "ZKuv0",
+                                  "name": "Slider and numeric input",
+                                  "width": "fill_container",
+                                  "gap": "$gap",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "QgTNu",
+                                      "name": "Slider track",
+                                      "width": 300,
+                                      "height": 20,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "rectangle",
+                                          "id": "p7UVP4",
+                                          "name": "Progress · 72%",
+                                          "width": 210,
+                                          "height": 4,
+                                          "fill": "$accent",
+                                          "cornerRadius": "$inset"
+                                        },
+                                        {
+                                          "type": "rectangle",
+                                          "id": "F7adn",
+                                          "name": "Thumb",
+                                          "width": 12,
+                                          "height": 12,
+                                          "stroke": "$edge",
+                                          "strokeWidth": "$line",
+                                          "fill": "$text",
+                                          "cornerRadius": "$radius"
+                                        },
+                                        {
+                                          "type": "rectangle",
+                                          "id": "vEvOP",
+                                          "name": "Remaining track",
+                                          "width": 78,
+                                          "height": 4,
+                                          "fill": "$bg",
+                                          "cornerRadius": "$inset"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "id": "lXalU",
+                                      "type": "ref",
+                                      "ref": "g6OzDP",
+                                      "name": "Editable percentage",
+                                      "width": 86,
+                                      "descendants": {
+                                        "RbgZd": {
+                                          "enabled": false
+                                        },
+                                        "Qstqk/xh6Gq": {
+                                          "content": "72"
+                                        },
+                                        "Qstqk/dHOmq": {
+                                          "enabled": true,
+                                          "content": "%"
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "pihWE",
+                          "name": "Field master cell 6",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$tight",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "Y1VCUe",
+                              "name": "ColorField",
+                              "width": "fill_container",
+                              "height": 34,
+                              "stroke": "$edge",
+                              "strokeWidth": "$line",
+                              "fill": "$control",
+                              "cornerRadius": "$inset",
+                              "reusable": true,
+                              "gap": "$gap",
+                              "padding": [
+                                0,
+                                "$fieldX"
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "rectangle",
+                                  "id": "edemm",
+                                  "name": "Accent swatch",
+                                  "width": 18,
+                                  "height": 18,
+                                  "stroke": "$edge",
+                                  "strokeWidth": "$line",
+                                  "fill": "$accent",
+                                  "cornerRadius": "$inset"
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "m73TRw",
+                                  "name": "Surface swatch",
+                                  "width": 18,
+                                  "height": 18,
+                                  "stroke": "$edge",
+                                  "strokeWidth": "$line",
+                                  "fill": "$surface",
+                                  "cornerRadius": "$inset"
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "LjIjh",
+                                  "name": "Canvas swatch",
+                                  "width": 18,
+                                  "height": 18,
+                                  "stroke": "$edge",
+                                  "strokeWidth": "$line",
+                                  "fill": "$bg",
+                                  "cornerRadius": "$inset"
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "YR7fn",
+                                  "x": 102,
+                                  "y": 0,
+                                  "name": "Sw #F87171",
+                                  "enabled": false,
+                                  "width": 18,
+                                  "height": 18,
+                                  "stroke": "$edge",
+                                  "strokeWidth": "$line",
+                                  "fill": "$text",
+                                  "cornerRadius": "$inset"
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "pBbhw",
+                                  "x": 136,
+                                  "y": 0,
+                                  "name": "Sw #E8E9EB",
+                                  "enabled": false,
+                                  "width": 18,
+                                  "height": 18,
+                                  "stroke": "$edge",
+                                  "strokeWidth": "$line",
+                                  "fill": "$text",
+                                  "cornerRadius": "$inset"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "uHB1b",
+                                  "name": "Color value",
+                                  "opacity": 0.68,
+                                  "fill": "$text",
+                                  "fontFamily": "IBM Plex Sans",
+                                  "fontSize": "$caption",
+                                  "fontWeight": "normal",
+                                  "content": "accent"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
                 }
               ]
             },
@@ -11039,10 +11268,11 @@
                           "strokeWidth": "$line",
                           "fill": "$control",
                           "cornerRadius": "$inset",
+                          "reusable": true,
                           "gap": "$gap",
                           "padding": [
                             0,
-                            "$gap"
+                            "$fieldX"
                           ],
                           "alignItems": "center",
                           "children": [
@@ -11057,6 +11287,20 @@
                               "fontWeight": "normal",
                               "content": "Field value",
                               "textGrowth": "fixed-width"
+                            },
+                            {
+                              "type": "text",
+                              "id": "dHOmq",
+                              "x": 0,
+                              "y": 0,
+                              "name": "Optional unit",
+                              "enabled": false,
+                              "opacity": 0.68,
+                              "fill": "$text",
+                              "fontFamily": "IBM Plex Sans",
+                              "fontSize": "$caption",
+                              "fontWeight": "normal",
+                              "content": "px"
                             }
                           ]
                         }
@@ -11866,7 +12110,7 @@
                       "fill": "$surface",
                       "cornerRadius": "$outer",
                       "layout": "vertical",
-                      "gap": "$gap",
+                      "gap": "$fieldXL",
                       "padding": [
                         14,
                         "$group"
@@ -11914,119 +12158,50 @@
                           }
                         },
                         {
-                          "type": "frame",
-                          "id": "T57MC",
-                          "name": "NumEd",
+                          "id": "W2iMR",
+                          "type": "ref",
+                          "ref": "g6OzDP",
+                          "name": "Number editor",
                           "width": "fill_container",
-                          "height": 30,
-                          "stroke": "$edge",
-                          "strokeWidth": "$line",
-                          "fill": "$control",
-                          "gap": "$gap",
-                          "padding": [
-                            0,
-                            10
-                          ],
-                          "alignItems": "center",
-                          "children": [
-                            {
-                              "type": "text",
-                              "id": "z2wmz7",
-                              "name": "T:8",
-                              "fill": "$text",
-                              "fontFamily": "IBM Plex Mono",
-                              "fontSize": "$caption",
-                              "fontWeight": "normal",
+                          "descendants": {
+                            "RbgZd": {
+                              "content": "Number"
+                            },
+                            "Qstqk/xh6Gq": {
                               "content": "8"
                             },
-                            {
-                              "type": "frame",
-                              "id": "H5YMh",
-                              "name": "step",
-                              "width": 44,
-                              "height": 22,
-                              "fill": "$control",
-                              "cornerRadius": "$inset",
-                              "layout": "vertical",
-                              "justifyContent": "center",
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "P0cAJt",
-                                  "name": "T:px ▴▾",
-                                  "opacity": 0.68,
-                                  "fill": "$text",
-                                  "fontFamily": "IBM Plex Sans",
-                                  "fontSize": 10,
-                                  "fontWeight": "normal",
-                                  "content": "px ▴▾"
-                                }
-                              ]
+                            "Qstqk/dHOmq": {
+                              "enabled": true,
+                              "content": "px"
                             }
-                          ]
+                          }
                         },
                         {
                           "type": "frame",
-                          "id": "ZblMm",
-                          "name": "Row",
+                          "id": "wjmVA",
+                          "name": "Color",
                           "width": "fill_container",
-                          "gap": "$gap",
-                          "alignItems": "center",
+                          "layout": "vertical",
+                          "gap": "$tight",
                           "children": [
                             {
-                              "type": "rectangle",
-                              "id": "UxKdh",
-                              "name": "C #58A6FF",
-                              "width": 30,
-                              "height": 30,
-                              "stroke": "$edge",
-                              "strokeWidth": "$line",
-                              "fill": "$accent"
-                            },
-                            {
-                              "type": "rectangle",
-                              "id": "N7IsHn",
-                              "name": "C #FBBF24",
-                              "width": 30,
-                              "height": 30,
-                              "stroke": "$edge",
-                              "strokeWidth": "$line",
-                              "fill": "$text"
-                            },
-                            {
-                              "type": "rectangle",
-                              "id": "OSddQ",
-                              "name": "C #4ADE80",
-                              "width": 30,
-                              "height": 30,
-                              "stroke": "$edge",
-                              "strokeWidth": "$line",
-                              "fill": "$text"
-                            },
-                            {
                               "type": "text",
-                              "id": "rcoKj",
-                              "name": "Accent input label",
-                              "opacity": 0.68,
+                              "id": "KsRDa",
+                              "name": "Field label",
                               "fill": "$text",
-                              "fontFamily": "IBM Plex Mono",
-                              "fontSize": 11,
+                              "fontFamily": "IBM Plex Sans",
+                              "fontSize": "$caption",
                               "fontWeight": "normal",
-                              "content": "accent"
+                              "content": "Color"
+                            },
+                            {
+                              "id": "E09HS3",
+                              "type": "ref",
+                              "ref": "Y1VCUe",
+                              "name": "ColorField specimen",
+                              "width": "fill_container"
                             }
                           ]
-                        },
-                        {
-                          "type": "text",
-                          "id": "ZY48k",
-                          "name": "T:editorToken / editorNumber /",
-                          "opacity": 0.68,
-                          "fill": "$text",
-                          "fontFamily": "IBM Plex Sans",
-                          "fontSize": 10,
-                          "fontWeight": "normal",
-                          "content": "editorToken / editorNumber / editorColor"
                         }
                       ]
                     },
@@ -12877,8 +13052,13 @@
                           "stroke": "$edge",
                           "strokeWidth": "$line",
                           "fill": "$control",
+                          "cornerRadius": "$inset",
                           "layout": "vertical",
                           "gap": "$tight",
+                          "padding": [
+                            "$gap",
+                            "$fieldX"
+                          ],
                           "children": [
                             {
                               "type": "text",
@@ -13022,8 +13202,13 @@
                           "stroke": "$edge",
                           "strokeWidth": "$line",
                           "fill": "$control",
+                          "cornerRadius": "$inset",
                           "layout": "vertical",
                           "gap": 2,
+                          "padding": [
+                            "$gap",
+                            "$fieldX"
+                          ],
                           "children": [
                             {
                               "type": "text",
@@ -13379,7 +13564,7 @@
                       "fill": "$surface",
                       "cornerRadius": "$outer",
                       "layout": "vertical",
-                      "gap": "$gap",
+                      "gap": "$fieldXL",
                       "padding": [
                         14,
                         "$group"
@@ -13408,115 +13593,251 @@
                           "fontSize": 10,
                           "fontWeight": "normal",
                           "lineHeight": 1.4,
-                          "content": "InputsPreview: error state · SearchField results count · disabled",
+                          "content": "InputsPreview · input group, search, path, and textarea",
                           "textGrowth": "fixed-width"
                         },
                         {
                           "type": "frame",
-                          "id": "g4uMCQ",
-                          "name": "Err",
+                          "id": "zE7Om",
+                          "name": "Inputs group",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$fieldXL",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "xuLuT",
+                              "name": "Group label",
+                              "fill": "$text",
+                              "fontFamily": "IBM Plex Sans",
+                              "fontSize": "$body",
+                              "fontWeight": "600",
+                              "content": "Inputs"
+                            },
+                            {
+                              "id": "GNMWw",
+                              "type": "ref",
+                              "ref": "tJpkD",
+                              "name": "Text input",
+                              "width": "fill_container",
+                              "descendants": {
+                                "bBeUb": {
+                                  "content": "Text input"
+                                },
+                                "xh6Gq": {
+                                  "content": "Example preset"
+                                }
+                              }
+                            },
+                            {
+                              "id": "K8gxbW",
+                              "type": "ref",
+                              "ref": "g6OzDP",
+                              "name": "Number field",
+                              "width": "fill_container",
+                              "descendants": {
+                                "RbgZd": {
+                                  "content": "Number field"
+                                },
+                                "Qstqk/xh6Gq": {
+                                  "content": "42"
+                                },
+                                "Qstqk/dHOmq": {
+                                  "enabled": false,
+                                  "content": ""
+                                }
+                              }
+                            },
+                            {
+                              "id": "isDmH",
+                              "type": "ref",
+                              "ref": "pcFUM",
+                              "name": "RangeField specimen",
+                              "width": "fill_container"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "Lezyp",
+                              "name": "Invalid input",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": "$tight",
+                              "children": [
+                                {
+                                  "id": "vjt5X",
+                                  "type": "ref",
+                                  "ref": "tJpkD",
+                                  "name": "Invalid path",
+                                  "width": "fill_container",
+                                  "descendants": {
+                                    "bBeUb": {
+                                      "content": "Error state"
+                                    },
+                                    "xh6Gq": {
+                                      "content": "invalid path…",
+                                      "opacity": 0.65
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "JY70p",
+                                  "name": "Error message",
+                                  "opacity": 0.78,
+                                  "fill": "$text",
+                                  "fontFamily": "IBM Plex Sans",
+                                  "fontSize": "$caption",
+                                  "fontWeight": "normal",
+                                  "content": "Path is not reachable"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "GvWpt",
+                          "name": "Search field",
                           "width": "fill_container",
                           "layout": "vertical",
                           "gap": "$tight",
                           "children": [
                             {
                               "type": "text",
-                              "id": "FZGxw",
-                              "name": "T:Preset path",
-                              "opacity": 0.68,
+                              "id": "liZXj",
+                              "name": "Field label",
                               "fill": "$text",
                               "fontFamily": "IBM Plex Sans",
-                              "fontSize": 11,
+                              "fontSize": "$caption",
                               "fontWeight": "normal",
-                              "content": "Preset path"
+                              "content": "Search field"
                             },
                             {
-                              "type": "frame",
-                              "id": "Lu5jx",
-                              "name": "EInput",
+                              "id": "MDCHA",
+                              "type": "ref",
+                              "ref": "B0wIhi",
+                              "name": "Populated search",
                               "width": "fill_container",
-                              "height": 30,
-                              "stroke": "$edge",
-                              "strokeWidth": "$line",
-                              "fill": "$control",
-                              "padding": [
-                                0,
-                                10
-                              ],
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "wnVDH",
-                                  "name": "T:invalid path…",
-                                  "fill": "$text",
-                                  "fontFamily": "IBM Plex Sans",
-                                  "fontSize": "$caption",
-                                  "fontWeight": "normal",
-                                  "content": "invalid path…"
+                              "height": 38,
+                              "descendants": {
+                                "U2MAUe": {
+                                  "content": "ease",
+                                  "opacity": 1
+                                },
+                                "f80IO9": {
+                                  "content": "12 results",
+                                  "opacity": 1
+                                },
+                                "PSxDn": {
+                                  "enabled": true
                                 }
-                              ]
-                            },
-                            {
-                              "type": "text",
-                              "id": "POntg",
-                              "name": "T:Path is not reachable",
-                              "fill": "$text",
-                              "fontFamily": "IBM Plex Sans",
-                              "fontSize": 10,
-                              "fontWeight": "normal",
-                              "content": "Path is not reachable"
+                              }
                             }
                           ]
                         },
                         {
-                          "id": "ehmPs",
-                          "type": "ref",
-                          "ref": "B0wIhi",
-                          "name": "Search with result count",
+                          "type": "frame",
+                          "id": "cPY7k",
+                          "name": "Path field",
                           "width": "fill_container",
-                          "height": 38,
-                          "padding": [
-                            0,
-                            "$gap"
-                          ],
-                          "descendants": {
-                            "U2MAUe": {
-                              "content": "ease",
-                              "opacity": 1
+                          "layout": "vertical",
+                          "gap": "$tight",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "hXihD",
+                              "name": "Field label",
+                              "fill": "$text",
+                              "fontFamily": "IBM Plex Sans",
+                              "fontSize": "$caption",
+                              "fontWeight": "normal",
+                              "content": "Path field"
                             },
-                            "f80IO9": {
-                              "content": "12 results",
-                              "fill": "$accent",
-                              "opacity": 1
+                            {
+                              "id": "r43jz",
+                              "type": "ref",
+                              "ref": "N2BQf",
+                              "name": "PathField specimen",
+                              "width": "fill_container"
                             }
-                          }
+                          ]
                         },
                         {
                           "type": "frame",
-                          "id": "XGCjd",
-                          "name": "Row",
+                          "id": "w0vto1",
+                          "name": "Text area",
                           "width": "fill_container",
-                          "gap": "$gap",
-                          "alignItems": "center",
+                          "layout": "vertical",
+                          "gap": "$tight",
                           "children": [
                             {
-                              "id": "LWIKO",
+                              "type": "text",
+                              "id": "G2jxzN",
+                              "name": "Field label",
+                              "fill": "$text",
+                              "fontFamily": "IBM Plex Sans",
+                              "fontSize": "$caption",
+                              "fontWeight": "normal",
+                              "content": "Text area"
+                            },
+                            {
+                              "id": "KeHcn",
                               "type": "ref",
-                              "ref": "Z8hF4",
-                              "name": "Disabled button",
+                              "ref": "mN7hd",
+                              "name": "Textarea specimen",
+                              "width": "fill_container"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "QN4KT",
+                          "name": "Additional field states",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": "$tight",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "KaUjG",
+                              "name": "Group label",
+                              "fill": "$text",
+                              "fontFamily": "IBM Plex Sans",
+                              "fontSize": "$body",
+                              "fontWeight": "600",
+                              "content": "Additional states"
+                            },
+                            {
+                              "id": "geMjW",
+                              "type": "ref",
+                              "ref": "tJpkD",
+                              "name": "Neutral focused input",
                               "width": "fill_container",
                               "descendants": {
-                                "KO6h6": {
-                                  "height": 32,
-                                  "justifyContent": "center",
-                                  "padding": [
-                                    0,
-                                    "$gap"
-                                  ]
+                                "bBeUb": {
+                                  "content": "Focus"
                                 },
-                                "KO6h6/yoKSf": {
-                                  "content": "Disabled button"
+                                "BRh7g": {
+                                  "stroke": "$focusEdge"
+                                },
+                                "xh6Gq": {
+                                  "content": "Example preset"
+                                }
+                              }
+                            },
+                            {
+                              "id": "LGiBK",
+                              "type": "ref",
+                              "ref": "tJpkD",
+                              "name": "Disabled input",
+                              "width": "fill_container",
+                              "opacity": 0.4,
+                              "descendants": {
+                                "bBeUb": {
+                                  "content": "Disabled"
+                                },
+                                "xh6Gq": {
+                                  "content": "Example preset"
                                 }
                               }
                             }
@@ -16687,7 +17008,7 @@
                         {
                           "type": "text",
                           "id": "i6eke",
-                          "name": "T:The panel inside AE, the",
+                          "name": "Home discovery and publication",
                           "opacity": 0.68,
                           "width": "fill_container",
                           "fill": "$text",
@@ -16695,7 +17016,7 @@
                           "fontSize": 13,
                           "fontWeight": "normal",
                           "lineHeight": 1.5,
-                          "content": "Home makes the panel visible and offers three starting points: Explore tools, Get ty-plus, and Publish a tool.",
+                          "content": "Explore tools is the primary route from Home; creators can also publish. First-time setup is a text link beside the panel introduction.",
                           "textGrowth": "fixed-width"
                         }
                       ]
@@ -16803,7 +17124,7 @@
                         {
                           "type": "text",
                           "id": "p3hpwH",
-                          "name": "T:Get ty-plus groups insta",
+                          "name": "Contextual first setup",
                           "opacity": 0.68,
                           "width": "fill_container",
                           "fill": "$text",
@@ -16811,7 +17132,7 @@
                           "fontSize": 13,
                           "fontWeight": "normal",
                           "lineHeight": 1.5,
-                          "content": "Choose Get ty-plus, then pick an OS for its installer or ZIP and follow the first-run steps.",
+                          "content": "Use Install the panel on Home, then choose an OS and follow the first-run steps.",
                           "textGrowth": "fixed-width"
                         }
                       ]
@@ -17506,7 +17827,7 @@
                               "fontSize": 11,
                               "fontWeight": "normal",
                               "lineHeight": 1.4,
-                              "content": "Home at 1440 × 900 · explore tools, install, or publish",
+                              "content": "Home at 1440 × 900 · explore tools first; setup is contextual",
                               "textGrowth": "fixed-width"
                             }
                           ]
@@ -18494,7 +18815,7 @@
                         {
                           "type": "text",
                           "id": "xgpTV",
-                          "name": "T:Get ty-plus → install → ",
+                          "name": "Install from the package requirement",
                           "opacity": 0.68,
                           "width": "fill_container",
                           "fill": "$text",
@@ -18502,7 +18823,7 @@
                           "fontSize": 13,
                           "fontWeight": "normal",
                           "lineHeight": 1.5,
-                          "content": "Get ty-plus → install → Preset Library import → workspace tile → run.",
+                          "content": "Use Install the panel beside the package requirement. Then import the ZIP into Preset Library, place a tile, and run it.",
                           "textGrowth": "fixed-width"
                         }
                       ]
@@ -20596,6 +20917,18 @@
                               "content": "section · ↔ Page sections"
                             }
                           ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "NKafF",
+                          "name": "Field padding rules",
+                          "width": "fill_container",
+                          "fill": "$text",
+                          "fontFamily": "IBM Plex Sans",
+                          "fontSize": "$caption",
+                          "fontWeight": "normal",
+                          "content": "Field x: 8 / 10 / 12 px (sm / md / lg)\nTextarea y: 8 px · field stack: 12 px",
+                          "textGrowth": "fixed-width"
                         }
                       ]
                     },
@@ -21149,6 +21482,135 @@
                       ]
                     }
                   ]
+                },
+                {
+                  "type": "frame",
+                  "id": "t87mkR",
+                  "name": "Field padding specimens",
+                  "width": "fill_container",
+                  "gap": "$group",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "Xv1nY",
+                      "name": "Small · x = gap",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$tight",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "PXes9",
+                          "name": "Sizing label",
+                          "fill": "$text",
+                          "fontFamily": "IBM Plex Sans",
+                          "fontSize": "$caption",
+                          "fontWeight": "normal",
+                          "content": "Small · x = gap"
+                        },
+                        {
+                          "id": "RvQNr",
+                          "type": "ref",
+                          "ref": "BRh7g",
+                          "name": "Input padding sample",
+                          "width": "fill_container",
+                          "padding": [
+                            0,
+                            "$gap"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "lnmsj",
+                      "name": "Medium · x = fieldX",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$tight",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "RJXeU",
+                          "name": "Sizing label",
+                          "fill": "$text",
+                          "fontFamily": "IBM Plex Sans",
+                          "fontSize": "$caption",
+                          "fontWeight": "normal",
+                          "content": "Medium · x = fieldX"
+                        },
+                        {
+                          "id": "p8t2R7",
+                          "type": "ref",
+                          "ref": "BRh7g",
+                          "name": "Input padding sample",
+                          "width": "fill_container",
+                          "padding": [
+                            0,
+                            "$fieldX"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "E64qV",
+                      "name": "Large · x = fieldXL",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$tight",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "nI8pM",
+                          "name": "Sizing label",
+                          "fill": "$text",
+                          "fontFamily": "IBM Plex Sans",
+                          "fontSize": "$caption",
+                          "fontWeight": "normal",
+                          "content": "Large · x = fieldXL"
+                        },
+                        {
+                          "id": "eoomP",
+                          "type": "ref",
+                          "ref": "BRh7g",
+                          "name": "Input padding sample",
+                          "width": "fill_container",
+                          "padding": [
+                            0,
+                            "$fieldXL"
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "VZ55y",
+                      "name": "Textarea · y = gap, x = fieldX",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": "$tight",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "q8fcdk",
+                          "name": "Sizing label",
+                          "fill": "$text",
+                          "fontFamily": "IBM Plex Sans",
+                          "fontSize": "$caption",
+                          "fontWeight": "normal",
+                          "content": "Textarea · y = gap, x = fieldX"
+                        },
+                        {
+                          "id": "GkB5T",
+                          "type": "ref",
+                          "ref": "mN7hd",
+                          "name": "Textarea padding sample",
+                          "width": "fill_container"
+                        }
+                      ]
+                    }
+                  ]
                 }
               ]
             },
@@ -21534,7 +21996,7 @@
                   "fontSize": "$caption",
                   "fontWeight": "normal",
                   "lineHeight": 1.5,
-                  "content": "const { variables: v } = GetVariables();\nconst num = value => ({ type: 'number', value });\nconst g = v.gap.value, r = v.radius.value, b = v.body.value;\nconst w = v.line.value, h = v.hover.value;\nconst derived = {\n  tight: g / 2, group: g * 2, section: g * 4,\n  inset: Math.max(0, r - w), outer: r + g / 2,\n  pressed: Math.min(1, h * 2), caption: b - 2, title: b + 6,\n  hoverPaint: 100 * h, pressedPaint: 100 * Math.min(1, h * 2),\n};\nSetVariables(Object.fromEntries(Object.entries(derived).map(([k, x]) => [k, num(x)])));\nconst gray = n => '#' + Math.min(255, Math.max(0, Math.round(n)))\n  .toString(16).padStart(2, '0').repeat(3);\nconst level = parseInt(v.bg.value.slice(1, 3), 16);\nconst color = value => ({ type: 'color', value });\nSetVariables({\n  edge: color(gray(Math.floor(level / 2))),\n  focusEdge: color(gray(level + 40)),\n  control: color(gray(parseInt(v.surface.value.slice(1, 3), 16) + 8)),\n});",
+                  "content": "const { variables: v } = GetVariables();\nconst num = value => ({ type: 'number', value });\nconst g = v.gap.value, r = v.radius.value, b = v.body.value;\nconst w = v.line.value, h = v.hover.value;\nconst derived = {\n  tight: g / 2, group: g * 2, section: g * 4,\n  fieldX: g + g / 4, fieldXL: g * 2 - g / 2,\n  inset: Math.max(0, r - w), outer: r + g / 2,\n  pressed: Math.min(1, h * 2), caption: b - 2, title: b + 6,\n  hoverPaint: 100 * h, pressedPaint: 100 * Math.min(1, h * 2),\n};\nSetVariables(Object.fromEntries(Object.entries(derived).map(([k, x]) => [k, num(x)])));\nconst gray = n => '#' + Math.min(255, Math.max(0, Math.round(n)))\n  .toString(16).padStart(2, '0').repeat(3);\nconst level = parseInt(v.bg.value.slice(1, 3), 16);\nconst color = value => ({ type: 'color', value });\nSetVariables({\n  edge: color(gray(Math.floor(level / 2))),\n  focusEdge: color(gray(level + 40)),\n  control: color(gray(parseInt(v.surface.value.slice(1, 3), 16) + 8)),\n});",
                   "textGrowth": "fixed-width"
                 }
               ]
@@ -25904,6 +26366,14 @@
     "control": {
       "type": "color",
       "value": "#2d2d2d"
+    },
+    "fieldX": {
+      "type": "number",
+      "value": 10
+    },
+    "fieldXL": {
+      "type": "number",
+      "value": 12
     }
   },
   "fileToken": "323a6426-8fa8-48b2-8053-7b0bdd8caa10"

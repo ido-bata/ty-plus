@@ -4,15 +4,16 @@
 
 ## 目的から画面を選ぶ
 
-[Home](screens/viewport/home.webp) の最初の画面に、After Effects 上のパネル実写と三つの入口を置きます。閲覧、検索、公開済みツールのダウンロードにはサインインが不要です。
+[Home](screens/viewport/home.webp) では After Effects 上のパネルを実写で見せ、繰り返し使うツール検索を主な入口にします。閲覧、検索、公開済みツールのダウンロードにはサインインが不要です。
 
 | Home の入口 | 行き先 |
 | --- | --- |
 | **Explore tools** | [Tools](screens/viewport/tools.webp)。名前や説明で検索し、Presets、Scripts、Plugins、Footage で絞り込みます。[Plugins が 0 件](screens/viewport/toolsEmpty.webp)のときは件数とフィルター解除を表示し、[接続できないとき](screens/viewport/toolsOffline.webp)は再試行を案内します。 |
-| **Get ty-plus** | [Get ty-plus](screens/viewport/getTyPlus.webp)。OS を選び、ZXP インストーラーまたは手動インストール用 ZIP を入手します。 |
 | **Publish a tool** | [Publish](screens/viewport/creator/publish.webp) へ進みます。未認証なら [Sign in](screens/viewport/creator/dashboardSignIn.webp) を経由し、認証後に Publish へ戻ります。Tools にも同じ入口を置きます。 |
 
 公開済みのパッケージを管理するだけなら、公開フォームを開く必要はありません。[未認証の Home](screens/viewport/home.webp) ではヘッダーの **Sign in** を選び、Google または GitHub で認証して [Dashboard](screens/viewport/creator/dashboard.webp) へ進みます。[認証済みの Home](screens/viewport/creator/homeSignedIn.webp) では同じ位置に **Dashboard** が表示されます。フッターの **Manage packages** からも、認証状態に応じて同じ管理画面へ進めます。
+
+初めてパネルを使う人には、Home のボタンの下に **Install the panel** をテキストリンクで置きます。[導入ページ](screens/viewport/getTyPlus.webp) で OS を選び、ZXP インストーラーまたは手動インストール用 ZIP を入手できます。導入のリンクは共通ナビゲーションには置かず、パネルを必要とする Ease Curve Pack の要件のそばにも置きます。サインインの有無で導入済みかどうかは判断しません。
 
 ツール詳細では、何が変わるか、何が必要か、どのファイルを取得するかを示します。Tools が実データとして扱うカタログ項目は公式の [Work Area from Selection](screens/viewport/itemWorkArea.webp) 1 件です。パネルなしでも実行できる単体の `.jsx` です。[Ease Curve Pack](screens/viewport/itemEasePack.webp) は、パネルの Preset Library に取り込む ZIP を想定した共有例で、実際の掲載件数には含めません。
 
@@ -24,7 +25,7 @@
 
 | 参考画面 | 対応フレーム | 採り入れた判断 |
 | --- | --- | --- |
-| [KBar3](references/kbar3.webp) | `Home` | 機能一覧より前に利用場面を見せる。After Effects 上の実写に、探す・入手する・公開する三つの入口を添える。 |
+| [KBar3](references/kbar3.webp) | `Home` | 機能一覧より前に利用場面を見せる。After Effects 上の実写のそばに、ツールを探すボタン、公開するボタン、初回導入のテキストリンクを置く。 |
 | [Animation Composer](references/anim-composer.webp) | `Get ty-plus`、`Item Work Area` | 導入時に OS をすぐ選べるようにし、ツール詳細では用途と結果を具体例で伝える。 |
 | [Raycast Home](references/raycast-home.webp) | `Home`、`Tools` | Home では追加できるツールを実例一つで伝え、探す作業は Tools に集約する。 |
 | [Raycast Store](references/raycast-store.webp) | `Tools` | 名前・効果・作者を一つの結果にまとめ、種類で絞り込む。実データ 1 件のため、ページ送りや人気順は設けない。 |
@@ -52,6 +53,8 @@ Dashboard と Tools は、左右の余白を除いた利用可能な幅を使い
 
 `tight` はアイコンとラベル、`gap` は操作部品、`group` は関連するまとまり、`section` は画面内の区画を離す間隔です。角は内側の入力枠やバッジに `inset`、一般の操作部品に `radius`、カードなど外側の枠に `outer` を使います。文字は補足に `caption`、通常のラベルに `body`、グループ見出しに `title` を割り当てます。表示用の大見出しやロゴの寸法はこの尺度とは別です。
 
+入力欄の左右の余白は、小 `gap`（8px）、中 `fieldX`（10px）、大 `fieldXL`（12px）です。単行の入力値は枠内で上下中央にそろえます。3 行の `Textarea` は上から配置し、上下を `gap`、左右を `fieldX` だけ空けます。ラベルは入力欄の上に `tight` を空けて置き、入力欄どうしは既定で 12px 離します。Settings の入力例、公開フォーム、検索欄で共通の部品を使います。
+
 画面の地に `bg`、パネルに `surface`、パネル内の入力欄・操作部品・カードに `control`（`#2D2D2D`）を使います。内側はパネルより少し明るくし、影で盛り上がりやくぼみを付けません。通常の枠は `edge`（`#0E0E0E`）。フォーカス時は `focusEdge`（`#454545`）に色だけを変え、枠の太さは `line` のままにします。
 
 ホバーと押下では `control` に `text` をそれぞれ `hover`、`pressed` の強さで重ねます。主ボタンのホバーでは `accent` に `bg` を重ねます。選択は `control` に `accent` を重ねた面とチェックで伝え、枠には `edge` を使います。無効状態の不透明度は `0.4`。公開済み・下書き・公開取り消しは、ラベルとアイコンで区別します。
@@ -71,6 +74,7 @@ const g = v.gap.value, r = v.radius.value, b = v.body.value;
 const w = v.line.value, h = v.hover.value;
 const derived = {
   tight: g / 2, group: g * 2, section: g * 4,
+  fieldX: g + g / 4, fieldXL: g * 2 - g / 2,
   inset: Math.max(0, r - w), outer: r + g / 2,
   pressed: Math.min(1, h * 2), caption: b - 2, title: b + 6,
   hoverPaint: 100 * h, pressedPaint: 100 * Math.min(1, h * 2),

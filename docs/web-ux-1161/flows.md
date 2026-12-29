@@ -4,7 +4,7 @@
 
 ## J-first：自分のプリセットを保存し、次の編集でも使う
 
-[Home](screens/viewport/home.webp) で After Effects 上のパネルを確認します。初めて使う人は **Get ty-plus** から [OS 選択](screens/viewport/getTyPlus.webp)へ進みます。
+[Home](screens/viewport/home.webp) で After Effects 上のパネルを確認します。初めて使う人は、紹介に添えた **Install the panel** から [OS 選択](screens/viewport/getTyPlus.webp) へ進みます。
 
 インストールしてパネルを開いたら、After Effects で選んだ内容をプリセットとして保存します。ライブラリにまとめたプリセットをワークスペースに置き、対象レイヤーを選んで実行します。次の編集ではこの配置から再開できます。
 
@@ -18,7 +18,7 @@
 
 新規公開は別の入口です。Home または Tools で **Publish a tool** を選び、必要なら認証して [Publish](screens/viewport/creator/publish.webp) へ進みます。Ease Curve Pack の ZIP と公開情報を入力し、受け手向けの表示を確かめて公開します。Dashboard で公開状態とリビジョンを確認し、**Copy link** で取得した URL を送ります。
 
-受け手はサインインせずに[パッケージ詳細](screens/viewport/itemEasePack.webp)を開けます。前提を確認し、**Download package** から ZIP を取得します。パネルを導入済みなら Preset Library に取り込み、ワークスペースに配置して実行します。未導入なら先に **Get ty-plus** へ進みます。パネルを使わない単体 `.jsx` の手順は、[Work Area from Selection](screens/viewport/itemWorkArea.webp) を参照してください。
+受け手はサインインせずに[パッケージ詳細](screens/viewport/itemEasePack.webp)を開き、**Download package** から ZIP を取得できます。パネルがなければ、要件のそばにある **Install the panel** から導入します。準備ができたら ZIP を Preset Library に取り込み、ワークスペースに配置して実行します。[Work Area from Selection](screens/viewport/itemWorkArea.webp) の単体 `.jsx` は、パネルを導入しなくても実行できます。
 
 [J-share ボードを見る](screens/flows/jShare.webp)
 
