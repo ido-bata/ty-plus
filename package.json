@@ -150,6 +150,7 @@
 			"web/scripts/audit-layout.ts",
 			"web/scripts/capturePresetStage.ts",
 			"web/scripts/capture-screens.ts",
+			"web/scripts/verify-journeys.ts",
 			"scripts/cep/setup/installCepBundles.ts",
 			"scripts/build/prebuild-clean.ts",
 			"scripts/cep/createBundles.ts",
@@ -204,6 +205,7 @@
 			"web/scripts/audit-layout.ts",
 			"web/scripts/capturePresetStage.ts",
 			"web/scripts/capture-screens.ts",
+			"web/scripts/verify-journeys.ts",
 			"services/catalog/cloudflare.config.ts",
 			"services/catalog/scripts/worker-entry.ts",
 			"services/publisher/cloudflare.config.ts"

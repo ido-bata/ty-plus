@@ -22,13 +22,18 @@ pub fn workspace(light: bool) -> (tempfile::TempDir, PathBuf) {
     settings.palette.mode = if light { Mode::Light } else { Mode::Dark };
     snapshot
         .edit(settings)
-        .apply(&root, || run.path().is_dir())
+        .apply(&root, || root.join(".ty-plus-test-copy").is_file())
         .unwrap();
+    crate::fixture::package_fixture::retired(&root);
     fs::create_dir_all(root.join("assets/workspace")).unwrap();
     for name in ["fade-in", "ease-out", "subtitle"] {
         fs::write(
             root.join(format!("assets/workspace/{name}.ffx")),
-            b"fixture",
+            if name == "fade-in" {
+                &b"old"[..]
+            } else {
+                &b"fixture"[..]
+            },
         )
         .unwrap();
     }

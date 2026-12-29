@@ -4,11 +4,11 @@ use crate::{
 };
 use serde_json::{json, Value};
 use std::{
-    cell::Cell,
+    cell::RefCell,
     fs,
     path::{Path, PathBuf},
     sync::{
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicUsize, Ordering},
         Arc, Mutex,
     },
     time::{Duration, Instant},
@@ -481,19 +481,29 @@ pub fn location() -> Location {
     ))
 }
 
-#[derive(Clone, Copy)]
+#[path = "../../tiles/tests/proof/package_fixture.rs"]
+pub(crate) mod package_fixture;
+
+#[derive(Clone)]
 pub(crate) enum Network {
+    Packages(Arc<AtomicUsize>),
     Online,
     Offline,
     Wait,
 }
 
 thread_local! {
-    static NETWORK: Cell<Network> = const { Cell::new(Network::Online) };
+    static NETWORK: RefCell<Network> = const { RefCell::new(Network::Online) };
+}
+
+pub fn packages() -> Arc<AtomicUsize> {
+    let calls = Arc::new(AtomicUsize::new(0));
+    NETWORK.replace(Network::Packages(calls.clone()));
+    calls
 }
 
 pub fn network(mode: &str) {
-    NETWORK.set(match mode {
+    NETWORK.replace(match mode {
         "online" => Network::Online,
         "offline" => Network::Offline,
         "wait" => Network::Wait,
@@ -502,11 +512,11 @@ pub fn network(mode: &str) {
 }
 
 pub(crate) fn network_state() -> Network {
-    NETWORK.get()
+    NETWORK.with_borrow(Clone::clone)
 }
 
 impl Network {
-    fn available(self, cancel: &AtomicBool) -> Result<(), Failed> {
+    fn available(&self, cancel: &AtomicBool) -> Result<(), Failed> {
         if matches!(self, Self::Wait) {
             let until = Instant::now() + Duration::from_secs(5);
             while Instant::now() < until && !cancel.load(Ordering::Acquire) {
@@ -517,7 +527,7 @@ impl Network {
             return Err(unchanged("Cancelled. Review before retrying."));
         }
         match self {
-            Self::Online => Ok(()),
+            Self::Online | Self::Packages(_) => Ok(()),
             Self::Offline => Err(unchanged("Offline. Check your connection and retry.")),
             Self::Wait => Err(unchanged("Catalog request timed out. Retry.")),
         }
@@ -542,6 +552,29 @@ impl Endpoint for Network {
         cancel: &AtomicBool,
     ) -> Result<Value, Failed> {
         self.available(cancel)?;
+        if let Self::Packages(attempts) = self {
+            let managed = parent.join("ty-plus");
+            return match method {
+                Method::OnlineCatalogSearch => {
+                    assert_eq!(payload["q"], "fade");
+                    Ok(json!({"items":[{
+                        "contentId":"fade", "revision":2, "type":"preset", "creatorId":"publisher",
+                        "title":"Fade", "author":{"name":"Sample"}, "platforms":["after-effects"],
+                        "license":{"id":"MIT"},"files":[{"name":"a.zip","sha256":package_fixture::SHA,"size":3}],
+                        "publishedAt":"2026-12-01T00:00:00Z"
+                    }],"total":1,"limit":20,"offset":0}))
+                }
+                Method::OnlinePackageList => Ok(package_fixture::list(&managed)),
+                Method::OnlinePackageInstall => {
+                    assert_eq!(payload["contentId"], "fade");
+                    if attempts.fetch_add(1, Ordering::SeqCst) == 0 {
+                        return Err(unchanged("Offline. Check your connection and retry."));
+                    }
+                    Ok(package_fixture::install(&managed, "r2"))
+                }
+                _ => panic!("unexpected package worker request {method:?}"),
+            };
+        }
         match method {
             Method::OnlineCatalogSearch => {
                 let query = payload["q"].as_str().unwrap_or_default().to_lowercase();

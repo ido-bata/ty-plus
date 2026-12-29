@@ -3,8 +3,12 @@ use std::cell::Cell;
 
 #[path = "controls.rs"]
 mod controls;
+#[path = "migration_tests.rs"]
+mod migration;
 
-const SHA: &str = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+#[path = "../../tests/proof/package_fixture.rs"]
+mod package_fixture;
+use package_fixture::SHA;
 const FILE: &str = "downloads/fade-r4/a.ffx";
 
 fn item(package: bool) -> Item {
@@ -112,37 +116,9 @@ impl Endpoint for Sample<'_> {
             }
             Method::OnlinePackageInstall => {
                 assert_eq!(payload["contentId"], "fade");
-                let dir = managed.join("packages/fade");
-                fs::create_dir_all(dir.join("revisions/r4")).unwrap();
-                fs::write(dir.join("revisions/r4/a.ffx"), b"abc").unwrap();
-                let record = json!({"contentId":"fade","revision":4,"payloadDir":"revisions/r4","title":"Fade",
-                        "installedAt":if self.fault=="legacy" {"2026-10-01T00:00:00Z"} else {"2026-12-01T00:00:00Z"},
-                        "files":[{"path":"a.ffx","size":3,"sha256":SHA}]});
-                fs::write(dir.join("installed.json"), record.to_string()).unwrap();
-                let installed = digest(&dir.join("installed.json")).unwrap();
-                let transaction = json!({
-                    "revision":format!("first-{installed}-{}", "a".repeat(64)),
-                    "timestamp":"2026-12-01T00:00:00Z"
-                });
-                fs::write(dir.join("installed.rev.json"), transaction.to_string()).unwrap();
-                if self.fault != "legacy" {
-                    let mut evidence = json!({"revision":4,"size":3,"sha256":SHA,"name":"a.zip"});
-                    if !self.fault.is_empty() {
-                        evidence[self.fault] = Value::Null
-                    }
-                    fs::write(dir.join("archive.json"), evidence.to_string()).unwrap();
-                }
-                Ok(record)
+                Ok(package_fixture::install(&managed, self.fault))
             }
-            Method::OnlinePackageList => {
-                let file = managed.join("packages/fade/installed.json");
-                let items = if file.exists() {
-                    vec![serde_json::from_slice::<Value>(&fs::read(file).unwrap()).unwrap()]
-                } else {
-                    vec![]
-                };
-                Ok(json!({"items":items}))
-            }
+            Method::OnlinePackageList => Ok(package_fixture::list(&managed)),
             Method::OnlinePackageUninstall => {
                 use ty_plus_protocol::{ApprovedPackageRemoval, OnlinePackageUninstallRequest};
                 assert!(
@@ -425,6 +401,28 @@ fn installed(root: &Path, worker: &Sample<'_>) -> Vec<Package> {
         panic!()
     };
     rows
+}
+
+#[test]
+fn retired_package_offers_recovery_before_requesting_the_new_revision() {
+    let (_parent, root) = migration::retired();
+    let installed = root.join("packages/fade");
+    let worker = Sample {
+        fault: "",
+        calls: Cell::new(0),
+    };
+    let pending = Offer::review(item(true))
+        .unwrap()
+        .confirm()
+        .unwrap()
+        .execute(&root, &worker, reject, &AtomicBool::new(false));
+    assert_eq!(worker.calls.get(), 0);
+    assert_eq!(
+        fs::read(installed.join("revisions/r1/a.ffx")).unwrap(),
+        b"old"
+    );
+    assert!(!installed.join("archive.json").exists());
+    assert!(matches!(pending, Ok(Reply::Migration(_))), "{pending:?}");
 }
 
 #[test]

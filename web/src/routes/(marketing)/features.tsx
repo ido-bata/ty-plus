@@ -39,6 +39,11 @@ const full12 = css({
 	gridColumn: { base: "1 / -1", md: "span 12" },
 });
 
+const half = css({
+	minWidth: 0,
+	gridColumn: { base: "1 / -1", md: "span 6" },
+});
+
 /* Mosaic rhythm — same grammar as home but a different arrangement:
    one wide evidence band, then three equal-weight cells. */
 
@@ -97,9 +102,11 @@ function FeaturesPage() {
 				</div>
 			</header>
 
-			{/* Flagship — copy rail (span 4) + the working preset demo (span 8),
-			    the same axis the home hero uses. The copy stays on what presets
-			    are; the gesture contract lives in the verified section below. */}
+			{/* Flagship — copy rail (span 4) + the working preset demo (span 8).
+			    This is the site's one interactive demo; home shows the real
+			    workspace capture instead, so the two pages do not repeat
+			    each other. The gesture contract lives in the verified
+			    section below. */}
 			<section
 				className={cx(
 					container({ size: "wide" }),
@@ -155,9 +162,10 @@ function FeaturesPage() {
 				</div>
 			</section>
 
-			{/* Mosaic — same grammar as home, different arrangement: the
-			    workspace strip gets the wide band; the two dialogs and the
-			    stacked copy cell share the row below. */}
+			{/* Surfaces — text-only rows. The widget and appearance stories
+			    are already proven by the workspace capture on home and the
+			    info-widget pair above, so this section stays copy-dense
+			    instead of repeating the same screenshots. */}
 			<section
 				className={cx(
 					container({ size: "content" }),
@@ -170,35 +178,11 @@ function FeaturesPage() {
 						<span className={eyebrow}>{t("features.surfaces.eyebrow")}</span>
 						<h2 className={s.h2}>{t("features.surfaces.title")}</h2>
 					</div>
-					<FeatureShot
-						image="/images/workspace-widgets.webp"
-						alt={t("features.surfaces.easingAlt")}
-						width={2160}
-						height={1040}
-						caption={t("features.surfaces.easingCaption")}
-						className={span8}
-					/>
-					<FeatureShot
-						image="/images/presets-dialog.webp"
-						alt={t("features.surfaces.presetsAlt")}
-						width={1760}
-						height={1520}
-						caption={t("features.surfaces.presetsCaption")}
-						className={span4}
-					/>
-					<FeatureShot
-						image="/images/add-widget.webp"
-						alt={t("features.surfaces.addWidgetAlt")}
-						width={1760}
-						height={1520}
-						caption={t("features.surfaces.addWidgetCaption")}
-						className={span4}
-					/>
-					<div className={cx(span4, stack({ gap: 2 }))}>
+					<div className={cx(half, stack({ gap: 2 }))}>
 						<h3 className={s.h3}>{t("features.surfaces.widgetsTitle")}</h3>
 						<p className={s.body}>{t("features.surfaces.widgetsBody")}</p>
 					</div>
-					<div className={cx(span4, stack({ gap: 2 }))}>
+					<div className={cx(half, stack({ gap: 2 }))}>
 						<h3 className={s.h3}>{t("features.surfaces.appearanceTitle")}</h3>
 						<p className={s.body}>{t("features.surfaces.appearanceBody")}</p>
 					</div>
