@@ -461,15 +461,46 @@ fn caption(
             } else {
                 (code, face.title)
             };
+            let available = (size.w - 10.).max(0.);
+            let compact_font = Font::ui(10.);
+            let wrap = compact.is_none()
+                && size.h >= 46.
+                && size.w >= 44.
+                && paint.measure(compact_font, second) > available;
+            let split = if wrap {
+                let end = second
+                    .char_indices()
+                    .find(|(i, ch)| {
+                        paint.measure(compact_font, &second[..i + ch.len_utf8()]) > available
+                    })
+                    .map_or(second.len(), |(i, _)| i);
+                second[..end]
+                    .rfind(char::is_whitespace)
+                    .filter(|i| {
+                        *i > 0 && paint.measure(compact_font, &second[..*i]) >= available * 0.5
+                    })
+                    .unwrap_or(end)
+            } else {
+                second.len()
+            };
             let lines = [
                 (Font::ui(10.).bold(), first),
-                (Font::ui(11.).bold(), second),
+                (
+                    if wrap {
+                        compact_font
+                    } else {
+                        Font::ui(11.).bold()
+                    },
+                    &second[..split],
+                ),
+                (compact_font, second[split..].trim_start()),
             ];
-            let shrink_to_fit = (44.0..80.0).contains(&size.w);
             for (line, (font, title)) in lines.into_iter().enumerate() {
-                let available = size.w - 12.;
-                let font = if shrink_to_fit && paint.measure(font, title) > available {
-                    Font::ui(10.)
+                if title.is_empty() {
+                    continue;
+                }
+                let font = if size.w >= 44. && paint.measure(font, title) > available {
+                    compact_font
                 } else {
                     font
                 };
@@ -482,10 +513,14 @@ fn caption(
                         .map_or(title.len(), |(i, _)| i);
                 }
                 let suffix = if end < title.len() { "…" } else { "" };
-                let top = (size.h - 32.) * 0.5 + line as f32 * 14.;
+                let top = if wrap {
+                    (size.h - 40.) * 0.5 + line as f32 * 12.
+                } else {
+                    (size.h - 32.) * 0.5 + line as f32 * 14.
+                };
                 paint.text(
                     font,
-                    (6., top),
+                    (5., top),
                     format_args!("{}{suffix}", &title[..end]),
                     text,
                 );

@@ -261,7 +261,7 @@ jobs:
         if: env.TY_PLUS_PROOF_TAG == 'board'
         run: |
           for size in 240-480-1x 360-480-1x 600-480-1x 240-480-2x 360-480-2x 600-480-2x 360-320-1x; do
-            for file in board/"$size"/{inputs.jsonl,board.ppm,widget-search.ppm,widget-compact.ppm,widget.ppm,operation-mixed.ppm,arrival-9.ppm} editors/{fade,curve}/"$size"/{inputs.jsonl,saved.ppm,applied.ppm}; do
+            for file in board/"$size"/{inputs.jsonl,board.ppm,widget-search.ppm,widget-compact.ppm,widget-japanese.ppm,widget.ppm,operation-mixed.ppm,arrival-9.ppm} editors/{fade,curve}/"$size"/{inputs.jsonl,saved.ppm,applied.ppm}; do
               test -s ".tmp/runs/panel-proof/$file" || { echo "Missing panel evidence: $file"; exit 1; }
             done
           done

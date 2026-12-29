@@ -146,9 +146,11 @@ impl Dock {
                 let top = if matches!(
                     text,
                     "Board"
+                        | "ボード"
                         | "Adjust"
                         | "Library"
                         | "Setup"
+                        | "設定"
                         | "Local"
                         | "Online"
                         | "Fade"
@@ -664,6 +666,19 @@ impl Dock {
             self.expect(label);
             if japanese {
                 self.shot("japanese");
+                let writes = self.host.applied();
+                self.press("ボード");
+                self.press("配置を編集");
+                self.press("ウィジェットを追加");
+                self.enter("ウィジェットを検索", "プロジェクト");
+                self.press("詳細を表示");
+                self.visible("レイヤー情報");
+                self.visible("プロジェクトとレイヤーの情報");
+                self.shot("widget-japanese");
+                self.press("配置編集に戻る");
+                self.press("完了");
+                self.press("設定");
+                assert_eq!(self.host.applied(), writes);
             }
             reload = label;
         }

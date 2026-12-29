@@ -937,13 +937,7 @@ impl Shelf {
         if self.tab().board.is_some() {
             let tab = self.tab();
             let label = if tab.unlocked { "Done" } else { "Edit layout" };
-            if ui
-                .button(tr(ui, label))
-                .small()
-                .ghost()
-                .disabled(locked)
-                .clicked()
-            {
+            if ui.button(tr(ui, label)).small().disabled(locked).clicked() {
                 tab.cancel_draft();
                 tab.widget_picker = None;
                 tab.unlocked = !tab.unlocked;

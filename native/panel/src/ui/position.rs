@@ -80,7 +80,6 @@ pub fn edit(
         let back = ui
             .button(tr(ui, "Back to layout"))
             .small()
-            .ghost()
             .disabled(busy)
             .clicked();
         if !busy && (back || ui.input().keys.contains(&cpui::Key::Escape)) {
