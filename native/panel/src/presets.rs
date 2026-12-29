@@ -6,7 +6,7 @@ use crate::fixture::AeContext;
 use crate::{
     dock::Lease,
     host,
-    ui::navigation::{labels::tr, preset},
+    ui::navigation::{labels::tr, preset_row},
 };
 #[cfg(not(test))]
 use aepic_core::AeContext;
@@ -29,6 +29,7 @@ use ty_plus_tiles::{
 
 enum Action {
     Load,
+    Browse(PathBuf),
     OpenGroup(Entry),
     ReviewAnimation(PathBuf),
     CopyAnimation(AnimationImport),
@@ -88,6 +89,7 @@ impl Connection {
 
 enum Outcome {
     Listed(Reply),
+    Folder(library::Listing),
     Animation(AnimationImport),
     Review(Box<Review>, Vec<Entry>),
     Report(String),
@@ -126,6 +128,7 @@ impl Action {
     fn progress(&self) -> String {
         match self {
             Self::Load => "Reading registrations…".into(),
+            Self::Browse(_) => "Reading managed folder…".into(),
             Self::ReviewAnimation(path) => format!("Checking {}…", path.display()),
             Self::CopyAnimation(review) => format!("Copying {} to the workspace…", review.title()),
             Self::Create(_, New::Folder { path, .. }) => format!("Scanning {}…", path.display()),
@@ -162,6 +165,7 @@ impl Action {
         let mut destination = None;
         let message = match self {
             Self::Load => "",
+            Self::Browse(path) => return library::browse(root, &path, active).map(Outcome::Folder),
             Self::OpenGroup(entry) => {
                 expected = Some(entry);
                 "Group members · no scripts or effects have run."
@@ -307,6 +311,7 @@ pub struct Editor {
     creating: bool,
     on_panel: bool,
     folder: Option<String>,
+    managed: Option<library::Listing>,
     editing: bool,
     kind: Creation,
     import: ffx_import::Import,
@@ -341,6 +346,7 @@ impl Default for Editor {
             creating: false,
             on_panel: false,
             folder: None,
+            managed: None,
             editing: false,
             kind: Creation::File,
             import: ffx_import::Import::default(),
@@ -386,6 +392,7 @@ impl Editor {
                 "Finish the open edit first. Return to Online to open the saved item.".into();
             return;
         }
+        self.managed = None;
         self.start(ui, root, Action::OpenRegistration(id, source));
     }
 
@@ -479,6 +486,13 @@ impl Editor {
                 self.status = message;
                 false
             }
+            Ok(Outcome::Folder(listing)) => {
+                if self.active.load(Ordering::Acquire) {
+                    self.managed = Some(listing);
+                    self.status.clear();
+                }
+                false
+            }
             Ok(Outcome::Listed(Reply {
                 entries,
                 focus,
@@ -489,6 +503,7 @@ impl Editor {
             })) => {
                 self.entries = entries;
                 self.thumbnails = thumbnails;
+                self.managed = None;
                 if self.importing() {
                     self.import = ffx_import::Import::default();
                 }
@@ -615,7 +630,14 @@ impl Editor {
             if let Some(Some((bitmap, _))) = self.thumbnails.get(&entry.id) {
                 ui.image(bitmap).size(32, 32).alt(&entry.title);
             }
-            preset(ui, label, self.selected.as_ref() == Some(&entry.id), false).clicked()
+            preset_row(
+                ui,
+                label,
+                self.selected.as_ref() == Some(&entry.id),
+                false,
+                true,
+            )
+            .clicked()
         })
     }
 

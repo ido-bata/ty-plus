@@ -69,10 +69,21 @@ impl Tool {
                     }
                     for (column, &(tool, title)) in group.iter().enumerate() {
                         let active = self.group() == tool;
+                        let button_width = if columns == 4 && tab_width < 60. {
+                            tab_width
+                                + match tool {
+                                    Self::Library => 9.,
+                                    Self::Presets => -4.,
+                                    Self::Workspace => -5.,
+                                    _ => 0.,
+                                }
+                        } else {
+                            tab_width
+                        };
                         let response = ui.key(("primary", tool), |ui| {
                             let tooltip = tr(ui, title);
                             let button = compact_tab(ui, title, active)
-                                .w(tab_width)
+                                .w(button_width)
                                 .tooltip(tooltip)
                                 .disabled(locked && !active);
                             if !icons {
@@ -180,6 +191,16 @@ pub fn apply_selected(ui: &mut Ui<'_>, busy: bool) -> Response {
 }
 
 pub fn preset(ui: &mut Ui<'_>, title: &str, selected: bool, disabled: bool) -> Response {
+    preset_row(ui, title, selected, disabled, false)
+}
+
+pub fn preset_row(
+    ui: &mut Ui<'_>,
+    title: &str,
+    selected: bool,
+    disabled: bool,
+    outlined: bool,
+) -> Response {
     // Keep the hit target bounded. Show the complete name below on selection.
     let limit = (ui.available_width().max(0.0) as usize).saturating_sub(36);
     let mut used = 0;
@@ -198,6 +219,8 @@ pub fn preset(ui: &mut Ui<'_>, title: &str, selected: bool, disabled: bool) -> R
         .disabled(disabled);
     let button = if selected {
         button.primary()
+    } else if outlined {
+        button
     } else {
         button.ghost()
     };

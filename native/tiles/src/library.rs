@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use ty_plus_commands::{Action, Asset, Preset};
 pub use ty_plus_commands::{Approval, Ticket};
 use ty_plus_workspace::library::{self, ChangeError};
-pub use ty_plus_workspace::library::{Entry, Placement};
+pub use ty_plus_workspace::library::{Entry, Listing, Placement};
 
 pub struct AnimationImport(ty_plus_workspace::library::AnimationImport);
 
@@ -41,6 +41,16 @@ impl AnimationImport {
 
 pub fn entries(root: &Path) -> Result<Vec<Entry>, Failed> {
     library::entries(&selected_root(root)?).map_err(|error| Failed::Unchanged(error.to_string()))
+}
+
+pub fn browse(root: &Path, relative: &Path, active: &dyn Fn() -> bool) -> Result<Listing, Failed> {
+    let selected = selected_root(root)?;
+    let listing = library::browse(&selected, relative, active)
+        .map_err(|error| Failed::Unchanged(error.to_string()))?;
+    if !active() || selected_root(root)? != selected {
+        return Err(Failed::Expired);
+    }
+    Ok(listing)
 }
 
 fn removal(entry: &Entry) -> Action {

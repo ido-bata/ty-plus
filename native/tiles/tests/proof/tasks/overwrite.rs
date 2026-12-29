@@ -86,6 +86,7 @@ fn with_dock(task: &'static str, f: impl Fn(&Path, &mut Dock)) {
             step: 0,
             task,
         };
+        dock.ctx.set_system_dark(h != 320);
         dock.settle();
         dock.enter("Original or native folder", root.to_str().unwrap());
         dock.press("Open native copy");
@@ -399,6 +400,54 @@ fn folder_navigation_keeps_execution_explicit() {
 }
 
 #[test]
+fn managed_folder_only_registers_on_confirmation() {
+    with_dock("managed", |root, dock| {
+        let sub = root.join("assets/workspace/制作 Files");
+        fs::create_dir(&sub).unwrap();
+        let path = sub.join("Arrival.ffx");
+        fs::write(&path, b"local preset").unwrap();
+        fs::write(sub.join("Other.ffx"), b"other").unwrap();
+        let entries = || ty_plus_tiles::library::entries(root).unwrap();
+        let before = entries().len();
+        dock.press("Library");
+        dock.visible("Import .ffx");
+        dock.visible("Reload");
+        dock.settled_shot("actions");
+        dock.press("Reload");
+        dock.expect("Fade in");
+        dock.press("Folders");
+        dock.press("Browse workspace files");
+        dock.press("*fade-in.ffx");
+        dock.expect("ID fade-in");
+        dock.press("Back to library");
+        assert_eq!(entries().len(), before);
+        dock.press("制作 Files/");
+        dock.enter("Filter FFX files", "aRri");
+        dock.expect("Arrival.ffx");
+        assert!(!dock.labels().iter().any(|s| s.contains("Other.ffx")));
+        let _ = dock.point("Arrival.ffx");
+        dock.visible("Arrival.ffx");
+        dock.settled_shot("filtered");
+        dock.press("Arrival.ffx");
+        dock.press("Back to library");
+        assert_eq!(entries().len(), before);
+        dock.press("Arrival.ffx");
+        dock.press("Verify and register");
+        assert_eq!(entries().len(), before + 1);
+        dock.press("2");
+        dock.press("Place on panel 2");
+        dock.press("Show on panel 2");
+        assert!(dock.host.applied().is_empty());
+        dock.press("Apply selected preset");
+        dock.applied("ffx");
+        let writes = dock.host.presets();
+        assert_eq!(writes.len(), 1);
+        assert_eq!(writes[0].0, path);
+        assert_eq!(fs::read(path).unwrap(), b"local preset");
+    });
+}
+
+#[test]
 fn toolbar_preferences_follow_the_board() {
     with_dock("toolbar", |root, dock| {
         use ty_plus_tiles::workspace::toolbar::Toolbar;
@@ -494,5 +543,63 @@ fn two_layer_order_changes_the_actual_start_frames() {
             changes[1]["frames"],
             json!([[24., 30., 100.], [3., 9., 100.]])
         );
+    });
+}
+
+#[test]
+fn anchor_gesture_requires_confirmation_and_respects_saved_switch() {
+    with_dock("anchor-gesture", |root, dock| {
+        const PAD: &str = "Drag to a side. Turn for a corner or reverse for center.";
+        dock.press("Adjust");
+        dock.press("Align");
+        dock.press("Anchor");
+        let (x, y) = dock.point(PAD);
+        let start = Instant::now();
+        dock.ctx.input.pointer = Some((x, y));
+        dock.ctx.input.down = true;
+        dock.ctx.input.pressed = true;
+        dock.frame();
+        dock.ctx.input.pointer = Some((x - 30., y));
+        dock.frame();
+        dock.ctx.input.pointer = Some((x - 30., y - 30.));
+        dock.frame();
+        dock.ctx.input.down = false;
+        dock.ctx.input.released = true;
+        dock.frame();
+        dock.settle();
+        dock.log("drag", "top-left anchor", start.elapsed());
+        dock.expect("Each source · left · top");
+        dock.expect("(240.000, 195.000)");
+        let _ = dock.point("Apply anchors");
+        dock.settled_shot("preview");
+        assert!(dock.host.applied().is_empty());
+        dock.press("Apply anchors");
+        dock.applied("align geometry");
+        assert_eq!(
+            dock.host.changes(),
+            vec![json!({"geometry":[{"layer":1,"position":[240.0,195.0],"anchor":[0.0,0.0]}]})]
+        );
+
+        dock.press("Setup");
+        dock.press("Anchor point gestures");
+        dock.press("Save");
+        let saved = ty_plus_tiles::preferences::Snapshot::read(root)
+            .unwrap()
+            .current()
+            .unwrap();
+        assert!(!saved.anchor_point && saved.alignment);
+        dock.press("Reload workspace");
+        dock.press("Adjust");
+        dock.press("Align");
+        dock.press("Anchor");
+        assert!(!dock
+            .labels()
+            .iter()
+            .any(|s| s.contains("Drag to a side") || s.contains("Turn for corners")));
+        dock.press("SE");
+        dock.expect("Each source · right · bottom");
+        dock.press("Position");
+        dock.expect("Drag · Turn to distribute");
+        assert_eq!(dock.host.applied().len(), 1);
     });
 }
