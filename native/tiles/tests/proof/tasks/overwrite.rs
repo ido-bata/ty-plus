@@ -376,6 +376,29 @@ fn background_draft_does_not_escape_or_apply_a_preset() {
 }
 
 #[test]
+fn folder_navigation_keeps_execution_explicit() {
+    with_dock("folders", |_, dock| {
+        dock.press("Library");
+        dock.press("Folders");
+        dock.press("assets/");
+        dock.press("workspace/");
+        dock.enter("Find a preset or group", "FaDe-In");
+        dock.expect("Fade in");
+        assert!(!dock.labels().iter().any(|s| s.contains("Ease out title")));
+        dock.press("Up one folder");
+        dock.press("workspace/");
+        dock.settled_shot("filtered");
+        dock.press("*Fade in");
+        dock.expect("ID fade-in");
+        dock.press("Show on panel 1");
+        assert!(dock.host.applied().is_empty());
+        dock.press("Apply selected preset");
+        dock.applied("ffx");
+        assert_eq!(dock.host.presets().len(), 1);
+    });
+}
+
+#[test]
 fn toolbar_preferences_follow_the_board() {
     with_dock("toolbar", |root, dock| {
         use ty_plus_tiles::workspace::toolbar::Toolbar;
@@ -405,7 +428,7 @@ fn toolbar_preferences_follow_the_board() {
                 "{a:?} {b:?} {c:?}"
             );
         }
-        dock.shot("vertical");
+        dock.settled_shot("vertical");
         dock.press("Collapse");
         dock.press("1");
         dock.expect("Widgets");
@@ -413,7 +436,7 @@ fn toolbar_preferences_follow_the_board() {
         dock.expect("Show tools");
         let _ = dock.point("Show tools");
         dock.visible("Show tools");
-        dock.shot("collapsed");
+        dock.settled_shot("collapsed");
         let saved = Toolbar::read(root, 2).unwrap();
         assert_eq!(saved.controls.position, "top-left");
         assert!(saved.controls.collapsed && saved.controls.vertical);

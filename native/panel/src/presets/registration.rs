@@ -2,7 +2,10 @@
 use super::{tr, Action, Confirm, Editor};
 use crate::ui::navigation::tab;
 use cpui::{Locale, Ui};
-use std::{collections::BTreeMap, path::PathBuf};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    path::PathBuf,
+};
 use ty_plus_tiles::library::{self, Destination, Edit, Entry, New};
 
 #[derive(Clone, Copy, PartialEq)]
@@ -15,6 +18,24 @@ pub(super) enum Creation {
 }
 
 impl Editor {
+    pub(crate) fn open_folders(&mut self) {
+        if self.busy()
+            || self.script.is_some()
+            || self.confirm.is_some()
+            || self.creating
+            || self.editing
+        {
+            self.status = "Finish the open edit before browsing folders.".into();
+            return;
+        }
+        self.selected = None;
+        self.destination = None;
+        self.query.clear();
+        self.on_panel = false;
+        self.folder = Some(String::new());
+        self.status.clear();
+    }
+
     pub(super) fn browse(&mut self, ui: &mut Ui<'_>, panel: u8) -> Option<Action> {
         if self.selected.is_none() && !self.creating {
             let hint = tr(ui, "Find a preset or group");
@@ -217,12 +238,80 @@ impl Editor {
     }
 
     fn list(&mut self, ui: &mut Ui<'_>, panel: u8) {
+        let view = if self.folder.is_some() {
+            "All registrations"
+        } else {
+            "Folders"
+        };
+        if ui.button(tr(ui, view)).small().clicked() {
+            self.folder = self.folder.is_none().then(String::new);
+        }
         if !self.query.is_empty() && ui.button(tr(ui, "Clear")).small().ghost().clicked() {
             self.query.clear();
         }
         let mut matches = library::matching(&self.entries, &self.query);
         if self.on_panel {
             matches.retain(|entry| entry.panels.contains(&panel));
+        }
+        if let Some(folder) = self.folder.as_deref() {
+            ui.text(if folder.is_empty() {
+                tr(ui, "Registered files")
+            } else {
+                folder
+            })
+            .text_sm()
+            .w_fill();
+            if !folder.is_empty() && ui.button(tr(ui, "Up one folder")).small().clicked() {
+                self.folder = Some(
+                    folder
+                        .rsplit_once('/')
+                        .map_or("", |(parent, _)| parent)
+                        .to_owned(),
+                );
+                return;
+            }
+            let mut children = BTreeSet::new();
+            matches.retain(|entry| {
+                let Some(path) = entry.path.as_deref() else {
+                    return false;
+                };
+                let normalized = path.replace('\\', "/");
+                let path = normalized.trim_start_matches('/');
+                let rest = if folder.is_empty() {
+                    path
+                } else if let Some(rest) =
+                    path.strip_prefix(folder).and_then(|p| p.strip_prefix('/'))
+                {
+                    rest
+                } else {
+                    return false;
+                };
+                if let Some((child, _)) = rest.split_once('/') {
+                    if !matches!(child, "" | "." | "..") {
+                        children.insert(child.to_owned());
+                    }
+                    false
+                } else {
+                    !rest.is_empty()
+                }
+            });
+            let has_children = !children.is_empty();
+            for child in children {
+                let label = format!("{child}/");
+                if ui.key(("folder", folder, &child), |ui| {
+                    ui.button(label).small().w_fill().clicked()
+                }) {
+                    self.folder = Some(if folder.is_empty() {
+                        child
+                    } else {
+                        format!("{folder}/{child}")
+                    });
+                    return;
+                }
+            }
+            if has_children && matches.is_empty() {
+                return;
+            }
         }
         if matches.is_empty() {
             ui.text(tr(

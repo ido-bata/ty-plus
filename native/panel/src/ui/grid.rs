@@ -20,6 +20,7 @@ pub enum Item {
     Quick,
     Search,
     Lock,
+    Folders,
     Unavailable,
 }
 
@@ -339,6 +340,7 @@ fn widget<'a>(ui: &Ui<'_>, kind: &'a str) -> Face<'a> {
         "quick-actions" => ("Quick actions", Item::Quick),
         "search" => ("Search", Item::Search),
         "layout-lock" => ("Edit layout", Item::Lock),
+        "directory-browser" => ("Browse registered folders", Item::Folders),
         _ => (kind, Item::Unavailable),
     };
     Face {
@@ -420,6 +422,7 @@ fn caption(
         Item::Search => Some(("Find", "Tiles")),
         Item::Lock => Some(("Edit", "Layout")),
         Item::Easing => Some(("Ease", "Keys")),
+        Item::Folders => Some(("Browse", "Files")),
         _ => None,
     }
     .map(|(a, b)| (tr(ui, a), tr(ui, b)));

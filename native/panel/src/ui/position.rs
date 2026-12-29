@@ -16,6 +16,7 @@ fn widget_option(widget: Widget) -> (&'static str, WidgetCategory, &'static str)
         Widget::Quick => ("Quick actions", Board, "Run saved operations"),
         Widget::Search => ("Search", Board, "Find tiles on this board"),
         Widget::Lock => ("Layout lock", Board, "Edit layout"),
+        Widget::Folders => ("Folders", Board, "Browse registered folders"),
     }
 }
 
