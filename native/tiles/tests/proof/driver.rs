@@ -85,7 +85,12 @@ impl Dock {
             .and_then(|node| node.bounds())
             .unwrap_or_else(|| panic!("Missing {label}: {:?}", self.labels()));
         assert!(
-            bounds.y0 >= 24. && bounds.y1 <= self.height as f64,
+            bounds.y0 >= 24.
+                && bounds.y1 <= f64::from(self.height)
+                && bounds.x0 >= 0.
+                && bounds.x1 <= f64::from(self.width)
+                && bounds.x1 > bounds.x0
+                && bounds.y1 > bounds.y0,
             "{label}: {bounds:?}"
         );
     }
@@ -146,9 +151,11 @@ impl Dock {
                 let top = if matches!(
                     text,
                     "Board"
+                        | "ボード"
                         | "Adjust"
                         | "Library"
                         | "Setup"
+                        | "設定"
                         | "Local"
                         | "Online"
                         | "Fade"
@@ -501,7 +508,43 @@ impl Dock {
             .cells()
             .any(|(id, r)| id == "tile-fade2" && r.y == 1 && r.width == 2));
         self.press("Add widget");
+        let writes = self.host.applied().len();
+        self.press("Board tools");
+        self.enter("Search widgets", "InFo");
+        self.expect("No matching widgets.");
+        self.press("Clear");
+        self.expect("Quick actions");
+        self.enter("Search widgets", "none-found");
+        let start = Instant::now();
+        self.ctx.input.push_key(cpui::Key::Escape);
+        self.settle();
+        self.log("key", "Escape", start.elapsed());
+        self.expect("Add widget");
+        self.press("Add widget");
+        self.expect("Layer info");
+        self.press("Back to layout");
+        self.press("Add widget");
+        self.enter("Search widgets", "InFo");
+        self.press("Layers");
+        self.press("Show details");
+        self.visible("Layer info");
+        self.visible("Project and layer info");
+        assert!(!self.labels().iter().any(|s| s.contains("Drag to move.")));
+        self.shot("widget-search");
+        self.press("Compact list");
+        self.visible("Layer info");
+        self.shot("widget-compact");
         self.press("Layer info");
+        assert_eq!(self.host.applied().len(), writes);
+        let saved = Board::read(root, 2).unwrap().unwrap();
+        assert_eq!(
+            saved
+                .widgets()
+                .iter()
+                .filter(|(_, kind)| *kind == "info")
+                .count(),
+            1
+        );
         self.press("Done");
         self.press("1");
         self.press("2");
@@ -628,6 +671,19 @@ impl Dock {
             self.expect(label);
             if japanese {
                 self.shot("japanese");
+                let writes = self.host.applied();
+                self.press("ボード");
+                self.press("配置を編集");
+                self.press("ウィジェットを追加");
+                self.enter("ウィジェットを検索", "プロジェクト");
+                self.press("詳細を表示");
+                self.visible("レイヤー情報");
+                self.visible("プロジェクトとレイヤーの情報");
+                self.shot("widget-japanese");
+                self.press("配置編集に戻る");
+                self.press("完了");
+                self.press("設定");
+                assert_eq!(self.host.applied(), writes);
             }
             reload = label;
         }

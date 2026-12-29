@@ -164,6 +164,7 @@ impl Dock {
             .collect::<Vec<_>>();
         assert_eq!(areas.len(), 2);
         assert!(areas[0].y1 <= areas[1].y0);
+        self.visible("Drag to move.");
         self.shot("operation-mixed");
         self.key(cpui::Key::Tab);
         self.key(cpui::Key::Enter);

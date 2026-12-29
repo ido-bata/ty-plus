@@ -1,5 +1,6 @@
 //! Use one CPUI control for the complete footprint of a saved placement.
 //! The declaration order also determines keyboard focus traversal.
+use super::navigation::labels::tr;
 use cpui::{accesskit::Role, Bitmap, Font, Key, Response, Ui};
 use std::{collections::BTreeMap, sync::Arc};
 use ty_plus_tiles::{
@@ -106,6 +107,21 @@ impl Drag {
     }
 }
 
+#[derive(Default)]
+pub struct WidgetPicker {
+    pub query: String,
+    pub category: WidgetCategory,
+    pub details: bool,
+}
+
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+pub enum WidgetCategory {
+    #[default]
+    All,
+    Layers,
+    Board,
+}
+
 /// Search, a draft rectangle and a selected animation belong to one panel.
 #[derive(Default)]
 pub struct Tab {
@@ -115,7 +131,7 @@ pub struct Tab {
     pub board: Option<Arc<Board>>,
     pub focus_search: bool,
     pub(crate) detaching: Option<String>,
-    pub(crate) choosing_widget: bool,
+    pub(crate) widget_picker: Option<WidgetPicker>,
     drag: Option<Drag>,
     pub(crate) chosen: Option<FfxTile>,
     pub background: Option<Arc<dyn Backdrop>>,
@@ -139,6 +155,9 @@ impl Tab {
     ) {
         self.detaching = None;
         self.cancel_drag();
+        if next.is_none() {
+            self.widget_picker = None;
+        }
         if !self.dirty() && !matches!((&self.board, &next), (Some(a), Some(b)) if Arc::ptr_eq(a, b))
         {
             self.selected = self.selected.as_ref().and_then(|(id, _)| {
@@ -207,7 +226,7 @@ impl Tab {
         }
         if self.unlocked && ui.input().keys.contains(&Key::Escape) {
             self.cancel_draft();
-            self.choosing_widget = false;
+            self.widget_picker = None;
         }
         if let Some(drag) = self.drag.take() {
             let input = ui.input();
@@ -311,7 +330,7 @@ struct Face<'a> {
     reason: Option<&'a str>,
 }
 
-fn widget(kind: &str) -> Face<'_> {
+fn widget<'a>(ui: &Ui<'_>, kind: &'a str) -> Face<'a> {
     let (title, item) = match kind {
         "align" => ("Align positions", Item::Align),
         "anchor-point" => ("Move anchors", Item::Anchor),
@@ -323,9 +342,13 @@ fn widget(kind: &str) -> Face<'_> {
         _ => (kind, Item::Unavailable),
     };
     Face {
-        title,
+        title: if item == Item::Unavailable {
+            title
+        } else {
+            tr(ui, title)
+        },
         item,
-        caption: "Widget",
+        caption: tr(ui, "Widget"),
         revision: kind,
         reason: (item == Item::Unavailable).then_some("Not available in this version."),
     }
@@ -389,6 +412,17 @@ fn caption(
     let radius = (radius as f32).min(size.w.min(size.h) * 0.5);
     let theme = ui.theme();
     let label = format!("{} · {}", face.caption, face.title);
+    let compact = match face.item {
+        Item::Info => Some(("Layer", "Info")),
+        Item::Align => Some(("Align", "Layers")),
+        Item::Anchor => Some(("Move", "Anchor")),
+        Item::Quick => Some(("Quick", "Tools")),
+        Item::Search => Some(("Find", "Tiles")),
+        Item::Lock => Some(("Edit", "Layout")),
+        Item::Easing => Some(("Ease", "Keys")),
+        _ => None,
+    }
+    .map(|(a, b)| (tr(ui, a), tr(ui, b)));
     let response = ui
         .canvas(size.w, size.h)
         .keys(&[Key::Enter, Key::Space])
@@ -431,19 +465,61 @@ fn caption(
                 (Item::Library(_), "Review") => "JS",
                 (Item::Library(_), "Group") => "GR",
                 (Item::Library(_), _) => "◆",
-                (Item::Info, _) => "ⓘ",
+                (Item::Info, _) => "Info",
                 (Item::Align | Item::Anchor, _) => "↔",
                 (Item::Search, _) => "Find",
                 (Item::Quick, _) => "Q",
                 (Item::Lock, _) => "Edit",
                 _ => "◇",
             };
+            let (first, second) = if size.w < 80. {
+                compact.unwrap_or((code, face.title))
+            } else {
+                (code, face.title)
+            };
+            let available = (size.w - 10.).max(0.);
+            let compact_font = Font::ui(10.);
+            let wrap = compact.is_none()
+                && size.h >= 46.
+                && size.w >= 44.
+                && paint.measure(compact_font, second) > available;
+            let split = if wrap {
+                let end = second
+                    .char_indices()
+                    .find(|(i, ch)| {
+                        paint.measure(compact_font, &second[..i + ch.len_utf8()]) > available
+                    })
+                    .map_or(second.len(), |(i, _)| i);
+                second[..end]
+                    .rfind(char::is_whitespace)
+                    .filter(|i| {
+                        *i > 0 && paint.measure(compact_font, &second[..*i]) >= available * 0.5
+                    })
+                    .unwrap_or(end)
+            } else {
+                second.len()
+            };
             let lines = [
-                (Font::ui(10.).bold(), code),
-                (Font::ui(11.).bold(), face.title),
+                (Font::ui(10.).bold(), first),
+                (
+                    if wrap {
+                        compact_font
+                    } else {
+                        Font::ui(11.).bold()
+                    },
+                    &second[..split],
+                ),
+                (compact_font, second[split..].trim_start()),
             ];
             for (line, (font, title)) in lines.into_iter().enumerate() {
-                let available = size.w - 12.;
+                if title.is_empty() {
+                    continue;
+                }
+                let font = if size.w >= 44. && paint.measure(font, title) > available {
+                    compact_font
+                } else {
+                    font
+                };
                 let mut end = title.len();
                 if paint.measure(font, title) > available {
                     let space = available - paint.measure(font, "…");
@@ -453,10 +529,14 @@ fn caption(
                         .map_or(title.len(), |(i, _)| i);
                 }
                 let suffix = if end < title.len() { "…" } else { "" };
-                let top = (size.h - 32.) * 0.5 + line as f32 * 14.;
+                let top = if wrap {
+                    (size.h - 40.) * 0.5 + line as f32 * 12.
+                } else {
+                    (size.h - 32.) * 0.5 + line as f32 * 14.
+                };
                 paint.text(
                     font,
-                    (6., top),
+                    (5., top),
                     format_args!("{}{suffix}", &title[..end]),
                     text,
                 );
@@ -506,7 +586,7 @@ impl View<'_> {
         let mut bottom: f32 = 0.;
         for (id, area) in self.board.cells() {
             let face = if let Some(kind) = widgets.get(id) {
-                widget(kind)
+                widget(ui, kind)
             } else if let Some(&(index, tile)) = files.get(id) {
                 if self.board.registration(id) != Some(tile.preset_id.as_str()) || tile.rect != area
                 {

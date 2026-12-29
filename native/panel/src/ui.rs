@@ -286,6 +286,14 @@ impl App for PanelApp {
                     } else if !self.shelf.status.is_empty() {
                         ui.text(tr(ui, &self.shelf.status)).text_sm().muted().w_fill();
                     }
+                    if self.tool == Tool::Presets && self.shelf.editing_layout() && !self.shelf.picking_widget() && !workspace_busy {
+                        let tip = if self.shelf.dirty_layout() {
+                            "Save or cancel before leaving."
+                        } else {
+                            "Drag to move. Resize at a corner."
+                        };
+                        ui.text(tr(ui, tip)).text_sm().muted().w_fill();
+                    }
                 });
                 #[cfg(test)]
                 {
@@ -399,18 +407,15 @@ impl App for PanelApp {
                 };
                 ui.text(title)
                     .text_sm().truncate().w_fill();
+                if self.shelf.picking_widget() {
+                    request = self.shelf.layout(ui, busy);
+                    return;
+                }
                 request = self.shelf.tabs(ui, busy);
                 if request.is_some() {
                     return;
                 }
-                if self.shelf.editing_layout() {
-                    let tip = if self.shelf.dirty_layout() {
-                        "Save or cancel before leaving."
-                    } else {
-                        "Drag to move · resize from the corner"
-                    };
-                    ui.text(tr(ui, tip)).text_sm().muted().truncate().w_fill();
-                } else if navigation::apply_selected(ui, busy || chosen.is_none()).clicked() {
+                if !self.shelf.editing_layout() && navigation::apply_selected(ui, busy || chosen.is_none()).clicked() {
                     activate = chosen;
                 }
                 if self.shelf.empty() && !self.shelf.editing_layout() {

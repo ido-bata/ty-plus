@@ -1,19 +1,22 @@
 //! Layout commands share a panel's selection. They never enter the AE undo stack.
-use super::{grid::Tab, navigation::labels::tr};
+use super::{
+    grid::{Tab, WidgetCategory},
+    navigation::labels::tr,
+};
 use cpui::{Response, Ui};
 use ty_plus_tiles::workspace::{Change, Widget};
 
-fn widget_label(kind: &str) -> Option<&'static str> {
-    Some(match kind {
-        "info" => "Layer info",
-        "easing" => "Easing",
-        "align" => "Align",
-        "anchor-point" => "Move anchors",
-        "quick-actions" => "Quick actions",
-        "search" => "Search",
-        "layout-lock" => "Layout lock",
-        _ => return None,
-    })
+fn widget_option(widget: Widget) -> (&'static str, WidgetCategory, &'static str) {
+    use WidgetCategory::{Board, Layers};
+    match widget {
+        Widget::Info => ("Layer info", Layers, "Project and layer info"),
+        Widget::Easing => ("Easing", Layers, "Capture or paste easing"),
+        Widget::Align => ("Align", Layers, "Align positions"),
+        Widget::Anchor => ("Move anchors", Layers, "Adjust the anchor point"),
+        Widget::Quick => ("Quick actions", Board, "Run saved operations"),
+        Widget::Search => ("Search", Board, "Find tiles on this board"),
+        Widget::Lock => ("Layout lock", Board, "Edit layout"),
+    }
 }
 
 pub fn edit(
@@ -57,25 +60,91 @@ pub fn edit(
         }
     }
     let locked = busy || tab.dirty();
-    let board = tab.board.as_ref()?;
-    let add = ui
-        .button(tr(ui, "Add widget"))
-        .small()
-        .ghost()
-        .disabled(locked)
-        .response();
-    observe("Add widget", add);
-    if add.clicked() && !locked {
-        tab.choosing_widget = !tab.choosing_widget;
+    if tab.widget_picker.is_none() && tab.board.is_some() {
+        let add = ui
+            .button(tr(ui, "Add widget"))
+            .small()
+            .ghost()
+            .disabled(locked)
+            .response();
+        observe("Add widget", add);
+        if add.clicked() && !locked {
+            tab.cancel_draft();
+            tab.widget_picker = Some(Default::default());
+            ui.waker().wake();
+            return None;
+        }
     }
-    if tab.choosing_widget {
+    let board = tab.board.as_ref()?;
+    if let Some(picker) = &mut tab.widget_picker {
+        let back = ui
+            .button(tr(ui, "Back to layout"))
+            .small()
+            .disabled(busy)
+            .clicked();
+        if !busy && (back || ui.input().keys.contains(&cpui::Key::Escape)) {
+            tab.widget_picker = None;
+            ui.waker().wake();
+            return None;
+        }
+        ui.row().gap(4).w_fill().children(|ui| {
+            let placeholder = tr(ui, "Search widgets");
+            ui.text_input(&mut picker.query)
+                .placeholder(placeholder)
+                .w_fill()
+                .response();
+            let clear = ui.key("widget-search-clear", |ui| {
+                ui.button(tr(ui, "Clear"))
+                    .small()
+                    .disabled(picker.query.is_empty() || locked)
+                    .response()
+            });
+            if clear.clicked() && !locked {
+                picker.query.clear();
+            }
+        });
+        ui.row().gap(2).w_fill().children(|ui| {
+            for (label, category) in [
+                ("All", WidgetCategory::All),
+                ("Layers", WidgetCategory::Layers),
+                ("Board tools", WidgetCategory::Board),
+            ] {
+                if super::navigation::tab(ui, label, picker.category == category, locked).clicked()
+                    && !locked
+                {
+                    picker.category = category;
+                }
+            }
+        });
+        let view = if picker.details {
+            "Compact list"
+        } else {
+            "Show details"
+        };
+        if super::navigation::tab(ui, view, picker.details, locked).clicked() && !locked {
+            picker.details = !picker.details;
+        }
+        let query = picker.query.trim().to_lowercase();
         let mut choices: Vec<_> = Widget::ALL
             .into_iter()
-            .filter_map(|widget| Some((widget_label(widget.kind())?, widget)))
+            .filter_map(|widget| {
+                let (name, category, description) = widget_option(widget);
+                if picker.category != WidgetCategory::All && picker.category != category {
+                    return None;
+                }
+                let label = tr(ui, name);
+                [label, tr(ui, description), name]
+                    .into_iter()
+                    .any(|text| text.to_lowercase().contains(query.as_str()))
+                    .then_some((label, description, widget))
+            })
             .collect();
-        choices.sort_unstable_by_key(|&(label, _)| label);
+        choices.sort_unstable_by_key(|&(label, _, _)| label);
+        if choices.is_empty() {
+            ui.text(tr(ui, "No matching widgets.")).muted().w_fill();
+        }
         let mut placement = None;
-        for (label, widget) in choices {
+        for (label, description, widget) in choices {
             let mut registered = board
                 .available_widgets()
                 .filter(|(_, kind)| *kind == widget.kind())
@@ -89,7 +158,16 @@ pub fn edit(
             };
             if ui
                 .key(("widget", widget.kind()), |ui| {
-                    super::navigation::preset(ui, tr(ui, label), false, locked || change.is_none())
+                    let response = ui
+                        .button(label)
+                        .small()
+                        .w_fill()
+                        .disabled(locked || change.is_none())
+                        .response();
+                    if picker.details {
+                        ui.text(tr(ui, description)).text_sm().muted().self_center();
+                    }
+                    response
                 })
                 .clicked()
                 && !locked
@@ -98,9 +176,9 @@ pub fn edit(
             }
         }
         if placement.is_some() {
-            tab.choosing_widget = false;
-            return placement;
+            tab.widget_picker = None;
         }
+        return placement;
     }
     let mut edit = None;
     let mut button = |ui: &mut Ui<'_>, name: &'static str, change: Change, locked: bool| {

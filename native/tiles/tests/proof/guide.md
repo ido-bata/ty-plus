@@ -26,3 +26,5 @@
 クリック、キー、文字列入力を各 1 操作とし、スクロール入力は別に数える。画面・確認の切替は経路ごとに数え、再入力や戻りを明示する。`elapsed_us` はフレーム処理を含む計測時間で、`settle` は入力後の描画と処理待ち。人の迷いや判断時間、利用頻度を推定値で埋めない。操作を省略した場合は成功に数えない。
 
 通常は `native/tiles` で `cargo +stable test --locked --test proof production_tasks` を実行する。`TY_PLUS_PROOF_TAG` に未使用の英数字またはハイフンの名前を指定すると全条件を実行し、`.tmp/runs/panel-proof/<tag>/` に各条件の PPM と `inputs.jsonl` を出力する。再試行には別名を使う。
+
+PR 本文に `<!-- native-panel-proof -->` を入れてから変更を push すると、native-editing が 7 条件で本番パネルの入力試験を実行する。CI の成果物 `native-panel-<検査したマージ SHA>` は 3 日間保存する。`board` は制作操作、`editors` は保存枠の上書きと再利用の記録。途中で失敗した場合も画像が残るため、試験結果と併せて確認する。
