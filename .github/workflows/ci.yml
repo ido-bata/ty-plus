@@ -246,7 +246,32 @@ jobs:
           toolchain: stable
           components: rustfmt, clippy
       - run: bun install --frozen-lockfile --ignore-scripts
+      - name: Enable offscreen panel comparison
+        if: github.event_name == 'pull_request' && contains(github.event.pull_request.body, '<!-- native-panel-proof -->')
+        run: |
+          echo 'TY_PLUS_PROOF_TAG=board' >> "$GITHUB_ENV"
+          echo 'TY_PLUS_OVERWRITE_TAG=editors' >> "$GITHUB_ENV"
       - run: bash native/check.sh
+      - name: Check panel evidence for every dock size
+        if: env.TY_PLUS_PROOF_TAG == 'board'
+        run: |
+          for size in 240-480-1x 360-480-1x 600-480-1x 240-480-2x 360-480-2x 600-480-2x 360-320-1x; do
+            for file in board/"$size"/{inputs.jsonl,board.ppm,widget-search.ppm,widget.ppm,operation-mixed.ppm,arrival-9.ppm} editors/{fade,curve}/"$size"/{inputs.jsonl,saved.ppm,applied.ppm}; do
+              test -s ".tmp/runs/panel-proof/$file" || { echo "Missing panel evidence: $file"; exit 1; }
+            done
+          done
+      - name: Upload offscreen panel evidence
+        if: always() && !cancelled() && env.TY_PLUS_PROOF_TAG == 'board'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: native-panel-${{ github.sha }}
+          path: |
+            .tmp/runs/panel-proof/board/*/*.ppm
+            .tmp/runs/panel-proof/board/*/inputs.jsonl
+            .tmp/runs/panel-proof/editors/*/*/*.ppm
+            .tmp/runs/panel-proof/editors/*/*/inputs.jsonl
+          if-no-files-found: error
+          retention-days: 3
 
 
   # The `storybook` project drives headless Chromium, which holds its shared
