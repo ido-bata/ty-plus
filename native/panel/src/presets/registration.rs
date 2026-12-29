@@ -4,9 +4,11 @@ use crate::ui::navigation::tab;
 use cpui::{Locale, Ui};
 use std::{
     collections::{BTreeMap, BTreeSet},
-    path::PathBuf,
+    path::{Path, PathBuf},
 };
 use ty_plus_tiles::library::{self, Destination, Edit, Entry, New};
+
+const WORKSPACE_FILES: &str = "assets/workspace";
 
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum Creation {
@@ -33,16 +35,27 @@ impl Editor {
         self.query.clear();
         self.on_panel = false;
         self.folder = Some(String::new());
+        self.managed = None;
         self.status.clear();
     }
 
     pub(super) fn browse(&mut self, ui: &mut Ui<'_>, panel: u8) -> Option<Action> {
         if self.selected.is_none() && !self.creating {
-            let hint = tr(ui, "Find a preset or group");
+            let hint = tr(
+                ui,
+                if self.managed.is_some() {
+                    "Filter FFX files"
+                } else {
+                    "Find a preset or group"
+                },
+            );
             ui.text_input(&mut self.query)
                 .placeholder(hint)
                 .w_fill()
                 .response();
+            if self.managed.is_some() {
+                return self.managed_folder(ui);
+            }
             let (add, import, reload) = ui.row().w_fill().gap(2).children(|ui| {
                 for (filter, label) in [(false, "All"), (true, "On panel")] {
                     if tab(ui, label, self.on_panel == filter, false).clicked() {
@@ -59,6 +72,15 @@ impl Editor {
                 return Some(Action::Load);
             }
             if !add && !import {
+                if self.folder.is_some()
+                    && ui
+                        .button(tr(ui, "Browse workspace files"))
+                        .small()
+                        .w_fill()
+                        .clicked()
+                {
+                    return Some(Action::Browse(WORKSPACE_FILES.into()));
+                }
                 self.list(ui, panel);
                 return None;
             }
@@ -233,6 +255,104 @@ impl Editor {
                     .w_fill();
             }
             _ => {}
+        }
+        None
+    }
+
+    fn managed_folder(&mut self, ui: &mut Ui<'_>) -> Option<Action> {
+        let listing = self.managed.as_ref()?;
+        if ui
+            .button(tr(ui, "Back to registrations"))
+            .small()
+            .w_fill()
+            .clicked()
+        {
+            self.managed = None;
+            return None;
+        }
+        ui.text(&listing.path).text_sm().w_fill();
+        if let Some((parent, _)) = listing
+            .path
+            .rsplit_once('/')
+            .filter(|_| listing.path != WORKSPACE_FILES)
+        {
+            if ui
+                .button(tr(ui, "Up one folder"))
+                .small()
+                .w_fill()
+                .clicked()
+            {
+                return Some(Action::Browse(parent.into()));
+            }
+        }
+        if ui
+            .button(tr(ui, "Reload folder"))
+            .small()
+            .w_fill()
+            .clicked()
+        {
+            return Some(Action::Browse(listing.path.clone().into()));
+        }
+        let query = self.query.trim().to_lowercase();
+        let mut shown = false;
+        for name in &listing.folders {
+            if ui.key((&listing.path, name), |ui| {
+                ui.button(format!("{name}/")).small().w_fill().clicked()
+            }) {
+                return Some(Action::Browse(format!("{}/{name}", listing.path).into()));
+            }
+        }
+        let mut registrations = BTreeMap::<String, Vec<&Entry>>::new();
+        for entry in self.entries.iter().filter(|entry| entry.visible()) {
+            if let Some(source) = &entry.path {
+                registrations
+                    .entry(source.replace('\\', "/"))
+                    .or_default()
+                    .push(entry);
+            }
+        }
+        for name in &listing.presets {
+            if !name.to_lowercase().contains(&query) {
+                continue;
+            }
+            shown = true;
+            let path = format!("{}/{name}", listing.path);
+            let existing = registrations.remove(&path).unwrap_or_default();
+            if existing.is_empty() {
+                if ui.key(&path, |ui| {
+                    ui.button(name.as_str()).small().w_fill().clicked()
+                }) {
+                    self.title = Path::new(name)
+                        .file_stem()
+                        .and_then(|stem| stem.to_str())
+                        .unwrap_or(name)
+                        .to_owned();
+                    self.path = path;
+                    self.kind = Creation::File;
+                    self.creating = true;
+                    self.status.clear();
+                    return None;
+                }
+            } else {
+                for entry in existing {
+                    if ui.key((&entry.id, &entry.revision), |ui| {
+                        self.row(
+                            ui,
+                            entry,
+                            &format!("{name} · {} · {}", entry.title, entry.id),
+                        )
+                    }) {
+                        self.select(entry.clone());
+                        return None;
+                    }
+                }
+            }
+        }
+        if !shown {
+            ui.text(tr(ui, "No matching FFX files in this folder."))
+                .text_sm()
+                .muted()
+                .w_fill();
         }
         None
     }

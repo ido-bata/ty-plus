@@ -47,7 +47,7 @@
 | UC-D06 | anchor-point：9 方向 + apply all/comp | mac:自動PASS(AE2027 dev-0140@6ac4db15。top-left) / win:未実施 | #1122 | 独立した静的 2D 層の選択に対して 9 方向と位置補正 | 一部 | 制作 | 全体・コンポ基準、変形、実機の表示位置と Undo を確認 | 未実施 |
 | UC-D07 | info widget：comp/project 情報表示 | mac:未実施(AE2027 dev-0140@6ac4db15 で SKIP: info widget が panel-1 に未 mount。fixture seed が必要) / win:未実施 | #1122 | Quick でコンポと選択層の情報を表示 | 接続 | 読取 | 選択・コンポ切替時の表示内容を実測 | 未実施 |
 | UC-D08 | font-viewer：フォント一覧・選択テキストへ適用 | mac:自動PASS(AE2027 dev-0140@6ac4db15。一覧+search filter。テキスト適用は未カバー) / win:未実施 | #1122 | 既存設定を保持 | なし | 未 | フォント検索、対象テキスト、適用後の書体を確認 | 未実施 |
-| UC-D09 | directory-browser：遷移・filter・選択・preset 実行 | mac:自動PASS(AE2027 dev-0140@6ac4db15。open/search/遷移/選択。preset 実行は未カバー) / win:未実施 | #1122 | 登録済み素材だけをフォルダー別に表示。選んだプリセットは既存のボード配置を開き、明示的に適用する | 一部 | 未 | ファイルシステムの閲覧と閲覧位置の保存は未対応。実ドックで移動・絞り込み・適用を確認 | 未実施 |
+| UC-D09 | directory-browser：遷移・filter・選択・preset 実行 | mac:自動PASS(AE2027 dev-0140@6ac4db15。open/search/遷移/選択。preset 実行は未カバー) / win:未実施 | #1122 | 登録済み素材をフォルダー別に表示。`assets/workspace` 内の FFX は絞り込んで選び、確認後に登録できる。プリセットはボードで明示的に適用する | 一部 | 未 | 管理範囲外の閲覧と閲覧位置の保存は未対応。管理フォルダーの新しい入力試験と実ドックでの動作を確認 | 未実施 |
 | UC-D10 | menu/quick-actions：クイック実行 | mac:自動PASS(AE2027 dev-0140@6ac4db15) / win:未実施 | #1122 | Quick とタイルが名前付き Fade・Easing を再計算し、再確認から適用 | 一部 | 要求 | 他のクイック操作、実機での対象切替と連続実行を確認 | 未実施 |
 | UC-D11 | widget state 永続化（widgets/state/*.json） | mac:自動PASS(AE2026, 2026-11-15) / mac(AE2027 dev-0140@6ac4db15):未実施(SKIP: easing widget が panel-1 に未 mount。fixture seed が必要) / win:自動PASS | #1121・#1122 | 設定の保存とパネルごとの履歴 | 一部 | 配置 | 既存の各ウィジェット状態を保存し再読込 | 未実施 |
 | UC-D12 | 破損 widgets.json で起動・編集 | mac:自動PASS(AE2027 dev-0140@6ac4db15) / win:未実施 | #1121 | 未知の定義を持つ素材を保護 | 一部 | 移行 | 破損した定義の検出から復旧・編集まで確認 | 未実施 |

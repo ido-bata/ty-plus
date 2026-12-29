@@ -399,6 +399,49 @@ fn folder_navigation_keeps_execution_explicit() {
 }
 
 #[test]
+fn managed_folder_only_registers_on_confirmation() {
+    with_dock("managed", |root, dock| {
+        let sub = root.join("assets/workspace/制作 Files");
+        fs::create_dir(&sub).unwrap();
+        let path = sub.join("Arrival.ffx");
+        fs::write(&path, b"local preset").unwrap();
+        fs::write(sub.join("Other.ffx"), b"other").unwrap();
+        let entries = || ty_plus_tiles::library::entries(root).unwrap();
+        let before = entries().len();
+        dock.press("Library");
+        dock.press("Folders");
+        dock.press("Browse workspace files");
+        dock.press("*fade-in.ffx");
+        dock.expect("ID fade-in");
+        dock.press("Back to library");
+        assert_eq!(entries().len(), before);
+        dock.press("制作 Files/");
+        dock.enter("Filter FFX files", "aRri");
+        dock.expect("Arrival.ffx");
+        assert!(!dock.labels().iter().any(|s| s.contains("Other.ffx")));
+        let _ = dock.point("Arrival.ffx");
+        dock.visible("Arrival.ffx");
+        dock.settled_shot("filtered");
+        dock.press("Arrival.ffx");
+        dock.press("Back to library");
+        assert_eq!(entries().len(), before);
+        dock.press("Arrival.ffx");
+        dock.press("Verify and register");
+        assert_eq!(entries().len(), before + 1);
+        dock.press("2");
+        dock.press("Place on panel 2");
+        dock.press("Show on panel 2");
+        assert!(dock.host.applied().is_empty());
+        dock.press("Apply selected preset");
+        dock.applied("ffx");
+        let writes = dock.host.presets();
+        assert_eq!(writes.len(), 1);
+        assert_eq!(writes[0].0, path);
+        assert_eq!(fs::read(path).unwrap(), b"local preset");
+    });
+}
+
+#[test]
 fn toolbar_preferences_follow_the_board() {
     with_dock("toolbar", |root, dock| {
         use ty_plus_tiles::workspace::toolbar::Toolbar;
