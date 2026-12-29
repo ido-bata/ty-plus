@@ -202,6 +202,10 @@ fn backup_reopens_all_panels_and_reuses_the_named_operation_on_a_new_composition
     let base = run.path();
     let (location, root) = create(base);
     populate(&root);
+    let browser = "widgets/state/directory-browser.json";
+    fs::create_dir_all(root.join("widgets/state")).unwrap();
+    let catalog = br#"{ "version":1, "rows":[{"id":"panel-2","future":true}] }"#;
+    fs::write(root.join(browser), catalog).unwrap();
     fs::create_dir_all(root.join("panels")).unwrap();
     for n in 1..=5 {
         let doc = serde_json::json!({
@@ -250,6 +254,8 @@ fn backup_reopens_all_panels_and_reuses_the_named_operation_on_a_new_composition
     assert_eq!(restored, location.open(Choice::Resume, visible).unwrap());
     assert_ne!(restored, root);
     assert_ne!(restored, other);
+    assert_eq!(fs::read(restored.join(browser)).unwrap(), catalog);
+    assert_eq!(fs::read(root.join(browser)).unwrap(), catalog);
     assert!(!old.visible());
     assert!(library::named_recipes(&other).unwrap().is_empty());
     for n in 1..=5 {
