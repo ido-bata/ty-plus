@@ -12,9 +12,11 @@
 
 [J-first ボードを見る](screens/flows/jFirst.webp)
 
-## J-share：公開リンクを送り、受け手が After Effects で使う
+## J-share：パッケージを管理する、または公開リンクを共有する
 
-投稿者は Home または Tools の **Publish a tool** を選び、必要なら[サインイン](screens/viewport/creator/dashboardSignIn.webp)します。[Publish](screens/viewport/creator/publish.webp) で Ease Curve Pack の ZIP と公開情報を入力し、受け手向けの表示を確認して公開します。[Dashboard](screens/viewport/creator/dashboard.webp) で公開状態とリビジョンを確認し、**Copy link** で取得した URL を送ります。
+既存パッケージを管理する場合は、[未認証の Home](screens/viewport/home.webp) のヘッダーから **Sign in** を選びます。[認証画面](screens/viewport/creator/dashboardSignIn.webp) で Google または GitHub を選ぶと、[Dashboard](screens/viewport/creator/dashboard.webp) に進みます。[認証済みの Home](screens/viewport/creator/homeSignedIn.webp) ではヘッダーの **Dashboard** から直接開けます。どちらの経路でも公開フォームは通りません。
+
+新規公開は別の入口です。Home または Tools で **Publish a tool** を選び、必要なら認証して [Publish](screens/viewport/creator/publish.webp) へ進みます。Ease Curve Pack の ZIP と公開情報を入力し、受け手向けの表示を確かめて公開します。Dashboard で公開状態とリビジョンを確認し、**Copy link** で取得した URL を送ります。
 
 受け手はサインインせずに[パッケージ詳細](screens/viewport/itemEasePack.webp)を開けます。前提を確認し、**Download package** から ZIP を取得します。パネルを導入済みなら Preset Library に取り込み、ワークスペースに配置して実行します。未導入なら先に **Get ty-plus** へ進みます。パネルを使わない単体 `.jsx` の手順は、[Work Area from Selection](screens/viewport/itemWorkArea.webp) を参照してください。
 

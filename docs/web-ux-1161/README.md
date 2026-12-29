@@ -10,7 +10,9 @@
 | --- | --- |
 | **Explore tools** | [Tools](screens/viewport/tools.webp)。名前や説明で検索し、Presets、Scripts、Plugins、Footage で絞り込みます。[Plugins が 0 件](screens/viewport/toolsEmpty.webp)のときは件数とフィルター解除を表示し、[接続できないとき](screens/viewport/toolsOffline.webp)は再試行を案内します。 |
 | **Get ty-plus** | [Get ty-plus](screens/viewport/getTyPlus.webp)。OS を選び、ZXP インストーラーまたは手動インストール用 ZIP を入手します。 |
-| **Publish a tool** | 未認証なら [Dashboard のサインイン](screens/viewport/creator/dashboardSignIn.webp)を経由し、認証済みなら直接 [Publish](screens/viewport/creator/publish.webp) へ。Tools にも同じ入口を置きます。 |
+| **Publish a tool** | [Publish](screens/viewport/creator/publish.webp) へ進みます。未認証なら [Sign in](screens/viewport/creator/dashboardSignIn.webp) を経由し、認証後に Publish へ戻ります。Tools にも同じ入口を置きます。 |
+
+公開済みのパッケージを管理するだけなら、公開フォームを開く必要はありません。[未認証の Home](screens/viewport/home.webp) ではヘッダーの **Sign in** を選び、Google または GitHub で認証して [Dashboard](screens/viewport/creator/dashboard.webp) へ進みます。[認証済みの Home](screens/viewport/creator/homeSignedIn.webp) では同じ位置に **Dashboard** が表示されます。フッターの **Manage packages** からも、認証状態に応じて同じ管理画面へ進めます。
 
 ツール詳細では、何が変わるか、何が必要か、どのファイルを取得するかを示します。Tools が実データとして扱うカタログ項目は公式の [Work Area from Selection](screens/viewport/itemWorkArea.webp) 1 件です。パネルなしでも実行できる単体の `.jsx` です。[Ease Curve Pack](screens/viewport/itemEasePack.webp) は、パネルの Preset Library に取り込む ZIP を想定した共有例で、実際の掲載件数には含めません。
 
@@ -43,20 +45,24 @@ Dashboard と Tools は、左右の余白を除いた利用可能な幅を使い
 
 | 基本入力 | 既定値 |
 | --- | --- |
-| `bg` / `surface` | `#0B0C0E` / `#1A1D22` |
-| `text` / `accent` | `#F2F5FA` / `#69B5FF` |
+| `bg` / `surface` | `#1D1D1D` / `#252525` |
+| `text` / `accent` | `#F2F2F2` / `#69B5FF` |
 | `gap` / `body` / `radius` | `8` / `14` / `6` px |
 | `line` / `hover` | `1` px / `0.08` |
 
 `tight` はアイコンとラベル、`gap` は操作部品、`group` は関連するまとまり、`section` は画面内の区画を離す間隔です。角は内側の入力枠やバッジに `inset`、一般の操作部品に `radius`、カードなど外側の枠に `outer` を使います。文字は補足に `caption`、通常のラベルに `body`、グループ見出しに `title` を割り当てます。表示用の大見出しやロゴの寸法はこの尺度とは別です。
 
-通常の枠は `text` を `pressed` の強さで重ね、太さを `line` とします。フォーカス枠は `accent` と `ring`。ホバーと押下では `surface` に `text` をそれぞれ `hover`、`pressed` の強さで重ねます。主ボタンのホバーでは下地を `accent`、重ねる色を `bg` にします。選択状態は `surface` に `accent` を `pressed` の強さで重ね、枠とチェックでも示します。無効状態は不透明度 `0.4`。公開済み・下書き・公開取り消しはラベルと異なるアイコンで区別します。Tokens と Settings にある操作状態の見本は静止画で、操作による状態遷移は実装していません。
+画面の地に `bg`、パネルに `surface`、パネル内の入力欄・操作部品・カードに `control`（`#2D2D2D`）を使います。内側はパネルより少し明るくし、影で盛り上がりやくぼみを付けません。通常の枠は `edge`（`#0E0E0E`）。フォーカス時は `focusEdge`（`#454545`）に色だけを変え、枠の太さは `line` のままにします。
+
+ホバーと押下では `control` に `text` をそれぞれ `hover`、`pressed` の強さで重ねます。主ボタンのホバーでは `accent` に `bg` を重ねます。選択は `control` に `accent` を重ねた面とチェックで伝え、枠には `edge` を使います。無効状態の不透明度は `0.4`。公開済み・下書き・公開取り消しは、ラベルとアイコンで区別します。
+
+Tokens と Settings は静止した状態見本です。同じラベルの通常時とフォーカス時を並べていますが、実際の操作でキーボードフォーカスを見分けられるかは別途評価が必要です。この配色は設計上の指定であり、現行の製品コードを変更したものではありません。
 
 ### 入力を変更したら Pen Execute で派生値を更新する
 
-色は参照先の変更に追従します。数値の派生値は、基本入力を変更したあとに以下を Pen Execute で実行して更新します。`hoverPaint` と `pressedPaint` は、グラデーションの変数指定が要求する百分率への変換です。
+基本入力を変更したら、以下を Pen Execute で実行して派生値を更新します。枠色は `bg`、操作部品の内側の色は `surface` から求めます。`accent` を変えても枠色は変わりません。`hoverPaint` と `pressedPaint` は、グラデーションに渡す百分率です。
 
-`hover` の入力範囲は `0` 以上 `0.5` 以下です。間隔・角・線幅の `gap`、`radius`、`line` には有限の正の値を使います。文字が読めるよう、`body` は 14px 以上（`caption` は 12px 以上）を目安にし、調整後は Web と幅の狭い CEP の両方で、文字や枠が収まることを確かめます。
+`bg` と `surface` は `#RRGGBB` 形式の暗い無彩色にし、`surface` を `bg` より明るくします。`hover` は `0` 以上 `0.5` 以下、`gap`、`radius`、`line` は有限の正の値です。`body` は 14px 以上（`caption` は 12px 以上）を目安にし、Web と幅の狭い CEP の両方で文字や枠が収まることを確かめます。
 
 ```js
 const { variables: v } = GetVariables();
@@ -65,11 +71,20 @@ const g = v.gap.value, r = v.radius.value, b = v.body.value;
 const w = v.line.value, h = v.hover.value;
 const derived = {
   tight: g / 2, group: g * 2, section: g * 4,
-  inset: Math.max(0, r - w), outer: r + g / 2, ring: 2 * w,
+  inset: Math.max(0, r - w), outer: r + g / 2,
   pressed: Math.min(1, h * 2), caption: b - 2, title: b + 6,
   hoverPaint: 100 * h, pressedPaint: 100 * Math.min(1, h * 2),
 };
 SetVariables(Object.fromEntries(Object.entries(derived).map(([k, x]) => [k, num(x)])));
+const gray = n => '#' + Math.min(255, Math.max(0, Math.round(n)))
+  .toString(16).padStart(2, '0').repeat(3);
+const level = parseInt(v.bg.value.slice(1, 3), 16);
+const color = value => ({ type: 'color', value });
+SetVariables({
+  edge: color(gray(Math.floor(level / 2))),
+  focusEdge: color(gray(level + 40)),
+  control: color(gray(parseInt(v.surface.value.slice(1, 3), 16) + 8)),
+});
 ```
 
 ## ロゴは文字と周囲の余白ごと再利用する
