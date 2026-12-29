@@ -6,7 +6,7 @@ use crate::fixture::AeContext;
 use crate::{
     dock::Lease,
     host,
-    ui::navigation::{labels::tr, preset},
+    ui::navigation::{labels::tr, preset_row},
 };
 #[cfg(not(test))]
 use aepic_core::AeContext;
@@ -630,7 +630,14 @@ impl Editor {
             if let Some(Some((bitmap, _))) = self.thumbnails.get(&entry.id) {
                 ui.image(bitmap).size(32, 32).alt(&entry.title);
             }
-            preset(ui, label, self.selected.as_ref() == Some(&entry.id), false).clicked()
+            preset_row(
+                ui,
+                label,
+                self.selected.as_ref() == Some(&entry.id),
+                false,
+                true,
+            )
+            .clicked()
         })
     }
 

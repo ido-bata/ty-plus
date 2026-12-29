@@ -465,6 +465,24 @@ pub fn spatial_scene(host: &Host<'_>) -> Result<spatial::Scene, Failed> {
 }
 
 pub fn spatial_apply(host: &Host<'_>, plan: spatial::Arrangement) -> Result<String, Failed> {
+    let geometry: Vec<_> = plan
+        .changes
+        .edits
+        .iter()
+        .map(|edit| {
+            json!({
+                "layer": edit.after.id,
+                "position": edit.after.position.xy,
+                "anchor": edit.after.anchor.xy,
+            })
+        })
+        .collect();
+    host.ae
+        .state
+        .lock()
+        .unwrap()
+        .changes
+        .push(json!({"geometry": geometry}));
     host.ae.record("align geometry");
     let count = plan.changes.edits.len();
     Ok(if count == 1 {

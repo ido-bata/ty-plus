@@ -137,7 +137,7 @@ impl Editor {
         ui.text(format!("{} · ID {}", tr(ui, &entry.kind), entry.id))
             .text_sm()
             .muted()
-            .w_fill();
+            .self_center();
         if let Some(reason) = entry.unavailable {
             ui.text(reason).w_fill();
             return None;
@@ -275,6 +275,7 @@ impl Editor {
         if ui
             .button(tr(ui, "Back to registrations"))
             .small()
+            .ghost()
             .w_fill()
             .clicked()
         {
@@ -290,6 +291,7 @@ impl Editor {
             if ui
                 .button(tr(ui, "Up one folder"))
                 .small()
+                .ghost()
                 .w_fill()
                 .clicked()
             {
@@ -299,6 +301,7 @@ impl Editor {
         if ui
             .button(tr(ui, "Reload folder"))
             .small()
+            .ghost()
             .w_fill()
             .clicked()
         {
@@ -481,7 +484,7 @@ impl Editor {
                 ui.text(format!("ID {}", entry.id))
                     .text_sm()
                     .muted()
-                    .w_fill();
+                    .self_center();
             }
             let panels = entry
                 .panels
@@ -503,7 +506,7 @@ impl Editor {
             ui.text(format!("{kind} · {placement}"))
                 .text_sm()
                 .muted()
-                .w_fill();
+                .self_center();
             if let Err(reason) = library::destination(entry) {
                 ui.text(tr(ui, reason)).text_sm().w_fill();
             }
