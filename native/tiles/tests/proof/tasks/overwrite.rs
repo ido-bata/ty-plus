@@ -385,11 +385,35 @@ fn toolbar_preferences_follow_the_board() {
         dock.press("top-left");
         dock.press("Toolbar");
         dock.press("Use vertical toolbar");
+        let _ = dock.point("Collapse");
+        {
+            let tree = dock.ctx.accessibility();
+            let bounds = |label: &str| {
+                tree.nodes
+                    .iter()
+                    .map(|(_, n)| n)
+                    .find(|n| n.label() == Some(label))
+                    .unwrap()
+                    .bounds()
+                    .unwrap()
+            };
+            let a = bounds("Collapse");
+            let b = bounds("Widgets");
+            let c = bounds("Toolbar");
+            assert!(
+                a.y1 <= b.y0 && b.y1 <= c.y0 && a.x0 <= 12.0 && b.x0 <= 12.0 && c.x0 <= 12.0,
+                "{a:?} {b:?} {c:?}"
+            );
+        }
+        dock.shot("vertical");
         dock.press("Collapse");
         dock.press("1");
         dock.expect("Widgets");
         dock.press("2");
         dock.expect("Show tools");
+        let _ = dock.point("Show tools");
+        dock.visible("Show tools");
+        dock.shot("collapsed");
         let saved = Toolbar::read(root, 2).unwrap();
         assert_eq!(saved.controls.position, "top-left");
         assert!(saved.controls.collapsed && saved.controls.vertical);
