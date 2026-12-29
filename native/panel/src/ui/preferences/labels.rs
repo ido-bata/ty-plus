@@ -81,6 +81,7 @@ pub fn tr<'s>(ui: &Ui<'_>, message: &'s str) -> &'s str {
         "Confirm registration" => "登録を確認",
         "Confirm package install" => "パッケージのインストールを確認",
         "Remove registration" => "登録を削除",
+        "Delete original" => "原本を削除",
         "Review script…" => "スクリプトを確認…",
         "Trust and run" => "信頼して実行",
         "Rename" => "名前を変更",
