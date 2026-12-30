@@ -2,7 +2,7 @@
 
 [制作パネルの設計と実装資料](observed/panel.md) ｜ [編集用 Pen](ty-plus.pen) ｜ [操作の流れ](flows.md) ｜ [ソースと Story の対応](ledger/README.md)
 
-普段の作業は、手持ちの素材をもう一度使うことです。素材を探す、入手する、置く、実行する操作を分け、配置済みの素材を使うたびに一覧へ戻らずに済むようにします。
+映像制作で使うプラグイン、スクリプト、プリセットを無料で探し、作者や入手先をたどるための設計です。作品を使うだけでも、原典のリンクを渡すだけでも完結します。Creative Commons の共有の考え方を取り入れますが、利用条件は作品ごとに作者が定めます。
 
 | 調べたいこと | 実装の画面と操作後 | 設計の全体 |
 | --- | --- | --- |
@@ -15,12 +15,19 @@
 CEP と CPUI は、Pen の **Panel** ページで同じ作業面とウィジェットを使います。設計の単体画像は `screens/panel/`、配布版との比較は `screens/comparison/` にあります。`observed/` と `storybook/` は実装を確認する資料です。配布中の CEP と Native は同じインストーラーから開けるものではありません。[撮影条件](observed/README.md)も参照してください。
 
 ## 目的から画面を選ぶ
+**探す・渡す**　[トップ](screens/pages/home.webp)で目的を選び、[ソフト](screens/pages/browse/filterBySoftware.webp)や[作者](screens/pages/browse/searchByAuthor.webp)で絞り込めます。[Work Area from Selection](screens/pages/itemWorkArea.webp) は単体の JSX を取得できます。[HL_Blobox](screens/pages/browse/itemBlobox.webp) は作者の配布先を案内する設計例で、掲載や動作確認はしていません。[互換性が未確認の状態と提供停止](screens/pages/browse/compatibilityStates.webp)は区別します。
 
-[Home](screens/viewport/home.webp) の検索欄と作品棚から [Tools](screens/viewport/tools.webp) へ進めます。[本体の導入](screens/viewport/getTyPlus.webp)と[新規投稿](screens/viewport/creator/publish.webp)は別の入口です。作品棚の画像と掲載例は設計用です。
+[タブレットの一覧](screens/pages/tablet/home.webp)から[詳細](screens/pages/tablet/item.webp)へ進めます。[共有リンク](screens/pages/browse/sharedLink.webp)には検索条件を含めません。スマートフォンでは[コピー](screens/pages/mobile/shareCopied.webp)できなければ[URL を選択](screens/pages/mobile/shareCopyFallback.webp)できます。ここまでログインは不要です。
 
-[サインイン](screens/viewport/creator/dashboardSignIn.webp)後は [Packages](screens/viewport/creator/dashboard.webp) で作品を探し、**Manage package** で個別管理を開きます。公開中の作品にはリンクをコピーする操作があり、[その場で結果を返します](screens/pages/workbench/actions.webp)。[実装との比較](screens/comparison/dashboard.webp)には同じ試験データ 2 件を使っています。
+**掲載する**　[本人の投稿](screens/pages/publish.webp)では、ZIP と [GitHub Release](screens/pages/creator/github.webp) のどちらから始めても、対象の版、利用条件、[公開時の表示](screens/pages/creator/preview.webp)を確認します。第三者が紹介する場合は[原典 URL の重複](screens/pages/submission/introductionDuplicate.webp)を調べ、[自分の言葉で紹介](screens/pages/submission/introductionNew.webp)します。[リンクだけの紹介](screens/pages/submission/introduction.webp)では本体を預かりません。
 
-[Publish](screens/viewport/creator/publish.webp) では、配布元を選んでから作品情報と配布ファイルを入力します。ZIP では入力情報からマニフェストを生成します。**Save ZIP draft** は非公開のまま保存し、**Review public preview** は [公開詳細](screens/viewport/itemEasePack.webp) と同じ部品で [公開前の見え方](screens/viewport/review/preview.webp)を確認します。[GitHub Release](screens/viewport/review/github.webp) は別経路で、下書き保存はありません。公開操作でサーバーが ZIP を取得・検証し、そのまま公開します。
+第三者が本体を配布するには、その版と同梱物を対象とするライセンスか個別の許諾が必要です。[再配布の根拠](screens/pages/submission/redistribution.webp)は[版ごと](screens/pages/submission/versionEvidence.webp)に確認します。[匿名で掲載しても原作者を表示](screens/pages/submission/distribution.webp)し、[同意や許諾の記録](screens/pages/submission/auditReceipt.webp)は公開しません。
+
+**権利を申し立てる**　[作品詳細の窓口](screens/pages/rights/entry.webp)からログインせずに[申立て](screens/pages/rights/claim.webp)を送り、[受付番号](screens/pages/rights/claimReceipt.webp)を受け取れます。運営は必要に応じて[対象の版を一時保留](screens/pages/rights/hold.webp)し、[復帰か撤回か](screens/pages/rights/outcome.webp)を判断して[結果を通知](screens/pages/rights/history.webp)します。
+
+**制作環境を整える**　[導入済みの一覧](screens/pages/env/installed.webp)で[更新・保留・復旧](screens/pages/env/installUpdate.webp)を選びます。共同制作では[案件定義](screens/pages/env/exportDefinition.webp)を渡し、[別の PC と照合](screens/pages/env/compare.webp)して終えられます。[導入の確認](screens/pages/env/installPreview.webp)は別の操作です。[案件間で必要な版が違う場合](screens/pages/env/projectConflict.webp)も自動で切り替えず、[外部管理のファイル](screens/pages/env/installer.webp)には触れません。
+
+**掲載を管理する**　[サインイン](screens/pages/system/dashboardSignIn.webp)後に [Packages](screens/pages/system/dashboard.webp) から作品を選びます。[実装との比較](screens/comparison/dashboard.webp)には同じ試験データ 2 件を使っています。
 
 [個別管理](screens/pages/manage.webp)では公開履歴を比較し、既存の版を書き換えずに新しい版を作ります。[版番号が重複した場合](screens/viewport/owner/version-conflict.webp)は入力欄で対処し、公開前に作品名と版を確認します。[旧版の提供停止](screens/pages/workbench/retire-version.webp)では現在の版が残ります。[掲載全体の公開停止](screens/viewport/review/revoke.webp)は別の操作です。どちらも利用者の端末にあるコピーは消しません。
 
@@ -148,4 +155,4 @@ CEP の追加分では、カードとプリセットタイルのホバー、カ�
 
 ## プレビューの読み方
 
-`screens/pages/` は画面全体と設計シート、`screens/viewport/` は画面上部の 1440×900、`screens/flows/` は利用手順のボードです。`assets/` にはパネル実写とその切り出し、サムネイル用のオリジナル作例が入っています。これらは画面設計の資料であり、公開機能の実装や動作確認の結果ではありません。
+`screens/pages/` は画面全体と設計シート、`screens/viewport/` は画面上部の 1440×900（頭と同じ高さの画面では全長へ統合）、`screens/flows/` は利用手順のボードです。`assets/` にはパネル実写とその切り出し、サムネイル用のオリジナル作例が入っています。これらは画面設計の資料であり、公開機能の実装や動作確認の結果ではありません。

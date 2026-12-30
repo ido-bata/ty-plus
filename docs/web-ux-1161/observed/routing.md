@@ -8,7 +8,7 @@
 | --- | --- |
 | [公開リンクをコピー](../screens/pages/workbench/actions.webp) | ボタンの横に完了を表示します。クリップボードを使えないときは、同じ作品のアドレスを選択してコピーできます。 |
 | [一覧を更新](../screens/flows/account.webp) | 成功するまで直前の結果を保ち、一覧の中に再試行を置きます。認証の期限が切れた場合は、非公開の行を隠してサインインへ戻ります。 |
-| [サインイン](../screens/viewport/review/signin-failed.webp)・[版を入力](../screens/viewport/owner/version-conflict.webp)・[Release を確認](../screens/pages/owner/sync-error.webp) | 失敗した認証サービスや入力欄のそばで、何を直せばよいか伝えます。既知のエラーコードがある場合は参照できます。 |
+| [サインイン](../screens/pages/creator/signin-failed.webp)・[版を入力](../screens/viewport/owner/version-conflict.webp)・[Release を確認](../screens/pages/owner/sync-error.webp) | 失敗した認証サービスや入力欄のそばで、何を直せばよいか伝えます。既知のエラーコードがある場合は参照できます。 |
 | [パネルで取得する](../screens/flows/panel-handoff.webp) | 作品と版を固定して、該当画面で待機、確認、失敗を表示します。応答がないことを成功とは扱いません。 |
 | [適用・配置](../screens/dock/fade.webp) | 適用ボタンの反応とコンポジションの変化で確認します。一部だけ失敗した場合は対象のそばに残し、再実行する前に影響を確認します。 |
 | [配信記事](notices/inbox.webp) | 記事を閉じたら同じ行に戻ります。既読状態を変えても別の通知は出しません。 |

@@ -6,9 +6,9 @@
 
 | 入口・状態 | 公開 | release | 提案・Pen ID | 操作と変更理由 |
 | --- | --- | --- | --- | --- |
-| `/` home | [先頭](../observed/web/home.webp) / [全長](../observed/web/home-full.webp) | [先頭](../observed/release/home.webp) / [全長](../observed/routes/home-full.webp) | [`lRgMg`](../screens/viewport/home.webp) / [全長](../screens/pages/home.webp) | 検索と作品棚を先頭に置く。本体の入手先と再利用の例はその下に残す。 |
+| `/` home | [先頭](../observed/web/home.webp) / [全長](../observed/web/home-full.webp) | [先頭](../observed/release/home.webp) / [全長](../observed/routes/home-full.webp) | [`lRgMg`](../screens/viewport/home.webp) / [全長](../screens/pages/home.webp) | 目的とソフトから探す。AE パネルの実演は Features に移動。 |
 | `/features` features | [先頭](../observed/web/features.webp) | [先頭](../observed/release/features.webp) | [`WJJmC`](../screens/viewport/utility/features.webp) / [全長](../screens/pages/utility/features.webp) | 統合：機能名を覚える前に、制作例から該当手順へ。 |
-| `/download` download | [先頭](../observed/web/download.webp) / [全長](../observed/web/download-full.webp) | [先頭](../observed/release/download.webp) | [`r0LAEe`](../screens/viewport/getTyPlus.webp) / [全長](../screens/pages/getTyPlus.webp) | 移動：端末の選択から配布物と起動の確認へ。常設ナビの二重導線は廃止。 |
+| `/download` download | [先頭](../observed/web/download.webp) / [全長](../observed/web/download-full.webp) | [先頭](../observed/release/download.webp) | [`r0LAEe`](../screens/pages/getTyPlus.webp) / [全長](../screens/pages/getTyPlus.webp) | 移動：端末の選択から配布物と起動の確認へ。常設ナビの二重導線は廃止。 |
 | `/changelog` changelog | [先頭](../observed/web/changelog.webp) | [先頭](../observed/release/changelog.webp) | [`Uvv04`](../screens/viewport/utility/changelog.webp) / [全長](../screens/pages/utility/changelog.webp) | 維持：変更点を確認してから導入判断に戻る。 |
 | `/docs` docs | [先頭](../observed/web/docs.webp) / [全長](../observed/web/docs-full.webp) | [先頭](../observed/release/docs.webp) / [全長](../observed/routes/docs-full.webp) | [`E3BOW`](../screens/viewport/docs.webp) / [全長](../screens/pages/docs.webp) | 移動：読み物に行長の上限を設け、作業別に移動。 |
 | `/support` support | [先頭](../observed/web/support.webp) / [全長](../observed/web/support-full.webp) | [先頭](../observed/release/support.webp) | [`QbOz7`](../screens/viewport/support.webp) / [全長](../screens/pages/support.webp) | 統合：症状を選び、同じ操作を再試行。失敗が続く場合だけ報告。 |
@@ -19,9 +19,9 @@
 | `/submission` submission | [先頭](../observed/legal/submission.webp) | [先頭](../observed/routes/submission.webp) | [`vbn4F`](../screens/viewport/utility/submission.webp) / [全長](../screens/pages/utility/submission.webp) | 維持：権利を確認して投稿に戻る。 |
 | `/catalog?q=work` search | [先頭](../observed/catalog/search.webp) | [先頭](../observed/routes/search.webp) | [`FRZMM`](../screens/pages/browse/search.webp) | 維持：work で 1 件。戻るときに検索語と位置を復元。 |
 | `/catalog?q=zz-evidence-zz` noresults | [先頭](../observed/catalog/noresults.webp) | [先頭](../observed/routes/noresults.webp) | [`tEFll`](../screens/viewport/states/toolsEmpty.webp) / [全長](../screens/pages/states/toolsEmpty.webp) | 維持：通信成功で 0 件。条件を解除する。検索語は環境別。 |
-| `/catalog/no-evidence-item` missing | [先頭](../observed/catalog/missing.webp) | [先頭](../observed/routes/missing.webp) | [`z5CiaK`](../screens/viewport/review/unavailable.webp) / [全長](../screens/pages/creator/unavailable.webp) | 統合：不存在、下書き、撤回を公開側で区別しない。 |
+| `/catalog/no-evidence-item` missing | [先頭](../observed/catalog/missing.webp) | [先頭](../observed/routes/missing.webp) | [`z5CiaK`](../screens/pages/creator/unavailable.webp) / [全長](../screens/pages/creator/unavailable.webp) | 統合：不存在、下書き、撤回を公開側で区別しない。 |
 | `/catalog` catalog-error | — | [先頭](../observed/routes/catalog-error.webp) | [`YUwNL`](../screens/viewport/states/toolsOffline.webp) / [全長](../screens/pages/states/toolsOffline.webp) | 維持：未取得を 0 件と扱わず、同じ条件で再試行。 |
-| `/dashboard` anonymous | [先頭](../observed/legal/dashboard.webp) | [先頭](../observed/account/anonymous.webp) | [`KVHUO`](../screens/viewport/creator/dashboardSignIn.webp) / [全長](../screens/pages/system/dashboardSignIn.webp) | 移動：認証は管理と投稿の入口だけ。公開情報の取得は匿名。 |
+| `/dashboard` anonymous | [先頭](../observed/legal/dashboard.webp) | [先頭](../observed/account/anonymous.webp) | [`KVHUO`](../screens/pages/system/dashboardSignIn.webp) / [全長](../screens/pages/system/dashboardSignIn.webp) | 移動：認証は管理と投稿の入口だけ。公開情報の取得は匿名。 |
 | `/dashboard` sessionwait | — | [先頭](../observed/account/sessionwait.webp) | [`YyVOZ`](../screens/pages/account/pending.webp) | 維持：認証確認中は管理対象を出さない。 |
 | `/dashboard` sessionerror | — | [先頭](../observed/account/sessionerror.webp) | [`DRH1o`](../screens/pages/account/session-error.webp) | 移動：確認できないときは再試行。ログアウトとは判定しない。 |
 | `/dashboard` expired | — | [先頭](../observed/account/expired.webp) | [`r21MxU`](../screens/pages/account/expired.webp) | 維持：期限切れで一覧を隠し、再認証する。 |

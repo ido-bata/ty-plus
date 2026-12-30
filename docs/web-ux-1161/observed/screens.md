@@ -541,7 +541,8 @@ Directory のボードでは、フォルダーの一覧、絞り込み、グル�
 | 画面・状態 | Pen ID | 幅 × 高さ |
 | --- | --- | ---: |
 | [flow-overview](../screens/flows-all.webp) | `G6wTlG` | 1500 × 1110 |
-| [flows-all-board](../screens/flows-all.webp) | `YyVt0` | 3048 × 5490 |
+
+`YyVt0` は Pen 内で既存の動線図をまとめる親フレームです。実寸画像は[操作の流れ](../flows.md)から用途別に開けます。
 
 ## flows/jFirst
 

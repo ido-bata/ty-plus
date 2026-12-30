@@ -2,9 +2,22 @@
 
 [全体ボード](screens/flows-all.webp) ｜ [現物と設計](observed/README.md) ｜ [通知と復帰](observed/routing.md) ｜ [Pencil](ty-plus.pen)
 
+## 作品をたどる、渡す、守る：独立した動線
+
+検索・詳細・申立て・環境管理は互いに依存せず、どれか一つだけで完結します。実際の画面を参照にしたボードで追えます。いずれも提案を含む設計図で、稼働中の導線を示すものではありません（[#1180](https://github.com/ido-bata/ty-plus/issues/1180)・[#1181](https://github.com/ido-bata/ty-plus/issues/1181)・[#1182](https://github.com/ido-bata/ty-plus/issues/1182)）。
+
+- [探す：一覧から詳細へ](screens/flows/sharing/discover.webp)（個別：[検索一覧](screens/pages/tools.webp)、[ソフトで絞る](screens/pages/browse/filterBySoftware.webp)、[作者で探す](screens/pages/browse/searchByAuthor.webp)、[Work Area 詳細](screens/pages/itemWorkArea.webp)、[HL_Blobox 詳細](screens/pages/browse/itemBlobox.webp)）
+- [掲載：投稿から公開詳細まで](screens/flows/sharing/submission.webp)（個別：[Publish](screens/pages/publish.webp)、[第三者紹介](screens/pages/submission/introductionNew.webp)、[公開=ログアウト一致](screens/pages/submission/distribution.webp)）
+- [権利：申立てから復帰・撤回まで](screens/flows/sharing/rights.webp)（個別：[申立て入口](screens/pages/rights/entry.webp)、[申立てフォーム](screens/pages/rights/claim.webp)、[保留](screens/pages/rights/hold.webp)、[結果](screens/pages/rights/outcome.webp)）
+- [環境：導入管理と別 PC の照合](screens/flows/sharing/env.webp)（個別：[導入済み](screens/pages/env/installed.webp)、[照合](screens/pages/env/compare.webp)、[版衝突](screens/pages/env/projectConflict.webp)）
+
+仕様の裏付けは[能力表](screens/flows/spec/capability.webp)、[定義の最小例](screens/flows/spec/definitions.webp)、[規約との整合](screens/flows/spec/legal.webp)、[通知の経路](screens/flows/spec/notifications.webp)に分けています。
+
+パネル内の作業もそれぞれ独立して終えられます。[オフラインで字幕を選んでフェードを編集](screens/panel/offlineFade.webp)、[ローカル FFX の登録・配置・再利用](screens/panel/localFfx.webp)、[CEP 内での検索・導入・後日の実行](screens/panel/cepLibrary.webp)は、Web 側の掲載や認証を待たずに進みます。
+
 ## J-first：Opening に使ったプリセットを Credits でも使う
 
-[Home](screens/viewport/home.webp) から [配布版](screens/viewport/getTyPlus.webp) に進み、使う OS の CEP 拡張を導入します。AE で **Window → Extensions → ty-plus** を開き、[初回設定](screens/cep/welcome.webp)で言語と書き込み可能な保存先を選びます。すでに配置済みなら、以下の「適用」から始めます。
+[Features](screens/viewport/utility/features.webp) から [配布版](screens/pages/getTyPlus.webp) に進み、使う OS の CEP 拡張を導入します。AE で **Window → Extensions → ty-plus** を開き、[初回設定](screens/cep/welcome.webp)で言語と書き込み可能な保存先を選びます。すでに配置済みなら、以下の「適用」から始めます。
 
 | 配布 CEP | 操作 | 結果と次の操作 |
 | --- | --- | --- |
@@ -31,11 +44,11 @@ AE のコンポジションで対象を選び、**File → Scripts → Run Scrip
 
 ## J-share：受け手が見るページを確かめてから共有する
 
-公開する人は [New submission](screens/viewport/creator/publish.webp) で配布元と作品情報を入力します。**Review public preview** で[受け手が見る画面](screens/viewport/review/preview.webp)を確認し、必要なら編集に戻ります。非公開のプレビューからはインストールできません。公開が完了したら **Copy public link** で[共有リンク](screens/viewport/review/copied.webp)を取ります。
+公開する人は [New submission](screens/viewport/creator/publish.webp) で配布元と作品情報を入力します。**Review public preview** で[受け手が見る画面](screens/viewport/review/preview.webp)を確認し、必要なら編集に戻ります。非公開のプレビューからはインストールできません。公開が完了したら **Copy public link** で[共有リンク](screens/pages/creator/copied.webp)を取ります。
 
-既存の投稿は [Packages](screens/viewport/creator/dashboard.webp) で探し、[個別管理](screens/pages/manage.webp)の履歴から新しい版を作ります。下書きの編集も個別管理で行います。旧版だけを[提供停止](screens/pages/workbench/retire-version.webp)しても、[現在の版は利用できます](screens/pages/workbench/retired-version.webp)。
+既存の投稿は [Packages](screens/pages/system/dashboard.webp) で探し、[個別管理](screens/pages/manage.webp)の履歴から新しい版を作ります。下書きの編集も個別管理で行います。旧版だけを[提供停止](screens/pages/workbench/retire-version.webp)しても、[現在の版は利用できます](screens/pages/workbench/retired-version.webp)。
 
-受け手は[公開詳細](screens/viewport/itemEasePack.webp)で **Open in ty-plus** を選びます。[パネルの確認待ち](screens/pages/states/item-pending.webp)や[同じ版の再試行](screens/pages/states/item-retry.webp)は、詳細ページの取得欄に表示します。
+受け手は[公開詳細](screens/viewport/itemEasePack.webp)とリンクだけで完結します。パネルを持っている場合だけ **Open in ty-plus** を選べ、[パネルの確認待ち](screens/pages/states/item-pending.webp)や[同じ版の再試行](screens/pages/states/item-retry.webp)は、詳細ページの取得欄に表示します。CEP への引き渡しは任意の追加経路です。
 
 [CEP の画面](screens/flows/panel-handoff.webp)で `@kana-mori` の Ease Curve Pack `v0.1.0` と導入先を確認し、**Install** を選びます。次に **Presets** から `Title Settle.ffx` を選び、ワークスペースに配置します。導入済みなら同じ版を開き、提供停止・期限切れ・非互換なら別の版に切り替えません。この経路は静止画による提案です。
 
@@ -47,7 +60,7 @@ AE のコンポジションで対象を選び、**File → Scripts → Run Scrip
 
 [Tools に接続できない状態](screens/viewport/states/toolsOffline.webp)でも、入力した `work` は残します。**Retry search** で[同じ条件の結果](screens/viewport/utility/restored.webp)に戻り、Work Area from Selection の詳細からダウンロードを続けます。その間もローカルのプリセットは使えます。
 
-[投稿時にサインインが中断された場合](screens/viewport/review/signin-failed.webp)は再認証して Publish に戻ります。公開ツールの閲覧や取得は、サインインの成否にかかわらず可能です。
+[投稿時にサインインが中断された場合](screens/pages/creator/signin-failed.webp)は再認証して Publish に戻ります。公開ツールの閲覧や取得は、サインインの成否にかかわらず可能です。
 
 CEP パネルが表示されない場合は、[Support](screens/viewport/support.webp) で拡張の配置場所を確かめ、After Effects を終了して起動し直します。**Window → Extensions → ty-plus** から同じ作業面を開きます。それでも表示されなければ、OS と After Effects の版、試した手順を報告します。
 

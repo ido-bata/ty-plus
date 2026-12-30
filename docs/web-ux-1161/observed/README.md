@@ -7,7 +7,7 @@
 | 確かめること | 現物 | 設計 | 見る位置 |
 | --- | --- | --- | --- |
 | 初回導入と再利用 | [公開中](web/home.webp)・[release](release/home.webp) | [Home](../screens/viewport/home.webp) | ファイルを探す前に、手持ちの素材をどう使うか分かるか。 |
-| 1 件と多数の比較 | [検索結果 1 件](release/catalog.webp) | [同じ作品](../screens/viewport/tools.webp)・[多数の作例](../screens/pages/browse/dense-results.webp) | タイトル、効果、作者を縦に読み比べる。多数の作例は実在の品ぞろえではない。 |
+| 1 件と多数の比較 | [検索結果 1 件](release/catalog.webp) | [同じ条件の設計 `FRZMM`](../screens/pages/browse/search.webp)・[多数の作例](../screens/pages/browse/dense-results.webp) | タイトル、効果、作者を縦に読み比べる。多数の作例は実在の品ぞろえではない。 |
 | 共有 URL からの取得 | [Work Area from Selection](release/workarea.webp) | [単体 JSX](../screens/viewport/itemWorkArea.webp) | 選択レイヤーの範囲と取得先が同時に見えるか。 |
 | 公開済みと下書き | [管理の全長](account/dashboard-full.webp) | [管理](../screens/pages/system/dashboard.webp) | 同じ 2 件のどちらを更新するか。新規投稿の入力と混ざらないか。 |
 | 名前と見た目で探す | [リスト](library/list.webp)・[カード](library/cards.webp)・[ギャラリー](library/gallery.webp) | [カタログ](../screens/cep/online.webp) | 720 × 480。カテゴリ、タグ、検索語、選択、件数、取得操作がどこに残るか。 |

@@ -4,11 +4,11 @@
 
 ## Web：投稿管理と公開ツールを分ける
 
-投稿者は [Packages](../screens/viewport/creator/dashboard.webp) で、作品名・状態・現在の版・更新日を列で比べます。一覧からは個別管理を開くか、公開中の作品のリンクをコピーできます。新しい版の追加、下書きの編集、掲載停止は対象の作品を開いてから行います。
+投稿者は [Packages](../screens/pages/system/dashboard.webp) で、作品名・状態・現在の版・更新日を列で比べます。一覧からは個別管理を開くか、公開中の作品のリンクをコピーできます。新しい版の追加、下書きの編集、掲載停止は対象の作品を開いてから行います。
 
 | BOOTH で参照した場面 | 確認したこと | ty-plus で取り入れたこと |
 | --- | --- | --- |
-| [公式の出品ガイド](https://booth.fanbox.cc/posts/4198867) | アカウントメニューから商品管理を開く。状態で絞り込み、右端の「商品登録」から販売方法を選んで公開する。 | [管理一覧](../screens/viewport/creator/dashboard.webp)の右端に新規投稿を置く。[投稿](../screens/pages/publish.webp)では ZIP と GitHub Release を先に選ぶ。 |
+| [公式の出品ガイド](https://booth.fanbox.cc/posts/4198867) | アカウントメニューから商品管理を開く。状態で絞り込み、右端の「商品登録」から販売方法を選んで公開する。 | [管理一覧](../screens/pages/system/dashboard.webp)の右端に新規投稿を置く。[投稿](../screens/pages/publish.webp)では ZIP と GitHub Release を先に選ぶ。 |
 | [出品者による売上管理の解説](https://note.com/firm_rue7725/n/nc9fe1e78229e) | 売上管理、注文一覧、商品管理が横並びで分かれる。売上管理で期間やアイテム別を切り替え、総売上と受取額を区別する。 | 管理ナビと領域の分け方を参照した。売上、受取額、注文、ダウンロード数は追加しない。 |
 | [拡張機能を適用する前の下書き例](https://github.com/SKYMY-Workshop/Booth-Manage-View-Enhancer/blob/main/docs/before.jpg) | 正方形の画像、名前と状態、URL の下にバリエーションが並び、作品ごとの操作が右下にある。 | 一覧では正方形の画像と状態を手掛かりに作品を探す。版の履歴や配布元は個別管理に置く。 |
 | [ファイル差し替えのヘルプ](https://booth.pixiv.help/hc/ja/articles/115003627093) | 既存商品の配布ファイルを変更できる。 | 同じ作品から変更を始める。公開済みの版を差し替えず、ZIP または GitHub Release から新しい版を追加する。 |
