@@ -42,13 +42,25 @@
 | [routes/catalog/v1.ts](../../../web/src/routes/catalog/v1.ts) | 除外 | HTTP の中継。画面を描画しない。 |
 | [routes/publisher.v1.$.ts](../../../web/src/routes/publisher.v1.$.ts) | 除外 | HTTP の中継。画面を描画しない。 |
 
+## 窓と操作の担当
+
+[CEP の窓定義](../../../cep.config.ts)と[表示先の分岐](../../../src/management/dialog/Root.tsx)に合わせ、メインパネルから導入確認を外しました。[初期寸法](../../../src/management/panel/geometry.ts)の 880 × 760 で示す `u0kv97` を [CEP 内の検索](../screens/panel/cepLibrary.webp)、[Web からの要求](../screens/flows/panel-handoff.webp)、[共有後の任意操作](../screens/flows/jShare.webp)で参照します。要求が届かなければ Web に再試行を残し、独立窓を確定前に閉じても導入済みとは扱いません。確定後は同じ版の記録を照合してから再試行します。
+
+旧 `y9Pxzi` と `neFzB` の縮小図は、導入済みなら `vIMZN`、配置なら `j4eg6M` を参照する [Presets の通常表示と空き不足](../screens/panel/localFfx.webp)に置き換えました。Native の `gVftX` は [Online から Local への登録](../screens/flows/packages.webp)だけを担当します。申立て `bSQQ6` の訂正は `qrgUb`、管理申請は `Wwuoz` で必要な欄だけ切り替えます。
+
 ## 公開状態と受け手の表示
 
 投稿者用のナビゲーションには Packages、公開ツール、Docs、Help、アカウントを置きます。一覧から新規投稿を始める操作は、見出し右の **+ New submission** にまとめます。一覧の検索欄はパッケージ名と ID を対象とします。
 
-一覧では作品を探して **Manage package** で開きます。[状態の切り替え](../screens/pages/workbench/drafts.webp)で下書きだけに絞っても、列の並びは変わりません。リンクの[コピー結果](../screens/pages/workbench/actions.webp)は対象行に表示します。
+一覧では作品名か画像を選んで開きます。[状態の切り替え](../screens/pages/workbench/drafts.webp)で下書きだけに絞っても、列の並びは変わりません。リンクの[コピー結果](../screens/pages/workbench/actions.webp)は対象行に表示します。
 
 公開前プレビューは公開詳細 `lQYzr` を参照します。下書きは公開 URL に出さず、プレビューからインストールは始まりません。公開済みの版は置き換えず、[版の履歴](../screens/pages/manage.webp)から[次の版](../screens/pages/workbench/new-version.webp)を作ります。[旧版の提供停止](../screens/pages/workbench/retire-version.webp)と掲載全体の停止は別々に確認します。
+
+[投稿フォーム](../../../web/src/components/publisher/PublishForm.tsx)はローカル ZIP のルートにある manifest を入力値で置き換えます。設計案では置き換える前に差を見せ、作品が違う場合や旧版と同じ番号なら確定させません。外部のタグは取得元の指定で、配布版は中の manifest から読みます。ライセンス名や URL だけでは再配布の根拠になりません。
+
+候補を絞っても、[API](../../../services/publisher/src/validation.ts)で必須値・SemVer・ホスト配列を、[manifest](../../../services/publisher/src/ingest/manifest.ts)で重複ホストや ZIP 内の相対位置を検証します。[取込と公開](../../../services/publisher/src/handler.ts)では管理権限、作品 ID、対象ファイル、現行版との順序を確認します。利用条件の参照 URL は [GitHub の取得先](../../../services/publisher/src/ingest/github.ts)には使いません。
+
+現行の公開済み作品では次のアーカイブを一時保存しても公開版を維持します。別の公開版と永続的な下書きを同時に持つとは限りません。履歴からの旧版取得、版別停止、一時保留、匿名紹介は提案です。現行の掲載撤回は取り消せません。
 
 [公開の契約](../../../docs/adr/ADR-0009.md)に沿って、存在しない項目、下書き、撤回後の公開 URL には同じ案内を出します。撤回後のアーカイブ削除が終わっていなければ、管理側だけに再試行を示します。
 
@@ -152,12 +164,10 @@
 | shared-files | `TmUQt` | 1440 × 1184 | [全体](../screens/states/files.webp) |
 | shared-presets | `NHGHf` | 1440 × 1565 | [全体](../screens/states/presets.webp) |
 | shared-library | `n7OaA` | 1584 × 4421 | [全体](../screens/states/library.webp) |
-| share-local-import | `y9Pxzi` | 704 × 252 | [ボード](../screens/flows/jShare.webp) |
-| share-local-place | `neFzB` | 704 × 286 | [ボード](../screens/flows/jShare.webp) |
-| share-local-use | `inOHP` | 704 × 286 | [ボード](../screens/flows/jShare.webp) |
+| share-local-use | `inOHP` | 360 × 480 | [ボード](../screens/flows/jShare.webp) |
 | focus-neutral | `PYDSl` | 1370 × 628 | [ボード](../screens/pages/system/tokens.webp) |
-| cep-package-install | `c4bouu` | 704 × 242 | [ボード](../screens/flows/jShare.webp) |
-| cep-package-installed | `S1iJN` | 704 × 252 | [ボード](../screens/flows/jShare.webp) |
+| cep-package-install | `c4bouu` | 880 × 760 | [ボード](../screens/flows/jShare.webp) |
+| cep-package-installed (上部抜粋) | `S1iJN` | 880 × 350 | [ボード](../screens/flows/jShare.webp) |
 | recover-cep-panel | `gQRMk` | 704 × 310 | [ボード](../screens/flows/jRecover.webp) |
 | recover-standalone-selection | `DiOke` | 704 × 310 | [ボード](../screens/flows/jRecover.webp) |
 | native-package-download-review | `gVftX` | 464 × 427 | [ボード](../screens/flows/packages.webp) |
@@ -206,15 +216,15 @@
 | env-project-conflict | `SQwxy` | 1440 × 1000 | [実寸](../screens/pages/env/projectConflict.webp) |
 | env-external-installer | `Em3NA` | 1440 × 900 | [実寸](../screens/pages/env/installer.webp) |
 | panel-offline-fade | `p8GXdQ` | 1440 × 1100 | [実寸](../screens/panel/offlineFade.webp) |
-| panel-local-ffx | `cAzWF` | 1440 × 900 | [実寸](../screens/panel/localFfx.webp) |
-| panel-cep-library | `H0lOQQ` | 1440 × 1000 | [実寸](../screens/panel/cepLibrary.webp) |
+| panel-local-ffx | `cAzWF` | 2820 × 960 | [実寸](../screens/panel/localFfx.webp) |
+| panel-cep-library | `H0lOQQ` | 2820 × 1820 | [実寸](../screens/panel/cepLibrary.webp) |
 | spec-capability | `wyzfj` | 1440 × 1100 | [ボード](../screens/flows/spec/capability.webp) |
 | spec-definitions | `N0bD9` | 1440 × 1100 | [ボード](../screens/flows/spec/definitions.webp) |
 | spec-legal | `j2SNhw` | 1440 × 960 | [ボード](../screens/flows/spec/legal.webp) |
 | spec-notifications | `Q9TPy` | 1440 × 980 | [ボード](../screens/flows/spec/notifications.webp) |
 | flow-discover | `kiqgc` | 8100 × 2540 | [ボード](../screens/flows/sharing/discover.webp) |
-| flow-submission | `E4prO9` | 3200 × 3780 | [ボード](../screens/flows/sharing/submission.webp) |
-| flow-rights | `IMbaU` | 4800 × 2520 | [ボード](../screens/flows/sharing/rights.webp) |
+| flow-submission | `E4prO9` | 6400 × 3780 | [ボード](../screens/flows/sharing/submission.webp) |
+| flow-rights | `IMbaU` | 4800 × 3710 | [ボード](../screens/flows/sharing/rights.webp) |
 | flow-environment | `qI2Ye` | 6400 × 2520 | [ボード](../screens/flows/sharing/env.webp) |
 
 ## 追加案（W/P/R/E/A/S）から現在の画面への対応
@@ -264,6 +274,8 @@
 | 申立てとリンク共有 | `ndNHn` 内の権利者向け操作 `t7U1kB` と共有 `v5HbR7` | `R0sdH` でも同じ部品を参照。取得先は各作品の詳細で指定 |
 | 作品の取得・版情報 | `xgfW8`（Work Area · facts）。ファイル名・取得ボタン・作者・公開・版・条件・対応ソフトを一括で編集 | `ndNHn` は既定値、`R0sdH` は原典リンクのみの値で参照。ダウンロード状態 `cLDrd`・`V7Teez` は `ndNHn` の参照に状態オーバーレイを重ねる |
 | フォーム | ボタン `IG8G0`、入力 `G3gEX` | ラベルと値は各フォームで指定し、証拠と連絡先は公開詳細に渡さない |
+| 掲載の入力 | 関係 `Cx45K`、取得元 `ZFQXg`、manifest 読み取り `jrQCk`、掲載条件 `ZJIfm`、版履歴 `OG7Cc` | `GKQ1Z`・`O9tTN`・`SneIF`・`ju6gt`・`RY5qp` と参照する全画面。版履歴の版・日付・状態は `mC7K6`・`WD12T` で上書き |
+| 版の編集画面 | `jW5CZ` が版履歴 `OG7Cc` と取得元 `ZFQXg` をそのまま使います。`OG7Cc` は `RY5qp` と `jW5CZ` で共有、`ZFQXg` は新規掲載と版の追加で共有。`d1e5q` は差が解けないため確認手前で止まり、公開操作を持ちません | `jW5CZ` を参照する `d1e5q`・`uEIos`・`HiT3m`・`f4Nhyq` |
 | 公開前後の表示 | 本人投稿は `lQYzr`、第三者の再配布は `M4ief`、原典紹介は `M4ief` を参照する `Shci9` | `K0SBm7`、`j7TgA`、`NfX5r`。紹介だけの版にはダウンロードを出さない |
 
 再オープン後、探索・掲載・申立て・環境の各ボードで、参照先と同じ幅・高さで画面が収まることを確認しました。ボード側で編集するのは順序と説明です。画面の内容は参照先で直します。

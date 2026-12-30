@@ -27,7 +27,7 @@ CEP と CPUI は、Pen の **Panel** ページで同じ作業面とウィジェ�
 
 [タブレットの一覧](screens/pages/tablet/home.webp)から[詳細](screens/pages/tablet/item.webp)へ進めます。[共有リンク](screens/pages/browse/sharedLink.webp)には検索条件を含めません。スマートフォンでは[コピー](screens/pages/mobile/shareCopied.webp)できなければ[URL を選択](screens/pages/mobile/shareCopyFallback.webp)できます。ここまでログインは不要です。
 
-**掲載する**　[本人の投稿](screens/pages/publish.webp)では、ZIP と [GitHub Release](screens/pages/creator/github.webp) のどちらから始めても、対象の版、利用条件、[公開時の表示](screens/pages/creator/preview.webp)を確認します。第三者が紹介する場合は[原典 URL の重複](screens/pages/submission/introductionDuplicate.webp)を調べ、[自分の言葉で紹介](screens/pages/submission/introductionNew.webp)します。[リンクだけの紹介](screens/pages/submission/introduction.webp)では本体を預かりません。
+**掲載する**　[本人の投稿](screens/pages/publish.webp)では、作者との関係と掲載範囲を選んでから、配布する場合だけ[手元の ZIP](screens/pages/creator/archive-fixed.webp)か [GitHub Release の ZIP](screens/pages/creator/github.webp) を選び、対象の版、利用条件、[公開時の表示](screens/pages/creator/preview.webp)を確認します。第三者が紹介する場合は[原典 URL の重複](screens/pages/submission/introductionDuplicate.webp)を調べ、[自分の言葉で紹介](screens/pages/submission/introductionNew.webp)します。[リンクだけの紹介](screens/pages/submission/introduction.webp)では本体を預かりません。
 
 第三者が本体を配布するには、その版と同梱物を対象とするライセンスか個別の許諾が必要です。[再配布の根拠](screens/pages/submission/redistribution.webp)は[版ごと](screens/pages/submission/versionEvidence.webp)に確認します。[匿名で掲載しても原作者を表示](screens/pages/submission/distribution.webp)し、[同意や許諾の記録](screens/pages/submission/auditReceipt.webp)は公開しません。
 

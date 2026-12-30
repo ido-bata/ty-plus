@@ -15,11 +15,11 @@ Directory のボードでは、フォルダーの一覧、絞り込み、グル�
 | [コピーできない場合の選択可能なアドレス](../screens/pages/workbench/copy-failure.webp) | `c6oapB` | 1440 × 900 |
 | [旧版の提供停止を確認](../screens/pages/workbench/retire-version.webp) | `xqJuA` | 1440 × 900 |
 | [旧版の提供停止後](../screens/pages/workbench/retired-version.webp) | `WD12T` | 1440 × 900 |
-| [新しい版の下書き](../screens/pages/workbench/new-version.webp) | `jW5CZ` | 1440 × 900 |
+| [新しい版の下書き](../screens/pages/workbench/new-version.webp) | `jW5CZ` | 1440 × 1120 |
 | [掲載全体の公開停止を確認](../screens/pages/creator/revoke.webp) | `fviYh` | 1440 × 1120 |
 | [Web 詳細でパネルの応答を待つ](../screens/pages/states/item-pending.webp) | `hm9ux` | 1440 × 1040 |
 | [Web 詳細から同じ版を再試行する](../screens/pages/states/item-retry.webp) | `h30Cs0` | 1440 × 1040 |
-| [CEP で確認・インストール・配置する](../screens/flows/panel-handoff.webp) | `KrepM` | 1760 × 1260 |
+| [CEP の独立窓で版を確認する](../screens/flows/panel-handoff.webp) | `KrepM` | 3020 × 3000 |
 | [390 px のパッケージ詳細](../screens/pages/mobile/itemEasePack.webp) | `IZjSR` | 390 × 1000 |
 | [macOS の導入ガイドを展開](../screens/pages/utility/installation/macos.webp) | `XJOrz` | 1440 × 1450 |
 | [Windows の導入ガイドを展開](../screens/pages/utility/installation/windows.webp) | `ahICL` | 1440 × 1450 |
@@ -570,11 +570,9 @@ Directory のボードでは、フォルダーの一覧、絞り込み、グル�
 
 | 画面・状態 | Pen ID | 幅 × 高さ |
 | --- | --- | ---: |
-| [share-local-import](../screens/flows/jShare.webp) | `y9Pxzi` | 704 × 252 |
-| [share-local-place](../screens/flows/jShare.webp) | `neFzB` | 704 × 286 |
-| [share-local-use](../screens/flows/jShare.webp) | `inOHP` | 704 × 286 |
-| [cep-package-install](../screens/flows/jShare.webp) | `c4bouu` | 704 × 242 |
-| [cep-package-installed](../screens/flows/jShare.webp) | `S1iJN` | 704 × 252 |
+| [share-local-use](../screens/flows/jShare.webp) | `inOHP` | 360 × 480 |
+| [cep-package-install](../screens/flows/jShare.webp) | `c4bouu` | 880 × 760 |
+| [cep-package-installed (上部抜粋)](../screens/flows/jShare.webp) | `S1iJN` | 880 × 350 |
 | [flow-share](../screens/flows/jShare.webp) | `q9oxsR` | 1500 × 2481 |
 
 ## flows/packages
