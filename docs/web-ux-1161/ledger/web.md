@@ -74,7 +74,7 @@
 
 | 画面・状態 | Pen ID | 幅 × 高さ | 実寸画像 |
 | --- | --- | ---: | --- |
-| web-home | `lRgMg` | 1440 × 1310 | [先頭](../screens/viewport/home.webp) / [全長](../screens/pages/home.webp) |
+| web-home | `lRgMg` | 1440 × 1220 | [先頭](../screens/viewport/home.webp) / [全長](../screens/pages/home.webp) |
 | web-install-macos | `r0LAEe` | 1440 × 870 | [実寸](../screens/pages/getTyPlus.webp) |
 | web-tools | `aE4Ct` | 1440 × 1040 | [先頭](../screens/viewport/tools.webp) / [全長](../screens/pages/tools.webp) |
 | web-item-work-area | `ndNHn` | 1440 × 1116 | [先頭](../screens/viewport/itemWorkArea.webp) / [全長](../screens/pages/itemWorkArea.webp) |
@@ -83,7 +83,7 @@
 | web-support | `QbOz7` | 1440 × 1190 | [先頭](../screens/viewport/support.webp) / [全長](../screens/pages/support.webp) |
 | web-tools-empty | `tEFll` | 1440 × 1040 | [先頭](../screens/viewport/states/toolsEmpty.webp) / [全長](../screens/pages/states/toolsEmpty.webp) |
 | web-tools-offline | `YUwNL` | 1440 × 1040 | [先頭](../screens/viewport/states/toolsOffline.webp) / [全長](../screens/pages/states/toolsOffline.webp) |
-| web-home-signed-in | `NHDuc` | 1440 × 1310 | [先頭](../screens/viewport/creator/homeSignedIn.webp) / [全長](../screens/pages/states/homeSignedIn.webp) |
+| web-home-signed-in | `NHDuc` | 1440 × 1220 | [先頭](../screens/viewport/creator/homeSignedIn.webp) / [全長](../screens/pages/states/homeSignedIn.webp) |
 | creator-publish | `GKQ1Z` | 1440 × 1190 | [先頭](../screens/viewport/creator/publish.webp) / [全長](../screens/pages/publish.webp) |
 | creator-manage | `RY5qp` | 1440 × 1120 | [先頭](../screens/viewport/creator/manage.webp) / [全長](../screens/pages/manage.webp) |
 | creator-dashboard | `b8hvaj` | 1440 × 900 | [実寸](../screens/pages/system/dashboard.webp) |
@@ -175,10 +175,12 @@
 | flow-packages | `gYcCR` | 1500 × 1790 | [ボード](../screens/flows/packages.webp) |
 | flow-overview | `G6wTlG` | 1500 × 1110 | [ボード](../screens/flows-all.webp) |
 | item-hl-blobox | `R0sdH` | 1440 × 1116 | [実寸](../screens/pages/browse/itemBlobox.webp) |
+| item-download-retry | `cLDrd` | 1440 × 1116 | [実寸](../screens/pages/states/downloadRetry.webp) |
+| item-download-started | `V7Teez` | 1440 × 1116 | [実寸](../screens/pages/states/downloadStarted.webp) |
 | tools-filter-software | `ZjINw` | 1440 × 900 | [実寸](../screens/pages/browse/filterBySoftware.webp) |
 | tools-author-search | `tsolc` | 1440 × 900 | [実寸](../screens/pages/browse/searchByAuthor.webp) |
 | item-compat-vs-unavailable | `bcwQU` | 1440 × 900 | [実寸](../screens/pages/browse/compatibilityStates.webp) |
-| shared-link-unfiltered | `q7kq6` | 1440 × 900 | [実寸](../screens/pages/browse/sharedLink.webp) |
+| shared-link-unfiltered | `q7kq6` | 1440 × 1116 | [実寸](../screens/pages/browse/sharedLink.webp) |
 | share-copied-mobile | `C8gBq` | 390 × 844 | [実寸](../screens/pages/mobile/shareCopied.webp) |
 | share-copy-fallback-mobile | `jrjSw` | 390 × 844 | [実寸](../screens/pages/mobile/shareCopyFallback.webp) |
 | tablet-item | `nCqyl` | 834 × 1000 | [実寸](../screens/pages/tablet/item.webp) |
@@ -210,7 +212,7 @@
 | spec-definitions | `N0bD9` | 1440 × 1100 | [ボード](../screens/flows/spec/definitions.webp) |
 | spec-legal | `j2SNhw` | 1440 × 960 | [ボード](../screens/flows/spec/legal.webp) |
 | spec-notifications | `Q9TPy` | 1440 × 980 | [ボード](../screens/flows/spec/notifications.webp) |
-| flow-discover | `kiqgc` | 8100 × 1500 | [ボード](../screens/flows/sharing/discover.webp) |
+| flow-discover | `kiqgc` | 8100 × 2540 | [ボード](../screens/flows/sharing/discover.webp) |
 | flow-submission | `E4prO9` | 3200 × 3780 | [ボード](../screens/flows/sharing/submission.webp) |
 | flow-rights | `IMbaU` | 4800 × 2520 | [ボード](../screens/flows/sharing/rights.webp) |
 | flow-environment | `qI2Ye` | 6400 × 2520 | [ボード](../screens/flows/sharing/env.webp) |
@@ -221,7 +223,7 @@
 
 | 追加案 | 現在の ID | 状態 |
 | --- | --- | --- |
-| W-01 `B1fwD` 検索と作品棚 | `lRgMg`, `NHDuc` | 既存 Home を直接改修。目的・作者・ソフト・原典で探す検索と 2 作品の棚に差し替え。AE の製品紹介は `WJJmC` に集約 |
+| W-01 `B1fwD` 検索と作品棚 | `lRgMg`, `NHDuc` | 既存 Home を直接改修。目的・作者・ソフト・原典で探す検索と実作品 1 件（Work Area）の棚に差し替え。HL_Blobox は掲載せず設計例の詳細のみ。AE の製品紹介は `WJJmC` に集約 |
 | W-02 検索と絞り込み | `FRZMM`, `aE4Ct` | 既存ツール画面に統合。目的・作品名・作者・原典で検索し、ソフトは任意条件 |
 | W-03 `ZjINw` ソフトで絞る | `ZjINw` | 移設。AviUtl2 を選んだ状態の一覧 |
 | W-04 `tsolc` 作者で探す | `tsolc` | 移設。作者名で探して作者ページへ進む状態 |
@@ -260,6 +262,7 @@
 | ナビゲーションと検索欄 | `XdJFi` 内の `pXIVP`。検索欄の案内は `Wfujx` | 日本語版 `ucEEN` は文言を上書き。メニューに畳む幅では `MubER` |
 | 作品カード | `RYe5w`。図は Work Area が `H0ebk`、HL_Blobox が `m9MenX` | トップと一覧。作品ごとに作者、版、入手先を切り替える |
 | 申立てとリンク共有 | `ndNHn` 内の権利者向け操作 `t7U1kB` と共有 `v5HbR7` | `R0sdH` でも同じ部品を参照。取得先は各作品の詳細で指定 |
+| 作品の取得・版情報 | `xgfW8`（Work Area · facts）。ファイル名・取得ボタン・作者・公開・版・条件・対応ソフトを一括で編集 | `ndNHn` は既定値、`R0sdH` は原典リンクのみの値で参照。ダウンロード状態 `cLDrd`・`V7Teez` は `ndNHn` の参照に状態オーバーレイを重ねる |
 | フォーム | ボタン `IG8G0`、入力 `G3gEX` | ラベルと値は各フォームで指定し、証拠と連絡先は公開詳細に渡さない |
 | 公開前後の表示 | 本人投稿は `lQYzr`、第三者の再配布は `M4ief`、原典紹介は `M4ief` を参照する `Shci9` | `K0SBm7`、`j7TgA`、`NfX5r`。紹介だけの版にはダウンロードを出さない |
 

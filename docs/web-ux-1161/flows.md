@@ -6,7 +6,7 @@
 
 検索・詳細・申立て・環境管理は互いに依存せず、どれか一つだけで完結します。実際の画面を参照にしたボードで追えます。いずれも提案を含む設計図で、稼働中の導線を示すものではありません（[#1180](https://github.com/ido-bata/ty-plus/issues/1180)・[#1181](https://github.com/ido-bata/ty-plus/issues/1181)・[#1182](https://github.com/ido-bata/ty-plus/issues/1182)）。
 
-- [探す：一覧から詳細へ](screens/flows/sharing/discover.webp)（個別：[検索一覧](screens/pages/tools.webp)、[ソフトで絞る](screens/pages/browse/filterBySoftware.webp)、[作者で探す](screens/pages/browse/searchByAuthor.webp)、[Work Area 詳細](screens/pages/itemWorkArea.webp)、[HL_Blobox 詳細](screens/pages/browse/itemBlobox.webp)）
+- [探す：一覧から詳細へ](screens/flows/sharing/discover.webp)（個別：[検索一覧](screens/pages/tools.webp)、[ソフトで絞る](screens/pages/browse/filterBySoftware.webp)、[作者で探す](screens/pages/browse/searchByAuthor.webp)、[Work Area 詳細](screens/pages/itemWorkArea.webp)、[HL_Blobox 詳細](screens/pages/browse/itemBlobox.webp)。取得は[送信](screens/pages/states/downloadStarted.webp)と[失敗時の再試行](screens/pages/states/downloadRetry.webp)を分けて示します）
 - [掲載：投稿から公開詳細まで](screens/flows/sharing/submission.webp)（個別：[Publish](screens/pages/publish.webp)、[第三者紹介](screens/pages/submission/introductionNew.webp)、[公開=ログアウト一致](screens/pages/submission/distribution.webp)）
 - [権利：申立てから復帰・撤回まで](screens/flows/sharing/rights.webp)（個別：[申立て入口](screens/pages/rights/entry.webp)、[申立てフォーム](screens/pages/rights/claim.webp)、[保留](screens/pages/rights/hold.webp)、[結果](screens/pages/rights/outcome.webp)）
 - [環境：導入管理と別 PC の照合](screens/flows/sharing/env.webp)（個別：[導入済み](screens/pages/env/installed.webp)、[照合](screens/pages/env/compare.webp)、[版衝突](screens/pages/env/projectConflict.webp)）

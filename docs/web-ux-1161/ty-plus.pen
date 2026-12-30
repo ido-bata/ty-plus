@@ -14,7 +14,7 @@
           "name": "Home",
           "context": "Signed-out Home. Hero content is shared by the signed-in instance.",
           "width": 1440,
-          "height": 1310,
+          "height": 1220,
           "fill": "$bg",
           "reusable": true,
           "layout": "none",
@@ -47,8 +47,8 @@
             {
               "type": "text",
               "id": "FLlhV",
-              "x": 160,
-              "y": 1042,
+              "x": 420,
+              "y": 444,
               "name": "Standalone script heading",
               "width": 600,
               "fill": "$text",
@@ -62,8 +62,8 @@
             {
               "type": "text",
               "id": "k2NlT",
-              "x": 160,
-              "y": 1100,
+              "x": 420,
+              "y": 500,
               "name": "Official script use",
               "width": 540,
               "fill": "$muted",
@@ -77,8 +77,8 @@
             {
               "type": "text",
               "id": "JDLl0",
-              "x": 160,
-              "y": 1173,
+              "x": 420,
+              "y": 580,
               "name": "Open the official script",
               "width": 400,
               "fill": "$text",
@@ -91,39 +91,9 @@
             },
             {
               "type": "text",
-              "id": "R2Hc6",
-              "x": 790,
-              "y": 1042,
-              "name": "Contribution heading",
-              "width": 515,
-              "fill": "$text",
-              "fontFamily": "IBM Plex Sans",
-              "fontSize": 20,
-              "fontWeight": "semibold",
-              "lineHeight": 1.3,
-              "content": "Share or introduce a work",
-              "textGrowth": "fixed-width"
-            },
-            {
-              "type": "text",
-              "id": "bGuNe",
-              "x": 790,
-              "y": 1100,
-              "name": "Contribution summary",
-              "width": 410,
-              "fill": "$muted",
-              "fontFamily": "IBM Plex Sans",
-              "fontSize": 14,
-              "fontWeight": "normal",
-              "lineHeight": 1.5,
-              "content": "Publish your own with rights checked, or introduce a third-party original by its source link.",
-              "textGrowth": "fixed-width"
-            },
-            {
-              "type": "text",
               "id": "sikMr",
-              "x": 790,
-              "y": 1173,
+              "x": 160,
+              "y": 1040,
               "name": "Contribution link",
               "width": 360,
               "fill": "$text",
@@ -140,7 +110,7 @@
               "ref": "rUkfr",
               "name": "Footer",
               "x": 0,
-              "y": 1230,
+              "y": 1140,
               "width": 1440,
               "height": 56
             },
@@ -423,44 +393,6 @@
               }
             },
             {
-              "id": "DBsMI",
-              "type": "ref",
-              "ref": "RYe5w",
-              "name": "HL_Blobox",
-              "x": 387,
-              "y": 419,
-              "width": 212,
-              "height": 278,
-              "descendants": {
-                "P2fZs4": {
-                  "id": "x4mP8",
-                  "type": "ref",
-                  "ref": "m9MenX",
-                  "name": "artwork",
-                  "x": 0,
-                  "y": 0,
-                  "width": 212,
-                  "height": 212
-                },
-                "XLQdD": {
-                  "content": "HL_Blobox",
-                  "y": 221,
-                  "width": 212,
-                  "fontSize": 14
-                },
-                "bKRBJ": {
-                  "content": "harukun19 · Filter",
-                  "y": 243,
-                  "width": 212
-                },
-                "xRCIw": {
-                  "content": "v1.0.2",
-                  "y": 259,
-                  "width": 212
-                }
-              }
-            },
-            {
               "type": "rectangle",
               "id": "cY4F4",
               "x": 160,
@@ -571,98 +503,6 @@
                       "content": "Preview a selection"
                     }
                   ]
-                },
-                {
-                  "type": "frame",
-                  "id": "rMniy",
-                  "name": "Chip Box the motion",
-                  "fill": "$control",
-                  "cornerRadius": 14,
-                  "padding": [
-                    6,
-                    12
-                  ],
-                  "children": [
-                    {
-                      "type": "text",
-                      "id": "gq08X",
-                      "name": "T",
-                      "fill": "$text",
-                      "fontFamily": "Inter",
-                      "fontSize": 12,
-                      "fontWeight": "normal",
-                      "content": "Box the motion"
-                    }
-                  ]
-                },
-                {
-                  "type": "frame",
-                  "id": "rXrOl",
-                  "name": "Chip Fade captions",
-                  "fill": "$control",
-                  "cornerRadius": 14,
-                  "padding": [
-                    6,
-                    12
-                  ],
-                  "children": [
-                    {
-                      "type": "text",
-                      "id": "rmeQP",
-                      "name": "T",
-                      "fill": "$text",
-                      "fontFamily": "Inter",
-                      "fontSize": 12,
-                      "fontWeight": "normal",
-                      "content": "Fade captions"
-                    }
-                  ]
-                },
-                {
-                  "type": "frame",
-                  "id": "BP26D",
-                  "name": "Chip Match versions",
-                  "fill": "$control",
-                  "cornerRadius": 14,
-                  "padding": [
-                    6,
-                    12
-                  ],
-                  "children": [
-                    {
-                      "type": "text",
-                      "id": "OfowC",
-                      "name": "T",
-                      "fill": "$text",
-                      "fontFamily": "Inter",
-                      "fontSize": 12,
-                      "fontWeight": "normal",
-                      "content": "Match versions"
-                    }
-                  ]
-                },
-                {
-                  "type": "frame",
-                  "id": "dZuVo",
-                  "name": "Chip Tidy layers",
-                  "fill": "$control",
-                  "cornerRadius": 14,
-                  "padding": [
-                    6,
-                    12
-                  ],
-                  "children": [
-                    {
-                      "type": "text",
-                      "id": "VqBm9",
-                      "name": "T",
-                      "fill": "$text",
-                      "fontFamily": "Inter",
-                      "fontSize": 12,
-                      "fontWeight": "normal",
-                      "content": "Tidy layers"
-                    }
-                  ]
                 }
               ]
             },
@@ -733,78 +573,6 @@
                       "content": "After Effects"
                     }
                   ]
-                },
-                {
-                  "type": "frame",
-                  "id": "QAIwG",
-                  "name": "Chip AviUtl",
-                  "stroke": "$neutralEdge",
-                  "fill": "$control",
-                  "cornerRadius": 14,
-                  "padding": [
-                    6,
-                    12
-                  ],
-                  "children": [
-                    {
-                      "type": "text",
-                      "id": "fZyXZ",
-                      "name": "T",
-                      "fill": "$text",
-                      "fontFamily": "Inter",
-                      "fontSize": 12,
-                      "fontWeight": "normal",
-                      "content": "AviUtl"
-                    }
-                  ]
-                },
-                {
-                  "type": "frame",
-                  "id": "qdQTb",
-                  "name": "Chip AviUtl2",
-                  "stroke": "$neutralEdge",
-                  "fill": "$control",
-                  "cornerRadius": 14,
-                  "padding": [
-                    6,
-                    12
-                  ],
-                  "children": [
-                    {
-                      "type": "text",
-                      "id": "O5Cum",
-                      "name": "T",
-                      "fill": "$text",
-                      "fontFamily": "Inter",
-                      "fontSize": 12,
-                      "fontWeight": "normal",
-                      "content": "AviUtl2"
-                    }
-                  ]
-                },
-                {
-                  "type": "frame",
-                  "id": "f4JQ2",
-                  "name": "Chip AviUtl ExEdit2",
-                  "stroke": "$neutralEdge",
-                  "fill": "$control",
-                  "cornerRadius": 14,
-                  "padding": [
-                    6,
-                    12
-                  ],
-                  "children": [
-                    {
-                      "type": "text",
-                      "id": "JqgCZ",
-                      "name": "T",
-                      "fill": "$text",
-                      "fontFamily": "Inter",
-                      "fontSize": 12,
-                      "fontWeight": "normal",
-                      "content": "AviUtl ExEdit2"
-                    }
-                  ]
                 }
               ]
             },
@@ -820,19 +588,6 @@
               "fontWeight": "normal",
               "lineHeight": 1.4,
               "content": "After Effects · MIT\nDownload standalone JSX"
-            },
-            {
-              "type": "text",
-              "id": "UN0D6",
-              "x": 387,
-              "y": 705,
-              "name": "AviUtl2 · Source only",
-              "fill": "$muted",
-              "fontFamily": "IBM Plex Sans",
-              "fontSize": 11,
-              "fontWeight": "normal",
-              "lineHeight": 1.4,
-              "content": "AviUtl2 · Source only\nExample · not listed or tested"
             },
             {
               "type": "text",
@@ -1517,7 +1272,7 @@
               "fontSize": 13,
               "fontWeight": "normal",
               "lineHeight": 1.28,
-              "content": "Illustrated result · layer timing stays unchanged",
+              "content": "Source code  ↗  github.com/ido-bata/ty-plus   ·   macOS / Windows",
               "textGrowth": "fixed-width"
             },
             {
@@ -1547,7 +1302,7 @@
               "fontSize": 14,
               "fontWeight": "normal",
               "lineHeight": 1.5,
-              "content": "Select one or more layers in an open composition. Choose File > Scripts > Run Script File… and open fit-selection.jsx.",
+              "content": "Select one or more layers in an open composition; gaps between them stay as they are. Choose File > Scripts > Run Script File… and open fit-selection.jsx. Layer timing is unchanged, nothing renders by itself, and Edit > Undo reverts the work area.",
               "textGrowth": "fixed-width"
             },
             {
@@ -1563,286 +1318,6 @@
               "fontWeight": "medium",
               "lineHeight": 1.5,
               "content": "No panel installation needed.",
-              "textGrowth": "fixed-width"
-            },
-            {
-              "type": "rectangle",
-              "id": "e8JRk6",
-              "x": 892,
-              "y": 307,
-              "name": "Acquisition and metadata",
-              "width": 344,
-              "height": 476,
-              "stroke": "$edge",
-              "strokeWidth": 1,
-              "fill": "$surface",
-              "cornerRadius": "$radius"
-            },
-            {
-              "type": "text",
-              "id": "XCBUv",
-              "x": 914,
-              "y": 325,
-              "name": "Acquisition title",
-              "width": 298,
-              "fill": "$text",
-              "fontFamily": "IBM Plex Sans",
-              "fontSize": 16,
-              "fontWeight": "semibold",
-              "lineHeight": 1.28,
-              "content": "Get the script",
-              "textGrowth": "fixed-width"
-            },
-            {
-              "type": "text",
-              "id": "A3fuII",
-              "x": 914,
-              "y": 366,
-              "name": "File",
-              "width": 298,
-              "fill": "$muted",
-              "fontFamily": "IBM Plex Mono",
-              "fontSize": 14,
-              "fontWeight": "normal",
-              "lineHeight": 1.5,
-              "content": "fit-selection.jsx · 2.5 KB",
-              "textGrowth": "fixed-width"
-            },
-            {
-              "id": "oThC2",
-              "type": "ref",
-              "ref": "IG8G0",
-              "name": "Download fit-selection.jsx",
-              "x": 914,
-              "y": 405,
-              "width": 300,
-              "height": 44,
-              "descendants": {
-                "gLwEV": {
-                  "content": "Download fit-selection.jsx",
-                  "width": 300,
-                  "fill": "$ink"
-                }
-              }
-            },
-            {
-              "type": "rectangle",
-              "id": "s5x812",
-              "x": 914,
-              "y": 467,
-              "name": "Divider",
-              "width": 300,
-              "height": 1,
-              "fill": "$neutralEdge"
-            },
-            {
-              "type": "text",
-              "id": "uEiTx",
-              "x": 914,
-              "y": 478,
-              "name": "Author",
-              "width": 110,
-              "fill": "$muted",
-              "fontFamily": "IBM Plex Sans",
-              "fontSize": 13,
-              "fontWeight": "normal",
-              "lineHeight": 1.28,
-              "content": "Author",
-              "textGrowth": "fixed-width"
-            },
-            {
-              "type": "text",
-              "id": "G10bWV",
-              "x": 1032,
-              "y": 478,
-              "name": "Author value",
-              "width": 182,
-              "fill": "$text",
-              "fontFamily": "IBM Plex Sans",
-              "fontSize": 13,
-              "fontWeight": "medium",
-              "lineHeight": 1.28,
-              "textAlign": "right",
-              "content": "ty-plus",
-              "textGrowth": "fixed-width"
-            },
-            {
-              "type": "rectangle",
-              "id": "qPTaU",
-              "x": 914,
-              "y": 512,
-              "name": "Divider",
-              "width": 300,
-              "height": 1,
-              "fill": "$neutralEdge"
-            },
-            {
-              "type": "text",
-              "id": "jOi77",
-              "x": 914,
-              "y": 523,
-              "name": "Published",
-              "width": 110,
-              "fill": "$muted",
-              "fontFamily": "IBM Plex Sans",
-              "fontSize": 13,
-              "fontWeight": "normal",
-              "lineHeight": 1.28,
-              "content": "Published",
-              "textGrowth": "fixed-width"
-            },
-            {
-              "type": "text",
-              "id": "SLCLn",
-              "x": 1032,
-              "y": 523,
-              "name": "Published value",
-              "width": 182,
-              "fill": "$text",
-              "fontFamily": "IBM Plex Sans",
-              "fontSize": 13,
-              "fontWeight": "medium",
-              "lineHeight": 1.28,
-              "textAlign": "right",
-              "content": "Dec 13, 2026",
-              "textGrowth": "fixed-width"
-            },
-            {
-              "type": "rectangle",
-              "id": "XvLq5",
-              "x": 914,
-              "y": 557,
-              "name": "Divider",
-              "width": 300,
-              "height": 1,
-              "fill": "$neutralEdge"
-            },
-            {
-              "type": "text",
-              "id": "P0Vgj",
-              "x": 914,
-              "y": 568,
-              "name": "Revision",
-              "width": 110,
-              "fill": "$muted",
-              "fontFamily": "IBM Plex Sans",
-              "fontSize": 13,
-              "fontWeight": "normal",
-              "lineHeight": 1.28,
-              "content": "Revision",
-              "textGrowth": "fixed-width"
-            },
-            {
-              "type": "text",
-              "id": "rjg8R",
-              "x": 1032,
-              "y": 568,
-              "name": "Revision value",
-              "width": 182,
-              "fill": "$text",
-              "fontFamily": "IBM Plex Sans",
-              "fontSize": 13,
-              "fontWeight": "medium",
-              "lineHeight": 1.28,
-              "textAlign": "right",
-              "content": "r1",
-              "textGrowth": "fixed-width"
-            },
-            {
-              "type": "rectangle",
-              "id": "jtdMG",
-              "x": 914,
-              "y": 602,
-              "name": "Divider",
-              "width": 300,
-              "height": 1,
-              "fill": "$neutralEdge"
-            },
-            {
-              "type": "text",
-              "id": "mzHz0",
-              "x": 914,
-              "y": 613,
-              "name": "License",
-              "width": 110,
-              "fill": "$muted",
-              "fontFamily": "IBM Plex Sans",
-              "fontSize": 13,
-              "fontWeight": "normal",
-              "lineHeight": 1.28,
-              "content": "License",
-              "textGrowth": "fixed-width"
-            },
-            {
-              "type": "text",
-              "id": "H3CQa",
-              "x": 1032,
-              "y": 613,
-              "name": "License value",
-              "width": 182,
-              "fill": "$text",
-              "fontFamily": "IBM Plex Sans",
-              "fontSize": 13,
-              "fontWeight": "medium",
-              "lineHeight": 1.28,
-              "textAlign": "right",
-              "content": "MIT · © 2026 361do_sleep",
-              "textGrowth": "fixed-width"
-            },
-            {
-              "type": "rectangle",
-              "id": "PrzMe",
-              "x": 914,
-              "y": 647,
-              "name": "Divider",
-              "width": 300,
-              "height": 1,
-              "fill": "$neutralEdge"
-            },
-            {
-              "type": "text",
-              "id": "n3XBW",
-              "x": 914,
-              "y": 658,
-              "name": "Platform",
-              "width": 110,
-              "fill": "$muted",
-              "fontFamily": "IBM Plex Sans",
-              "fontSize": 13,
-              "fontWeight": "normal",
-              "lineHeight": 1.28,
-              "content": "Platform",
-              "textGrowth": "fixed-width"
-            },
-            {
-              "type": "text",
-              "id": "eGbTm",
-              "x": 1032,
-              "y": 658,
-              "name": "Platform value",
-              "width": 182,
-              "fill": "$text",
-              "fontFamily": "IBM Plex Sans",
-              "fontSize": 13,
-              "fontWeight": "medium",
-              "lineHeight": 1.28,
-              "textAlign": "right",
-              "content": "After Effects",
-              "textGrowth": "fixed-width"
-            },
-            {
-              "type": "text",
-              "id": "XbF43",
-              "x": 914,
-              "y": 733,
-              "name": "File integrity disclosure",
-              "width": 300,
-              "fill": "$muted",
-              "fontFamily": "IBM Plex Sans",
-              "fontSize": 13,
-              "fontWeight": "normal",
-              "lineHeight": 1.28,
-              "content": "›  Show file checksum",
               "textGrowth": "fixed-width"
             },
             {
@@ -1983,6 +1458,14 @@
                   "content": "Only the work page is shared, not your search or filters."
                 }
               ]
+            },
+            {
+              "id": "ly27h",
+              "type": "ref",
+              "ref": "xgfW8",
+              "name": "Work Area · facts",
+              "x": 892,
+              "y": 307
             }
           ]
         },
@@ -5137,7 +4620,7 @@
               "fontSize": 14,
               "fontWeight": "medium",
               "lineHeight": 1.5,
-              "content": "2 results",
+              "content": "1 result",
               "textGrowth": "fixed-width"
             },
             {
@@ -5341,7 +4824,7 @@
               "x": 365,
               "y": 250,
               "name": "Divider",
-              "width": 1024,
+              "width": 915,
               "height": 1,
               "fill": "$neutralEdge"
             },
@@ -5350,11 +4833,11 @@
               "type": "ref",
               "ref": "H3oJS",
               "name": "Work Area from Selection",
-              "x": 160,
-              "y": 342,
+              "x": 384,
+              "y": 274,
               "width": 864,
               "height": 104,
-              "enabled": false,
+              "enabled": true,
               "descendants": {
                 "OSf6O": {
                   "fill": "#343143"
@@ -5369,7 +4852,7 @@
                   "content": "Fit the composition work area to selected layers before previewing or rendering."
                 },
                 "aZazp": {
-                  "content": "ty-plus   ·   Script   ·   Dec 13, 2026"
+                  "content": "ty-plus  ·  After Effects  ·  Free JSX  ·  MIT"
                 },
                 "WV3pi": {
                   "content": "r1"
@@ -5381,11 +4864,11 @@
               "type": "ref",
               "ref": "s7iuld",
               "name": "Work Area illustration",
-              "x": 160,
-              "y": 601,
+              "x": 384,
+              "y": 418,
               "width": 704,
               "height": 288,
-              "enabled": false
+              "enabled": true
             },
             {
               "type": "text",
@@ -5437,209 +4920,6 @@
               "y": 984,
               "width": 1440,
               "height": 56
-            },
-            {
-              "id": "Nuyuz",
-              "type": "ref",
-              "ref": "RYe5w",
-              "name": "Work Area from Selection",
-              "x": 365,
-              "y": 270,
-              "width": 192,
-              "height": 258,
-              "descendants": {
-                "P2fZs4": {
-                  "id": "n2k9GO",
-                  "type": "ref",
-                  "ref": "H0ebk",
-                  "name": "Work Area from Selection square artwork",
-                  "x": 0,
-                  "y": 0,
-                  "width": 192,
-                  "height": 192,
-                  "descendants": {
-                    "uSFsm": {
-                      "x": 16.94,
-                      "y": 31.06,
-                      "width": 1.41,
-                      "height": 112.94
-                    },
-                    "vXBnL": {
-                      "x": 43.76,
-                      "y": 31.06,
-                      "width": 1.41,
-                      "height": 112.94
-                    },
-                    "vV9SQ": {
-                      "x": 70.59,
-                      "y": 31.06,
-                      "width": 1.41,
-                      "height": 112.94
-                    },
-                    "qYyi1": {
-                      "x": 97.41,
-                      "y": 31.06,
-                      "width": 1.41,
-                      "height": 112.94
-                    },
-                    "NRweo": {
-                      "x": 124.24,
-                      "y": 31.06,
-                      "width": 1.41,
-                      "height": 112.94
-                    },
-                    "pMuAf": {
-                      "x": 151.06,
-                      "y": 31.06,
-                      "width": 1.41,
-                      "height": 112.94
-                    },
-                    "cPxx0": {
-                      "x": 177.88,
-                      "y": 31.06,
-                      "width": 1.41,
-                      "height": 112.94
-                    },
-                    "p6bj8": {
-                      "x": 16.94,
-                      "y": 45.18,
-                      "width": 81.88,
-                      "height": 9.88,
-                      "cornerRadius": 2.82
-                    },
-                    "rRqfP": {
-                      "x": 35.29,
-                      "y": 66.35,
-                      "width": 86.12,
-                      "height": 9.88,
-                      "cornerRadius": 2.82
-                    },
-                    "NB3pZ": {
-                      "x": 53.65,
-                      "y": 87.53,
-                      "width": 90.35,
-                      "height": 9.88,
-                      "cornerRadius": 2.82
-                    },
-                    "YN7SD": {
-                      "x": 24,
-                      "y": 108.71,
-                      "width": 94.59,
-                      "height": 9.88,
-                      "cornerRadius": 2.82
-                    },
-                    "T3yBiI": {
-                      "x": 36.71,
-                      "y": 25.41,
-                      "width": 121.41,
-                      "height": 4.24
-                    },
-                    "MvxI9": {
-                      "x": 74.82,
-                      "y": 28.24,
-                      "width": 1.41,
-                      "height": 121.41
-                    },
-                    "wpOCa": {
-                      "x": 0,
-                      "y": 152.47,
-                      "width": 192,
-                      "height": 39.53
-                    },
-                    "DDNih": {
-                      "x": 11.29,
-                      "y": 163.76,
-                      "width": 169.41,
-                      "fontSize": 14.12
-                    }
-                  }
-                },
-                "XLQdD": {
-                  "content": "Work Area from Selection",
-                  "y": 201,
-                  "width": 192,
-                  "fontSize": 14
-                },
-                "bKRBJ": {
-                  "content": "ty-plus · After Effects",
-                  "y": 223,
-                  "width": 192
-                },
-                "xRCIw": {
-                  "content": "r1 · Standalone JSX · MIT",
-                  "y": 239,
-                  "width": 192
-                }
-              }
-            },
-            {
-              "id": "EmmJb",
-              "type": "ref",
-              "ref": "H3oJS",
-              "name": "HL_Blobox",
-              "enabled": false,
-              "width": 864,
-              "height": 104,
-              "x": 160,
-              "y": 462,
-              "descendants": {
-                "OSf6O": {
-                  "fill": "#1F2A44"
-                },
-                "CgB0I": {
-                  "icon": "box"
-                },
-                "TXUbg": {
-                  "content": "HL_Blobox"
-                },
-                "ir7sj": {
-                  "content": "Detects motion from frame differences and boxes the moving area. Design example — original releases only."
-                },
-                "aZazp": {
-                  "content": "harukun19   ·   Filter   ·   AviUtl2"
-                },
-                "WV3pi": {
-                  "content": "v1.0.2"
-                }
-              }
-            },
-            {
-              "id": "N57rcP",
-              "type": "ref",
-              "ref": "RYe5w",
-              "name": "HL_Blobox · source only",
-              "width": 192,
-              "height": 258,
-              "x": 595,
-              "y": 270,
-              "descendants": {
-                "P2fZs4": {
-                  "id": "p7sjdY",
-                  "type": "ref",
-                  "ref": "m9MenX",
-                  "name": "artwork",
-                  "width": 192,
-                  "height": 192,
-                  "x": 0,
-                  "y": 0
-                },
-                "XLQdD": {
-                  "width": 192,
-                  "y": 201,
-                  "content": "HL_Blobox",
-                  "fontSize": 14
-                },
-                "bKRBJ": {
-                  "width": 192,
-                  "y": 223,
-                  "content": "harukun19 · AviUtl2"
-                },
-                "xRCIw": {
-                  "width": 192,
-                  "y": 239,
-                  "content": "v1.0.2 · Source only · Example"
-                }
-              }
             }
           ]
         },
@@ -5667,11 +4947,11 @@
               "height": 1040,
               "descendants": {
                 "F2XH4E/Uk8gc/Wfujx": {
-                  "content": "zz-evidence-zz",
+                  "content": "frame hold",
                   "fill": "#F2F2F2"
                 },
                 "BIHEy": {
-                  "content": "zz-evidence-zz",
+                  "content": "frame hold",
                   "fill": "$text"
                 },
                 "y0Rty": {
@@ -5684,12 +4964,6 @@
                   "enabled": false
                 },
                 "MJxRf": {
-                  "enabled": false
-                },
-                "Nuyuz": {
-                  "enabled": false
-                },
-                "N57rcP": {
                   "enabled": false
                 }
               }
@@ -5893,12 +5167,6 @@
                   "enabled": false
                 },
                 "MJxRf": {
-                  "enabled": false
-                },
-                "Nuyuz": {
-                  "enabled": false
-                },
-                "N57rcP": {
                   "enabled": false
                 }
               }
@@ -6359,7 +5627,7 @@
           "x": 1560,
           "y": 0,
           "width": 1440,
-          "height": 1310,
+          "height": 1220,
           "descendants": {
             "uOonE/hvZKX": {
               "content": "Dashboard"
@@ -12753,10 +12021,7 @@
                   "content": "1 result"
                 },
                 "gfhKh": {
-                  "enabled": false
-                },
-                "N57rcP": {
-                  "enabled": false
+                  "enabled": true
                 }
               }
             },
@@ -19247,12 +18512,6 @@
                         },
                         "i48di0": {
                           "enabled": false
-                        },
-                        "Nuyuz": {
-                          "enabled": false
-                        },
-                        "N57rcP": {
-                          "enabled": false
                         }
                       }
                     },
@@ -20473,12 +19732,6 @@
                         },
                         "MJxRf": {
                           "enabled": false
-                        },
-                        "Nuyuz": {
-                          "enabled": false
-                        },
-                        "N57rcP": {
-                          "enabled": false
                         }
                       }
                     },
@@ -20678,7 +19931,10 @@
                         "gfhKh": {
                           "enabled": false
                         },
-                        "N57rcP": {
+                        "JPLpd": {
+                          "enabled": false
+                        },
+                        "MJxRf": {
                           "enabled": false
                         }
                       }
@@ -22717,11 +21973,11 @@
                 "y0Rty": {
                   "content": "1 result"
                 },
-                "gfhKh": {
-                  "enabled": false
+                "APlQi": {
+                  "content": "After Effects"
                 },
-                "N57rcP": {
-                  "enabled": false
+                "gfhKh": {
+                  "enabled": true
                 }
               }
             }
@@ -23777,48 +23033,10 @@
               }
             },
             {
-              "id": "nswCM",
-              "type": "ref",
-              "ref": "RYe5w",
-              "name": "Ease Curve Pack",
-              "x": 200,
-              "y": 246,
-              "width": 174,
-              "height": 240,
-              "descendants": {
-                "P2fZs4": {
-                  "id": "RCXtu",
-                  "type": "ref",
-                  "ref": "m9MenX",
-                  "name": "artwork",
-                  "x": 0,
-                  "y": 0,
-                  "width": 174,
-                  "height": 174
-                },
-                "XLQdD": {
-                  "content": "HL_Blobox",
-                  "y": 183,
-                  "width": 174,
-                  "fontSize": 14
-                },
-                "bKRBJ": {
-                  "content": "harukun19 · Filter",
-                  "y": 205,
-                  "width": 174
-                },
-                "xRCIw": {
-                  "content": "v1.0.2",
-                  "y": 221,
-                  "width": 174
-                }
-              }
-            },
-            {
               "type": "text",
               "id": "VbSNq",
               "x": 16,
-              "y": 580,
+              "y": 510,
               "name": "ty-plus パネルを入手",
               "width": 358,
               "fill": "#F2F2F2",
@@ -23833,7 +23051,7 @@
               "type": "text",
               "id": "LWQtB",
               "x": 16,
-              "y": 615,
+              "y": 545,
               "name": "Windows / macOS · v0.14.0",
               "width": 358,
               "fill": "#B4B4B4",
@@ -23848,7 +23066,7 @@
               "type": "text",
               "id": "Q1kex",
               "x": 16,
-              "y": 651,
+              "y": 581,
               "name": "ダウンロード →",
               "width": 358,
               "fill": "#F2F2F2",
@@ -23858,18 +23076,6 @@
               "lineHeight": 1.3,
               "content": "ダウンロード →",
               "textGrowth": "fixed-width"
-            },
-            {
-              "type": "text",
-              "id": "h0D9ij",
-              "x": 16,
-              "y": 495,
-              "name": "HL note",
-              "fill": "$muted",
-              "fontFamily": "IBM Plex Sans",
-              "fontSize": 11,
-              "fontWeight": "normal",
-              "content": "HL_Blobox は原典リンクのみ・未掲載の設計例"
             }
           ]
         },
@@ -24281,7 +23487,7 @@
               "fontSize": 24,
               "fontWeight": "600",
               "lineHeight": 1.2143,
-              "content": "Tools",
+              "content": "ツール",
               "textGrowth": "fixed-width"
             },
             {
@@ -24296,7 +23502,7 @@
               "fontSize": 14,
               "fontWeight": "normal",
               "lineHeight": 1.5,
-              "content": "Find tools for After Effects.",
+              "content": "After Effects など、ソフトや目的で探せます。",
               "textGrowth": "fixed-width"
             },
             {
@@ -24313,7 +23519,7 @@
               "strokeWidth": 1,
               "descendants": {
                 "gLwEV": {
-                  "content": "Filters",
+                  "content": "絞り込み",
                   "width": 112,
                   "fill": "$text"
                 }
@@ -24331,7 +23537,7 @@
               "fontSize": 14,
               "fontWeight": "normal",
               "lineHeight": 1.5,
-              "content": "1 result",
+              "content": "1件",
               "textGrowth": "fixed-width"
             },
             {
@@ -24543,7 +23749,7 @@
               "fontSize": 13,
               "fontWeight": "400",
               "lineHeight": 1.3,
-              "content": "Fit the work area to selected layers before previewing or rendering.",
+              "content": "選んだレイヤーに再生範囲を合わせる無料の JSX です。再生や書き出しは始まりません。",
               "textGrowth": "fixed-width"
             }
           ]
@@ -24588,7 +23794,7 @@
               "fontSize": 14,
               "fontWeight": "500",
               "lineHeight": 1.5,
-              "content": "← All tools",
+              "content": "← すべてのツール",
               "textGrowth": "fixed-width"
             },
             {
@@ -24618,7 +23824,7 @@
               "fontSize": 14,
               "fontWeight": "normal",
               "lineHeight": 1.5,
-              "content": "Fit the composition work area to your selected layers.",
+              "content": "選択したレイヤーにコンポの作業範囲を合わせます。",
               "textGrowth": "fixed-width"
             },
             {
@@ -24645,7 +23851,7 @@
                   "fontSize": 16,
                   "fontWeight": "600",
                   "lineHeight": 1.5,
-                  "content": "Get the script",
+                  "content": "スクリプトを入手",
                   "textGrowth": "fixed-width"
                 },
                 {
@@ -24674,7 +23880,7 @@
                   "height": 44,
                   "descendants": {
                     "gLwEV": {
-                      "content": "Download fit-selection.jsx",
+                      "content": "fit-selection.jsx をダウンロード",
                       "width": 326,
                       "fill": "$ink"
                     }
@@ -24692,7 +23898,7 @@
                   "fontSize": 13,
                   "fontWeight": "normal",
                   "lineHeight": 1.5,
-                  "content": "ty-plus · MIT · r1\nPublished Dec 13, 2026",
+                  "content": "ty-plus · MIT · r1 · 公開 2026-12-13",
                   "textGrowth": "fixed-width"
                 },
                 {
@@ -24727,7 +23933,7 @@
               "fontSize": 20,
               "fontWeight": "600",
               "lineHeight": 1.5,
-              "content": "Run in After Effects",
+              "content": "After Effects で実行",
               "textGrowth": "fixed-width"
             },
             {
@@ -24742,7 +23948,7 @@
               "fontSize": 14,
               "fontWeight": "normal",
               "lineHeight": 1.5,
-              "content": "Select layers in your composition. Open File → Scripts → Run Script File and select fit-selection.jsx.",
+              "content": "コンポでレイヤーを選択し、File > Scripts > Run Script File から fit-selection.jsx を開きます。",
               "textGrowth": "fixed-width"
             },
             {
@@ -24757,7 +23963,7 @@
               "fontSize": 13,
               "fontWeight": "normal",
               "lineHeight": 1.5,
-              "content": "No panel install required.",
+              "content": "パネルの導入は不要です。",
               "textGrowth": "fixed-width"
             },
             {
@@ -24808,7 +24014,7 @@
                   "fontSize": 14,
                   "fontWeight": "400",
                   "lineHeight": 1.3,
-                  "content": "Search tools or authors",
+                  "content": "ツールや作者を検索",
                   "textGrowth": "fixed-width"
                 }
               ]
@@ -24918,6 +24124,18 @@
                   "fontSize": 12.65
                 }
               }
+            },
+            {
+              "type": "text",
+              "id": "Chz0x",
+              "x": 16,
+              "y": 722,
+              "name": "Source and copyright",
+              "fill": "$muted",
+              "fontFamily": "Inter",
+              "fontSize": 11,
+              "fontWeight": "normal",
+              "content": "原典  github.com/ido-bata/ty-plus  ·  © 2026 361do_sleep"
             }
           ]
         },
@@ -39087,286 +38305,6 @@
             },
             {
               "type": "rectangle",
-              "id": "ES7Sb",
-              "x": 892,
-              "y": 307,
-              "name": "Acquisition and metadata",
-              "width": 344,
-              "height": 476,
-              "stroke": "$edge",
-              "strokeWidth": 1,
-              "fill": "$surface",
-              "cornerRadius": "$radius"
-            },
-            {
-              "type": "text",
-              "id": "UW0NK",
-              "x": 914,
-              "y": 325,
-              "name": "Acquisition title",
-              "width": 298,
-              "fill": "$text",
-              "fontFamily": "IBM Plex Sans",
-              "fontSize": 16,
-              "fontWeight": "semibold",
-              "lineHeight": 1.28,
-              "content": "Original source only",
-              "textGrowth": "fixed-width"
-            },
-            {
-              "type": "text",
-              "id": "mTuYL",
-              "x": 914,
-              "y": 366,
-              "name": "File",
-              "width": 298,
-              "fill": "$muted",
-              "fontFamily": "IBM Plex Mono",
-              "fontSize": 14,
-              "fontWeight": "normal",
-              "lineHeight": 1.5,
-              "content": "HL_Blobox v1.0.2 · example package",
-              "textGrowth": "fixed-width"
-            },
-            {
-              "id": "jICqB",
-              "type": "ref",
-              "ref": "IG8G0",
-              "name": "Download fit-selection.jsx",
-              "x": 914,
-              "y": 405,
-              "width": 300,
-              "height": 44,
-              "descendants": {
-                "gLwEV": {
-                  "content": "Open original releases",
-                  "width": 300,
-                  "fill": "$ink"
-                }
-              }
-            },
-            {
-              "type": "rectangle",
-              "id": "p7UoCW",
-              "x": 914,
-              "y": 467,
-              "name": "Divider",
-              "width": 300,
-              "height": 1,
-              "fill": "$neutralEdge"
-            },
-            {
-              "type": "text",
-              "id": "cAI9M",
-              "x": 914,
-              "y": 478,
-              "name": "Author",
-              "width": 110,
-              "fill": "$muted",
-              "fontFamily": "IBM Plex Sans",
-              "fontSize": 13,
-              "fontWeight": "normal",
-              "lineHeight": 1.28,
-              "content": "Author",
-              "textGrowth": "fixed-width"
-            },
-            {
-              "type": "text",
-              "id": "acvp9",
-              "x": 1032,
-              "y": 478,
-              "name": "Author value",
-              "width": 182,
-              "fill": "$text",
-              "fontFamily": "IBM Plex Sans",
-              "fontSize": 13,
-              "fontWeight": "medium",
-              "lineHeight": 1.28,
-              "textAlign": "right",
-              "content": "harukun19",
-              "textGrowth": "fixed-width"
-            },
-            {
-              "type": "rectangle",
-              "id": "PvZQv",
-              "x": 914,
-              "y": 512,
-              "name": "Divider",
-              "width": 300,
-              "height": 1,
-              "fill": "$neutralEdge"
-            },
-            {
-              "type": "text",
-              "id": "mvtM2",
-              "x": 914,
-              "y": 523,
-              "name": "Published",
-              "width": 110,
-              "fill": "$muted",
-              "fontFamily": "IBM Plex Sans",
-              "fontSize": 13,
-              "fontWeight": "normal",
-              "lineHeight": 1.28,
-              "content": "Published",
-              "textGrowth": "fixed-width"
-            },
-            {
-              "type": "text",
-              "id": "fxBHG",
-              "x": 1032,
-              "y": 523,
-              "name": "Published value",
-              "width": 182,
-              "fill": "$text",
-              "fontFamily": "IBM Plex Sans",
-              "fontSize": 13,
-              "fontWeight": "medium",
-              "lineHeight": 1.28,
-              "textAlign": "right",
-              "content": "— design example, unlisted",
-              "textGrowth": "fixed-width"
-            },
-            {
-              "type": "rectangle",
-              "id": "tRhr8",
-              "x": 914,
-              "y": 557,
-              "name": "Divider",
-              "width": 300,
-              "height": 1,
-              "fill": "$neutralEdge"
-            },
-            {
-              "type": "text",
-              "id": "AmZnP",
-              "x": 914,
-              "y": 568,
-              "name": "Revision",
-              "width": 110,
-              "fill": "$muted",
-              "fontFamily": "IBM Plex Sans",
-              "fontSize": 13,
-              "fontWeight": "normal",
-              "lineHeight": 1.28,
-              "content": "Revision",
-              "textGrowth": "fixed-width"
-            },
-            {
-              "type": "text",
-              "id": "wl22o",
-              "x": 1032,
-              "y": 568,
-              "name": "Revision value",
-              "width": 182,
-              "fill": "$text",
-              "fontFamily": "IBM Plex Sans",
-              "fontSize": 13,
-              "fontWeight": "medium",
-              "lineHeight": 1.28,
-              "textAlign": "right",
-              "content": "v1.0.2",
-              "textGrowth": "fixed-width"
-            },
-            {
-              "type": "rectangle",
-              "id": "g0QhZ",
-              "x": 914,
-              "y": 602,
-              "name": "Divider",
-              "width": 300,
-              "height": 1,
-              "fill": "$neutralEdge"
-            },
-            {
-              "type": "text",
-              "id": "W0TXQ",
-              "x": 914,
-              "y": 613,
-              "name": "License",
-              "width": 110,
-              "fill": "$muted",
-              "fontFamily": "IBM Plex Sans",
-              "fontSize": 13,
-              "fontWeight": "normal",
-              "lineHeight": 1.28,
-              "content": "License",
-              "textGrowth": "fixed-width"
-            },
-            {
-              "type": "text",
-              "id": "RAltt",
-              "x": 1032,
-              "y": 613,
-              "name": "License value",
-              "width": 182,
-              "fill": "$text",
-              "fontFamily": "IBM Plex Sans",
-              "fontSize": 13,
-              "fontWeight": "medium",
-              "lineHeight": 1.28,
-              "textAlign": "right",
-              "content": "MIT (in source)",
-              "textGrowth": "fixed-width"
-            },
-            {
-              "type": "rectangle",
-              "id": "y6Ugc3",
-              "x": 914,
-              "y": 647,
-              "name": "Divider",
-              "width": 300,
-              "height": 1,
-              "fill": "$neutralEdge"
-            },
-            {
-              "type": "text",
-              "id": "a0gDe1",
-              "x": 914,
-              "y": 658,
-              "name": "Platform",
-              "width": 110,
-              "fill": "$muted",
-              "fontFamily": "IBM Plex Sans",
-              "fontSize": 13,
-              "fontWeight": "normal",
-              "lineHeight": 1.28,
-              "content": "Platform",
-              "textGrowth": "fixed-width"
-            },
-            {
-              "type": "text",
-              "id": "L2xg8Z",
-              "x": 1032,
-              "y": 658,
-              "name": "Platform value",
-              "width": 182,
-              "fill": "$text",
-              "fontFamily": "IBM Plex Sans",
-              "fontSize": 13,
-              "fontWeight": "medium",
-              "lineHeight": 1.28,
-              "textAlign": "right",
-              "content": "AviUtl2 v2.1.4+",
-              "textGrowth": "fixed-width"
-            },
-            {
-              "type": "text",
-              "id": "Wddsc",
-              "x": 914,
-              "y": 733,
-              "name": "File integrity disclosure",
-              "width": 300,
-              "fill": "$muted",
-              "fontFamily": "IBM Plex Sans",
-              "fontSize": 13,
-              "fontWeight": "normal",
-              "lineHeight": 1.28,
-              "content": "›  github.com/Hallkun19/HL_Blobox-for-aul2 · unlisted, unverified",
-              "textGrowth": "fixed-width"
-            },
-            {
-              "type": "rectangle",
               "id": "hS7N9",
               "x": 180,
               "y": 973,
@@ -39415,6 +38353,50 @@
               "name": "Share work",
               "x": 160,
               "y": 802
+            },
+            {
+              "id": "Fd2tb",
+              "type": "ref",
+              "ref": "xgfW8",
+              "name": "Work Area · facts",
+              "x": 892,
+              "y": 307,
+              "descendants": {
+                "crhmK": {
+                  "content": "Original source only"
+                },
+                "KqwpV": {
+                  "content": "GitHub Releases · au2pkg.zip"
+                },
+                "zOOT5/gLwEV": {
+                  "content": "Open original releases"
+                },
+                "GMBaO": {
+                  "content": "harukun19"
+                },
+                "cj4ke": {
+                  "content": "Listing"
+                },
+                "Epsnf": {
+                  "content": "— design example, unlisted"
+                },
+                "RBRw0": {
+                  "content": "Release tag"
+                },
+                "hpyfC": {
+                  "content": "v1.0.2"
+                },
+                "OPz4E": {
+                  "content": "MIT (in source)"
+                },
+                "l3DOW": {
+                  "content": "AviUtl2 v2.1.4+"
+                },
+                "axsBn": {
+                  "content": "›  github.com/Hallkun19/HL_Blobox-for-aul2 · unlisted, unverified",
+                  "height": 34
+                }
+              }
             }
           ]
         },
@@ -39753,7 +38735,7 @@
                           "fontFamily": "Noto Sans JP",
                           "fontSize": 12,
                           "fontWeight": "normal",
-                          "content": "AviUtl2 に対応する公開作品 1 件（設計例）。クラシック AviUtl とは別に扱う。"
+                          "content": "比較用の例 · 実際の掲載はありません"
                         }
                       ]
                     },
@@ -40182,19 +39164,7 @@
                           "fill": "$surface",
                           "cornerRadius": 28,
                           "justifyContent": "center",
-                          "alignItems": "center",
-                          "children": [
-                            {
-                              "type": "text",
-                              "id": "F6o0Xy",
-                              "name": "T·36",
-                              "fill": "$focusEdge",
-                              "fontFamily": "Archivo",
-                              "fontSize": 20,
-                              "fontWeight": "bold",
-                              "content": "36"
-                            }
-                          ]
+                          "alignItems": "center"
                         },
                         {
                           "type": "frame",
@@ -40222,7 +39192,7 @@
                               "fontFamily": "Noto Sans JP",
                               "fontSize": 12,
                               "fontWeight": "normal",
-                              "content": "公式 · 掲載 1 件"
+                              "content": "掲載 1 件"
                             }
                           ]
                         },
@@ -41062,482 +40032,17 @@
           ]
         },
         {
-          "type": "frame",
           "id": "q7kq6",
+          "type": "ref",
+          "ref": "ndNHn",
+          "name": "Shared link · Work Area",
           "x": 4800,
           "y": 32200,
-          "name": "W-08 共有URLは絞り込みを持たない",
-          "width": 1440,
-          "height": 900,
-          "stroke": "$edge",
-          "fill": "$surface",
-          "layout": "vertical",
-          "clip": true,
-          "children": [
-            {
-              "id": "bFDJ9",
-              "type": "ref",
-              "ref": "ucEEN",
-              "name": "Web navigation JA",
-              "width": 1440,
-              "height": 64
-            },
-            {
-              "type": "frame",
-              "id": "OMMZP",
-              "name": "Col",
-              "width": "fill_container",
-              "height": "fill_container",
-              "layout": "vertical",
-              "alignItems": "center",
-              "children": [
-                {
-                  "type": "frame",
-                  "id": "OOIDE",
-                  "name": "Inner",
-                  "width": 1120,
-                  "height": "fill_container",
-                  "layout": "vertical",
-                  "gap": 28,
-                  "padding": [
-                    32,
-                    0,
-                    40,
-                    0
-                  ],
-                  "children": [
-                    {
-                      "type": "frame",
-                      "id": "LjjK7",
-                      "name": "Notice",
-                      "width": "fill_container",
-                      "fill": "$surface",
-                      "cornerRadius": 8,
-                      "gap": 10,
-                      "padding": [
-                        12,
-                        16
-                      ],
-                      "alignItems": "center",
-                      "children": [
-                        {
-                          "type": "icon",
-                          "id": "a8ZaEU",
-                          "name": "Ic·link",
-                          "width": 14,
-                          "height": 14,
-                          "library": "lucide",
-                          "icon": "link",
-                          "fill": "$focusEdge"
-                        },
-                        {
-                          "type": "text",
-                          "id": "W1DoNU",
-                          "name": "T·共有リンクで開いています — 送り主",
-                          "width": "fill_container",
-                          "fill": "$focusEdge",
-                          "fontFamily": "Noto Sans JP",
-                          "fontSize": 12,
-                          "fontWeight": "600",
-                          "content": "共有リンクで開いています — 送り主の検索・絞り込み条件は引き継がれません。作品だけを識別します。",
-                          "textGrowth": "fixed-width"
-                        }
-                      ]
-                    },
-                    {
-                      "type": "frame",
-                      "id": "x8xBj",
-                      "name": "URL",
-                      "width": "fill_container",
-                      "fill": "$surface",
-                      "cornerRadius": 6,
-                      "gap": 8,
-                      "padding": [
-                        10,
-                        14
-                      ],
-                      "alignItems": "center",
-                      "children": [
-                        {
-                          "type": "icon",
-                          "id": "x6oDM6",
-                          "name": "Ic·globe",
-                          "width": 13,
-                          "height": 13,
-                          "library": "lucide",
-                          "icon": "globe",
-                          "fill": "$muted"
-                        },
-                        {
-                          "type": "text",
-                          "id": "QXt9Y",
-                          "name": "ty-plus.cc/catalog/work-",
-                          "fill": "$muted",
-                          "fontFamily": "IBM Plex Mono",
-                          "fontSize": 12,
-                          "fontWeight": "normal",
-                          "content": "ty-plus.cc/catalog/work-area"
-                        },
-                        {
-                          "type": "frame",
-                          "id": "yDQfz",
-                          "name": "Tag·版の固定なし",
-                          "fill": "$surface",
-                          "cornerRadius": 4,
-                          "padding": [
-                            3,
-                            7
-                          ],
-                          "children": [
-                            {
-                              "type": "text",
-                              "id": "nKW1j",
-                              "name": "T·版の固定なし",
-                              "fill": "$muted",
-                              "fontFamily": "IBM Plex Mono",
-                              "fontSize": 10,
-                              "fontWeight": "normal",
-                              "letterSpacing": 0.4,
-                              "content": "版の固定なし"
-                            }
-                          ]
-                        }
-                      ]
-                    },
-                    {
-                      "type": "frame",
-                      "id": "nMJwK",
-                      "name": "Head",
-                      "width": "fill_container",
-                      "gap": 16,
-                      "children": [
-                        {
-                          "type": "frame",
-                          "id": "rXli3",
-                          "name": "L",
-                          "width": "fill_container",
-                          "layout": "vertical",
-                          "gap": 8,
-                          "children": [
-                            {
-                              "type": "frame",
-                              "id": "m9TRW",
-                              "name": "Tags",
-                              "width": "fill_container",
-                              "gap": 6,
-                              "children": [
-                                {
-                                  "type": "frame",
-                                  "id": "q1JQU",
-                                  "name": "Tag·SCRIPT · JSX",
-                                  "fill": "$surface",
-                                  "cornerRadius": 4,
-                                  "padding": [
-                                    3,
-                                    7
-                                  ],
-                                  "children": [
-                                    {
-                                      "type": "text",
-                                      "id": "N9WeY",
-                                      "name": "T·SCRIPT · JSX",
-                                      "fill": "$focusEdge",
-                                      "fontFamily": "IBM Plex Mono",
-                                      "fontSize": 10,
-                                      "fontWeight": "normal",
-                                      "letterSpacing": 0.4,
-                                      "content": "SCRIPT · JSX"
-                                    }
-                                  ]
-                                },
-                                {
-                                  "type": "frame",
-                                  "id": "P2dRU",
-                                  "name": "Tag·After Effects",
-                                  "fill": "$surface",
-                                  "cornerRadius": 4,
-                                  "padding": [
-                                    3,
-                                    7
-                                  ],
-                                  "children": [
-                                    {
-                                      "type": "text",
-                                      "id": "tzEKh",
-                                      "name": "T·After Effects",
-                                      "fill": "$muted",
-                                      "fontFamily": "IBM Plex Mono",
-                                      "fontSize": 10,
-                                      "fontWeight": "normal",
-                                      "letterSpacing": 0.4,
-                                      "content": "After Effects"
-                                    }
-                                  ]
-                                }
-                              ]
-                            },
-                            {
-                              "type": "text",
-                              "id": "ChuDa",
-                              "name": "T·Work Area from Sel",
-                              "fill": "$text",
-                              "fontFamily": "Archivo",
-                              "fontSize": 30,
-                              "fontWeight": "bold",
-                              "content": "Work Area from Selection"
-                            },
-                            {
-                              "type": "text",
-                              "id": "AY1wj",
-                              "name": "T·361do_sleep · MIT ",
-                              "fill": "$muted",
-                              "fontFamily": "Noto Sans JP",
-                              "fontSize": 13,
-                              "fontWeight": "normal",
-                              "content": "ty-plus · MIT · fit-selection.jsx 2,541 B · 無料"
-                            }
-                          ]
-                        },
-                        {
-                          "type": "frame",
-                          "id": "DdeoQ",
-                          "name": "R",
-                          "gap": 8,
-                          "children": [
-                            {
-                              "id": "V7TlbT",
-                              "type": "ref",
-                              "ref": "IG8G0",
-                              "name": "Btn·再共有",
-                              "width": 78,
-                              "height": 44,
-                              "fill": "$control",
-                              "stroke": "$edge",
-                              "strokeWidth": 1,
-                              "descendants": {
-                                "gLwEV": {
-                                  "content": "再共有",
-                                  "width": 78,
-                                  "fill": "$text"
-                                }
-                              }
-                            },
-                            {
-                              "id": "SC1Ou",
-                              "type": "ref",
-                              "ref": "IG8G0",
-                              "name": "Btn·ダウンロード",
-                              "width": 118,
-                              "height": 44,
-                              "descendants": {
-                                "gLwEV": {
-                                  "content": "ダウンロード",
-                                  "width": 118
-                                }
-                              }
-                            }
-                          ]
-                        }
-                      ]
-                    },
-                    {
-                      "type": "rectangle",
-                      "id": "FxQsV",
-                      "name": "Rule",
-                      "width": "fill_container",
-                      "height": 1,
-                      "fill": "$edge"
-                    },
-                    {
-                      "type": "frame",
-                      "id": "AzooT",
-                      "name": "Filters",
-                      "width": "fill_container",
-                      "gap": 8,
-                      "alignItems": "center",
-                      "children": [
-                        {
-                          "type": "text",
-                          "id": "Sga0A",
-                          "name": "T·あなたの絞り込み（このページには適用",
-                          "fill": "$muted",
-                          "fontFamily": "Noto Sans JP",
-                          "fontSize": 11,
-                          "fontWeight": "normal",
-                          "content": "あなたの絞り込み（このページには適用されない）"
-                        },
-                        {
-                          "type": "frame",
-                          "id": "vqZwC",
-                          "name": "ChipOff·選択範囲だけプレビュー",
-                          "opacity": 0.6,
-                          "fill": "$surface",
-                          "cornerRadius": 999,
-                          "padding": [
-                            6,
-                            12
-                          ],
-                          "children": [
-                            {
-                              "type": "text",
-                              "id": "zY8r4",
-                              "name": "T·選択範囲だけプレビュー",
-                              "fill": "$muted",
-                              "fontFamily": "Noto Sans JP",
-                              "fontSize": 12,
-                              "fontWeight": "normal",
-                              "content": "選択範囲だけプレビュー"
-                            }
-                          ]
-                        },
-                        {
-                          "type": "frame",
-                          "id": "kedAd",
-                          "name": "ChipOff·AviUtl2",
-                          "opacity": 0.6,
-                          "fill": "$surface",
-                          "cornerRadius": 999,
-                          "padding": [
-                            6,
-                            12
-                          ],
-                          "children": [
-                            {
-                              "type": "text",
-                              "id": "jzRy4",
-                              "name": "T·AviUtl2",
-                              "fill": "$muted",
-                              "fontFamily": "Noto Sans JP",
-                              "fontSize": 12,
-                              "fontWeight": "normal",
-                              "content": "AviUtl2"
-                            }
-                          ]
-                        }
-                      ]
-                    },
-                    {
-                      "type": "frame",
-                      "id": "VtmGo",
-                      "name": "Same",
-                      "width": "fill_container",
-                      "layout": "vertical",
-                      "gap": 10,
-                      "children": [
-                        {
-                          "type": "text",
-                          "id": "UiCWO",
-                          "name": "T·別セッションでも同じ条件で伝わること",
-                          "width": "fill_container",
-                          "fill": "$muted",
-                          "fontFamily": "Noto Sans JP",
-                          "fontSize": 12,
-                          "fontWeight": "normal",
-                          "content": "別セッションでも同じ条件で伝わることを照合：共有前と同じ作品名・作者・ライセンス・取得導線を表示。",
-                          "textGrowth": "fixed-width"
-                        },
-                        {
-                          "type": "frame",
-                          "id": "ENeJ2",
-                          "name": "Chk",
-                          "gap": 16,
-                          "children": [
-                            {
-                              "type": "frame",
-                              "id": "f5PtaO",
-                              "name": "Chk·作品名が一致",
-                              "gap": 6,
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "icon",
-                                  "id": "W3ubd",
-                                  "name": "Ic·check",
-                                  "width": 14,
-                                  "height": 14,
-                                  "library": "lucide",
-                                  "icon": "check",
-                                  "fill": "#7DE2AC"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "v3icVX",
-                                  "name": "T·作品名が一致",
-                                  "fill": "$text",
-                                  "fontFamily": "Noto Sans JP",
-                                  "fontSize": 12,
-                                  "fontWeight": "normal",
-                                  "content": "作品名が一致"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "kCVc2",
-                              "name": "Chk·作者・原典が一致",
-                              "gap": 6,
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "icon",
-                                  "id": "EzgYE",
-                                  "name": "Ic·check",
-                                  "width": 14,
-                                  "height": 14,
-                                  "library": "lucide",
-                                  "icon": "check",
-                                  "fill": "#7DE2AC"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "c80Fb",
-                                  "name": "T·作者・原典が一致",
-                                  "fill": "$text",
-                                  "fontFamily": "Noto Sans JP",
-                                  "fontSize": 12,
-                                  "fontWeight": "normal",
-                                  "content": "作者・原典が一致"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "r2UxU",
-                              "name": "Chk·条件（MIT・無料）が一致",
-                              "gap": 6,
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "icon",
-                                  "id": "BDXwk",
-                                  "name": "Ic·check",
-                                  "width": 14,
-                                  "height": 14,
-                                  "library": "lucide",
-                                  "icon": "check",
-                                  "fill": "#7DE2AC"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "YLAtG",
-                                  "name": "T·条件（MIT・無料）が一致",
-                                  "fill": "$text",
-                                  "fontFamily": "Noto Sans JP",
-                                  "fontSize": 12,
-                                  "fontWeight": "normal",
-                                  "content": "条件（MIT・無料）が一致"
-                                }
-                              ]
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
+          "descendants": {
+            "A6aS2": {
+              "content": "← Browse all tools"
             }
-          ]
+          }
         },
         {
           "type": "frame",
@@ -42270,7 +40775,7 @@
                                   "fontFamily": "Noto Sans JP",
                                   "fontSize": 11,
                                   "fontWeight": "normal",
-                                  "content": "公式 · 掲載 1 件"
+                                  "content": "掲載 1 件"
                                 },
                                 {
                                   "id": "j4fGS",
@@ -42564,95 +41069,6 @@
                           "fontSize": 12,
                           "fontWeight": "normal",
                           "content": "ty-plus · After Effects · 単体 JSX ／ MIT"
-                        }
-                      ]
-                    },
-                    {
-                      "type": "frame",
-                      "id": "tBnOj",
-                      "name": "CHL_Blobox（設計例）",
-                      "width": "fill_container",
-                      "stroke": "$edge",
-                      "strokeWidth": 1,
-                      "fill": "$surface",
-                      "cornerRadius": 10,
-                      "layout": "vertical",
-                      "gap": 10,
-                      "padding": 18,
-                      "children": [
-                        {
-                          "type": "frame",
-                          "id": "DZ86b",
-                          "name": "Th",
-                          "width": "fill_container",
-                          "height": 182,
-                          "fill": "$surface",
-                          "cornerRadius": 6,
-                          "justifyContent": "center",
-                          "alignItems": "center",
-                          "children": [
-                            {
-                              "id": "vgT3t",
-                              "type": "ref",
-                              "ref": "m9MenX",
-                              "name": "Effect illustration"
-                            }
-                          ]
-                        },
-                        {
-                          "type": "frame",
-                          "id": "ZwUB0",
-                          "name": "T",
-                          "width": "fill_container",
-                          "gap": 8,
-                          "alignItems": "center",
-                          "children": [
-                            {
-                              "type": "text",
-                              "id": "W0UQg",
-                              "name": "T·HL_Blobox（設計例）",
-                              "fill": "$text",
-                              "fontFamily": "Noto Sans JP",
-                              "fontSize": 15,
-                              "fontWeight": "700",
-                              "content": "HL_Blobox（設計例）"
-                            },
-                            {
-                              "type": "frame",
-                              "id": "S50s9",
-                              "name": "Tag·未検証",
-                              "stroke": "$edge",
-                              "fill": "$control",
-                              "cornerRadius": 4,
-                              "padding": [
-                                3,
-                                7
-                              ],
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "HyCqB",
-                                  "name": "T·未検証",
-                                  "fill": "#FFA6A1",
-                                  "fontFamily": "IBM Plex Mono",
-                                  "fontSize": 10,
-                                  "fontWeight": "normal",
-                                  "letterSpacing": 0.4,
-                                  "content": "未検証"
-                                }
-                              ]
-                            }
-                          ]
-                        },
-                        {
-                          "type": "text",
-                          "id": "ZgwHC",
-                          "name": "T·はるくん · MIT · AviUt",
-                          "fill": "$muted",
-                          "fontFamily": "Noto Sans JP",
-                          "fontSize": 12,
-                          "fontWeight": "normal",
-                          "content": "はるくん · AviUtl2 · 原典のみ ／ 未掲載"
                         }
                       ]
                     }
@@ -55367,6 +53783,440 @@
               "fontSize": 10,
               "fontWeight": "normal",
               "content": "FRAME DELTA"
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "xgfW8",
+          "x": 12720,
+          "y": 0,
+          "name": "Work Area · facts",
+          "width": 344,
+          "height": 476,
+          "reusable": true,
+          "layout": "none",
+          "clip": true,
+          "children": [
+            {
+              "type": "rectangle",
+              "id": "vKg2M",
+              "x": 0,
+              "y": 0,
+              "name": "Acquisition and metadata",
+              "width": 344,
+              "height": 476,
+              "stroke": "$edge",
+              "strokeWidth": 1,
+              "fill": "$surface",
+              "cornerRadius": "$radius"
+            },
+            {
+              "type": "text",
+              "id": "crhmK",
+              "x": 22,
+              "y": 18,
+              "name": "Acquisition title",
+              "width": 298,
+              "fill": "$text",
+              "fontFamily": "IBM Plex Sans",
+              "fontSize": 16,
+              "fontWeight": "semibold",
+              "lineHeight": 1.28,
+              "content": "Get the script",
+              "textGrowth": "fixed-width"
+            },
+            {
+              "type": "text",
+              "id": "KqwpV",
+              "x": 22,
+              "y": 59,
+              "name": "File",
+              "width": 298,
+              "fill": "$muted",
+              "fontFamily": "IBM Plex Mono",
+              "fontSize": 14,
+              "fontWeight": "normal",
+              "lineHeight": 1.5,
+              "content": "fit-selection.jsx · 2.5 KB",
+              "textGrowth": "fixed-width"
+            },
+            {
+              "id": "zOOT5",
+              "type": "ref",
+              "ref": "IG8G0",
+              "name": "Download fit-selection.jsx",
+              "width": 300,
+              "height": 44,
+              "x": 22,
+              "y": 98,
+              "descendants": {
+                "gLwEV": {
+                  "width": 300,
+                  "fill": "$ink",
+                  "content": "Download fit-selection.jsx"
+                }
+              }
+            },
+            {
+              "type": "rectangle",
+              "id": "N8dXV",
+              "x": 22,
+              "y": 160,
+              "name": "Divider",
+              "width": 300,
+              "height": 1,
+              "fill": "$neutralEdge"
+            },
+            {
+              "type": "text",
+              "id": "L9A2a",
+              "x": 22,
+              "y": 171,
+              "name": "Author",
+              "width": 110,
+              "fill": "$muted",
+              "fontFamily": "IBM Plex Sans",
+              "fontSize": 13,
+              "fontWeight": "normal",
+              "lineHeight": 1.28,
+              "content": "Author",
+              "textGrowth": "fixed-width"
+            },
+            {
+              "type": "text",
+              "id": "GMBaO",
+              "x": 140,
+              "y": 171,
+              "name": "Author value",
+              "width": 182,
+              "fill": "$text",
+              "fontFamily": "IBM Plex Sans",
+              "fontSize": 13,
+              "fontWeight": "medium",
+              "lineHeight": 1.28,
+              "textAlign": "right",
+              "content": "ty-plus",
+              "textGrowth": "fixed-width"
+            },
+            {
+              "type": "rectangle",
+              "id": "NMlrk",
+              "x": 22,
+              "y": 205,
+              "name": "Divider",
+              "width": 300,
+              "height": 1,
+              "fill": "$neutralEdge"
+            },
+            {
+              "type": "text",
+              "id": "cj4ke",
+              "x": 22,
+              "y": 216,
+              "name": "Published",
+              "width": 110,
+              "fill": "$muted",
+              "fontFamily": "IBM Plex Sans",
+              "fontSize": 13,
+              "fontWeight": "normal",
+              "lineHeight": 1.28,
+              "content": "Published",
+              "textGrowth": "fixed-width"
+            },
+            {
+              "type": "text",
+              "id": "Epsnf",
+              "x": 140,
+              "y": 216,
+              "name": "Published value",
+              "width": 182,
+              "fill": "$text",
+              "fontFamily": "IBM Plex Sans",
+              "fontSize": 13,
+              "fontWeight": "medium",
+              "lineHeight": 1.28,
+              "textAlign": "right",
+              "content": "Dec 13, 2026",
+              "textGrowth": "fixed-width"
+            },
+            {
+              "type": "rectangle",
+              "id": "sG9Wk",
+              "x": 22,
+              "y": 250,
+              "name": "Divider",
+              "width": 300,
+              "height": 1,
+              "fill": "$neutralEdge"
+            },
+            {
+              "type": "text",
+              "id": "RBRw0",
+              "x": 22,
+              "y": 261,
+              "name": "Revision",
+              "width": 110,
+              "fill": "$muted",
+              "fontFamily": "IBM Plex Sans",
+              "fontSize": 13,
+              "fontWeight": "normal",
+              "lineHeight": 1.28,
+              "content": "Catalog revision",
+              "textGrowth": "fixed-width"
+            },
+            {
+              "type": "text",
+              "id": "hpyfC",
+              "x": 140,
+              "y": 261,
+              "name": "Revision value",
+              "width": 182,
+              "fill": "$text",
+              "fontFamily": "IBM Plex Sans",
+              "fontSize": 13,
+              "fontWeight": "medium",
+              "lineHeight": 1.28,
+              "textAlign": "right",
+              "content": "1",
+              "textGrowth": "fixed-width"
+            },
+            {
+              "type": "rectangle",
+              "id": "cpTUt",
+              "x": 22,
+              "y": 295,
+              "name": "Divider",
+              "width": 300,
+              "height": 1,
+              "fill": "$neutralEdge"
+            },
+            {
+              "type": "text",
+              "id": "pxUXY",
+              "x": 22,
+              "y": 306,
+              "name": "License",
+              "width": 110,
+              "fill": "$muted",
+              "fontFamily": "IBM Plex Sans",
+              "fontSize": 13,
+              "fontWeight": "normal",
+              "lineHeight": 1.28,
+              "content": "License",
+              "textGrowth": "fixed-width"
+            },
+            {
+              "type": "text",
+              "id": "OPz4E",
+              "x": 140,
+              "y": 306,
+              "name": "License value",
+              "width": 182,
+              "fill": "$text",
+              "fontFamily": "IBM Plex Sans",
+              "fontSize": 13,
+              "fontWeight": "medium",
+              "lineHeight": 1.28,
+              "textAlign": "right",
+              "content": "MIT · © 2026 361do_sleep",
+              "textGrowth": "fixed-width"
+            },
+            {
+              "type": "rectangle",
+              "id": "GPuZ5",
+              "x": 22,
+              "y": 340,
+              "name": "Divider",
+              "width": 300,
+              "height": 1,
+              "fill": "$neutralEdge"
+            },
+            {
+              "type": "text",
+              "id": "LSq0J",
+              "x": 22,
+              "y": 351,
+              "name": "Platform",
+              "width": 110,
+              "fill": "$muted",
+              "fontFamily": "IBM Plex Sans",
+              "fontSize": 13,
+              "fontWeight": "normal",
+              "lineHeight": 1.28,
+              "content": "Platform",
+              "textGrowth": "fixed-width"
+            },
+            {
+              "type": "text",
+              "id": "l3DOW",
+              "x": 140,
+              "y": 351,
+              "name": "Platform value",
+              "width": 182,
+              "fill": "$text",
+              "fontFamily": "IBM Plex Sans",
+              "fontSize": 13,
+              "fontWeight": "medium",
+              "lineHeight": 1.28,
+              "textAlign": "right",
+              "content": "After Effects · version untested",
+              "textGrowth": "fixed-width"
+            },
+            {
+              "type": "text",
+              "id": "axsBn",
+              "x": 22,
+              "y": 426,
+              "name": "File integrity disclosure",
+              "width": 300,
+              "fill": "$muted",
+              "fontFamily": "IBM Plex Sans",
+              "fontSize": 13,
+              "fontWeight": "normal",
+              "lineHeight": 1.28,
+              "content": "›  Show file checksum",
+              "textGrowth": "fixed-width"
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "cLDrd",
+          "x": 13184,
+          "y": 0,
+          "name": "Item Work Area · download retry",
+          "width": 1440,
+          "height": 1116,
+          "reusable": true,
+          "layout": "none",
+          "clip": true,
+          "children": [
+            {
+              "id": "R2aEj",
+              "type": "ref",
+              "ref": "ndNHn",
+              "name": "Item Work Area",
+              "x": 0,
+              "y": 0
+            },
+            {
+              "type": "frame",
+              "id": "u7MipI",
+              "x": 160,
+              "y": 518,
+              "name": "Status overlay",
+              "width": 400,
+              "height": 112,
+              "stroke": "$edge",
+              "strokeWidth": 1,
+              "fill": "#23202E",
+              "cornerRadius": 10,
+              "layout": "vertical",
+              "gap": 6,
+              "padding": [
+                10,
+                18
+              ],
+              "children": [
+                {
+                  "type": "text",
+                  "id": "MILBd",
+                  "name": "Status title",
+                  "fill": "$text",
+                  "fontFamily": "Inter",
+                  "fontSize": 15,
+                  "fontWeight": "600",
+                  "content": "Couldn’t download the file."
+                },
+                {
+                  "type": "text",
+                  "id": "qAxcD",
+                  "name": "Status detail",
+                  "fill": "$muted",
+                  "fontFamily": "Inter",
+                  "fontSize": 13,
+                  "fontWeight": "normal",
+                  "content": "fit-selection.jsx  ·  Catalog revision 1"
+                },
+                {
+                  "id": "z9hJBB",
+                  "type": "ref",
+                  "ref": "IG8G0",
+                  "name": "Retry download",
+                  "width": 200,
+                  "height": 36,
+                  "descendants": {
+                    "gLwEV": {
+                      "content": "Retry download",
+                      "fontSize": 13
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "V7Teez",
+          "x": 14744,
+          "y": 0,
+          "name": "Item Work Area · download started",
+          "width": 1440,
+          "height": 1116,
+          "reusable": true,
+          "layout": "none",
+          "clip": true,
+          "children": [
+            {
+              "id": "nkpz2",
+              "type": "ref",
+              "ref": "ndNHn",
+              "name": "Item Work Area",
+              "x": 0,
+              "y": 0
+            },
+            {
+              "type": "frame",
+              "id": "N0sq8",
+              "x": 160,
+              "y": 518,
+              "name": "Status overlay",
+              "width": 400,
+              "height": 92,
+              "stroke": "$edge",
+              "strokeWidth": 1,
+              "fill": "#23202E",
+              "cornerRadius": 10,
+              "layout": "vertical",
+              "gap": 6,
+              "padding": [
+                14,
+                18
+              ],
+              "children": [
+                {
+                  "type": "text",
+                  "id": "o9S8I",
+                  "name": "Status title",
+                  "fill": "$text",
+                  "fontFamily": "Inter",
+                  "fontSize": 15,
+                  "fontWeight": "600",
+                  "content": "Download requested."
+                },
+                {
+                  "type": "text",
+                  "id": "hUiEK",
+                  "name": "Status detail",
+                  "fill": "$muted",
+                  "fontFamily": "Inter",
+                  "fontSize": 13,
+                  "fontWeight": "normal",
+                  "content": "Check your browser’s downloads."
+                }
+              ]
             }
           ]
         }
@@ -77843,7 +76693,7 @@
                   "fontSize": 13,
                   "fontWeight": "normal",
                   "lineHeight": 1.28,
-                  "content": "Same layers in both views. The blue work area now runs from Title In to Glow Out.",
+                  "content": "Same layers in both views. The work area now spans Title In to Glow Out. Layer timing stays the same.",
                   "textGrowth": "fixed-width"
                 }
               ]
@@ -86957,7 +85807,7 @@
                   "fontSize": 13,
                   "fontWeight": "normal",
                   "lineHeight": 1.28,
-                  "content": "Tools",
+                  "content": "ツール",
                   "textGrowth": "fixed-width"
                 },
                 {
@@ -86972,7 +85822,7 @@
                   "fontSize": 13,
                   "fontWeight": "normal",
                   "lineHeight": 1.28,
-                  "content": "Docs",
+                  "content": "ドキュメント",
                   "textGrowth": "fixed-width"
                 },
                 {
@@ -86987,7 +85837,7 @@
                   "fontSize": 13,
                   "fontWeight": "normal",
                   "lineHeight": 1.28,
-                  "content": "Support",
+                  "content": "サポート",
                   "textGrowth": "fixed-width"
                 }
               ]
@@ -116943,7 +115793,7 @@
           "y": 7000,
           "name": "Flow · 探す (browse → item)",
           "width": 8100,
-          "height": 1500,
+          "height": 2540,
           "stroke": "$edge",
           "fill": "$bg",
           "layout": "none",
@@ -116980,7 +115830,7 @@
               "x": 40,
               "y": 96,
               "width": 1440,
-              "height": 1310
+              "height": 1220
             },
             {
               "type": "text",
@@ -117113,6 +115963,62 @@
               "y": 96,
               "width": 390,
               "height": 844
+            },
+            {
+              "type": "text",
+              "id": "L347NU",
+              "x": 3240,
+              "y": 1324,
+              "name": "取得の状態（別ブランチ）",
+              "fill": "$text",
+              "fontFamily": "Inter",
+              "fontSize": 15,
+              "fontWeight": "600",
+              "content": "取得の状態 — 失敗は同じ版で再試行、送信≠保存"
+            },
+            {
+              "type": "text",
+              "id": "DAehM",
+              "x": 3240,
+              "y": 1356,
+              "name": "step",
+              "fill": "$muted",
+              "fontFamily": "Inter",
+              "fontSize": 13,
+              "fontWeight": "normal",
+              "content": "ダウンロード失敗 — 版を保持して再試行"
+            },
+            {
+              "id": "kFPau",
+              "type": "ref",
+              "ref": "cLDrd",
+              "x": 3240,
+              "y": 1388,
+              "width": 1440,
+              "height": 1116,
+              "name": "Item Work Area · download retry"
+            },
+            {
+              "type": "text",
+              "id": "DdIBI",
+              "x": 4840,
+              "y": 1356,
+              "name": "step",
+              "fill": "$muted",
+              "fontFamily": "Inter",
+              "fontSize": 13,
+              "fontWeight": "normal",
+              "content": "送信は確定ではない — ブラウザで確認"
+            },
+            {
+              "id": "RPJoy",
+              "type": "ref",
+              "ref": "V7Teez",
+              "x": 4840,
+              "y": 1388,
+              "width": 1440,
+              "height": 1116,
+              "name": "Item Work Area · download started"
             }
           ]
         },

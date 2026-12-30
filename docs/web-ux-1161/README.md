@@ -4,6 +4,12 @@
 
 映像制作で使うプラグイン、スクリプト、プリセットを無料で探し、作者や入手先をたどるための設計です。作品を使うだけでも、原典のリンクを渡すだけでも完結します。Creative Commons の共有の考え方を取り入れますが、利用条件は作品ごとに作者が定めます。
 
+## ログインせずに使う
+
+最初の公開候補では、作品を見つけてファイルを保存するか、作品のリンクを渡せば終わりです。[トップ](screens/pages/home.webp)（[サインイン済み](screens/pages/states/homeSignedIn.webp)）から[ツール一覧](screens/pages/tools.webp)へ進み、[ソフトを After Effects に絞る](screens/pages/browse/search.webp)・[作者で探す](screens/pages/browse/searchByAuthor.webp)・[作品名で検索](screens/pages/browse/search.webp)できます。掲載例は Work Area from Selection 1 件だけなので、一致があればページ送りなしで [1 件表示](screens/pages/tools.webp) になります。一致なしは[空の結果](screens/pages/states/toolsEmpty.webp)、通信失敗は[条件を保持した再試行](screens/pages/states/toolsOffline.webp)、戻ったときは[同じ条件の復帰](screens/pages/utility/restored.webp)です。
+
+詳細の [Work Area from Selection](screens/pages/itemWorkArea.webp) から fit-selection.jsx を直接ダウンロードします。[送信](screens/pages/states/downloadStarted.webp)は保存の確定ではなく、失敗時は[同じ版で再試行](screens/pages/states/downloadRetry.webp)します。作品を渡すときは作品の URL だけを送り、[絞り込みを持たない詳細](screens/pages/browse/sharedLink.webp)が開きます。スマートフォンは[ホーム](screens/pages/mobile/home-ja.webp)・[一覧](screens/pages/mobile/tools.webp)・[詳細](screens/pages/mobile/workarea.webp)で、共有は[コピー成功](screens/pages/mobile/shareCopied.webp)か[URL 選択](screens/pages/mobile/shareCopyFallback.webp)で終わります。タブレットも[一覧](screens/pages/tablet/home.webp)・[詳細](screens/pages/tablet/item.webp)で同じ内容を見られます。ここまでサインインは不要です。
+
 | 調べたいこと | 実装の画面と操作後 | 設計の全体 |
 | --- | --- | --- |
 | 本体を入手する、作品を比較する、公開する | [公開サイトと release](observed/web.md) | [Web の先頭と全長](ledger/web.md) |
@@ -13,6 +19,8 @@
 | 入力、画像、選択、フォーカスの違い | [共有 UI](ledger/shared.md) | [部品](screens/pages/system/components.webp)・[トークン](screens/pages/system/tokens.webp)・[ロゴ](screens/pages/system/brand.webp) |
 
 CEP と CPUI は、Pen の **Panel** ページで同じ作業面とウィジェットを使います。設計の単体画像は `screens/panel/`、配布版との比較は `screens/comparison/` にあります。`observed/` と `storybook/` は実装を確認する資料です。配布中の CEP と Native は同じインストーラーから開けるものではありません。[撮影条件](observed/README.md)も参照してください。
+
+比較用の設計例として [HL_Blobox](screens/pages/browse/itemBlobox.webp) の詳細と [AviUtl2 で絞った一覧](screens/pages/browse/filterBySoftware.webp) を参考用に残しますが、最初の公開候補には含めず、掲載・動作検証済みでもありません。原典リリースへのリンクのみです。
 
 ## 目的から画面を選ぶ
 **探す・渡す**　[トップ](screens/pages/home.webp)で目的を選び、[ソフト](screens/pages/browse/filterBySoftware.webp)や[作者](screens/pages/browse/searchByAuthor.webp)で絞り込めます。[Work Area from Selection](screens/pages/itemWorkArea.webp) は単体の JSX を取得できます。[HL_Blobox](screens/pages/browse/itemBlobox.webp) は作者の配布先を案内する設計例で、掲載や動作確認はしていません。[互換性が未確認の状態と提供停止](screens/pages/browse/compatibilityStates.webp)は区別します。
