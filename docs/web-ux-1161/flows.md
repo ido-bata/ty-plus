@@ -31,13 +31,15 @@ AE のコンポジションで対象を選び、**File → Scripts → Run Scrip
 
 ## J-share：受け手が見るページを確かめてから共有する
 
-公開する人は [New submission](screens/viewport/creator/publish.webp) で ZIP を選び、Ease Curve Pack の作品情報とファイルを入力します。**Review public preview** で[受け手が見る画面](screens/viewport/review/preview.webp)を確認し、必要なら編集に戻ります。公開が完了したら **Copy link** で[共有リンク](screens/viewport/review/copied.webp)を取ります。
+公開する人は [New submission](screens/viewport/creator/publish.webp) で配布元と作品情報を入力します。**Review public preview** で[受け手が見る画面](screens/viewport/review/preview.webp)を確認し、必要なら編集に戻ります。非公開のプレビューからはインストールできません。公開が完了したら **Copy public link** で[共有リンク](screens/viewport/review/copied.webp)を取ります。
 
-既存の投稿は [Dashboard](screens/viewport/creator/dashboard.webp) を開き、対象の作品カードから操作します。公開状態で絞り込むと[下書きだけ](screens/pages/workbench/drafts.webp)を表示できます。公開停止を選んでも、[確認](screens/pages/workbench/stop-publishing.webp)を確定するまでは公開中のままです。
+既存の投稿は [Packages](screens/viewport/creator/dashboard.webp) で探し、[個別管理](screens/pages/manage.webp)の履歴から新しい版を作ります。下書きの編集も個別管理で行います。旧版だけを[提供停止](screens/pages/workbench/retire-version.webp)しても、[現在の版は利用できます](screens/pages/workbench/retired-version.webp)。
 
-受け手は[パッケージ詳細](screens/viewport/itemEasePack.webp)で `ease-curve-pack-0.1.0.zip` を匿名で取得できます。**CEP で使う場合**は、パネルの **Preset Library** からオンラインカタログを開き、同じ名前を検索して **Install** を選びます。パネルがなければ、先に公式 CEP ZXP を導入します。Web の ZIP を取得しただけではインストールされません。Ease Curve Pack は掲載例で、実際に取得できる配布物ではありません。
+受け手は[公開詳細](screens/viewport/itemEasePack.webp)で **Open in ty-plus** を選びます。[パネルの確認待ち](screens/pages/states/item-pending.webp)や[同じ版の再試行](screens/pages/states/item-retry.webp)は、詳細ページの取得欄に表示します。
 
-**Native の別経路**では [Library → Online](screens/dock/online.webp) で Studio fade を選び、取得先を確認して登録します。配置した後で初めて適用できます。CEP の配布物や Web で取得した ZIP が自動で Native に渡ることはありません。
+[CEP の画面](screens/flows/panel-handoff.webp)で `@kana-mori` の Ease Curve Pack `v0.1.0` と導入先を確認し、**Install** を選びます。次に **Presets** から `Title Settle.ffx` を選び、ワークスペースに配置します。導入済みなら同じ版を開き、提供停止・期限切れ・非互換なら別の版に切り替えません。この経路は静止画による提案です。
+
+**Native の別経路**では [Library → Online](screens/dock/online.webp) で Studio fade を選び、取得先を確認して登録します。配置と適用は別の操作です。Web からの引き渡し先は CEP です。
 
 [J-share の画面を見る](screens/flows/jShare.webp)
 

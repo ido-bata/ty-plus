@@ -10,9 +10,19 @@ Directory のボードでは、フォルダーの一覧、絞り込み、グル�
 
 | 画面・状態 | Pen ID | 幅 × 高さ |
 | --- | --- | ---: |
-| [下書きの絞り込みと状態メニュー](../screens/pages/workbench/drafts.webp) | `fvlh7` | 1440 × 900 |
-| [作品メニュー](../screens/pages/workbench/actions.webp) | `NGYfZ` | 1440 × 1132 |
-| [公開停止の確認](../screens/pages/workbench/stop-publishing.webp) | `xqJuA` | 1440 × 1132 |
+| [下書きだけに絞り込んだ一覧](../screens/pages/workbench/drafts.webp) | `fvlh7` | 1440 × 900 |
+| [公開リンクのコピー結果](../screens/pages/workbench/actions.webp) | `NGYfZ` | 1440 × 900 |
+| [コピーできない場合の選択可能なアドレス](../screens/pages/workbench/copy-failure.webp) | `c6oapB` | 1440 × 900 |
+| [旧版の提供停止を確認](../screens/pages/workbench/retire-version.webp) | `xqJuA` | 1440 × 900 |
+| [旧版の提供停止後](../screens/pages/workbench/retired-version.webp) | `WD12T` | 1440 × 900 |
+| [新しい版の下書き](../screens/pages/workbench/new-version.webp) | `jW5CZ` | 1440 × 900 |
+| [掲載全体の公開停止を確認](../screens/pages/creator/revoke.webp) | `fviYh` | 1440 × 1120 |
+| [Web 詳細でパネルの応答を待つ](../screens/pages/states/item-pending.webp) | `hm9ux` | 1440 × 1040 |
+| [Web 詳細から同じ版を再試行する](../screens/pages/states/item-retry.webp) | `h30Cs0` | 1440 × 1040 |
+| [CEP で確認・インストール・配置する](../screens/flows/panel-handoff.webp) | `KrepM` | 1760 × 1260 |
+| [390 px のパッケージ詳細](../screens/pages/mobile/itemEasePack.webp) | `IZjSR` | 390 × 1000 |
+| [macOS の導入ガイドを展開](../screens/pages/utility/installation/macos.webp) | `XJOrz` | 1440 × 1450 |
+| [Windows の導入ガイドを展開](../screens/pages/utility/installation/windows.webp) | `ahICL` | 1440 × 1450 |
 | [試験用の 2 件](../screens/pages/workbench/fixture.webp) | `KoELf` | 1440 × 900 |
 | [390 px のツール一覧](../screens/pages/mobile/catalog-grid.webp) | `IOl81` | 390 × 1110 |
 
@@ -531,13 +541,13 @@ Directory のボードでは、フォルダーの一覧、絞り込み、グル�
 | 画面・状態 | Pen ID | 幅 × 高さ |
 | --- | --- | ---: |
 | [flow-overview](../screens/flows-all.webp) | `G6wTlG` | 1500 × 1110 |
-| [flows-all-board](../screens/flows-all.webp) | `YyVt0` | 3048 × 5456 |
+| [flows-all-board](../screens/flows-all.webp) | `YyVt0` | 3048 × 5490 |
 
 ## flows/jFirst
 
 | 画面・状態 | Pen ID | 幅 × 高さ |
 | --- | --- | ---: |
-| [flow-first](../screens/flows/jFirst.webp) | `tii8F` | 1500 × 2120 |
+| [flow-first](../screens/flows/jFirst.webp) | `tii8F` | 1500 × 2121 |
 | [flow-first-download](../screens/flows/jFirst.webp) | `UTOqI` | 704 × 310 |
 | [flow-first-setup](../screens/flows/jFirst.webp) | `soXox` | 704 × 310 |
 | [flow-first-register](../screens/flows/jFirst.webp) | `OAIws` | 704 × 277 |
@@ -564,7 +574,7 @@ Directory のボードでは、フォルダーの一覧、絞り込み、グル�
 | [share-local-use](../screens/flows/jShare.webp) | `inOHP` | 704 × 286 |
 | [cep-package-install](../screens/flows/jShare.webp) | `c4bouu` | 704 × 242 |
 | [cep-package-installed](../screens/flows/jShare.webp) | `S1iJN` | 704 × 252 |
-| [flow-share](../screens/flows/jShare.webp) | `q9oxsR` | 1500 × 2226 |
+| [flow-share](../screens/flows/jShare.webp) | `q9oxsR` | 1500 × 2481 |
 
 ## flows/packages
 
@@ -624,4 +634,4 @@ Directory のボードでは、フォルダーの一覧、絞り込み、グル�
 
 | 画面・状態 | Pen ID | 幅 × 高さ |
 | --- | --- | ---: |
-| [states-library-board](../screens/states/library.webp) | `n7OaA` | 1584 × 4655 |
+| [states-library-board](../screens/states/library.webp) | `n7OaA` | 1584 × 4421 |

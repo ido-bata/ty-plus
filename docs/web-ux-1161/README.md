@@ -18,11 +18,15 @@ CEP と CPUI は、Pen の **Panel** ページで同じ作業面とウィジェ�
 
 [Home](screens/viewport/home.webp) の検索欄と作品棚から [Tools](screens/viewport/tools.webp) へ進めます。[本体の導入](screens/viewport/getTyPlus.webp)と[新規投稿](screens/viewport/creator/publish.webp)は別の入口です。作品棚の画像と掲載例は設計用です。
 
-[サインイン](screens/viewport/creator/dashboardSignIn.webp)後は [Packages](screens/viewport/creator/dashboard.webp) で、作品ごとに公開状態と版を確認できます。ZIP の更新、GitHub Release の同期、下書きの再開は各カードから始めます。[作品メニュー](screens/pages/workbench/actions.webp)の **Manage package** から個別管理を開けます。管理画面の[実装との比較](screens/comparison/dashboard.webp)と [BOOTH を参照した判断](ledger/decisions.md)も参照してください。
+[サインイン](screens/viewport/creator/dashboardSignIn.webp)後は [Packages](screens/viewport/creator/dashboard.webp) で作品を探し、**Manage package** で個別管理を開きます。公開中の作品にはリンクをコピーする操作があり、[その場で結果を返します](screens/pages/workbench/actions.webp)。[実装との比較](screens/comparison/dashboard.webp)には同じ試験データ 2 件を使っています。
 
 [Publish](screens/viewport/creator/publish.webp) では、配布元を選んでから作品情報と配布ファイルを入力します。ZIP では入力情報からマニフェストを生成します。**Save ZIP draft** は非公開のまま保存し、**Review public preview** は [公開詳細](screens/viewport/itemEasePack.webp) と同じ部品で [公開前の見え方](screens/viewport/review/preview.webp)を確認します。[GitHub Release](screens/viewport/review/github.webp) は別経路で、下書き保存はありません。公開操作でサーバーが ZIP を取得・検証し、そのまま公開します。
 
-[Manage](screens/viewport/creator/manage.webp) は公開済み・下書き・撤回済みを所有者に表示します。[ZIP 更新](screens/viewport/owner/version-conflict.webp)では版を増やす必要があり、[0.1.1 の公開後](screens/viewport/owner/update-published.webp)も URL は変わりません。[パッケージ全体を撤回](screens/viewport/review/revoke.webp)すると、公開リンクは存在しない項目や下書きと同じ[汎用の 404](screens/viewport/review/unavailable.webp)になります。撤回理由やパッケージ情報は公開ページに出しません。保管ファイルの[削除を再試行](screens/viewport/owner/cleanup-incomplete.webp)しても撤回済みのままです。
+[個別管理](screens/pages/manage.webp)では公開履歴を比較し、既存の版を書き換えずに新しい版を作ります。[版番号が重複した場合](screens/viewport/owner/version-conflict.webp)は入力欄で対処し、公開前に作品名と版を確認します。[旧版の提供停止](screens/pages/workbench/retire-version.webp)では現在の版が残ります。[掲載全体の公開停止](screens/viewport/review/revoke.webp)は別の操作です。どちらも利用者の端末にあるコピーは消しません。
+
+[プリセットの公開詳細](screens/viewport/itemEasePack.webp)で **Open in ty-plus** を選ぶと、詳細ページで[パネルの応答を待ちます](screens/pages/states/item-pending.webp)。[CEP で作者・版・導入先を確認](screens/flows/panel-handoff.webp)してからインストールし、Presets から配置します。配置しただけでは適用しません。パネルがなければ、[macOS](screens/pages/getTyPlus.webp)または [Windows](screens/pages/utility/windows.webp) の ZXP を導入して元の作品に戻ります。この引き渡し、固定 URL、版ごとの提供停止は提案です。
+
+初めて導入する人は [macOS](screens/pages/utility/installation/macos.webp) または [Windows](screens/pages/utility/installation/windows.webp) の手順を展開できます。画面内の画像は、[配布ページ](observed/release/download.webp)、[After Effects の参照画像](assets/aeHero.webp)、[配布版の Preset Library](observed/library/list.webp)の一部を切り出したものです。ZXP インストーラー自体の画面は撮影していません。
 
 [Features](screens/viewport/utility/features.webp) はパネルの使いどころ、[Changelog](screens/viewport/utility/changelog.webp) は更新履歴の入口です。[Docs](screens/viewport/docs.webp) と [Support](screens/viewport/support.webp) では手順や復旧方法を探せます。[利用規約](screens/viewport/utility/terms.webp)、[プライバシーポリシー](screens/viewport/utility/privacy.webp)、[投稿ポリシー](screens/viewport/utility/submission.webp) は製品の英語文言を使い、相互に移動できるようにします。
 

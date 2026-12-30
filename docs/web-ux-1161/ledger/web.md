@@ -46,9 +46,9 @@
 
 投稿者用のナビゲーションには Packages、公開ツール、Docs、Help、アカウントを置きます。一覧から新規投稿を始める操作は、見出し右の **+ New submission** にまとめます。一覧の検索欄はパッケージ名と ID を対象とします。
 
-公開中のカードには URL とコピー操作を置き、配布元に応じて ZIP 更新または GitHub Release 同期へ進みます。[状態メニューで下書きだけを表示](../screens/pages/workbench/drafts.webp)しても、カードの構成は同じです。[作品メニュー](../screens/pages/workbench/actions.webp)の **Manage package** から個別管理を開けます。公開停止を選ぶと、[同じ一覧の上で対象と影響を確認](../screens/pages/workbench/stop-publishing.webp)してから確定します。
+一覧では作品を探して **Manage package** で開きます。[状態の切り替え](../screens/pages/workbench/drafts.webp)で下書きだけに絞っても、列の並びは変わりません。リンクの[コピー結果](../screens/pages/workbench/actions.webp)は対象行に表示します。
 
-公開前プレビューは公開詳細 `lQYzr` を参照し、編集へ戻る操作と公開操作を別枠で付けます。公開するまでは受け手の URL に下書きを出しません。公開済みの ZIP は版を上げて同じ URL のまま更新します。GitHub Release は公開を伴うため、ZIP の下書きとは分けます。
+公開前プレビューは公開詳細 `lQYzr` を参照します。下書きは公開 URL に出さず、プレビューからインストールは始まりません。公開済みの版は置き換えず、[版の履歴](../screens/pages/manage.webp)から[次の版](../screens/pages/workbench/new-version.webp)を作ります。[旧版の提供停止](../screens/pages/workbench/retire-version.webp)と掲載全体の停止は別々に確認します。
 
 [公開の契約](../../../docs/adr/ADR-0009.md)に沿って、存在しない項目、下書き、撤回後の公開 URL には同じ案内を出します。撤回後のアーカイブ削除が終わっていなければ、管理側だけに再試行を示します。
 
@@ -73,10 +73,10 @@
 | 画面・状態 | Pen ID | 幅 × 高さ | 実寸画像 |
 | --- | --- | ---: | --- |
 | web-home | `lRgMg` | 1440 × 1490 | [先頭](../screens/viewport/home.webp) / [全長](../screens/pages/home.webp) |
-| web-install-macos | `r0LAEe` | 1440 × 1190 | [先頭](../screens/viewport/getTyPlus.webp) / [全長](../screens/pages/getTyPlus.webp) |
+| web-install-macos | `r0LAEe` | 1440 × 870 | [先頭](../screens/viewport/getTyPlus.webp) / [全長](../screens/pages/getTyPlus.webp) |
 | web-tools | `aE4Ct` | 1440 × 1040 | [先頭](../screens/viewport/tools.webp) / [全長](../screens/pages/tools.webp) |
 | web-item-work-area | `ndNHn` | 1440 × 1116 | [先頭](../screens/viewport/itemWorkArea.webp) / [全長](../screens/pages/itemWorkArea.webp) |
-| web-item-ease-pack | `lQYzr` | 1440 × 1320 | [先頭](../screens/viewport/itemEasePack.webp) / [全長](../screens/pages/itemEasePack.webp) |
+| web-item-ease-pack | `lQYzr` | 1440 × 1040 | [先頭](../screens/viewport/itemEasePack.webp) / [全長](../screens/pages/itemEasePack.webp) |
 | web-docs | `E3BOW` | 1440 × 1300 | [先頭](../screens/viewport/docs.webp) / [全長](../screens/pages/docs.webp) |
 | web-support | `QbOz7` | 1440 × 1190 | [先頭](../screens/viewport/support.webp) / [全長](../screens/pages/support.webp) |
 | web-tools-empty | `tEFll` | 1440 × 1040 | [先頭](../screens/viewport/states/toolsEmpty.webp) / [全長](../screens/pages/states/toolsEmpty.webp) |
@@ -84,12 +84,12 @@
 | web-home-signed-in | `NHDuc` | 1440 × 1490 | [先頭](../screens/viewport/creator/homeSignedIn.webp) / [全長](../screens/pages/states/homeSignedIn.webp) |
 | creator-publish | `GKQ1Z` | 1440 × 1190 | [先頭](../screens/viewport/creator/publish.webp) / [全長](../screens/pages/publish.webp) |
 | creator-manage | `RY5qp` | 1440 × 1120 | [先頭](../screens/viewport/creator/manage.webp) / [全長](../screens/pages/manage.webp) |
-| creator-dashboard | `b8hvaj` | 1440 × 1132 | [先頭](../screens/viewport/creator/dashboard.webp) / [全長](../screens/pages/system/dashboard.webp) |
+| creator-dashboard | `b8hvaj` | 1440 × 900 | [先頭](../screens/viewport/creator/dashboard.webp) / [全長](../screens/pages/system/dashboard.webp) |
 | creator-sign-in | `KVHUO` | 1440 × 900 | [先頭](../screens/viewport/creator/dashboardSignIn.webp) / [全長](../screens/pages/system/dashboardSignIn.webp) |
 | creator-archive-error | `SneIF` | 1440 × 1190 | [先頭](../screens/viewport/review/archive-error.webp) / [全長](../screens/pages/creator/archive-error.webp) |
 | creator-archive-fixed | `O9tTN` | 1440 × 1190 | [先頭](../screens/viewport/review/archive-fixed.webp) / [全長](../screens/pages/creator/archive-fixed.webp) |
 | creator-github | `ju6gt` | 1440 × 1190 | [先頭](../screens/viewport/review/github.webp) / [全長](../screens/pages/creator/github.webp) |
-| creator-preview | `K0SBm7` | 1440 × 1384 | [先頭](../screens/viewport/review/preview.webp) / [全長](../screens/pages/creator/preview.webp) |
+| creator-preview | `K0SBm7` | 1440 × 1104 | [先頭](../screens/viewport/review/preview.webp) / [全長](../screens/pages/creator/preview.webp) |
 | creator-published | `YZVM2` | 1440 × 900 | [先頭](../screens/viewport/review/published.webp) / [全長](../screens/pages/creator/published.webp) |
 | creator-copied | `S6xhp` | 1440 × 900 | [先頭](../screens/viewport/review/copied.webp) / [全長](../screens/pages/creator/copied.webp) |
 | creator-revoke | `fviYh` | 1440 × 1120 | [先頭](../screens/viewport/review/revoke.webp) / [全長](../screens/pages/creator/revoke.webp) |
@@ -100,7 +100,7 @@
 | web-privacy | `i0xsLN` | 1440 × 1310 | [先頭](../screens/viewport/utility/privacy.webp) / [全長](../screens/pages/utility/privacy.webp) |
 | web-terms | `Q1cMV` | 1440 × 1374 | [先頭](../screens/viewport/utility/terms.webp) / [全長](../screens/pages/utility/terms.webp) |
 | web-submission | `vbn4F` | 1440 × 1333 | [先頭](../screens/viewport/utility/submission.webp) / [全長](../screens/pages/utility/submission.webp) |
-| web-install-windows | `KjM1t` | 1440 × 1190 | [先頭](../screens/viewport/utility/windows.webp) / [全長](../screens/pages/utility/windows.webp) |
+| web-install-windows | `KjM1t` | 1440 × 870 | [先頭](../screens/viewport/utility/windows.webp) / [全長](../screens/pages/utility/windows.webp) |
 | web-not-found | `yiLwQ` | 1440 × 900 | [先頭](../screens/viewport/utility/not-found.webp) / [全長](../screens/pages/utility/not-found.webp) |
 | web-tools-restored | `Pv1Gz` | 1440 × 1040 | [先頭](../screens/viewport/utility/restored.webp) / [全長](../screens/pages/utility/restored.webp) |
 | web-docs-search | `OOMGq` | 1440 × 950 | [先頭](../screens/viewport/utility/docs-search.webp) / [全長](../screens/pages/utility/docs-search.webp) |
@@ -120,25 +120,25 @@
 | tools-work | `FRZMM` | 1440 × 1040 | [先頭](../screens/viewport/browse/search.webp) / [全長](../screens/pages/browse/search.webp) |
 | owner-confirm | `f4Nhyq` | 1440 × 1120 | [先頭](../screens/viewport/change/confirm.webp) / [全長](../screens/pages/change/confirm.webp) |
 | owner-sync-choice | `uEIos` | 1440 × 1120 | [先頭](../screens/viewport/change/sync.webp) / [全長](../screens/pages/change/sync.webp) |
-| dashboard-notification | `wD5fv` | 1440 × 1132 | [先頭](../screens/viewport/change/published.webp) / [全長](../screens/pages/change/published.webp) |
-| dashboard-refresh-hover | `fFx5Q` | 1440 × 1132 | [先頭](../screens/viewport/change/refresh.webp) / [全長](../screens/pages/change/refresh.webp) |
+| dashboard-notification | `wD5fv` | 1440 × 900 | [先頭](../screens/viewport/change/published.webp) / [全長](../screens/pages/change/published.webp) |
+| dashboard-refresh-hover | `fFx5Q` | 1440 × 900 | [先頭](../screens/viewport/change/refresh.webp) / [全長](../screens/pages/change/refresh.webp) |
 | account-session-pending | `YyVOZ` | 1440 × 900 | [先頭](../screens/viewport/account/pending.webp) / [全長](../screens/pages/account/pending.webp) |
 | account-session-error | `DRH1o` | 1440 × 900 | [先頭](../screens/viewport/account/session-error.webp) / [全長](../screens/pages/account/session-error.webp) |
 | account-first-empty | `quOMG` | 1440 × 900 | [先頭](../screens/viewport/account/empty.webp) / [全長](../screens/pages/account/empty.webp) |
 | account-list-refresh-error | `WoAG5` | 1440 × 900 | [先頭](../screens/viewport/account/list-error.webp) / [全長](../screens/pages/account/list-error.webp) |
 | account-list-refresh-retry | `lmSRN` | 1440 × 900 | [先頭](../screens/viewport/account/retry.webp) / [全長](../screens/pages/account/retry.webp) |
 | account-session-expired | `r21MxU` | 1440 × 900 | [先頭](../screens/viewport/account/expired.webp) / [全長](../screens/pages/account/expired.webp) |
-| account-signout-pending | `XwAiY` | 1440 × 1132 | [先頭](../screens/viewport/account/signout-pending.webp) / [全長](../screens/pages/account/signout-pending.webp) |
-| account-signout-error | `n3ojW` | 1440 × 1132 | [先頭](../screens/viewport/account/signout-error.webp) / [全長](../screens/pages/account/signout-error.webp) |
+| account-signout-pending | `XwAiY` | 1440 × 900 | [先頭](../screens/viewport/account/signout-pending.webp) / [全長](../screens/pages/account/signout-pending.webp) |
+| account-signout-error | `n3ojW` | 1440 × 900 | [先頭](../screens/viewport/account/signout-error.webp) / [全長](../screens/pages/account/signout-error.webp) |
 | account-item-transient-error | `d45Ht` | 1440 × 900 | [先頭](../screens/viewport/account/item-error.webp) / [全長](../screens/pages/account/item-error.webp) |
 | account-item-unavailable | `JPx9M` | 1440 × 900 | [先頭](../screens/viewport/account/unavailable.webp) / [全長](../screens/pages/account/unavailable.webp) |
 | home-ja | `IdFwd` | 390 × 1090 | [先頭](../screens/viewport/mobile/home-ja.webp) / [全長](../screens/pages/mobile/home-ja.webp) |
 | docs-ja | `RZNDp` | 390 × 1420 | [先頭](../screens/viewport/mobile/docs-ja.webp) / [全長](../screens/pages/mobile/docs-ja.webp) |
 | tools-narrow | `mRG0s` | 390 × 844 | [先頭](../screens/viewport/mobile/tools.webp) / [全長](../screens/pages/mobile/tools.webp) |
 | item-narrow | `N0DrnH` | 390 × 1190 | [先頭](../screens/viewport/mobile/workarea.webp) / [全長](../screens/pages/mobile/workarea.webp) |
-| dashboard-narrow | `lsI5J` | 390 × 1440 | [先頭](../screens/viewport/mobile/dashboard.webp) / [全長](../screens/pages/mobile/dashboard.webp) |
-| dashboard-selected-narrow | `vsLb7` | 390 × 1010 | [先頭](../screens/viewport/mobile/selection.webp) / [全長](../screens/pages/mobile/selection.webp) |
-| dashboard-ja-notices | `Fspen` | 390 × 1010 | [先頭](../screens/viewport/mobile/notices-ja.webp) / [全長](../screens/pages/mobile/notices-ja.webp) |
+| dashboard-narrow | `lsI5J` | 390 × 945 | [先頭](../screens/viewport/mobile/dashboard.webp) / [全長](../screens/pages/mobile/dashboard.webp) |
+| dashboard-selected-narrow | `vsLb7` | 390 × 844 | [先頭](../screens/viewport/mobile/selection.webp) / [全長](../screens/pages/mobile/selection.webp) |
+| dashboard-ja-notices | `Fspen` | 390 × 835 | [先頭](../screens/viewport/mobile/notices-ja.webp) / [全長](../screens/pages/mobile/notices-ja.webp) |
 | account-board | `EFXEp` | 2976 × 5164 | [全体](../screens/flows/account.webp) |
 | system-tokens | `GIkgy` | 1440 × 1910 | [全体](../screens/pages/system/tokens.webp) |
 | system-layout | `Kz1zD` | 1440 × 1850 | [全体](../screens/pages/system/layout.webp) |
@@ -152,7 +152,7 @@
 | shared-media | `y0a96` | 1440 × 1521 | [全体](../screens/states/media.webp) |
 | shared-files | `TmUQt` | 1440 × 1184 | [全体](../screens/states/files.webp) |
 | shared-presets | `NHGHf` | 1440 × 1565 | [全体](../screens/states/presets.webp) |
-| shared-library | `n7OaA` | 1584 × 4655 | [全体](../screens/states/library.webp) |
+| shared-library | `n7OaA` | 1584 × 4421 | [全体](../screens/states/library.webp) |
 | share-local-import | `y9Pxzi` | 704 × 252 | [ボード](../screens/flows/jShare.webp) |
 | share-local-place | `neFzB` | 704 × 286 | [ボード](../screens/flows/jShare.webp) |
 | share-local-use | `inOHP` | 704 × 286 | [ボード](../screens/flows/jShare.webp) |
@@ -170,8 +170,8 @@
 | native-package-removal-review | `uB46S` | 464 × 427 | [ボード](../screens/flows/packages.webp) |
 | native-package-removal-complete | `FhuoE` | 464 × 427 | [ボード](../screens/flows/packages.webp) |
 | native-package-execution-review | `JBsvS` | 464 × 427 | [ボード](../screens/flows/packages.webp) |
-| flow-first | `tii8F` | 1500 × 2120 | [ボード](../screens/flows/jFirst.webp) |
-| flow-share | `q9oxsR` | 1500 × 2226 | [ボード](../screens/flows/jShare.webp) |
+| flow-first | `tii8F` | 1500 × 2121 | [ボード](../screens/flows/jFirst.webp) |
+| flow-share | `q9oxsR` | 1500 × 2481 | [ボード](../screens/flows/jShare.webp) |
 | flow-recover | `T1VsL` | 1500 × 1451 | [ボード](../screens/flows/jRecover.webp) |
 | flow-packages | `gYcCR` | 1500 × 1790 | [ボード](../screens/flows/packages.webp) |
 | flow-overview | `G6wTlG` | 1500 × 1110 | [ボード](../screens/flows-all.webp) |

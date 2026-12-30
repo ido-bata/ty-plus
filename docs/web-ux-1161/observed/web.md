@@ -27,11 +27,11 @@
 | `/dashboard` expired | — | [先頭](../observed/account/expired.webp) | [`r21MxU`](../screens/pages/account/expired.webp) | 維持：期限切れで一覧を隠し、再認証する。 |
 | `/dashboard` empty | — | [先頭](../observed/account/empty.webp) | [`quOMG`](../screens/pages/account/empty.webp) | 移動：初回だけ空の一覧から新規投稿へ。 |
 | `/dashboard` listerror | — | [先頭](../observed/account/listerror.webp) | [`WoAG5`](../screens/pages/account/list-error.webp) | 提案：同一セッションで直前の成功結果がある場合だけ残す。取得前は再試行のみ。 |
-| `/dashboard` signedin | — | [先頭](../observed/account/signedin.webp) / [全長](../observed/account/dashboard-full.webp) | [`KoELf` 比較](../screens/comparison/dashboard.webp) / [`b8hvaj` 5 件の設計例](../screens/pages/system/dashboard.webp) | 比較は左が実装、右が同じ試験用 2 件の設計。版と操作は作品ごとのカードに置く。 |
+| `/dashboard` signedin | — | [先頭](../observed/account/signedin.webp) / [全長](../observed/account/dashboard-full.webp) | [`KoELf` 比較](../screens/comparison/dashboard.webp) / [`b8hvaj` 5 件の設計例](../screens/pages/system/dashboard.webp) | 比較は左が実装、右が同じ試験用 2 件の設計。作品名・状態・版・更新日を一覧で比べる。 |
 | `/dashboard` logout | — | [先頭](../observed/account/logout.webp) | [`n3ojW`](../screens/pages/account/signout-error.webp) | 移動：失敗しても本人表示を残し、サインアウトを再試行。 |
 | `/dashboard` zip | — | [操作後](../observed/publisher/zip.webp) | [`GKQ1Z`](../screens/viewport/creator/publish.webp) / [全長](../screens/pages/publish.webp) | 移動：新規投稿を管理から分離。対応環境は選択式。作例は別データ。 |
 | `/dashboard` github | — | [操作後](../observed/publisher/github.webp) | [`ju6gt`](../screens/viewport/review/github.webp) / [全長](../screens/pages/creator/github.webp) | 維持：公開元を選択し、リポジトリと任意のタグを確認。 |
-| `/dashboard` change | — | [先頭](../observed/publisher/change.webp) | [`RY5qp`](../screens/viewport/creator/manage.webp) / [全長](../screens/pages/manage.webp) | 対象の作品カードから変更。現在の版・公開リンクと、ZIP 更新・同期を区別する。 |
+| `/dashboard` change | — | [先頭](../observed/publisher/change.webp) | [`RY5qp`](../screens/viewport/creator/manage.webp) / [全長](../screens/pages/manage.webp) | 一覧で対象を開き、現在の版と公開リンクを確認する。新版の作成と旧版の提供停止は版の履歴から行う。 |
 | `/dashboard` revoke | — | [先頭](../observed/publisher/revoke.webp) | [`fviYh`](../screens/viewport/review/revoke.webp) / [全長](../screens/pages/creator/revoke.webp) | 維持：選んだ作品への影響を確認し、取り消せば元の詳細へ。作例は別データ。 |
 
 日本語・390 × 844 の設計：[home-ja](../screens/pages/mobile/home-ja.webp) / [docs-ja](../screens/pages/mobile/docs-ja.webp)。実装全長：[home-ja](../observed/release/home-ja.webp) / [docs-ja](../observed/release/docs-ja.webp)。
