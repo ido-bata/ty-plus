@@ -4,6 +4,8 @@
 
 画面名からボード全体を開き、Pen では ID で該当箇所を選べます。寸法は各フレームの幅と高さです。操作の途中だけを抜き出した部分図と、複数の画面を収めたボードの大きさは、ホストのウィンドウサイズとは異なります。
 
+Directory のボードでは、フォルダーの一覧、絞り込み、グループの展開、サムネイル、ファイル操作を別々に確認できます。Fonts のボードでは、書体の検索・選択と、読み込み中・結果なし・取得失敗を見分けられます。初回のジャーニーには作業面全体を載せています。Web の操作部分や作品を切り出した図は、画面全体の実寸図とは区別しています。
+
 ## cep/commands
 
 | 画面・状態 | Pen ID | 幅 × 高さ |
@@ -48,25 +50,25 @@
 
 | 画面・状態 | Pen ID | 幅 × 高さ |
 | --- | --- | ---: |
-| [directory-main](../screens/cep/directory.webp) | `PH0Y6` | 447 × 296 |
-| [directory-presets](../screens/cep/directory.webp) | `aA8ve` | 447 × 375 |
-| [directory-filters](../screens/cep/directory.webp) | `FC2jd` | 447 × 354 |
-| [directory-groups](../screens/cep/directory.webp) | `kfRan` | 380 × 218 |
-| [directory-icons](../screens/cep/directory.webp) | `OT6my` | 370 × 146 |
-| [directory-active](../screens/cep/directory.webp) | `S0iig` | 290 × 218 |
-| [cep-directory-board](../screens/cep/directory.webp) | `IjCvN` | 1445 × 831 |
+| [directory-main](../screens/cep/directory.webp) | `PH0Y6` | 350 × 254 |
+| [directory-presets](../screens/cep/directory.webp) | `aA8ve` | 350 × 285 |
+| [directory-filters](../screens/cep/directory.webp) | `FC2jd` | 350 × 291 |
+| [directory-groups](../screens/cep/directory.webp) | `kfRan` | 350 × 224 |
+| [directory-icons](../screens/cep/directory.webp) | `OT6my` | 350 × 191 |
+| [directory-active](../screens/cep/directory.webp) | `S0iig` | 350 × 282 |
+| [cep-directory-board](../screens/cep/directory.webp) | `IjCvN` | 1144 × 811 |
 
 ## cep/fonts
 
 | 画面・状態 | Pen ID | 幅 × 高さ |
 | --- | --- | ---: |
-| [fonts-main](../screens/cep/fonts.webp) | `gpEYr` | 510 × 477 |
-| [fonts-narrow](../screens/cep/fonts.webp) | `gmnIm` | 320 × 404 |
-| [font-errors](../screens/cep/fonts.webp) | `nkcHp` | 385 × 291 |
-| [font-status](../screens/cep/fonts.webp) | `xWmBr` | 385 × 168 |
-| [fonts-variants](../screens/cep/fonts.webp) | `o45lW` | 510 × 367 |
-| [fonts-load-local](../screens/cep/fonts.webp) | `rhySG` | 320 × 260 |
-| [cep-fonts-board](../screens/cep/fonts.webp) | `RIAWb` | 1319 × 1592 |
+| [fonts-main](../screens/cep/fonts.webp) | `gpEYr` | 420 × 244 |
+| [fonts-narrow](../screens/cep/fonts.webp) | `gmnIm` | 320 × 268 |
+| [font-errors](../screens/cep/fonts.webp) | `nkcHp` | 370 × 235 |
+| [font-status](../screens/cep/fonts.webp) | `xWmBr` | 370 × 151 |
+| [fonts-variants](../screens/cep/fonts.webp) | `o45lW` | 420 × 288 |
+| [fonts-load-local](../screens/cep/fonts.webp) | `rhySG` | 320 × 241 |
+| [cep-fonts-board](../screens/cep/fonts.webp) | `RIAWb` | 1222 × 779 |
 
 ## cep/geometry
 
@@ -505,7 +507,7 @@
 | [workspace-search-many](../screens/dock/workspace.webp) | `BQZfy` | 360 × 480 |
 | [workspace-search-empty](../screens/dock/workspace.webp) | `ajdqW` | 360 × 480 |
 | [workspace-menu](../screens/dock/workspace.webp) | `Plsil` | 360 × 480 |
-| [workspace-japanese](../screens/dock/workspace.webp) | `KVhZl` | 360 × 480 |
+| [workspace-japanese](../screens/dock/workspace.webp) | `KVhZl` | 240 × 480 |
 | [workspace-apply](../screens/dock/workspace.webp) | `V12Ju` | 360 × 480 |
 | [workspace-pending](../screens/dock/workspace.webp) | `SvxTy` | 360 × 480 |
 | [workspace-success](../screens/dock/workspace.webp) | `OBM6m` | 360 × 480 |
@@ -519,21 +521,21 @@
 | 画面・状態 | Pen ID | 幅 × 高さ |
 | --- | --- | ---: |
 | [flow-overview](../screens/flows-all.webp) | `G6wTlG` | 1500 × 1110 |
-| [flows-all-board](../screens/flows-all.webp) | `YyVt0` | 3048 × 4976 |
+| [flows-all-board](../screens/flows-all.webp) | `YyVt0` | 3048 × 5456 |
 
 ## flows/jFirst
 
 | 画面・状態 | Pen ID | 幅 × 高さ |
 | --- | --- | ---: |
-| [flow-first](../screens/flows/jFirst.webp) | `tii8F` | 1500 × 1641 |
+| [flow-first](../screens/flows/jFirst.webp) | `tii8F` | 1500 × 2120 |
 | [flow-first-download](../screens/flows/jFirst.webp) | `UTOqI` | 704 × 310 |
 | [flow-first-setup](../screens/flows/jFirst.webp) | `soXox` | 704 × 310 |
 | [flow-first-register](../screens/flows/jFirst.webp) | `OAIws` | 704 × 277 |
-| [flow-first-place](../screens/flows/jFirst.webp) | `NwBnh` | 704 × 277 |
+| [flow-first-place](../screens/flows/jFirst.webp) | `NwBnh` | 704 × 532 |
 | [flow-first-opening-art](../screens/flows/jFirst.webp) | `AQUC7` | 704 × 316 |
 | [flow-first-credits-art](../screens/flows/jFirst.webp) | `TCLL2` | 704 × 316 |
-| [flow-first-opening](../screens/flows/jFirst.webp) | `IPjsu` | 704 × 250 |
-| [flow-first-credits](../screens/flows/jFirst.webp) | `b5dUS` | 704 × 250 |
+| [flow-first-opening](../screens/flows/jFirst.webp) | `IPjsu` | 704 × 532 |
+| [flow-first-credits](../screens/flows/jFirst.webp) | `b5dUS` | 704 × 532 |
 
 ## flows/jRecover
 
@@ -552,7 +554,7 @@
 | [share-local-use](../screens/flows/jShare.webp) | `inOHP` | 704 × 286 |
 | [cep-package-install](../screens/flows/jShare.webp) | `c4bouu` | 704 × 242 |
 | [cep-package-installed](../screens/flows/jShare.webp) | `S1iJN` | 704 × 252 |
-| [flow-share](../screens/flows/jShare.webp) | `q9oxsR` | 1500 × 2081 |
+| [flow-share](../screens/flows/jShare.webp) | `q9oxsR` | 1500 × 2226 |
 
 ## flows/packages
 

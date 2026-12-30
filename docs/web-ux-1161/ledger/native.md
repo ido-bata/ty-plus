@@ -174,7 +174,7 @@
 | workspace-search-many | [`BQZfy`](../screens/dock/workspace.webp) | 360 × 480 |
 | workspace-search-empty | [`ajdqW`](../screens/dock/workspace.webp) | 360 × 480 |
 | workspace-menu | [`Plsil`](../screens/dock/workspace.webp) | 360 × 480 |
-| workspace-japanese | [`KVhZl`](../screens/dock/workspace.webp) | 360 × 480 |
+| workspace-japanese | [`KVhZl`](../screens/dock/workspace.webp) | 240 × 480 |
 | workspace-apply | [`V12Ju`](../screens/dock/workspace.webp) | 360 × 480 |
 | workspace-pending | [`SvxTy`](../screens/dock/workspace.webp) | 360 × 480 |
 | workspace-success | [`OBM6m`](../screens/dock/workspace.webp) | 360 × 480 |

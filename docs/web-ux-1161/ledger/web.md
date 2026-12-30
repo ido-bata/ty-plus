@@ -83,7 +83,7 @@
 | creator-archive-error | `SneIF` | 1440 × 1190 | [先頭](../screens/viewport/review/archive-error.webp) / [全長](../screens/pages/creator/archive-error.webp) |
 | creator-archive-fixed | `O9tTN` | 1440 × 1190 | [先頭](../screens/viewport/review/archive-fixed.webp) / [全長](../screens/pages/creator/archive-fixed.webp) |
 | creator-github | `ju6gt` | 1440 × 1140 | [先頭](../screens/viewport/review/github.webp) / [全長](../screens/pages/creator/github.webp) |
-| creator-preview | `K0SBm7` | 1440 × 1380 | [先頭](../screens/viewport/review/preview.webp) / [全長](../screens/pages/creator/preview.webp) |
+| creator-preview | `K0SBm7` | 1440 × 1384 | [先頭](../screens/viewport/review/preview.webp) / [全長](../screens/pages/creator/preview.webp) |
 | creator-published | `YZVM2` | 1440 × 900 | [先頭](../screens/viewport/review/published.webp) / [全長](../screens/pages/creator/published.webp) |
 | creator-copied | `S6xhp` | 1440 × 900 | [先頭](../screens/viewport/review/copied.webp) / [全長](../screens/pages/creator/copied.webp) |
 | creator-revoke | `fviYh` | 1440 × 1120 | [先頭](../screens/viewport/review/revoke.webp) / [全長](../screens/pages/creator/revoke.webp) |
@@ -164,8 +164,8 @@
 | native-package-removal-review | `uB46S` | 464 × 427 | [ボード](../screens/flows/packages.webp) |
 | native-package-removal-complete | `FhuoE` | 464 × 427 | [ボード](../screens/flows/packages.webp) |
 | native-package-execution-review | `JBsvS` | 464 × 427 | [ボード](../screens/flows/packages.webp) |
-| flow-first | `tii8F` | 1500 × 1641 | [ボード](../screens/flows/jFirst.webp) |
-| flow-share | `q9oxsR` | 1500 × 2081 | [ボード](../screens/flows/jShare.webp) |
+| flow-first | `tii8F` | 1500 × 2120 | [ボード](../screens/flows/jFirst.webp) |
+| flow-share | `q9oxsR` | 1500 × 2226 | [ボード](../screens/flows/jShare.webp) |
 | flow-recover | `T1VsL` | 1500 × 1451 | [ボード](../screens/flows/jRecover.webp) |
 | flow-packages | `gYcCR` | 1500 × 1790 | [ボード](../screens/flows/packages.webp) |
 | flow-overview | `G6wTlG` | 1500 × 1110 | [ボード](../screens/flows-all.webp) |
