@@ -6,6 +6,16 @@
 
 Directory のボードでは、フォルダーの一覧、絞り込み、グループの展開、サムネイル、ファイル操作を別々に確認できます。Fonts のボードでは、書体の検索・選択と、読み込み中・結果なし・取得失敗を見分けられます。初回のジャーニーには作業面全体を載せています。Web の操作部分や作品を切り出した図は、画面全体の実寸図とは区別しています。
 
+## Web の投稿管理と公開ツール
+
+| 画面・状態 | Pen ID | 幅 × 高さ |
+| --- | --- | ---: |
+| [下書きの絞り込みと状態メニュー](../screens/pages/workbench/drafts.webp) | `fvlh7` | 1440 × 900 |
+| [作品メニュー](../screens/pages/workbench/actions.webp) | `NGYfZ` | 1440 × 1132 |
+| [公開停止の確認](../screens/pages/workbench/stop-publishing.webp) | `xqJuA` | 1440 × 1132 |
+| [試験用の 2 件](../screens/pages/workbench/fixture.webp) | `KoELf` | 1440 × 900 |
+| [390 px のツール一覧](../screens/pages/mobile/catalog-grid.webp) | `IOl81` | 390 × 1110 |
+
 ## cep/commands
 
 | 画面・状態 | Pen ID | 幅 × 高さ |

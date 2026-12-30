@@ -6,7 +6,7 @@
 
 | 入口・状態 | 公開 | release | 提案・Pen ID | 操作と変更理由 |
 | --- | --- | --- | --- | --- |
-| `/` home | [先頭](../observed/web/home.webp) / [全長](../observed/web/home-full.webp) | [先頭](../observed/release/home.webp) / [全長](../observed/routes/home-full.webp) | [`lRgMg`](../screens/viewport/home.webp) / [全長](../screens/pages/home.webp) | 統合：タイル見本と入手先を一緒に見せる。手持ち素材の反復と公開物の探索を分ける。 |
+| `/` home | [先頭](../observed/web/home.webp) / [全長](../observed/web/home-full.webp) | [先頭](../observed/release/home.webp) / [全長](../observed/routes/home-full.webp) | [`lRgMg`](../screens/viewport/home.webp) / [全長](../screens/pages/home.webp) | 検索と作品棚を先頭に置く。本体の入手先と再利用の例はその下に残す。 |
 | `/features` features | [先頭](../observed/web/features.webp) | [先頭](../observed/release/features.webp) | [`WJJmC`](../screens/viewport/utility/features.webp) / [全長](../screens/pages/utility/features.webp) | 統合：機能名を覚える前に、制作例から該当手順へ。 |
 | `/download` download | [先頭](../observed/web/download.webp) / [全長](../observed/web/download-full.webp) | [先頭](../observed/release/download.webp) | [`r0LAEe`](../screens/viewport/getTyPlus.webp) / [全長](../screens/pages/getTyPlus.webp) | 移動：端末の選択から配布物と起動の確認へ。常設ナビの二重導線は廃止。 |
 | `/changelog` changelog | [先頭](../observed/web/changelog.webp) | [先頭](../observed/release/changelog.webp) | [`Uvv04`](../screens/viewport/utility/changelog.webp) / [全長](../screens/pages/utility/changelog.webp) | 維持：変更点を確認してから導入判断に戻る。 |
@@ -27,11 +27,11 @@
 | `/dashboard` expired | — | [先頭](../observed/account/expired.webp) | [`r21MxU`](../screens/pages/account/expired.webp) | 維持：期限切れで一覧を隠し、再認証する。 |
 | `/dashboard` empty | — | [先頭](../observed/account/empty.webp) | [`quOMG`](../screens/pages/account/empty.webp) | 移動：初回だけ空の一覧から新規投稿へ。 |
 | `/dashboard` listerror | — | [先頭](../observed/account/listerror.webp) | [`WoAG5`](../screens/pages/account/list-error.webp) | 提案：同一セッションで直前の成功結果がある場合だけ残す。取得前は再試行のみ。 |
-| `/dashboard` signedin | — | [先頭](../observed/account/signedin.webp) / [全長](../observed/account/dashboard-full.webp) | [`b8hvaj`](../screens/viewport/creator/dashboard.webp) / [全長](../screens/pages/system/dashboard.webp) | 移動：Sample Title Rise と Sample Draft。対象を選んでから版と操作を確認。 |
+| `/dashboard` signedin | — | [先頭](../observed/account/signedin.webp) / [全長](../observed/account/dashboard-full.webp) | [`KoELf` 比較](../screens/comparison/dashboard.webp) / [`b8hvaj` 5 件の設計例](../screens/pages/system/dashboard.webp) | 比較は左が実装、右が同じ試験用 2 件の設計。版と操作は作品ごとのカードに置く。 |
 | `/dashboard` logout | — | [先頭](../observed/account/logout.webp) | [`n3ojW`](../screens/pages/account/signout-error.webp) | 移動：失敗しても本人表示を残し、サインアウトを再試行。 |
 | `/dashboard` zip | — | [操作後](../observed/publisher/zip.webp) | [`GKQ1Z`](../screens/viewport/creator/publish.webp) / [全長](../screens/pages/publish.webp) | 移動：新規投稿を管理から分離。対応環境は選択式。作例は別データ。 |
 | `/dashboard` github | — | [操作後](../observed/publisher/github.webp) | [`ju6gt`](../screens/viewport/review/github.webp) / [全長](../screens/pages/creator/github.webp) | 維持：公開元を選択し、リポジトリと任意のタグを確認。 |
-| `/dashboard` change | — | [先頭](../observed/publisher/change.webp) | [`RY5qp`](../screens/viewport/creator/manage.webp) / [全長](../screens/pages/manage.webp) | 移動：公開済みの行から変更。差し替えと同期を混同しない。作例は別データ。 |
+| `/dashboard` change | — | [先頭](../observed/publisher/change.webp) | [`RY5qp`](../screens/viewport/creator/manage.webp) / [全長](../screens/pages/manage.webp) | 対象の作品カードから変更。現在の版・公開リンクと、ZIP 更新・同期を区別する。 |
 | `/dashboard` revoke | — | [先頭](../observed/publisher/revoke.webp) | [`fviYh`](../screens/viewport/review/revoke.webp) / [全長](../screens/pages/creator/revoke.webp) | 維持：選んだ作品への影響を確認し、取り消せば元の詳細へ。作例は別データ。 |
 
 日本語・390 × 844 の設計：[home-ja](../screens/pages/mobile/home-ja.webp) / [docs-ja](../screens/pages/mobile/docs-ja.webp)。実装全長：[home-ja](../observed/release/home-ja.webp) / [docs-ja](../observed/release/docs-ja.webp)。

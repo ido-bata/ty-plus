@@ -2,18 +2,20 @@
 
 [原寸の比較](../observed/README.md) ｜ [画面の索引](README.md) ｜ [通知と復帰](../observed/routing.md)
 
-## Web：目的の違う人を同じ説明に通さない
+## Web：投稿管理と公開ツールを分ける
 
-Web は 1440 × 900、英語、倍率 1 のブラウザー画像で比較しました。座標は左上が原点です。以下の実測はスクリーンショットの画素位置で、CSS の定義値ではありません。外部サイトの画像や意匠は設計素材に転用していません。
+投稿者は [Packages](../screens/viewport/creator/dashboard.webp) で、作品ごとに版と次の操作を確認します。横並びの管理ナビゲーションの下に、状態切替、検索、更新、新規投稿を置きます。作品の情報と操作は同じカードに置き、別の詳細欄を開かなくても対象が分かるようにします。公開 URL は公開中だけ表示します。下書きは編集を続けられますが、公開停止後は再公開できません。削除が終わっていない保管ファイルの再試行は別の状態です。
 
-| 見た場面 | 画面から分かること | ty-plus での判断 |
+| BOOTH で参照した場面 | 確認したこと | ty-plus で取り入れたこと |
 | --- | --- | --- |
-| [T3 Code](https://t3.codes/) の先頭、製品の紹介、下部の取得欄 | 冒頭は左に短い価値説明と高さ 48 px の入手ボタン（上端 y=483）、右に大きな製品像。ページ下部にも入手先がある。ナビの Download から[専用ページ](https://t3.codes/download)に移り、見出しの表示まで確認した。 | [公開中の Home](../observed/web/home.webp) はナビと本文で Download が重複し、実演はカーブを選ぶ例。[提案](../screens/viewport/home.webp)はファイルを別カットで使う変化と入手先を一緒に出す。評価、他社のロゴ、傾けた端末を見せる構成は採らない。 |
-| [crates.io の serde 検索](https://crates.io/search?q=serde) | 横約 920 px の中央列。最初の結果は y=228 付近から高さ約 166 px。名前と版、短い説明、補助情報の順序が次の行でも変わらない。 | [release の一覧](../observed/release/catalog.webp)は検索欄が x=184–1255、結果の先頭は y=584。[提案](../screens/viewport/tools.webp)は条件と結果を並べ、名称から詳細へ進む。[多数の作例](../screens/pages/browse/dense-results.webp)では同じ操作名を繰り返さず効果を比較する。人気指標は使わない。 |
-| [serde の詳細](https://crates.io/crates/serde)と Versions タブ | 本文を待っている間も右列にメタデータとインストール先が出る。タブを選ぶと作品名を残して版別の一覧に替わる。 | [実装](../observed/routes/workarea-full.webp)は説明、情報、取得が縦に連なる。[提案](../screens/viewport/itemWorkArea.webp)は取得先に版と条件、本文に適用範囲を置く。コマンド入力や公開 API が提供しない履歴は足さない。 |
-| [npm 検索](https://www.npmjs.com/search?q=zod)・[zod](https://www.npmjs.com/package/zod) | 検索、詳細、Versions は HTTP 403。 | 未観測。実画面の寸法や遷移の根拠にしていない。 |
+| [公式の出品ガイド](https://booth.fanbox.cc/posts/4198867) | アカウントメニューから商品管理を開く。状態で絞り込み、右端の「商品登録」から販売方法を選んで公開する。 | [管理一覧](../screens/viewport/creator/dashboard.webp)の右端に新規投稿を置く。[投稿](../screens/pages/publish.webp)では ZIP と GitHub Release を先に選ぶ。 |
+| [出品者による売上管理の解説](https://note.com/firm_rue7725/n/nc9fe1e78229e) | 売上管理、注文一覧、商品管理が横並びで分かれる。売上管理で期間やアイテム別を切り替え、総売上と受取額を区別する。 | 管理ナビと領域の分け方を参照した。売上、受取額、注文、ダウンロード数は追加しない。 |
+| [拡張機能を適用する前の下書き例](https://github.com/SKYMY-Workshop/Booth-Manage-View-Enhancer/blob/main/docs/before.jpg) | 正方形の画像、名前と状態、URL の下にバリエーションが並び、作品ごとの操作が右下にある。 | 正方形の画像と識別情報の下に、種類・配布元・版・更新日をそろえる。価格、在庫、いいねは持ち込まない。 |
+| [ファイル差し替えのヘルプ](https://booth.pixiv.help/hc/ja/articles/115003627093) | 既存商品の配布ファイルを変更できる。 | 既存作品から変更を始める。ty-plus では同じ URL のまま版を上げ、ZIP 更新と GitHub Release の同期を配布元に応じて分ける。 |
+| [After Effects の検索](https://booth.pm/ja/search/AfterEffects) | デスクトップでは左に条件、右に約 192 px 幅の作品画像が 5 列。 | [検索結果](../screens/pages/browse/dense-results.webp)は左に条件、右に正方形の作品画像と作者・種類・版を並べる。[390 px の例](../screens/pages/mobile/catalog-grid.webp)は 2 列で、1 件しかなければ 1 件だけ出す。 |
+| [作品詳細](https://booth.pm/ja/items/4112016) | 左に作品画像、右に作者・作品名とバリエーションごとの取得操作がある。 | [詳細](../screens/viewport/itemEasePack.webp)では左で見た目を確認し、右で動作条件と取得先を判断する。購入やギフトは扱わない。 |
 
-[管理画面の実装](../observed/account/dashboard-full.webp)では、サインイン後も認証の説明が残り、一覧が x=184–565 の約 382 px に収まっています。2 件の下までスクロールすると新規投稿が続きます。[管理の提案](../screens/viewport/creator/dashboard.webp)では、選択した作品にだけ版の変更と撤回を示します。新規投稿は別の入口です。比較元はローカルの試験アカウントで、外部サイトの非公開画面ではありません。
+BOOTH の `manage.booth.pm/items` はサインインへ転送され、認証後の画面は操作していません。上の管理画面の根拠は公式ガイドと公開画像です。BOOTH の素材は設計に使っていません。[ty-plus の実装と設計](../screens/comparison/dashboard.webp)は、同じ試験用の 2 件を 1440 × 900 px で比較できます。5 件の管理一覧は状態の違いを見せる設計用データです。
 
 ## AE：上端を作業対象に返す
 

@@ -40,7 +40,7 @@
 
 - **before**: merge 済み main `73a7e60c` の production build（`vite build --mode development` + `vite preview`、port 43123）。`capture-meta.json` の `dirtyPaths` は撮影時点の working tree 差分を示すが、配信 build は当該差分より前に作成されたもので、round-2 のソース変更を含まない。catalog/publisher は preview publisher Worker 経由で本番公開データ（`work-area` entry）を表示。
 - **after**: `d681fcf8`、`--require-clean` で未コミット差分なしを機械保証（`dirty: false`）。その後の review 対応 commit `f941de4f` は SiteHeader の遷移時 menu 閉鎖条件（query のみの遷移・reopen フラグ）と journey script の件数検査強化のみで、静止画の描画には影響しない。
-- 静止画: 12 ルート × 3 viewport（desktop 1440×900 / tablet 834×1112 / mobile 390×844）× before/after = 309 枚の PNG + `capture-meta.json`（menu 開閉・アンカー位置の全 assertion 記録）。PR 閲覧用に変更のあった 6 ルート × 3 viewport の top shot 36 枚を `docs/assets/web_ux_1161_r2/{before,after}/{desktop,tablet,mobile}/` へ webp で commit。
+- 静止画: 12 ルートを 3 種類の表示幅で変更前後に撮影し、検証時の記録には PNG 309 枚と `capture-meta.json` があります。リポジトリにあるのは、変更した 6 ルート × 3 種類の表示幅 × 変更前後の先頭画像 36 枚です。保存先は `docs/assets/web_ux_1161_r2/` です。[後続の編集用デザイン](../web-ux-1161/README.md)の画像は別に管理しています。
 
 ### 実操作 journey（`web/scripts/verify-journeys.ts`、Playwright 実クリック）
 

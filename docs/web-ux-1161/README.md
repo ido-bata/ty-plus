@@ -16,9 +16,11 @@ CEP と CPUI は、Pen の **Panel** ページで同じ作業面とウィジェ�
 
 ## 目的から画面を選ぶ
 
-[Home](screens/viewport/home.webp) から [本体の導入](screens/viewport/getTyPlus.webp)、[ツールの検索](screens/viewport/tools.webp)、[投稿](screens/viewport/creator/publish.webp)へ進めます。既存の投稿を管理する場合は、[サインイン](screens/viewport/creator/dashboardSignIn.webp)から [Dashboard](screens/viewport/creator/dashboard.webp) へ進みます。[認証後](screens/viewport/creator/homeSignedIn.webp)は同じ位置から直接開けます。認証だけでは本体がインストール済みかどうかは分かりません。
+[Home](screens/viewport/home.webp) の検索欄と作品棚から [Tools](screens/viewport/tools.webp) へ進めます。[本体の導入](screens/viewport/getTyPlus.webp)と[新規投稿](screens/viewport/creator/publish.webp)は別の入口です。作品棚の画像と掲載例は設計用です。
 
-[Publish](screens/viewport/creator/publish.webp) では、ZIP の入力情報からマニフェストを生成します。**Save ZIP draft** は非公開のまま保存し、**Preview public page** は [公開詳細](screens/viewport/itemEasePack.webp) と同じ部品で [公開前の見え方](screens/viewport/review/preview.webp)を確認します。[GitHub Release](screens/viewport/review/github.webp) は別経路で、下書き保存のボタンはありません。公開操作でサーバーが ZIP を取得・検証し、そのまま公開します。
+[サインイン](screens/viewport/creator/dashboardSignIn.webp)後は [Packages](screens/viewport/creator/dashboard.webp) で、作品ごとに公開状態と版を確認できます。ZIP の更新、GitHub Release の同期、下書きの再開は各カードから始めます。[作品メニュー](screens/pages/workbench/actions.webp)の **Manage package** から個別管理を開けます。管理画面の[実装との比較](screens/comparison/dashboard.webp)と [BOOTH を参照した判断](ledger/decisions.md)も参照してください。
+
+[Publish](screens/viewport/creator/publish.webp) では、配布元を選んでから作品情報と配布ファイルを入力します。ZIP では入力情報からマニフェストを生成します。**Save ZIP draft** は非公開のまま保存し、**Review public preview** は [公開詳細](screens/viewport/itemEasePack.webp) と同じ部品で [公開前の見え方](screens/viewport/review/preview.webp)を確認します。[GitHub Release](screens/viewport/review/github.webp) は別経路で、下書き保存はありません。公開操作でサーバーが ZIP を取得・検証し、そのまま公開します。
 
 [Manage](screens/viewport/creator/manage.webp) は公開済み・下書き・撤回済みを所有者に表示します。[ZIP 更新](screens/viewport/owner/version-conflict.webp)では版を増やす必要があり、[0.1.1 の公開後](screens/viewport/owner/update-published.webp)も URL は変わりません。[パッケージ全体を撤回](screens/viewport/review/revoke.webp)すると、公開リンクは存在しない項目や下書きと同じ[汎用の 404](screens/viewport/review/unavailable.webp)になります。撤回理由やパッケージ情報は公開ページに出しません。保管ファイルの[削除を再試行](screens/viewport/owner/cleanup-incomplete.webp)しても撤回済みのままです。
 
@@ -30,10 +32,10 @@ CEP と CPUI は、Pen の **Panel** ページで同じ作業面とウィジェ�
 
 | 用途 | 最大幅と列の配分 | 幅が足りないとき |
 | --- | --- | --- |
-| 紹介と実演 | 1200。見出しと説明は 470、実演 680、間隔 50。段落間 16、区画間 64 | 本文 340、実演 440 を下限に、入手先の下に実演を置く。 |
-| ツール検索 | 1120。絞り込み 224、間隔 32、結果 864。行間は線で区切り、上下 16 | 結果が 520 未満になる前に条件を開閉式にする。作者と版はタイトルの下へ移す。 |
-| 作品詳細 | 1080。本文 704、間隔 32、取得欄 344。見出し間 32 | 本文 480、取得欄 288 を下限に、取得欄を概要の直後へ移す。 |
-| 投稿管理 | 1200。対象一覧と選択中の詳細。区画間 24 | 一覧 480、詳細 360 を下限に、詳細を別面で開く。戻ると選択行を復元する。 |
+| Home | 1120。検索欄の直後に作品棚、本体の導入はその下 | 390 px では 2 列の作品棚。先頭表示から検索・公開へ進める。 |
+| ツール検索 | 左に絞り込み、右に 192 px の作品画像を 5 列。列の間隔は 16 | 390 px では絞り込みを開閉し、174 px の作品画像を 2 列。 |
+| 作品詳細 | 左に作例、右に作者・作品名・要件と取得欄。取得欄は 344 | 作例の下に要件と取得欄を積む。 |
+| 投稿管理 | 中央 1120。状態・検索の下に、作品の情報と操作をまとめたカードを並べる | 390 px では同じ順序で情報を積む。URL と操作を横スクロールさせない。 |
 | Docs と規約 | 本文 720 まで。目次 224、間隔 48。章間 40、段落間 16 | 本文 440 を下回る前に目次を上へ移す。比較表だけは横にスクロールできる。 |
 
 作業面の既定配置は [配布 CEP のソース](observed/panel.md#作業面は同じグリッドを使う)に従い、1 マス 48 px、間隔 4 px、6 列 × 9 行です。幅 240 px では 4 列に折り返して縦にスクロールします。幅 360 px では 308 × 464 px の既定配置を中央に置き、幅 600 px の例では Directory と Loop を横に配置します。
@@ -49,7 +51,7 @@ CEP と CPUI は、Pen の **Panel** ページで同じ作業面とウィジェ�
 | `gap` / `body` / `radius` | `8` / `13` / `4` px |
 | `line` / `hover` | `1` px / `0.08` |
 
-Web の見出しは Home の冒頭が 48px（行高 54px）、各ページとモバイルの冒頭が 28px（行高 34〜36px）です。幅の違いによる配置は[ドックの実寸比較](screens/flows/matched.webp)で確認できます。
+Web の管理画面はページ見出し 24 px、区画見出し 16〜20 px、ラベルと補足 12〜14 px を基本とします。作品の画像に色を使い、ナビゲーションと選択は無彩色にそろえます。
 
 `tight` はアイコンとラベル、`gap` は操作部品、`group` は関連するまとまり、`section` は画面内の区画を離す間隔です。角は内側の入力枠やバッジに `inset`、一般の操作部品に `radius`、カードなど外側の枠に `outer` を使います。文字は補足に `caption`、通常のラベルに `body`、グループ見出しに `title` を割り当てます。表示用の大見出しやロゴの寸法はこの尺度とは別です。
 

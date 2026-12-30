@@ -31,7 +31,9 @@ AE のコンポジションで対象を選び、**File → Scripts → Run Scrip
 
 ## J-share：受け手が見るページを確かめてから共有する
 
-公開する人は [Publish](screens/viewport/creator/publish.webp) で Ease Curve Pack の情報と ZIP を入力します。**Preview public page** で[公開詳細と同じ画面](screens/viewport/review/preview.webp)を確認し、必要なら編集に戻ります。公開が完了したら **Copy link** を押し、[共有リンク](screens/viewport/review/copied.webp)を送ります。既存のパッケージを管理するだけなら、Home の **Sign in** または **Dashboard** から管理画面に進めます。
+公開する人は [New submission](screens/viewport/creator/publish.webp) で ZIP を選び、Ease Curve Pack の作品情報とファイルを入力します。**Review public preview** で[受け手が見る画面](screens/viewport/review/preview.webp)を確認し、必要なら編集に戻ります。公開が完了したら **Copy link** で[共有リンク](screens/viewport/review/copied.webp)を取ります。
+
+既存の投稿は [Dashboard](screens/viewport/creator/dashboard.webp) を開き、対象の作品カードから操作します。公開状態で絞り込むと[下書きだけ](screens/pages/workbench/drafts.webp)を表示できます。公開停止を選んでも、[確認](screens/pages/workbench/stop-publishing.webp)を確定するまでは公開中のままです。
 
 受け手は[パッケージ詳細](screens/viewport/itemEasePack.webp)で `ease-curve-pack-0.1.0.zip` を匿名で取得できます。**CEP で使う場合**は、パネルの **Preset Library** からオンラインカタログを開き、同じ名前を検索して **Install** を選びます。パネルがなければ、先に公式 CEP ZXP を導入します。Web の ZIP を取得しただけではインストールされません。Ease Curve Pack は掲載例で、実際に取得できる配布物ではありません。
 
