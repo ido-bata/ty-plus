@@ -200,7 +200,7 @@
 | [src/management/workspace/surface/canvas/gridCatalogTileContext.tsx](../../../src/management/workspace/surface/canvas/gridCatalogTileContext.tsx) | 複合 | [作業面と配置](../screens/cep/grid.webp) [`nQKYP`](../screens/cep/grid.webp) |
 | [src/management/workspace/surface/tiles/GridTile.tsx](../../../src/management/workspace/surface/tiles/GridTile.tsx) | 複合 | [作業面と配置](../screens/cep/grid.webp) [`nQKYP`](../screens/cep/grid.webp) |
 | [src/management/workspace/surface/tiles/TileFrame.tsx](../../../src/management/workspace/surface/tiles/TileFrame.tsx) | 複合 | [作業面と配置](../screens/cep/grid.webp) [`nQKYP`](../screens/cep/grid.webp) |
-| [src/management/workspace/surface/tiles/widgetGridIcons.tsx](../../../src/management/workspace/surface/tiles/widgetGridIcons.tsx) | 複合 | [作業面と配置](../screens/cep/grid.webp) [`KJr7e`](../screens/cep/grid.webp) |
+| [src/management/workspace/surface/tiles/widgetGridIcons.tsx](../../../src/management/workspace/surface/tiles/widgetGridIcons.tsx) | 複合 | [ウィジェットの選択](../screens/cep/grid.webp) [`Ow8Dj`](../screens/cep/grid.webp) |
 | [src/management/ae/cep/shell/modeless.html](../../../src/management/ae/cep/shell/modeless.html) | 画面 | [ダイアログと診断](../screens/cep/shell.webp) [`URIkH`](../screens/cep/shell.webp) |
 | [src/management/ae/cep/shell/panel.html](../../../src/management/ae/cep/shell/panel.html) | 画面 | [作業面と配置](../screens/cep/grid.webp) [`ePMFX`](../screens/cep/grid.webp) |
 | [src/management/debug/console/ui/context-menu.ts](../../../src/management/debug/console/ui/context-menu.ts) | 複合 | [ダイアログと診断](../screens/cep/shell.webp) [`fNzXL`](../screens/cep/shell.webp) |

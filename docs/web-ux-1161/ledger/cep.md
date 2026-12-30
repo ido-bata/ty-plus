@@ -150,7 +150,7 @@ Story の定義と対応する設計状態です。同じ ID の行は、一つ�
 | Story ID | 分類 | Pen ID・実寸画像、または理由 |
 | --- | --- | --- |
 | `management-widget-tilecontent--menu-widget` | 複合 | [`nQKYP`](../screens/cep/grid.webp) |
-| `management-widget-tilecontent--align-widget` | 複合 | [`KJr7e`](../screens/cep/grid.webp) |
+| `management-widget-tilecontent--align-widget` | 複合 | [`Gh1MK`](../screens/cep/geometry.webp) |
 | `management-widget-tilecontent--unknown-widget-type` | 複合 | [`BaitV`](../screens/cep/grid.webp) |
 
 ### Preset/Workspace/GridCatalogTile
@@ -179,7 +179,7 @@ Story の定義と対応する設計状態です。同じ ID の行は、一つ�
 | --- | --- | --- |
 | `preset-workspace-tile--default` | 複合 | [`nQKYP`](../screens/cep/grid.webp) |
 | `preset-workspace-tile--missing` | 複合 | [`BaitV`](../screens/cep/grid.webp) |
-| `preset-workspace-tile--long-label` | 複合 | [`KJr7e`](../screens/cep/grid.webp) |
+| `preset-workspace-tile--long-label` | 複合 | [`NHGHf`](../screens/states/presets.webp) |
 
 ### WidgetCore/LayoutLock
 
@@ -218,7 +218,7 @@ Story の定義と対応する設計状態です。同じ ID の行は、一つ�
 | `workspace-surface-gridtile--preset-tile` | 複合 | [`nQKYP`](../screens/cep/grid.webp) |
 | `workspace-surface-gridtile--widget-missing` | 複合 | [`BaitV`](../screens/cep/grid.webp) |
 | `workspace-surface-gridtile--menu-widget-tile` | 複合 | [`nQKYP`](../screens/cep/grid.webp) |
-| `workspace-surface-gridtile--align-widget-tile` | 複合 | [`KJr7e`](../screens/cep/grid.webp) |
+| `workspace-surface-gridtile--align-widget-tile` | 複合 | [`nQKYP`](../screens/cep/grid.webp) |
 | `workspace-surface-gridtile--widget-tile-selected` | 複合 | [`TZ2F9`](../screens/cep/grid.webp) |
 | `workspace-surface-gridtile--menu-widget-tile-menu-open` | 複合 | [`XbLx0`](../screens/cep/grid.webp) |
 | `workspace-surface-gridtile--menu-widget-tile-hovered` | 複合 | [`XbLx0`](../screens/cep/grid.webp) |
@@ -239,9 +239,9 @@ Story の定義と対応する設計状態です。同じ ID の行は、一つ�
 
 | Story ID | 分類 | Pen ID・実寸画像、または理由 |
 | --- | --- | --- |
-| `workspace-widgetgridicons--default` | 複合 | [`KJr7e`](../screens/cep/grid.webp) |
-| `workspace-widgetgridicons--large` | 複合 | [`KJr7e`](../screens/cep/grid.webp) |
-| `workspace-widgetgridicons--targets` | 複合 | [`KJr7e`](../screens/cep/grid.webp) |
+| `workspace-widgetgridicons--default` | 複合 | [`Ow8Dj`](../screens/cep/grid.webp) |
+| `workspace-widgetgridicons--large` | 複合 | [`zBI4D`](../screens/cep/geometry.webp) |
+| `workspace-widgetgridicons--targets` | 複合 | [`Gh1MK`](../screens/cep/geometry.webp) |
 
 ## geometry
 

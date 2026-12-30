@@ -138,15 +138,15 @@
 | system-layout | `Kz1zD` | 1440 × 1850 | [全体](../screens/pages/system/layout.webp) |
 | system-brand | `AkHhb` | 1440 × 1060 | [全体](../screens/pages/system/brand.webp) |
 | system-components | `G4ZsqC` | 1440 × 2392 | [全体](../screens/pages/system/components.webp) |
-| CEP 設定・Appearance | `kmSCn` | 880 × 640 | [単体](../screens/pages/system/cep-preview.webp) / [配布版との比較](../observed/baseline.md) |
+| Panel 設定・Appearance | `kmSCn` | 880 × 640 | [単体](../screens/pages/system/cep-preview.webp) / [配布版との比較](../observed/panel.md) |
 | shared-controls | `S5EAw` | 1440 × 1723 | [全体](../screens/states/controls.webp) |
 | shared-fields | `chHHd` | 1440 × 4999 | [全体](../screens/states/fields.webp) |
 | shared-feedback | `Q2d4to` | 1440 × 1199 | [全体](../screens/states/feedback.webp) |
 | shared-layout | `YoAtc` | 1440 × 1909 | [全体](../screens/states/layout.webp) |
 | shared-media | `y0a96` | 1440 × 1521 | [全体](../screens/states/media.webp) |
 | shared-files | `TmUQt` | 1440 × 1184 | [全体](../screens/states/files.webp) |
-| shared-presets | `NHGHf` | 1440 × 2025 | [全体](../screens/states/presets.webp) |
-| shared-library | `n7OaA` | 1584 × 4877 | [全体](../screens/states/library.webp) |
+| shared-presets | `NHGHf` | 1440 × 1565 | [全体](../screens/states/presets.webp) |
+| shared-library | `n7OaA` | 1584 × 4655 | [全体](../screens/states/library.webp) |
 | share-local-import | `y9Pxzi` | 704 × 252 | [ボード](../screens/flows/jShare.webp) |
 | share-local-place | `neFzB` | 704 × 286 | [ボード](../screens/flows/jShare.webp) |
 | share-local-use | `inOHP` | 704 × 286 | [ボード](../screens/flows/jShare.webp) |

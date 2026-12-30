@@ -1,6 +1,6 @@
 # ty-plus の Web と制作パネル
 
-[配布 CEP の実装と再現](observed/baseline.md) ｜ [編集用 Pen](ty-plus.pen) ｜ [操作の流れ](flows.md) ｜ [ソースと Story の対応](ledger/README.md)
+[制作パネルの設計と実装資料](observed/panel.md) ｜ [編集用 Pen](ty-plus.pen) ｜ [操作の流れ](flows.md) ｜ [ソースと Story の対応](ledger/README.md)
 
 普段の作業は、手持ちの素材をもう一度使うことです。素材を探す、入手する、置く、実行する操作を分け、配置済みの素材を使うたびに一覧へ戻らずに済むようにします。
 
@@ -12,7 +12,7 @@
 | 通信や保存に失敗したときの戻り先 | [処理結果と配信記事の違い](observed/routing.md) | [復旧の流れ](screens/flows/jRecover.webp) |
 | 入力、画像、選択、フォーカスの違い | [共有 UI](ledger/shared.md) | [部品](screens/pages/system/components.webp)・[トークン](screens/pages/system/tokens.webp)・[ロゴ](screens/pages/system/brand.webp) |
 
-**CEP の基準は配布版の実装です。** `observed/` は実装の描画、`storybook/` は部品の撮影、`screens/baseline/` は実装を基に部品を組んだ Pen の再現です。無彩色の選択や操作名の省略は変更案で、現行仕様ではありません。配布中の CEP と Native は同じインストーラーから開けるものではありません。[比較の条件](observed/README.md)と[参考画面の採否](ledger/decisions.md)を分けて記録しています。
+CEP と CPUI は、Pen の **Panel** ページで同じ作業面とウィジェットを使います。設計の単体画像は `screens/panel/`、配布版との比較は `screens/comparison/` にあります。`observed/` と `storybook/` は実装を確認する資料です。配布中の CEP と Native は同じインストーラーから開けるものではありません。[撮影条件](observed/README.md)も参照してください。
 
 ## 目的から画面を選ぶ
 
@@ -36,11 +36,11 @@
 | 投稿管理 | 1200。対象一覧と選択中の詳細。区画間 24 | 一覧 480、詳細 360 を下限に、詳細を別面で開く。戻ると選択行を復元する。 |
 | Docs と規約 | 本文 720 まで。目次 224、間隔 48。章間 40、段落間 16 | 本文 440 を下回る前に目次を上へ移す。比較表だけは横にスクロールできる。 |
 
-AE は読み物の余白を持ち込みません。幅 240、360、600、高さ 320 の条件では、対象名、選択、操作を先に確保します。広幅では選択中の項目の隣に編集面を並べ、狭幅は同じ項目の下で開きます。
+作業面の既定配置は [配布 CEP のソース](observed/panel.md#作業面は同じグリッドを使う)に従い、1 マス 48 px、間隔 4 px、6 列 × 9 行です。幅 240 px では 4 列に折り返して縦にスクロールします。幅 360 px では 308 × 464 px の既定配置を中央に置き、幅 600 px の例では Directory と Loop を横に配置します。
 
-## 変更案の共通部品と入力値
+## 共通部品と入力値
 
-[Tokens](screens/pages/system/tokens.webp) と [Components](screens/pages/system/components.webp) は Web と制作パネルの変更案です。ここで定める文字サイズ、選択色、角丸は、[配布 CEP の再現](observed/baseline.md)には適用しません。
+[Tokens](screens/pages/system/tokens.webp) と [Components](screens/pages/system/components.webp) は、Web と制作パネルの設計で使う部品を示します。
 
 | 基本入力 | 既定値 |
 | --- | --- |
@@ -55,11 +55,11 @@ Web の見出しは Home の冒頭が 48px（行高 54px）、各ページとモ
 
 共通部品の見本では、ボタンと単行の入力欄の高さを小 28px、中 32px、大 36px とします。左右の余白はそれぞれ `gap`（8px）、`fieldX`（10px）、`fieldXL`（12px）です。単行の入力値は上下中央にそろえ、複数行の `Textarea` は上寄せで、上下を `gap`、左右を `fieldX` だけ空けます。ラベルと入力欄の間は `tight`、入力欄どうしの間は既定で 12px です。ドックの短い行や Web の主要操作は用途別の寸法を使います。
 
-画面の地に `bg`、パネルに `surface`、入力欄や操作部品の内側に `control`（`#303030`）を使います。通常の枠は `edge`（`#0D0D0D`）、枠付きボタンや編集時の区切りなどには `neutralEdge`（`#434343`）を使います。キーボードフォーカスだけは `focusEdge`（`#9C9C9C`）です。枠は既定の 1px のまま、光彩やアクセント色を足しません。
+画面の地に `bg`、パネルに `surface`、入力欄や操作部品の内側に `control`（`#303030`）を使います。通常の構造枠は `edge`（`#0E0E0E`）、キーボードフォーカスの枠は `focusEdge`（`#9C9C9C`）です。
 
 ホバーと押下では `control` に `text` をそれぞれ `hover`、`pressed` の強さで重ねます。主ボタンは明るい無彩色の面と暗い文字で示します。無効な主ボタンは通常の面と枠を不透明度 `0.5` で表示します。
 
-**選択にアクセントカラーは使いません。** 選んだ行やタイルは周囲との明度差と短い印、複数選択できる項目はチェックで示します。ポインターが離れても選択の印は残り、別の項目にフォーカスを移しても選択は変わりません。作品画像や色見本の色は操作状態とは無関係です。
+**選択は無彩色の面と文字・図記号の明度差で示します。** 選択用の線や縁取りは加えません。チェック欄では値に応じてチェックを表示します。別の項目にキーボードフォーカスを移しても、選択は変わりません。
 
 [Tokens](screens/pages/system/tokens.webp) には、検索欄、選択済みの絞り込み、Dock のタイル、主ボタンの間を Tab で移る順を実寸で示します。既定の `focusEdge` と `control` の輝度コントラスト比は 4.81:1 です。静止画では実際のキー操作やアクセシビリティへの適合は確認できません。
 
@@ -93,7 +93,7 @@ const gray = n => '#' + Math.min(255, Math.max(0, Math.round(n)))
 const level = parseInt(v.bg.value.slice(1, 3), 16);
 const color = value => ({ type: 'color', value });
 SetVariables({
-  edge: color(gray(Math.floor(level / 2))),
+  edge: color(gray(level / 2)),
   neutralEdge: color(gray(level + 40)),
   focusEdge: color(gray(level + 129)),
   control: color(gray(parseInt(v.surface.value.slice(1, 3), 16) + 8)),

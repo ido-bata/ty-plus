@@ -2,11 +2,11 @@
 
 [台帳の読み方](README.md) ｜ [操作仕様](../../../native/operations.md) ｜ [実装の接続範囲](../../verification/native-parity.md)
 
-「Board」は配置を使う場所、「Adjust」は選択中のレイヤーやキーを変更する場所、「Library」は素材を登録、取得する場所です。面番号は配置の保存先、コンポ名と選択数は実行対象です。5 面は論理面です。5 個の AE ドックを同時に開けるという意味ではありません。
+配置したウィジェットから制作操作を行います。ファイルの登録、オンライン取得、設定は作業面のメニューから開きます。面番号は配置の保存先、Info に出るコンポ名と選択数は実行対象です。
 
 ## 日常の操作を配置の編集と分ける
 
-- [workspace-compact · `OlGS2`](../screens/dock/workspace.webp) → [workspace-standard · `xr31L`](../screens/dock/workspace.webp) → [workspace-wide · `Aq019`](../screens/dock/workspace.webp) は同じ配置です。240 px でもタイル名と操作を残し、600 px では設定内容を横で確認できます。[日本語の設定](../screens/dock/settings.webp)では選択肢を縦に並べ、下端の保存と破棄を分けます。
+- [workspace-compact · `OlGS2`](../screens/dock/workspace.webp)、[workspace-standard · `xr31L`](../screens/dock/workspace.webp)、[workspace-wide · `Aq019`](../screens/dock/workspace.webp) は [同じ作業面 `jBRxY`](../observed/panel.md#作業面は同じグリッドを使う) を参照します。240 px では 4 列に折り返し、360 px では既定の 6 列を中央に置きます。600 px の例では Directory と Loop を横のマスに置きます。
 - [workspace-apply · `V12Ju`](../screens/dock/workspace.webp) → [workspace-pending · `SvxTy`](../screens/dock/workspace.webp) → [workspace-success · `OBM6m`](../screens/dock/workspace.webp)：配置済みのプリセットはタイルで選び、対象を確認して適用します。処理中に二重実行させず、完了しても作業面は変えません。.ffx の内部の変更を推測せず、結果はコンポで確認します。スクリプトの[内容確認](../screens/dock/local.webp)は省きません。
 - [layout-move-before · `b0wlV8`](../screens/dock/layout.webp) → [layout-move-resize · `E5uRyZ`](../screens/dock/layout.webp) → [layout-reopened · `Gyu4t`](../screens/dock/layout.webp)：編集時のタイル操作は移動・サイズ変更に限定します。配置の取り消しと AE の Undo は別です。別の面へ移すときは移動先を確保し、複製や登録元と区別します。
 - [fade-preview · `hR15f`](../screens/dock/fade.webp) → [fade-save · `ERkU8`](../screens/dock/fade.webp) → [fade-reuse · `r2yKjS`](../screens/dock/fade.webp)：Title Stagger に保存するのは尺と間隔、順序です。Opening から Credits へ移ると、新しい選択と各 IN 点からキー位置を計算し直します。以前の承認を引き継ぎません。[選択変更と部分失敗](../screens/dock/fade.webp)では、再計算できる場合と、AE の履歴を先に調べる場合を分けます。

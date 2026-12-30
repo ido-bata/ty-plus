@@ -32,17 +32,17 @@
 | [easing-clipboard](../screens/cep/curves.webp) | `HJdla` | 402 × 273 |
 | [easing-mouse](../screens/cep/curves.webp) | `A3Wic` | 240 × 240 |
 | [easing-pan](../screens/cep/curves.webp) | `NZxWU` | 240 × 240 |
-| [loop-main](../screens/cep/curves.webp) | `mjtfZ` | 320 × 260 |
-| [loop-applied](../screens/cep/curves.webp) | `QyFwo` | 320 × 260 |
-| [loop-narrow](../screens/cep/curves.webp) | `rhQg2` | 170 × 260 |
-| [loop-damped](../screens/cep/curves.webp) | `W8IiLR` | 320 × 260 |
-| [loop-biased](../screens/cep/curves.webp) | `iINxW` | 320 × 260 |
-| [loop-one-way](../screens/cep/curves.webp) | `oeApt` | 320 × 260 |
-| [loop-frequency](../screens/cep/curves.webp) | `Pi4Wp` | 320 × 260 |
+| [loop-main](../screens/cep/curves.webp) | `mjtfZ` | 320 × 204 |
+| [loop-applied](../screens/cep/curves.webp) | `QyFwo` | 320 × 234 |
+| [loop-narrow](../screens/cep/curves.webp) | `rhQg2` | 170 × 204 |
+| [loop-damped](../screens/cep/curves.webp) | `W8IiLR` | 320 × 204 |
+| [loop-biased](../screens/cep/curves.webp) | `iINxW` | 320 × 204 |
+| [loop-one-way](../screens/cep/curves.webp) | `oeApt` | 320 × 204 |
+| [loop-frequency](../screens/cep/curves.webp) | `Pi4Wp` | 320 × 204 |
 | [easing-label-swatches](../screens/cep/curves.webp) | `x8pw1` | 397 × 147 |
 | [easing-clipboard-captured](../screens/cep/curves.webp) | `umA2K` | 242 × 144 |
 | [easing-apply-save](../screens/cep/curves.webp) | `uCVNx` | 510 × 404 |
-| [cep-curves-board](../screens/cep/curves.webp) | `dC61C` | 1820 × 1517 |
+| [cep-curves-board](../screens/cep/curves.webp) | `dC61C` | 1820 × 1441 |
 
 ## cep/directory
 
@@ -72,30 +72,30 @@
 
 | 画面・状態 | Pen ID | 幅 × 高さ |
 | --- | --- | ---: |
-| [align-main](../screens/cep/geometry.webp) | `Gh1MK` | 240 × 240 |
-| [align-narrow](../screens/cep/geometry.webp) | `hky50` | 160 × 160 |
-| [align-hover](../screens/cep/geometry.webp) | `szAVP` | 240 × 240 |
-| [align-time](../screens/cep/geometry.webp) | `eenQZ` | 240 × 240 |
+| [align-main](../screens/cep/geometry.webp) | `Gh1MK` | 240 × 220 |
+| [align-narrow](../screens/cep/geometry.webp) | `hky50` | 160 × 152 |
+| [align-hover](../screens/cep/geometry.webp) | `szAVP` | 240 × 248 |
+| [align-time](../screens/cep/geometry.webp) | `eenQZ` | 240 × 220 |
 | [comp-info](../screens/cep/geometry.webp) | `bRHO5` | 320 × 228 |
 | [comp-df](../screens/cep/geometry.webp) | `J1W6B9` | 320 × 246 |
-| [anchor-main](../screens/cep/geometry.webp) | `XG1k7` | 160 × 160 |
-| [anchor-large](../screens/cep/geometry.webp) | `zBI4D` | 320 × 320 |
-| [anchor-gesture](../screens/cep/geometry.webp) | `IzGq1` | 280 × 280 |
-| [anchor-top-left](../screens/cep/geometry.webp) | `ZiCFi` | 280 × 280 |
+| [anchor-main](../screens/cep/geometry.webp) | `XG1k7` | 160 × 100 |
+| [anchor-large](../screens/cep/geometry.webp) | `zBI4D` | 228 × 180 |
+| [anchor-gesture](../screens/cep/geometry.webp) | `IzGq1` | 220 × 218 |
+| [anchor-top-left](../screens/cep/geometry.webp) | `ZiCFi` | 220 × 218 |
 | [preset-info-single](../screens/cep/geometry.webp) | `cwJf0` | 310 × 170 |
 | [preset-info-empty](../screens/cep/geometry.webp) | `eXYZq` | 310 × 170 |
 | [preset-info-multiple](../screens/cep/geometry.webp) | `g0fuU` | 310 × 170 |
 | [align-result](../screens/cep/geometry.webp) | `VDkzf` | 574 × 226 |
-| [cep-geometry-board](../screens/cep/geometry.webp) | `kV8Nh` | 1696 × 1282 |
+| [cep-geometry-board](../screens/cep/geometry.webp) | `kV8Nh` | 1696 × 1182 |
 
 ## cep/grid
 
 | 画面・状態 | Pen ID | 幅 × 高さ |
 | --- | --- | ---: |
-| [grid-main](../screens/cep/grid.webp) | `nQKYP` | 352 × 240 |
-| [grid-selected](../screens/cep/grid.webp) | `TZ2F9` | 352 × 240 |
-| [grid-menu](../screens/cep/grid.webp) | `XbLx0` | 320 × 345 |
-| [grid-missing](../screens/cep/grid.webp) | `BaitV` | 320 × 315 |
+| [grid-main](../screens/cep/grid.webp) | `nQKYP` | 352 × 480 |
+| [grid-selected](../screens/cep/grid.webp) | `TZ2F9` | 352 × 480 |
+| [grid-menu](../screens/cep/grid.webp) | `XbLx0` | 320 × 480 |
+| [grid-missing](../screens/cep/grid.webp) | `BaitV` | 320 × 480 |
 | [grid-empty](../screens/cep/grid.webp) | `c269pQ` | 320 × 252 |
 | [picker-main](../screens/cep/grid.webp) | `Ow8Dj` | 600 × 360 |
 | [picker-filter](../screens/cep/grid.webp) | `pCtcG` | 460 × 360 |
@@ -104,10 +104,10 @@
 | [restore-io](../screens/cep/grid.webp) | `HRiBg` | 555 × 390 |
 | [snapshots](../screens/cep/grid.webp) | `EZvo2` | 320 × 220 |
 | [toolbar](../screens/cep/grid.webp) | `qMsdG` | 388 × 242 |
-| [tile-rendering](../screens/cep/grid.webp) | `KJr7e` | 480 × 195 |
+| [tile-rendering](../screens/cep/grid.webp) | `KJr7e` | 465 × 166 |
 | [grid-production-shell](../screens/cep/grid.webp) | `ePMFX` | 800 × 860 |
 | [grid-error-boundary](../screens/cep/grid.webp) | `s9VlW` | 520 × 462 |
-| [cep-grid-board](../screens/cep/grid.webp) | `Stm39` | 1809 × 2558 |
+| [cep-grid-board](../screens/cep/grid.webp) | `Stm39` | 1809 × 2410 |
 
 ## cep/online
 
@@ -120,11 +120,11 @@
 | [online-no-matches](../screens/cep/online.webp) | `fcXTa` | 720 × 480 |
 | [online-loading](../screens/cep/online.webp) | `e2GICf` | 720 × 480 |
 | [online-progress](../screens/cep/online.webp) | `bOH8E` | 720 × 480 |
-| [notifications-items](../screens/cep/online.webp) | `aR5PS` | 480 × 360 |
+| [notifications-items](../screens/cep/online.webp) | `aR5PS` | 480 × 250 |
 | [notifications-empty](../screens/cep/online.webp) | `ZOTS0` | 480 × 360 |
 | [notifications-wait](../screens/cep/online.webp) | `y5TAnB` | 480 × 360 |
-| [notifications-long](../screens/cep/online.webp) | `hDHFs` | 480 × 360 |
-| [notifications-fixture](../screens/cep/online.webp) | `N40cz` | 480 × 360 |
+| [notifications-long](../screens/cep/online.webp) | `hDHFs` | 480 × 302 |
+| [notifications-fixture](../screens/cep/online.webp) | `N40cz` | 480 × 206 |
 | [notification-stack](../screens/cep/online.webp) | `P6PCq` | 720 × 480 |
 | [notification-mark-read](../screens/cep/online.webp) | `bJdDu` | 480 × 360 |
 | [notification-mark-unread](../screens/cep/online.webp) | `e889u` | 480 × 360 |
@@ -179,7 +179,7 @@
 | [workspace](../screens/cep/welcome.webp) | `PhUuP` | 384 × 420 |
 | [tour](../screens/cep/welcome.webp) | `I6KSEc` | 610 × 350 |
 | [tour-seen](../screens/cep/welcome.webp) | `mmpQb` | 350 × 298 |
-| [cep-welcome-board](../screens/cep/welcome.webp) | `WSK4f` | 2248 × 1889 |
+| [cep-welcome-board](../screens/cep/welcome.webp) | `WSK4f` | 2248 × 2003 |
 
 ## dialogs/author
 
@@ -328,7 +328,7 @@
 | [align-trim-out](../screens/dock/align.webp) | `UDJ6Q` | 360 × 480 |
 | [align-anchor-gesture](../screens/dock/align.webp) | `eonWC` | 240 × 480 |
 | [align-anchor-applied](../screens/dock/align.webp) | `EHdlm` | 360 × 480 |
-| [dock-align-board](../screens/dock/align.webp) | `CeyGC` | 1640 × 2198 |
+| [dock-align-board](../screens/dock/align.webp) | `CeyGC` | 1640 × 1668 |
 
 ## dock/easing
 
@@ -385,7 +385,7 @@
 | [layout-background-preview](../screens/dock/layout.webp) | `ONUBe` | 360 × 480 |
 | [layout-background-save](../screens/dock/layout.webp) | `AE02G` | 600 × 480 |
 | [layout-widget-filter](../screens/dock/layout.webp) | `t59dKA` | 240 × 480 |
-| [dock-layout-board](../screens/dock/layout.webp) | `v5X8ga` | 1664 × 3242 |
+| [dock-layout-board](../screens/dock/layout.webp) | `v5X8ga` | 1664 × 2712 |
 
 ## dock/local
 
@@ -612,4 +612,4 @@
 
 | 画面・状態 | Pen ID | 幅 × 高さ |
 | --- | --- | ---: |
-| [states-library-board](../screens/states/library.webp) | `n7OaA` | 1584 × 4877 |
+| [states-library-board](../screens/states/library.webp) | `n7OaA` | 1584 × 4655 |
