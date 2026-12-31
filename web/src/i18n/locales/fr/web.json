@@ -370,7 +370,7 @@
 			"detailsToggle": "Détails",
 			"usageTitle": "Utilisation",
 			"usageAuthor": "Cette œuvre ne contient pas de document d'utilisation — la page de l'auteur peut contenir des indications.",
-			"usageUnverified": "Aucune instruction de l'auteur n'est publiée pour cette œuvre — considérez les conditions d'utilisation comme non vérifiées.",
+			"usageUnverified": "Cette œuvre ne contient pas de document d'utilisation — considérez les conditions d'utilisation comme non vérifiées.",
 			"usageDocFailed": "Les notes d'utilisation n'ont pas pu être chargées — le fichier reste listé dans « Détails ».",
 			"compatibilityUnknown": "Non précisé",
 			"figureUnavailable": "Impossible de charger la figure — le fichier reste listé dans « Détails »."

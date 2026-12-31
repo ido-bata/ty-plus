@@ -369,7 +369,7 @@
 			"detailsToggle": "详情",
 			"usageTitle": "使用方法",
 			"usageAuthor": "此作品未附带使用说明文档——作者页面可能有相关指引。",
-			"usageUnverified": "此作品未发布作者说明——请将使用条件视为未经验证。",
+			"usageUnverified": "此作品未附带使用说明文档——请将使用条件视为未经验证。",
 			"usageDocFailed": "无法加载使用说明——该文件仍列在“详情”中。",
 			"compatibilityUnknown": "未注明",
 			"figureUnavailable": "图片加载失败——该文件仍列在“详情”中。"
