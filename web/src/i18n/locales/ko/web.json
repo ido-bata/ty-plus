@@ -6,8 +6,8 @@
 		"discover": {
 			"aria": "작품 찾기",
 			"eyebrow": "커뮤니티 카탈로그",
-			"title": "ty-plus를 위해 만든 작품 찾기",
-			"lead": "커뮤니티가 공유한 프리셋, 스크립트, 도구를 검색하세요. 계정이 필요 없습니다.",
+			"title": "영상 제작에 쓸 수 있는 작품 찾기",
+			"lead": "커뮤니티가 공유하는 프리셋, 스크립트, 플러그인, 푸티지를 검색하세요. 계정이 필요 없습니다.",
 			"browse": "카탈로그 둘러보기"
 		},
 		"shelf": {
@@ -316,9 +316,9 @@
 		"aria": "카탈로그",
 		"eyebrow": "커뮤니티",
 		"title": "카탈로그",
-		"lead": "ty-plus를 위해 공유된 프리셋, 스크립트, 플러그인, 푸티지를 둘러보세요. 계정이 필요 없습니다.",
+		"lead": "영상 작업을 위해 커뮤니티가 공유한 프리셋, 스크립트, 플러그인, 푸티지를 둘러보세요. 계정이 필요 없습니다.",
 		"metaTitle": "카탈로그 — {{name}}",
-		"metaDescription": "ty-plus의 공개 프리셋, 스크립트, 플러그인, 푸티지를 둘러보세요.",
+		"metaDescription": "영상 제작 커뮤니티가 공유하는 공개 프리셋, 스크립트, 플러그인, 푸티지를 둘러보세요.",
 		"filters": {
 			"queryLabel": "카탈로그 검색",
 			"queryPlaceholder": "제목, 설명 또는 태그 검색",
@@ -374,15 +374,24 @@
 			"showChecksum": "SHA-256 체크섬 표시",
 			"platform": "플랫폼",
 			"revisionLabel": "리비전",
-			"panelCta": "ty-plus 받기"
+			"panelCta": "ty-plus 받기",
+			"usageTitle": "사용 방법",
+			"usageAuthor": "설치 및 사용 방법은 작성자가 제공합니다. 위의 출처 링크를 확인하세요.",
+			"usageUnverified": "이 작품에는 작성자의 안내가 공개되어 있지 않습니다. 사용 조건을 미확인으로 간주하세요.",
+			"usageDocFailed": "사용 설명을 불러오지 못했습니다. 파일은 아래 목록에서 받을 수 있습니다.",
+			"compatibilityUnknown": "미기재"
 		},
 		"publishLink": "내 콘텐츠 게시 및 관리",
 		"download": {
 			"requested": "다운로드를 요청했습니다. 시작되지 않으면 브라우저의 다운로드 목록을 확인하세요.",
 			"failedTitle": "다운로드 실패",
 			"failedDetail": "{{fileName}}(리비전 {{revision}})을(를) 가져오지 못했습니다. 연결을 확인하고 다시 시도하세요.",
-			"checksumMismatch": "다운로드한 파일이 게시된 체크섬과 일치하지 않아 저장하지 않았습니다. 다시 시도하세요.",
-			"retry": "다시 시도"
+			"checksumMismatch": "다운로드한 파일이 공개된 체크섬 또는 크기와 일치하지 않아 저장하지 않았습니다. 다시 시도하세요.",
+			"retry": "다시 시도",
+			"preparing": "준비 중…",
+			"requestedUnverified": "다운로드를 요청했습니다. 이 브라우저는 체크섬을 검증할 수 없으므로 저장된 파일을 공개된 SHA-256과 비교하세요.",
+			"unavailableTitle": "다운로드를 사용할 수 없습니다",
+			"unavailableDetail": "다운로드 링크를 확인할 수 없습니다. 일시적으로 이용할 수 없을 수 있으니 다시 시도하세요."
 		},
 		"share": {
 			"copy": "링크 복사",
@@ -390,28 +399,6 @@
 			"copied": "링크를 복사했습니다.",
 			"manualHint": "복사에 실패했습니다. 아래 URL을 선택해 직접 복사하세요.",
 			"urlLabel": "공유 URL"
-		},
-		"usage": {
-			"script": {
-				"title": "ExtendScript로 실행",
-				"body": "파일을 저장한 뒤 After Effects의 스크립트 메뉴(파일 > 스크립트 > 스크립트 파일 실행…)에서 실행하세요. After Effects 안에서 로컬로 실행됩니다.",
-				"note": "ty-plus 패널이 필요 없습니다. 일반 After Effects에서 작동합니다."
-			},
-			"preset": {
-				"title": "ty-plus 안에서 적용",
-				"body": "무료 ty-plus 패널을 설치한 뒤 프리셋 브라우저에서 이 프리셋을 가져오세요. 로컬 파일로 컴퓨터에 유지됩니다.",
-				"note": "After Effects용 ty-plus 패널이 필요합니다."
-			},
-			"plugin": {
-				"title": "After Effects에 설치",
-				"body": "이 항목은 확장 패키지를 제공합니다. 작성자가 안내하는 방법으로 설치한 뒤 After Effects에서 사용하세요.",
-				"note": "설치 요구 사항은 작성자의 안내를 확인하세요."
-			},
-			"footage": {
-				"title": "프로젝트에 가져오기",
-				"body": "이 항목은 미디어 파일을 제공합니다. After Effects 프로젝트로 가져와 일반 푸티지처럼 사용하세요.",
-				"note": "ty-plus 패널이 필요 없습니다. 일반 After Effects에서 작동합니다."
-			}
 		}
 	},
 	"dashboard": {

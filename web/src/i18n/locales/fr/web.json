@@ -6,8 +6,8 @@
 		"discover": {
 			"aria": "Trouver des œuvres",
 			"eyebrow": "Catalogue communautaire",
-			"title": "Découvrez des œuvres pour ty-plus",
-			"lead": "Recherchez presets, scripts et outils partagés par la communauté. Sans compte.",
+			"title": "Trouver des œuvres pour la production vidéo",
+			"lead": "Recherchez des presets, scripts, plugins et rushes partagés par la communauté. Aucun compte requis.",
 			"browse": "Parcourir le catalogue"
 		},
 		"shelf": {
@@ -317,9 +317,9 @@
 		"aria": "Catalogue",
 		"eyebrow": "Communauté",
 		"title": "Catalogue",
-		"lead": "Parcourez les presets, scripts, plugins et rushes partagés pour ty-plus. Aucun compte requis.",
+		"lead": "Parcourez les presets, scripts, plugins et rushes que la communauté partage pour la production vidéo. Aucun compte requis.",
 		"metaTitle": "Catalogue — {{name}}",
-		"metaDescription": "Parcourez les presets, scripts, plugins et rushes publics pour ty-plus.",
+		"metaDescription": "Parcourez les presets, scripts, plugins et rushes publics partagés par la communauté de production vidéo.",
 		"filters": {
 			"queryLabel": "Rechercher dans le catalogue",
 			"queryPlaceholder": "Rechercher dans le titre, la description ou les tags",
@@ -375,15 +375,24 @@
 			"showChecksum": "Afficher les sommes SHA-256",
 			"platform": "Plateforme",
 			"revisionLabel": "Révision",
-			"panelCta": "Obtenir ty-plus"
+			"panelCta": "Obtenir ty-plus",
+			"usageTitle": "Utilisation",
+			"usageAuthor": "Les instructions d'installation et d'utilisation sont fournies par l'auteur — voir le lien source ci-dessus.",
+			"usageUnverified": "Aucune instruction de l'auteur n'est publiée pour cette œuvre — considérez les conditions d'utilisation comme non vérifiées.",
+			"usageDocFailed": "Les notes d'utilisation n'ont pas pu être chargées — le fichier reste disponible dans la liste ci-dessous.",
+			"compatibilityUnknown": "Non précisé"
 		},
 		"publishLink": "Publier ou gérer votre propre contenu",
 		"download": {
 			"requested": "Téléchargement demandé — s'il ne démarre pas, vérifiez la liste des téléchargements de votre navigateur.",
 			"failedTitle": "Échec du téléchargement",
 			"failedDetail": "Impossible de récupérer {{fileName}} (révision {{revision}}). Vérifiez votre connexion et réessayez.",
-			"checksumMismatch": "Le fichier téléchargé ne correspond pas à la somme de contrôle publiée ; il n'a donc pas été enregistré. Réessayez.",
-			"retry": "Réessayer"
+			"checksumMismatch": "Le fichier téléchargé ne correspondait pas à la somme de contrôle ou à la taille publiées et n'a pas été enregistré. Réessayez.",
+			"retry": "Réessayer",
+			"preparing": "Préparation…",
+			"requestedUnverified": "Téléchargement demandé — ce navigateur n'a pas pu vérifier la somme de contrôle ; comparez le fichier enregistré au SHA-256 publié.",
+			"unavailableTitle": "Téléchargement indisponible",
+			"unavailableDetail": "Le lien de téléchargement n'a pas pu être résolu. Il est peut-être temporairement indisponible — réessayez."
 		},
 		"share": {
 			"copy": "Copier le lien",
@@ -391,28 +400,6 @@
 			"copied": "Lien copié.",
 			"manualHint": "Échec de la copie — sélectionnez l'URL ci-dessous et copiez-la manuellement.",
 			"urlLabel": "URL à partager"
-		},
-		"usage": {
-			"script": {
-				"title": "Exécuter comme ExtendScript",
-				"body": "Enregistrez le fichier, puis exécutez-le depuis le menu Scripts d'After Effects (Fichier > Scripts > Exécuter un fichier de script…). Il s'exécute localement dans After Effects.",
-				"note": "Aucun panneau ty-plus requis — fonctionne dans After Effects standard."
-			},
-			"preset": {
-				"title": "Appliquer dans ty-plus",
-				"body": "Installez le panneau gratuit ty-plus, puis importez ce preset depuis le navigateur de presets. Il reste un fichier local sur votre machine.",
-				"note": "Nécessite le panneau ty-plus pour After Effects."
-			},
-			"plugin": {
-				"title": "Installer dans After Effects",
-				"body": "Cette entrée fournit un paquet d'extension. Installez-le selon la méthode indiquée par son auteur et utilisez-le dans After Effects.",
-				"note": "Consultez les instructions de l'auteur pour les prérequis d'installation."
-			},
-			"footage": {
-				"title": "Importer dans votre projet",
-				"body": "Cette entrée fournit des fichiers multimédias. Importez-les dans un projet After Effects et utilisez-les comme n'importe quelle autre image ou vidéo.",
-				"note": "Aucun panneau ty-plus requis — fonctionne dans After Effects standard."
-			}
 		}
 	},
 	"dashboard": {

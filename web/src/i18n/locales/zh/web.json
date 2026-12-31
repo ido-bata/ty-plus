@@ -6,8 +6,8 @@
 		"discover": {
 			"aria": "查找作品",
 			"eyebrow": "社区目录",
-			"title": "找到为 ty-plus 打造的作品",
-			"lead": "搜索社区分享的预设、脚本和工具。无需账户。",
+			"title": "寻找视频制作作品",
+			"lead": "搜索社区分享的预设、脚本、插件和素材。无需账户。",
 			"browse": "浏览目录"
 		},
 		"shelf": {
@@ -316,9 +316,9 @@
 		"aria": "目录",
 		"eyebrow": "社区",
 		"title": "目录",
-		"lead": "浏览为 ty-plus 分享的预设、脚本、插件和素材。无需账户。",
+		"lead": "浏览社区为视频工作分享的预设、脚本、插件和素材。无需账户。",
 		"metaTitle": "目录 — {{name}}",
-		"metaDescription": "浏览 ty-plus 的公开预设、脚本、插件和素材。",
+		"metaDescription": "浏览视频制作社区分享的公开预设、脚本、插件和素材。",
 		"filters": {
 			"queryLabel": "搜索目录",
 			"queryPlaceholder": "搜索标题、描述或标签",
@@ -374,15 +374,24 @@
 			"showChecksum": "显示 SHA-256 校验和",
 			"platform": "平台",
 			"revisionLabel": "修订版",
-			"panelCta": "获取 ty-plus"
+			"panelCta": "获取 ty-plus",
+			"usageTitle": "使用方法",
+			"usageAuthor": "安装和使用说明由作者提供——请参阅上方的来源链接。",
+			"usageUnverified": "此作品未发布作者说明——请将使用条件视为未经验证。",
+			"usageDocFailed": "无法加载使用说明——文件仍可在下方列表中获取。",
+			"compatibilityUnknown": "未注明"
 		},
 		"publishLink": "发布或管理自己的内容",
 		"download": {
 			"requested": "已请求下载——如果没有开始，请查看浏览器的下载列表。",
 			"failedTitle": "下载失败",
 			"failedDetail": "无法获取 {{fileName}}（修订版 {{revision}}）。请检查网络连接后重试。",
-			"checksumMismatch": "下载的文件与发布的校验和不一致，因此未保存。请重试。",
-			"retry": "重试"
+			"checksumMismatch": "下载的文件与公布的校验和或大小不一致，未保存。请重试。",
+			"retry": "重试",
+			"preparing": "准备中…",
+			"requestedUnverified": "已请求下载——此浏览器无法验证校验和；请将保存的文件与公布的 SHA-256 进行比对。",
+			"unavailableTitle": "下载不可用",
+			"unavailableDetail": "无法解析下载链接。它可能暂时不可用——请重试。"
 		},
 		"share": {
 			"copy": "复制链接",
@@ -390,28 +399,6 @@
 			"copied": "链接已复制。",
 			"manualHint": "复制失败——请选中下方 URL 并手动复制。",
 			"urlLabel": "分享链接"
-		},
-		"usage": {
-			"script": {
-				"title": "作为 ExtendScript 运行",
-				"body": "保存文件后，通过 After Effects 的脚本菜单（文件 > 脚本 > 运行脚本文件…）运行它。它在 After Effects 内部本地执行。",
-				"note": "无需 ty-plus 面板——可在原版 After Effects 中运行。"
-			},
-			"preset": {
-				"title": "在 ty-plus 中应用",
-				"body": "安装免费的 ty-plus 面板，然后从预设浏览器导入此预设。它会作为本地文件保留在你的电脑上。",
-				"note": "需要 After Effects 版 ty-plus 面板。"
-			},
-			"plugin": {
-				"title": "安装到 After Effects",
-				"body": "此条目提供扩展包。请按作者说明的方法安装，然后在 After Effects 中使用。",
-				"note": "安装要求请参阅作者的说明。"
-			},
-			"footage": {
-				"title": "导入到你的项目",
-				"body": "此条目提供媒体文件。将其导入 After Effects 项目，像其他素材一样使用。",
-				"note": "无需 ty-plus 面板——可在原版 After Effects 中运行。"
-			}
 		}
 	},
 	"dashboard": {

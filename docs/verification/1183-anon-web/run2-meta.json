@@ -1,0 +1,12 @@
+{
+  "baseUrl": "http://localhost:39966",
+  "outDir": "../.tmp/1183-verify/journeys",
+  "tag": "run2",
+  "commitSha": "56fa17bd5a7758994b402d99a1a46f2c2b92d959",
+  "sourceTree": {
+    "dirty": true
+  },
+  "capturedAt": "2026-12-31T03:49:34.605Z",
+  "browser": "chromium 153.0.8010.12 (playwright)",
+  "steps": 37
+}

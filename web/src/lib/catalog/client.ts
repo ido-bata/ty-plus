@@ -171,3 +171,60 @@ export async function fetchCatalogDownload(
 	if (!parsed) throw new CatalogRequestError("malformed_response");
 	return parsed;
 }
+
+const ASSET_TEXT_MAX_BYTES = 256 * 1024;
+const ASSET_TEXT_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*\.(md|txt)$/i;
+
+export interface CatalogAssetText {
+	text: string;
+	/** Absolute base URL (`{origin}/assets/{id}/r{rev}/`) for resolving the
+	 *  document's relative links and images. */
+	assetBase: string;
+}
+
+/**
+ * `GET /assets/{contentId}/r{revision}/{fileName}` — a published text
+ * asset (usage notes). Restricted to markdown/plain-text names and a
+ * size cap so the endpoint cannot be used to pull binaries through the
+ * page. The catalog delivery face verifies sha256 before responding.
+ */
+export async function fetchCatalogAssetText(
+	contentId: string,
+	revision: number,
+	fileName: string,
+	opts: CatalogFetchOptions,
+): Promise<CatalogAssetText> {
+	if (
+		!ASSET_TEXT_NAME_RE.test(fileName) ||
+		!Number.isInteger(revision) ||
+		revision < 1
+	) {
+		throw new CatalogRequestError("invalid_parameter");
+	}
+	const fetchImpl =
+		opts.fetchImpl ??
+		((input: RequestInfo | URL, init?: RequestInit) => fetch(input, init));
+	const origin = opts.origin.replace(/\/+$/, "");
+	const assetBase = `${origin}/assets/${encodeURIComponent(contentId)}/r${revision}/`;
+	const url = `${assetBase}${encodeURIComponent(fileName)}`;
+
+	let response: Response;
+	try {
+		response = await fetchImpl(url, {
+			signal: AbortSignal.timeout(opts.timeoutMs ?? FETCH_TIMEOUT_MS),
+		});
+	} catch {
+		throw new CatalogRequestError("network_unavailable");
+	}
+	if (response.status === 404) {
+		throw new CatalogRequestError("content_not_found", 404);
+	}
+	if (!response.ok) {
+		throw new CatalogRequestError("internal_error", response.status);
+	}
+	const bytes = await response.arrayBuffer();
+	if (bytes.byteLength > ASSET_TEXT_MAX_BYTES) {
+		throw new CatalogRequestError("malformed_response", response.status);
+	}
+	return { text: new TextDecoder().decode(bytes), assetBase };
+}
