@@ -87,9 +87,11 @@ jobs:
         run: |
           set -euo pipefail
           test -s services/catalog/.cloudflare/output/v1/workers/default/bundle/index.js
-          # Same acceptance regex as build-worker.ts: esbuild emits the entry
-          # as `export { x as default }`, not a literal `export default`.
-          grep -qE 'export\s+default|export\s*\{[^}]*\bas\s+default\b' services/catalog/.cloudflare/output/v1/workers/default/bundle/index.js
+          # Same acceptance as build-worker.ts: esbuild emits the entry as
+          # `export { x as default }` across multiple lines, so collapse
+          # newlines before matching (grep is line-oriented).
+          tr '\n' ' ' < services/catalog/.cloudflare/output/v1/workers/default/bundle/index.js \
+            | grep -qE 'export[[:space:]]+default|export[[:space:]]*\{[^}]*\bas[[:space:]]+default\b'
           if grep -qE '^\s*import\s' services/catalog/.cloudflare/output/v1/workers/default/bundle/index.js; then
             echo "::error::bundle still imports external modules; it must be self-contained"
             exit 1
