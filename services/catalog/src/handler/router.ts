@@ -242,12 +242,13 @@ function searchEntries(
 	const matched = entries
 		// External listings are opt-in (Issue #1188): excluded entries do
 		// not count toward `total`, so non-opted consumers never learn
-		// that hidden entries exist.
+		// that hidden entries exist. One pass keeps the react-doctor
+		// js-combine-iterations rule clean.
 		.filter(
 			(entry) =>
-				query.includeExternalListings || !isExternalListingEntry(entry),
+				(query.includeExternalListings || !isExternalListingEntry(entry)) &&
+				entryMatchesQuery(entry, query),
 		)
-		.filter((entry) => entryMatchesQuery(entry, query))
 		.sort((a, b) => {
 			// publishedAt desc (ISO 8601 sorts lexicographically), then
 			// contentId asc as the fixed tie-break.
