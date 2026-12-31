@@ -1192,7 +1192,7 @@
               "fontSize": 14,
               "fontWeight": "normal",
               "lineHeight": 1.5,
-              "content": "Fit the composition work area to selected layers before previewing or rendering.",
+              "content": "Fit the composition work area to selected layers before previewing or rendering. Select one or more layers in After Effects and run the JSX script.",
               "textGrowth": "fixed-width"
             },
             {
@@ -1232,7 +1232,7 @@
               "fontSize": 13,
               "fontWeight": "normal",
               "lineHeight": 1.28,
-              "content": "Source code  ↗  github.com/ido-bata/ty-plus   ·   macOS / Windows",
+              "content": "Before / after · before-after.webp",
               "textGrowth": "fixed-width"
             },
             {
@@ -1247,7 +1247,7 @@
               "fontSize": 20,
               "fontWeight": "semibold",
               "lineHeight": 1.28,
-              "content": "Run it as an ExtendScript",
+              "content": "How to use",
               "textGrowth": "fixed-width"
             },
             {
@@ -1262,22 +1262,7 @@
               "fontSize": 14,
               "fontWeight": "normal",
               "lineHeight": 1.5,
-              "content": "Save the file, then run it from After Effects' Scripts menu (File > Scripts > Run Script File…). It executes locally inside After Effects.",
-              "textGrowth": "fixed-width"
-            },
-            {
-              "type": "text",
-              "id": "qb4x1",
-              "x": 160,
-              "y": 745,
-              "name": "Installation not required",
-              "width": 650,
-              "fill": "$text",
-              "fontFamily": "IBM Plex Sans",
-              "fontSize": 14,
-              "fontWeight": "medium",
-              "lineHeight": 1.5,
-              "content": "No ty-plus panel needed — works in plain After Effects.",
+              "content": "Select the layers, then run fit-selection.jsx from After Effects’ Scripts menu — the work area snaps to the selection and one undo reverts it. Full notes: usage.md.",
               "textGrowth": "fixed-width"
             },
             {
@@ -1302,7 +1287,7 @@
               "fontSize": 14,
               "fontWeight": "normal",
               "lineHeight": 1.5,
-              "content": "← Explore more tools",
+              "content": "← Back to catalog",
               "textGrowth": "fixed-width"
             },
             {
@@ -19449,7 +19434,7 @@
               "fontSize": 14,
               "fontWeight": "500",
               "lineHeight": 1.5,
-              "content": "← すべてのツール",
+              "content": "← カタログに戻る",
               "textGrowth": "fixed-width"
             },
             {
@@ -19506,7 +19491,7 @@
                   "fontSize": 16,
                   "fontWeight": "600",
                   "lineHeight": 1.5,
-                  "content": "スクリプトを入手",
+                  "content": "このスクリプトを入手",
                   "textGrowth": "fixed-width"
                 },
                 {
@@ -19521,7 +19506,7 @@
                   "fontSize": 13,
                   "fontWeight": "normal",
                   "lineHeight": 1.5,
-                  "content": "fit-selection.jsx · 2.5 KB",
+                  "content": "fit-selection.jsx · 2.5 KB\nusage.md · 1.9 KB\nbefore-after.webp · 24.2 KB",
                   "textGrowth": "fixed-width"
                 },
                 {
@@ -19553,7 +19538,7 @@
                   "fontSize": 13,
                   "fontWeight": "normal",
                   "lineHeight": 1.5,
-                  "content": "ty-plus · MIT · r1 · 公開 2026-12-13",
+                  "content": "ty-plus · MIT · r2 · 公開 2026-12-13",
                   "textGrowth": "fixed-width"
                 },
                 {
@@ -19588,7 +19573,7 @@
               "fontSize": 20,
               "fontWeight": "600",
               "lineHeight": 1.5,
-              "content": "After Effects で実行",
+              "content": "fit-selection.jsx をダウンロード",
               "textGrowth": "fixed-width"
             },
             {
@@ -19618,7 +19603,7 @@
               "fontSize": 13,
               "fontWeight": "normal",
               "lineHeight": 1.5,
-              "content": "パネルの導入は不要です。",
+              "content": "詳しい手順と注意点は usage.md に掲載しています。",
               "textGrowth": "fixed-width"
             },
             {
@@ -33124,7 +33109,7 @@
           "y": 32200,
           "descendants": {
             "A6aS2": {
-              "content": "← Browse all tools"
+              "content": "← Back to catalog"
             }
           }
         },
@@ -46698,7 +46683,7 @@
               "y": 0,
               "name": "Acquisition and metadata",
               "width": 344,
-              "height": 476,
+              "height": 518,
               "stroke": "$edge",
               "strokeWidth": 1,
               "fill": "$surface",
@@ -46731,7 +46716,7 @@
               "fontSize": 14,
               "fontWeight": "normal",
               "lineHeight": 1.5,
-              "content": "fit-selection.jsx · 2.5 KB",
+              "content": "fit-selection.jsx · 2.5 KB\nusage.md · 1.9 KB\nbefore-after.webp · 24.2 KB",
               "textGrowth": "fixed-width"
             },
             {
@@ -46742,7 +46727,7 @@
               "width": 300,
               "height": 44,
               "x": 22,
-              "y": 98,
+              "y": 140,
               "descendants": {
                 "gLwEV": {
                   "width": 300,
@@ -46755,7 +46740,7 @@
               "type": "rectangle",
               "id": "N8dXV",
               "x": 22,
-              "y": 160,
+              "y": 202,
               "name": "Divider",
               "width": 300,
               "height": 1,
@@ -46765,7 +46750,7 @@
               "type": "text",
               "id": "L9A2a",
               "x": 22,
-              "y": 171,
+              "y": 213,
               "name": "Author",
               "width": 110,
               "fill": "$muted",
@@ -46780,7 +46765,7 @@
               "type": "text",
               "id": "GMBaO",
               "x": 140,
-              "y": 171,
+              "y": 213,
               "name": "Author value",
               "width": 182,
               "fill": "$text",
@@ -46796,7 +46781,7 @@
               "type": "rectangle",
               "id": "NMlrk",
               "x": 22,
-              "y": 205,
+              "y": 247,
               "name": "Divider",
               "width": 300,
               "height": 1,
@@ -46806,7 +46791,7 @@
               "type": "text",
               "id": "cj4ke",
               "x": 22,
-              "y": 216,
+              "y": 258,
               "name": "Published",
               "width": 110,
               "fill": "$muted",
@@ -46821,7 +46806,7 @@
               "type": "text",
               "id": "Epsnf",
               "x": 140,
-              "y": 216,
+              "y": 258,
               "name": "Published value",
               "width": 182,
               "fill": "$text",
@@ -46837,7 +46822,7 @@
               "type": "rectangle",
               "id": "sG9Wk",
               "x": 22,
-              "y": 250,
+              "y": 292,
               "name": "Divider",
               "width": 300,
               "height": 1,
@@ -46847,7 +46832,7 @@
               "type": "text",
               "id": "RBRw0",
               "x": 22,
-              "y": 261,
+              "y": 303,
               "name": "Revision",
               "width": 110,
               "fill": "$muted",
@@ -46862,7 +46847,7 @@
               "type": "text",
               "id": "hpyfC",
               "x": 140,
-              "y": 261,
+              "y": 303,
               "name": "Revision value",
               "width": 182,
               "fill": "$text",
@@ -46871,14 +46856,14 @@
               "fontWeight": "medium",
               "lineHeight": 1.28,
               "textAlign": "right",
-              "content": "1",
+              "content": "2",
               "textGrowth": "fixed-width"
             },
             {
               "type": "rectangle",
               "id": "cpTUt",
               "x": 22,
-              "y": 295,
+              "y": 337,
               "name": "Divider",
               "width": 300,
               "height": 1,
@@ -46888,7 +46873,7 @@
               "type": "text",
               "id": "pxUXY",
               "x": 22,
-              "y": 306,
+              "y": 348,
               "name": "License",
               "width": 110,
               "fill": "$muted",
@@ -46903,7 +46888,7 @@
               "type": "text",
               "id": "OPz4E",
               "x": 140,
-              "y": 306,
+              "y": 348,
               "name": "License value",
               "width": 182,
               "fill": "$text",
@@ -46912,14 +46897,14 @@
               "fontWeight": "medium",
               "lineHeight": 1.28,
               "textAlign": "right",
-              "content": "MIT · © 2026 361do_sleep",
+              "content": "MIT",
               "textGrowth": "fixed-width"
             },
             {
               "type": "rectangle",
               "id": "GPuZ5",
               "x": 22,
-              "y": 340,
+              "y": 382,
               "name": "Divider",
               "width": 300,
               "height": 1,
@@ -46929,7 +46914,7 @@
               "type": "text",
               "id": "LSq0J",
               "x": 22,
-              "y": 351,
+              "y": 393,
               "name": "Platform",
               "width": 110,
               "fill": "$muted",
@@ -46944,7 +46929,7 @@
               "type": "text",
               "id": "l3DOW",
               "x": 140,
-              "y": 351,
+              "y": 393,
               "name": "Platform value",
               "width": 182,
               "fill": "$text",
@@ -46953,14 +46938,14 @@
               "fontWeight": "medium",
               "lineHeight": 1.28,
               "textAlign": "right",
-              "content": "After Effects · version untested",
+              "content": "After Effects",
               "textGrowth": "fixed-width"
             },
             {
               "type": "text",
               "id": "axsBn",
               "x": 22,
-              "y": 426,
+              "y": 468,
               "name": "File integrity disclosure",
               "width": 300,
               "fill": "$muted",
@@ -47020,7 +47005,7 @@
                   "fontFamily": "Inter",
                   "fontSize": 15,
                   "fontWeight": "600",
-                  "content": "Couldn’t download the file."
+                  "content": "Download failed."
                 },
                 {
                   "type": "text",
@@ -47030,7 +47015,7 @@
                   "fontFamily": "Inter",
                   "fontSize": 13,
                   "fontWeight": "normal",
-                  "content": "fit-selection.jsx  ·  Catalog revision 1"
+                  "content": "Couldn’t fetch fit-selection.jsx (revision 2). Check your connection and try again."
                 },
                 {
                   "id": "z9hJBB",
@@ -47041,7 +47026,7 @@
                   "height": 36,
                   "descendants": {
                     "gLwEV": {
-                      "content": "Retry download",
+                      "content": "Retry",
                       "fontSize": 13
                     }
                   }
@@ -47107,7 +47092,7 @@
                   "fontFamily": "Inter",
                   "fontSize": 13,
                   "fontWeight": "normal",
-                  "content": "Check your browser’s downloads."
+                  "content": "Check your browser’s download list if it doesn’t start."
                 }
               ]
             }
