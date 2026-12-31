@@ -16,10 +16,18 @@ vi.mock("../../server/catalog", () => ({
 	getCatalogUsageDoc: vi.fn(),
 }));
 
+const ASSET_BASE = "https://catalog.example.test/assets/work-area/r1/";
+
 const file = {
 	name: "fit-selection.jsx",
 	size: 2541,
 	sha256: "00bc0603c9d473cbd19e694f10be09c4c7d4341e76bac3b43167e71a762a9e98",
+};
+
+const figureFile = {
+	name: "before-after.webp",
+	size: 24806,
+	sha256: "8a6cbbba6d5b2fee4af0ec905b9df7f0b879ad22f0801fecd8800f18652472c4",
 };
 
 const entry = {
@@ -42,69 +50,88 @@ const download = {
 	revision: 1,
 };
 
-it("offers the catalog script as a single download action", () => {
-	const html = renderToString(
-		<EntryDetail entry={entry} download={download} />,
+const render = (props: Partial<Parameters<typeof EntryDetail>[0]> = {}) =>
+	renderToString(
+		<EntryDetail
+			entry={entry}
+			download={download}
+			assetBase={ASSET_BASE}
+			{...props}
+		/>,
 	);
+
+it("offers the catalog script as a single download action", () => {
+	const html = render();
 	expect(html).toContain("Download fit-selection.jsx");
 	// One acquisition area: no second download affordance elsewhere.
 	expect(html.match(/Download fit-selection\.jsx/g)).toHaveLength(1);
 });
 
-it("surfaces the published checksum for verification", () => {
-	const html = renderToString(
-		<EntryDetail entry={entry} download={download} />,
-	);
-	expect(html).toContain(file.sha256);
-	expect(html).toContain("Show SHA-256 checksums");
+it("puts identity before acquisition and evidence in DOM order", () => {
+	const html = render({ entry: { ...entry, files: [file, figureFile] } });
+	const titleAt = html.indexOf("Work Area from Selection");
+	const downloadAt = html.indexOf("Download fit-selection.jsx");
+	const figureAt = html.indexOf(`${ASSET_BASE}before-after.webp`);
+	expect(titleAt).toBeGreaterThanOrEqual(0);
+	expect(downloadAt).toBeGreaterThan(titleAt);
+	expect(figureAt).toBeGreaterThan(downloadAt);
 });
 
-it("shares only the canonical work URL", () => {
-	const html = renderToString(
-		<EntryDetail entry={entry} download={download} />,
-	);
+it("renders published image files as figures, not empty frames", () => {
+	const html = render({ entry: { ...entry, files: [file, figureFile] } });
+	expect(html).toContain(`${ASSET_BASE}before-after.webp`);
+	// No image file → no figure element at all.
+	const bare = render();
+	expect(bare).not.toContain("<figure");
+});
+
+it("surfaces the published checksum inside the details disclosure", () => {
+	const html = render();
+	expect(html).toContain(file.sha256);
+	expect(html).toContain("Details");
+});
+
+it("shares only the canonical work URL near the work identity", () => {
+	const html = render();
 	expect(html).toContain("Copy link");
 	// The share field is revealed only after a client-side copy attempt, so
 	// no search state or session data can leak into a shared URL.
 	expect(html).not.toContain("/catalog/work-area?");
 });
 
-it("shows the ty-plus panel CTA only for presets", () => {
+it("never assumes a preset requires the ty-plus panel", () => {
+	// The catalog schema carries no explicit panel contract, so no entry
+	// type may push the ty-plus install on its own.
 	const preset = { ...entry, type: "preset" as const };
-	const presetHtml = renderToString(
-		<EntryDetail entry={preset} download={download} />,
-	);
-	expect(presetHtml).toContain('href="/download"');
-
-	// A plain After Effects script must never push the ty-plus install.
-	const scriptHtml = renderToString(
-		<EntryDetail entry={entry} download={download} />,
-	);
-	expect(scriptHtml).not.toContain('href="/download"');
-	expect(scriptHtml).not.toContain("Get ty-plus");
+	const presetHtml = render({ entry: preset });
+	expect(presetHtml).not.toContain('href="/download"');
+	expect(presetHtml).not.toContain("Get ty-plus");
 });
 
 it("reports an unavailable download when the descriptor fetch failed", () => {
-	const html = renderToString(
-		<EntryDetail entry={entry} download={null} downloadError />,
-	);
+	const html = render({ download: null, downloadError: true });
 	expect(html).toContain("Download unavailable");
 	expect(html).not.toContain("Download fit-selection.jsx");
 });
 
 it("reports an unavailable download when the descriptor names different bytes", () => {
-	const html = renderToString(
-		<EntryDetail
-			entry={entry}
-			download={{ ...download, sha256: "f".repeat(64) }}
-		/>,
-	);
+	const html = render({ download: { ...download, sha256: "f".repeat(64) } });
 	expect(html).toContain("Download unavailable");
 	expect(html).not.toContain("Download fit-selection.jsx");
 });
 
+it("rejects a stale descriptor whose revision differs from the entry", () => {
+	// Same file bytes, but the descriptor was issued for another revision —
+	// identical content must not be distributed silently under a stale pin.
+	const html = render({ download: { ...download, revision: 2 } });
+	expect(html).toContain("Update available");
+	expect(html).not.toContain("Download fit-selection.jsx");
+	// Recovery stays at the same operation position.
+	expect(html).toContain("Retry");
+});
+
 it("shows neither action nor error when no download descriptor exists", () => {
-	const html = renderToString(<EntryDetail entry={entry} download={null} />);
+	const html = render({ download: null });
 	expect(html).not.toContain("Download fit-selection.jsx");
 	expect(html).not.toContain("Download unavailable");
 });
@@ -114,17 +141,13 @@ it("points usage guidance at the author when a source exists", () => {
 		...entry,
 		author: { name: "ty-plus", url: "https://github.com/ido-bata/ty-plus/" },
 	};
-	const html = renderToString(
-		<EntryDetail entry={withSource} download={download} />,
-	);
+	const html = render({ entry: withSource });
 	expect(html).toContain("instructions are provided by the author");
 	expect(html).not.toContain("usage conditions as unverified");
 });
 
 it("marks usage conditions unverified when the author published no source", () => {
-	const html = renderToString(
-		<EntryDetail entry={entry} download={download} />,
-	);
+	const html = render();
 	expect(html).toContain("usage conditions as unverified");
 	expect(html).not.toContain("instructions are provided by the author");
 });

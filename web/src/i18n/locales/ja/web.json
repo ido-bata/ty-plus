@@ -360,21 +360,13 @@
 		"detail": {
 			"eyebrow": "カタログ項目",
 			"backToCatalog": "カタログに戻る",
-			"author": "作者",
-			"license": "ライセンス",
-			"published": "公開日",
 			"compatibility": "互換性",
 			"download": "{{fileName}} をダウンロード",
 			"notFoundTitle": "見つかりません",
 			"notFoundBody": "このカタログ項目は公開されていないか、現在は利用できません。",
 			"metaTitle": "{{title}} — {{name}}",
-			"source": "出典",
-			"typeForPlatform": "{{platform}} 向け{{type}}",
-			"getTitle": "この{{type}}を入手",
-			"showChecksum": "SHA-256 チェックサムを表示",
-			"platform": "プラットフォーム",
 			"revisionLabel": "リビジョン",
-			"panelCta": "ty-plus を入手",
+			"detailsToggle": "詳細",
 			"usageTitle": "使い方",
 			"usageAuthor": "インストール方法と使い方は作者の案内に従ってください。上の出典リンクを確認してください。",
 			"usageUnverified": "この作品には作者の案内が公開されていません。使用条件は未確認として扱ってください。",
@@ -391,7 +383,9 @@
 			"preparing": "準備中…",
 			"requestedUnverified": "ダウンロードを要求しました。このブラウザではチェックサムを検証できません。保存したファイルを公開されている SHA-256 と照合してください。",
 			"unavailableTitle": "ダウンロードを利用できません",
-			"unavailableDetail": "ダウンロード先を解決できませんでした。一時的に利用できない可能性があります。再試行してください。"
+			"unavailableDetail": "ダウンロード先を解決できませんでした。一時的に利用できない可能性があります。再試行してください。",
+			"staleTitle": "別のリビジョンが公開されています",
+			"staleDetail": "ダウンロードリンクがこのページと異なるリビジョンを指しています。再読み込みして最新のファイルを取得してください。"
 		},
 		"share": {
 			"copy": "リンクをコピー",

@@ -360,21 +360,13 @@
 		"detail": {
 			"eyebrow": "Catalog entry",
 			"backToCatalog": "Back to catalog",
-			"author": "Author",
-			"license": "License",
-			"published": "Published",
 			"compatibility": "Compatibility",
 			"download": "Download {{fileName}}",
 			"notFoundTitle": "Not found",
 			"notFoundBody": "This catalog entry is not published or is no longer available.",
 			"metaTitle": "{{title}} — {{name}}",
-			"source": "Source",
-			"typeForPlatform": "{{type}} for {{platform}}",
-			"getTitle": "Get this {{type}}",
-			"showChecksum": "Show SHA-256 checksums",
-			"platform": "Platform",
 			"revisionLabel": "Revision",
-			"panelCta": "Get ty-plus",
+			"detailsToggle": "Details",
 			"usageTitle": "How to use",
 			"usageAuthor": "Installation and usage instructions are provided by the author — see the source link above.",
 			"usageUnverified": "No author instructions are published for this work — treat usage conditions as unverified.",
@@ -391,7 +383,9 @@
 			"preparing": "Preparing…",
 			"requestedUnverified": "Download requested — this browser could not verify the checksum; compare the saved file against the published SHA-256.",
 			"unavailableTitle": "Download unavailable",
-			"unavailableDetail": "The download link could not be resolved. It may be temporarily unavailable — try again."
+			"unavailableDetail": "The download link could not be resolved. It may be temporarily unavailable — try again.",
+			"staleTitle": "Update available",
+			"staleDetail": "The download link points at a different revision than this page shows. Reload to get the current version."
 		},
 		"share": {
 			"copy": "Copy link",

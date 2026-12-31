@@ -361,21 +361,13 @@
 		"detail": {
 			"eyebrow": "Entrée du catalogue",
 			"backToCatalog": "Retour au catalogue",
-			"author": "Auteur",
-			"license": "Licence",
-			"published": "Publié",
 			"compatibility": "Compatibilité",
 			"download": "Télécharger {{fileName}}",
 			"notFoundTitle": "Introuvable",
 			"notFoundBody": "Cette entrée du catalogue n'est pas publiée ou n'est plus disponible.",
 			"metaTitle": "{{title}} — {{name}}",
-			"source": "Source",
-			"typeForPlatform": "{{type}} pour {{platform}}",
-			"getTitle": "Obtenir ce {{type}}",
-			"showChecksum": "Afficher les sommes SHA-256",
-			"platform": "Plateforme",
 			"revisionLabel": "Révision",
-			"panelCta": "Obtenir ty-plus",
+			"detailsToggle": "Détails",
 			"usageTitle": "Utilisation",
 			"usageAuthor": "Les instructions d'installation et d'utilisation sont fournies par l'auteur — voir le lien source ci-dessus.",
 			"usageUnverified": "Aucune instruction de l'auteur n'est publiée pour cette œuvre — considérez les conditions d'utilisation comme non vérifiées.",
@@ -392,7 +384,9 @@
 			"preparing": "Préparation…",
 			"requestedUnverified": "Téléchargement demandé — ce navigateur n'a pas pu vérifier la somme de contrôle ; comparez le fichier enregistré au SHA-256 publié.",
 			"unavailableTitle": "Téléchargement indisponible",
-			"unavailableDetail": "Le lien de téléchargement n'a pas pu être résolu. Il est peut-être temporairement indisponible — réessayez."
+			"unavailableDetail": "Le lien de téléchargement n'a pas pu être résolu. Il est peut-être temporairement indisponible — réessayez.",
+			"staleTitle": "Mise à jour disponible",
+			"staleDetail": "Le lien de téléchargement pointe vers une révision différente de cette page. Rechargez pour obtenir la version actuelle."
 		},
 		"share": {
 			"copy": "Copier le lien",

@@ -49,6 +49,10 @@ export type CatalogDetailResult =
 			/** True when the descriptor fetch failed (revoked mid-flight,
 			 *  backend error) — distinct from "no download exists". */
 			downloadError: boolean;
+			/** `{origin}/assets/{id}/r{rev}/` base for published media such
+			 *  as before/after figures — resolved server-side so the
+			 *  catalog origin never leaks into client config. */
+			assetBase: string;
 	  }
 	| { status: "not_found" }
 	| { status: "unavailable" };
@@ -139,6 +143,7 @@ export const getCatalogDetail = createServerFn({ method: "GET" })
 				entry,
 				download: download.descriptor,
 				downloadError: download.failed,
+				assetBase: `${options.origin.replace(/\/+$/, "")}/assets/${encodeURIComponent(entry.contentId)}/r${entry.revision}/`,
 			};
 		} catch (error) {
 			if (isNotFound(error)) return { status: "not_found" };

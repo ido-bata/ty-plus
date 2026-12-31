@@ -360,21 +360,13 @@
 		"detail": {
 			"eyebrow": "카탈로그 항목",
 			"backToCatalog": "카탈로그로 돌아가기",
-			"author": "작성자",
-			"license": "라이선스",
-			"published": "게시일",
 			"compatibility": "호환성",
 			"download": "{{fileName}} 다운로드",
 			"notFoundTitle": "찾을 수 없음",
 			"notFoundBody": "이 카탈로그 항목은 게시되지 않았거나 더 이상 사용할 수 없습니다.",
 			"metaTitle": "{{title}} — {{name}}",
-			"source": "출처",
-			"typeForPlatform": "{{platform}}용 {{type}}",
-			"getTitle": "이 {{type}} 받기",
-			"showChecksum": "SHA-256 체크섬 표시",
-			"platform": "플랫폼",
 			"revisionLabel": "리비전",
-			"panelCta": "ty-plus 받기",
+			"detailsToggle": "세부 정보",
 			"usageTitle": "사용 방법",
 			"usageAuthor": "설치 및 사용 방법은 작성자가 제공합니다. 위의 출처 링크를 확인하세요.",
 			"usageUnverified": "이 작품에는 작성자의 안내가 공개되어 있지 않습니다. 사용 조건을 미확인으로 간주하세요.",
@@ -391,7 +383,9 @@
 			"preparing": "준비 중…",
 			"requestedUnverified": "다운로드를 요청했습니다. 이 브라우저는 체크섬을 검증할 수 없으므로 저장된 파일을 공개된 SHA-256과 비교하세요.",
 			"unavailableTitle": "다운로드를 사용할 수 없습니다",
-			"unavailableDetail": "다운로드 링크를 확인할 수 없습니다. 일시적으로 이용할 수 없을 수 있으니 다시 시도하세요."
+			"unavailableDetail": "다운로드 링크를 확인할 수 없습니다. 일시적으로 이용할 수 없을 수 있으니 다시 시도하세요.",
+			"staleTitle": "업데이트 사용 가능",
+			"staleDetail": "다운로드 링크가 이 페이지와 다른 리비전을 가리킵니다. 다시 로드하여 현재 버전을 받으세요."
 		},
 		"share": {
 			"copy": "링크 복사",

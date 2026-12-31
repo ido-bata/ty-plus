@@ -361,21 +361,13 @@
 		"detail": {
 			"eyebrow": "Entrada del catálogo",
 			"backToCatalog": "Volver al catálogo",
-			"author": "Autor",
-			"license": "Licencia",
-			"published": "Publicado",
 			"compatibility": "Compatibilidad",
 			"download": "Descargar {{fileName}}",
 			"notFoundTitle": "No encontrado",
 			"notFoundBody": "Esta entrada del catálogo no está publicada o ya no está disponible.",
 			"metaTitle": "{{title}} — {{name}}",
-			"source": "Fuente",
-			"typeForPlatform": "{{type}} para {{platform}}",
-			"getTitle": "Obtener este {{type}}",
-			"showChecksum": "Mostrar sumas SHA-256",
-			"platform": "Plataforma",
 			"revisionLabel": "Revisión",
-			"panelCta": "Obtener ty-plus",
+			"detailsToggle": "Detalles",
 			"usageTitle": "Cómo usarlo",
 			"usageAuthor": "Las instrucciones de instalación y uso las proporciona el autor; consulta el enlace de origen arriba.",
 			"usageUnverified": "No hay instrucciones del autor publicadas para este trabajo; considera las condiciones de uso como no verificadas.",
@@ -392,7 +384,9 @@
 			"preparing": "Preparando…",
 			"requestedUnverified": "Descarga solicitada: este navegador no pudo verificar la suma de comprobación; compara el archivo guardado con el SHA-256 publicado.",
 			"unavailableTitle": "Descarga no disponible",
-			"unavailableDetail": "No se pudo resolver el enlace de descarga. Puede que no esté disponible temporalmente; inténtalo de nuevo."
+			"unavailableDetail": "No se pudo resolver el enlace de descarga. Puede que no esté disponible temporalmente; inténtalo de nuevo.",
+			"staleTitle": "Actualización disponible",
+			"staleDetail": "El enlace de descarga apunta a una revisión distinta de la de esta página. Recarga para obtener la versión actual."
 		},
 		"share": {
 			"copy": "Copiar enlace",

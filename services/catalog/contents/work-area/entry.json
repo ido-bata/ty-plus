@@ -5,8 +5,14 @@
 	"title": "Work Area from Selection",
 	"description": "Fit the composition work area to selected layers before previewing or rendering. Select one or more layers in After Effects and run the JSX script.",
 	"category": "script",
-	"tags": ["timeline", "preview", "render"],
-	"platforms": ["after-effects"],
+	"tags": [
+		"timeline",
+		"preview",
+		"render"
+	],
+	"platforms": [
+		"after-effects"
+	],
 	"author": {
 		"name": "ty-plus"
 	},
@@ -21,8 +27,8 @@
 		},
 		{
 			"name": "usage.md",
-			"size": 1899,
-			"sha256": "c16e88d212f64e36313e8f5f554c6476161f7f2956f560e061dcf55cab6bceab"
+			"size": 1771,
+			"sha256": "e4785fa7899fcbb61d99455f90f4f9b1ce5bbef3b262e3a50585530562a84469"
 		},
 		{
 			"name": "before-after.webp",
