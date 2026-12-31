@@ -87,12 +87,6 @@ const badgeRow = css({
 
 const ctaPanel = css({ marginBlockStart: "0.75rem" });
 
-const externalLink = css({
-	color: "text.accent",
-	textDecoration: "underline",
-	textUnderlineOffset: "2px",
-});
-
 const sourceLine = css({
 	display: "flex",
 	alignItems: "baseline",
@@ -206,7 +200,7 @@ export function EntryDetail({
 						<p className={sourceLine}>
 							<span>{t("catalog.detail.source")}</span>
 							<a
-								className={externalLink}
+								className={s.accentLink}
 								href={entry.author.url}
 								rel="noopener noreferrer"
 							>
@@ -325,7 +319,7 @@ export function EntryDetail({
 							<MetaItem label={t("catalog.detail.author")}>
 								{entry.author.url ? (
 									<a
-										className={externalLink}
+										className={s.accentLink}
 										href={entry.author.url}
 										rel="noopener noreferrer"
 									>
@@ -338,7 +332,7 @@ export function EntryDetail({
 							<MetaItem label={t("catalog.detail.license")}>
 								{entry.license.url ? (
 									<a
-										className={externalLink}
+										className={s.accentLink}
 										href={entry.license.url}
 										rel="noopener noreferrer"
 									>

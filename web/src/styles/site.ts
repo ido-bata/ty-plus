@@ -52,6 +52,12 @@ export const link = css({
 	_hover: { textDecorationColor: "text.accent" },
 });
 
+export const accentLink = css({
+	color: "text.accent",
+	textDecoration: "underline",
+	textUnderlineOffset: "2px",
+});
+
 export const figure = css({
 	margin: 0,
 	display: "flex",
