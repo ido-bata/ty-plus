@@ -144,7 +144,19 @@ function renderInline(
 	return nodes;
 }
 
-const isFence = (line: string) => line.trimStart().startsWith("```");
+/** Opening fence: a run of 3+ backticks, optionally followed by an info
+ *  string (```jsx). Returns the marker length, or null for non-fence lines. */
+const fenceOpen = (line: string): number | null => {
+	const m = /^\s*(`{3,})/.exec(line);
+	return m ? m[1].length : null;
+};
+/** Closing fence: a backtick run at least as long as the opener, followed
+ *  only by whitespace. Shorter runs and lines with trailing text are code
+ *  content, not a close — a ```` block must not end at an inner ```. */
+const fenceClose = (line: string, minLen: number): boolean => {
+	const m = /^\s*(`{3,})\s*$/.exec(line);
+	return m !== null && m[1].length >= minLen;
+};
 const headingMatch = /^(#{1,4})\s+(.*)$/;
 const unorderedMatch = /^\s*[-*]\s+(.*)$/;
 const orderedMatch = /^\s*(\d+)[.)]\s+(.*)$/;
@@ -171,7 +183,10 @@ function UsageMarkdown({
 	// Fenced code is collected, not dropped: `null` means "not in a
 	// fence"; an array (possibly empty) collects the fenced lines. An
 	// unterminated fence still renders its content as a code block.
+	// `fenceLen` is the opening marker length — only a matching-or-longer
+	// bare marker closes the block.
 	let fenceLines: string[] | null = null;
+	let fenceLen = 0;
 	let key = 0;
 	let listId = 0;
 
@@ -224,16 +239,19 @@ function UsageMarkdown({
 	};
 
 	for (const line of lines) {
-		if (isFence(line)) {
-			flushAll();
-			if (fenceLines === null) {
+		if (fenceLines === null) {
+			const openLen = fenceOpen(line);
+			if (openLen !== null) {
+				flushAll();
 				fenceLines = [];
-			} else {
-				flushFence();
+				fenceLen = openLen;
+				continue;
 			}
-			continue;
-		}
-		if (fenceLines !== null) {
+		} else {
+			if (fenceClose(line, fenceLen)) {
+				flushFence();
+				continue;
+			}
 			fenceLines.push(line);
 			continue;
 		}

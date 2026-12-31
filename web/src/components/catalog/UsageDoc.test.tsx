@@ -29,6 +29,17 @@ const USAGE_MD = [
 	"// fenced code stays literal",
 	"```",
 	"",
+	"````",
+	"outer keeps inner ``` as code",
+	"```",
+	"still inside outer",
+	"````",
+	"",
+	"```",
+	"``` trailing text stays code",
+	"real close follows",
+	"```",
+	"",
 	"[bad link](javascript:alert(1))",
 ].join("\n");
 
@@ -70,8 +81,15 @@ describe("EntryUsageDoc", () => {
 		expect(document.body.textContent).toContain("bad link");
 
 		// Fenced code renders as a block, not dropped or inline-parsed.
-		const block = document.querySelector("pre code");
-		expect(block?.textContent).toContain("// fenced code stays literal");
+		const blocks = document.querySelectorAll("pre code");
+		expect(blocks).toHaveLength(3);
+		expect(blocks[0]?.textContent).toContain("// fenced code stays literal");
+		// A shorter marker inside a longer fence stays code, and a marker
+		// with trailing text never closes the block.
+		expect(blocks[1]?.textContent).toContain("```\nstill inside outer");
+		expect(blocks[2]?.textContent).toContain(
+			"``` trailing text stays code\nreal close follows",
+		);
 
 		// A different list marker must start a new list — unordered and
 		// ordered items never merge into one <ul>/<ol>.

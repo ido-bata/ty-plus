@@ -1,6 +1,6 @@
 import { useRouter } from "@tanstack/react-router";
 import { Badge, Button, Notice, Surface } from "@ty-plus/ui";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
 import { i18n } from "../../i18n";
@@ -160,6 +160,14 @@ function EntryFigure({
 }) {
 	const { t } = useTranslation("web");
 	const [failed, setFailed] = useState(false);
+	const imageRef = useRef<HTMLImageElement>(null);
+	useEffect(() => {
+		// An image whose request failed before hydration fired `error`
+		// before React attached onError — the element settles complete
+		// with zero natural width, so detect that state on mount.
+		const img = imageRef.current;
+		if (img?.complete && img.naturalWidth === 0) setFailed(true);
+	}, []);
 	if (failed) {
 		return (
 			<div className={figureFallback} role="note" data-figure-state="failed">
@@ -173,6 +181,7 @@ function EntryFigure({
 	return (
 		<figure className={figure} data-figure-state="loading">
 			<img
+				ref={imageRef}
 				className={figureImage}
 				src={catalogAssetUrl(assetBase, file.name)}
 				alt={`${title} — ${file.name}`}
