@@ -3,58 +3,37 @@
 		"metaTitle": "{{name}} — {{tagline}}",
 		"metaDescription": "ty-plus は無料・オープンソースのローカルファーストな After Effects 拡張です。プリセット、スクリプト、ウィジェットを After Effects 内のカスタマイズ可能なワークスペースで整理できます。",
 		"metaOgDescription": "Adobe After Effects 向けの無料・オープンソースのローカルファースト CEP 拡張です。",
-		"hero": {
-			"introAria": "イントロダクション",
-			"eyebrow": "無料 · オープンソース",
-			"lead": "ty-plus は After Effects のワークスペースの一部を、再利用できるプリセットと日常のツールのためのカスタマイズ可能なホームに変えます。After Effects を離れることなく。",
+		"discover": {
+			"aria": "作品を探す",
+			"eyebrow": "コミュニティカタログ",
+			"title": "映像制作で使える作品を探す",
+			"lead": "コミュニティが共有するプリセット・スクリプト・プラグイン・フッテージを検索。アカウントは不要です。",
+			"browse": "カタログを見る"
+		},
+		"shelf": {
+			"title": "最近公開された作品",
+			"viewAll": "すべて見る"
+		},
+		"panel": {
+			"aria": "After Effects 用 ty-plus",
+			"title": "After Effects の中へ",
+			"body": "ty-plus は無料・オープンソースの拡張機能。プリセット、スクリプト、ウィジェットを After Effects のワークスペースに取り込みます。",
+			"version": "Stable {{version}}",
 			"download": "ty-plus をダウンロード",
 			"explore": "機能を見る",
-			"license": "MIT License",
-			"noAccount": "アカウント登録不要",
-			"offline": "完全オフラインで動作",
-			"platforms": "Windows · macOS",
-			"stable": "Stable {{version}}",
-			"visualAlt": "ty-plus ワークスペースのユーティリティウィジェット — クイックアクション、イージングカーブ、アライメント、アンカーポイントツール",
-			"visualCaption": "ワークスペースグリッド — プリセットとウィジェットが 1 つのサーフェスに並びます。実行中のパネルからキャプチャしています。"
+			"platforms": "Windows · macOS"
 		},
-		"surfaces": {
-			"aria": "パネルのサーフェス",
-			"presetsAlt": "ty-plus の Local Presets ブラウザがローカルカタログのプリセットを一覧表示している様子",
-			"presetsCaption": "Local Presets — カタログのプリセットを閲覧・絞り込み・配置できます。",
-			"addWidgetAlt": "ty-plus の Add Widget セレクタが利用可能なウィジェットタイプを一覧表示している様子",
-			"addWidgetCaption": "Add Widget — 内蔵ツールでワークスペースを拡張できます。",
-			"offlineNote": "すべてのサーフェスは After Effects 内で動作し、ネットワークが切断されていても動き続けます。",
-			"allFeatures": "すべての機能",
-			"gridAlt": "ty-plus ワークスペースグリッド上のプリセットタイル — ウィジェットの隣に並ぶ名前付きプリセットのアイコン棚",
-			"gridCaption": "タイルとしてのプリセット — ウィジェットと同じグリッド上にあり、実行中のパネルからキャプチャしています。"
+		"share": {
+			"title": "作品を共有",
+			"body": "すべてのカタログ項目には固定リンクがあります。コピーして送れば、相手は作品ページに直接たどり着けます。"
 		},
-		"principles": {
-			"aria": "設計原則",
-			"title": "ローカルファースト・オフライン対応・自由に配置",
-			"body": "プリセット、ウィジェット、レイアウトはすべてお使いのマシン上のローカルファイルに保存されます。アカウントも、テレメトリも、サブスクリプションも不要 — パネルはオフラインでも同じように動作します。"
+		"publish": {
+			"title": "作品を作ったら",
+			"body": "自分のプリセットやツールを公開して、ほかの人に見つけてもらいましょう。",
+			"cta": "コンテンツを公開"
 		},
-		"resources": {
-			"aria": "リソース",
-			"download": {
-				"title": "ダウンロード",
-				"body": "GitHub Releases から Windows / macOS 向けの無料 ZXP ビルドを入手できます。",
-				"cta": "ty-plus を入手"
-			},
-			"docs": {
-				"title": "ドキュメント",
-				"body": "ユーザーガイド、インストール、ワークスペース、ウィジェット、プリセット、設定。",
-				"cta": "ガイドを読む"
-			},
-			"catalog": {
-				"title": "カタログ",
-				"body": "ty-plus 向けに共有されたプリセット、スクリプト、プラグイン、フッテージを閲覧できます。アカウントは不要です。",
-				"cta": "カタログを見る"
-			},
-			"changelog": {
-				"title": "変更履歴",
-				"body": "リリースノートを Stable、Beta、Insider の各チャンネル別にまとめています。",
-				"cta": "新着を見る"
-			}
+		"next": {
+			"aria": "共有と公開"
 		}
 	},
 	"features": {
@@ -337,9 +316,9 @@
 		"aria": "カタログ",
 		"eyebrow": "コミュニティ",
 		"title": "カタログ",
-		"lead": "ty-plus 向けに共有されたプリセット、スクリプト、プラグイン、フッテージを閲覧できます。アカウントは不要です。",
+		"lead": "映像制作のためにコミュニティが共有したプリセット、スクリプト、プラグイン、フッテージを閲覧できます。アカウントは不要です。",
 		"metaTitle": "カタログ — {{name}}",
-		"metaDescription": "ty-plus の公開プリセット、スクリプト、プラグイン、フッテージを閲覧。",
+		"metaDescription": "映像制作コミュニティが共有する公開プリセット、スクリプト、プラグイン、フッテージを閲覧。",
 		"filters": {
 			"queryLabel": "カタログを検索",
 			"queryPlaceholder": "タイトル・説明・タグで検索",
@@ -348,7 +327,10 @@
 			"platform": "プラットフォーム",
 			"anyValue": "すべて",
 			"submit": "検索",
-			"reset": "リセット"
+			"categoryAll": "すべてのカテゴリ",
+			"tagAll": "すべてのタグ",
+			"platformAll": "すべてのプラットフォーム",
+			"clearAll": "クリア"
 		},
 		"results": {
 			"showing": "{{total}} 件中 {{from}}–{{to}} 件を表示",
@@ -378,22 +360,40 @@
 		"detail": {
 			"eyebrow": "カタログ項目",
 			"backToCatalog": "カタログに戻る",
-			"author": "作者",
-			"license": "ライセンス",
-			"published": "公開日",
-			"revision": "リビジョン",
 			"compatibility": "互換性",
-			"files": "ファイル",
-			"sha256": "SHA-256",
 			"download": "{{fileName}} をダウンロード",
-			"installTitle": "ty-plus で使う",
-			"installBody": "ty-plus をインストールすると、このコンテンツを After Effects 内で利用できます。すべてローカルで動作し、アカウントは不要です。",
-			"installCta": "ty-plus を入手",
 			"notFoundTitle": "見つかりません",
 			"notFoundBody": "このカタログ項目は公開されていないか、現在は利用できません。",
-			"metaTitle": "{{title}} — {{name}}"
+			"metaTitle": "{{title}} — {{name}}",
+			"revisionLabel": "リビジョン",
+			"detailsToggle": "詳細",
+			"usageTitle": "使い方",
+			"usageAuthor": "この作品には使い方の文書が同梱されていません。作者のページに案内がある場合があります。",
+			"usageUnverified": "この作品には使い方の文書が同梱されていません。使用条件は未確認として扱ってください。",
+			"usageDocFailed": "使い方の説明を読み込めませんでした。ファイルは「詳細」に引き続き掲載されています。",
+			"compatibilityUnknown": "未記載",
+			"figureUnavailable": "図を読み込めませんでした。ファイルは「詳細」に引き続き掲載されています。"
 		},
-		"publishLink": "自分のコンテンツを投稿・管理する"
+		"publishLink": "自分のコンテンツを投稿・管理する",
+		"download": {
+			"requested": "ダウンロードを要求しました。開始されない場合はブラウザのダウンロード一覧を確認してください。",
+			"failedTitle": "ダウンロードに失敗しました",
+			"failedDetail": "{{fileName}}（リビジョン {{revision}}）を取得できませんでした。接続を確認してもう一度お試しください。",
+			"checksumMismatch": "ダウンロードしたファイルが公開時のチェックサムまたはサイズと一致しなかったため、保存しませんでした。もう一度お試しください。",
+			"retry": "再試行",
+			"preparing": "準備中…",
+			"requestedUnverified": "ダウンロードを要求しました。このブラウザではチェックサムを検証できません。保存したファイルを公開されている SHA-256 と照合してください。",
+			"unavailableTitle": "ダウンロードを利用できません",
+			"unavailableDetail": "ダウンロード先を解決できませんでした。一時的に利用できない可能性があります。再試行してください。",
+			"staleTitle": "別のリビジョンが公開されています",
+			"staleDetail": "ダウンロードリンクがこのページと異なるリビジョンを指しています。再読み込みして最新のファイルを取得してください。"
+		},
+		"share": {
+			"copy": "リンクをコピー",
+			"copied": "リンクをコピーしました。",
+			"manualHint": "コピーに失敗しました。下の URL を選択して手動でコピーしてください。",
+			"urlLabel": "共有 URL"
+		}
 	},
 	"dashboard": {
 		"metaTitle": "開発者ダッシュボード — ty-plus",

@@ -1,4 +1,4 @@
-import type { CatalogRouteSearch } from "./types";
+import type { CatalogRouteSearch } from "../types";
 
 const clean = (value: unknown): string | undefined => {
 	if (typeof value !== "string") return undefined;

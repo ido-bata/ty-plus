@@ -33,6 +33,11 @@ on:
         description: "Optional: contentId that must now 404 everywhere (revoke proof)"
         required: false
         type: string
+      contents_dir:
+        description: "Optional preview-only content dir override (repo-relative, e.g. services/catalog/contents)"
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -60,14 +65,33 @@ jobs:
       # content original, the bundle step produces the single-file Worker,
       # and both land in the Build Output tree below.
       - name: Publish and bundle the catalog Worker
-        run: bun run services/catalog/scripts/build-output.ts --mode "$TARGET"
+        env:
+          CONTENTS_DIR: ${{ inputs.contents_dir }}
+        run: |
+          set -euo pipefail
+          args=(--mode "$TARGET")
+          if [[ -n "$CONTENTS_DIR" ]]; then
+            case "$CONTENTS_DIR" in
+              services/catalog/*) ;;
+              *)
+                echo "::error::contents_dir must stay under services/catalog/"
+                exit 1
+                ;;
+            esac
+            args+=(--contents-dir "$CONTENTS_DIR")
+          fi
+          bun run services/catalog/scripts/build-output.ts "${args[@]}"
 
       - name: Verify the bundle is a self-contained ESM Worker
         shell: bash
         run: |
           set -euo pipefail
           test -s services/catalog/.cloudflare/output/v1/workers/default/bundle/index.js
-          grep -q 'export default' services/catalog/.cloudflare/output/v1/workers/default/bundle/index.js
+          # Same acceptance as build-worker.ts: esbuild emits the entry as
+          # `export { x as default }` across multiple lines, so collapse
+          # newlines before matching (grep is line-oriented).
+          tr '\n' ' ' < services/catalog/.cloudflare/output/v1/workers/default/bundle/index.js \
+            | grep -qE 'export[[:space:]]+default|export[[:space:]]*\{[^}]*\bas[[:space:]]+default\b'
           if grep -qE '^\s*import\s' services/catalog/.cloudflare/output/v1/workers/default/bundle/index.js; then
             echo "::error::bundle still imports external modules; it must be self-contained"
             exit 1
@@ -78,7 +102,9 @@ jobs:
 
       - name: Deployment dry-run (validates the exact Build Output)
         working-directory: services/catalog
-        run: npm exec --no -- cf deploy --prebuilt --mode "$TARGET" --dry-run
+        # cf is locked as a web-workspace devDependency; resolve it through
+        # that install so the deploy CLI version stays pinned by bun.lock.
+        run: npm exec --prefix ../../web --no -- cf deploy --prebuilt --mode "$TARGET" --dry-run
 
       - name: Stage the validated Build Output outside the hidden CLI directory
         run: cp -a services/catalog/.cloudflare/output catalog-build-output
@@ -197,7 +223,7 @@ jobs:
 
       - name: Deploy the validated Build Output with cf
         working-directory: services/catalog
-        run: npm exec --no -- cf deploy --prebuilt --mode "$TARGET"
+        run: npm exec --prefix ../../web --no -- cf deploy --prebuilt --mode "$TARGET"
 
       # Content-aware remote smoke: expected values come from the deployed
       # manifest itself (search/detail/descriptor/bytes/sha256/revision),

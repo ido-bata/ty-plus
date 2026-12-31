@@ -3,58 +3,37 @@
 		"metaTitle": "{{name}} — {{tagline}}",
 		"metaDescription": "ty-plus 是一款免费、开源、本地优先的 After Effects 扩展。您可以在 After Effects 内部的可自定义工作区中整理预设、脚本和小组件。",
 		"metaOgDescription": "免费、开源、本地优先的 Adobe After Effects CEP 扩展。",
-		"hero": {
-			"introAria": "简介",
-			"eyebrow": "免费 · 开源",
-			"lead": "ty-plus 将您的 After Effects 工作区的一部分，变成可复用预设与日常工具的可自定义之家——无需离开 After Effects。",
+		"discover": {
+			"aria": "查找作品",
+			"eyebrow": "社区目录",
+			"title": "寻找视频制作作品",
+			"lead": "搜索社区分享的预设、脚本、插件和素材。无需账户。",
+			"browse": "浏览目录"
+		},
+		"shelf": {
+			"title": "最近发布",
+			"viewAll": "查看全部"
+		},
+		"panel": {
+			"aria": "适用于 After Effects 的 ty-plus",
+			"title": "带入 After Effects",
+			"body": "ty-plus 是一款免费开源扩展，把预设、脚本和小组件带入你的 After Effects 工作区。",
+			"version": "Stable {{version}}",
 			"download": "下载 ty-plus",
 			"explore": "了解功能",
-			"license": "MIT 许可证",
-			"noAccount": "无需账户",
-			"offline": "完全支持离线使用",
-			"platforms": "Windows · macOS",
-			"stable": "Stable {{version}}",
-			"visualAlt": "ty-plus 工作区上的实用小组件——快捷操作、缓动曲线、对齐和锚点工具",
-			"visualCaption": "工作区网格——预设与小组件共处于同一界面，截图来自正在运行的面板。"
+			"platforms": "Windows · macOS"
 		},
-		"surfaces": {
-			"aria": "面板界面",
-			"presetsAlt": "ty-plus 中的 Local Presets 浏览器，列出本地目录中的预设",
-			"presetsCaption": "Local Presets——浏览、筛选并放置目录预设。",
-			"addWidgetAlt": "ty-plus 中的 Add Widget 选择器，列出可用的小组件类型",
-			"addWidgetCaption": "Add Widget——用内置工具扩展工作区。",
-			"offlineNote": "每个界面都在 After Effects 内部运行，拔掉网线也能正常工作。",
-			"allFeatures": "全部功能",
-			"gridAlt": "ty-plus 工作区网格上的预设磁贴——带名称的预设图标架，位于小组件旁",
-			"gridCaption": "作为磁贴的预设——与小组件共处的同一网格，截图来自正在运行的面板。"
+		"share": {
+			"title": "分享作品",
+			"body": "目录中的每个条目都有固定链接。复制并发送给他人——对方无需注册即可直达作品页面。"
 		},
-		"principles": {
-			"aria": "设计原则",
-			"title": "本地优先、支持离线、布局由您决定",
-			"body": "预设、小组件和布局都保存在您机器上的本地文件中。没有账户、没有遥测、没有订阅——拔掉网线，面板照常工作。"
+		"publish": {
+			"title": "做了自己的作品？",
+			"body": "发布你自己的预设和工具，让其他人能够找到并复用。",
+			"cta": "发布内容"
 		},
-		"resources": {
-			"aria": "资源",
-			"download": {
-				"title": "下载",
-				"body": "从 GitHub Releases 获取适用于 Windows 和 macOS 的免费 ZXP 构建。",
-				"cta": "获取 ty-plus"
-			},
-			"docs": {
-				"title": "文档",
-				"body": "用户指南、安装、工作区、小组件、预设、设置。",
-				"cta": "阅读指南"
-			},
-			"catalog": {
-				"title": "目录",
-				"body": "浏览为 ty-plus 分享的预设、脚本、插件和素材。无需账户。",
-				"cta": "浏览目录"
-			},
-			"changelog": {
-				"title": "更新日志",
-				"body": "按 Stable、Beta 和 Insider 通道分组的发布说明。",
-				"cta": "查看新功能"
-			}
+		"next": {
+			"aria": "分享与发布"
 		}
 	},
 	"features": {
@@ -337,9 +316,9 @@
 		"aria": "目录",
 		"eyebrow": "社区",
 		"title": "目录",
-		"lead": "浏览为 ty-plus 分享的预设、脚本、插件和素材。无需账户。",
+		"lead": "浏览社区为视频工作分享的预设、脚本、插件和素材。无需账户。",
 		"metaTitle": "目录 — {{name}}",
-		"metaDescription": "浏览 ty-plus 的公开预设、脚本、插件和素材。",
+		"metaDescription": "浏览视频制作社区分享的公开预设、脚本、插件和素材。",
 		"filters": {
 			"queryLabel": "搜索目录",
 			"queryPlaceholder": "搜索标题、描述或标签",
@@ -348,7 +327,10 @@
 			"platform": "平台",
 			"anyValue": "全部",
 			"submit": "搜索",
-			"reset": "重置"
+			"categoryAll": "所有类别",
+			"tagAll": "所有标签",
+			"platformAll": "所有平台",
+			"clearAll": "全部清除"
 		},
 		"results": {
 			"showing": "显示第 {{from}}–{{to}} 条，共 {{total}} 条",
@@ -378,22 +360,40 @@
 		"detail": {
 			"eyebrow": "目录条目",
 			"backToCatalog": "返回目录",
-			"author": "作者",
-			"license": "许可证",
-			"published": "发布日期",
-			"revision": "版本",
 			"compatibility": "兼容性",
-			"files": "文件",
-			"sha256": "SHA-256",
 			"download": "下载 {{fileName}}",
-			"installTitle": "在 ty-plus 中使用",
-			"installBody": "安装 ty-plus 即可在 After Effects 中应用此内容。一切都在本地运行——无需账户。",
-			"installCta": "获取 ty-plus",
 			"notFoundTitle": "未找到",
 			"notFoundBody": "此目录条目未发布或已不可用。",
-			"metaTitle": "{{title}} — {{name}}"
+			"metaTitle": "{{title}} — {{name}}",
+			"revisionLabel": "修订版",
+			"detailsToggle": "详情",
+			"usageTitle": "使用方法",
+			"usageAuthor": "此作品未附带使用说明文档——作者页面可能有相关指引。",
+			"usageUnverified": "此作品未附带使用说明文档——请将使用条件视为未经验证。",
+			"usageDocFailed": "无法加载使用说明——该文件仍列在“详情”中。",
+			"compatibilityUnknown": "未注明",
+			"figureUnavailable": "图片加载失败——该文件仍列在“详情”中。"
 		},
-		"publishLink": "发布或管理自己的内容"
+		"publishLink": "发布或管理自己的内容",
+		"download": {
+			"requested": "已请求下载——如果没有开始，请查看浏览器的下载列表。",
+			"failedTitle": "下载失败",
+			"failedDetail": "无法获取 {{fileName}}（修订版 {{revision}}）。请检查网络连接后重试。",
+			"checksumMismatch": "下载的文件与公布的校验和或大小不一致，未保存。请重试。",
+			"retry": "重试",
+			"preparing": "准备中…",
+			"requestedUnverified": "已请求下载——此浏览器无法验证校验和；请将保存的文件与公布的 SHA-256 进行比对。",
+			"unavailableTitle": "下载不可用",
+			"unavailableDetail": "无法解析下载链接。它可能暂时不可用——请重试。",
+			"staleTitle": "有可用更新",
+			"staleDetail": "下载链接指向的修订版本与本页不同。请重新加载以获取当前版本。"
+		},
+		"share": {
+			"copy": "复制链接",
+			"copied": "链接已复制。",
+			"manualHint": "复制失败——请选中下方 URL 并手动复制。",
+			"urlLabel": "分享链接"
+		}
 	},
 	"dashboard": {
 		"metaTitle": "开发者仪表板 — ty-plus",

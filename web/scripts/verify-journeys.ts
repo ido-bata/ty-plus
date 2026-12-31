@@ -18,7 +18,8 @@
  * exits non-zero when any step fails.
  */
 import { execSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium, type Page } from "playwright";
 
@@ -91,6 +92,46 @@ async function step(
 }
 
 const url = (path: string) => new URL(path, baseUrl).href;
+
+/** Wait until every catalog figure on the page has actually decoded.
+ *  A screenshot must never capture a not-yet-loaded frame, and a figure
+ *  whose fetch failed must surface as a verification failure here — the
+ *  component swaps it for a muted fallback note. The failure note replaces
+ *  the <img> entirely, so an all-failed page would otherwise pass on an
+ *  empty img list; check the fallback marker before and after the wait. */
+async function waitForFigures(page: Page): Promise<void> {
+	const states = await page.evaluate(() =>
+		[...document.querySelectorAll("[data-figure-state]")].map((el) =>
+			el.getAttribute("data-figure-state"),
+		),
+	);
+	if (states.includes("failed"))
+		throw new Error("a catalog figure already fell back to its failure note");
+	const decoded = await page.evaluate(() =>
+		Promise.all(
+			[...document.querySelectorAll<HTMLImageElement>("figure img")].map(
+				(img) =>
+					new Promise<boolean>((resolve) => {
+						const done = (ok: boolean) => resolve(ok);
+						setTimeout(() => done(false), 20000);
+						if (img.complete) {
+							done(img.naturalWidth > 0);
+							return;
+						}
+						img.addEventListener("load", () => done(img.naturalWidth > 0));
+						img.addEventListener("error", () => done(false));
+					}),
+			),
+		),
+	);
+	if (decoded.some((ok) => !ok))
+		throw new Error("a catalog figure did not finish loading");
+	const failedAfter = await page.evaluate(
+		() => document.querySelectorAll('[data-figure-state="failed"]').length,
+	);
+	if (failedAfter > 0)
+		throw new Error("a catalog figure fell back to its failure note");
+}
 
 const browser = await chromium.launch();
 const meta = {
@@ -267,52 +308,265 @@ for (const vp of [
 				.filter({ hasText: /work area/i })
 				.waitFor({ state: "visible" });
 			const h1 = await page.locator("h1").first().textContent();
+			await waitForFigures(page);
 			return `path=${path} h1="${h1?.trim()}"`;
 		},
 		p("j2-detail"),
 		page,
 	);
 
+	// The declared values come from the published catalog source itself —
+	// the saved file must match name, byte size AND full sha256, not just
+	// whatever the page happened to display.
+	const declared = JSON.parse(
+		readFileSync(
+			join(
+				import.meta.dir,
+				"../../services/catalog/contents/work-area/entry.json",
+			),
+			"utf8",
+		),
+	) as {
+		files: { name: string; size: number; sha256: string }[];
+	};
+	const declaredFile = declared.files.find(
+		(f) => f.name === "fit-selection.jsx",
+	);
+	if (!declaredFile) throw new Error("declared fit-selection.jsx missing");
+
+	let publishedSha = "";
 	await step(
 		"J2",
-		"catalog-download",
-		"inspect entry download button",
-		"href resolves to a catalog asset (same-origin relay or API)",
+		"checksum-visible",
+		"expand the Details disclosure on the detail page",
+		"published sha256 for fit-selection.jsx is readable",
 		async () => {
-			const links = page
-				.locator("main")
-				.getByRole("link", { name: /download/i });
-			const count = await links.count();
-			const hrefs: string[] = [];
-			for (let i = 0; i < count; i++) {
-				const href = await links.nth(i).getAttribute("href");
-				if (href) hrefs.push(href);
-			}
-			const asset = hrefs.find(
-				(h) => h.includes("/assets/") || h.includes("/catalog/v1/"),
-			);
-			if (!asset) throw new Error(`no asset href in [${hrefs.join(", ")}]`);
-			return asset;
+			await page
+				.locator("summary", { hasText: /details|詳細/i })
+				.first()
+				.click();
+			publishedSha = await page.evaluate(() => {
+				for (const row of document.querySelectorAll("details div")) {
+					const label = row.querySelector("span");
+					const code = row.querySelector("code");
+					if (
+						label?.textContent?.trim() === "fit-selection.jsx" &&
+						code?.textContent
+					) {
+						return code.textContent.trim();
+					}
+				}
+				return "";
+			});
+			if (!/^[0-9a-f]{64}$/i.test(publishedSha))
+				throw new Error(`sha=${publishedSha || "missing"}`);
+			if (publishedSha.toLowerCase() !== declaredFile.sha256)
+				throw new Error("page sha256 differs from declared catalog value");
+			return publishedSha;
 		},
 	);
 
 	await step(
 		"J2",
-		"catalog-install-cta",
-		"click 'Get ty-plus' install CTA",
-		"lands on /download",
+		"catalog-download",
+		"click the entry download button and save the file",
+		"saved fit-selection.jsx matches declared name, size and full sha256",
+		async () => {
+			const button = page
+				.getByRole("button", { name: /download|ダウンロード/i })
+				.first();
+			const [download] = await Promise.all([
+				page.waitForEvent("download", { timeout: 15000 }),
+				button.click(),
+			]);
+			const name = download.suggestedFilename();
+			if (name !== "fit-selection.jsx") throw new Error(`filename=${name}`);
+			const savePath = join(outDir, `${tag}-saved-${name}`);
+			await download.saveAs(savePath);
+			const bytes = readFileSync(savePath);
+			const actual = createHash("sha256").update(bytes).digest("hex");
+			if (bytes.byteLength !== declaredFile.size)
+				throw new Error(
+					`size mismatch: saved=${bytes.byteLength} declared=${declaredFile.size}`,
+				);
+			if (actual !== declaredFile.sha256)
+				throw new Error(`sha256 mismatch: ${actual}`);
+			return `saved ${name} bytes=${bytes.byteLength} sha256=${actual}`;
+		},
+		p("j2-download"),
+		page,
+	);
+
+	await step(
+		"J2",
+		"catalog-download-retry",
+		"fail the asset fetch once, then click Retry",
+		"error notice appears, Retry recovers to a real download",
+		async () => {
+			await page.route("**/fit-selection.jsx*", (route) => route.abort());
+			const button = page.getByRole("button", { name: /download/i }).first();
+			await button.click();
+			await page
+				.getByRole("alert")
+				.filter({ hasText: /download failed|失敗/i })
+				.waitFor({ state: "visible", timeout: 10000 });
+			await page.unroute("**/fit-selection.jsx*");
+			const [download] = await Promise.all([
+				page.waitForEvent("download", { timeout: 15000 }),
+				page.getByRole("button", { name: /^retry$/i }).click(),
+			]);
+			if (download.suggestedFilename() !== "fit-selection.jsx")
+				throw new Error(`filename=${download.suggestedFilename()}`);
+			return "error → retry → downloaded";
+		},
+		p("j2-download-retry"),
+		page,
+	);
+
+	await step(
+		"J2",
+		"catalog-usage-doc",
+		"inspect the usage section on the detail page",
+		"author usage notes render, before/after figure loads",
 		async () => {
 			await page
-				.getByRole("link", { name: /get ty-plus|install/i })
+				.getByRole("heading", { name: /how to use|使い方/i })
+				.waitFor({ state: "visible", timeout: 10000 });
+			// The author's own notes arrive via the usage-doc fetch — wait for
+			// real doc text (author-original Japanese), not just the heading.
+			await page
+				.getByText(/ExtendScript|ワークエリア/)
+				.first()
+				.waitFor({ state: "visible", timeout: 15000 });
+			const img = page.locator('img[src*="before-after"]');
+			await img.waitFor({ state: "visible", timeout: 10000 });
+			const src = await img.getAttribute("src");
+			const loaded = await img
+				.evaluate(
+					(el) =>
+						new Promise<boolean>((resolve) => {
+							const image = el as HTMLImageElement;
+							const done = (ok: boolean) => resolve(ok);
+							setTimeout(() => done(false), 30000);
+							if (image.complete) {
+								done(image.naturalWidth > 0);
+								return;
+							}
+							image.addEventListener("load", () =>
+								done(image.naturalWidth > 0),
+							);
+							image.addEventListener("error", () => done(false));
+						}),
+				)
+				.catch(() => false);
+			if (!loaded) throw new Error(`before/after image did not load: ${src}`);
+			return "usage heading + figure ok";
+		},
+		p("j2-usage"),
+		page,
+	);
+
+	await step(
+		"J2",
+		"catalog-no-panel-cta",
+		"inspect acquisition area for a script entry",
+		"no ty-plus panel CTA is offered for a non-preset work",
+		async () => {
+			const cta = page.getByRole("link", {
+				name: /get ty-plus|ty-plus を入手/i,
+			});
+			if (await cta.count())
+				throw new Error("panel CTA shown for script entry");
+			return "no panel CTA";
+		},
+	);
+
+	await step(
+		"J2",
+		"catalog-share-manual",
+		"deny clipboard, click Copy link, open the revealed URL in a fresh context",
+		"manual URL field shows the canonical work URL and it lands on the detail page",
+		async () => {
+			await page.evaluate(() => {
+				Object.defineProperty(navigator, "clipboard", {
+					configurable: true,
+					value: {
+						writeText: () =>
+							Promise.reject(new DOMException("denied", "NotAllowedError")),
+					},
+				});
+			});
+			await page
+				.getByRole("button", { name: /copy link|リンクをコピー/i })
+				.click();
+			const field = page.getByRole("textbox", {
+				name: /share|共有/i,
+			});
+			await field.waitFor({ state: "visible", timeout: 5000 });
+			const shareUrl = await field.inputValue();
+			const u = new URL(shareUrl);
+			if (u.pathname !== "/catalog/work-area" || u.search)
+				throw new Error(`share url=${shareUrl}`);
+			// Cross-session landing: a fresh context with no shared state.
+			const ctx2 = await browser.newContext({
+				viewport: { width: 1280, height: 800 },
+			});
+			const p2 = await ctx2.newPage();
+			await p2.goto(shareUrl, { waitUntil: "networkidle" });
+			await p2
+				.locator("h1")
+				.filter({ hasText: /work area/i })
+				.waitFor({ state: "visible" });
+			await ctx2.close();
+			return shareUrl;
+		},
+		p("j2-share"),
+		page,
+	);
+
+	await step(
+		"J2",
+		"catalog-filter-submit",
+		"type a facet value into the tag field and submit",
+		"URL gains tag=timeline and the work-area card still lists",
+		async () => {
+			await page.goto(url("/catalog"), { waitUntil: "networkidle" });
+			await page.locator('input[name="tag"]').fill("timeline");
+			await page
+				.getByRole("button", { name: /^search$|検索/i })
 				.first()
 				.click();
-			await page.waitForURL(/\/download/);
+			await page.waitForURL(/[?&]tag=timeline/);
 			await page.waitForLoadState("networkidle");
-			const path = new URL(page.url()).pathname;
-			if (path !== "/download") throw new Error(`path=${path}`);
-			return path;
+			const card = page.getByRole("link", { name: /work area/i }).first();
+			if (!(await card.isVisible().catch(() => false)))
+				throw new Error("filtered catalog lost the entry");
+			return "tag=timeline card visible";
 		},
-		p("j2-install"),
+		p("j2-filter"),
+		page,
+	);
+
+	await step(
+		"J2",
+		"catalog-empty",
+		"search for a term that matches nothing",
+		"empty state renders instead of stale results",
+		async () => {
+			await page.goto(url("/catalog"), { waitUntil: "networkidle" });
+			await page.getByRole("searchbox").first().fill("zzzz-no-such-work");
+			await page
+				.getByRole("button", { name: /^search$|検索/i })
+				.first()
+				.click();
+			await page.waitForLoadState("networkidle");
+			await page
+				.getByText(/no results|結果がありません|no hay resultados/i)
+				.first()
+				.waitFor({ state: "visible", timeout: 10000 });
+			return "empty state";
+		},
+		p("j2-empty"),
 		page,
 	);
 
@@ -375,6 +629,158 @@ for (const vp of [
 			page,
 		);
 	}
+
+	await context.close();
+}
+
+// J5 — Japanese locale at phone width: the anonymous flow must render
+// real translated UI, not fallback English, at 390 px.
+{
+	const context = await browser.newContext({
+		viewport: { width: 390, height: 844 },
+		deviceScaleFactor: 2,
+		locale: "ja-JP",
+	});
+	const page = await context.newPage();
+	const p = (n: string) => `ja-${n}`;
+
+	await step(
+		"J5",
+		"ja-home",
+		`goto ${url("/")} with ja-JP locale at 390 px`,
+		"home renders in Japanese with no horizontal overflow",
+		async () => {
+			await page.goto(url("/"), { waitUntil: "networkidle" });
+			const h1 = await page.locator("h1").first().textContent();
+			if (h1?.trim() !== "映像制作で使える作品を探す")
+				throw new Error(`h1="${h1?.trim()}"`);
+			const overflow = await page.evaluate(
+				() => document.documentElement.scrollWidth - window.innerWidth,
+			);
+			if (overflow > 1) throw new Error(`horizontal overflow=${overflow}px`);
+			return `h1="${h1?.trim()}" overflow=0`;
+		},
+		p("home-390"),
+		page,
+	);
+
+	await step(
+		"J5",
+		"ja-catalog",
+		`goto ${url("/catalog")} with ja-JP locale`,
+		"catalog chrome renders in Japanese at 390 px",
+		async () => {
+			await page.goto(url("/catalog"), { waitUntil: "networkidle" });
+			await page
+				.getByRole("heading", { name: /カタログ/ })
+				.first()
+				.waitFor({ state: "visible", timeout: 10000 });
+			const card = page.getByRole("link", { name: /work area/i }).first();
+			if (!(await card.isVisible().catch(() => false)))
+				throw new Error("work-area card missing in ja catalog");
+			return "ja catalog ok";
+		},
+		p("catalog-390"),
+		page,
+	);
+
+	await step(
+		"J5",
+		"ja-detail",
+		"open the work-area detail in ja",
+		"usage section and files render in Japanese UI at 390 px",
+		async () => {
+			await page
+				.getByRole("link", { name: /work area/i })
+				.first()
+				.click();
+			await page.waitForURL(/catalog\/work-area/);
+			await page.waitForLoadState("networkidle");
+			await page
+				.getByRole("heading", { name: /使い方/ })
+				.waitFor({ state: "visible", timeout: 10000 });
+			await page
+				.getByRole("button", { name: /ダウンロード|準備中/ })
+				.first()
+				.waitFor({ state: "visible" });
+			await waitForFigures(page);
+			const overflow = await page.evaluate(
+				() => document.documentElement.scrollWidth - window.innerWidth,
+			);
+			if (overflow > 1) throw new Error(`horizontal overflow=${overflow}px`);
+			return "ja detail ok, overflow=0";
+		},
+		p("detail-390"),
+		page,
+	);
+
+	await step(
+		"J5",
+		"ja-share-url",
+		"copy-deny then read the manual share URL in ja",
+		"canonical URL has no search state",
+		async () => {
+			await page.evaluate(() => {
+				Object.defineProperty(navigator, "clipboard", {
+					configurable: true,
+					value: {
+						writeText: () =>
+							Promise.reject(new DOMException("denied", "NotAllowedError")),
+					},
+				});
+			});
+			await page
+				.getByRole("button", { name: /リンクをコピー|コピー/ })
+				.first()
+				.click();
+			const field = page.getByRole("textbox", { name: /共有|Share URL/i });
+			await field.waitFor({ state: "visible", timeout: 5000 });
+			const shareUrl = await field.inputValue();
+			const u = new URL(shareUrl);
+			if (u.pathname !== "/catalog/work-area" || u.search)
+				throw new Error(`share url=${shareUrl}`);
+			return shareUrl;
+		},
+		p("share-390"),
+		page,
+	);
+
+	await context.close();
+}
+
+// J6 — Japanese detail at 320 px: the narrowest supported phone width must
+// still keep the acquisition action reachable without horizontal overflow.
+{
+	const context = await browser.newContext({
+		viewport: { width: 320, height: 700 },
+		deviceScaleFactor: 2,
+		locale: "ja-JP",
+	});
+	const page = await context.newPage();
+
+	await step(
+		"J6",
+		"ja-detail-320",
+		`goto ${url("/catalog/work-area")} with ja-JP locale at 320 px`,
+		"detail renders in Japanese with download action and no overflow",
+		async () => {
+			await page.goto(url("/catalog/work-area"), {
+				waitUntil: "networkidle",
+			});
+			await page
+				.getByRole("button", { name: /ダウンロード|準備中/ })
+				.first()
+				.waitFor({ state: "visible", timeout: 10000 });
+			await waitForFigures(page);
+			const overflow = await page.evaluate(
+				() => document.documentElement.scrollWidth - window.innerWidth,
+			);
+			if (overflow > 1) throw new Error(`horizontal overflow=${overflow}px`);
+			return "ja detail 320px ok, overflow=0";
+		},
+		"ja-detail-320",
+		page,
+	);
 
 	await context.close();
 }

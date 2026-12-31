@@ -1,8 +1,14 @@
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import {
+	createFileRoute,
+	Link,
+	notFound,
+	useSearch,
+} from "@tanstack/react-router";
 import { Button, Notice } from "@ty-plus/ui";
 import { useTranslation } from "react-i18next";
-import { CatalogEntryDetail } from "../../components/CatalogEntryDetail";
+import { EntryDetail } from "../../components/catalog/EntryDetail";
 import { i18n } from "../../i18n";
+import { parseCatalogRouteSearch } from "../../lib/catalog/presentation/search";
 import { SITE } from "../../lib/site";
 import { getCatalogDetail } from "../../server/catalog";
 import { container, section } from "../../styles/layout";
@@ -10,6 +16,11 @@ import * as s from "../../styles/site";
 import { eyebrow } from "../../styles/site";
 
 export const Route = createFileRoute("/catalog/$contentId")({
+	// Catalog filters ride along on detail links so "back to the list"
+	// restores the exact query and page. They are display state only —
+	// the canonical share URL never includes them.
+	validateSearch: (search: Record<string, unknown>) =>
+		parseCatalogRouteSearch(search),
 	loader: async ({ params }) => {
 		const result = await getCatalogDetail({
 			data: { contentId: params.contentId },
@@ -64,6 +75,11 @@ export const Route = createFileRoute("/catalog/$contentId")({
 
 function CatalogNotFound() {
 	const { t } = useTranslation("web");
+	// The detail link carries the list's filters — keep them on the way
+	// back so recovery lands on the same filtered page, not a reset list.
+	const search = parseCatalogRouteSearch(
+		useSearch({ strict: false }) as Record<string, unknown>,
+	);
 	return (
 		<main>
 			<section className={container({ size: "narrow" })}>
@@ -71,7 +87,13 @@ function CatalogNotFound() {
 					<h1 className={s.h1}>{t("catalog.detail.notFoundTitle")}</h1>
 					<Notice tone="info">{t("catalog.detail.notFoundBody")}</Notice>
 					<p className={s.body}>
-						<Button as={Link} to="/catalog" variant="secondary" uiSize="sm">
+						<Button
+							as={Link}
+							to="/catalog"
+							search={search}
+							variant="secondary"
+							uiSize="sm"
+						>
 							{t("catalog.detail.backToCatalog")}
 						</Button>
 					</p>
@@ -84,6 +106,7 @@ function CatalogNotFound() {
 function CatalogDetailPage() {
 	const { t } = useTranslation("web");
 	const result = Route.useLoaderData();
+	const search = Route.useSearch();
 
 	if (result.status !== "ok") {
 		return (
@@ -95,7 +118,13 @@ function CatalogDetailPage() {
 							{t("catalog.states.unavailableBody")}
 						</Notice>
 						<p>
-							<Button as={Link} to="/catalog" variant="secondary" uiSize="sm">
+							<Button
+								as={Link}
+								to="/catalog"
+								search={search}
+								variant="secondary"
+								uiSize="sm"
+							>
 								{t("catalog.detail.backToCatalog")}
 							</Button>
 						</p>
@@ -113,12 +142,23 @@ function CatalogDetailPage() {
 			>
 				<div className={section({ variant: "prose" })}>
 					<p>
-						<Button as={Link} to="/catalog" variant="secondary" uiSize="sm">
+						<Button
+							as={Link}
+							to="/catalog"
+							search={search}
+							variant="secondary"
+							uiSize="sm"
+						>
 							← {t("catalog.detail.backToCatalog")}
 						</Button>
 					</p>
 					<span className={eyebrow}>{t("catalog.detail.eyebrow")}</span>
-					<CatalogEntryDetail entry={result.entry} download={result.download} />
+					<EntryDetail
+						entry={result.entry}
+						download={result.download}
+						downloadError={result.downloadError}
+						assetBase={result.assetBase}
+					/>
 				</div>
 			</section>
 		</main>

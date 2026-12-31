@@ -63,10 +63,13 @@ export default defineConfig(({ mode }) => {
 				prerender: {
 					enabled: true,
 					crawlLinks: true,
-					// Catalog pages render live `/catalog/v1` data — baking them
+					// Catalog-backed pages render live `/catalog/v1` data — baking them
 					// into static HTML would freeze results at build time and make
 					// the build depend on catalog availability. They stay SSR-only.
-					filter: (page) => !page.path.startsWith("/catalog"),
+					// `/` qualifies too: its loader reads the live catalog shelf, so
+					// publishes and revocations must reach visitors without a rebuild.
+					filter: (page) =>
+						page.path !== "/" && !page.path.startsWith("/catalog"),
 				},
 				sitemap: {
 					enabled: true,

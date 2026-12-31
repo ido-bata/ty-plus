@@ -3,58 +3,37 @@
 		"metaTitle": "{{name}} — {{tagline}}",
 		"metaDescription": "ty-plus는 무료 오픈 소스 로컬 우선 After Effects 확장입니다. After Effects 안에서 재사용 가능한 프리셋, 스크립트, 위젯을 사용자 지정 워크스페이스에 정리하세요.",
 		"metaOgDescription": "Adobe After Effects용 무료 오픈 소스 로컬 우선 CEP 확장입니다.",
-		"hero": {
-			"introAria": "소개",
-			"eyebrow": "무료 · 오픈 소스",
-			"lead": "ty-plus는 After Effects 워크스페이스의 일부를 재사용 가능한 프리셋과 일상 도구를 위한 사용자 지정 홈으로 바꿔 줍니다 — After Effects를 떠나지 않고도요.",
+		"discover": {
+			"aria": "작품 찾기",
+			"eyebrow": "커뮤니티 카탈로그",
+			"title": "영상 제작에 쓸 수 있는 작품 찾기",
+			"lead": "커뮤니티가 공유하는 프리셋, 스크립트, 플러그인, 푸티지를 검색하세요. 계정이 필요 없습니다.",
+			"browse": "카탈로그 둘러보기"
+		},
+		"shelf": {
+			"title": "최근 공개된 작품",
+			"viewAll": "모두 보기"
+		},
+		"panel": {
+			"aria": "After Effects용 ty-plus",
+			"title": "After Effects로 가져오기",
+			"body": "ty-plus는 프리셋, 스크립트, 위젯을 After Effects 작업 공간 안으로 가져오는 무료 오픈소스 확장 프로그램입니다.",
+			"version": "Stable {{version}}",
 			"download": "ty-plus 다운로드",
 			"explore": "기능 살펴보기",
-			"license": "MIT License",
-			"noAccount": "계정 불필요",
-			"offline": "완전히 오프라인에서 작동",
-			"platforms": "Windows · macOS",
-			"stable": "Stable {{version}}",
-			"visualAlt": "ty-plus 워크스페이스의 유틸리티 위젯 — 빠른 작업, 이징 커브, 정렬, 앵커 포인트 도구",
-			"visualCaption": "워크스페이스 그리드 — 프리셋과 위젯이 한 화면에 있으며, 실행 중인 패널에서 캡처했습니다."
+			"platforms": "Windows · macOS"
 		},
-		"surfaces": {
-			"aria": "패널 화면",
-			"presetsAlt": "ty-plus의 Local Presets 브라우저가 로컬 카탈로그의 프리셋을 나열하는 모습",
-			"presetsCaption": "Local Presets — 카탈로그 프리셋을 탐색하고 필터링하고 배치하세요.",
-			"addWidgetAlt": "ty-plus의 Add Widget 선택기가 사용 가능한 위젯 유형을 나열하는 모습",
-			"addWidgetCaption": "Add Widget — 내장 도구로 워크스페이스를 확장하세요.",
-			"offlineNote": "모든 화면이 After Effects 안에서 실행되며 네트워크가 없어도 계속 작동합니다.",
-			"allFeatures": "모든 기능",
-			"gridAlt": "ty-plus 워크스페이스 그리드의 프리셋 타일 — 위젯 옆의 이름 붙은 프리셋 아이콘 선반",
-			"gridCaption": "타일로서의 프리셋 — 위젯이 함께 사는 동일한 그리드, 실행 중인 패널에서 캡처했습니다."
+		"share": {
+			"title": "작품 공유하기",
+			"body": "카탈로그의 모든 항목에는 영구 링크가 있습니다. 링크를 복사해 보내면 받는 사람이 가입 없이 작품 페이지로 바로 이동합니다."
 		},
-		"principles": {
-			"aria": "원칙",
-			"title": "로컬 우선, 오프라인 지원, 내 맘대로 배치",
-			"body": "프리셋, 위젯, 레이아웃은 컴퓨터의 로컬 파일에 저장됩니다. 계정도, 텔레메트리도, 구독도 없습니다 — 패널은 오프라인에서도 똑같이 작동합니다."
+		"publish": {
+			"title": "직접 만든 작품이 있나요?",
+			"body": "직접 만든 프리셋과 도구를 공개해 다른 사람들이 찾고 재사용할 수 있게 하세요.",
+			"cta": "콘텐츠 공개하기"
 		},
-		"resources": {
-			"aria": "리소스",
-			"download": {
-				"title": "다운로드",
-				"body": "Windows 및 macOS용 무료 ZXP 빌드를 GitHub Releases에서 받으세요.",
-				"cta": "ty-plus 받기"
-			},
-			"docs": {
-				"title": "문서",
-				"body": "사용자 가이드, 설치, 워크스페이스, 위젯, 프리셋, 설정.",
-				"cta": "가이드 읽기"
-			},
-			"catalog": {
-				"title": "카탈로그",
-				"body": "ty-plus를 위해 공유된 프리셋, 스크립트, 플러그인, 푸티지를 둘러보세요. 계정이 필요 없습니다.",
-				"cta": "카탈로그 보기"
-			},
-			"changelog": {
-				"title": "변경 로그",
-				"body": "Stable, Beta, Insider 채널별로 그룹화된 릴리스 노트.",
-				"cta": "새로운 기능 보기"
-			}
+		"next": {
+			"aria": "공유와 공개"
 		}
 	},
 	"features": {
@@ -337,9 +316,9 @@
 		"aria": "카탈로그",
 		"eyebrow": "커뮤니티",
 		"title": "카탈로그",
-		"lead": "ty-plus를 위해 공유된 프리셋, 스크립트, 플러그인, 푸티지를 둘러보세요. 계정이 필요 없습니다.",
+		"lead": "영상 작업을 위해 커뮤니티가 공유한 프리셋, 스크립트, 플러그인, 푸티지를 둘러보세요. 계정이 필요 없습니다.",
 		"metaTitle": "카탈로그 — {{name}}",
-		"metaDescription": "ty-plus의 공개 프리셋, 스크립트, 플러그인, 푸티지를 둘러보세요.",
+		"metaDescription": "영상 제작 커뮤니티가 공유하는 공개 프리셋, 스크립트, 플러그인, 푸티지를 둘러보세요.",
 		"filters": {
 			"queryLabel": "카탈로그 검색",
 			"queryPlaceholder": "제목, 설명 또는 태그 검색",
@@ -348,7 +327,10 @@
 			"platform": "플랫폼",
 			"anyValue": "전체",
 			"submit": "검색",
-			"reset": "초기화"
+			"categoryAll": "모든 카테고리",
+			"tagAll": "모든 태그",
+			"platformAll": "모든 플랫폼",
+			"clearAll": "모두 지우기"
 		},
 		"results": {
 			"showing": "{{total}}개 중 {{from}}–{{to}}개 표시",
@@ -378,22 +360,40 @@
 		"detail": {
 			"eyebrow": "카탈로그 항목",
 			"backToCatalog": "카탈로그로 돌아가기",
-			"author": "작성자",
-			"license": "라이선스",
-			"published": "게시일",
-			"revision": "리비전",
 			"compatibility": "호환성",
-			"files": "파일",
-			"sha256": "SHA-256",
 			"download": "{{fileName}} 다운로드",
-			"installTitle": "ty-plus에서 사용하기",
-			"installBody": "ty-plus를 설치하면 After Effects에서 이 콘텐츠를 적용할 수 있습니다. 모든 것이 로컬에서 실행되며 계정이 필요 없습니다.",
-			"installCta": "ty-plus 받기",
 			"notFoundTitle": "찾을 수 없음",
 			"notFoundBody": "이 카탈로그 항목은 게시되지 않았거나 더 이상 사용할 수 없습니다.",
-			"metaTitle": "{{title}} — {{name}}"
+			"metaTitle": "{{title}} — {{name}}",
+			"revisionLabel": "리비전",
+			"detailsToggle": "세부 정보",
+			"usageTitle": "사용 방법",
+			"usageAuthor": "이 작품에는 사용 설명 문서가 포함되어 있지 않습니다. 작성자 페이지에 안내가 있을 수 있습니다.",
+			"usageUnverified": "이 작품에는 사용 설명 문서가 포함되어 있지 않습니다. 사용 조건을 미확인으로 간주하세요.",
+			"usageDocFailed": "사용 설명을 불러오지 못했습니다. 파일은 '세부 정보'에 그대로 표시됩니다.",
+			"compatibilityUnknown": "미기재",
+			"figureUnavailable": "그림을 불러오지 못했습니다. 파일은 '세부 정보'에 그대로 표시됩니다."
 		},
-		"publishLink": "내 콘텐츠 게시 및 관리"
+		"publishLink": "내 콘텐츠 게시 및 관리",
+		"download": {
+			"requested": "다운로드를 요청했습니다. 시작되지 않으면 브라우저의 다운로드 목록을 확인하세요.",
+			"failedTitle": "다운로드 실패",
+			"failedDetail": "{{fileName}}(리비전 {{revision}})을(를) 가져오지 못했습니다. 연결을 확인하고 다시 시도하세요.",
+			"checksumMismatch": "다운로드한 파일이 공개된 체크섬 또는 크기와 일치하지 않아 저장하지 않았습니다. 다시 시도하세요.",
+			"retry": "다시 시도",
+			"preparing": "준비 중…",
+			"requestedUnverified": "다운로드를 요청했습니다. 이 브라우저는 체크섬을 검증할 수 없으므로 저장된 파일을 공개된 SHA-256과 비교하세요.",
+			"unavailableTitle": "다운로드를 사용할 수 없습니다",
+			"unavailableDetail": "다운로드 링크를 확인할 수 없습니다. 일시적으로 이용할 수 없을 수 있으니 다시 시도하세요.",
+			"staleTitle": "업데이트 사용 가능",
+			"staleDetail": "다운로드 링크가 이 페이지와 다른 리비전을 가리킵니다. 다시 로드하여 현재 버전을 받으세요."
+		},
+		"share": {
+			"copy": "링크 복사",
+			"copied": "링크를 복사했습니다.",
+			"manualHint": "복사에 실패했습니다. 아래 URL을 선택해 직접 복사하세요.",
+			"urlLabel": "공유 URL"
+		}
 	},
 	"dashboard": {
 		"metaTitle": "개발자 대시보드 — ty-plus",
