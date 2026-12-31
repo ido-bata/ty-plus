@@ -1,5 +1,5 @@
 import { Button, Notice } from "@ty-plus/ui";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
 import type { CatalogDownloadDescriptor } from "../../../lib/catalog/types";
@@ -73,7 +73,6 @@ export function EntryDownload({
 }) {
 	const { t } = useTranslation("web");
 	const [phase, setPhase] = useState<Phase>("idle");
-	const objectUrl = useRef<string | null>(null);
 
 	const acquire = async () => {
 		if (phase === "requesting") return;
@@ -97,15 +96,14 @@ export function EntryDownload({
 				setPhase("requested-unverified");
 			}
 			const blob = new Blob([buffer]);
-			objectUrl.current?.startsWith("blob:") &&
-				URL.revokeObjectURL(objectUrl.current);
-			objectUrl.current = URL.createObjectURL(blob);
+			const objectUrl = URL.createObjectURL(blob);
 			const anchor = document.createElement("a");
-			anchor.href = objectUrl.current;
+			anchor.href = objectUrl;
 			anchor.download = download.fileName;
 			document.body.append(anchor);
 			anchor.click();
 			anchor.remove();
+			window.setTimeout(() => URL.revokeObjectURL(objectUrl), 30_000);
 		} catch {
 			setPhase("error");
 		}

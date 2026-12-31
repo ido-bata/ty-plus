@@ -147,9 +147,15 @@ function UsageMarkdown({
 	const blocks: ReactNode[] = [];
 	const lines = text.split(/\r?\n/);
 	let paragraphLines: string[] = [];
-	let listItems: { ordered: boolean; start: number; text: string }[] = [];
+	let listItems: {
+		id: number;
+		ordered: boolean;
+		start: number;
+		text: string;
+	}[] = [];
 	let inFence = false;
 	let key = 0;
+	let listId = 0;
 
 	const flushParagraph = () => {
 		if (paragraphLines.length === 0) return;
@@ -163,8 +169,10 @@ function UsageMarkdown({
 	const flushList = () => {
 		if (listItems.length === 0) return;
 		const ordered = listItems[0].ordered;
-		const items = listItems.map((item, idx) => (
-			<li key={idx}>{renderInline(item.text, assetBase, `li${key}-${idx}`)}</li>
+		const items = listItems.map((item) => (
+			<li key={item.id}>
+				{renderInline(item.text, assetBase, `li${key}-${item.id}`)}
+			</li>
 		));
 		blocks.push(
 			ordered ? (
@@ -215,6 +223,7 @@ function UsageMarkdown({
 		if (unordered || ordered) {
 			flushParagraph();
 			listItems.push({
+				id: listId++,
 				ordered: Boolean(ordered),
 				start: ordered ? Number.parseInt(ordered[1], 10) : 1,
 				text: (unordered?.[1] ?? ordered?.[2] ?? "").trim(),
