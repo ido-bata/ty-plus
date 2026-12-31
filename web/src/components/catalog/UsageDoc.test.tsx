@@ -103,4 +103,38 @@ describe("EntryUsageDoc", () => {
 			expect(screen.getByText(/Usage notes could not be loaded/)).toBeTruthy(),
 		);
 	});
+
+	// Unbounded label/URL groups made each unmatched `[` or `[a](` rescan
+	// the whole paragraph — quadratic on a 256 KiB document. The bounded
+	// pattern must render these runs as literal text in linear time.
+	it.each([
+		["a run of `[`", "[".repeat(128 * 1024)],
+		["a run of `[a](`", "[a](".repeat(32 * 1024)],
+	])(
+		"renders %s as literal text without stalling",
+		async (_label, adversarial) => {
+			mocked.mockResolvedValue({
+				status: "ok",
+				doc: {
+					text: adversarial,
+					assetBase: "https://catalog.example.test/assets/work-area/r2/",
+				},
+			});
+			const started = performance.now();
+			render(
+				<EntryUsageDoc
+					contentId="work-area"
+					revision={1}
+					fileName="usage.md"
+				/>,
+			);
+
+			await waitFor(() =>
+				expect(document.body.textContent).toContain(adversarial.slice(0, 64)),
+			);
+			// The unmatched run produced no links or images.
+			expect(document.querySelectorAll("a, img")).toHaveLength(0);
+			expect(performance.now() - started).toBeLessThan(4000);
+		},
+	);
 });
