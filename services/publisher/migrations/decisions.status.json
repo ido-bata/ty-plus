@@ -1,0 +1,46 @@
+{
+	"artifacts": [
+		{
+			"artifact": "0001_auth.sql",
+			"status": "active",
+			"decision": "keep",
+			"reason": "Persistent D1 migration history for the /auth/v1 plane (ADR-0009, Issue #1003). Required for every environment that provisions the auth database; applied migrations are never temporary.",
+			"decided_at": "2026-12-19"
+		},
+		{
+			"artifact": "0002_dynamic_catalog.sql",
+			"status": "active",
+			"decision": "keep",
+			"reason": "Persistent D1 migration history for the dynamic catalog plane (ADR-0009, Issue #1004). Required for every environment that provisions the publisher database; applied migrations are never temporary.",
+			"decided_at": "2026-12-19"
+		},
+		{
+			"artifact": "0003_publish_concurrency.sql",
+			"status": "active",
+			"decision": "keep",
+			"reason": "Persistent D1 migration for publish/revoke concurrency invariants (ADR-0009, Issue #1036): state_version optimistic locking, unique published contentId index, per-contentId revision sequences, and the package_assets ownership registry. Required for every environment that runs the dynamic publisher; applied migrations are never temporary.",
+			"decided_at": "2026-12-21"
+		},
+		{
+			"artifact": "0004_provider_identities.sql",
+			"status": "active",
+			"decision": "keep",
+			"reason": "Persistent D1 migration making creator accounts provider-neutral (ADR-0009, Issue #1060): rebuilds auth_creators around a (provider, subject) identity, backfills GitHub subjects from github_user_id, extends auth_oauth_states with provider/nonce/PKCE columns, and rebuilds auth_profiles/auth_sessions against the new table. Required for every environment that runs the dynamic publisher; applied migrations are never temporary.",
+			"decided_at": "2026-12-24"
+		},
+		{
+			"artifact": "0005_listings.sql",
+			"status": "active",
+			"decision": "keep",
+			"reason": "Persistent D1 migration for external canonical listings (Issue #1188, design #1182): listing payload + canonical_url dedupe key + operator hold columns on packages, append-only consent_records, and public disputes intake with receipt numbers (including the keyed `ip_hash` column backing the per-IP intake cap). Required for every environment that runs the dynamic publisher; applied migrations are never temporary.",
+			"decided_at": "2026-12-21"
+		},
+		{
+			"artifact": "0006_work_links.sql",
+			"status": "active",
+			"decision": "keep",
+			"reason": "Persistent D1 table for author SNS links (Issue #1190): validated profile + announcement URLs scoped per package (community works) or per contentId (official works), with the normalized account handle backing the author-consistency check and the optional work_version tag driving version-scoped visibility. Required for every environment that runs the dynamic publisher; applied migrations are never temporary.",
+			"decided_at": "2026-12-31"
+		}
+	]
+}

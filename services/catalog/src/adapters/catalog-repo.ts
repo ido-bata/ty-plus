@@ -8,6 +8,10 @@ import type {
 	ExternalListing,
 	TyPlusManifest,
 } from "../contract/types";
+import {
+	projectPublicWorkLinks,
+	type WorkLinkRecord,
+} from "../contract/work-links";
 import { type PackageRow, SqlPackageRepo } from "./package-repo";
 
 /**
@@ -24,8 +28,13 @@ export class SqlCatalogRepo extends SqlPackageRepo implements CatalogRepo {
 	/** Every currently published entry (unpaginated), for manifest builds. */
 	async listPublishedEntries(): Promise<CatalogEntry[]> {
 		const packages = await this.listPublishedPackages();
+		const linksByPackage = await this.listWorkLinksByPackageIds(
+			packages.map((pkg) => pkg.packageId),
+		);
 		return packages
-			.map(packageToEntry)
+			.map((pkg) =>
+				packageToEntry(pkg, linksByPackage.get(pkg.packageId) ?? []),
+			)
 			.filter((entry): entry is CatalogEntry => entry !== null);
 	}
 
@@ -36,7 +45,8 @@ export class SqlCatalogRepo extends SqlPackageRepo implements CatalogRepo {
 		if (!pkg || pkg.held) {
 			return null;
 		}
-		return packageToEntry(pkg);
+		const links = await this.listWorkLinksByPackage(pkg.packageId);
+		return packageToEntry(pkg, links);
 	}
 
 	async searchEntries(query: CatalogSearchQuery): Promise<CatalogSearchResult> {
@@ -83,7 +93,10 @@ export function publishedAssetKey(
 	return `assets/${contentId}/r${revision}/${fileName}`;
 }
 
-function packageToEntry(pkg: PackageRow): CatalogEntry | null {
+function packageToEntry(
+	pkg: PackageRow,
+	links: readonly WorkLinkRecord[] = [],
+): CatalogEntry | null {
 	if (pkg.status !== "published" || !pkg.publishedAt) {
 		return null;
 	}
@@ -91,7 +104,7 @@ function packageToEntry(pkg: PackageRow): CatalogEntry | null {
 	// project `files: []` plus the public `listing` projection. The
 	// manifest path below stays authoritative for archive packages.
 	if (pkg.listingPayload) {
-		return listingToEntry(pkg, pkg.listingPayload);
+		return listingToEntry(pkg, pkg.listingPayload, links);
 	}
 	const manifest = pkg.manifest as TyPlusManifest | undefined;
 	if (
@@ -132,6 +145,15 @@ function packageToEntry(pkg: PackageRow): CatalogEntry | null {
 	if (manifest.compatibility) {
 		entry.compatibility = manifest.compatibility;
 	}
+	// Archive packages are self-published: links always project under the
+	// author relation (Issue #1190).
+	Object.assign(
+		entry,
+		projectPublicWorkLinks(links, {
+			authorRelation: true,
+			currentVersion: pkg.publishedVersion ?? pkg.version,
+		}),
+	);
 	return entry;
 }
 
@@ -144,6 +166,7 @@ function packageToEntry(pkg: PackageRow): CatalogEntry | null {
 function listingToEntry(
 	pkg: PackageRow,
 	payload: NonNullable<PackageRow["listingPayload"]>,
+	links: readonly WorkLinkRecord[] = [],
 ): CatalogEntry | null {
 	const listing = payload.listing as ExternalListing | undefined;
 	if (!listing || listing.targets.length === 0) {
@@ -206,6 +229,15 @@ function listingToEntry(
 	if (payload.compatibility) {
 		entry.compatibility = payload.compatibility;
 	}
+	// Third-party listings never project author links: an introducer's
+	// SNS is not the author's (Issue #1190).
+	Object.assign(
+		entry,
+		projectPublicWorkLinks(links, {
+			authorRelation: listing.relation === "author",
+			currentVersion: pkg.publishedVersion ?? pkg.version,
+		}),
+	);
 	return entry;
 }
 

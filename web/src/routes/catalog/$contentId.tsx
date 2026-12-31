@@ -32,44 +32,63 @@ export const Route = createFileRoute("/catalog/$contentId")({
 		return result;
 	},
 	notFoundComponent: CatalogNotFound,
-	head: ({ loaderData, params }) => ({
-		meta:
-			loaderData?.status === "ok"
-				? [
-						{
-							title: i18n.t("catalog.detail.metaTitle", {
-								ns: "web",
-								title: loaderData.entry.title,
-								name: SITE.name,
-							}),
-						},
-						{
-							property: "og:title",
-							content: i18n.t("catalog.detail.metaTitle", {
-								ns: "web",
-								title: loaderData.entry.title,
-								name: SITE.name,
-							}),
-						},
-						{
-							property: "og:url",
-							content: `${SITE.url}/catalog/${params.contentId}`,
-						},
-						...(loaderData.entry.description
-							? [
-									{
-										name: "description",
-										content: loaderData.entry.description,
-									},
-								]
-							: []),
-					]
-				: [
-						{
-							title: i18n.t("catalog.detail.notFoundTitle", { ns: "web" }),
-						},
-					],
-	}),
+	head: ({ loaderData, params }) => {
+		if (loaderData?.status !== "ok") {
+			return {
+				meta: [
+					{
+						title: i18n.t("catalog.detail.notFoundTitle", { ns: "web" }),
+					},
+				],
+			};
+		}
+		const { entry } = loaderData;
+		// Share/OG text names the work, its author and purpose (Issue
+		// #1190) so unfurls carry enough context without opening the page.
+		const ogDescription = entry.description
+			? i18n.t("catalog.detail.ogDescription", {
+					ns: "web",
+					title: entry.title,
+					author: entry.author.name,
+					purpose: entry.description,
+				})
+			: i18n.t("catalog.detail.ogDescriptionShort", {
+					ns: "web",
+					title: entry.title,
+					author: entry.author.name,
+				});
+		return {
+			meta: [
+				{
+					title: i18n.t("catalog.detail.metaTitle", {
+						ns: "web",
+						title: entry.title,
+						name: SITE.name,
+					}),
+				},
+				{
+					property: "og:title",
+					content: i18n.t("catalog.detail.metaTitle", {
+						ns: "web",
+						title: entry.title,
+						name: SITE.name,
+					}),
+				},
+				{
+					property: "og:description",
+					content: ogDescription,
+				},
+				{
+					property: "og:url",
+					content: `${SITE.url}/catalog/${params.contentId}`,
+				},
+				{
+					name: "description",
+					content: entry.description ?? ogDescription,
+				},
+			],
+		};
+	},
 	component: CatalogDetailPage,
 });
 

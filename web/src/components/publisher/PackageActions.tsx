@@ -20,6 +20,7 @@ import type {
 import { cluster, stack } from "../../styles/layout";
 import * as s from "../../styles/site";
 import { ListingForm } from "./ListingForm";
+import { WorkLinksForm } from "./WorkLinksForm";
 
 const GITHUB_REPO_PATTERN = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 
@@ -676,6 +677,9 @@ export function PackageActions({
 	// External canonical listings carry no archive and no GitHub source —
 	// their update path is PUT …/listing, and publish/revoke still apply.
 	const isListing = pkg.listing !== undefined;
+	// Third-party listings cannot carry author links (Issue #1190) — the
+	// server rejects the write, so the editor is hidden up front.
+	const linksAllowed = pkg.listing?.relation !== "third-party";
 	return (
 		<div className={stack({ gap: 3 })}>
 			<ActionWarning
@@ -716,6 +720,7 @@ export function PackageActions({
 					onChanged={handleChanged}
 				/>
 			) : null}
+			{linksAllowed ? <WorkLinksForm pkg={pkg} publisher={publisher} /> : null}
 			{pkg.status === "published" ? (
 				<RevokeButton
 					pkg={pkg}

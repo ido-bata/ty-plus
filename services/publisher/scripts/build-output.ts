@@ -8,7 +8,7 @@
  *   bun run services/publisher/scripts/build-output.ts --mode preview
  *
  * Pipeline:
- *   1. bundle   — bundle `src/worker-entry.ts` into `dist/worker.js`
+ *   1. bundle   — bundle `src/worker/entry.ts` into `dist/worker.js`
  *                 (build-worker.ts)
  *   2. assemble — write the cf CLI Build Output v1 layout at
  *                 `.cloudflare/output/v1/`:

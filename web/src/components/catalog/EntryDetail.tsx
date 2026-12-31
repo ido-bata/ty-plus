@@ -20,6 +20,7 @@ import { EntryDownload } from "./acquisition/EntryDownload";
 import { EntryShare } from "./acquisition/EntryShare";
 import { DisputeForm } from "./entry/DisputeForm";
 import { ListingPanel } from "./entry/ListingPanel";
+import { WorkLinks } from "./entry/WorkLinks";
 import { EntryUsageDoc } from "./UsageDoc";
 
 const layout = css({
@@ -271,10 +272,10 @@ export function EntryDetail({
 					) : null}
 				</div>
 				<p className={metaLine}>
-					{entry.author.url ? (
+					{entry.author.url || entry.authorProfile ? (
 						<a
 							className={s.accentLink}
-							href={entry.author.url}
+							href={entry.author.url ?? entry.authorProfile?.url}
 							rel="noopener noreferrer"
 						>
 							{entry.author.name}
@@ -297,7 +298,12 @@ export function EntryDetail({
 					<span aria-hidden>·</span>
 					<span>{formatPublishedDate(entry.publishedAt, i18n.language)}</span>
 					<span aria-hidden>·</span>
-					<EntryShare contentId={entry.contentId} />
+					<EntryShare
+						contentId={entry.contentId}
+						title={entry.title}
+						author={entry.author.name}
+						purpose={entry.description}
+					/>
 				</p>
 			</div>
 
@@ -355,6 +361,12 @@ export function EntryDetail({
 							</Notice>
 						</div>
 					) : null}
+					{/* Author SNS surface (Issue #1190): acquisition-adjacent
+					    for hosted works (next to the download action) and
+					    source-adjacent for listings (inside the same panel as
+					    the canonical targets). Renders nothing when the work
+					    carries no projected links. */}
+					<WorkLinks entry={entry} />
 					<details className={details}>
 						<summary className={detailsSummary}>
 							{t("catalog.detail.detailsToggle")}

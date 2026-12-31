@@ -372,7 +372,9 @@
 			"usageUnverified": "此作品未附带使用说明文档——请将使用条件视为未经验证。",
 			"usageDocFailed": "无法加载使用说明——该文件仍列在“详情”中。",
 			"compatibilityUnknown": "未注明",
-			"figureUnavailable": "图片加载失败——该文件仍列在“详情”中。"
+			"figureUnavailable": "图片加载失败——该文件仍列在“详情”中。",
+			"ogDescription": "{{author}} 的 {{title}} — {{purpose}}",
+			"ogDescriptionShort": "{{author}} 的 {{title}}"
 		},
 		"publishLink": "发布或管理自己的内容",
 		"download": {
@@ -428,6 +430,13 @@
 			"errors": {
 				"replyTo": "请输入电子邮件地址或 https:// URL。"
 			}
+		},
+		"workLinks": {
+			"authorProfile": "{{provider}} 上的作者",
+			"postOn": "{{provider}} 帖子",
+			"announcements": "公告",
+			"like": "喜欢",
+			"repost": "转发"
 		}
 	},
 	"dashboard": {
@@ -623,6 +632,31 @@
 			"lookupNone": "没有现有列表使用此 URL。",
 			"lookupFound": "此 URL 已被列出：",
 			"lookupManageable": "你的列表 — 可编辑"
+		},
+		"links": {
+			"toggle": "社交链接",
+			"formLabel": "作者社交链接",
+			"hint": "关联你的作者主页和公告帖子（X、Bluesky、GitHub）。访客会在公开目录页面看到它们；保存空列表将移除所有链接。",
+			"loading": "正在加载链接…",
+			"empty": "暂无链接。",
+			"kindLabel": "类型",
+			"providerLabel": "服务",
+			"urlLabel": "URL",
+			"versionLabel": "版本（可选）",
+			"versionHint": "SemVer 标签 — 仅当该版本为当前版本时才显示帖子。",
+			"remove": "移除",
+			"addProfile": "添加主页",
+			"addAnnouncement": "添加公告",
+			"save": "保存链接",
+			"saving": "正在保存…",
+			"saved": "链接已保存。",
+			"kinds": {
+				"author-profile": "作者主页",
+				"announcement": "公告帖子"
+			},
+			"errors": {
+				"emptyUrl": "每个链接都需要 URL。"
+			}
 		}
 	},
 	"policies": {

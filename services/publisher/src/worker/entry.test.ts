@@ -1,12 +1,12 @@
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createD1AuthStore } from "./auth/d1/store";
-import { SESSION_COOKIE_NAME } from "./auth/handler";
-import { sha256Hex } from "./auth/oauth/crypto";
-import type { PublisherWorkerEnv } from "./index";
-import { createSqliteD1Database } from "./testkit/d1-sqlite";
-import { createMemoryR2Bucket } from "./testkit/r2-memory";
-import workerEntry from "./worker-entry";
+import { createD1AuthStore } from "../auth/d1/store";
+import { SESSION_COOKIE_NAME } from "../auth/handler";
+import { sha256Hex } from "../auth/oauth/crypto";
+import type { PublisherWorkerEnv } from "../index";
+import { createSqliteD1Database } from "../testkit/d1-sqlite";
+import { createMemoryR2Bucket } from "../testkit/r2-memory";
+import workerEntry from "./entry";
 
 /**
  * Worker-entry wiring test: the bundled entry shape (`fetch(request, env)`)
@@ -22,8 +22,9 @@ const MIGRATIONS = [
 	"0003_publish_concurrency.sql",
 	"0004_provider_identities.sql",
 	"0005_listings.sql",
+	"0006_work_links.sql",
 ].map((file) =>
-	readFileSync(new URL(`../migrations/${file}`, import.meta.url), "utf8"),
+	readFileSync(new URL(`../../migrations/${file}`, import.meta.url), "utf8"),
 );
 
 const OFFICIAL_ORIGIN = "https://official-catalog.test";

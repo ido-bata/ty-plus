@@ -1,3 +1,9 @@
+import type {
+	CatalogWorkLink,
+	WorkLinkInput,
+	WorkLinkRecord,
+} from "./work-links";
+
 /**
  * Wire-level types for the R1 online catalog service (ADR-0008, #982).
  *
@@ -150,6 +156,15 @@ export interface CatalogEntry {
 	files: CatalogEntryFile[];
 	/** Present only on external-listing entries (no hosted bytes). */
 	listing?: CatalogListing;
+	/**
+	 * Author-attached SNS surface (Issue #1190): the declared author
+	 * profile and original announcement posts. Present only when the
+	 * publisher registered validated links and the entry's relation is
+	 * `author` (or it is a self-published archive entry) — third-party
+	 * listings never carry these fields.
+	 */
+	authorProfile?: CatalogWorkLink;
+	announcements?: CatalogWorkLink[];
 	thumbnailUrl?: string;
 	publishedAt: string;
 }
@@ -533,6 +548,21 @@ export interface PackageHoldRequest {
 /** Body of POST /publisher/v1/moderation/disputes/{id}/status. */
 export interface DisputeStatusRequest {
 	status: DisputeStatus;
+}
+
+/**
+ * Body of PUT /publisher/v1/packages/{id}/links and
+ * PUT /publisher/v1/contents/{contentId}/links (Issue #1190). Full
+ * replacement of the work's SNS link set; an empty array removes every
+ * link (the author's removal path).
+ */
+export interface WorkLinksUpdateRequest {
+	links: WorkLinkInput[];
+}
+
+/** Response of the work-links GET/PUT endpoints. */
+export interface WorkLinksResponse {
+	items: WorkLinkRecord[];
 }
 
 export type PublisherErrorCode =

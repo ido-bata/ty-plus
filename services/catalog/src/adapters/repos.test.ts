@@ -16,6 +16,7 @@ const MIGRATION_SQL = [
 	"0002_dynamic_catalog.sql",
 	"0003_publish_concurrency.sql",
 	"0005_listings.sql",
+	"0006_work_links.sql",
 ]
 	.map((file) =>
 		readFileSync(

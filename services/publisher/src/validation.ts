@@ -8,11 +8,13 @@ import {
 	type ListingLicense,
 	type ListingLookupRequest,
 	type ListingTarget,
+	type NormalizedWorkLink,
 	PACKAGE_SEMVER_PATTERN,
 	type PackageCreateRequest,
 	type PackageHoldRequest,
 	type ReportCreateRequest,
 	type ReportReason,
+	validateWorkLinkSet,
 } from "@ty-plus/catalog";
 
 /**
@@ -108,6 +110,7 @@ const DISPUTE_KEYS = new Set([
 ]);
 const HOLD_KEYS = new Set(["reason"]);
 const DISPUTE_STATUS_KEYS = new Set(["status"]);
+const WORK_LINKS_KEYS = new Set(["links"]);
 
 function isObject(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -705,6 +708,30 @@ export function validatePackageHoldRequest(
 		return { ok: false, message: "reason is required." };
 	}
 	return { ok: true, value: { reason } };
+}
+
+/**
+ * Body of PUT /publisher/v1/packages/{id}/links and
+ * PUT /publisher/v1/contents/{contentId}/links (Issue #1190). The link
+ * set itself is validated by the shared contract module — allowlisted
+ * hosts/paths, provider inference, and the announcement↔profile account
+ * consistency rule all live in `validateWorkLinkSet`.
+ */
+export function validateWorkLinksUpdateRequest(
+	body: unknown,
+): ValidationResult<{ links: NormalizedWorkLink[] }> {
+	if (!isObject(body)) {
+		return { ok: false, message: "Body must be a JSON object." };
+	}
+	const badKey = onlyKeys(body, WORK_LINKS_KEYS);
+	if (badKey !== null) {
+		return { ok: false, message: badKey };
+	}
+	const result = validateWorkLinkSet(body.links);
+	if (!result.ok) {
+		return { ok: false, message: result.message };
+	}
+	return { ok: true, value: { links: result.value } };
 }
 
 export function validateDisputeStatusRequest(

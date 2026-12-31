@@ -74,7 +74,27 @@ export {
 	TERMS_OF_SERVICE_VERSION,
 	type TyPlusManifest,
 	type TyPlusManifestInstall,
+	type WorkLinksResponse,
+	type WorkLinksUpdateRequest,
 } from "./contract/types";
+export {
+	type CatalogWorkLink,
+	type CatalogWorkLinks,
+	MAX_ANNOUNCEMENTS,
+	MAX_AUTHOR_PROFILES,
+	MAX_WORK_LINKS,
+	type NormalizedWorkLink,
+	parseWorkLinkUrl,
+	projectPublicWorkLinks,
+	validateWorkLinkSet,
+	WORK_LINK_KINDS,
+	WORK_LINK_PROVIDERS,
+	type WorkLinkInput,
+	type WorkLinkKind,
+	type WorkLinkProvider,
+	type WorkLinkRecord,
+	type WorkLinkSetResult,
+} from "./contract/work-links";
 export type { CatalogAssetSource } from "./handler/router";
 export {
 	CatalogUnavailableError,

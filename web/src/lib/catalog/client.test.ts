@@ -249,6 +249,28 @@ describe("parsers", () => {
 		expect(parsed).not.toHaveProperty("futureField");
 	});
 
+	it("parseCatalogEntry parses projected work links and drops malformed ones", () => {
+		const parsed = parseCatalogEntry({
+			...entryFixture,
+			authorProfile: { provider: "x", url: "https://x.com/author" },
+			announcements: [
+				{
+					provider: "x",
+					url: "https://x.com/author/status/1",
+				},
+				{ provider: "myspace", url: "https://x.com/a" },
+				{ provider: "bluesky", url: "http://bsky.app/profile/a.bsky.social" },
+			],
+		});
+		expect(parsed?.authorProfile).toEqual({
+			provider: "x",
+			url: "https://x.com/author",
+		});
+		expect(parsed?.announcements).toEqual([
+			{ provider: "x", url: "https://x.com/author/status/1" },
+		]);
+	});
+
 	it("parseCatalogEntry rejects malformed entries", () => {
 		expect(parseCatalogEntry(null)).toBeNull();
 		expect(parseCatalogEntry({ ...entryFixture, revision: 0 })).toBeNull();

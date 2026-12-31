@@ -24,6 +24,8 @@ import type {
 	ReportCreateRequest,
 	ReportRecord,
 	TyPlusManifest,
+	WorkLinksResponse,
+	WorkLinksUpdateRequest,
 } from "./types";
 
 /**
@@ -144,6 +146,8 @@ export interface ServiceContractValidators {
 	disputeCreateRequest: (value: unknown) => boolean;
 	disputeReceipt: (value: unknown) => boolean;
 	consentRecord: (value: unknown) => boolean;
+	workLinksUpdateRequest: (value: unknown) => boolean;
+	workLinksResponse: (value: unknown) => boolean;
 }
 
 function createAjv(): Ajv2020 {
@@ -212,6 +216,14 @@ export function loadServiceContractValidators(
 		schemasDir,
 		"defs/consentRecord.schema.json",
 	);
+	const workLinksUpdateRequestSchema = readSchema(
+		schemasDir,
+		"defs/sns/workLinksUpdateRequest.schema.json",
+	);
+	const workLinksResponseSchema = readSchema(
+		schemasDir,
+		"defs/sns/workLinksResponse.schema.json",
+	);
 
 	ajv.addSchema([
 		manifestSchema,
@@ -229,6 +241,8 @@ export function loadServiceContractValidators(
 		disputeCreateRequestSchema,
 		disputeReceiptSchema,
 		consentRecordSchema,
+		workLinksUpdateRequestSchema,
+		workLinksResponseSchema,
 	]);
 
 	const manifest = ajv.compile(manifestSchema);
@@ -246,6 +260,8 @@ export function loadServiceContractValidators(
 	const disputeCreateRequest = ajv.compile(disputeCreateRequestSchema);
 	const disputeReceipt = ajv.compile(disputeReceiptSchema);
 	const consentRecord = ajv.compile(consentRecordSchema);
+	const workLinksUpdateRequest = ajv.compile(workLinksUpdateRequestSchema);
+	const workLinksResponse = ajv.compile(workLinksResponseSchema);
 
 	return {
 		manifest: (value) => manifest(value) as boolean,
@@ -263,6 +279,8 @@ export function loadServiceContractValidators(
 		disputeCreateRequest: (value) => disputeCreateRequest(value) as boolean,
 		disputeReceipt: (value) => disputeReceipt(value) as boolean,
 		consentRecord: (value) => consentRecord(value) as boolean,
+		workLinksUpdateRequest: (value) => workLinksUpdateRequest(value) as boolean,
+		workLinksResponse: (value) => workLinksResponse(value) as boolean,
 	};
 }
 
@@ -369,4 +387,18 @@ export function isConsentRecord(
 	validators: ServiceContractValidators,
 ): value is ConsentRecord {
 	return validators.consentRecord(value);
+}
+
+export function isWorkLinksUpdateRequest(
+	value: unknown,
+	validators: ServiceContractValidators,
+): value is WorkLinksUpdateRequest {
+	return validators.workLinksUpdateRequest(value);
+}
+
+export function isWorkLinksResponse(
+	value: unknown,
+	validators: ServiceContractValidators,
+): value is WorkLinksResponse {
+	return validators.workLinksResponse(value);
 }

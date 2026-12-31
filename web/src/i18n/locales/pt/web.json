@@ -373,7 +373,9 @@
 			"usageUnverified": "Esta obra não inclui um documento de uso — considere as condições de uso não verificadas.",
 			"usageDocFailed": "Não foi possível carregar as notas de uso — o ficheiro continua listado em «Detalhes».",
 			"compatibilityUnknown": "Não especificado",
-			"figureUnavailable": "Não foi possível carregar a figura — o ficheiro continua listado em «Detalhes»."
+			"figureUnavailable": "Não foi possível carregar a figura — o ficheiro continua listado em «Detalhes».",
+			"ogDescription": "{{title}} por {{author}} — {{purpose}}",
+			"ogDescriptionShort": "{{title}} por {{author}}"
 		},
 		"publishLink": "Publique ou gerencie seu próprio conteúdo",
 		"download": {
@@ -429,6 +431,13 @@
 			"errors": {
 				"replyTo": "Introduza um endereço de email ou um URL https://."
 			}
+		},
+		"workLinks": {
+			"authorProfile": "Autor no {{provider}}",
+			"postOn": "Publicação no {{provider}}",
+			"announcements": "Anúncios",
+			"like": "Curtir",
+			"repost": "Republicar"
 		}
 	},
 	"dashboard": {
@@ -624,6 +633,31 @@
 			"lookupNone": "Nenhuma listagem existente usa este URL.",
 			"lookupFound": "Este URL já está listado:",
 			"lookupManageable": "seu — editável"
+		},
+		"links": {
+			"toggle": "Links sociais",
+			"formLabel": "Links sociais do autor",
+			"hint": "Associe seu perfil de autor e publicações de anúncio (X, Bluesky, GitHub). Os visitantes os veem na página pública do catálogo; salvar uma lista vazia remove todos os links.",
+			"loading": "Carregando links…",
+			"empty": "Ainda não há links.",
+			"kindLabel": "Tipo",
+			"providerLabel": "Provedor",
+			"urlLabel": "URL",
+			"versionLabel": "Versão (opcional)",
+			"versionHint": "Etiqueta SemVer — a publicação só aparece enquanto esta versão for a atual.",
+			"remove": "Remover",
+			"addProfile": "Adicionar perfil",
+			"addAnnouncement": "Adicionar anúncio",
+			"save": "Salvar links",
+			"saving": "Salvando…",
+			"saved": "Links salvos.",
+			"kinds": {
+				"author-profile": "Perfil de autor",
+				"announcement": "Anúncio"
+			},
+			"errors": {
+				"emptyUrl": "Todo link precisa de uma URL."
+			}
 		}
 	},
 	"policies": {

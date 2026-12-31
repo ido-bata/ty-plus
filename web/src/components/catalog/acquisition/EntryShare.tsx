@@ -20,12 +20,27 @@ const manualBlock = css({
  * as a compact auxiliary control inside the entry's meta line so it
  * never competes with the primary acquisition action. When the
  * clipboard API refuses (permissions, insecure context, older webviews)
- * the full URL is revealed in a selectable field for manual copy.
+ * the full share text is revealed in a selectable field for manual
+ * copy.
+ *
+ * The shared text names the work, its author and purpose (Issue #1190)
+ * so a pasted link carries enough context to be recognized; the
+ * canonical URL remains the last line.
  *
  * All rendered nodes are phrasing content (button, spans, input) so the
  * control can sit inside the meta line's <p>.
  */
-export function EntryShare({ contentId }: { contentId: string }) {
+export function EntryShare({
+	contentId,
+	title,
+	author,
+	purpose,
+}: {
+	contentId: string;
+	title?: string;
+	author?: string;
+	purpose?: string;
+}) {
 	const { t } = useTranslation("web");
 	const [copied, setCopied] = useState(false);
 	const [manual, setManual] = useState(false);
@@ -34,11 +49,19 @@ export function EntryShare({ contentId }: { contentId: string }) {
 	// The share field only renders after a client-side copy attempt, so the
 	// URL is always built from the live origin — never a hardcoded host.
 	const shareUrl = () => catalogShareUrl(window.location.origin, contentId);
+	const shareText = () => {
+		const lines = [
+			title && author ? `${title} — ${author}` : (title ?? author),
+			purpose,
+			shareUrl(),
+		].filter((line): line is string => Boolean(line));
+		return lines.join("\n");
+	};
 
 	const copy = async () => {
 		setCopied(false);
 		try {
-			await navigator.clipboard.writeText(shareUrl());
+			await navigator.clipboard.writeText(shareText());
 			setCopied(true);
 			setManual(false);
 		} catch {
@@ -74,7 +97,7 @@ export function EntryShare({ contentId }: { contentId: string }) {
 					<Input
 						ref={urlRef}
 						readOnly
-						value={shareUrl()}
+						value={shareText()}
 						aria-label={t("catalog.share.urlLabel")}
 						onFocus={(e) => e.currentTarget.select()}
 					/>

@@ -373,7 +373,9 @@
 			"usageUnverified": "Esta obra no incluye un documento de uso — considera las condiciones de uso como no verificadas.",
 			"usageDocFailed": "No se pudieron cargar las notas de uso; el archivo sigue figurando en «Detalles».",
 			"compatibilityUnknown": "No especificado",
-			"figureUnavailable": "No se pudo cargar la figura — el archivo sigue figurando en «Detalles»."
+			"figureUnavailable": "No se pudo cargar la figura — el archivo sigue figurando en «Detalles».",
+			"ogDescription": "{{title}} de {{author}} — {{purpose}}",
+			"ogDescriptionShort": "{{title}} de {{author}}"
 		},
 		"publishLink": "Publica o gestiona tu propio contenido",
 		"download": {
@@ -429,6 +431,13 @@
 			"errors": {
 				"replyTo": "Introduce un correo electrónico o una URL https://."
 			}
+		},
+		"workLinks": {
+			"authorProfile": "Autor en {{provider}}",
+			"postOn": "Publicación en {{provider}}",
+			"announcements": "Anuncios",
+			"like": "Me gusta",
+			"repost": "Republicar"
 		}
 	},
 	"dashboard": {
@@ -624,6 +633,31 @@
 			"lookupNone": "Ninguna ficha existente usa esta URL.",
 			"lookupFound": "Esta URL ya está registrada:",
 			"lookupManageable": "tuya — editable"
+		},
+		"links": {
+			"toggle": "Enlaces sociales",
+			"formLabel": "Enlaces sociales del autor",
+			"hint": "Vincula tu perfil de autor y tus publicaciones de anuncio (X, Bluesky, GitHub). Los visitantes los ven en la página pública del catálogo; guardar una lista vacía elimina todos los enlaces.",
+			"loading": "Cargando enlaces…",
+			"empty": "Aún no hay enlaces.",
+			"kindLabel": "Tipo",
+			"providerLabel": "Proveedor",
+			"urlLabel": "URL",
+			"versionLabel": "Versión (opcional)",
+			"versionHint": "Etiqueta SemVer — la publicación solo se muestra mientras esta versión sea la actual.",
+			"remove": "Quitar",
+			"addProfile": "Añadir perfil",
+			"addAnnouncement": "Añadir anuncio",
+			"save": "Guardar enlaces",
+			"saving": "Guardando…",
+			"saved": "Enlaces guardados.",
+			"kinds": {
+				"author-profile": "Perfil de autor",
+				"announcement": "Anuncio"
+			},
+			"errors": {
+				"emptyUrl": "Cada enlace necesita una URL."
+			}
 		}
 	},
 	"policies": {

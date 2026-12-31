@@ -128,6 +128,16 @@ function makePublisher(
 			(impls.updateListing ??
 				(async () => DRAFT)) as PublisherClient["updateListing"],
 		) as PublisherClient["updateListing"],
+		getWorkLinks: wrap(
+			"getWorkLinks",
+			(impls.getWorkLinks ??
+				(async () => ({ items: [] }))) as PublisherClient["getWorkLinks"],
+		) as PublisherClient["getWorkLinks"],
+		putWorkLinks: wrap(
+			"putWorkLinks",
+			(impls.putWorkLinks ??
+				(async () => ({ items: [] }))) as PublisherClient["putWorkLinks"],
+		) as PublisherClient["putWorkLinks"],
 		createDispute: wrap(
 			"createDispute",
 			(impls.createDispute ??

@@ -1,0 +1,50 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://ty-plus.dev/publisher/v1/workLinksResponse.schema.json",
+	"title": "Work links response",
+	"description": "Response of GET/PUT /publisher/v1/packages/{id}/links and GET/PUT /publisher/v1/contents/{contentId}/links (Issue #1190). `items` are stored link records; `account` and ids are internal audit data, never projected publicly.",
+	"type": "object",
+	"required": ["items"],
+	"additionalProperties": false,
+	"properties": {
+		"items": {
+			"type": "array",
+			"items": {
+				"type": "object",
+				"required": [
+					"linkId",
+					"contentId",
+					"creatorId",
+					"kind",
+					"provider",
+					"url",
+					"account",
+					"createdAt",
+					"updatedAt"
+				],
+				"additionalProperties": false,
+				"properties": {
+					"linkId": { "type": "string" },
+					"contentId": { "type": "string" },
+					"packageId": { "type": "string" },
+					"creatorId": { "type": "string" },
+					"kind": {
+						"enum": ["author-profile", "announcement"]
+					},
+					"provider": {
+						"enum": ["x", "bluesky", "github"]
+					},
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"maxLength": 2048
+					},
+					"account": { "type": "string", "maxLength": 253 },
+					"version": { "type": "string", "maxLength": 200 },
+					"createdAt": { "type": "string", "format": "date-time" },
+					"updatedAt": { "type": "string", "format": "date-time" }
+				}
+			}
+		}
+	}
+}
