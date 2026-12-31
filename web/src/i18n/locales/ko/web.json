@@ -370,8 +370,9 @@
 			"usageTitle": "사용 방법",
 			"usageAuthor": "설치 및 사용 방법은 작성자가 제공합니다. 위의 출처 링크를 확인하세요.",
 			"usageUnverified": "이 작품에는 작성자의 안내가 공개되어 있지 않습니다. 사용 조건을 미확인으로 간주하세요.",
-			"usageDocFailed": "사용 설명을 불러오지 못했습니다. 파일은 아래 목록에서 받을 수 있습니다.",
-			"compatibilityUnknown": "미기재"
+			"usageDocFailed": "사용 설명을 불러오지 못했습니다. 파일은 '세부 정보'에 그대로 표시됩니다.",
+			"compatibilityUnknown": "미기재",
+			"figureUnavailable": "그림을 불러오지 못했습니다. 파일은 '세부 정보'에 그대로 표시됩니다."
 		},
 		"publishLink": "내 콘텐츠 게시 및 관리",
 		"download": {
@@ -389,7 +390,6 @@
 		},
 		"share": {
 			"copy": "링크 복사",
-			"note": "이 작품의 페이지만 공유됩니다. 검색 필터와 세션은 공유되지 않습니다.",
 			"copied": "링크를 복사했습니다.",
 			"manualHint": "복사에 실패했습니다. 아래 URL을 선택해 직접 복사하세요.",
 			"urlLabel": "공유 URL"

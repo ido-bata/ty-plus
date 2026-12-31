@@ -93,6 +93,32 @@ async function step(
 
 const url = (path: string) => new URL(path, baseUrl).href;
 
+/** Wait until every catalog figure on the page has actually decoded.
+ *  A screenshot must never capture a not-yet-loaded frame, and a figure
+ *  whose fetch failed must surface as a verification failure here — the
+ *  component swaps it for a muted fallback note. */
+async function waitForFigures(page: Page): Promise<void> {
+	const decoded = await page.evaluate(() =>
+		Promise.all(
+			[...document.querySelectorAll<HTMLImageElement>("figure img")].map(
+				(img) =>
+					new Promise<boolean>((resolve) => {
+						const done = (ok: boolean) => resolve(ok);
+						setTimeout(() => done(false), 20000);
+						if (img.complete) {
+							done(img.naturalWidth > 0);
+							return;
+						}
+						img.addEventListener("load", () => done(img.naturalWidth > 0));
+						img.addEventListener("error", () => done(false));
+					}),
+			),
+		),
+	);
+	if (decoded.some((ok) => !ok))
+		throw new Error("a catalog figure did not finish loading");
+}
+
 const browser = await chromium.launch();
 const meta = {
 	baseUrl,
@@ -268,6 +294,7 @@ for (const vp of [
 				.filter({ hasText: /work area/i })
 				.waitFor({ state: "visible" });
 			const h1 = await page.locator("h1").first().textContent();
+			await waitForFigures(page);
 			return `path=${path} h1="${h1?.trim()}"`;
 		},
 		p("j2-detail"),
@@ -661,6 +688,7 @@ for (const vp of [
 				.getByRole("button", { name: /ダウンロード|準備中/ })
 				.first()
 				.waitFor({ state: "visible" });
+			await waitForFigures(page);
 			const overflow = await page.evaluate(
 				() => document.documentElement.scrollWidth - window.innerWidth,
 			);
@@ -728,6 +756,7 @@ for (const vp of [
 				.getByRole("button", { name: /ダウンロード|準備中/ })
 				.first()
 				.waitFor({ state: "visible", timeout: 10000 });
+			await waitForFigures(page);
 			const overflow = await page.evaluate(
 				() => document.documentElement.scrollWidth - window.innerWidth,
 			);

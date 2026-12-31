@@ -371,8 +371,9 @@
 			"usageTitle": "Cómo usarlo",
 			"usageAuthor": "Las instrucciones de instalación y uso las proporciona el autor; consulta el enlace de origen arriba.",
 			"usageUnverified": "No hay instrucciones del autor publicadas para este trabajo; considera las condiciones de uso como no verificadas.",
-			"usageDocFailed": "No se pudieron cargar las notas de uso; el archivo sigue disponible en la lista de abajo.",
-			"compatibilityUnknown": "No especificado"
+			"usageDocFailed": "No se pudieron cargar las notas de uso; el archivo sigue figurando en «Detalles».",
+			"compatibilityUnknown": "No especificado",
+			"figureUnavailable": "No se pudo cargar la figura — el archivo sigue figurando en «Detalles»."
 		},
 		"publishLink": "Publica o gestiona tu propio contenido",
 		"download": {
@@ -390,7 +391,6 @@
 		},
 		"share": {
 			"copy": "Copiar enlace",
-			"note": "Solo se comparte la página de esta obra: los filtros de búsqueda y tu sesión siguen siendo privados.",
 			"copied": "Enlace copiado.",
 			"manualHint": "Error al copiar — selecciona la URL de abajo y cópiala manualmente.",
 			"urlLabel": "URL para compartir"

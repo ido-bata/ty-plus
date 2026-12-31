@@ -370,8 +370,9 @@
 			"usageTitle": "How to use",
 			"usageAuthor": "Installation and usage instructions are provided by the author — see the source link above.",
 			"usageUnverified": "No author instructions are published for this work — treat usage conditions as unverified.",
-			"usageDocFailed": "Usage notes could not be loaded — the file remains available in the list below.",
-			"compatibilityUnknown": "Not specified"
+			"usageDocFailed": "Usage notes could not be loaded — the file remains listed under Details.",
+			"compatibilityUnknown": "Not specified",
+			"figureUnavailable": "Figure could not be loaded — the file remains listed under Details."
 		},
 		"publishLink": "Publish or manage your own content",
 		"download": {
@@ -389,7 +390,6 @@
 		},
 		"share": {
 			"copy": "Copy link",
-			"note": "Shares only this work's page — search filters and your session stay private.",
 			"copied": "Link copied.",
 			"manualHint": "Copy failed — select the URL below and copy it manually.",
 			"urlLabel": "Share URL"

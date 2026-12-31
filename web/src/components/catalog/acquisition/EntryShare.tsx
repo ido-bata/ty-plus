@@ -4,21 +4,26 @@ import { useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
 import { catalogShareUrl } from "../../../lib/catalog/presentation/links";
 
-const row = css({
+const status = css({ color: "text.muted", fontSize: "sm" });
+
+const manualBlock = css({
 	display: "flex",
 	flexDirection: "column",
 	gap: "0.5rem",
+	flexBasis: "100%",
+	minWidth: 0,
 });
-
-const note = css({ color: "text.muted", fontSize: "sm", margin: 0 });
-
-const status = css({ color: "text.muted", fontSize: "sm", margin: 0 });
 
 /**
  * Share one catalog work by its canonical URL only — never search
- * filters, session state or device-local data (Issue #1183). When the
+ * filters, session state or device-local data (Issue #1183). Rendered
+ * as a compact auxiliary control inside the entry's meta line so it
+ * never competes with the primary acquisition action. When the
  * clipboard API refuses (permissions, insecure context, older webviews)
  * the full URL is revealed in a selectable field for manual copy.
+ *
+ * All rendered nodes are phrasing content (button, spans, input) so the
+ * control can sit inside the meta line's <p>.
  */
 export function EntryShare({ contentId }: { contentId: string }) {
 	const { t } = useTranslation("web");
@@ -47,26 +52,25 @@ export function EntryShare({ contentId }: { contentId: string }) {
 	};
 
 	return (
-		<div className={row}>
+		<>
 			<Button
 				type="button"
-				variant="secondary"
-				uiSize="sm"
+				variant="link"
+				uiSize="content"
 				onClick={() => void copy()}
 			>
 				{t("catalog.share.copy")}
 			</Button>
-			<p className={note}>{t("catalog.share.note")}</p>
 			{copied ? (
-				<p className={status} role="status">
+				<span className={status} role="status">
 					{t("catalog.share.copied")}
-				</p>
+				</span>
 			) : null}
 			{manual ? (
-				<div className={row}>
-					<p className={status} role="status">
+				<span className={manualBlock}>
+					<span className={status} role="status">
 						{t("catalog.share.manualHint")}
-					</p>
+					</span>
 					<Input
 						ref={urlRef}
 						readOnly
@@ -74,8 +78,8 @@ export function EntryShare({ contentId }: { contentId: string }) {
 						aria-label={t("catalog.share.urlLabel")}
 						onFocus={(e) => e.currentTarget.select()}
 					/>
-				</div>
+				</span>
 			) : null}
-		</div>
+		</>
 	);
 }

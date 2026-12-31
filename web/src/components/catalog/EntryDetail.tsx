@@ -1,6 +1,6 @@
 import { useRouter } from "@tanstack/react-router";
 import { Badge, Button, Notice, Surface } from "@ty-plus/ui";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
 import { i18n } from "../../i18n";
@@ -122,6 +122,18 @@ const figureCaption = css({
 	marginBlockStart: "0.375rem",
 });
 
+const figureFallback = css({
+	display: "flex",
+	flexDirection: "column",
+	gap: "0.25rem",
+	padding: "1rem",
+	borderRadius: "surface-card",
+	borderWidth: "hairline",
+	borderStyle: "solid",
+	borderColor: "border.subtle",
+	backgroundColor: "surface.widget",
+});
+
 const details = css({ marginBlockStart: "1rem" });
 
 const detailsSummary = css({
@@ -133,6 +145,44 @@ const detailsSummary = css({
 const detailsBody = css({ marginBlockStart: "0.75rem" });
 
 const IMAGE_FILE_RE = /\.(png|jpe?g|webp|gif|avif)$/i;
+
+/** One published figure. A failed fetch never leaves a broken-image
+ *  frame behind — the slot collapses to a muted note naming the file,
+ *  so only figures that actually render are presented as examples. */
+function EntryFigure({
+	assetBase,
+	file,
+	title,
+}: {
+	assetBase: string;
+	file: CatalogEntry["files"][number];
+	title: string;
+}) {
+	const { t } = useTranslation("web");
+	const [failed, setFailed] = useState(false);
+	if (failed) {
+		return (
+			<div className={figureFallback} role="note">
+				<span className={monoValue}>{file.name}</span>
+				<span className={figureCaption}>
+					{t("catalog.detail.figureUnavailable")}
+				</span>
+			</div>
+		);
+	}
+	return (
+		<figure className={figure}>
+			<img
+				className={figureImage}
+				src={catalogAssetUrl(assetBase, file.name)}
+				alt={`${title} — ${file.name}`}
+				loading="lazy"
+				onError={() => setFailed(true)}
+			/>
+			<figcaption className={figureCaption}>{file.name}</figcaption>
+		</figure>
+	);
+}
 
 function compatibilityLabel(entry: CatalogEntry): string | null {
 	const { minAppVersion, maxAppVersion } = entry.compatibility ?? {};
@@ -241,8 +291,9 @@ export function EntryDetail({
 					)}
 					<span aria-hidden>·</span>
 					<span>{formatPublishedDate(entry.publishedAt, i18n.language)}</span>
+					<span aria-hidden>·</span>
+					<EntryShare contentId={entry.contentId} />
 				</p>
-				<EntryShare contentId={entry.contentId} />
 			</div>
 
 			<div className={layout}>
@@ -322,15 +373,12 @@ export function EntryDetail({
 				    notes, exactly as the author shipped them. */}
 				<div className={col}>
 					{figures.map((file) => (
-						<figure key={file.name} className={figure}>
-							<img
-								className={figureImage}
-								src={catalogAssetUrl(assetBase, file.name)}
-								alt={`${entry.title} — ${file.name}`}
-								loading="lazy"
-							/>
-							<figcaption className={figureCaption}>{file.name}</figcaption>
-						</figure>
+						<EntryFigure
+							key={file.name}
+							assetBase={assetBase}
+							file={file}
+							title={entry.title}
+						/>
 					))}
 					<div className={stack({ gap: 2 })}>
 						<h2 className={usageTitle}>{t("catalog.detail.usageTitle")}</h2>

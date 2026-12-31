@@ -371,8 +371,9 @@
 			"usageTitle": "Utilisation",
 			"usageAuthor": "Les instructions d'installation et d'utilisation sont fournies par l'auteur — voir le lien source ci-dessus.",
 			"usageUnverified": "Aucune instruction de l'auteur n'est publiée pour cette œuvre — considérez les conditions d'utilisation comme non vérifiées.",
-			"usageDocFailed": "Les notes d'utilisation n'ont pas pu être chargées — le fichier reste disponible dans la liste ci-dessous.",
-			"compatibilityUnknown": "Non précisé"
+			"usageDocFailed": "Les notes d'utilisation n'ont pas pu être chargées — le fichier reste listé dans « Détails ».",
+			"compatibilityUnknown": "Non précisé",
+			"figureUnavailable": "Impossible de charger la figure — le fichier reste listé dans « Détails »."
 		},
 		"publishLink": "Publier ou gérer votre propre contenu",
 		"download": {
@@ -390,7 +391,6 @@
 		},
 		"share": {
 			"copy": "Copier le lien",
-			"note": "Ne partage que la page de cette œuvre — les filtres de recherche et votre session restent privés.",
 			"copied": "Lien copié.",
 			"manualHint": "Échec de la copie — sélectionnez l'URL ci-dessous et copiez-la manuellement.",
 			"urlLabel": "URL à partager"

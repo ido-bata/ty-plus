@@ -370,8 +370,9 @@
 			"usageTitle": "Verwendung",
 			"usageAuthor": "Installations- und Gebrauchsanweisungen stellt der Autor bereit — siehe den Quelllink oben.",
 			"usageUnverified": "Für dieses Werk sind keine Anweisungen des Autors veröffentlicht — die Nutzungsbedingungen sind ungeprüft.",
-			"usageDocFailed": "Die Anleitung konnte nicht geladen werden — die Datei bleibt in der Liste unten verfügbar.",
-			"compatibilityUnknown": "Nicht angegeben"
+			"usageDocFailed": "Die Anleitung konnte nicht geladen werden — die Datei bleibt unter „Details“ gelistet.",
+			"compatibilityUnknown": "Nicht angegeben",
+			"figureUnavailable": "Abbildung konnte nicht geladen werden — die Datei bleibt unter „Details“ gelistet."
 		},
 		"publishLink": "Eigene Inhalte veröffentlichen oder verwalten",
 		"download": {
@@ -389,7 +390,6 @@
 		},
 		"share": {
 			"copy": "Link kopieren",
-			"note": "Teilt nur die Seite dieses Werks — Suchfilter und deine Sitzung bleiben privat.",
 			"copied": "Link kopiert.",
 			"manualHint": "Kopieren fehlgeschlagen — markiere die URL unten und kopiere sie manuell.",
 			"urlLabel": "Teilen-URL"

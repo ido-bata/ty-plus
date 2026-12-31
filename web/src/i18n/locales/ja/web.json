@@ -370,8 +370,9 @@
 			"usageTitle": "使い方",
 			"usageAuthor": "インストール方法と使い方は作者の案内に従ってください。上の出典リンクを確認してください。",
 			"usageUnverified": "この作品には作者の案内が公開されていません。使用条件は未確認として扱ってください。",
-			"usageDocFailed": "使い方の説明を読み込めませんでした。ファイルは下の一覧から取得できます。",
-			"compatibilityUnknown": "未記載"
+			"usageDocFailed": "使い方の説明を読み込めませんでした。ファイルは Details に引き続き掲載されています。",
+			"compatibilityUnknown": "未記載",
+			"figureUnavailable": "図を読み込めませんでした。ファイルは Details に引き続き掲載されています。"
 		},
 		"publishLink": "自分のコンテンツを投稿・管理する",
 		"download": {
@@ -389,7 +390,6 @@
 		},
 		"share": {
 			"copy": "リンクをコピー",
-			"note": "共有されるのはこの作品のページだけです。検索条件やセッションは含まれません。",
 			"copied": "リンクをコピーしました。",
 			"manualHint": "コピーに失敗しました。下の URL を選択して手動でコピーしてください。",
 			"urlLabel": "共有 URL"
