@@ -10,12 +10,17 @@ import {
 	type CatalogFetchOptions,
 	CatalogRequestError,
 	type CatalogSearchParams,
+	fetchCatalogAssetText,
 	fetchCatalogDownload,
 	fetchCatalogEntry,
 	fetchCatalogSearch,
 } from "../lib/catalog/client";
 import { catalogOrigin } from "../lib/catalog/config";
-import { CATALOG_PAGE_SIZE, catalogOffsetForPage } from "../lib/catalog/paging";
+import {
+	type CatalogFacets,
+	catalogFacetsFromEntries,
+} from "../lib/catalog/presentation/facets";
+import { CATALOG_PAGE_SIZE } from "../lib/catalog/presentation/paging";
 import type {
 	CatalogDownloadDescriptor,
 	CatalogEntry,
@@ -38,7 +43,16 @@ export type CatalogDetailResult =
 	| {
 			status: "ok";
 			entry: CatalogEntry;
+			/** `null` when the descriptor could not be resolved — the page
+			 *  must say so instead of silently dropping the action. */
 			download: CatalogDownloadDescriptor | null;
+			/** True when the descriptor fetch failed (revoked mid-flight,
+			 *  backend error) — distinct from "no download exists". */
+			downloadError: boolean;
+			/** `{origin}/assets/{id}/r{rev}/` base for published media such
+			 *  as before/after figures — resolved server-side so the
+			 *  catalog origin never leaks into client config. */
+			assetBase: string;
 	  }
 	| { status: "not_found" }
 	| { status: "unavailable" };
@@ -81,6 +95,13 @@ export const searchCatalog = createServerFn({ method: "GET" })
 			typeof data.page === "number" && Number.isInteger(data.page)
 				? Math.max(1, data.page)
 				: 1;
+		const limit =
+			typeof data.limit === "number" &&
+			Number.isInteger(data.limit) &&
+			data.limit >= 1 &&
+			data.limit <= 100
+				? data.limit
+				: CATALOG_PAGE_SIZE;
 		try {
 			const result = await fetchCatalogSearch(
 				{
@@ -88,8 +109,8 @@ export const searchCatalog = createServerFn({ method: "GET" })
 					category: data.category,
 					tag: data.tag,
 					platform: data.platform,
-					limit: CATALOG_PAGE_SIZE,
-					offset: catalogOffsetForPage(page),
+					limit,
+					offset: Math.max(0, page - 1) * limit,
 				},
 				await catalogFetchOptions(),
 			);
@@ -101,8 +122,9 @@ export const searchCatalog = createServerFn({ method: "GET" })
 
 /**
  * Catalog detail (`GET /catalog/v1/contents/{id}`) plus the download
- * descriptor. The descriptor is best-effort: a missing/failed descriptor
- * must not take the detail page down with it.
+ * descriptor. A missing/failed descriptor must not take the detail page
+ * down, but the failure is reported so the UI can offer a retry instead
+ * of silently hiding the acquisition action.
  */
 export const getCatalogDetail = createServerFn({ method: "GET" })
 	.validator((input: { contentId: string }) => input)
@@ -111,11 +133,67 @@ export const getCatalogDetail = createServerFn({ method: "GET" })
 			const options = await catalogFetchOptions();
 			const [entry, download] = await Promise.all([
 				fetchCatalogEntry(data.contentId, options),
-				fetchCatalogDownload(data.contentId, options).catch(() => null),
+				fetchCatalogDownload(data.contentId, options).then(
+					(descriptor) => ({ descriptor, failed: false as const }),
+					() => ({ descriptor: null, failed: true as const }),
+				),
 			]);
-			return { status: "ok", entry, download };
+			return {
+				status: "ok",
+				entry,
+				download: download.descriptor,
+				downloadError: download.failed,
+				assetBase: `${options.origin.replace(/\/+$/, "")}/assets/${encodeURIComponent(entry.contentId)}/r${entry.revision}/`,
+			};
 		} catch (error) {
 			if (isNotFound(error)) return { status: "not_found" };
 			return { status: "unavailable" };
 		}
 	});
+
+export type CatalogUsageDocResult =
+	| { status: "ok"; doc: { text: string; assetBase: string } }
+	| { status: "unavailable" };
+
+/**
+ * A published text asset (usage notes) for one entry revision, fetched
+ * through the catalog origin. Best-effort: failures surface as
+ * `unavailable` so the page can fall back to the file list.
+ */
+export const getCatalogUsageDoc = createServerFn({ method: "GET" })
+	.validator(
+		(input: { contentId: string; revision: number; fileName: string }) => input,
+	)
+	.handler(async ({ data }): Promise<CatalogUsageDocResult> => {
+		try {
+			const doc = await fetchCatalogAssetText(
+				data.contentId,
+				data.revision,
+				data.fileName,
+				await catalogFetchOptions(),
+			);
+			return { status: "ok", doc };
+		} catch {
+			return { status: "unavailable" };
+		}
+	});
+
+/**
+ * Filter vocabularies present in the published catalog. Best-effort: the
+ * v1 API has no facets endpoint, so this enumerates one unfiltered page
+ * (API `limit` max is 100) and returns `null` when the catalog cannot be
+ * reached — filter selects then degrade to free-text inputs.
+ */
+export const getCatalogFacets = createServerFn({ method: "GET" }).handler(
+	async (): Promise<CatalogFacets | null> => {
+		try {
+			const result = await fetchCatalogSearch(
+				{ limit: 100, offset: 0 },
+				await catalogFetchOptions(),
+			);
+			return catalogFacetsFromEntries(result.items);
+		} catch {
+			return null;
+		}
+	},
+);

@@ -3,58 +3,37 @@
 		"metaTitle": "{{name}} — {{tagline}}",
 		"metaDescription": "ty-plus is a free, open-source, local-first After Effects extension. Organize presets, scripts, and widgets in a customizable workspace inside After Effects.",
 		"metaOgDescription": "Free, open-source, local-first CEP extension for Adobe After Effects.",
-		"hero": {
-			"introAria": "Introduction",
-			"eyebrow": "Free · Open source",
-			"lead": "ty-plus turns part of your After Effects workspace into a customizable home for reusable presets and everyday tools — without leaving After Effects.",
+		"discover": {
+			"aria": "Find works",
+			"eyebrow": "Community catalog",
+			"title": "Find works for video production",
+			"lead": "Search presets, scripts, plugins, and footage shared by the community. No account needed.",
+			"browse": "Browse the catalog"
+		},
+		"shelf": {
+			"title": "Recently published",
+			"viewAll": "View all"
+		},
+		"panel": {
+			"aria": "ty-plus for After Effects",
+			"title": "Take it into After Effects",
+			"body": "ty-plus is a free, open-source extension that brings presets, scripts, and widgets into your After Effects workspace.",
+			"version": "Stable {{version}}",
 			"download": "Download ty-plus",
 			"explore": "Explore features",
-			"license": "MIT License",
-			"noAccount": "No account required",
-			"offline": "Works fully offline",
-			"platforms": "Windows · macOS",
-			"stable": "Stable {{version}}",
-			"visualAlt": "Utility widgets on the ty-plus workspace — quick actions, easing curve, alignment, and anchor point tools",
-			"visualCaption": "The workspace grid — presets and widgets on one surface, captured from the running panel."
+			"platforms": "Windows · macOS"
 		},
-		"surfaces": {
-			"aria": "Panel surfaces",
-			"presetsAlt": "The Local Presets browser in ty-plus listing presets from the local catalog",
-			"presetsCaption": "Local Presets — browse, filter, and place catalog presets.",
-			"addWidgetAlt": "The Add Widget selector in ty-plus listing the available widget types",
-			"addWidgetCaption": "Add Widget — extend the workspace with built-in tools.",
-			"offlineNote": "Every surface runs inside After Effects and keeps working with the network unplugged.",
-			"allFeatures": "All features",
-			"gridAlt": "Preset tiles on the ty-plus workspace grid — named presets as an icon shelf beside the widgets",
-			"gridCaption": "Presets as tiles — the same grid your widgets live on, captured from the running panel."
+		"share": {
+			"title": "Share a work",
+			"body": "Every catalog entry has a permanent link. Copy it and send it — the recipient lands on the work itself, no sign-up needed."
 		},
-		"principles": {
-			"aria": "Principles",
-			"title": "Local-first, offline-capable, yours to arrange",
-			"body": "Presets, widgets, and layouts live in local files on your machine. No account, no telemetry, no subscription — the panel works the same unplugged."
+		"publish": {
+			"title": "Made something?",
+			"body": "Publish your own presets and tools so others can find and reuse them.",
+			"cta": "Publish content"
 		},
-		"resources": {
-			"aria": "Resources",
-			"download": {
-				"title": "Download",
-				"body": "Free ZXP builds for Windows and macOS from GitHub Releases.",
-				"cta": "Get ty-plus"
-			},
-			"docs": {
-				"title": "Docs",
-				"body": "User guide, installation, workspace, widgets, presets, settings.",
-				"cta": "Read the guide"
-			},
-			"catalog": {
-				"title": "Catalog",
-				"body": "Browse presets, scripts, plugins, and footage shared for ty-plus. No account needed.",
-				"cta": "Browse the catalog"
-			},
-			"changelog": {
-				"title": "Changelog",
-				"body": "Release notes grouped by Stable, Beta, and Insider channels.",
-				"cta": "See what's new"
-			}
+		"next": {
+			"aria": "Share and publish"
 		}
 	},
 	"features": {
@@ -337,9 +316,9 @@
 		"aria": "Catalog",
 		"eyebrow": "Community",
 		"title": "Catalog",
-		"lead": "Browse presets, scripts, plugins, and footage shared for ty-plus. No account needed.",
+		"lead": "Browse presets, scripts, plugins, and footage shared by the community for video work. No account needed.",
 		"metaTitle": "Catalog — {{name}}",
-		"metaDescription": "Browse public presets, scripts, plugins, and footage for ty-plus.",
+		"metaDescription": "Browse public presets, scripts, plugins, and footage shared by the video-production community.",
 		"filters": {
 			"queryLabel": "Search catalog",
 			"queryPlaceholder": "Search title, description, or tags",
@@ -348,7 +327,10 @@
 			"platform": "Platform",
 			"anyValue": "Any",
 			"submit": "Search",
-			"reset": "Reset"
+			"categoryAll": "All categories",
+			"tagAll": "All tags",
+			"platformAll": "All platforms",
+			"clearAll": "Clear"
 		},
 		"results": {
 			"showing": "Showing {{from}}–{{to}} of {{total}}",
@@ -378,22 +360,40 @@
 		"detail": {
 			"eyebrow": "Catalog entry",
 			"backToCatalog": "Back to catalog",
-			"author": "Author",
-			"license": "License",
-			"published": "Published",
-			"revision": "Revision",
 			"compatibility": "Compatibility",
-			"files": "Files",
-			"sha256": "SHA-256",
 			"download": "Download {{fileName}}",
-			"installTitle": "Use it in ty-plus",
-			"installBody": "Install ty-plus to apply this content inside After Effects. Everything runs locally — no account required.",
-			"installCta": "Get ty-plus",
 			"notFoundTitle": "Not found",
 			"notFoundBody": "This catalog entry is not published or is no longer available.",
-			"metaTitle": "{{title}} — {{name}}"
+			"metaTitle": "{{title}} — {{name}}",
+			"revisionLabel": "Revision",
+			"detailsToggle": "Details",
+			"usageTitle": "How to use",
+			"usageAuthor": "Installation and usage instructions are provided by the author — see the source link above.",
+			"usageUnverified": "No author instructions are published for this work — treat usage conditions as unverified.",
+			"usageDocFailed": "Usage notes could not be loaded — the file remains available in the list below.",
+			"compatibilityUnknown": "Not specified"
 		},
-		"publishLink": "Publish or manage your own content"
+		"publishLink": "Publish or manage your own content",
+		"download": {
+			"requested": "Download requested — check your browser's download list if it doesn't start.",
+			"failedTitle": "Download failed",
+			"failedDetail": "Couldn't fetch {{fileName}} (revision {{revision}}). Check your connection and try again.",
+			"checksumMismatch": "The downloaded file didn't match its published checksum or size, so it was not saved. Try again.",
+			"retry": "Retry",
+			"preparing": "Preparing…",
+			"requestedUnverified": "Download requested — this browser could not verify the checksum; compare the saved file against the published SHA-256.",
+			"unavailableTitle": "Download unavailable",
+			"unavailableDetail": "The download link could not be resolved. It may be temporarily unavailable — try again.",
+			"staleTitle": "Update available",
+			"staleDetail": "The download link points at a different revision than this page shows. Reload to get the current version."
+		},
+		"share": {
+			"copy": "Copy link",
+			"note": "Shares only this work's page — search filters and your session stay private.",
+			"copied": "Link copied.",
+			"manualHint": "Copy failed — select the URL below and copy it manually.",
+			"urlLabel": "Share URL"
+		}
 	},
 	"dashboard": {
 		"metaTitle": "Developer dashboard — ty-plus",
