@@ -811,7 +811,9 @@ export class SqlPackageRepo implements PackageRepo {
 		receiptNumber: string,
 	): Promise<DisputeRecord | null> {
 		const row = await this.sql
-			.prepare(`SELECT ${DISPUTE_COLUMNS} FROM disputes WHERE receipt_number = ?`)
+			.prepare(
+				`SELECT ${DISPUTE_COLUMNS} FROM disputes WHERE receipt_number = ?`,
+			)
 			.bind(receiptNumber)
 			.first<DisputeDbRow>();
 		return row ? disputeRowToRecord(row) : null;
@@ -893,9 +895,7 @@ function disputeRowToRecord(row: DisputeDbRow): DisputeRecord {
 			? { targetVersion: row.target_version }
 			: {}),
 		...(row.target_url !== null ? { targetUrl: row.target_url } : {}),
-		...(row.claimant_name !== null
-			? { claimantName: row.claimant_name }
-			: {}),
+		...(row.claimant_name !== null ? { claimantName: row.claimant_name } : {}),
 		replyTo: row.reply_to,
 		...(row.evidence !== null ? { evidence: row.evidence } : {}),
 		...(row.detail !== null ? { detail: row.detail } : {}),

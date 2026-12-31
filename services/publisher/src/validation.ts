@@ -1,6 +1,5 @@
 import {
 	CATALOG_CONTENT_ID_PATTERN,
-	PACKAGE_SEMVER_PATTERN,
 	type DisputeCreateRequest,
 	type DisputeKind,
 	type DisputeStatus,
@@ -9,6 +8,7 @@ import {
 	type ListingLicense,
 	type ListingLookupRequest,
 	type ListingTarget,
+	PACKAGE_SEMVER_PATTERN,
 	type PackageCreateRequest,
 	type PackageHoldRequest,
 	type ReportCreateRequest,
@@ -502,7 +502,11 @@ function validateExternalListing(value: unknown): ExternalListing | null {
 			}
 		}
 	}
-	if (!Array.isArray(value.targets) || value.targets.length === 0 || value.targets.length > 10) {
+	if (
+		!Array.isArray(value.targets) ||
+		value.targets.length === 0 ||
+		value.targets.length > 10
+	) {
 		return null;
 	}
 	const targets: ListingTarget[] = [];

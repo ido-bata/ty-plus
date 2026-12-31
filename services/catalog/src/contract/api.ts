@@ -208,7 +208,10 @@ export function loadServiceContractValidators(
 		schemasDir,
 		"defs/disputeReceipt.schema.json",
 	);
-	const consentRecordSchema = readSchema(schemasDir, "defs/consentRecord.schema.json");
+	const consentRecordSchema = readSchema(
+		schemasDir,
+		"defs/consentRecord.schema.json",
+	);
 
 	ajv.addSchema([
 		manifestSchema,

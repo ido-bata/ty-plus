@@ -1501,7 +1501,11 @@ async function handlePublisherApi(
 		const statusParam = url.searchParams.get("status");
 		let status: DisputeStatus | undefined;
 		if (statusParam !== null) {
-			if (!["received", "in_review", "resolved", "dismissed"].includes(statusParam)) {
+			if (
+				!["received", "in_review", "resolved", "dismissed"].includes(
+					statusParam,
+				)
+			) {
 				fail(400, "invalid_parameter", "Invalid status filter.");
 			}
 			status = statusParam as DisputeStatus;

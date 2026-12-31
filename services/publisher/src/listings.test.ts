@@ -150,7 +150,10 @@ function req(
 
 const CANONICAL_URL = "https://example.com/works/my-tool/";
 
-function listingBody(contentId: string, overrides: Record<string, unknown> = {}) {
+function listingBody(
+	contentId: string,
+	overrides: Record<string, unknown> = {},
+) {
 	return {
 		contentId,
 		version: "1.0.0",
@@ -225,9 +228,7 @@ describe("external canonical listings (#1188)", () => {
 			req("/catalog/v1/contents/my-tool/download"),
 		);
 		expect(download.status).toBe(404);
-		const asset = await env.handler(
-			req("/assets/my-tool/r1/my-tool-r1.zip"),
-		);
+		const asset = await env.handler(req("/assets/my-tool/r1/my-tool-r1.zip"));
 		expect(asset.status).toBe(404);
 	});
 
@@ -287,7 +288,11 @@ describe("external canonical listings (#1188)", () => {
 	it("writes consent records on publish and on revise of a live listing", async () => {
 		const env = makeEnv();
 		const cookie = await login(env.handler, env.github, 1, "user1");
-		const { packageId } = await createListing(env.handler, cookie, "consent-tool");
+		const { packageId } = await createListing(
+			env.handler,
+			cookie,
+			"consent-tool",
+		);
 		await env.handler(
 			req(`/publisher/v1/packages/${packageId}/publish`, {
 				method: "POST",
@@ -381,7 +386,11 @@ describe("external canonical listings (#1188)", () => {
 		const env = makeEnv();
 		const cookie = await login(env.handler, env.github, 1, "user1");
 		const admin = await login(env.handler, env.github, ADMIN_ID, "adminuser");
-		const { packageId } = await createListing(env.handler, cookie, "dispute-tool");
+		const { packageId } = await createListing(
+			env.handler,
+			cookie,
+			"dispute-tool",
+		);
 		await env.handler(
 			req(`/publisher/v1/packages/${packageId}/publish`, {
 				method: "POST",
@@ -487,7 +496,11 @@ describe("external canonical listings (#1188)", () => {
 		expect(wrongKind.status).toBe(409);
 
 		// Non-owner cannot update the listing.
-		const { packageId } = await createListing(env.handler, cookieA, "owned-tool");
+		const { packageId } = await createListing(
+			env.handler,
+			cookieA,
+			"owned-tool",
+		);
 		const forbidden = await env.handler(
 			req(`/publisher/v1/packages/${packageId}/listing`, {
 				method: "PUT",

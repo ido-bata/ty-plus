@@ -3,7 +3,11 @@ import type {
 	CatalogSearchQuery,
 	CatalogSearchResult,
 } from "../contract/ports";
-import type { CatalogEntry, ExternalListing, TyPlusManifest } from "../contract/types";
+import type {
+	CatalogEntry,
+	ExternalListing,
+	TyPlusManifest,
+} from "../contract/types";
 import { type PackageRow, SqlPackageRepo } from "./package-repo";
 
 /**
@@ -170,9 +174,7 @@ function listingToEntry(
 			...(listing.presenterName
 				? { presenterName: listing.presenterName }
 				: {}),
-			...(listing.presenterUrl
-				? { presenterUrl: listing.presenterUrl }
-				: {}),
+			...(listing.presenterUrl ? { presenterUrl: listing.presenterUrl } : {}),
 			canonicalUrl: listing.canonicalUrl,
 			...(listing.purpose ? { purpose: listing.purpose } : {}),
 			...(listing.supportedVersions
