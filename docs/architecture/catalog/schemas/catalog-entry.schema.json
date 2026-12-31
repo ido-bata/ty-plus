@@ -116,7 +116,11 @@
 			"properties": {
 				"relation": { "type": "string", "enum": ["author", "third-party"] },
 				"presenterName": { "type": "string", "minLength": 1, "maxLength": 200 },
-				"presenterUrl": { "type": "string", "format": "uri", "maxLength": 2048 },
+				"presenterUrl": {
+					"type": "string",
+					"format": "uri",
+					"maxLength": 2048
+				},
 				"canonicalUrl": {
 					"type": "string",
 					"format": "uri",

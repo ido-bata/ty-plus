@@ -85,8 +85,16 @@
 				},
 				"relation": { "enum": ["author", "third-party"] },
 				"presenterName": { "type": "string", "minLength": 1, "maxLength": 200 },
-				"presenterUrl": { "type": "string", "format": "uri", "maxLength": 2048 },
-				"originalAuthor": { "type": "string", "minLength": 1, "maxLength": 200 },
+				"presenterUrl": {
+					"type": "string",
+					"format": "uri",
+					"maxLength": 2048
+				},
+				"originalAuthor": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 200
+				},
 				"authorUrl": { "type": "string", "format": "uri", "maxLength": 2048 },
 				"purpose": { "type": "string", "minLength": 1, "maxLength": 2000 },
 				"supportedVersions": { "type": "string", "maxLength": 2000 },
