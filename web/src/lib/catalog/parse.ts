@@ -11,6 +11,7 @@ import type {
 	CatalogEntry,
 	CatalogEntryType,
 	CatalogErrorCode,
+	CatalogListing,
 	CatalogSearchResponse,
 } from "./types";
 
@@ -73,7 +74,10 @@ function parseCompatibility(
 }
 
 function parseFiles(value: unknown): CatalogEntry["files"] | null {
-	if (!Array.isArray(value) || value.length === 0) return null;
+	// An empty file list is valid only for external listings, which the
+	// caller verifies separately — keep parsing permissive here and let
+	// parseCatalogEntry enforce the pairing.
+	if (!Array.isArray(value)) return null;
 	const files: CatalogEntry["files"] = [];
 	for (const raw of value) {
 		if (!isRecord(raw)) return null;
@@ -96,9 +100,87 @@ function parseFiles(value: unknown): CatalogEntry["files"] | null {
 	return files;
 }
 
+const HTTPS_URL_RE = /^https:\/\//;
+const LISTING_RELATIONS = new Set(["author", "third-party"]);
+
+function parseListingTarget(
+	value: unknown,
+): CatalogListing["targets"][number] | null {
+	if (!isRecord(value)) return null;
+	const url = optString(value.url);
+	if (!url || !HTTPS_URL_RE.test(url)) return null;
+	const label = optString(value.label);
+	// ast-grep-ignore: typescript-registered-long-form-token -- wire field name (external contract)
+	const environment = optString(value.environment);
+	const installNotes = optString(value.installNotes);
+	return {
+		...(label ? { label } : {}),
+		url,
+		// ast-grep-ignore: typescript-registered-long-form-token -- wire field name (external contract)
+		...(environment ? { environment } : {}),
+		...(installNotes ? { installNotes } : {}),
+	};
+}
+
+/**
+ * Parses the public listing projection. Every required field must be a
+ * string — a partially-valid listing is worse than none.
+ */
+function parseListing(value: unknown): CatalogListing | null {
+	if (!isRecord(value)) return null;
+	const relation = optString(value.relation);
+	const canonicalUrl = optString(value.canonicalUrl);
+	if (
+		!relation ||
+		!LISTING_RELATIONS.has(relation) ||
+		!canonicalUrl ||
+		!HTTPS_URL_RE.test(canonicalUrl) ||
+		!Array.isArray(value.targets) ||
+		value.targets.length === 0
+	) {
+		return null;
+	}
+	const targets: CatalogListing["targets"] = [];
+	for (const raw of value.targets) {
+		const target = parseListingTarget(raw);
+		if (!target) return null;
+		targets.push(target);
+	}
+	const presenterName = optString(value.presenterName);
+	const presenterUrl = optString(value.presenterUrl);
+	const purpose = optString(value.purpose);
+	const supportedVersions = optString(value.supportedVersions);
+	let licenseScope: CatalogListing["licenseScope"];
+	if (isRecord(value.licenseScope)) {
+		const appliesToSource = value.licenseScope.appliesToSource;
+		const appliesToBinary = value.licenseScope.appliesToBinary;
+		if (
+			typeof appliesToSource !== "boolean" ||
+			typeof appliesToBinary !== "boolean"
+		) {
+			return null;
+		}
+		licenseScope = { appliesToSource, appliesToBinary };
+	}
+	return {
+		relation: relation as CatalogListing["relation"],
+		...(presenterName ? { presenterName } : {}),
+		...(presenterUrl && HTTPS_URL_RE.test(presenterUrl)
+			? { presenterUrl }
+			: {}),
+		canonicalUrl,
+		...(purpose ? { purpose } : {}),
+		...(supportedVersions ? { supportedVersions } : {}),
+		targets,
+		...(licenseScope ? { licenseScope } : {}),
+	};
+}
+
 /**
  * Parses one catalog entry. Returns `null` when any field the UI renders
  * is missing or malformed — a partially-valid entry is worse than none.
+ * External listings carry `files: []` plus a `listing` object; a listing
+ * entry without a valid listing projection is rejected.
  */
 export function parseCatalogEntry(value: unknown): CatalogEntry | null {
 	if (!isRecord(value)) return null;
@@ -128,6 +210,12 @@ export function parseCatalogEntry(value: unknown): CatalogEntry | null {
 	const license = parseLicense(value.license);
 	const files = parseFiles(value.files);
 	if (!author || !license || !files) return null;
+	// Distribution shape must be coherent: either hosted files with no
+	// listing, or an external listing with no files — never both/neither.
+	const listing = parseListing(value.listing);
+	if (value.listing !== undefined && !listing) return null;
+	if (listing && files.length > 0) return null;
+	if (!listing && files.length === 0) return null;
 
 	const description = optString(value.description);
 	const category = optString(value.category);
@@ -150,6 +238,7 @@ export function parseCatalogEntry(value: unknown): CatalogEntry | null {
 		author,
 		license,
 		files,
+		...(listing ? { listing } : {}),
 		...(thumbnailUrl ? { thumbnailUrl } : {}),
 		publishedAt,
 	};

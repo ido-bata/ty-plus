@@ -110,6 +110,34 @@ function makePublisher(
 			(impls.registerGitHubSource ??
 				(async () => DRAFT)) as PublisherClient["registerGitHubSource"],
 		) as PublisherClient["registerGitHubSource"],
+		createListing: wrap(
+			"createListing",
+			(impls.createListing ??
+				(async () => DRAFT)) as PublisherClient["createListing"],
+		) as PublisherClient["createListing"],
+		lookupListing: wrap(
+			"lookupListing",
+			(impls.lookupListing ??
+				(async () => ({
+					canonicalUrl: "https://example.com/",
+					matches: [],
+				}))) as PublisherClient["lookupListing"],
+		) as PublisherClient["lookupListing"],
+		updateListing: wrap(
+			"updateListing",
+			(impls.updateListing ??
+				(async () => DRAFT)) as PublisherClient["updateListing"],
+		) as PublisherClient["updateListing"],
+		createDispute: wrap(
+			"createDispute",
+			(impls.createDispute ??
+				(async () => ({
+					receiptNumber: "DSP-TEST",
+					kind: "correction",
+					status: "received",
+					createdAt: "2026-01-01T00:00:00Z",
+				}))) as PublisherClient["createDispute"],
+		) as PublisherClient["createDispute"],
 	};
 }
 
@@ -796,23 +824,29 @@ describe("Dashboard GitHub Release publish", () => {
 		fireEvent.click(screen.getByRole("button", { name: "GitHub Release" }));
 	}
 
+	// The listing form shares several field labels with the publish form;
+	// scope every query to the publish form.
+	const publishForm = () =>
+		within(screen.getByRole("form", { name: "Publish package form" }));
+
 	function fillPublishMetadata() {
-		fireEvent.change(screen.getByLabelText("Content ID"), {
+		const form = publishForm();
+		fireEvent.change(form.getByLabelText("Content ID"), {
 			target: { value: "grain-overlay" },
 		});
-		fireEvent.change(screen.getByLabelText("Version"), {
+		fireEvent.change(form.getByLabelText("Version"), {
 			target: { value: "1.3.0" },
 		});
-		fireEvent.change(screen.getByLabelText("Title"), {
+		fireEvent.change(form.getByLabelText("Title"), {
 			target: { value: "Grain Overlay" },
 		});
-		fireEvent.change(screen.getByLabelText("Description"), {
+		fireEvent.change(form.getByLabelText("Description"), {
 			target: { value: "Subtle film-grain overlay generator." },
 		});
-		fireEvent.change(screen.getByLabelText("Platforms"), {
+		fireEvent.change(form.getByLabelText("Platforms"), {
 			target: { value: "after-effects" },
 		});
-		fireEvent.change(screen.getByLabelText("License ID"), {
+		fireEvent.change(form.getByLabelText("License ID"), {
 			target: { value: "MIT" },
 		});
 	}
@@ -826,17 +860,18 @@ describe("Dashboard GitHub Release publish", () => {
 		tag?: string;
 		agree?: boolean;
 	} = {}) {
-		fireEvent.change(screen.getByLabelText("Repository (owner/name)"), {
+		const form = publishForm();
+		fireEvent.change(form.getByLabelText("Repository (owner/name)"), {
 			target: { value: repo },
 		});
 		if (tag !== undefined) {
-			fireEvent.change(screen.getByLabelText("Release tag (optional)"), {
+			fireEvent.change(form.getByLabelText("Release tag (optional)"), {
 				target: { value: tag },
 			});
 		}
 		if (agree) {
 			fireEvent.click(
-				screen.getByRole("checkbox", {
+				form.getByRole("checkbox", {
 					name: "I have the right to distribute this content",
 				}),
 			);

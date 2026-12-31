@@ -4,6 +4,11 @@
  * `role=admin`).
  */
 import type {
+	DisputeCreateRequest,
+	DisputeReceipt,
+	ListingCreateRequest,
+	ListingLookupRequest,
+	ListingLookupResponse,
 	PackageCreateRequest,
 	PackageListResponse,
 	PackageRecord,
@@ -54,6 +59,19 @@ export interface PublisherClient {
 		packageId: string,
 		source: GitHubSourceInput,
 	) => Promise<PackageActionResult>;
+	/** Creates a draft external canonical listing (Issue #1188). */
+	createListing: (request: ListingCreateRequest) => Promise<PackageRecord>;
+	/** Dedupes a distribution URL before a listing is created. */
+	lookupListing: (
+		request: ListingLookupRequest,
+	) => Promise<ListingLookupResponse>;
+	/** Replaces a listing package's metadata + listing payload. */
+	updateListing: (
+		packageId: string,
+		request: ListingCreateRequest,
+	) => Promise<PackageRecord>;
+	/** Public dispute intake — returns only the minimal receipt. */
+	createDispute: (request: DisputeCreateRequest) => Promise<DisputeReceipt>;
 }
 
 export function createPublisherClient(fetchImpl?: ApiFetch): PublisherClient {
@@ -110,6 +128,30 @@ export function createPublisherClient(fetchImpl?: ApiFetch): PublisherClient {
 				`${PUBLISHER_BASE}/packages/${encodeURIComponent(packageId)}/source/github`,
 				{ method: "POST", body: source },
 			);
+		},
+		createListing(request) {
+			return call<PackageRecord>(`${PUBLISHER_BASE}/listings`, {
+				method: "POST",
+				body: request,
+			});
+		},
+		lookupListing(request) {
+			return call<ListingLookupResponse>(`${PUBLISHER_BASE}/listings/lookup`, {
+				method: "POST",
+				body: request,
+			});
+		},
+		updateListing(packageId, request) {
+			return call<PackageRecord>(
+				`${PUBLISHER_BASE}/packages/${encodeURIComponent(packageId)}/listing`,
+				{ method: "PUT", body: request },
+			);
+		},
+		createDispute(request) {
+			return call<DisputeReceipt>(`${PUBLISHER_BASE}/disputes`, {
+				method: "POST",
+				body: request,
+			});
 		},
 	};
 }

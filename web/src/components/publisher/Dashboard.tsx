@@ -16,6 +16,7 @@ import { type PublisherClient, publisherClient } from "../../lib/api/publisher";
 import { cluster, stack } from "../../styles/layout";
 import * as s from "../../styles/site";
 import { AccountBar } from "./AccountBar";
+import { ListingForm } from "./ListingForm";
 import { PackageActions } from "./PackageActions";
 import { PackageList } from "./PackageList";
 import { PublishForm } from "./PublishForm";
@@ -251,6 +252,13 @@ export function Dashboard({
 					{t("dashboard.publishSection.title")}
 				</h2>
 				<PublishForm publisher={publisher} onPublished={handlePublished} />
+			</section>
+
+			<section className={listSection} aria-labelledby="dashboard-listing">
+				<h2 className={s.h2} id="dashboard-listing">
+					{t("dashboard.listingSection.title")}
+				</h2>
+				<ListingForm publisher={publisher} onChanged={handlePublished} />
 			</section>
 		</div>
 	);

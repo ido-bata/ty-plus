@@ -393,6 +393,41 @@
 			"copied": "Link kopiert.",
 			"manualHint": "Kopieren fehlgeschlagen — markiere die URL unten und kopiere sie manuell.",
 			"urlLabel": "Teilen-URL"
+		},
+		"listing": {
+			"relation": {
+				"author": "Autorenaufnahme",
+				"third-party": "Drittanbieter-Aufnahme"
+			},
+			"thirdPartyNote": "Von einem Dritten eingetragen — dies ist kein autorenoffizieller Release.",
+			"authorNote": "Vom angegebenen Autor eingetragen.",
+			"supportedVersions": "Unterstützte Versionen: {{versions}}",
+			"licenseScope": "Lizenzumfang: {{scope}}",
+			"licenseSource": "Quelltext",
+			"licenseBinary": "Binärdateien",
+			"canonicalLink": "Kanonische Distributionsseite"
+		},
+		"dispute": {
+			"toggle": "Ein Problem mit diesem Eintrag melden",
+			"title": "Problem melden",
+			"body": "Korrekturen, Eigentumsanfragen und Meldungen unautorisierter Weiterverbreitung werden vom Betreiber geprüft. Du erhältst eine Belegnummer — bitte aufbewahren.",
+			"kindLabel": "Art der Meldung",
+			"kinds": {
+				"correction": "Korrektur",
+				"owner-management": "Eigentums-/Verwaltungsanfrage",
+				"unauthorized-redistribution": "Unautorisierte Weiterverbreitung"
+			},
+			"claimantNameLabel": "Dein Name",
+			"replyToLabel": "Antwortkontakt",
+			"replyToHint": "Eine E-Mail-Adresse oder eine erreichbare https://-URL.",
+			"evidenceLabel": "Nachweise oder Links",
+			"detailLabel": "Details",
+			"submit": "Meldung absenden",
+			"submitting": "Wird gesendet…",
+			"received": "Meldung eingegangen. Deine Belegnummer ist {{receipt}}.",
+			"errors": {
+				"replyTo": "Bitte eine E-Mail-Adresse oder eine https://-URL eingeben."
+			}
 		}
 	},
 	"dashboard": {
@@ -546,6 +581,43 @@
 			"licenseUrlLabel": "Lizenz-URL",
 			"rootPathLabel": "Ordner im ZIP",
 			"rootPathHint": "Optional. Angeben, wenn Ihre Dateien in einem einzigen Oberordner im Archiv liegen."
+		},
+		"listingSection": {
+			"title": "Externe kanonische Aufnahme"
+		},
+		"listing": {
+			"formLabel": "Formular für externe Aufnahme",
+			"editFormLabel": "Externe Aufnahme bearbeiten",
+			"title": "Externe Distribution eintragen",
+			"editTitle": "Aufnahme bearbeiten",
+			"lead": "Registriere eine HTTPS-Distributions-URL außerhalb von ty-plus. Der Katalog verlinkt dorthin; es werden keine Dateien gehostet. Beim Veröffentlichen wird deine Zustimmung zu den aktuellen Bedingungen gespeichert.",
+			"editLead": "Ersetze Metadaten und Inhalt dieser Aufnahme. Ein erneutes Veröffentlichen erzeugt einen neuen Zustimmungsdatensatz.",
+			"editToggle": "Aufnahmedetails bearbeiten",
+			"submit": "Aufnahmeentwurf erstellen",
+			"submitting": "Wird erstellt…",
+			"save": "Aufnahme speichern",
+			"saving": "Wird gespeichert…",
+			"relationLabel": "Aufnahmebeziehung",
+			"relationAuthor": "Autor — ich bin der ursprüngliche Autor",
+			"relationThirdParty": "Dritter — ich stelle das Werk anderer vor",
+			"originalAuthorLabel": "Ursprünglicher Autor",
+			"authorUrlLabel": "Autor-URL",
+			"presenterNameLabel": "Anzeigename des Vorstellenden",
+			"presenterUrlLabel": "URL des Vorstellenden",
+			"canonicalUrlLabel": "Kanonische Distributions-URL",
+			"purposeLabel": "Zweck",
+			"supportedVersionsLabel": "Unterstützte Versionen",
+			"targetLabel": "Ziel-Label",
+			"targetUrlLabel": "Ziel-URL",
+			"targetEnvironmentLabel": "Zielumgebung",
+			"targetInstallNotesLabel": "Installationshinweise",
+			"licenseAppliesToSource": "Lizenz gilt für den Quelltext",
+			"licenseAppliesToBinary": "Lizenz gilt für die verteilten Binärdateien",
+			"agreeHint": "Mit dem Absenden stimmst du der <1>Einreichungsrichtlinie</1> und den <2>Nutzungsbedingungen</2> zu. Ein Zustimmungsdatensatz wird für diese Veröffentlichung gespeichert.",
+			"errors": {
+				"required": "Pflichtfeld",
+				"httpsUrl": "Bitte eine vollständige https://-URL eingeben."
+			}
 		}
 	},
 	"policies": {
@@ -587,6 +659,10 @@
 				"contact": {
 					"title": "Contact",
 					"body": "Questions about these terms can be raised in <4>GitHub Issues</4>."
+				},
+				"externalListings": {
+					"title": "Externe Aufnahmen",
+					"body": "Manche Katalogeinträge verlinken auf eine externe HTTPS-Distributionsseite, statt Dateien auf ty-plus zu hosten. Für diese Aufnahmen hostet, scannt oder verifiziert ty-plus die verteilten Dateien nicht; der angegebene Lizenzumfang und die Autor-/Drittanbieter-Beziehung sind Angaben des Einreichers, keine geprüften Tatsachen. Probleme — einschließlich Korrekturen, Eigentumsanfragen und unautorisierter Weiterverbreitung — kannst du über das Meldeformular auf der Eintragsseite melden; Meldungen erhalten eine Belegnummer. Der Betreiber kann Aufnahmen, die gegen diese Bedingungen oder die <3>Einreichungsrichtlinie</3> verstoßen, vorübergehend zurückstellen oder entfernen."
 				}
 			}
 		},

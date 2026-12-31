@@ -393,6 +393,41 @@
 			"copied": "リンクをコピーしました。",
 			"manualHint": "コピーに失敗しました。下の URL を選択して手動でコピーしてください。",
 			"urlLabel": "共有 URL"
+		},
+		"listing": {
+			"relation": {
+				"author": "作者によるリスティング",
+				"third-party": "第三者によるリスティング"
+			},
+			"thirdPartyNote": "第三者による掲載です — 作者公認のリリースではありません。",
+			"authorNote": "申告された作者による掲載です。",
+			"supportedVersions": "対応バージョン: {{versions}}",
+			"licenseScope": "ライセンスの範囲: {{scope}}",
+			"licenseSource": "ソース",
+			"licenseBinary": "バイナリ",
+			"canonicalLink": "正規の配布ページ"
+		},
+		"dispute": {
+			"toggle": "この項目の問題を報告",
+			"title": "問題を報告",
+			"body": "修正依頼、所有権の申し立て、不正再配布の報告は運営者が確認します。受付番号が発行されます — 参照用に保管してください。",
+			"kindLabel": "報告の種類",
+			"kinds": {
+				"correction": "修正",
+				"owner-management": "所有権・管理の申し立て",
+				"unauthorized-redistribution": "不正再配布"
+			},
+			"claimantNameLabel": "お名前",
+			"replyToLabel": "返信先連絡先",
+			"replyToHint": "メールアドレスまたは連絡可能な https:// URL。",
+			"evidenceLabel": "証拠・リンク",
+			"detailLabel": "詳細",
+			"submit": "報告を送信",
+			"submitting": "送信中…",
+			"received": "報告を受け付けました。受付番号は {{receipt}} です。",
+			"errors": {
+				"replyTo": "メールアドレスまたは https:// URL を入力してください。"
+			}
 		}
 	},
 	"dashboard": {
@@ -546,6 +581,43 @@
 			"licenseUrlLabel": "ライセンスURL",
 			"rootPathLabel": "ZIP内のフォルダ",
 			"rootPathHint": "任意。ファイルがアーカイブ内の1つのフォルダにまとまっている場合に指定します。"
+		},
+		"listingSection": {
+			"title": "外部の正規リスティング"
+		},
+		"listing": {
+			"formLabel": "外部リスティングフォーム",
+			"editFormLabel": "外部リスティングの編集",
+			"title": "外部配布先を登録",
+			"editTitle": "リスティングを編集",
+			"lead": "ty-plus の外部にある HTTPS の配布 URL を登録します。カタログはそこへリンクし、ファイルはここにホストされません。公開時に現在の規約への同意が記録されます。",
+			"editLead": "このリスティングのメタデータと内容を置き換えます。再度公開すると新しい同意記録が作成されます。",
+			"editToggle": "リスティングの詳細を編集",
+			"submit": "リスティングの下書きを作成",
+			"submitting": "作成中…",
+			"save": "リスティングを保存",
+			"saving": "保存中…",
+			"relationLabel": "リスティングの関係",
+			"relationAuthor": "作者 — 私が原作者です",
+			"relationThirdParty": "第三者 — 他人の作品を紹介します",
+			"originalAuthorLabel": "原作者",
+			"authorUrlLabel": "作者 URL",
+			"presenterNameLabel": "掲載者名",
+			"presenterUrlLabel": "掲載者 URL",
+			"canonicalUrlLabel": "正規の配布 URL",
+			"purposeLabel": "目的",
+			"supportedVersionsLabel": "対応バージョン",
+			"targetLabel": "ターゲットのラベル",
+			"targetUrlLabel": "ターゲット URL",
+			"targetEnvironmentLabel": "ターゲット環境",
+			"targetInstallNotesLabel": "インストール手順",
+			"licenseAppliesToSource": "ライセンスはソースに適用される",
+			"licenseAppliesToBinary": "ライセンスは配布バイナリに適用される",
+			"agreeHint": "送信すると<1>投稿ポリシー</1>と<2>利用規約</2>に同意したことになり、この公開の同意記録が保存されます。",
+			"errors": {
+				"required": "必須です",
+				"httpsUrl": "https:// で始まる完全な URL を入力してください。"
+			}
 		}
 	},
 	"policies": {
@@ -587,6 +659,10 @@
 				"contact": {
 					"title": "お問い合わせ",
 					"body": "本規約に関する質問は <4>GitHub Issues</4> で受け付けています。"
+				},
+				"externalListings": {
+					"title": "外部リスティング",
+					"body": "カタログの一部の項目は、ty-plus 上でファイルをホストせず、外部の HTTPS 配布ページへリンクします。これらのリスティングについて、ty-plus は配布ファイルのホスト・スキャン・検証を行いません。申告されたライセンス範囲と作者/第三者の関係は投稿者の申告であり、検証済みの事実ではありません。修正・所有権の申し立て・不正再配布を含む問題は、項目ページの異議申立てフォームから報告できます。報告には受付番号が発行されます。運営者は、これらの規約または<3>投稿ポリシー</3>に違反するリスティングを一時保留または削除することがあります。"
 				}
 			}
 		},

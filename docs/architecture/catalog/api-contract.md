@@ -73,6 +73,15 @@ publish / revoke / ingest が重なっても archive object の所有境界と�
 - `content_sequences` はcontentIdごとの単調revision counter。`allocateRevision` は `INSERT ... ON CONFLICT DO UPDATE` でatomicに採番するため、並行publishは必ず異なるrevision keyを受け取り、互いの `assets/<contentId>/r{n}/` objectをput/deleteし合うことがない。
 - `package_assets` はpackageが確保したpublished-asset object key（commit済みrevisionとin-flightのpending key）の所有registry。revoke sweepはこのregistryに登録されたkeyと、当該packageIdの決定的なstaging keyのみを削除対象とし、他packageのin-flight publish objectを決して回収しない。publish側はcommit失敗時に自分のclaimを解放する。
 
+## 外部正規リスティング（Issue #1188）
+
+外部正規リスティングは、ty-plus がファイルをホストせず、正規の HTTPS 配布 URL へ誘導するだけの公開エントリ。wire契約の詳細は ADR-0009 §4 追補と `schema/` の `listing` / `listing-create-request` / `dispute-*` / `consent-record` が正本。
+
+- catalog entry は optional `listing` を持ち、その場合 `files` は空配列。`files` と `listing` の同時存在・両方欠落は契約違反としてクライアントはentry全体を拒否してよい。
+- `listing` エントリでも `/download`・`/assets/*` は archive entry と同じく `404 content_not_found`。公開判定（draft/revoked/held/未知は区別しない404）は変更しない。`held`（admin保留）は公開投影から除外される一時状態であり、status は `published` のまま。
+- 公開 `listing` は `relation`（`author|third-party` の申告値）・`presenter*`・`canonicalUrl`・`purpose`・`supportedVersions`・`targets[]`・`licenseScope` のみを含み、内部 subject・license全文・申立情報は含まない。
+- 異議申立て（`POST /publisher/v1/disputes`、receipt照会 `GET /publisher/v1/disputes/{receiptNumber}`）は認証不要のpublisher面endpointであり、本 `/catalog/v1` 読み取り契約には含まれない。
+
 ## エラー契約
 
 エラー応答は `{ "error": { "code": string, "message": string } }`。クライアントはstatusと `code` のみに依存する。

@@ -18,6 +18,8 @@ import { stack } from "../../styles/layout";
 import * as s from "../../styles/site";
 import { EntryDownload } from "./acquisition/EntryDownload";
 import { EntryShare } from "./acquisition/EntryShare";
+import { DisputeForm } from "./entry/DisputeForm";
+import { ListingPanel } from "./entry/ListingPanel";
 import { EntryUsageDoc } from "./UsageDoc";
 
 const layout = css({
@@ -308,11 +310,15 @@ export function EntryDetail({
 			<div className={layout}>
 				{/* Acquisition — the single place a file is requested. */}
 				<Surface variant="default" padding="lg">
+					{/* External canonical listings (Issue #1188) serve no
+					    hosted bytes — the acquisition panel is the listing's
+					    declared targets instead of a download request. */}
+					{entry.listing ? <ListingPanel listing={entry.listing} /> : null}
 					{/* Keyed by descriptor identity: a different entry or
 					    revision remounts so phase state never leaks across
 					    acquisitions, and an in-flight request cannot update
 					    the new descriptor's display. */}
-					{usableDownload ? (
+					{!entry.listing && usableDownload ? (
 						<EntryDownload key={usableDownload.url} download={usableDownload} />
 					) : staleDownload ? (
 						<div className={ctaPanel}>
@@ -418,6 +424,27 @@ export function EntryDetail({
 					</div>
 				</div>
 			</div>
+
+			{/* Public dispute intake (Issue #1188) — unauthenticated, returns
+			    only a receipt number. Collapsed so it never competes with
+			    the acquisition path. */}
+			<details className={details}>
+				<summary className={detailsSummary}>
+					{t("catalog.dispute.toggle")}
+				</summary>
+				<div className={detailsBody}>
+					<Surface variant="default" padding="md">
+						<div className={stack({ gap: 2 })}>
+							<h2 className={usageTitle}>{t("catalog.dispute.title")}</h2>
+							<p className={s.body}>{t("catalog.dispute.body")}</p>
+							<DisputeForm
+								contentId={entry.contentId}
+								targetUrl={entry.listing?.canonicalUrl}
+							/>
+						</div>
+					</Surface>
+				</div>
+			</details>
 		</div>
 	);
 }

@@ -393,6 +393,41 @@
 			"copied": "链接已复制。",
 			"manualHint": "复制失败——请选中下方 URL 并手动复制。",
 			"urlLabel": "分享链接"
+		},
+		"listing": {
+			"relation": {
+				"author": "作者收录",
+				"third-party": "第三方收录"
+			},
+			"thirdPartyNote": "由第三方登记 — 这不是作者官方发布。",
+			"authorNote": "由申报的作者登记。",
+			"supportedVersions": "支持的版本:{{versions}}",
+			"licenseScope": "许可证范围:{{scope}}",
+			"licenseSource": "源代码",
+			"licenseBinary": "二进制文件",
+			"canonicalLink": "规范分发页面"
+		},
+		"dispute": {
+			"toggle": "报告此条目的问题",
+			"title": "报告问题",
+			"body": "更正请求、所有权主张和未经授权再分发的举报由运营方审核。你将获得一个受理编号 — 请妥善保存以备查询。",
+			"kindLabel": "举报类型",
+			"kinds": {
+				"correction": "更正",
+				"owner-management": "所有权/管理请求",
+				"unauthorized-redistribution": "未经授权再分发"
+			},
+			"claimantNameLabel": "你的姓名",
+			"replyToLabel": "回复联系方式",
+			"replyToHint": "电子邮件地址或可联系的 https:// URL。",
+			"evidenceLabel": "证据或链接",
+			"detailLabel": "详情",
+			"submit": "提交举报",
+			"submitting": "提交中…",
+			"received": "举报已受理。你的受理编号是 {{receipt}}。",
+			"errors": {
+				"replyTo": "请输入电子邮件地址或 https:// URL。"
+			}
 		}
 	},
 	"dashboard": {
@@ -546,6 +581,43 @@
 			"licenseUrlLabel": "许可证 URL",
 			"rootPathLabel": "ZIP 内的文件夹",
 			"rootPathHint": "可选。当文件位于压缩包内的单个顶层文件夹中时填写。"
+		},
+		"listingSection": {
+			"title": "外部规范收录"
+		},
+		"listing": {
+			"formLabel": "外部收录表单",
+			"editFormLabel": "编辑外部收录",
+			"title": "登记外部分发地址",
+			"editTitle": "编辑收录",
+			"lead": "登记 ty-plus 之外的 HTTPS 分发 URL。目录将链接到该地址,文件不在此托管。发布时会记录你对当前条款的同意。",
+			"editLead": "替换此收录的元数据与内容。再次发布将生成新的同意记录。",
+			"editToggle": "编辑收录详情",
+			"submit": "创建收录草稿",
+			"submitting": "创建中…",
+			"save": "保存收录",
+			"saving": "保存中…",
+			"relationLabel": "收录关系",
+			"relationAuthor": "作者 — 我是原作者",
+			"relationThirdParty": "第三方 — 我在介绍他人的作品",
+			"originalAuthorLabel": "原作者",
+			"authorUrlLabel": "作者 URL",
+			"presenterNameLabel": "发布者名称",
+			"presenterUrlLabel": "发布者 URL",
+			"canonicalUrlLabel": "规范分发 URL",
+			"purposeLabel": "用途",
+			"supportedVersionsLabel": "支持的版本",
+			"targetLabel": "目标标签",
+			"targetUrlLabel": "目标 URL",
+			"targetEnvironmentLabel": "目标环境",
+			"targetInstallNotesLabel": "安装说明",
+			"licenseAppliesToSource": "许可证适用于源代码",
+			"licenseAppliesToBinary": "许可证适用于分发的二进制文件",
+			"agreeHint": "提交即表示你同意<1>提交政策</1>和<2>服务条款</2>,并会为本次发布保存同意记录。",
+			"errors": {
+				"required": "必填",
+				"httpsUrl": "请输入完整的 https:// URL。"
+			}
 		}
 	},
 	"policies": {
@@ -587,6 +659,10 @@
 				"contact": {
 					"title": "Contact",
 					"body": "Questions about these terms can be raised in <4>GitHub Issues</4>."
+				},
+				"externalListings": {
+					"title": "外部收录",
+					"body": "部分目录条目不会在 ty-plus 上托管文件,而是链接到外部 HTTPS 分发页面。对于这些收录,ty-plus 不托管、不扫描也不验证分发的文件;申报的许可证范围以及作者/第三方关系均为提交者的声明,而非经核实的事实。你可以通过条目页面上的争议表单报告问题,包括更正、所有权请求和未经授权的再分发;举报会获得受理编号。运营方可对违反本条款或<3>提交政策</3>的收录采取临时保留或移除措施。"
 				}
 			}
 		},

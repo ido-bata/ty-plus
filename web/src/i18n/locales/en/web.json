@@ -393,6 +393,41 @@
 			"copied": "Link copied.",
 			"manualHint": "Copy failed — select the URL below and copy it manually.",
 			"urlLabel": "Share URL"
+		},
+		"listing": {
+			"relation": {
+				"author": "Author listing",
+				"third-party": "Third-party listing"
+			},
+			"thirdPartyNote": "Listed by a third party — this is not an author-official release.",
+			"authorNote": "Listed by the declared author.",
+			"supportedVersions": "Supported versions: {{versions}}",
+			"licenseScope": "License scope: {{scope}}",
+			"licenseSource": "source",
+			"licenseBinary": "binaries",
+			"canonicalLink": "Canonical distribution page"
+		},
+		"dispute": {
+			"toggle": "Report a problem with this entry",
+			"title": "Report a problem",
+			"body": "Corrections, ownership requests, and unauthorized-redistribution reports are reviewed by the operator. You will receive a receipt number — keep it for reference.",
+			"kindLabel": "Report type",
+			"kinds": {
+				"correction": "Correction",
+				"owner-management": "Ownership / management request",
+				"unauthorized-redistribution": "Unauthorized redistribution"
+			},
+			"claimantNameLabel": "Your name",
+			"replyToLabel": "Reply contact",
+			"replyToHint": "An email address or an https:// URL we can reach you at.",
+			"evidenceLabel": "Evidence or links",
+			"detailLabel": "Details",
+			"submit": "Submit report",
+			"submitting": "Submitting…",
+			"received": "Report received. Your receipt number is {{receipt}}.",
+			"errors": {
+				"replyTo": "Enter an email address or an https:// URL."
+			}
 		}
 	},
 	"dashboard": {
@@ -546,6 +581,43 @@
 			"licenseUrlLabel": "License URL",
 			"rootPathLabel": "Folder inside the ZIP",
 			"rootPathHint": "Optional. Set this when your files sit inside one top-level folder in the archive."
+		},
+		"listingSection": {
+			"title": "External canonical listing"
+		},
+		"listing": {
+			"formLabel": "External listing form",
+			"editFormLabel": "Edit external listing",
+			"title": "List an external distribution",
+			"editTitle": "Edit listing",
+			"lead": "Register an HTTPS distribution URL that lives outside ty-plus. The catalog links to it; no files are hosted here. Publishing records your consent under the current terms.",
+			"editLead": "Replace this listing's metadata and payload. Publishing again records a new consent entry.",
+			"editToggle": "Edit listing details",
+			"submit": "Create listing draft",
+			"submitting": "Creating…",
+			"save": "Save listing",
+			"saving": "Saving…",
+			"relationLabel": "Listing relation",
+			"relationAuthor": "Author — I am the original author",
+			"relationThirdParty": "Third party — I am introducing someone else's work",
+			"originalAuthorLabel": "Original author",
+			"authorUrlLabel": "Author URL",
+			"presenterNameLabel": "Presenter name",
+			"presenterUrlLabel": "Presenter URL",
+			"canonicalUrlLabel": "Canonical distribution URL",
+			"purposeLabel": "Purpose",
+			"supportedVersionsLabel": "Supported versions",
+			"targetLabel": "Target label",
+			"targetUrlLabel": "Target URL",
+			"targetEnvironmentLabel": "Target environment",
+			"targetInstallNotesLabel": "Install notes",
+			"licenseAppliesToSource": "License applies to the source",
+			"licenseAppliesToBinary": "License applies to the distributed binaries",
+			"agreeHint": "By submitting you agree to the <1>Submission policy</1> and <2>Terms of service</2>. A consent record is stored for this publish.",
+			"errors": {
+				"required": "Required",
+				"httpsUrl": "Use a full https:// URL."
+			}
 		}
 	},
 	"policies": {
@@ -587,6 +659,10 @@
 				"contact": {
 					"title": "Contact",
 					"body": "Questions about these terms can be raised in <4>GitHub Issues</4>."
+				},
+				"externalListings": {
+					"title": "External listings",
+					"body": "Some catalog entries link to an external HTTPS distribution page instead of hosting files on ty-plus. For these listings, ty-plus does not host, scan, or verify the distributed files; the declared license scope and the author/third-party relation are statements by the submitter, not verified claims. You can report problems with any entry — including corrections, ownership requests, and unauthorized redistribution — through the dispute form on the entry page; reports receive a receipt number. The operator may temporarily hold or remove listings that violate these terms or the <3>Submission policy</3>."
 				}
 			}
 		},
