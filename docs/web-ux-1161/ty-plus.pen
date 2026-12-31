@@ -45,72 +45,12 @@
               }
             },
             {
-              "type": "text",
-              "id": "FLlhV",
-              "x": 420,
-              "y": 444,
-              "name": "Standalone script heading",
-              "width": 600,
-              "fill": "$text",
-              "fontFamily": "IBM Plex Sans",
-              "fontSize": 20,
-              "fontWeight": "semibold",
-              "lineHeight": 1.3,
-              "content": "Fit the work area to your layers",
-              "textGrowth": "fixed-width"
-            },
-            {
-              "type": "text",
-              "id": "k2NlT",
-              "x": 420,
-              "y": 500,
-              "name": "Official script use",
-              "width": 540,
-              "fill": "$muted",
-              "fontFamily": "IBM Plex Sans",
-              "fontSize": 14,
-              "fontWeight": "normal",
-              "lineHeight": 1.5,
-              "content": "Work Area from Selection trims the preview range to the selected layers. Run it in After Effects without installing the panel.",
-              "textGrowth": "fixed-width"
-            },
-            {
-              "type": "text",
-              "id": "JDLl0",
-              "x": 420,
-              "y": 580,
-              "name": "Open the official script",
-              "width": 400,
-              "fill": "$text",
-              "fontFamily": "IBM Plex Sans",
-              "fontSize": 14,
-              "fontWeight": "medium",
-              "lineHeight": 1.5,
-              "content": "Work Area from Selection →",
-              "textGrowth": "fixed-width"
-            },
-            {
-              "type": "text",
-              "id": "sikMr",
-              "x": 160,
-              "y": 1040,
-              "name": "Contribution link",
-              "width": 360,
-              "fill": "$text",
-              "fontFamily": "IBM Plex Sans",
-              "fontSize": 14,
-              "fontWeight": "medium",
-              "lineHeight": 1.5,
-              "content": "Publish or introduce →",
-              "textGrowth": "fixed-width"
-            },
-            {
               "id": "cRDC3",
               "type": "ref",
               "ref": "rUkfr",
               "name": "Footer",
               "x": 0,
-              "y": 1140,
+              "y": 1164,
               "width": 1440,
               "height": 56
             },
@@ -118,39 +58,39 @@
               "type": "text",
               "id": "yC9R5",
               "x": 160,
-              "y": 119,
+              "y": 122,
               "name": "Free plugins for video creators",
-              "width": 780,
+              "width": 380,
               "fill": "#F2F2F2",
               "fontFamily": "IBM Plex Sans",
               "fontSize": 28,
               "fontWeight": "600",
               "lineHeight": 1.3,
-              "content": "Free plugins for video creators",
+              "content": "Find work made for ty-plus",
               "textGrowth": "fixed-width"
             },
             {
               "type": "text",
               "id": "HrPGo",
               "x": 160,
-              "y": 163,
+              "y": 176,
               "name": "Find a script, filter or preset by what it does. Follow the original creator or share a link.",
-              "width": 760,
+              "width": 380,
               "fill": "#B4B4B4",
               "fontFamily": "IBM Plex Sans",
               "fontSize": 16,
               "fontWeight": "400",
               "lineHeight": 1.3,
-              "content": "Find a script, filter or preset by what it does. Follow the original creator or share a link.",
+              "content": "Search presets, scripts, and tools shared by the community. No account needed.",
               "textGrowth": "fixed-width"
             },
             {
               "type": "frame",
               "id": "eCgLl",
               "x": 160,
-              "y": 201,
+              "y": 238,
               "name": "Search tools",
-              "width": 674,
+              "width": 380,
               "height": 48,
               "stroke": "#0E0E0E",
               "strokeWidth": 1,
@@ -182,7 +122,7 @@
                   "fontSize": 15,
                   "fontWeight": "400",
                   "lineHeight": 1.3,
-                  "content": "Search goals, titles, authors or source URLs",
+                  "content": "Search title, description, or tags",
                   "textGrowth": "fixed-width"
                 }
               ]
@@ -190,10 +130,10 @@
             {
               "type": "frame",
               "id": "zRUw5",
-              "x": 846,
-              "y": 201,
+              "x": 450,
+              "y": 296,
               "name": "Search",
-              "width": 109,
+              "width": 90,
               "height": 48,
               "fill": "#E0E0E0",
               "cornerRadius": 4,
@@ -221,7 +161,7 @@
               "type": "rectangle",
               "id": "B7DYG",
               "x": 160,
-              "y": 354,
+              "y": 730,
               "name": "Tools shelf divider",
               "width": 1120,
               "height": 1,
@@ -231,31 +171,31 @@
               "type": "text",
               "id": "x9yiv",
               "x": 160,
-              "y": 379,
+              "y": 362,
               "name": "Browse tools",
               "width": 380,
               "fill": "#F2F2F2",
               "fontFamily": "IBM Plex Sans",
-              "fontSize": 20,
-              "fontWeight": "600",
+              "fontSize": 14,
+              "fontWeight": "500",
               "lineHeight": 1.3,
-              "content": "Browse tools",
+              "content": "Browse the catalog",
               "textGrowth": "fixed-width"
             },
             {
               "type": "text",
               "id": "q9OlbY",
-              "x": 1080,
-              "y": 383,
+              "x": 1060,
+              "y": 108,
               "name": "View all tools",
-              "width": 200,
+              "width": 220,
               "fill": "#F2F2F2",
               "fontFamily": "IBM Plex Sans",
               "fontSize": 13,
               "fontWeight": "400",
               "lineHeight": 1.3,
               "textAlign": "right",
-              "content": "View all tools ↗",
+              "content": "View all",
               "textGrowth": "fixed-width"
             },
             {
@@ -263,8 +203,8 @@
               "type": "ref",
               "ref": "RYe5w",
               "name": "Work Area from Selection",
-              "x": 160,
-              "y": 419,
+              "x": 562,
+              "y": 150,
               "width": 212,
               "height": 278,
               "descendants": {
@@ -396,7 +336,7 @@
               "type": "rectangle",
               "id": "cY4F4",
               "x": 160,
-              "y": 746,
+              "y": 480,
               "name": "Getting started divider",
               "width": 1120,
               "height": 1,
@@ -406,202 +346,222 @@
               "type": "text",
               "id": "d0MCWv",
               "x": 160,
-              "y": 775,
+              "y": 512,
               "name": "Working in After Effects?",
-              "width": 520,
+              "width": 560,
               "fill": "#F2F2F2",
               "fontFamily": "IBM Plex Sans",
               "fontSize": 20,
               "fontWeight": "600",
               "lineHeight": 1.3,
-              "content": "Working in After Effects?",
+              "content": "Take it into After Effects",
               "textGrowth": "fixed-width"
             },
             {
               "type": "text",
               "id": "AuuNW",
               "x": 160,
-              "y": 813,
+              "y": 552,
               "name": "Keep your presets and scripts together in the free ty-plus panel. Once installed, it works offline.",
-              "width": 660,
+              "width": 720,
               "fill": "#B4B4B4",
               "fontFamily": "IBM Plex Sans",
               "fontSize": 14,
               "fontWeight": "400",
               "lineHeight": 1.3,
-              "content": "Keep your presets and scripts together in the free ty-plus panel. Once installed, it works offline.",
+              "content": "ty-plus is a free, open-source extension that brings presets, scripts, and widgets into your After Effects workspace.",
               "textGrowth": "fixed-width"
             },
             {
               "type": "text",
               "id": "h9YGXd",
               "x": 160,
-              "y": 918,
+              "y": 772,
               "name": "Share a link to the creator",
-              "width": 420,
+              "width": 320,
               "fill": "#F2F2F2",
               "fontFamily": "IBM Plex Sans",
-              "fontSize": 20,
+              "fontSize": 16,
               "fontWeight": "600",
               "lineHeight": 1.3,
-              "content": "Share a link to the creator",
+              "content": "Share a work",
               "textGrowth": "fixed-width"
             },
             {
               "type": "text",
               "id": "KnIuX",
               "x": 160,
-              "y": 963,
+              "y": 806,
               "name": "Introducing a tool does not require hosting its files. Check the license or permission for each release before redistributing it.",
-              "width": 695,
+              "width": 360,
               "fill": "#B4B4B4",
               "fontFamily": "IBM Plex Sans",
               "fontSize": 14,
               "fontWeight": "400",
               "lineHeight": 1.3,
-              "content": "Introducing a tool does not require hosting its files. Check the license or permission for each release before redistributing it.",
+              "content": "Every catalog entry has a permanent link. Copy it and send it — the recipient lands on the work itself, no sign-up needed.",
               "textGrowth": "fixed-width"
             },
             {
-              "type": "frame",
-              "id": "L1OJEO",
-              "x": 160,
-              "y": 258,
-              "name": "Purpose row",
-              "gap": 8,
-              "alignItems": "center",
-              "children": [
-                {
-                  "type": "text",
-                  "id": "Myh3k",
-                  "name": "Lbl",
-                  "fill": "$muted",
-                  "fontFamily": "Inter",
-                  "fontSize": 12,
-                  "fontWeight": "normal",
-                  "content": "By goal"
-                },
-                {
-                  "type": "frame",
-                  "id": "QFKjd",
-                  "name": "Chip Preview a selection",
-                  "fill": "$control",
-                  "cornerRadius": 14,
-                  "padding": [
-                    6,
-                    12
-                  ],
-                  "children": [
-                    {
-                      "type": "text",
-                      "id": "X28mF",
-                      "name": "T",
-                      "fill": "$text",
-                      "fontFamily": "Inter",
-                      "fontSize": 12,
-                      "fontWeight": "normal",
-                      "content": "Preview a selection"
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "type": "frame",
-              "id": "rqO3k",
-              "x": 160,
-              "y": 298,
-              "name": "Host row",
-              "gap": 8,
-              "alignItems": "center",
-              "children": [
-                {
-                  "type": "text",
-                  "id": "hGLgD",
-                  "name": "Lbl",
-                  "fill": "$muted",
-                  "fontFamily": "Inter",
-                  "fontSize": 12,
-                  "fontWeight": "normal",
-                  "content": "Software (optional)"
-                },
-                {
-                  "type": "frame",
-                  "id": "Qxcdg",
-                  "name": "Chip All",
-                  "stroke": "$focusEdge",
-                  "strokeWidth": 1,
-                  "fill": "$selected",
-                  "cornerRadius": 14,
-                  "padding": [
-                    6,
-                    12
-                  ],
-                  "children": [
-                    {
-                      "type": "text",
-                      "id": "G6TW9",
-                      "name": "T",
-                      "fill": "$text",
-                      "fontFamily": "Inter",
-                      "fontSize": 12,
-                      "fontWeight": "normal",
-                      "content": "All"
-                    }
-                  ]
-                },
-                {
-                  "type": "frame",
-                  "id": "n3V9O",
-                  "name": "Chip After Effects",
-                  "stroke": "$neutralEdge",
-                  "fill": "$control",
-                  "cornerRadius": 14,
-                  "padding": [
-                    6,
-                    12
-                  ],
-                  "children": [
-                    {
-                      "type": "text",
-                      "id": "rmzeR",
-                      "name": "T",
-                      "fill": "$text",
-                      "fontFamily": "Inter",
-                      "fontSize": 12,
-                      "fontWeight": "normal",
-                      "content": "After Effects"
-                    }
-                  ]
-                }
-              ]
-            },
-            {
               "type": "text",
-              "id": "RLnPo",
+              "id": "EGQbJ",
               "x": 160,
-              "y": 705,
-              "name": "After Effects · MIT",
-              "fill": "$muted",
+              "y": 102,
+              "name": "Discover eyebrow",
+              "fill": "#8A8A8A",
               "fontFamily": "IBM Plex Sans",
               "fontSize": 11,
-              "fontWeight": "normal",
-              "lineHeight": 1.4,
-              "content": "After Effects · MIT\nDownload standalone JSX"
+              "fontWeight": "600",
+              "lineHeight": 1.3,
+              "content": "Community catalog"
+            },
+            {
+              "type": "frame",
+              "id": "r3wKYa",
+              "x": 160,
+              "y": 296,
+              "name": "Platform select",
+              "width": 280,
+              "height": 48,
+              "stroke": "#0E0E0E",
+              "strokeWidth": 1,
+              "fill": "#303030",
+              "cornerRadius": 4,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "GotOS",
+                  "x": 12,
+                  "y": 15,
+                  "name": "Platform select value",
+                  "fill": "#B4B4B4",
+                  "fontFamily": "IBM Plex Sans",
+                  "fontSize": 14,
+                  "fontWeight": "400",
+                  "lineHeight": 1.3,
+                  "content": "All platforms"
+                }
+              ]
             },
             {
               "type": "text",
-              "id": "WLej5",
-              "x": 160,
-              "y": 866,
-              "name": "AE product page link",
-              "width": 480,
-              "fill": "$text",
+              "id": "DEmOZ",
+              "x": 562,
+              "y": 104,
+              "name": "Shelf title",
+              "fill": "#F2F2F2",
               "fontFamily": "IBM Plex Sans",
-              "fontSize": 15,
+              "fontSize": 20,
               "fontWeight": "600",
-              "content": "Explore the After Effects panel →",
-              "textGrowth": "fixed-width"
+              "lineHeight": 1.3,
+              "content": "Recently published"
+            },
+            {
+              "type": "text",
+              "id": "UW7Ro",
+              "x": 160,
+              "y": 608,
+              "name": "Panel platforms",
+              "fill": "#8A8A8A",
+              "fontFamily": "IBM Plex Sans",
+              "fontSize": 11,
+              "fontWeight": "600",
+              "lineHeight": 1.3,
+              "content": "Windows · macOS"
+            },
+            {
+              "type": "text",
+              "id": "o2neLq",
+              "x": 380,
+              "y": 608,
+              "name": "Panel version",
+              "fill": "#B4B4B4",
+              "fontFamily": "IBM Plex Sans",
+              "fontSize": 11,
+              "fontWeight": "400",
+              "lineHeight": 1.3,
+              "content": "Stable v0.15.0"
+            },
+            {
+              "type": "frame",
+              "id": "NA9vs",
+              "x": 160,
+              "y": 644,
+              "name": "Download ty-plus",
+              "width": 150,
+              "height": 44,
+              "fill": "#E0E0E0",
+              "cornerRadius": 4,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "E6euvk",
+                  "x": 0,
+                  "y": 12,
+                  "name": "Download ty-plus label",
+                  "fill": "#111111",
+                  "fontFamily": "IBM Plex Sans",
+                  "fontSize": 14,
+                  "fontWeight": "600",
+                  "lineHeight": 1.3,
+                  "textAlign": "center",
+                  "content": "Download ty-plus"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "id": "Q865rD",
+              "x": 334,
+              "y": 656,
+              "name": "Explore features",
+              "fill": "#F2F2F2",
+              "fontFamily": "IBM Plex Sans",
+              "fontSize": 14,
+              "fontWeight": "500",
+              "lineHeight": 1.3,
+              "content": "Explore features"
+            },
+            {
+              "type": "text",
+              "id": "NVCJ7",
+              "x": 640,
+              "y": 772,
+              "name": "Publish title",
+              "fill": "#F2F2F2",
+              "fontFamily": "IBM Plex Sans",
+              "fontSize": 16,
+              "fontWeight": "600",
+              "lineHeight": 1.3,
+              "content": "Made something?"
+            },
+            {
+              "type": "text",
+              "id": "Zisrn",
+              "x": 640,
+              "y": 806,
+              "name": "Publish body",
+              "fill": "#B4B4B4",
+              "fontFamily": "IBM Plex Sans",
+              "fontSize": 14,
+              "fontWeight": "400",
+              "lineHeight": 1.3,
+              "content": "Publish your own presets and tools so others can find and reuse them."
+            },
+            {
+              "type": "text",
+              "id": "XCJh9",
+              "x": 640,
+              "y": 858,
+              "name": "Publish cta",
+              "fill": "#F2F2F2",
+              "fontFamily": "IBM Plex Sans",
+              "fontSize": 14,
+              "fontWeight": "500",
+              "lineHeight": 1.3,
+              "content": "Publish content"
             }
           ]
         },
@@ -1202,7 +1162,7 @@
               "fontSize": 14,
               "fontWeight": "medium",
               "lineHeight": 1.5,
-              "content": "← All tools",
+              "content": "← Back to catalog",
               "textGrowth": "fixed-width"
             },
             {
@@ -1287,7 +1247,7 @@
               "fontSize": 20,
               "fontWeight": "semibold",
               "lineHeight": 1.28,
-              "content": "Run it in After Effects",
+              "content": "Run it as an ExtendScript",
               "textGrowth": "fixed-width"
             },
             {
@@ -1302,7 +1262,7 @@
               "fontSize": 14,
               "fontWeight": "normal",
               "lineHeight": 1.5,
-              "content": "Select one or more layers in an open composition; gaps between them stay as they are. Choose File > Scripts > Run Script File… and open fit-selection.jsx. Layer timing is unchanged, nothing renders by itself, and Edit > Undo reverts the work area.",
+              "content": "Save the file, then run it from After Effects' Scripts menu (File > Scripts > Run Script File…). It executes locally inside After Effects.",
               "textGrowth": "fixed-width"
             },
             {
@@ -1317,7 +1277,7 @@
               "fontSize": 14,
               "fontWeight": "medium",
               "lineHeight": 1.5,
-              "content": "No panel installation needed.",
+              "content": "No ty-plus panel needed — works in plain After Effects.",
               "textGrowth": "fixed-width"
             },
             {
@@ -1357,67 +1317,6 @@
             },
             {
               "type": "frame",
-              "id": "t7U1kB",
-              "x": 914,
-              "y": 806,
-              "name": "Work detail · author remedies",
-              "width": 320,
-              "height": 110,
-              "reusable": true,
-              "layout": "none",
-              "children": [
-                {
-                  "type": "text",
-                  "id": "km5Gm",
-                  "x": 0,
-                  "y": 0,
-                  "name": "Rights heading",
-                  "fill": "$text",
-                  "fontFamily": "IBM Plex Sans",
-                  "fontSize": 13,
-                  "fontWeight": "semibold",
-                  "content": "Is this your work?"
-                },
-                {
-                  "type": "text",
-                  "id": "fYrhJ",
-                  "x": 0,
-                  "y": 26,
-                  "name": "Correct link",
-                  "fill": "$focusEdge",
-                  "fontFamily": "IBM Plex Sans",
-                  "fontSize": 12,
-                  "fontWeight": "normal",
-                  "content": "›  Correct this listing"
-                },
-                {
-                  "type": "text",
-                  "id": "EN1vX",
-                  "x": 0,
-                  "y": 50,
-                  "name": "Admin link",
-                  "fill": "$focusEdge",
-                  "fontFamily": "IBM Plex Sans",
-                  "fontSize": 12,
-                  "fontWeight": "normal",
-                  "content": "›  Request control of this listing"
-                },
-                {
-                  "type": "text",
-                  "id": "uwraL",
-                  "x": 0,
-                  "y": 74,
-                  "name": "Claim link",
-                  "fill": "$focusEdge",
-                  "fontFamily": "IBM Plex Sans",
-                  "fontSize": 12,
-                  "fontWeight": "normal",
-                  "content": "›  Report unauthorised copy"
-                }
-              ]
-            },
-            {
-              "type": "frame",
               "id": "v5HbR7",
               "x": 160,
               "y": 802,
@@ -1439,7 +1338,7 @@
                   "fill": "$control",
                   "descendants": {
                     "gLwEV": {
-                      "content": "Copy work link",
+                      "content": "Copy link",
                       "width": 174,
                       "fill": "$text"
                     }
@@ -1455,7 +1354,7 @@
                   "fontFamily": "IBM Plex Sans",
                   "fontSize": 14,
                   "fontWeight": "normal",
-                  "content": "Only the work page is shared, not your search or filters."
+                  "content": "Shares only this work's page — search filters and your session stay private."
                 }
               ]
             },
@@ -1514,7 +1413,7 @@
               "fontSize": 14,
               "fontWeight": "500",
               "lineHeight": 1.5,
-              "content": "← All tools",
+              "content": "← Back to catalog",
               "textGrowth": "fixed-width"
             },
             {
@@ -3123,7 +3022,7 @@
               "fontSize": 28,
               "fontWeight": "semibold",
               "lineHeight": 1.2857,
-              "content": "Tools",
+              "content": "Catalog",
               "textGrowth": "fixed-width"
             },
             {
@@ -3138,7 +3037,7 @@
               "fontSize": 14,
               "fontWeight": "normal",
               "lineHeight": 1.5,
-              "content": "Shared helpers for video work — search by purpose, work name, author or source.",
+              "content": "Browse presets, scripts, plugins, and footage shared for ty-plus. No account needed.",
               "textGrowth": "fixed-width"
             },
             {
@@ -3181,7 +3080,7 @@
               "fontSize": 13,
               "fontWeight": "normal",
               "lineHeight": 1.5,
-              "content": "Search titles, effects or authors",
+              "content": "Search title, description, or tags",
               "textGrowth": "fixed-width"
             },
             {
@@ -3189,10 +3088,10 @@
               "type": "ref",
               "ref": "IG8G0",
               "name": "Search",
-              "x": 929,
-              "y": 228,
+              "x": 830,
+              "y": 332,
               "width": 95,
-              "height": 44,
+              "height": 40,
               "enabled": false,
               "descendants": {
                 "gLwEV": {
@@ -3205,8 +3104,8 @@
             {
               "type": "text",
               "id": "y0Rty",
-              "x": 365,
-              "y": 217,
+              "x": 160,
+              "y": 398,
               "name": "Result count",
               "width": 630,
               "fill": "$muted",
@@ -3214,29 +3113,14 @@
               "fontSize": 14,
               "fontWeight": "medium",
               "lineHeight": 1.5,
-              "content": "1 result",
-              "textGrowth": "fixed-width"
-            },
-            {
-              "type": "text",
-              "id": "XVJJX",
-              "x": 148,
-              "y": 111,
-              "name": "Filter heading",
-              "width": 150,
-              "fill": "$text",
-              "fontFamily": "IBM Plex Sans",
-              "fontSize": 14,
-              "fontWeight": "semibold",
-              "lineHeight": 1.5,
-              "content": "Filters",
+              "content": "Showing 1–1 of 1",
               "textGrowth": "fixed-width"
             },
             {
               "type": "text",
               "id": "yqGD8",
-              "x": 148,
-              "y": 152,
+              "x": 160,
+              "y": 306,
               "name": "Category",
               "width": 180,
               "fill": "$muted",
@@ -3250,8 +3134,8 @@
             {
               "type": "rectangle",
               "id": "nrF3y",
-              "x": 148,
-              "y": 178,
+              "x": 160,
+              "y": 332,
               "name": "Category select",
               "width": 200,
               "height": 40,
@@ -3263,23 +3147,23 @@
             {
               "type": "text",
               "id": "WEmZ5",
-              "x": 160,
-              "y": 188,
+              "x": 172,
+              "y": 342,
               "name": "Category value",
-              "width": 175,
+              "width": 170,
               "fill": "$text",
               "fontFamily": "IBM Plex Sans",
               "fontSize": 13,
               "fontWeight": "normal",
               "lineHeight": 1.28,
-              "content": "All categories",
+              "content": "Any",
               "textGrowth": "fixed-width"
             },
             {
               "type": "icon",
               "id": "MdbZZ",
-              "x": 342,
-              "y": 191,
+              "x": 346,
+              "y": 345,
               "name": "chevron-down",
               "width": 6,
               "height": 14,
@@ -3290,8 +3174,8 @@
             {
               "type": "text",
               "id": "Sn81X",
-              "x": 148,
-              "y": 240,
+              "x": 380,
+              "y": 306,
               "name": "Tag",
               "width": 180,
               "fill": "$muted",
@@ -3305,8 +3189,8 @@
             {
               "type": "rectangle",
               "id": "BpLxA",
-              "x": 148,
-              "y": 266,
+              "x": 380,
+              "y": 332,
               "name": "Tag select",
               "width": 200,
               "height": 40,
@@ -3318,23 +3202,23 @@
             {
               "type": "text",
               "id": "goS42",
-              "x": 160,
-              "y": 276,
+              "x": 392,
+              "y": 342,
               "name": "Tag value",
-              "width": 175,
+              "width": 170,
               "fill": "$text",
               "fontFamily": "IBM Plex Sans",
               "fontSize": 13,
               "fontWeight": "normal",
               "lineHeight": 1.28,
-              "content": "All tags",
+              "content": "Any",
               "textGrowth": "fixed-width"
             },
             {
               "type": "icon",
               "id": "VXnJK",
-              "x": 342,
-              "y": 279,
+              "x": 566,
+              "y": 345,
               "name": "chevron-down",
               "width": 6,
               "height": 14,
@@ -3345,8 +3229,8 @@
             {
               "type": "text",
               "id": "iIcJd",
-              "x": 148,
-              "y": 328,
+              "x": 600,
+              "y": 306,
               "name": "Platform",
               "width": 180,
               "fill": "$muted",
@@ -3354,14 +3238,14 @@
               "fontSize": 13,
               "fontWeight": "medium",
               "lineHeight": 1.28,
-              "content": "Software (optional)",
+              "content": "Platform",
               "textGrowth": "fixed-width"
             },
             {
               "type": "rectangle",
               "id": "p1x8ve",
-              "x": 148,
-              "y": 354,
+              "x": 600,
+              "y": 332,
               "name": "Platform select",
               "width": 200,
               "height": 40,
@@ -3373,23 +3257,23 @@
             {
               "type": "text",
               "id": "APlQi",
-              "x": 160,
-              "y": 364,
+              "x": 612,
+              "y": 342,
               "name": "Platform value",
-              "width": 175,
+              "width": 170,
               "fill": "$text",
               "fontFamily": "IBM Plex Sans",
               "fontSize": 13,
               "fontWeight": "normal",
               "lineHeight": 1.28,
-              "content": "All platforms",
+              "content": "Any",
               "textGrowth": "fixed-width"
             },
             {
               "type": "icon",
               "id": "Dfnkq",
-              "x": 342,
-              "y": 367,
+              "x": 786,
+              "y": 345,
               "name": "chevron-down",
               "width": 6,
               "height": 14,
@@ -3400,16 +3284,16 @@
             {
               "type": "text",
               "id": "LS3uh",
-              "x": 148,
-              "y": 427,
+              "x": 940,
+              "y": 344,
               "name": "Filter clear",
-              "width": 200,
+              "width": 120,
               "fill": "$muted",
               "fontFamily": "IBM Plex Sans",
               "fontSize": 13,
               "fontWeight": "normal",
               "lineHeight": 1.28,
-              "content": "Clear filters",
+              "content": "Clear",
               "textGrowth": "fixed-width"
             },
             {
@@ -3427,10 +3311,10 @@
               "type": "ref",
               "ref": "H3oJS",
               "name": "Work Area from Selection",
-              "x": 384,
-              "y": 274,
-              "width": 864,
-              "height": 104,
+              "x": 160,
+              "y": 430,
+              "width": 206,
+              "height": 278,
               "enabled": true,
               "descendants": {
                 "OSf6O": {
@@ -3454,37 +3338,10 @@
               }
             },
             {
-              "id": "JPLpd",
-              "type": "ref",
-              "ref": "s7iuld",
-              "name": "Work Area illustration",
-              "x": 384,
-              "y": 418,
-              "width": 704,
-              "height": 288,
-              "enabled": true
-            },
-            {
-              "type": "text",
-              "id": "MJxRf",
-              "x": 160,
-              "y": 924,
-              "name": "Tool illustration caption",
-              "enabled": false,
-              "width": 704,
-              "fill": "$muted",
-              "fontFamily": "IBM Plex Sans",
-              "fontSize": 13,
-              "fontWeight": "normal",
-              "lineHeight": 1.28,
-              "content": "Work Area from Selection · illustrated timeline",
-              "textGrowth": "fixed-width"
-            },
-            {
               "type": "rectangle",
               "id": "ac8K6",
               "x": 160,
-              "y": 927,
+              "y": 730,
               "name": "Divider",
               "width": 1120,
               "height": 1,
@@ -3494,15 +3351,15 @@
               "type": "text",
               "id": "KPoo8",
               "x": 160,
-              "y": 952,
+              "y": 760,
               "name": "Submission link",
-              "width": 310,
+              "width": 400,
               "fill": "$text",
               "fontFamily": "IBM Plex Sans",
               "fontSize": 14,
               "fontWeight": "medium",
               "lineHeight": 1.5,
-              "content": "Publish a tool →",
+              "content": "Publish or manage your own content",
               "textGrowth": "fixed-width"
             },
             {
@@ -3514,6 +3371,19 @@
               "y": 984,
               "width": 1440,
               "height": 56
+            },
+            {
+              "type": "text",
+              "id": "u6VQJ",
+              "x": 365,
+              "y": 92,
+              "name": "Catalog eyebrow",
+              "fill": "#8A8A8A",
+              "fontFamily": "IBM Plex Sans",
+              "fontSize": 11,
+              "fontWeight": "600",
+              "lineHeight": 1.3,
+              "content": "Community"
             }
           ]
         },
@@ -3552,12 +3422,6 @@
                   "content": "0 results"
                 },
                 "gfhKh": {
-                  "enabled": false
-                },
-                "JPLpd": {
-                  "enabled": false
-                },
-                "MJxRf": {
                   "enabled": false
                 }
               }
@@ -3755,12 +3619,6 @@
                   "content": "Results unavailable"
                 },
                 "gfhKh": {
-                  "enabled": false
-                },
-                "JPLpd": {
-                  "enabled": false
-                },
-                "MJxRf": {
                   "enabled": false
                 }
               }
@@ -11399,7 +11257,7 @@
                       "fontSize": 28,
                       "fontWeight": "semibold",
                       "lineHeight": 1.2857,
-                      "content": "Tools",
+                      "content": "Catalog",
                       "textGrowth": "fixed-width"
                     },
                     {
@@ -12517,7 +12375,7 @@
                       "fontSize": 14,
                       "fontWeight": "medium",
                       "lineHeight": 1.5,
-                      "content": "Publish a tool →",
+                      "content": "Publish or manage your own content",
                       "textGrowth": "fixed-width"
                     },
                     {
@@ -14980,12 +14838,6 @@
                         "gfhKh": {
                           "enabled": false
                         },
-                        "JPLpd": {
-                          "enabled": false
-                        },
-                        "MJxRf": {
-                          "enabled": false
-                        },
                         "ac8K6": {
                           "enabled": false
                         },
@@ -16208,12 +16060,6 @@
                         },
                         "gfhKh": {
                           "enabled": false
-                        },
-                        "JPLpd": {
-                          "enabled": false
-                        },
-                        "MJxRf": {
-                          "enabled": false
                         }
                       }
                     },
@@ -16411,12 +16257,6 @@
                           "content": "1 result"
                         },
                         "gfhKh": {
-                          "enabled": false
-                        },
-                        "JPLpd": {
-                          "enabled": false
-                        },
-                        "MJxRf": {
                           "enabled": false
                         }
                       }
@@ -29209,7 +29049,7 @@
               "fontSize": 24,
               "fontWeight": "600",
               "lineHeight": 1.3,
-              "content": "Tools",
+              "content": "Catalog",
               "textGrowth": "fixed-width"
             },
             {
@@ -30612,7 +30452,7 @@
               "fontSize": 13,
               "fontWeight": "normal",
               "lineHeight": 1.28,
-              "content": "← All tools",
+              "content": "← Back to catalog",
               "textGrowth": "fixed-width"
             },
             {
@@ -31589,14 +31429,6 @@
               "y": 1055,
               "width": 1440,
               "height": 56
-            },
-            {
-              "id": "c0Ecb",
-              "type": "ref",
-              "ref": "t7U1kB",
-              "name": "Author remedies",
-              "x": 914,
-              "y": 806
             },
             {
               "id": "Ty58U",
@@ -46884,7 +46716,7 @@
               "fontSize": 16,
               "fontWeight": "semibold",
               "lineHeight": 1.28,
-              "content": "Get the script",
+              "content": "Get this Script",
               "textGrowth": "fixed-width"
             },
             {
@@ -47136,7 +46968,7 @@
               "fontSize": 13,
               "fontWeight": "normal",
               "lineHeight": 1.28,
-              "content": "›  Show file checksum",
+              "content": "›  Show SHA-256 checksums",
               "textGrowth": "fixed-width"
             }
           ]
