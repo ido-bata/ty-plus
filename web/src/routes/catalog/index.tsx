@@ -2,19 +2,19 @@ import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { Button, Notice, srOnlyClass } from "@ty-plus/ui";
 import { useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
-import { CatalogCard } from "../../components/CatalogCard";
-import { CatalogFilters } from "../../components/CatalogFilters";
-import { CatalogPagination } from "../../components/CatalogPagination";
+import { BrowseFilters } from "../../components/catalog/BrowseFilters";
+import { BrowsePagination } from "../../components/catalog/BrowsePagination";
+import { EntryCard } from "../../components/catalog/EntryCard";
 import { i18n } from "../../i18n";
-import { catalogPageCount } from "../../lib/catalog/paging";
-import { parseCatalogRouteSearch } from "../../lib/catalog/search";
+import { catalogPageCount } from "../../lib/catalog/presentation/paging";
+import { parseCatalogRouteSearch } from "../../lib/catalog/presentation/search";
 import type {
 	CatalogRouteSearch,
 	CatalogSearchResponse,
 } from "../../lib/catalog/types";
 import { SITE } from "../../lib/site";
-import { searchCatalog } from "../../server/catalog";
-import { container, grid, section, stack } from "../../styles/layout";
+import { getCatalogFacets, searchCatalog } from "../../server/catalog";
+import { container, section, stack } from "../../styles/layout";
 import * as s from "../../styles/site";
 import { eyebrow } from "../../styles/site";
 
@@ -22,7 +22,12 @@ export const Route = createFileRoute("/catalog/")({
 	validateSearch: (search: Record<string, unknown>): CatalogRouteSearch =>
 		parseCatalogRouteSearch(search),
 	loaderDeps: ({ search }) => search,
-	loader: ({ deps }) => searchCatalog({ data: deps }),
+	loader: async ({ deps }) => ({
+		result: await searchCatalog({ data: deps }),
+		// Facets are best-effort: a catalog outage must not take the whole
+		// page down — filters degrade to free-text inputs instead.
+		facets: await getCatalogFacets(),
+	}),
 	head: () => ({
 		meta: [
 			{
@@ -53,13 +58,26 @@ const countLine = css({
 	color: "text.muted",
 });
 
+/* Result grid — dense enough to compare works at a glance: two columns
+   on phones, three on tablets, five on wide screens (design ledger:
+   174 px tiles at 390 px, 192 px at desktop). */
+const resultsGrid = css({
+	display: "grid",
+	gap: "1rem",
+	gridTemplateColumns: {
+		base: "repeat(2, minmax(0, 1fr))",
+		md: "repeat(3, minmax(0, 1fr))",
+		xl: "repeat(5, minmax(0, 1fr))",
+	},
+});
+
 const noticeActions = css({ marginBlockStart: "0.75rem" });
 
 function CatalogPage() {
 	const { t } = useTranslation("web");
 	const router = useRouter();
 	const search = Route.useSearch();
-	const result = Route.useLoaderData();
+	const { result, facets } = Route.useLoaderData();
 	const page = search.page ?? 1;
 
 	return (
@@ -77,7 +95,7 @@ function CatalogPage() {
 				</div>
 
 				<div className={section({ variant: "flush" })}>
-					<CatalogFilters search={search} />
+					<BrowseFilters search={search} facets={facets} />
 				</div>
 
 				<div className={section({ variant: "band" })}>
@@ -151,13 +169,13 @@ function CatalogResults({
 					{t("catalog.results.emptyBody")}
 				</Notice>
 			) : (
-				<div className={grid({ cols: 3, gap: 2 })}>
+				<div className={resultsGrid}>
 					{items.map((entry) => (
-						<CatalogCard key={entry.contentId} entry={entry} />
+						<EntryCard key={entry.contentId} entry={entry} search={search} />
 					))}
 				</div>
 			)}
-			<CatalogPagination search={search} page={page} pageCount={pageCount} />
+			<BrowsePagination search={search} page={page} pageCount={pageCount} />
 		</div>
 	);
 }

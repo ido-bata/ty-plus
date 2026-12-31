@@ -15,7 +15,11 @@ import {
 	fetchCatalogSearch,
 } from "../lib/catalog/client";
 import { catalogOrigin } from "../lib/catalog/config";
-import { CATALOG_PAGE_SIZE, catalogOffsetForPage } from "../lib/catalog/paging";
+import {
+	type CatalogFacets,
+	catalogFacetsFromEntries,
+} from "../lib/catalog/presentation/facets";
+import { CATALOG_PAGE_SIZE } from "../lib/catalog/presentation/paging";
 import type {
 	CatalogDownloadDescriptor,
 	CatalogEntry,
@@ -81,6 +85,13 @@ export const searchCatalog = createServerFn({ method: "GET" })
 			typeof data.page === "number" && Number.isInteger(data.page)
 				? Math.max(1, data.page)
 				: 1;
+		const limit =
+			typeof data.limit === "number" &&
+			Number.isInteger(data.limit) &&
+			data.limit >= 1 &&
+			data.limit <= 100
+				? data.limit
+				: CATALOG_PAGE_SIZE;
 		try {
 			const result = await fetchCatalogSearch(
 				{
@@ -88,8 +99,8 @@ export const searchCatalog = createServerFn({ method: "GET" })
 					category: data.category,
 					tag: data.tag,
 					platform: data.platform,
-					limit: CATALOG_PAGE_SIZE,
-					offset: catalogOffsetForPage(page),
+					limit,
+					offset: Math.max(0, page - 1) * limit,
 				},
 				await catalogFetchOptions(),
 			);
@@ -119,3 +130,23 @@ export const getCatalogDetail = createServerFn({ method: "GET" })
 			return { status: "unavailable" };
 		}
 	});
+
+/**
+ * Filter vocabularies present in the published catalog. Best-effort: the
+ * v1 API has no facets endpoint, so this enumerates one unfiltered page
+ * (API `limit` max is 100) and returns `null` when the catalog cannot be
+ * reached — filter selects then degrade to free-text inputs.
+ */
+export const getCatalogFacets = createServerFn({ method: "GET" }).handler(
+	async (): Promise<CatalogFacets | null> => {
+		try {
+			const result = await fetchCatalogSearch(
+				{ limit: 100, offset: 0 },
+				await catalogFetchOptions(),
+			);
+			return catalogFacetsFromEntries(result.items);
+		} catch {
+			return null;
+		}
+	},
+);
