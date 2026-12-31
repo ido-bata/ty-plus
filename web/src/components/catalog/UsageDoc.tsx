@@ -34,7 +34,7 @@ const listUnordered = css({ listStyleType: "disc" });
 const image = css({
 	maxWidth: "100%",
 	height: "auto",
-	borderRadius: "sm",
+	borderRadius: "surface-card",
 	borderWidth: "hairline",
 	borderStyle: "solid",
 	borderColor: "border.subtle",
@@ -49,9 +49,8 @@ const link = css({
 const code = css({
 	fontFamily: "mono",
 	fontSize: "xs",
-	background: "bg.subtle",
+	backgroundColor: "surface.widget",
 	paddingInline: "0.25rem",
-	borderRadius: "xs",
 });
 
 const unavailable = css({ color: "text.muted", fontSize: "sm", margin: 0 });
