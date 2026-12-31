@@ -8,6 +8,7 @@ import {
 	type DisputeRecord,
 	type DisputeStatus,
 	type ListingLookupResponse,
+	type NormalizedWorkLink,
 	type PackageRecord,
 	type PackageStatus,
 	type PublisherErrorCode,
@@ -16,6 +17,8 @@ import {
 	TERMS_OF_SERVICE_PATH,
 	TERMS_OF_SERVICE_VERSION,
 	type TyPlusManifest,
+	type WorkLinkRecord,
+	type WorkLinksResponse,
 } from "@ty-plus/catalog";
 import {
 	publishedAssetFileName,
@@ -68,6 +71,7 @@ import {
 	validatePackageCreateRequest,
 	validatePackageHoldRequest,
 	validateReportCreateRequest,
+	validateWorkLinksUpdateRequest,
 } from "./validation";
 
 /**
@@ -1075,6 +1079,36 @@ async function syncGitHubRelease(
 	return result;
 }
 
+/**
+ * Build storable work-link rows (Issue #1190) from the validated link
+ * set. `account` comes from server-side URL parsing — never client
+ * input. `linkId`s are fresh per write; a full-replacement PUT makes
+ * prior ids irrelevant.
+ */
+function buildWorkLinkRecords(
+	links: readonly NormalizedWorkLink[],
+	scope: {
+		contentId: string;
+		packageId?: string;
+		creatorId: string;
+	},
+	nowIso: string,
+): WorkLinkRecord[] {
+	return links.map((link) => ({
+		linkId: `wlk-${randomHex(8)}`,
+		contentId: scope.contentId,
+		...(scope.packageId !== undefined ? { packageId: scope.packageId } : {}),
+		creatorId: scope.creatorId,
+		kind: link.kind,
+		provider: link.provider,
+		url: link.url,
+		account: link.account,
+		...(link.version !== undefined ? { version: link.version } : {}),
+		createdAt: nowIso,
+		updatedAt: nowIso,
+	}));
+}
+
 async function handleGitHubWebhook(
 	deps: PublisherDeps,
 	request: Request,
@@ -1617,6 +1651,56 @@ async function handlePublisherApi(
 		return jsonResponse(200, record);
 	}
 
+	// /publisher/v1/contents/{contentId}/links — author SNS links for
+	// OFFICIAL (Git-managed) works (Issue #1190). Admin-only: official
+	// entries have no owning package, so the operator manages their links
+	// from the same contract community authors use. Rows are
+	// content-scoped (`package_id IS NULL`).
+	if (segments.length >= 4 && segments[2] === "contents") {
+		const contentId = decodeURIComponent(segments[3]);
+		const action = segments[4];
+		const isLinks =
+			segments.length === 5 &&
+			action === "links" &&
+			(request.method === "GET" || request.method === "PUT");
+		if (isLinks) {
+			const principal = await requirePrincipal(deps, request);
+			if (principal.role !== "admin") {
+				fail(403, "forbidden", "Admin role required.");
+			}
+			// Links attach only to works the official plane actually
+			// serves — the same visibility rule as every other read.
+			const officialEntry = await deps.officialCatalog.getEntry(contentId);
+			if (!officialEntry) {
+				fail(404, "content_not_found", "Official content not found.");
+			}
+			if (request.method === "GET") {
+				const items = await deps.packages.listWorkLinksByContentId(contentId);
+				const response: WorkLinksResponse = { items };
+				return jsonResponse(200, response, { "cache-control": "no-store" });
+			}
+			const body = validateWorkLinksUpdateRequest(await readJsonBody(request));
+			if (!body.ok) {
+				fail(400, "invalid_parameter", body.message);
+			}
+			const nowIso = deps.now().toISOString();
+			const records = buildWorkLinkRecords(
+				body.value.links,
+				{
+					contentId,
+					creatorId: principal.creatorId,
+				},
+				nowIso,
+			);
+			const items = await deps.packages.replaceContentWorkLinks(
+				contentId,
+				records,
+			);
+			const response: WorkLinksResponse = { items };
+			return jsonResponse(200, response, { "cache-control": "no-store" });
+		}
+	}
+
 	// /publisher/v1/packages/{packageId}/...
 	if (segments.length >= 4 && segments[2] === "packages") {
 		const packageId = decodeURIComponent(segments[3]);
@@ -1639,6 +1723,66 @@ async function handlePublisherApi(
 			const items = await deps.packages.listConsentRecords(pkg.packageId);
 			// Consent snapshots are per-owner audit data — never cacheable.
 			return jsonResponse(200, { items }, { "cache-control": "no-store" });
+		}
+
+		// GET /publisher/v1/packages/{id}/links — the package's stored
+		// author SNS links (Issue #1190). Owner/admin audit data.
+		if (
+			request.method === "GET" &&
+			segments.length === 5 &&
+			action === "links"
+		) {
+			const { pkg } = await getOwnedPackage(deps, request, packageId);
+			const items = await deps.packages.listWorkLinksByPackage(pkg.packageId);
+			const response: WorkLinksResponse = { items };
+			return jsonResponse(200, response, { "cache-control": "no-store" });
+		}
+
+		// PUT /publisher/v1/packages/{id}/links — full replacement of the
+		// work's SNS link set (Issue #1190). The author can add, update,
+		// and remove (empty `links`) their profile + announcement posts.
+		// Third-party listings cannot carry author links — an introducer's
+		// SNS is never presented as the author's.
+		if (
+			request.method === "PUT" &&
+			segments.length === 5 &&
+			action === "links"
+		) {
+			const { principal, pkg } = await getOwnedPackage(
+				deps,
+				request,
+				packageId,
+			);
+			if (pkg.status === "revoked") {
+				fail(409, "conflict", "Revoked packages cannot be modified.");
+			}
+			if (pkg.listingPayload?.listing.relation === "third-party") {
+				fail(
+					409,
+					"conflict",
+					"Third-party listings cannot carry author links.",
+				);
+			}
+			const body = validateWorkLinksUpdateRequest(await readJsonBody(request));
+			if (!body.ok) {
+				fail(400, "invalid_parameter", body.message);
+			}
+			const nowIso = deps.now().toISOString();
+			const records = buildWorkLinkRecords(
+				body.value.links,
+				{
+					contentId: pkg.contentId,
+					packageId: pkg.packageId,
+					creatorId: principal.creatorId,
+				},
+				nowIso,
+			);
+			const items = await deps.packages.replacePackageWorkLinks(
+				pkg.packageId,
+				records,
+			);
+			const response: WorkLinksResponse = { items };
+			return jsonResponse(200, response, { "cache-control": "no-store" });
 		}
 
 		// PUT /publisher/v1/packages/{id}/listing — full replacement of

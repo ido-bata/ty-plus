@@ -85,6 +85,14 @@ publish / revoke / ingest が重なっても archive object の所有境界と�
 - 公開 `listing` は `relation`（`author|third-party` の申告値）・`presenter*`・`canonicalUrl`・`purpose`・`supportedVersions`・`targets[]`・`licenseScope` のみを含み、内部 subject・license全文・申立情報は含まない。
 - 異議申立て（`POST /publisher/v1/disputes`、receipt照会 `GET /publisher/v1/disputes/{receiptNumber}`）は認証不要のpublisher面endpointであり、本 `/catalog/v1` 読み取り契約には含まれない。intakeはクライアントIPごとに直近24時間で既定5件まで（`cf-connecting-ip` → `x-forwarded-for` 先頭の順で判定、`PublisherConfig.disputeIntakeDailyLimitPerIp` で変更可）。上限超過は `429 rate_limited`。永続化するのは鍵付きhash（`ip_hash`列）のみで、生IPは保存しない。receipt応答は従来どおり最小形で、hashを含まない。
 
+## 作者SNSリンク（Issue #1190）
+
+catalog entry の optional `authorProfile`（1件）と `announcements`（配列）は、作者が登録したSNSリンクの公開射影。`provider`（`x | bluesky | github`）と正規化 https URL のみを含み、account・内部IDは含まない。`third-party` リスティングのentryには現れない。
+
+- 管理はpublisher面の `PUT/GET /publisher/v1/packages/{packageId}/links`（package所有者またはadmin）と `PUT/GET /publisher/v1/contents/{contentId}/links`（公式作品、adminのみ）。いずれも `{links: [...]}` の全体置換で、`{links: []}` が作者の削除経路。応答は `workLinksResponse.schema.json` の保存レコード一覧。
+- wire検証の正本は `services/catalog/src/contract/work-links.ts`。provider+kind ごとのURL allowlist、announcement↔profile のaccount一致、SemVer `version` tag、件数上限をserver側で強制する。JSON Schema（`defs/sns/workLinks*.schema.json`）はenvelopeのみを規定する。
+- version付きannouncementは公開中の作品versionと一致する場合のみ投影し、公式作品（SemVerなし）ではversionなしannouncementのみ投影する。
+
 ## エラー契約
 
 エラー応答は `{ "error": { "code": string, "message": string } }`。クライアントはstatusと `code` のみに依存する。

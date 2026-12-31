@@ -373,7 +373,9 @@
 			"usageUnverified": "Quest'opera non include un documento d'uso — considera le condizioni d'uso non verificate.",
 			"usageDocFailed": "Impossibile caricare le note d'uso — il file resta elencato in «Dettagli».",
 			"compatibilityUnknown": "Non specificato",
-			"figureUnavailable": "Impossibile caricare la figura — il file resta elencato in «Dettagli»."
+			"figureUnavailable": "Impossibile caricare la figura — il file resta elencato in «Dettagli».",
+			"ogDescription": "{{title}} di {{author}} — {{purpose}}",
+			"ogDescriptionShort": "{{title}} di {{author}}"
 		},
 		"publishLink": "Pubblica o gestisci i tuoi contenuti",
 		"download": {
@@ -429,6 +431,13 @@
 			"errors": {
 				"replyTo": "Inserisci un indirizzo email o un URL https://."
 			}
+		},
+		"workLinks": {
+			"authorProfile": "Autore su {{provider}}",
+			"postOn": "Post su {{provider}}",
+			"announcements": "Annunci",
+			"like": "Mi piace",
+			"repost": "Repost"
 		}
 	},
 	"dashboard": {
@@ -624,6 +633,31 @@
 			"lookupNone": "Nessuna scheda esistente usa questo URL.",
 			"lookupFound": "Questo URL è già registrato:",
 			"lookupManageable": "tua — modificabile"
+		},
+		"links": {
+			"toggle": "Link social",
+			"formLabel": "Link social dell'autore",
+			"hint": "Collega il tuo profilo autore e i post di annuncio (X, Bluesky, GitHub). I visitatori li vedono sulla pagina pubblica del catalogo; salvare un elenco vuoto rimuove tutti i link.",
+			"loading": "Caricamento link…",
+			"empty": "Nessun link.",
+			"kindLabel": "Tipo",
+			"providerLabel": "Provider",
+			"urlLabel": "URL",
+			"versionLabel": "Versione (facoltativa)",
+			"versionHint": "Tag SemVer — il post appare solo finché questa versione è quella attuale.",
+			"remove": "Rimuovi",
+			"addProfile": "Aggiungi profilo",
+			"addAnnouncement": "Aggiungi annuncio",
+			"save": "Salva link",
+			"saving": "Salvataggio…",
+			"saved": "Link salvati.",
+			"kinds": {
+				"author-profile": "Profilo autore",
+				"announcement": "Annuncio"
+			},
+			"errors": {
+				"emptyUrl": "Ogni link richiede un URL."
+			}
 		}
 	},
 	"policies": {

@@ -10,7 +10,7 @@
  * external imports left). The bundle is the unit `cf deploy --prebuilt`
  * uploads via the Build Output assembled by `build-output.ts`.
  *
- * The entry (`src/worker-entry.ts`) wires D1 (`DB`), R2 (`ARCHIVES`) and
+ * The entry (`src/worker/entry.ts`) wires D1 (`DB`), R2 (`ARCHIVES`) and
  * the secret env bindings into `createPublisherHandlerFromEnv`; nothing
  * else is reachable from the bundle.
  */
@@ -23,7 +23,7 @@ const outDir = join(serviceRoot, "dist");
 const outFile = join(outDir, "worker.js");
 
 const result = await Bun.build({
-	entrypoints: [join(serviceRoot, "src", "worker-entry.ts")],
+	entrypoints: [join(serviceRoot, "src", "worker", "entry.ts")],
 	target: "browser",
 	format: "esm",
 	// Workers get deployed as a single file; code splitting is off so the

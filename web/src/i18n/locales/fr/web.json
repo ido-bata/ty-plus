@@ -373,7 +373,9 @@
 			"usageUnverified": "Cette œuvre ne contient pas de document d'utilisation — considérez les conditions d'utilisation comme non vérifiées.",
 			"usageDocFailed": "Les notes d'utilisation n'ont pas pu être chargées — le fichier reste listé dans « Détails ».",
 			"compatibilityUnknown": "Non précisé",
-			"figureUnavailable": "Impossible de charger la figure — le fichier reste listé dans « Détails »."
+			"figureUnavailable": "Impossible de charger la figure — le fichier reste listé dans « Détails ».",
+			"ogDescription": "{{title}} par {{author}} — {{purpose}}",
+			"ogDescriptionShort": "{{title}} par {{author}}"
 		},
 		"publishLink": "Publier ou gérer votre propre contenu",
 		"download": {
@@ -429,6 +431,13 @@
 			"errors": {
 				"replyTo": "Saisissez une adresse e-mail ou une URL https://."
 			}
+		},
+		"workLinks": {
+			"authorProfile": "Auteur sur {{provider}}",
+			"postOn": "Publication sur {{provider}}",
+			"announcements": "Annonces",
+			"like": "J'aime",
+			"repost": "Republier"
 		}
 	},
 	"dashboard": {
@@ -624,6 +633,31 @@
 			"lookupNone": "Aucune fiche existante n'utilise cette URL.",
 			"lookupFound": "Cette URL est déjà répertoriée :",
 			"lookupManageable": "la vôtre — modifiable"
+		},
+		"links": {
+			"toggle": "Liens sociaux",
+			"formLabel": "Liens sociaux de l'auteur",
+			"hint": "Associez votre profil d'auteur et vos publications d'annonce (X, Bluesky, GitHub). Les visiteurs les voient sur la page publique du catalogue ; enregistrer une liste vide supprime tous les liens.",
+			"loading": "Chargement des liens…",
+			"empty": "Aucun lien pour le moment.",
+			"kindLabel": "Type",
+			"providerLabel": "Fournisseur",
+			"urlLabel": "URL",
+			"versionLabel": "Version (facultatif)",
+			"versionHint": "Balise SemVer — la publication ne s'affiche que tant que cette version est actuelle.",
+			"remove": "Retirer",
+			"addProfile": "Ajouter un profil",
+			"addAnnouncement": "Ajouter une annonce",
+			"save": "Enregistrer les liens",
+			"saving": "Enregistrement…",
+			"saved": "Liens enregistrés.",
+			"kinds": {
+				"author-profile": "Profil d'auteur",
+				"announcement": "Annonce"
+			},
+			"errors": {
+				"emptyUrl": "Chaque lien nécessite une URL."
+			}
 		}
 	},
 	"policies": {

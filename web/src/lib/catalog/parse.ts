@@ -13,6 +13,8 @@ import type {
 	CatalogErrorCode,
 	CatalogListing,
 	CatalogSearchResponse,
+	CatalogWorkLink,
+	WorkLinkProvider,
 } from "./types";
 
 const CONTENT_ID_RE = /^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$/;
@@ -102,6 +104,41 @@ function parseFiles(value: unknown): CatalogEntry["files"] | null {
 
 const HTTPS_URL_RE = /^https:\/\//;
 const LISTING_RELATIONS = new Set(["author", "third-party"]);
+const WORK_LINK_PROVIDERS = new Set<WorkLinkProvider>([
+	"x",
+	"bluesky",
+	"github",
+]);
+
+/**
+ * Parses one projected work link (Issue #1190). Returns `null` on any
+ * malformed field — callers drop the link rather than fail the entry,
+ * since links are additive decoration, not required entry data.
+ */
+function parseWorkLink(value: unknown): CatalogWorkLink | null {
+	if (!isRecord(value)) return null;
+	const provider = optString(value.provider);
+	const url = optString(value.url);
+	if (
+		!provider ||
+		!WORK_LINK_PROVIDERS.has(provider as WorkLinkProvider) ||
+		!url ||
+		!HTTPS_URL_RE.test(url)
+	) {
+		return null;
+	}
+	return { provider: provider as WorkLinkProvider, url };
+}
+
+function parseWorkLinkList(value: unknown): CatalogWorkLink[] | undefined {
+	if (!Array.isArray(value)) return undefined;
+	const links: CatalogWorkLink[] = [];
+	for (const raw of value) {
+		const link = parseWorkLink(raw);
+		if (link) links.push(link);
+	}
+	return links.length > 0 ? links : undefined;
+}
 
 function parseListingTarget(
 	value: unknown,
@@ -235,6 +272,13 @@ export function parseCatalogEntry(value: unknown): CatalogEntry | null {
 		: undefined;
 	const thumbnailUrl = optString(value.thumbnailUrl);
 	const compatibility = parseCompatibility(value.compatibility);
+	// Work links are additive decoration (Issue #1190): a malformed link
+	// is dropped, never a reason to reject the whole entry.
+	const authorProfile =
+		value.authorProfile !== undefined
+			? (parseWorkLink(value.authorProfile) ?? undefined)
+			: undefined;
+	const announcements = parseWorkLinkList(value.announcements);
 
 	return {
 		contentId,
@@ -250,6 +294,8 @@ export function parseCatalogEntry(value: unknown): CatalogEntry | null {
 		license,
 		files,
 		...(listing ? { listing } : {}),
+		...(authorProfile ? { authorProfile } : {}),
+		...(announcements ? { announcements } : {}),
 		...(thumbnailUrl ? { thumbnailUrl } : {}),
 		publishedAt,
 	};

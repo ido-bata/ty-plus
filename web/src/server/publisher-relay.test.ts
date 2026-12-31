@@ -76,6 +76,7 @@ const MIGRATIONS = [
 	"0003_publish_concurrency.sql",
 	"0004_provider_identities.sql",
 	"0005_listings.sql",
+	"0006_work_links.sql",
 ].map((file) =>
 	readFileSync(
 		new URL(`../../../services/publisher/migrations/${file}`, import.meta.url),

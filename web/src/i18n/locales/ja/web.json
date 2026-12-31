@@ -372,7 +372,9 @@
 			"usageUnverified": "この作品には使い方の文書が同梱されていません。使用条件は未確認として扱ってください。",
 			"usageDocFailed": "使い方の説明を読み込めませんでした。ファイルは「詳細」に引き続き掲載されています。",
 			"compatibilityUnknown": "未記載",
-			"figureUnavailable": "図を読み込めませんでした。ファイルは「詳細」に引き続き掲載されています。"
+			"figureUnavailable": "図を読み込めませんでした。ファイルは「詳細」に引き続き掲載されています。",
+			"ogDescription": "{{title}} — {{author}}：{{purpose}}",
+			"ogDescriptionShort": "{{title}} — {{author}}"
 		},
 		"publishLink": "自分のコンテンツを投稿・管理する",
 		"download": {
@@ -428,6 +430,13 @@
 			"errors": {
 				"replyTo": "メールアドレスまたは https:// URL を入力してください。"
 			}
+		},
+		"workLinks": {
+			"authorProfile": "作者の {{provider}}",
+			"postOn": "{{provider}} の投稿",
+			"announcements": "お知らせ",
+			"like": "いいね",
+			"repost": "リポスト"
 		}
 	},
 	"dashboard": {
@@ -623,6 +632,31 @@
 			"lookupNone": "このURLを使う既存のリスティングはありません。",
 			"lookupFound": "このURLはすでにリスティングされています:",
 			"lookupManageable": "自分のリスティング"
+		},
+		"links": {
+			"toggle": "SNSリンク",
+			"formLabel": "作者のSNSリンク",
+			"hint": "作者プロフィールと告知投稿（X、Bluesky、GitHub）をリンクします。公開カタログページに表示され、空のリストを保存するとすべて削除されます。",
+			"loading": "リンクを読み込み中…",
+			"empty": "リンクはまだありません。",
+			"kindLabel": "種類",
+			"providerLabel": "プロバイダー",
+			"urlLabel": "URL",
+			"versionLabel": "バージョン（任意）",
+			"versionHint": "SemVerタグ — このバージョンが最新の間だけ投稿が表示されます。",
+			"remove": "削除",
+			"addProfile": "プロフィールを追加",
+			"addAnnouncement": "告知を追加",
+			"save": "リンクを保存",
+			"saving": "保存中…",
+			"saved": "リンクを保存しました。",
+			"kinds": {
+				"author-profile": "作者プロフィール",
+				"announcement": "告知投稿"
+			},
+			"errors": {
+				"emptyUrl": "すべてのリンクにURLが必要です。"
+			}
 		}
 	},
 	"policies": {

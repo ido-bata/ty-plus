@@ -13,6 +13,8 @@ import type {
 	PackageListResponse,
 	PackageRecord,
 	TyPlusManifest,
+	WorkLinksResponse,
+	WorkLinksUpdateRequest,
 } from "@ty-plus/catalog";
 import { type ApiFetch, apiRequest } from "./http";
 
@@ -70,6 +72,13 @@ export interface PublisherClient {
 		packageId: string,
 		request: ListingCreateRequest,
 	) => Promise<PackageRecord>;
+	/** Reads the package's stored author SNS links (Issue #1190). */
+	getWorkLinks: (packageId: string) => Promise<WorkLinksResponse>;
+	/** Full replacement of the package's author SNS link set. */
+	putWorkLinks: (
+		packageId: string,
+		request: WorkLinksUpdateRequest,
+	) => Promise<WorkLinksResponse>;
 	/** Public dispute intake — returns only the minimal receipt. */
 	createDispute: (request: DisputeCreateRequest) => Promise<DisputeReceipt>;
 }
@@ -144,6 +153,17 @@ export function createPublisherClient(fetchImpl?: ApiFetch): PublisherClient {
 		updateListing(packageId, request) {
 			return call<PackageRecord>(
 				`${PUBLISHER_BASE}/packages/${encodeURIComponent(packageId)}/listing`,
+				{ method: "PUT", body: request },
+			);
+		},
+		getWorkLinks(packageId) {
+			return call<WorkLinksResponse>(
+				`${PUBLISHER_BASE}/packages/${encodeURIComponent(packageId)}/links`,
+			);
+		},
+		putWorkLinks(packageId, request) {
+			return call<WorkLinksResponse>(
+				`${PUBLISHER_BASE}/packages/${encodeURIComponent(packageId)}/links`,
 				{ method: "PUT", body: request },
 			);
 		},

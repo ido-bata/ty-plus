@@ -10,6 +10,7 @@ import type {
 	ReportRecord,
 	TyPlusManifest,
 } from "../contract/types";
+import type { WorkLinkRecord } from "../contract/work-links";
 import type { SqlExecutor, SqlValue } from "./sql";
 
 /**
@@ -878,6 +879,160 @@ export class SqlPackageRepo implements PackageRepo {
 			.run();
 		return record;
 	}
+
+	/* ---------------------------------------------------------------- */
+	/* Work links — author SNS profile + announcements (migration 0006)  */
+	/* ---------------------------------------------------------------- */
+
+	/**
+	 * Links owned by the given packages, grouped by `packageId`. Used by
+	 * the public catalog projection: only the currently published
+	 * package's rows can surface, so draft/held/revoked/superseded links
+	 * stay invisible by construction.
+	 */
+	async listWorkLinksByPackageIds(
+		packageIds: readonly string[],
+	): Promise<Map<string, WorkLinkRecord[]>> {
+		const grouped = new Map<string, WorkLinkRecord[]>();
+		const rowGroups = await Promise.all(
+			chunkIds(packageIds).map((chunk) => {
+				const placeholders = chunk.map(() => "?").join(", ");
+				return this.sql
+					.prepare(
+						`SELECT ${WORK_LINK_COLUMNS} FROM work_links
+						 WHERE package_id IN (${placeholders})
+						 ORDER BY created_at ASC, link_id ASC`,
+					)
+					.bind(...chunk)
+					.all<WorkLinkDbRow>();
+			}),
+		);
+		for (const rows of rowGroups) {
+			for (const row of rows) {
+				const record = workLinkRowToRecord(row);
+				if (!record.packageId) continue;
+				const list = grouped.get(record.packageId) ?? [];
+				list.push(record);
+				grouped.set(record.packageId, list);
+			}
+		}
+		return grouped;
+	}
+
+	/** Links owned by one package (management read). */
+	async listWorkLinksByPackage(packageId: string): Promise<WorkLinkRecord[]> {
+		const rows = await this.sql
+			.prepare(
+				`SELECT ${WORK_LINK_COLUMNS} FROM work_links
+				 WHERE package_id = ?
+				 ORDER BY created_at ASC, link_id ASC`,
+			)
+			.bind(packageId)
+			.all<WorkLinkDbRow>();
+		return rows.map(workLinkRowToRecord);
+	}
+
+	/**
+	 * Content-scoped links (`package_id IS NULL`) — the official-works
+	 * plane managed through `PUT /publisher/v1/contents/{id}/links`.
+	 */
+	async listContentWorkLinks(
+		contentIds: readonly string[],
+	): Promise<Map<string, WorkLinkRecord[]>> {
+		const grouped = new Map<string, WorkLinkRecord[]>();
+		const rowGroups = await Promise.all(
+			chunkIds(contentIds).map((chunk) => {
+				const placeholders = chunk.map(() => "?").join(", ");
+				return this.sql
+					.prepare(
+						`SELECT ${WORK_LINK_COLUMNS} FROM work_links
+						 WHERE package_id IS NULL AND content_id IN (${placeholders})
+						 ORDER BY created_at ASC, link_id ASC`,
+					)
+					.bind(...chunk)
+					.all<WorkLinkDbRow>();
+			}),
+		);
+		for (const rows of rowGroups) {
+			for (const row of rows) {
+				const record = workLinkRowToRecord(row);
+				const list = grouped.get(record.contentId) ?? [];
+				list.push(record);
+				grouped.set(record.contentId, list);
+			}
+		}
+		return grouped;
+	}
+
+	/** Content-scoped links for one contentId (management read). */
+	async listWorkLinksByContentId(contentId: string): Promise<WorkLinkRecord[]> {
+		const rows = await this.sql
+			.prepare(
+				`SELECT ${WORK_LINK_COLUMNS} FROM work_links
+				 WHERE content_id = ? AND package_id IS NULL
+				 ORDER BY created_at ASC, link_id ASC`,
+			)
+			.bind(contentId)
+			.all<WorkLinkDbRow>();
+		return rows.map(workLinkRowToRecord);
+	}
+
+	/**
+	 * Full replacement of a package's link set (the author's edit/remove
+	 * path). Delete-then-insert is sequential — there is no cross-statement
+	 * transaction on the executor port, and a partial failure leaves a
+	 * still-valid subset the next PUT repairs.
+	 */
+	async replacePackageWorkLinks(
+		packageId: string,
+		records: readonly WorkLinkRecord[],
+	): Promise<WorkLinkRecord[]> {
+		await this.sql
+			.prepare(`DELETE FROM work_links WHERE package_id = ?`)
+			.bind(packageId)
+			.run();
+		await Promise.all(records.map((record) => this.insertWorkLink(record)));
+		return this.listWorkLinksByPackage(packageId);
+	}
+
+	/** Full replacement of a content-scoped (official) link set. */
+	async replaceContentWorkLinks(
+		contentId: string,
+		records: readonly WorkLinkRecord[],
+	): Promise<WorkLinkRecord[]> {
+		await this.sql
+			.prepare(
+				`DELETE FROM work_links WHERE content_id = ? AND package_id IS NULL`,
+			)
+			.bind(contentId)
+			.run();
+		await Promise.all(records.map((record) => this.insertWorkLink(record)));
+		return this.listWorkLinksByContentId(contentId);
+	}
+
+	private async insertWorkLink(record: WorkLinkRecord): Promise<void> {
+		await this.sql
+			.prepare(
+				`INSERT INTO work_links
+				 (link_id, content_id, package_id, creator_id, kind, provider,
+				  url, account, work_version, created_at, updated_at)
+				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			)
+			.bind(
+				record.linkId,
+				record.contentId,
+				record.packageId ?? null,
+				record.creatorId,
+				record.kind,
+				record.provider,
+				record.url,
+				record.account,
+				record.version ?? null,
+				record.createdAt,
+				record.updatedAt,
+			)
+			.run();
+	}
 }
 
 const DISPUTE_COLUMNS = `dispute_id, receipt_number, kind, content_id,
@@ -922,4 +1077,50 @@ function disputeRowToRecord(row: DisputeDbRow): DisputeRecord {
 		updatedAt: row.updated_at,
 		...(row.ip_hash !== null ? { ipHash: row.ip_hash } : {}),
 	};
+}
+
+/* ------------------------------------------------------------------ */
+/* Work links (migration 0006, Issue #1190)                            */
+/* ------------------------------------------------------------------ */
+
+const WORK_LINK_COLUMNS = `link_id, content_id, package_id, creator_id,
+	kind, provider, url, account, work_version, created_at, updated_at`;
+
+interface WorkLinkDbRow {
+	link_id: string;
+	content_id: string;
+	package_id: string | null;
+	creator_id: string;
+	kind: WorkLinkRecord["kind"];
+	provider: WorkLinkRecord["provider"];
+	url: string;
+	account: string;
+	work_version: string | null;
+	created_at: string;
+	updated_at: string;
+}
+
+function workLinkRowToRecord(row: WorkLinkDbRow): WorkLinkRecord {
+	return {
+		linkId: row.link_id,
+		contentId: row.content_id,
+		...(row.package_id !== null ? { packageId: row.package_id } : {}),
+		creatorId: row.creator_id,
+		kind: row.kind,
+		provider: row.provider,
+		url: row.url,
+		account: row.account,
+		...(row.work_version !== null ? { version: row.work_version } : {}),
+		createdAt: row.created_at,
+		updatedAt: row.updated_at,
+	};
+}
+
+/** Chunk id lists so IN(...) stays under SQLite/D1 variable limits. */
+function chunkIds(ids: readonly string[], size = 500): string[][] {
+	const chunks: string[][] = [];
+	for (let i = 0; i < ids.length; i += size) {
+		chunks.push(ids.slice(i, i + size));
+	}
+	return chunks;
 }

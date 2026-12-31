@@ -161,6 +161,30 @@
 				}
 			}
 		},
+		"authorProfile": {
+			"type": "object",
+			"description": "Author SNS profile link (Issue #1190). Only projected for author-relation works; never carries ids or handles.",
+			"required": ["provider", "url"],
+			"additionalProperties": false,
+			"properties": {
+				"provider": { "type": "string", "enum": ["x", "bluesky", "github"] },
+				"url": { "type": "string", "format": "uri", "maxLength": 2048 }
+			}
+		},
+		"announcements": {
+			"type": "array",
+			"description": "Author announcement posts (Issue #1190). Only version-matching, account-consistent entries are projected.",
+			"maxItems": 10,
+			"items": {
+				"type": "object",
+				"required": ["provider", "url"],
+				"additionalProperties": false,
+				"properties": {
+					"provider": { "type": "string", "enum": ["x", "bluesky", "github"] },
+					"url": { "type": "string", "format": "uri", "maxLength": 2048 }
+				}
+			}
+		},
 		"thumbnailUrl": {
 			"type": "string",
 			"format": "uri"

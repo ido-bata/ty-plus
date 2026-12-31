@@ -2,7 +2,7 @@ import {
 	createPublisherHandlerFromEnv,
 	type PublisherWorkerEnv,
 	s3AssetStoreConfigFromEnv,
-} from "./index";
+} from "../index";
 
 /**
  * Cloudflare Workers entrypoint for the dynamic publishing plane

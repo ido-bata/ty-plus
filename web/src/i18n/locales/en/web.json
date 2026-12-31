@@ -372,7 +372,9 @@
 			"usageUnverified": "This work does not include a usage document — treat usage conditions as unverified.",
 			"usageDocFailed": "Usage notes could not be loaded — the file remains listed under Details.",
 			"compatibilityUnknown": "Not specified",
-			"figureUnavailable": "Figure could not be loaded — the file remains listed under Details."
+			"figureUnavailable": "Figure could not be loaded — the file remains listed under Details.",
+			"ogDescription": "{{title}} by {{author}} — {{purpose}}",
+			"ogDescriptionShort": "{{title}} by {{author}}"
 		},
 		"publishLink": "Publish or manage your own content",
 		"download": {
@@ -428,6 +430,13 @@
 			"errors": {
 				"replyTo": "Enter an email address or an https:// URL."
 			}
+		},
+		"workLinks": {
+			"authorProfile": "Author on {{provider}}",
+			"postOn": "Post on {{provider}}",
+			"announcements": "Announcements",
+			"like": "Like",
+			"repost": "Repost"
 		}
 	},
 	"dashboard": {
@@ -623,6 +632,31 @@
 			"lookupNone": "No existing listing uses this URL.",
 			"lookupFound": "This URL is already listed:",
 			"lookupManageable": "yours — editable"
+		},
+		"links": {
+			"toggle": "SNS links",
+			"formLabel": "Author SNS links",
+			"hint": "Link your author profile and announcement posts (X, Bluesky, GitHub). Viewers see them on the public catalog page; saving an empty list removes every link.",
+			"loading": "Loading links…",
+			"empty": "No links yet.",
+			"kindLabel": "Kind",
+			"providerLabel": "Provider",
+			"urlLabel": "URL",
+			"versionLabel": "Version (optional)",
+			"versionHint": "SemVer tag — the post shows only while this version is current.",
+			"remove": "Remove",
+			"addProfile": "Add profile",
+			"addAnnouncement": "Add announcement",
+			"save": "Save links",
+			"saving": "Saving…",
+			"saved": "Links saved.",
+			"kinds": {
+				"author-profile": "Author profile",
+				"announcement": "Announcement"
+			},
+			"errors": {
+				"emptyUrl": "Every link needs a URL."
+			}
 		}
 	},
 	"policies": {

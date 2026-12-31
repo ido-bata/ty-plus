@@ -1,0 +1,38 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://ty-plus.dev/publisher/v1/workLinksUpdateRequest.schema.json",
+	"title": "Work links update request",
+	"description": "Body of PUT /publisher/v1/packages/{id}/links and PUT /publisher/v1/contents/{contentId}/links (Issue #1190). Full replacement of the work's author SNS link set; an empty array removes every link. URL shape validation is enforced by services/catalog contract/work-links.ts — this schema bounds the envelope.",
+	"type": "object",
+	"required": ["links"],
+	"additionalProperties": false,
+	"properties": {
+		"links": {
+			"type": "array",
+			"maxItems": 13,
+			"items": {
+				"type": "object",
+				"required": ["kind", "url"],
+				"additionalProperties": false,
+				"properties": {
+					"kind": {
+						"enum": ["author-profile", "announcement"]
+					},
+					"provider": {
+						"enum": ["x", "bluesky", "github"]
+					},
+					"url": {
+						"type": "string",
+						"format": "uri",
+						"maxLength": 2048
+					},
+					"version": {
+						"type": "string",
+						"pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(-[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?(\\+[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?$",
+						"maxLength": 200
+					}
+				}
+			}
+		}
+	}
+}

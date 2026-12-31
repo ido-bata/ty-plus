@@ -34,6 +34,18 @@ interface CatalogCompatibility {
 
 type CatalogListingRelation = "author" | "third-party";
 
+/** SNS providers allowlisted for author work links (Issue #1190). */
+export type WorkLinkProvider = "x" | "bluesky" | "github";
+
+/**
+ * Public projection of one author SNS link. Carries no ids or handles —
+ * only the provider and the normalized URL.
+ */
+export interface CatalogWorkLink {
+	provider: WorkLinkProvider;
+	url: string;
+}
+
 interface CatalogListingTarget {
 	label?: string;
 	url: string;
@@ -80,6 +92,13 @@ export interface CatalogEntry {
 	files: CatalogFile[];
 	/** Present only on external-listing entries (Issue #1188). */
 	listing?: CatalogListing;
+	/**
+	 * Author SNS profile link (Issue #1190). Projected only for
+	 * author-relation works — never for third-party listings.
+	 */
+	authorProfile?: CatalogWorkLink;
+	/** Author announcement posts, already version/account filtered. */
+	announcements?: CatalogWorkLink[];
 	thumbnailUrl?: string;
 	publishedAt: string;
 }

@@ -372,7 +372,9 @@
 			"usageUnverified": "Dieses Werk enthält kein Anleitungssokument — behandeln Sie die Nutzungsbedingungen als ungeprüft.",
 			"usageDocFailed": "Die Anleitung konnte nicht geladen werden — die Datei bleibt unter „Details“ gelistet.",
 			"compatibilityUnknown": "Nicht angegeben",
-			"figureUnavailable": "Abbildung konnte nicht geladen werden — die Datei bleibt unter „Details“ gelistet."
+			"figureUnavailable": "Abbildung konnte nicht geladen werden — die Datei bleibt unter „Details“ gelistet.",
+			"ogDescription": "{{title}} von {{author}} — {{purpose}}",
+			"ogDescriptionShort": "{{title}} von {{author}}"
 		},
 		"publishLink": "Eigene Inhalte veröffentlichen oder verwalten",
 		"download": {
@@ -428,6 +430,13 @@
 			"errors": {
 				"replyTo": "Bitte eine E-Mail-Adresse oder eine https://-URL eingeben."
 			}
+		},
+		"workLinks": {
+			"authorProfile": "Autor auf {{provider}}",
+			"postOn": "Beitrag auf {{provider}}",
+			"announcements": "Ankündigungen",
+			"like": "Gefällt mir",
+			"repost": "Repost"
 		}
 	},
 	"dashboard": {
@@ -623,6 +632,31 @@
 			"lookupNone": "Keine vorhandene Auflistung verwendet diese URL.",
 			"lookupFound": "Diese URL ist bereits gelistet:",
 			"lookupManageable": "Ihre eigene — bearbeitbar"
+		},
+		"links": {
+			"toggle": "SNS-Links",
+			"formLabel": "SNS-Links des Autors",
+			"hint": "Verknüpfe dein Autorenprofil und Ankündigungsbeiträge (X, Bluesky, GitHub). Betrachter sehen sie auf der öffentlichen Katalogseite; eine leere Liste entfernt alle Links.",
+			"loading": "Links werden geladen…",
+			"empty": "Noch keine Links.",
+			"kindLabel": "Art",
+			"providerLabel": "Anbieter",
+			"urlLabel": "URL",
+			"versionLabel": "Version (optional)",
+			"versionHint": "SemVer-Tag — der Beitrag erscheint nur, solange diese Version aktuell ist.",
+			"remove": "Entfernen",
+			"addProfile": "Profil hinzufügen",
+			"addAnnouncement": "Ankündigung hinzufügen",
+			"save": "Links speichern",
+			"saving": "Wird gespeichert…",
+			"saved": "Links gespeichert.",
+			"kinds": {
+				"author-profile": "Autorenprofil",
+				"announcement": "Ankündigung"
+			},
+			"errors": {
+				"emptyUrl": "Jeder Link benötigt eine URL."
+			}
 		}
 	},
 	"policies": {

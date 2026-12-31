@@ -372,7 +372,9 @@
 			"usageUnverified": "이 작품에는 사용 설명 문서가 포함되어 있지 않습니다. 사용 조건을 미확인으로 간주하세요.",
 			"usageDocFailed": "사용 설명을 불러오지 못했습니다. 파일은 '세부 정보'에 그대로 표시됩니다.",
 			"compatibilityUnknown": "미기재",
-			"figureUnavailable": "그림을 불러오지 못했습니다. 파일은 '세부 정보'에 그대로 표시됩니다."
+			"figureUnavailable": "그림을 불러오지 못했습니다. 파일은 '세부 정보'에 그대로 표시됩니다.",
+			"ogDescription": "{{author}}의 {{title}} — {{purpose}}",
+			"ogDescriptionShort": "{{author}}의 {{title}}"
 		},
 		"publishLink": "내 콘텐츠 게시 및 관리",
 		"download": {
@@ -428,6 +430,13 @@
 			"errors": {
 				"replyTo": "이메일 주소 또는 https:// URL을 입력하세요."
 			}
+		},
+		"workLinks": {
+			"authorProfile": "{{provider}}의 작성자",
+			"postOn": "{{provider}} 게시물",
+			"announcements": "공지",
+			"like": "좋아요",
+			"repost": "리포스트"
 		}
 	},
 	"dashboard": {
@@ -623,6 +632,31 @@
 			"lookupNone": "이 URL을 사용하는 기존 리스팅이 없습니다.",
 			"lookupFound": "이 URL은 이미 리스팅되어 있습니다:",
 			"lookupManageable": "내 리스팅 — 편집 가능"
+		},
+		"links": {
+			"toggle": "SNS 링크",
+			"formLabel": "작성자 SNS 링크",
+			"hint": "작성자 프로필과 공지 게시물(X, Bluesky, GitHub)을 연결합니다. 공개 카탈로그 페이지에 표시되며, 빈 목록을 저장하면 모든 링크가 제거됩니다.",
+			"loading": "링크 불러오는 중…",
+			"empty": "아직 링크가 없습니다.",
+			"kindLabel": "종류",
+			"providerLabel": "제공자",
+			"urlLabel": "URL",
+			"versionLabel": "버전(선택)",
+			"versionHint": "SemVer 태그 — 이 버전이 최신인 동안만 게시물이 표시됩니다.",
+			"remove": "삭제",
+			"addProfile": "프로필 추가",
+			"addAnnouncement": "공지 추가",
+			"save": "링크 저장",
+			"saving": "저장 중…",
+			"saved": "링크를 저장했습니다.",
+			"kinds": {
+				"author-profile": "작성자 프로필",
+				"announcement": "공지 게시물"
+			},
+			"errors": {
+				"emptyUrl": "모든 링크에 URL이 필요합니다."
+			}
 		}
 	},
 	"policies": {

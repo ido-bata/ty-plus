@@ -3,6 +3,7 @@ import {
 	type CatalogEntry,
 	type CatalogManifest,
 	createCatalogHandler,
+	projectPublicWorkLinks,
 } from "@ty-plus/catalog";
 import type { SqlCatalogRepo } from "@ty-plus/catalog/adapters/catalog-repo";
 import type { OfficialCatalogUpstream } from "./official/catalog";
@@ -61,6 +62,28 @@ export function createUnifiedCatalogHandler(deps: {
 				);
 			}
 			merged.set(entry.contentId, entry);
+		}
+
+		// Official works carry no package row, so their author SNS links
+		// live in the content-scoped `work_links` plane (migration 0006,
+		// Issue #1190). Overlay the public projection onto official
+		// entries only — community entries already carry their links from
+		// the package projection. Official entries have no SemVer work
+		// version, so only unversioned announcements project.
+		if (officialEntries.length > 0) {
+			const contentLinks = await catalog.listContentWorkLinks(
+				officialEntries.map((entry) => entry.contentId),
+			);
+			for (const entry of officialEntries) {
+				const rows = contentLinks.get(entry.contentId) ?? [];
+				if (rows.length === 0) continue;
+				Object.assign(
+					entry,
+					projectPublicWorkLinks(rows, {
+						authorRelation: entry.listing?.relation !== "third-party",
+					}),
+				);
+			}
 		}
 
 		const manifest: CatalogManifest = {

@@ -123,7 +123,7 @@ npm exec --no -- cf deploy --prebuilt --mode preview --dry-run
 
 | 項目 | 契約 |
 | --- | --- |
-| Worker entry | `services/publisher/src/worker-entry.ts`。`createPublisherHandlerFromEnv` へbindingsを渡す薄いentry。D1と全archive backend（R2 binding または完全な `ASSET_S3_*` 一式）が無い場合は契約envelopeの `503 service_unavailable` でfail-closed |
+| Worker entry | `services/publisher/src/worker/entry.ts`。`createPublisherHandlerFromEnv` へbindingsを渡す薄いentry。D1と全archive backend（R2 binding または完全な `ASSET_S3_*` 一式）が無い場合は契約envelopeの `503 service_unavailable` でfail-closed |
 | Build | `bun run services/publisher/scripts/build-worker.ts` → `services/publisher/dist/worker.js`（`target: "browser"` 単一ファイル） |
 | Build Output | `bun run services/publisher/scripts/build-output.ts --mode <mode>`。bundle + `worker.config.json`（D1/archive backend/secret/text bindings）を `.cloudflare/output/v1/` に生成。`cf deploy --prebuilt` はこのtreeだけを読み、`cloudflare.config.ts` はdeploy時に参照されない |
 | Worker config | `services/publisher/cloudflare.config.ts`。`cf dev`・型・意図の正本として Build Output と同じbindingsを宣言 |
