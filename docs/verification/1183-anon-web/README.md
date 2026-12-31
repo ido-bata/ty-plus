@@ -1,7 +1,7 @@
 # #1183 匿名Web体験 — 最終SHAでの検証証跡
 
 PR #1184 再監査（2026-12-31、NO-GO・残3件）への対応記録。
-最終製品差分の SHA `d62e9fabbeff649ba74d62e5140a5294c22fd0a2` に対し、
+最終製品差分の SHA `c6ecad1e9814aa86735f722d6d29e3473b179557` に対し、
 実ブラウザ（Playwright chromium 153）で匿名の探索・取得・共有・失敗復帰を
 再実行した。前回 run2 からの差分は、detail の情報階層再構成・取得契約の
 revision 照合・証跡の最終SHA合わせ。
@@ -9,7 +9,7 @@ revision 照合・証跡の最終SHA合わせ。
 - 実行日: 2026-12-31
 - 対象: `web/` dev server（`vite dev`、localhost:39966）+ ローカル catalog
   （`services/catalog` の publish 出力を `createCatalogHandler` で配信、43180）
-- commit: `d62e9fabbeff649ba74d62e5140a5294c22fd0a2`（`run3-meta.json` の
+- commit: `c6ecad1e9814aa86735f722d6d29e3473b179557`（`run3-meta.json` の
   `commitSha` と一致。`sourceTree.dirty: false` — 後述の検証用 scratch 変更は
   `git update-index --assume-unchanged` で commit 対象から除外して記録した）
 - 結果: **39/39 steps PASS**（`run3-journeys.jsonl`）
@@ -100,7 +100,7 @@ commit 物は guard の media rule に合わせ `.webp` へ変換した。
 - catalog は本番 R2 ではなく publish pipeline 出力をローカル HTTP で配信
   （descriptor 契約が https URL を要求するため、serve script が request の
   protocol を https に正規化。browser 側は同一オリジン `/assets/` relay を優先するため
-  TLS tunnel (`app.lhr.life`) 経由の catalog origin で SSR fetch を実行）。
+  TLS tunnel (`app.lhr.life`（`f8c3141412d354`）) 経由の catalog origin で SSR fetch を実行）。
 - `services/publisher/deployment.json` の production origin を検証用 tunnel に
   向ける scratch 変更を検証中のみ適用し、commit には含めない
   （`git update-index --assume-unchanged` で index から除外したため

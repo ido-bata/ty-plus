@@ -2,11 +2,11 @@
   "baseUrl": "http://localhost:39966",
   "outDir": ".tmp/1183-verify",
   "tag": "run3",
-  "commitSha": "d62e9fabbeff649ba74d62e5140a5294c22fd0a2",
+  "commitSha": "c6ecad1e9814aa86735f722d6d29e3473b179557",
   "sourceTree": {
     "dirty": false
   },
-  "capturedAt": "2026-12-31T05:54:34.544Z",
+  "capturedAt": "2026-12-31T06:02:57.187Z",
   "browser": "chromium 153.0.8010.12 (playwright)",
   "steps": 39
 }
