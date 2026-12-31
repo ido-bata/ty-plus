@@ -32,9 +32,9 @@ interface CatalogCompatibility {
 	maxAppVersion?: string;
 }
 
-export type CatalogListingRelation = "author" | "third-party";
+type CatalogListingRelation = "author" | "third-party";
 
-export interface CatalogListingTarget {
+interface CatalogListingTarget {
 	label?: string;
 	url: string;
 	// ast-grep-ignore: typescript-registered-long-form-token -- wire field name (external contract)
