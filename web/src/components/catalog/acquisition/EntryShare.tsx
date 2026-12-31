@@ -2,7 +2,7 @@ import { Button, Input } from "@ty-plus/ui";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
-import { catalogShareUrl } from "../../lib/catalog/presentation/links";
+import { catalogShareUrl } from "../../../lib/catalog/presentation/links";
 
 const row = css({
 	display: "flex",

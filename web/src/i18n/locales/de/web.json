@@ -6,8 +6,8 @@
 		"discover": {
 			"aria": "Werke finden",
 			"eyebrow": "Community-Katalog",
-			"title": "Werke für ty-plus entdecken",
-			"lead": "Durchsuche von der Community geteilte Presets, Skripte und Tools. Kein Konto nötig.",
+			"title": "Works für die Videoproduktion finden",
+			"lead": "Durchsuche von der Community geteilte Presets, Skripte, Plugins und Footage. Kein Konto nötig.",
 			"browse": "Katalog durchsuchen"
 		},
 		"shelf": {
@@ -316,9 +316,9 @@
 		"aria": "Katalog",
 		"eyebrow": "Community",
 		"title": "Katalog",
-		"lead": "Durchstöbere Presets, Skripte, Plugins und Footage für ty-plus. Kein Konto erforderlich.",
+		"lead": "Durchsuche Presets, Skripte, Plugins und Footage, die die Community für die Videoproduktion teilt. Kein Konto nötig.",
 		"metaTitle": "Katalog — {{name}}",
-		"metaDescription": "Öffentliche Presets, Skripte, Plugins und Footage für ty-plus durchsuchen.",
+		"metaDescription": "Öffentliche, von der Videoproduktions-Community geteilte Presets, Skripte, Plugins und Footage durchsuchen.",
 		"filters": {
 			"queryLabel": "Katalog durchsuchen",
 			"queryPlaceholder": "Titel, Beschreibung oder Tags suchen",
@@ -374,15 +374,24 @@
 			"showChecksum": "SHA-256-Prüfsummen anzeigen",
 			"platform": "Plattform",
 			"revisionLabel": "Revision",
-			"panelCta": "ty-plus laden"
+			"panelCta": "ty-plus laden",
+			"usageTitle": "Verwendung",
+			"usageAuthor": "Installations- und Gebrauchsanweisungen stellt der Autor bereit — siehe den Quelllink oben.",
+			"usageUnverified": "Für dieses Werk sind keine Anweisungen des Autors veröffentlicht — die Nutzungsbedingungen sind ungeprüft.",
+			"usageDocFailed": "Die Anleitung konnte nicht geladen werden — die Datei bleibt in der Liste unten verfügbar.",
+			"compatibilityUnknown": "Nicht angegeben"
 		},
 		"publishLink": "Eigene Inhalte veröffentlichen oder verwalten",
 		"download": {
 			"requested": "Download angefordert — falls er nicht startet, prüfe die Download-Liste deines Browsers.",
 			"failedTitle": "Download fehlgeschlagen",
 			"failedDetail": "{{fileName}} (Revision {{revision}}) konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
-			"checksumMismatch": "Die heruntergeladene Datei stimmte nicht mit der veröffentlichten Prüfsumme überein und wurde nicht gespeichert. Bitte erneut versuchen.",
-			"retry": "Erneut versuchen"
+			"checksumMismatch": "Die geladene Datei stimmte nicht mit der veröffentlichten Prüfsumme oder Größe überein und wurde nicht gespeichert. Versuchen Sie es erneut.",
+			"retry": "Erneut versuchen",
+			"preparing": "Wird vorbereitet…",
+			"requestedUnverified": "Download angefordert — dieser Browser konnte die Prüfsumme nicht verifizieren; vergleichen Sie die gespeicherte Datei mit dem veröffentlichten SHA-256.",
+			"unavailableTitle": "Download nicht verfügbar",
+			"unavailableDetail": "Der Download-Link konnte nicht aufgelöst werden. Er ist möglicherweise vorübergehend nicht verfügbar — versuchen Sie es erneut."
 		},
 		"share": {
 			"copy": "Link kopieren",
@@ -390,28 +399,6 @@
 			"copied": "Link kopiert.",
 			"manualHint": "Kopieren fehlgeschlagen — markiere die URL unten und kopiere sie manuell.",
 			"urlLabel": "Teilen-URL"
-		},
-		"usage": {
-			"script": {
-				"title": "Als ExtendScript ausführen",
-				"body": "Speichere die Datei und führe sie über das Skript-Menü von After Effects aus (Datei > Skripte > Skriptdatei ausführen …). Sie läuft lokal in After Effects.",
-				"note": "Kein ty-plus-Panel nötig — läuft in After Effects ohne Zusatz."
-			},
-			"preset": {
-				"title": "In ty-plus anwenden",
-				"body": "Installiere das kostenlose ty-plus-Panel und importiere dieses Preset aus dem Preset-Browser. Es bleibt als lokale Datei auf deinem Rechner.",
-				"note": "Erfordert das ty-plus-Panel für After Effects."
-			},
-			"plugin": {
-				"title": "In After Effects installieren",
-				"body": "Dieser Eintrag liefert ein Erweiterungspaket. Installiere es nach den Angaben der Autorin oder des Autors und nutze es in After Effects.",
-				"note": "Installationsvoraussetzungen stehen in den Hinweisen der Autorin oder des Autors."
-			},
-			"footage": {
-				"title": "In dein Projekt importieren",
-				"body": "Dieser Eintrag stellt Mediendateien bereit. Importiere sie in ein After-Effects-Projekt und nutze sie wie anderes Footage.",
-				"note": "Kein ty-plus-Panel nötig — läuft in After Effects ohne Zusatz."
-			}
 		}
 	},
 	"dashboard": {

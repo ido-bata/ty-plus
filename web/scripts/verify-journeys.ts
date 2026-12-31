@@ -18,7 +18,8 @@
  * exits non-zero when any step fails.
  */
 import { execSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium, type Page } from "playwright";
 
@@ -273,23 +274,56 @@ for (const vp of [
 		page,
 	);
 
+	// Read the published checksum the page itself surfaces, so the saved
+	// file is verified against what the UI claims — not a hardcoded value.
+	let publishedSha = "";
+	await step(
+		"J2",
+		"checksum-visible",
+		"expand 'Show SHA-256 checksums' on the detail page",
+		"published sha256 for fit-selection.jsx is readable",
+		async () => {
+			await page.getByText(/show sha-256 checksums/i).click();
+			publishedSha = await page.evaluate(() => {
+				for (const row of document.querySelectorAll("details div")) {
+					const label = row.querySelector("span");
+					const code = row.querySelector("code");
+					if (
+						label?.textContent?.trim() === "fit-selection.jsx" &&
+						code?.textContent
+					) {
+						return code.textContent.trim();
+					}
+				}
+				return "";
+			});
+			if (!/^[0-9a-f]{64}$/i.test(publishedSha))
+				throw new Error(`sha=${publishedSha || "missing"}`);
+			return publishedSha.slice(0, 16);
+		},
+	);
+
 	await step(
 		"J2",
 		"catalog-download",
-		"click the entry download button",
-		"browser receives fit-selection.jsx as a file download",
+		"click the entry download button and save the file",
+		"saved fit-selection.jsx sha256 matches the published checksum",
 		async () => {
-			const button = page
-				.getByRole("button", { name: /download/i })
-				.first();
+			const button = page.getByRole("button", { name: /download/i }).first();
 			const [download] = await Promise.all([
 				page.waitForEvent("download", { timeout: 15000 }),
 				button.click(),
 			]);
 			const name = download.suggestedFilename();
-			if (name !== "fit-selection.jsx")
-				throw new Error(`filename=${name}`);
-			return `downloaded ${name}`;
+			if (name !== "fit-selection.jsx") throw new Error(`filename=${name}`);
+			const savePath = join(outDir, `${tag}-saved-${name}`);
+			await download.saveAs(savePath);
+			const actual = createHash("sha256")
+				.update(readFileSync(savePath))
+				.digest("hex");
+			if (actual !== publishedSha.toLowerCase())
+				throw new Error(`sha256 mismatch: ${actual}`);
+			return `saved ${name} sha256=${actual.slice(0, 16)}… verified`;
 		},
 		p("j2-download"),
 		page,
@@ -297,21 +331,168 @@ for (const vp of [
 
 	await step(
 		"J2",
-		"catalog-install-cta",
-		"click 'Get ty-plus' install CTA",
-		"lands on /download",
+		"catalog-download-retry",
+		"fail the asset fetch once, then click Retry",
+		"error notice appears, Retry recovers to a real download",
+		async () => {
+			await page.route("**/fit-selection.jsx*", (route) => route.abort());
+			const button = page.getByRole("button", { name: /download/i }).first();
+			await button.click();
+			await page
+				.getByRole("alert")
+				.filter({ hasText: /download failed|失敗/i })
+				.waitFor({ state: "visible", timeout: 10000 });
+			await page.unroute("**/fit-selection.jsx*");
+			const [download] = await Promise.all([
+				page.waitForEvent("download", { timeout: 15000 }),
+				page.getByRole("button", { name: /^retry$/i }).click(),
+			]);
+			if (download.suggestedFilename() !== "fit-selection.jsx")
+				throw new Error(`filename=${download.suggestedFilename()}`);
+			return "error → retry → downloaded";
+		},
+		p("j2-download-retry"),
+		page,
+	);
+
+	await step(
+		"J2",
+		"catalog-usage-doc",
+		"inspect the usage section on the detail page",
+		"author usage notes render, before/after figure loads",
 		async () => {
 			await page
-				.getByRole("link", { name: /get ty-plus|install/i })
+				.getByRole("heading", { name: /how to use|使い方/i })
+				.waitFor({ state: "visible", timeout: 10000 });
+			const img = page.locator('img[src*="before-after"]');
+			await img.waitFor({ state: "visible", timeout: 10000 });
+			const src = await img.getAttribute("src");
+			const loaded = await img
+				.evaluate(
+					(el) =>
+						new Promise<boolean>((resolve) => {
+							const image = el as HTMLImageElement;
+							const done = (ok: boolean) => resolve(ok);
+							setTimeout(() => done(false), 30000);
+							if (image.complete) {
+								done(image.naturalWidth > 0);
+								return;
+							}
+							image.addEventListener("load", () =>
+								done(image.naturalWidth > 0),
+							);
+							image.addEventListener("error", () => done(false));
+						}),
+				)
+				.catch(() => false);
+			if (!loaded) throw new Error(`before/after image did not load: ${src}`);
+			return "usage heading + figure ok";
+		},
+		p("j2-usage"),
+		page,
+	);
+
+	await step(
+		"J2",
+		"catalog-no-panel-cta",
+		"inspect acquisition area for a script entry",
+		"no ty-plus panel CTA is offered for a non-preset work",
+		async () => {
+			const cta = page.getByRole("link", {
+				name: /get ty-plus|ty-plus を入手/i,
+			});
+			if (await cta.count())
+				throw new Error("panel CTA shown for script entry");
+			return "no panel CTA";
+		},
+	);
+
+	await step(
+		"J2",
+		"catalog-share-manual",
+		"deny clipboard, click Copy link, open the revealed URL in a fresh context",
+		"manual URL field shows the canonical work URL and it lands on the detail page",
+		async () => {
+			await page.evaluate(() => {
+				Object.defineProperty(navigator, "clipboard", {
+					configurable: true,
+					value: {
+						writeText: () =>
+							Promise.reject(new DOMException("denied", "NotAllowedError")),
+					},
+				});
+			});
+			await page
+				.getByRole("button", { name: /copy link|リンクをコピー/i })
+				.click();
+			const field = page.getByRole("textbox", {
+				name: /share|共有/i,
+			});
+			await field.waitFor({ state: "visible", timeout: 5000 });
+			const shareUrl = await field.inputValue();
+			const u = new URL(shareUrl);
+			if (u.pathname !== "/catalog/work-area" || u.search)
+				throw new Error(`share url=${shareUrl}`);
+			// Cross-session landing: a fresh context with no shared state.
+			const ctx2 = await browser.newContext({
+				viewport: { width: 1280, height: 800 },
+			});
+			const p2 = await ctx2.newPage();
+			await p2.goto(shareUrl, { waitUntil: "networkidle" });
+			await p2
+				.locator("h1")
+				.filter({ hasText: /work area/i })
+				.waitFor({ state: "visible" });
+			await ctx2.close();
+			return shareUrl;
+		},
+		p("j2-share"),
+		page,
+	);
+
+	await step(
+		"J2",
+		"catalog-filter-submit",
+		"type a facet value into the tag field and submit",
+		"URL gains tag=timeline and the work-area card still lists",
+		async () => {
+			await page.goto(url("/catalog"), { waitUntil: "networkidle" });
+			await page.locator('input[name="tag"]').fill("timeline");
+			await page
+				.getByRole("button", { name: /^search$|検索/i })
 				.first()
 				.click();
-			await page.waitForURL(/\/download/);
+			await page.waitForURL(/[?&]tag=timeline/);
 			await page.waitForLoadState("networkidle");
-			const path = new URL(page.url()).pathname;
-			if (path !== "/download") throw new Error(`path=${path}`);
-			return path;
+			const card = page.getByRole("link", { name: /work area/i }).first();
+			if (!(await card.isVisible().catch(() => false)))
+				throw new Error("filtered catalog lost the entry");
+			return "tag=timeline card visible";
 		},
-		p("j2-install"),
+		p("j2-filter"),
+		page,
+	);
+
+	await step(
+		"J2",
+		"catalog-empty",
+		"search for a term that matches nothing",
+		"empty state renders instead of stale results",
+		async () => {
+			await page.goto(url("/catalog"), { waitUntil: "networkidle" });
+			await page.getByRole("searchbox").first().fill("zzzz-no-such-work");
+			await page
+				.getByRole("button", { name: /^search$|検索/i })
+				.first()
+				.click();
+			await page.waitForLoadState("networkidle");
+			await page
+				.getByText(/no results|結果がありません|no hay resultados/i)
+				.first()
+				.waitFor({ state: "visible", timeout: 10000 });
+			return "empty state";
+		},
+		p("j2-empty"),
 		page,
 	);
 
@@ -374,6 +555,96 @@ for (const vp of [
 			page,
 		);
 	}
+
+	await context.close();
+}
+
+// J5 — Japanese locale at phone width: the anonymous flow must render
+// real translated UI, not fallback English, at 390 px.
+{
+	const context = await browser.newContext({
+		viewport: { width: 390, height: 844 },
+		deviceScaleFactor: 2,
+		locale: "ja-JP",
+	});
+	const page = await context.newPage();
+	const p = (n: string) => `ja-${n}`;
+
+	await step(
+		"J5",
+		"ja-catalog",
+		`goto ${url("/catalog")} with ja-JP locale`,
+		"catalog chrome renders in Japanese at 390 px",
+		async () => {
+			await page.goto(url("/catalog"), { waitUntil: "networkidle" });
+			await page
+				.getByRole("heading", { name: /カタログ/ })
+				.first()
+				.waitFor({ state: "visible", timeout: 10000 });
+			const card = page.getByRole("link", { name: /work area/i }).first();
+			if (!(await card.isVisible().catch(() => false)))
+				throw new Error("work-area card missing in ja catalog");
+			return "ja catalog ok";
+		},
+		p("catalog-390"),
+		page,
+	);
+
+	await step(
+		"J5",
+		"ja-detail",
+		"open the work-area detail in ja",
+		"usage section and files render in Japanese UI at 390 px",
+		async () => {
+			await page
+				.getByRole("link", { name: /work area/i })
+				.first()
+				.click();
+			await page.waitForURL(/catalog\/work-area/);
+			await page.waitForLoadState("networkidle");
+			await page
+				.getByRole("heading", { name: /使い方/ })
+				.waitFor({ state: "visible", timeout: 10000 });
+			await page
+				.getByRole("button", { name: /ダウンロード|準備中/ })
+				.first()
+				.waitFor({ state: "visible" });
+			return "ja detail ok";
+		},
+		p("detail-390"),
+		page,
+	);
+
+	await step(
+		"J5",
+		"ja-share-url",
+		"copy-deny then read the manual share URL in ja",
+		"canonical URL has no search state",
+		async () => {
+			await page.evaluate(() => {
+				Object.defineProperty(navigator, "clipboard", {
+					configurable: true,
+					value: {
+						writeText: () =>
+							Promise.reject(new DOMException("denied", "NotAllowedError")),
+					},
+				});
+			});
+			await page
+				.getByRole("button", { name: /リンクをコピー|コピー/ })
+				.first()
+				.click();
+			const field = page.getByRole("textbox", { name: /共有|Share URL/i });
+			await field.waitFor({ state: "visible", timeout: 5000 });
+			const shareUrl = await field.inputValue();
+			const u = new URL(shareUrl);
+			if (u.pathname !== "/catalog/work-area" || u.search)
+				throw new Error(`share url=${shareUrl}`);
+			return shareUrl;
+		},
+		p("share-390"),
+		page,
+	);
 
 	await context.close();
 }

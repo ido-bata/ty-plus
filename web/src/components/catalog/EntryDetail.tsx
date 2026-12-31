@@ -1,5 +1,5 @@
-import { Link } from "@tanstack/react-router";
-import { Badge, Button, Surface } from "@ty-plus/ui";
+import { Link, useRouter } from "@tanstack/react-router";
+import { Badge, Button, Notice, Surface } from "@ty-plus/ui";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
@@ -12,14 +12,14 @@ import {
 import type {
 	CatalogDownloadDescriptor,
 	CatalogEntry,
-	CatalogEntryType,
 	CatalogRouteSearch,
 } from "../../lib/catalog/types";
 import { stack } from "../../styles/layout";
 import * as s from "../../styles/site";
-import { EntryDownload } from "./EntryDownload";
-import { EntryShare } from "./EntryShare";
+import { EntryDownload } from "./acquisition/EntryDownload";
+import { EntryShare } from "./acquisition/EntryShare";
 import { EntryThumbnail } from "./EntryThumbnail";
+import { EntryUsageDoc } from "./UsageDoc";
 
 const layout = css({
 	display: "grid",
@@ -108,6 +108,8 @@ const usageTitle = css({
 	margin: 0,
 });
 
+const statusDetail = css({ color: "text.muted", fontSize: "sm" });
+
 const checksum = css({
 	fontSize: "sm",
 	marginBlockStart: "0.5rem",
@@ -151,42 +153,43 @@ function MetaItem({ label, children }: { label: string; children: ReactNode }) {
 	);
 }
 
-/** Per-type usage guidance — generic truths about the file format, never
- *  work-specific claims the catalog contract cannot back. The note states
- *  standalone usability honestly: scripts/footage need no panel, presets
- *  require the free ty-plus panel. */
-function usageCopy(
-	type: CatalogEntryType,
-	t: (key: string, options?: Record<string, string>) => string,
-): { title: string; body: string; note: string } {
-	const keys: Record<CatalogEntryType, string> = {
-		script: "catalog.usage.script",
-		preset: "catalog.usage.preset",
-		plugin: "catalog.usage.plugin",
-		footage: "catalog.usage.footage",
-	};
-	return {
-		title: t(`${keys[type]}.title`),
-		body: t(`${keys[type]}.body`),
-		note: t(`${keys[type]}.note`),
-	};
-}
+/** Published text assets that carry usage documentation (`usage.md`,
+ *  `*.txt`). Rendered inline so the work's own instructions are readable
+ *  on the page — never paraphrased into claims the catalog cannot back. */
+const isUsageDoc = (name: string): boolean => /\.(md|txt)$/i.test(name);
 
 /** Detail view for one published catalog entry. */
 export function EntryDetail({
 	entry,
 	download,
+	downloadError = false,
 	backSearch,
 }: {
 	entry: CatalogEntry;
 	download: CatalogDownloadDescriptor | null;
+	downloadError?: boolean;
 	backSearch?: CatalogRouteSearch;
 }) {
 	const { t } = useTranslation("web");
+	const router = useRouter();
 	const compatibility = compatibilityLabel(entry);
 	const licenseLabel = entry.license.name ?? entry.license.id;
 	const platforms = platformList(entry);
-	const usage = usageCopy(entry.type, (key) => t(key));
+	const usageDocs = entry.files.filter((file) => isUsageDoc(file.name));
+	// The descriptor must name the entry's declared primary file with the
+	// same checksum and size — a descriptor for different bytes would
+	// silently distribute the wrong artifact, so it degrades to the
+	// unavailable notice instead.
+	const primaryFile = entry.files[0];
+	const downloadMatches =
+		download !== null &&
+		primaryFile !== undefined &&
+		download.fileName === primaryFile.name &&
+		download.sha256.toLowerCase() === primaryFile.sha256.toLowerCase() &&
+		download.sizeBytes === primaryFile.size;
+	const usableDownload = downloadMatches ? download : null;
+	const showDownloadError =
+		downloadError || (download !== null && !downloadMatches);
 
 	return (
 		<div className={stack({ gap: 4 })}>
@@ -211,10 +214,28 @@ export function EntryDetail({
 							</a>
 						</p>
 					) : null}
+					{/* Usage — only what the catalog contract can evidence: the
+					    declared host platforms, the author's own instructions
+					    (linked or marked unverified), and any usage document
+					    the author published as a file. No per-type claims the
+					    entry does not carry. */}
 					<div className={stack({ gap: 2 })}>
-						<h2 className={usageTitle}>{usage.title}</h2>
-						<p className={s.body}>{usage.body}</p>
-						<p className={s.muted}>{usage.note}</p>
+						<h2 className={usageTitle}>{t("catalog.detail.usageTitle")}</h2>
+						{usageDocs.length === 0 ? (
+							<p className={s.body}>
+								{entry.author.url
+									? t("catalog.detail.usageAuthor")
+									: t("catalog.detail.usageUnverified")}
+							</p>
+						) : null}
+						{usageDocs.map((file) => (
+							<EntryUsageDoc
+								key={file.name}
+								contentId={entry.contentId}
+								revision={entry.revision}
+								fileName={file.name}
+							/>
+						))}
 					</div>
 					<EntryShare contentId={entry.contentId} />
 				</div>
@@ -261,9 +282,29 @@ export function EntryDetail({
 								</div>
 							</div>
 						))}
-						{download ? (
+						{usableDownload ? (
 							<div className={ctaPanel}>
-								<EntryDownload download={download} />
+								<EntryDownload download={usableDownload} />
+							</div>
+						) : showDownloadError ? (
+							<div className={ctaPanel}>
+								<Notice tone="warning" role="alert">
+									<strong>{t("catalog.download.unavailableTitle")}</strong>
+									<br />
+									<span className={statusDetail}>
+										{t("catalog.download.unavailableDetail")}
+									</span>
+									<div>
+										<Button
+											type="button"
+											variant="secondary"
+											uiSize="sm"
+											onClick={() => void router.invalidate()}
+										>
+											{t("catalog.download.retry")}
+										</Button>
+									</div>
+								</Notice>
 							</div>
 						) : null}
 						<details className={checksum}>
@@ -316,17 +357,26 @@ export function EntryDetail({
 							<MetaItem label={t("catalog.detail.platform")}>
 								{platforms}
 							</MetaItem>
-							{compatibility ? (
-								<MetaItem label={t("catalog.detail.compatibility")}>
-									{compatibility}
-								</MetaItem>
-							) : null}
+							<MetaItem label={t("catalog.detail.compatibility")}>
+								{compatibility ?? t("catalog.detail.compatibilityUnknown")}
+							</MetaItem>
 						</div>
-						<div className={ctaPanel}>
-							<Button as={Link} to="/download" variant="secondary" uiSize="sm">
-								{t("catalog.detail.panelCta")}
-							</Button>
-						</div>
+						{/* The ty-plus panel CTA appears only for presets — the
+						    one type whose format is defined by the panel itself.
+						    Scripts, plugins and footage must never be pushed
+						    toward a ty-plus install they do not need. */}
+						{entry.type === "preset" ? (
+							<div className={ctaPanel}>
+								<Button
+									as={Link}
+									to="/download"
+									variant="secondary"
+									uiSize="sm"
+								>
+									{t("catalog.detail.panelCta")}
+								</Button>
+							</div>
+						) : null}
 					</Surface>
 				</div>
 			</div>

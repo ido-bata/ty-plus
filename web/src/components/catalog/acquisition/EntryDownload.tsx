@@ -2,7 +2,7 @@ import { Button, Notice } from "@ty-plus/ui";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
-import type { CatalogDownloadDescriptor } from "../../lib/catalog/types";
+import type { CatalogDownloadDescriptor } from "../../../lib/catalog/types";
 
 const status = css({
 	display: "flex",
@@ -14,6 +14,8 @@ const status = css({
 const statusTitle = css({ fontWeight: "medium", color: "text.primary" });
 
 const statusDetail = css({ color: "text.muted", fontSize: "sm" });
+
+const statusAction = css({ marginBlockStart: "0.25rem" });
 
 /**
  * Catalog assets are also served by the site's same-origin relay; prefer
@@ -35,18 +37,34 @@ async function sha256Hex(buffer: ArrayBuffer): Promise<string> {
 		.join("");
 }
 
-type Phase = "idle" | "requesting" | "requested" | "error" | "mismatch";
+type Phase =
+	| "idle"
+	| "requesting"
+	| "requested"
+	| "requested-unverified"
+	| "error"
+	| "mismatch";
 
 /**
  * Single acquisition area for one catalog file. The button fetches the
- * asset, verifies it against the descriptor's sha256 when the platform
- * allows, then hands the bytes to the browser as a file download.
+ * asset, verifies size and sha256 against the descriptor when the
+ * platform allows, then hands the bytes to the browser as a file
+ * download.
  *
- * Honesty contract (Issue #1183): a completed fetch means the browser was
- * *asked* to save — it does not prove the file reached disk, so the
- * success note says "requested" and never claims a finished save. Only
- * detectable failures (HTTP error, transport error, checksum mismatch)
- * surface as errors with an in-place retry.
+ * State contract (Issue #1183): exactly one primary action per state —
+ * Download while idle/requested, a single Retry after a detectable
+ * failure. A completed fetch means the browser was *asked* to save; the
+ * success note says "requested" and never claims a finished save. When
+ * `crypto.subtle` is unavailable the file is still delivered but the
+ * status says verification could not run — an unverified save is never
+ * presented as a verified one. Size or checksum mismatch aborts before
+ * any save is triggered.
+ *
+ * Memory: verification buffers the whole asset once (`arrayBuffer`) for
+ * the digest. Catalog distribution files are author packages — scripts,
+ * presets, docs — in the KiB–low-MiB range (the service caps uploads at
+ * 50 MiB), so one buffer per user-initiated download is acceptable; the
+ * blob hand-off reuses the same bytes without a second copy.
  */
 export function EntryDownload({
 	download,
@@ -64,12 +82,19 @@ export function EntryDownload({
 			const response = await fetch(sameOriginAssetPath(download.url));
 			if (!response.ok) throw new Error(String(response.status));
 			const buffer = await response.arrayBuffer();
+			if (buffer.byteLength !== download.sizeBytes) {
+				setPhase("mismatch");
+				return;
+			}
 			if (crypto?.subtle) {
 				const actual = await sha256Hex(buffer);
 				if (actual !== download.sha256.toLowerCase()) {
 					setPhase("mismatch");
 					return;
 				}
+				setPhase("requested");
+			} else {
+				setPhase("requested-unverified");
 			}
 			const blob = new Blob([buffer]);
 			objectUrl.current?.startsWith("blob:") &&
@@ -81,31 +106,39 @@ export function EntryDownload({
 			document.body.append(anchor);
 			anchor.click();
 			anchor.remove();
-			setPhase("requested");
 		} catch {
 			setPhase("error");
 		}
 	};
 
 	const busy = phase === "requesting";
+	const failed = phase === "error" || phase === "mismatch";
 
 	return (
 		<div>
-			<Button
-				type="button"
-				variant="primary"
-				uiSize="md"
-				disabled={busy}
-				onClick={() => void acquire()}
-			>
-				{t("catalog.detail.download", { fileName: download.fileName })}
-			</Button>
-			{phase === "requested" ? (
+			{failed ? null : (
+				<Button
+					type="button"
+					variant="primary"
+					uiSize="md"
+					disabled={busy}
+					onClick={() => void acquire()}
+				>
+					{busy
+						? t("catalog.download.preparing")
+						: t("catalog.detail.download", { fileName: download.fileName })}
+				</Button>
+			)}
+			{phase === "requested" || phase === "requested-unverified" ? (
 				<div className={status} role="status">
-					<p className={statusDetail}>{t("catalog.download.requested")}</p>
+					<p className={statusDetail}>
+						{phase === "requested-unverified"
+							? t("catalog.download.requestedUnverified")
+							: t("catalog.download.requested")}
+					</p>
 				</div>
 			) : null}
-			{phase === "error" || phase === "mismatch" ? (
+			{failed ? (
 				<div className={status}>
 					<Notice tone="error" role="alert">
 						<strong className={statusTitle}>
@@ -120,7 +153,7 @@ export function EntryDownload({
 										revision: download.revision,
 									})}
 						</span>
-						<div>
+						<div className={statusAction}>
 							<Button
 								type="button"
 								variant="secondary"

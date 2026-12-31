@@ -10,6 +10,7 @@ import {
 	type CatalogFetchOptions,
 	CatalogRequestError,
 	type CatalogSearchParams,
+	fetchCatalogAssetText,
 	fetchCatalogDownload,
 	fetchCatalogEntry,
 	fetchCatalogSearch,
@@ -42,7 +43,12 @@ export type CatalogDetailResult =
 	| {
 			status: "ok";
 			entry: CatalogEntry;
+			/** `null` when the descriptor could not be resolved — the page
+			 *  must say so instead of silently dropping the action. */
 			download: CatalogDownloadDescriptor | null;
+			/** True when the descriptor fetch failed (revoked mid-flight,
+			 *  backend error) — distinct from "no download exists". */
+			downloadError: boolean;
 	  }
 	| { status: "not_found" }
 	| { status: "unavailable" };
@@ -112,8 +118,9 @@ export const searchCatalog = createServerFn({ method: "GET" })
 
 /**
  * Catalog detail (`GET /catalog/v1/contents/{id}`) plus the download
- * descriptor. The descriptor is best-effort: a missing/failed descriptor
- * must not take the detail page down with it.
+ * descriptor. A missing/failed descriptor must not take the detail page
+ * down, but the failure is reported so the UI can offer a retry instead
+ * of silently hiding the acquisition action.
  */
 export const getCatalogDetail = createServerFn({ method: "GET" })
 	.validator((input: { contentId: string }) => input)
@@ -122,11 +129,46 @@ export const getCatalogDetail = createServerFn({ method: "GET" })
 			const options = await catalogFetchOptions();
 			const [entry, download] = await Promise.all([
 				fetchCatalogEntry(data.contentId, options),
-				fetchCatalogDownload(data.contentId, options).catch(() => null),
+				fetchCatalogDownload(data.contentId, options).then(
+					(descriptor) => ({ descriptor, failed: false as const }),
+					() => ({ descriptor: null, failed: true as const }),
+				),
 			]);
-			return { status: "ok", entry, download };
+			return {
+				status: "ok",
+				entry,
+				download: download.descriptor,
+				downloadError: download.failed,
+			};
 		} catch (error) {
 			if (isNotFound(error)) return { status: "not_found" };
+			return { status: "unavailable" };
+		}
+	});
+
+export type CatalogUsageDocResult =
+	| { status: "ok"; doc: { text: string; assetBase: string } }
+	| { status: "unavailable" };
+
+/**
+ * A published text asset (usage notes) for one entry revision, fetched
+ * through the catalog origin. Best-effort: failures surface as
+ * `unavailable` so the page can fall back to the file list.
+ */
+export const getCatalogUsageDoc = createServerFn({ method: "GET" })
+	.validator(
+		(input: { contentId: string; revision: number; fileName: string }) => input,
+	)
+	.handler(async ({ data }): Promise<CatalogUsageDocResult> => {
+		try {
+			const doc = await fetchCatalogAssetText(
+				data.contentId,
+				data.revision,
+				data.fileName,
+				await catalogFetchOptions(),
+			);
+			return { status: "ok", doc };
+		} catch {
 			return { status: "unavailable" };
 		}
 	});

@@ -134,6 +134,7 @@ function CatalogDetailPage() {
 					<EntryDetail
 						entry={result.entry}
 						download={result.download}
+						downloadError={result.downloadError}
 						backSearch={search}
 					/>
 				</div>

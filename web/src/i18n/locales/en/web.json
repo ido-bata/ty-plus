@@ -6,8 +6,8 @@
 		"discover": {
 			"aria": "Find works",
 			"eyebrow": "Community catalog",
-			"title": "Find work made for ty-plus",
-			"lead": "Search presets, scripts, and tools shared by the community. No account needed.",
+			"title": "Find works for video production",
+			"lead": "Search presets, scripts, plugins, and footage shared by the community. No account needed.",
 			"browse": "Browse the catalog"
 		},
 		"shelf": {
@@ -316,9 +316,9 @@
 		"aria": "Catalog",
 		"eyebrow": "Community",
 		"title": "Catalog",
-		"lead": "Browse presets, scripts, plugins, and footage shared for ty-plus. No account needed.",
+		"lead": "Browse presets, scripts, plugins, and footage shared by the community for video work. No account needed.",
 		"metaTitle": "Catalog — {{name}}",
-		"metaDescription": "Browse public presets, scripts, plugins, and footage for ty-plus.",
+		"metaDescription": "Browse public presets, scripts, plugins, and footage shared by the video-production community.",
 		"filters": {
 			"queryLabel": "Search catalog",
 			"queryPlaceholder": "Search title, description, or tags",
@@ -374,15 +374,24 @@
 			"showChecksum": "Show SHA-256 checksums",
 			"platform": "Platform",
 			"revisionLabel": "Revision",
-			"panelCta": "Get ty-plus"
+			"panelCta": "Get ty-plus",
+			"usageTitle": "How to use",
+			"usageAuthor": "Installation and usage instructions are provided by the author — see the source link above.",
+			"usageUnverified": "No author instructions are published for this work — treat usage conditions as unverified.",
+			"usageDocFailed": "Usage notes could not be loaded — the file remains available in the list below.",
+			"compatibilityUnknown": "Not specified"
 		},
 		"publishLink": "Publish or manage your own content",
 		"download": {
 			"requested": "Download requested — check your browser's download list if it doesn't start.",
 			"failedTitle": "Download failed",
 			"failedDetail": "Couldn't fetch {{fileName}} (revision {{revision}}). Check your connection and try again.",
-			"checksumMismatch": "The downloaded file didn't match its published checksum, so it was not saved. Try again.",
-			"retry": "Retry"
+			"checksumMismatch": "The downloaded file didn't match its published checksum or size, so it was not saved. Try again.",
+			"retry": "Retry",
+			"preparing": "Preparing…",
+			"requestedUnverified": "Download requested — this browser could not verify the checksum; compare the saved file against the published SHA-256.",
+			"unavailableTitle": "Download unavailable",
+			"unavailableDetail": "The download link could not be resolved. It may be temporarily unavailable — try again."
 		},
 		"share": {
 			"copy": "Copy link",
@@ -390,28 +399,6 @@
 			"copied": "Link copied.",
 			"manualHint": "Copy failed — select the URL below and copy it manually.",
 			"urlLabel": "Share URL"
-		},
-		"usage": {
-			"script": {
-				"title": "Run it as an ExtendScript",
-				"body": "Save the file, then run it from After Effects' Scripts menu (File > Scripts > Run Script File…). It executes locally inside After Effects.",
-				"note": "No ty-plus panel needed — works in plain After Effects."
-			},
-			"preset": {
-				"title": "Apply it inside ty-plus",
-				"body": "Install the free ty-plus panel, then import this preset from the Presets browser. It stays on your machine as a local file.",
-				"note": "Requires the ty-plus panel for After Effects."
-			},
-			"plugin": {
-				"title": "Install it in After Effects",
-				"body": "This entry provides an extension package. Install it using the method described by its author, then use it inside After Effects.",
-				"note": "Check the author's instructions for installation requirements."
-			},
-			"footage": {
-				"title": "Import it into your project",
-				"body": "This entry provides media files. Import them into an After Effects project and use them like any other footage.",
-				"note": "No ty-plus panel needed — works in plain After Effects."
-			}
 		}
 	},
 	"dashboard": {
