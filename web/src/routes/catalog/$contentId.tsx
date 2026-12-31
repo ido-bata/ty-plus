@@ -1,8 +1,9 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { Button, Notice } from "@ty-plus/ui";
 import { useTranslation } from "react-i18next";
-import { CatalogEntryDetail } from "../../components/CatalogEntryDetail";
+import { EntryDetail } from "../../components/catalog/EntryDetail";
 import { i18n } from "../../i18n";
+import { parseCatalogRouteSearch } from "../../lib/catalog/presentation/search";
 import { SITE } from "../../lib/site";
 import { getCatalogDetail } from "../../server/catalog";
 import { container, section } from "../../styles/layout";
@@ -10,6 +11,11 @@ import * as s from "../../styles/site";
 import { eyebrow } from "../../styles/site";
 
 export const Route = createFileRoute("/catalog/$contentId")({
+	// Catalog filters ride along on detail links so "back to the list"
+	// restores the exact query and page. They are display state only —
+	// the canonical share URL never includes them.
+	validateSearch: (search: Record<string, unknown>) =>
+		parseCatalogRouteSearch(search),
 	loader: async ({ params }) => {
 		const result = await getCatalogDetail({
 			data: { contentId: params.contentId },
@@ -84,6 +90,7 @@ function CatalogNotFound() {
 function CatalogDetailPage() {
 	const { t } = useTranslation("web");
 	const result = Route.useLoaderData();
+	const search = Route.useSearch();
 
 	if (result.status !== "ok") {
 		return (
@@ -113,12 +120,22 @@ function CatalogDetailPage() {
 			>
 				<div className={section({ variant: "prose" })}>
 					<p>
-						<Button as={Link} to="/catalog" variant="secondary" uiSize="sm">
+						<Button
+							as={Link}
+							to="/catalog"
+							search={search}
+							variant="secondary"
+							uiSize="sm"
+						>
 							← {t("catalog.detail.backToCatalog")}
 						</Button>
 					</p>
 					<span className={eyebrow}>{t("catalog.detail.eyebrow")}</span>
-					<CatalogEntryDetail entry={result.entry} download={result.download} />
+					<EntryDetail
+						entry={result.entry}
+						download={result.download}
+						backSearch={search}
+					/>
 				</div>
 			</section>
 		</main>

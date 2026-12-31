@@ -276,24 +276,23 @@ for (const vp of [
 	await step(
 		"J2",
 		"catalog-download",
-		"inspect entry download button",
-		"href resolves to a catalog asset (same-origin relay or API)",
+		"click the entry download button",
+		"browser receives fit-selection.jsx as a file download",
 		async () => {
-			const links = page
-				.locator("main")
-				.getByRole("link", { name: /download/i });
-			const count = await links.count();
-			const hrefs: string[] = [];
-			for (let i = 0; i < count; i++) {
-				const href = await links.nth(i).getAttribute("href");
-				if (href) hrefs.push(href);
-			}
-			const asset = hrefs.find(
-				(h) => h.includes("/assets/") || h.includes("/catalog/v1/"),
-			);
-			if (!asset) throw new Error(`no asset href in [${hrefs.join(", ")}]`);
-			return asset;
+			const button = page
+				.getByRole("button", { name: /download/i })
+				.first();
+			const [download] = await Promise.all([
+				page.waitForEvent("download", { timeout: 15000 }),
+				button.click(),
+			]);
+			const name = download.suggestedFilename();
+			if (name !== "fit-selection.jsx")
+				throw new Error(`filename=${name}`);
+			return `downloaded ${name}`;
 		},
+		p("j2-download"),
+		page,
 	);
 
 	await step(

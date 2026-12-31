@@ -3,58 +3,37 @@
 		"metaTitle": "{{name}} — {{tagline}}",
 		"metaDescription": "ty-plus è un'estensione gratuita, open source e local-first per Adobe After Effects. Organizza preset, script e widget in un Workspace personalizzabile dentro After Effects.",
 		"metaOgDescription": "Estensione CEP gratuita, open source e local-first per Adobe After Effects.",
-		"hero": {
-			"introAria": "Introduzione",
-			"eyebrow": "Gratuito · Open source",
-			"lead": "ty-plus trasforma una parte del tuo Workspace di After Effects in una base personalizzabile per preset riutilizzabili e strumenti di uso quotidiano — senza uscire da After Effects.",
+		"discover": {
+			"aria": "Trova lavori",
+			"eyebrow": "Catalogo della community",
+			"title": "Trova lavori per ty-plus",
+			"lead": "Cerca preset, script e strumenti condivisi dalla community. Nessun account necessario.",
+			"browse": "Sfoglia il catalogo"
+		},
+		"shelf": {
+			"title": "Pubblicati di recente",
+			"viewAll": "Vedi tutto"
+		},
+		"panel": {
+			"aria": "ty-plus per After Effects",
+			"title": "Portalo in After Effects",
+			"body": "ty-plus è un'estensione gratuita e open source che porta preset, script e widget nel tuo spazio di lavoro di After Effects.",
+			"version": "Stable {{version}}",
 			"download": "Scarica ty-plus",
-			"explore": "Esplora le funzionalità",
-			"license": "Licenza MIT",
-			"noAccount": "Nessun account richiesto",
-			"offline": "Funziona completamente offline",
-			"platforms": "Windows · macOS",
-			"stable": "Stable {{version}}",
-			"visualAlt": "Widget di utilità sul Workspace di ty-plus — azioni rapide, curva easing, strumenti di allineamento e di Anchor Point",
-			"visualCaption": "La griglia del Workspace — preset e widget su un'unica superficie, catturata dal pannello in esecuzione."
+			"explore": "Esplora le funzioni",
+			"platforms": "Windows · macOS"
 		},
-		"surfaces": {
-			"aria": "Superfici del pannello",
-			"presetsAlt": "Il browser dei preset locali in ty-plus che elenca i preset dal catalogo locale",
-			"presetsCaption": "Preset locali — sfoglia, filtra e posiziona i preset del catalogo.",
-			"addWidgetAlt": "Il selettore Add Widget in ty-plus che elenca i tipi di widget disponibili",
-			"addWidgetCaption": "Add Widget — estendi il Workspace con strumenti integrati.",
-			"offlineNote": "Ogni superficie gira dentro After Effects e continua a funzionare con la rete scollegata.",
-			"allFeatures": "Tutte le funzionalità",
-			"gridAlt": "Riquadri di preset nella griglia del Workspace di ty-plus — preset con nome come una mensola di icone accanto ai widget",
-			"gridCaption": "I preset come riquadri — la stessa griglia in cui vivono i tuoi widget, catturata dal pannello in esecuzione."
+		"share": {
+			"title": "Condividi un lavoro",
+			"body": "Ogni voce del catalogo ha un link permanente. Copialo e invialo: chi lo riceve arriva direttamente al lavoro, senza registrazione."
 		},
-		"principles": {
-			"aria": "Principi",
-			"title": "Local-first, funziona offline, a tua disposizione",
-			"body": "Preset, widget e layout vivono in file locali sul tuo computer. Nessun account, nessuna telemetria, nessun abbonamento — il pannello funziona allo stesso modo anche scollegato."
+		"publish": {
+			"title": "Hai creato qualcosa?",
+			"body": "Pubblica i tuoi preset e strumenti perché altri possano trovarli e riutilizzarli.",
+			"cta": "Pubblica contenuti"
 		},
-		"resources": {
-			"aria": "Risorse",
-			"download": {
-				"title": "Scarica",
-				"body": "Build ZXP gratuite per Windows e macOS da GitHub Releases.",
-				"cta": "Ottieni ty-plus"
-			},
-			"docs": {
-				"title": "Documentazione",
-				"body": "Guida utente, installazione, Workspace, widget, preset, impostazioni.",
-				"cta": "Leggi la guida"
-			},
-			"catalog": {
-				"title": "Catalogo",
-				"body": "Sfoglia preset, script, plugin e footage condivisi per ty-plus. Nessun account necessario.",
-				"cta": "Sfoglia il catalogo"
-			},
-			"changelog": {
-				"title": "Changelog",
-				"body": "Note di rilascio raggruppate per canali Stable, Beta e Insider.",
-				"cta": "Scopri le novità"
-			}
+		"next": {
+			"aria": "Condividi e pubblica"
 		}
 	},
 	"features": {
@@ -349,7 +328,10 @@
 			"platform": "Piattaforma",
 			"anyValue": "Tutti",
 			"submit": "Cerca",
-			"reset": "Reimposta"
+			"categoryAll": "Tutte le categorie",
+			"tagAll": "Tutti i tag",
+			"platformAll": "Tutte le piattaforme",
+			"clearAll": "Cancella tutto"
 		},
 		"results": {
 			"showing": "Visualizzati {{from}}–{{to}} di {{total}}",
@@ -382,19 +364,56 @@
 			"author": "Autore",
 			"license": "Licenza",
 			"published": "Pubblicato",
-			"revision": "Revisione",
 			"compatibility": "Compatibilità",
-			"files": "File",
-			"sha256": "SHA-256",
 			"download": "Scarica {{fileName}}",
-			"installTitle": "Usalo in ty-plus",
-			"installBody": "Installa ty-plus per applicare questo contenuto in After Effects. Tutto gira in locale — nessun account.",
-			"installCta": "Ottieni ty-plus",
 			"notFoundTitle": "Non trovato",
 			"notFoundBody": "Questa voce del catalogo non è pubblicata o non è più disponibile.",
-			"metaTitle": "{{title}} — {{name}}"
+			"metaTitle": "{{title}} — {{name}}",
+			"source": "Fonte",
+			"typeForPlatform": "{{type}} per {{platform}}",
+			"getTitle": "Ottieni questo {{type}}",
+			"showChecksum": "Mostra checksum SHA-256",
+			"platform": "Piattaforma",
+			"revisionLabel": "Revisione",
+			"panelCta": "Ottieni ty-plus"
 		},
-		"publishLink": "Pubblica o gestisci i tuoi contenuti"
+		"publishLink": "Pubblica o gestisci i tuoi contenuti",
+		"download": {
+			"requested": "Download richiesto — se non parte, controlla l'elenco download del browser.",
+			"failedTitle": "Download non riuscito",
+			"failedDetail": "Impossibile recuperare {{fileName}} (revisione {{revision}}). Controlla la connessione e riprova.",
+			"checksumMismatch": "Il file scaricato non corrisponde al checksum pubblicato, quindi non è stato salvato. Riprova.",
+			"retry": "Riprova"
+		},
+		"share": {
+			"copy": "Copia link",
+			"note": "Condivide solo la pagina di questo lavoro — filtri di ricerca e sessione restano privati.",
+			"copied": "Link copiato.",
+			"manualHint": "Copia non riuscita — seleziona l'URL qui sotto e copialo manualmente.",
+			"urlLabel": "URL di condivisione"
+		},
+		"usage": {
+			"script": {
+				"title": "Esegui come ExtendScript",
+				"body": "Salva il file ed eseguilo dal menu Script di After Effects (File > Script > Esegui file script…). Viene eseguito in locale all'interno di After Effects.",
+				"note": "Nessun pannello ty-plus necessario — funziona in After Effects standard."
+			},
+			"preset": {
+				"title": "Applica in ty-plus",
+				"body": "Installa il pannello gratuito ty-plus, poi importa questo preset dal browser dei preset. Rimane un file locale sul tuo computer.",
+				"note": "Richiede il pannello ty-plus per After Effects."
+			},
+			"plugin": {
+				"title": "Installa in After Effects",
+				"body": "Questa voce fornisce un pacchetto di estensione. Installalo con il metodo indicato dal suo autore e usalo in After Effects.",
+				"note": "Controlla le istruzioni dell'autore per i requisiti di installazione."
+			},
+			"footage": {
+				"title": "Importa nel tuo progetto",
+				"body": "Questa voce fornisce file multimediali. Importali in un progetto After Effects e usali come qualsiasi altro footage.",
+				"note": "Nessun pannello ty-plus necessario — funziona in After Effects standard."
+			}
+		}
 	},
 	"dashboard": {
 		"metaTitle": "Dashboard sviluppatore — ty-plus",

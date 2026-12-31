@@ -2,10 +2,14 @@ import { Link } from "@tanstack/react-router";
 import { Badge, cx, Surface } from "@ty-plus/ui";
 import { useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
-import { i18n } from "../i18n";
-import { formatPublishedDate } from "../lib/catalog/format";
-import type { CatalogEntry, CatalogEntryType } from "../lib/catalog/types";
-import { catalogThumb } from "../styles/site";
+import { i18n } from "../../i18n";
+import { formatPublishedDate } from "../../lib/catalog/presentation/format";
+import type {
+	CatalogEntry,
+	CatalogEntryType,
+	CatalogRouteSearch,
+} from "../../lib/catalog/types";
+import { EntryThumbnail } from "./EntryThumbnail";
 
 const cardLink = css({
 	display: "block",
@@ -53,25 +57,33 @@ const TYPE_TONE: Record<CatalogEntryType, "neutral" | "accent"> = {
 	footage: "neutral",
 };
 
-/** One catalog result card. The whole card is a single link to detail. */
-export function CatalogCard({ entry }: { entry: CatalogEntry }) {
+/**
+ * One catalog result card. The whole card is a single link to detail;
+ * `search` carries the list's filters through so the detail page's back
+ * link can restore the exact same query and page (Issue #1183).
+ */
+export function EntryCard({
+	entry,
+	search,
+}: {
+	entry: CatalogEntry;
+	search?: CatalogRouteSearch;
+}) {
 	const { t } = useTranslation("web");
 	return (
 		<Link
 			to="/catalog/$contentId"
 			params={{ contentId: entry.contentId }}
+			search={search}
 			className={cardLink}
 		>
 			<Surface variant="default" padding="md">
 				<div className={cardBody}>
-					{entry.thumbnailUrl ? (
-						<img
-							className={catalogThumb}
-							src={entry.thumbnailUrl}
-							alt=""
-							loading="lazy"
-						/>
-					) : null}
+					<EntryThumbnail
+						type={entry.type}
+						thumbnailUrl={entry.thumbnailUrl}
+						alt={entry.title}
+					/>
 					<div className={metaRow}>
 						<Badge tone={TYPE_TONE[entry.type]}>
 							{t(`catalog.type.${entry.type}`)}
