@@ -360,21 +360,13 @@
 		"detail": {
 			"eyebrow": "Katalogeintrag",
 			"backToCatalog": "Zurück zum Katalog",
-			"author": "Autor",
-			"license": "Lizenz",
-			"published": "Veröffentlicht",
 			"compatibility": "Kompatibilität",
 			"download": "{{fileName}} herunterladen",
 			"notFoundTitle": "Nicht gefunden",
 			"notFoundBody": "Dieser Katalogeintrag ist nicht veröffentlicht oder nicht mehr verfügbar.",
 			"metaTitle": "{{title}} — {{name}}",
-			"source": "Quelle",
-			"typeForPlatform": "{{type}} für {{platform}}",
-			"getTitle": "Dieses {{type}} laden",
-			"showChecksum": "SHA-256-Prüfsummen anzeigen",
-			"platform": "Plattform",
 			"revisionLabel": "Revision",
-			"panelCta": "ty-plus laden",
+			"detailsToggle": "Details",
 			"usageTitle": "Verwendung",
 			"usageAuthor": "Installations- und Gebrauchsanweisungen stellt der Autor bereit — siehe den Quelllink oben.",
 			"usageUnverified": "Für dieses Werk sind keine Anweisungen des Autors veröffentlicht — die Nutzungsbedingungen sind ungeprüft.",
@@ -391,7 +383,9 @@
 			"preparing": "Wird vorbereitet…",
 			"requestedUnverified": "Download angefordert — dieser Browser konnte die Prüfsumme nicht verifizieren; vergleichen Sie die gespeicherte Datei mit dem veröffentlichten SHA-256.",
 			"unavailableTitle": "Download nicht verfügbar",
-			"unavailableDetail": "Der Download-Link konnte nicht aufgelöst werden. Er ist möglicherweise vorübergehend nicht verfügbar — versuchen Sie es erneut."
+			"unavailableDetail": "Der Download-Link konnte nicht aufgelöst werden. Er ist möglicherweise vorübergehend nicht verfügbar — versuchen Sie es erneut.",
+			"staleTitle": "Update verfügbar",
+			"staleDetail": "Der Download-Link verweist auf eine andere Revision als diese Seite. Lade die Seite neu, um die aktuelle Version zu erhalten."
 		},
 		"share": {
 			"copy": "Link kopieren",

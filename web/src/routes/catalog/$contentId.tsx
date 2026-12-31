@@ -135,7 +135,7 @@ function CatalogDetailPage() {
 						entry={result.entry}
 						download={result.download}
 						downloadError={result.downloadError}
-						backSearch={search}
+						assetBase={result.assetBase}
 					/>
 				</div>
 			</section>

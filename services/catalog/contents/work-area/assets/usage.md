@@ -10,8 +10,6 @@
 
 ## Before / After
 
-![Before: work area covers the whole composition. After: it covers only the selected Title and Glow layers](before-after.webp)
-
 図はレイヤー構成の模式図です。実行前はコンポジション全体がワークエリアで、実行後は選択したレイヤー（Title In から Glow Out）の範囲に合わせられます。レイヤーのタイミングは前後で変わりません。
 
 After Effects の ExtendScript を使い、追加のフォント・素材・プラグインは不要です。macOS・Windows を想定しており、対応バージョンの確定と実機確認はリリース候補の検証で行います。[Adobe のスクリプト実行ガイド](https://helpx.adobe.com/after-effects/desktop/automate-in-after-effects/automate-animation/scripts.html)

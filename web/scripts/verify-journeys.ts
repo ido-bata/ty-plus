@@ -274,16 +274,36 @@ for (const vp of [
 		page,
 	);
 
-	// Read the published checksum the page itself surfaces, so the saved
-	// file is verified against what the UI claims — not a hardcoded value.
+	// The declared values come from the published catalog source itself —
+	// the saved file must match name, byte size AND full sha256, not just
+	// whatever the page happened to display.
+	const declared = JSON.parse(
+		readFileSync(
+			join(
+				import.meta.dir,
+				"../../services/catalog/contents/work-area/entry.json",
+			),
+			"utf8",
+		),
+	) as {
+		files: { name: string; size: number; sha256: string }[];
+	};
+	const declaredFile = declared.files.find(
+		(f) => f.name === "fit-selection.jsx",
+	);
+	if (!declaredFile) throw new Error("declared fit-selection.jsx missing");
+
 	let publishedSha = "";
 	await step(
 		"J2",
 		"checksum-visible",
-		"expand 'Show SHA-256 checksums' on the detail page",
+		"expand the Details disclosure on the detail page",
 		"published sha256 for fit-selection.jsx is readable",
 		async () => {
-			await page.getByText(/show sha-256 checksums/i).click();
+			await page
+				.locator("summary", { hasText: /details|詳細/i })
+				.first()
+				.click();
 			publishedSha = await page.evaluate(() => {
 				for (const row of document.querySelectorAll("details div")) {
 					const label = row.querySelector("span");
@@ -299,7 +319,9 @@ for (const vp of [
 			});
 			if (!/^[0-9a-f]{64}$/i.test(publishedSha))
 				throw new Error(`sha=${publishedSha || "missing"}`);
-			return publishedSha.slice(0, 16);
+			if (publishedSha.toLowerCase() !== declaredFile.sha256)
+				throw new Error("page sha256 differs from declared catalog value");
+			return publishedSha;
 		},
 	);
 
@@ -307,9 +329,11 @@ for (const vp of [
 		"J2",
 		"catalog-download",
 		"click the entry download button and save the file",
-		"saved fit-selection.jsx sha256 matches the published checksum",
+		"saved fit-selection.jsx matches declared name, size and full sha256",
 		async () => {
-			const button = page.getByRole("button", { name: /download/i }).first();
+			const button = page
+				.getByRole("button", { name: /download|ダウンロード/i })
+				.first();
 			const [download] = await Promise.all([
 				page.waitForEvent("download", { timeout: 15000 }),
 				button.click(),
@@ -318,12 +342,15 @@ for (const vp of [
 			if (name !== "fit-selection.jsx") throw new Error(`filename=${name}`);
 			const savePath = join(outDir, `${tag}-saved-${name}`);
 			await download.saveAs(savePath);
-			const actual = createHash("sha256")
-				.update(readFileSync(savePath))
-				.digest("hex");
-			if (actual !== publishedSha.toLowerCase())
+			const bytes = readFileSync(savePath);
+			const actual = createHash("sha256").update(bytes).digest("hex");
+			if (bytes.byteLength !== declaredFile.size)
+				throw new Error(
+					`size mismatch: saved=${bytes.byteLength} declared=${declaredFile.size}`,
+				);
+			if (actual !== declaredFile.sha256)
 				throw new Error(`sha256 mismatch: ${actual}`);
-			return `saved ${name} sha256=${actual.slice(0, 16)}… verified`;
+			return `saved ${name} bytes=${bytes.byteLength} sha256=${actual}`;
 		},
 		p("j2-download"),
 		page,
@@ -364,6 +391,12 @@ for (const vp of [
 			await page
 				.getByRole("heading", { name: /how to use|使い方/i })
 				.waitFor({ state: "visible", timeout: 10000 });
+			// The author's own notes arrive via the usage-doc fetch — wait for
+			// real doc text (author-original Japanese), not just the heading.
+			await page
+				.getByText(/ExtendScript|ワークエリア/)
+				.first()
+				.waitFor({ state: "visible", timeout: 15000 });
 			const img = page.locator('img[src*="before-after"]');
 			await img.waitFor({ state: "visible", timeout: 10000 });
 			const src = await img.getAttribute("src");
@@ -572,6 +605,25 @@ for (const vp of [
 
 	await step(
 		"J5",
+		"ja-home",
+		`goto ${url("/")} with ja-JP locale at 390 px`,
+		"home renders in Japanese with no horizontal overflow",
+		async () => {
+			await page.goto(url("/"), { waitUntil: "networkidle" });
+			const h1 = await page.locator("h1").first().textContent();
+			if (!h1?.trim()) throw new Error("h1 missing");
+			const overflow = await page.evaluate(
+				() => document.documentElement.scrollWidth - window.innerWidth,
+			);
+			if (overflow > 1) throw new Error(`horizontal overflow=${overflow}px`);
+			return `h1="${h1?.trim()}" overflow=0`;
+		},
+		p("home-390"),
+		page,
+	);
+
+	await step(
+		"J5",
 		"ja-catalog",
 		`goto ${url("/catalog")} with ja-JP locale`,
 		"catalog chrome renders in Japanese at 390 px",
@@ -609,7 +661,11 @@ for (const vp of [
 				.getByRole("button", { name: /ダウンロード|準備中/ })
 				.first()
 				.waitFor({ state: "visible" });
-			return "ja detail ok";
+			const overflow = await page.evaluate(
+				() => document.documentElement.scrollWidth - window.innerWidth,
+			);
+			if (overflow > 1) throw new Error(`horizontal overflow=${overflow}px`);
+			return "ja detail ok, overflow=0";
 		},
 		p("detail-390"),
 		page,
@@ -643,6 +699,42 @@ for (const vp of [
 			return shareUrl;
 		},
 		p("share-390"),
+		page,
+	);
+
+	await context.close();
+}
+
+// J6 — Japanese detail at 320 px: the narrowest supported phone width must
+// still keep the acquisition action reachable without horizontal overflow.
+{
+	const context = await browser.newContext({
+		viewport: { width: 320, height: 700 },
+		deviceScaleFactor: 2,
+		locale: "ja-JP",
+	});
+	const page = await context.newPage();
+
+	await step(
+		"J6",
+		"ja-detail-320",
+		`goto ${url("/catalog/work-area")} with ja-JP locale at 320 px`,
+		"detail renders in Japanese with download action and no overflow",
+		async () => {
+			await page.goto(url("/catalog/work-area"), {
+				waitUntil: "networkidle",
+			});
+			await page
+				.getByRole("button", { name: /ダウンロード|準備中/ })
+				.first()
+				.waitFor({ state: "visible", timeout: 10000 });
+			const overflow = await page.evaluate(
+				() => document.documentElement.scrollWidth - window.innerWidth,
+			);
+			if (overflow > 1) throw new Error(`horizontal overflow=${overflow}px`);
+			return "ja detail 320px ok, overflow=0";
+		},
+		"ja-detail-320",
 		page,
 	);
 

@@ -360,21 +360,13 @@
 		"detail": {
 			"eyebrow": "目录条目",
 			"backToCatalog": "返回目录",
-			"author": "作者",
-			"license": "许可证",
-			"published": "发布日期",
 			"compatibility": "兼容性",
 			"download": "下载 {{fileName}}",
 			"notFoundTitle": "未找到",
 			"notFoundBody": "此目录条目未发布或已不可用。",
 			"metaTitle": "{{title}} — {{name}}",
-			"source": "来源",
-			"typeForPlatform": "适用于 {{platform}} 的{{type}}",
-			"getTitle": "获取此{{type}}",
-			"showChecksum": "显示 SHA-256 校验和",
-			"platform": "平台",
 			"revisionLabel": "修订版",
-			"panelCta": "获取 ty-plus",
+			"detailsToggle": "详情",
 			"usageTitle": "使用方法",
 			"usageAuthor": "安装和使用说明由作者提供——请参阅上方的来源链接。",
 			"usageUnverified": "此作品未发布作者说明——请将使用条件视为未经验证。",
@@ -391,7 +383,9 @@
 			"preparing": "准备中…",
 			"requestedUnverified": "已请求下载——此浏览器无法验证校验和；请将保存的文件与公布的 SHA-256 进行比对。",
 			"unavailableTitle": "下载不可用",
-			"unavailableDetail": "无法解析下载链接。它可能暂时不可用——请重试。"
+			"unavailableDetail": "无法解析下载链接。它可能暂时不可用——请重试。",
+			"staleTitle": "有可用更新",
+			"staleDetail": "下载链接指向的修订版本与本页不同。请重新加载以获取当前版本。"
 		},
 		"share": {
 			"copy": "复制链接",

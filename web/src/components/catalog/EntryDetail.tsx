@@ -1,4 +1,4 @@
-import { Link, useRouter } from "@tanstack/react-router";
+import { useRouter } from "@tanstack/react-router";
 import { Badge, Button, Notice, Surface } from "@ty-plus/ui";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -9,21 +9,20 @@ import {
 	formatBytes,
 	formatPublishedDate,
 } from "../../lib/catalog/presentation/format";
+import { catalogAssetUrl } from "../../lib/catalog/presentation/links";
 import type {
 	CatalogDownloadDescriptor,
 	CatalogEntry,
-	CatalogRouteSearch,
 } from "../../lib/catalog/types";
 import { stack } from "../../styles/layout";
 import * as s from "../../styles/site";
 import { EntryDownload } from "./acquisition/EntryDownload";
 import { EntryShare } from "./acquisition/EntryShare";
-import { EntryThumbnail } from "./EntryThumbnail";
 import { EntryUsageDoc } from "./UsageDoc";
 
 const layout = css({
 	display: "grid",
-	gridTemplateColumns: { base: "1fr", lg: "minmax(0, 7fr) minmax(0, 5fr)" },
+	gridTemplateColumns: { base: "1fr", lg: "minmax(0, 5fr) minmax(0, 7fr)" },
 	gap: { base: "2rem", lg: "3rem" },
 	alignItems: "start",
 });
@@ -87,13 +86,14 @@ const badgeRow = css({
 
 const ctaPanel = css({ marginBlockStart: "0.75rem" });
 
-const sourceLine = css({
+const metaLine = css({
 	display: "flex",
 	alignItems: "baseline",
 	gap: "0.5rem",
 	flexWrap: "wrap",
 	fontSize: "sm",
 	color: "text.muted",
+	margin: 0,
 });
 
 const usageTitle = css({
@@ -104,16 +104,35 @@ const usageTitle = css({
 
 const statusDetail = css({ color: "text.muted", fontSize: "sm" });
 
-const checksum = css({
-	fontSize: "sm",
-	marginBlockStart: "0.5rem",
+const figure = css({ margin: 0, minWidth: 0 });
+
+const figureImage = css({
+	display: "block",
+	maxWidth: "100%",
+	height: "auto",
+	borderRadius: "surface-card",
+	borderWidth: "hairline",
+	borderStyle: "solid",
+	borderColor: "border.subtle",
 });
 
-const checksumSummary = css({
+const figureCaption = css({
+	fontSize: "xs",
+	color: "text.muted",
+	marginBlockStart: "0.375rem",
+});
+
+const details = css({ marginBlockStart: "1rem" });
+
+const detailsSummary = css({
 	cursor: "pointer",
 	color: "text.accent",
 	fontSize: "sm",
 });
+
+const detailsBody = css({ marginBlockStart: "0.75rem" });
+
+const IMAGE_FILE_RE = /\.(png|jpe?g|webp|gif|avif)$/i;
 
 function compatibilityLabel(entry: CatalogEntry): string | null {
 	const { minAppVersion, maxAppVersion } = entry.compatibility ?? {};
@@ -122,20 +141,6 @@ function compatibilityLabel(entry: CatalogEntry): string | null {
 	if (minAppVersion) return `≥ ${minAppVersion}`;
 	if (maxAppVersion) return `≤ ${maxAppVersion}`;
 	return null;
-}
-
-/** `https://github.com/ido-bata/ty-plus/` → `github.com/ido-bata/ty-plus` */
-function externalUrlLabel(url: string): string {
-	try {
-		const u = new URL(url);
-		return `${u.host}${u.pathname}`.replace(/\/+$/, "");
-	} catch {
-		return url;
-	}
-}
-
-function platformList(entry: CatalogEntry): string {
-	return entry.platforms.map(formatPlatform).join(", ");
 }
 
 function MetaItem({ label, children }: { label: string; children: ReactNode }) {
@@ -152,67 +157,181 @@ function MetaItem({ label, children }: { label: string; children: ReactNode }) {
  *  on the page — never paraphrased into claims the catalog cannot back. */
 const isUsageDoc = (name: string): boolean => /\.(md|txt)$/i.test(name);
 
-/** Detail view for one published catalog entry. */
+/** Detail view for one published catalog entry. DOM and visual order
+ *  follow one semantic hierarchy: what the work is (title, purpose,
+ *  author, host, rights) → how to get it → the evidence that shows what
+ *  it does (published figures, the author's own usage notes) → secondary
+ *  verification data behind a disclosure. */
 export function EntryDetail({
 	entry,
 	download,
 	downloadError = false,
-	backSearch,
+	assetBase,
 }: {
 	entry: CatalogEntry;
 	download: CatalogDownloadDescriptor | null;
 	downloadError?: boolean;
-	backSearch?: CatalogRouteSearch;
+	assetBase: string;
 }) {
 	const { t } = useTranslation("web");
 	const router = useRouter();
 	const compatibility = compatibilityLabel(entry);
 	const licenseLabel = entry.license.name ?? entry.license.id;
-	const platforms = platformList(entry);
 	const usageDocs = entry.files.filter((file) => isUsageDoc(file.name));
+	const figures = entry.files.filter((file) => IMAGE_FILE_RE.test(file.name));
 	// The descriptor must name the entry's declared primary file with the
-	// same checksum and size — a descriptor for different bytes would
-	// silently distribute the wrong artifact, so it degrades to the
-	// unavailable notice instead.
+	// same checksum, size AND revision — identical bytes under a different
+	// revision are a stale descriptor and must not be distributed silently.
 	const primaryFile = entry.files[0];
-	const downloadMatches =
+	const bytesMatch =
 		download !== null &&
 		primaryFile !== undefined &&
 		download.fileName === primaryFile.name &&
 		download.sha256.toLowerCase() === primaryFile.sha256.toLowerCase() &&
 		download.sizeBytes === primaryFile.size;
-	const usableDownload = downloadMatches ? download : null;
-	const showDownloadError =
-		downloadError || (download !== null && !downloadMatches);
+	const usableDownload =
+		bytesMatch && download !== null && download.revision === entry.revision
+			? download
+			: null;
+	const staleDownload = bytesMatch && download !== null && !usableDownload;
+	const showDownloadError = downloadError || (download !== null && !bytesMatch);
 
 	return (
 		<div className={stack({ gap: 4 })}>
-			<div className={layout}>
-				{/* Evidence column — the work's own example art, where it comes
-				    from, how to run it, and the share action. */}
-				<div className={col}>
-					<EntryThumbnail
-						type={entry.type}
-						thumbnailUrl={entry.thumbnailUrl}
-						alt={entry.title}
-					/>
-					{entry.author.url ? (
-						<p className={sourceLine}>
-							<span>{t("catalog.detail.source")}</span>
-							<a
-								className={s.accentLink}
-								href={entry.author.url}
-								rel="noopener noreferrer"
-							>
-								{externalUrlLabel(entry.author.url)} ↗
-							</a>
-						</p>
+			{/* Identity — what the work is, who made it, where it runs. */}
+			<div className={stack({ gap: 2 })}>
+				<h1 className={s.h1}>{entry.title}</h1>
+				{entry.description ? (
+					<p className={s.lead}>{entry.description}</p>
+				) : null}
+				<div className={badgeRow}>
+					<Badge tone="accent">{t(`catalog.type.${entry.type}`)}</Badge>
+					{entry.platforms.map((platform) => (
+						<Badge key={platform} tone="neutral">
+							{formatPlatform(platform)}
+						</Badge>
+					))}
+					{entry.category ? (
+						<Badge tone="neutral">{entry.category}</Badge>
 					) : null}
-					{/* Usage — only what the catalog contract can evidence: the
-					    declared host platforms, the author's own instructions
-					    (linked or marked unverified), and any usage document
-					    the author published as a file. No per-type claims the
-					    entry does not carry. */}
+				</div>
+				<p className={metaLine}>
+					{entry.author.url ? (
+						<a
+							className={s.accentLink}
+							href={entry.author.url}
+							rel="noopener noreferrer"
+						>
+							{entry.author.name}
+						</a>
+					) : (
+						entry.author.name
+					)}
+					<span aria-hidden>·</span>
+					{entry.license.url ? (
+						<a
+							className={s.accentLink}
+							href={entry.license.url}
+							rel="noopener noreferrer"
+						>
+							{licenseLabel}
+						</a>
+					) : (
+						licenseLabel
+					)}
+					<span aria-hidden>·</span>
+					<span>{formatPublishedDate(entry.publishedAt, i18n.language)}</span>
+				</p>
+				<EntryShare contentId={entry.contentId} />
+			</div>
+
+			<div className={layout}>
+				{/* Acquisition — the single place a file is requested. */}
+				<Surface variant="default" padding="lg">
+					{usableDownload ? (
+						<EntryDownload download={usableDownload} />
+					) : staleDownload ? (
+						<div className={ctaPanel}>
+							<Notice tone="warning" role="alert">
+								<strong>{t("catalog.download.staleTitle")}</strong>
+								<br />
+								<span className={statusDetail}>
+									{t("catalog.download.staleDetail")}
+								</span>
+								<div>
+									<Button
+										type="button"
+										variant="secondary"
+										uiSize="sm"
+										onClick={() => void router.invalidate()}
+									>
+										{t("catalog.download.retry")}
+									</Button>
+								</div>
+							</Notice>
+						</div>
+					) : showDownloadError ? (
+						<div className={ctaPanel}>
+							<Notice tone="warning" role="alert">
+								<strong>{t("catalog.download.unavailableTitle")}</strong>
+								<br />
+								<span className={statusDetail}>
+									{t("catalog.download.unavailableDetail")}
+								</span>
+								<div>
+									<Button
+										type="button"
+										variant="secondary"
+										uiSize="sm"
+										onClick={() => void router.invalidate()}
+									>
+										{t("catalog.download.retry")}
+									</Button>
+								</div>
+							</Notice>
+						</div>
+					) : null}
+					<details className={details}>
+						<summary className={detailsSummary}>
+							{t("catalog.detail.detailsToggle")}
+						</summary>
+						<div className={`${stack({ gap: 2 })} ${detailsBody}`}>
+							<div className={metaGrid}>
+								<MetaItem label={t("catalog.detail.revisionLabel")}>
+									{entry.revision}
+								</MetaItem>
+								<MetaItem label={t("catalog.detail.compatibility")}>
+									{compatibility ?? t("catalog.detail.compatibilityUnknown")}
+								</MetaItem>
+							</div>
+							{entry.files.map((file) => (
+								<div className={fileRow} key={file.name}>
+									<div className={metaValue}>
+										<span className={monoValue}>{file.name}</span>
+										{" · "}
+										{formatBytes(file.size)}
+									</div>
+									<code className={monoValue}>{file.sha256}</code>
+								</div>
+							))}
+						</div>
+					</details>
+				</Surface>
+
+				{/* Evidence — the work's own published figures and usage
+				    notes, exactly as the author shipped them. */}
+				<div className={col}>
+					{figures.map((file) => (
+						<figure key={file.name} className={figure}>
+							<img
+								className={figureImage}
+								src={catalogAssetUrl(assetBase, file.name)}
+								alt={`${entry.title} — ${file.name}`}
+								loading="lazy"
+							/>
+							<figcaption className={figureCaption}>{file.name}</figcaption>
+						</figure>
+					))}
 					<div className={stack({ gap: 2 })}>
 						<h2 className={usageTitle}>{t("catalog.detail.usageTitle")}</h2>
 						{usageDocs.length === 0 ? (
@@ -231,161 +350,8 @@ export function EntryDetail({
 							/>
 						))}
 					</div>
-					<EntryShare contentId={entry.contentId} />
-				</div>
-
-				{/* Identity + acquisition column. */}
-				<div className={col}>
-					<div className={stack({ gap: 2 })}>
-						<p className={s.muted}>
-							{entry.author.name} ·{" "}
-							{t("catalog.detail.typeForPlatform", {
-								type: t(`catalog.type.${entry.type}`),
-								platform: platforms,
-							})}
-						</p>
-						<h1 className={s.h1}>{entry.title}</h1>
-						{entry.description ? (
-							<p className={s.lead}>{entry.description}</p>
-						) : null}
-						<div className={badgeRow}>
-							<Badge tone="accent">{t(`catalog.type.${entry.type}`)}</Badge>
-							{entry.platforms.map((platform) => (
-								<Badge key={platform} tone="neutral">
-									{formatPlatform(platform)}
-								</Badge>
-							))}
-							{entry.category ? (
-								<Badge tone="neutral">{entry.category}</Badge>
-							) : null}
-						</div>
-					</div>
-
-					<Surface variant="default" padding="lg">
-						<h2 className={s.h3}>
-							{t("catalog.detail.getTitle", {
-								type: t(`catalog.type.${entry.type}`),
-							})}
-						</h2>
-						{entry.files.map((file) => (
-							<div className={fileRow} key={file.name}>
-								<div className={metaValue}>
-									<span className={monoValue}>{file.name}</span>
-									{" · "}
-									{formatBytes(file.size)}
-								</div>
-							</div>
-						))}
-						{usableDownload ? (
-							<div className={ctaPanel}>
-								<EntryDownload download={usableDownload} />
-							</div>
-						) : showDownloadError ? (
-							<div className={ctaPanel}>
-								<Notice tone="warning" role="alert">
-									<strong>{t("catalog.download.unavailableTitle")}</strong>
-									<br />
-									<span className={statusDetail}>
-										{t("catalog.download.unavailableDetail")}
-									</span>
-									<div>
-										<Button
-											type="button"
-											variant="secondary"
-											uiSize="sm"
-											onClick={() => void router.invalidate()}
-										>
-											{t("catalog.download.retry")}
-										</Button>
-									</div>
-								</Notice>
-							</div>
-						) : null}
-						<details className={checksum}>
-							<summary className={checksumSummary}>
-								{t("catalog.detail.showChecksum")}
-							</summary>
-							{entry.files.map((file) => (
-								<div className={fileRow} key={file.sha256}>
-									<span className={metaLabel}>{file.name}</span>
-									<code className={monoValue}>{file.sha256}</code>
-								</div>
-							))}
-						</details>
-					</Surface>
-
-					<Surface variant="default" padding="lg">
-						<div className={metaGrid}>
-							<MetaItem label={t("catalog.detail.author")}>
-								{entry.author.url ? (
-									<a
-										className={s.accentLink}
-										href={entry.author.url}
-										rel="noopener noreferrer"
-									>
-										{entry.author.name}
-									</a>
-								) : (
-									entry.author.name
-								)}
-							</MetaItem>
-							<MetaItem label={t("catalog.detail.license")}>
-								{entry.license.url ? (
-									<a
-										className={s.accentLink}
-										href={entry.license.url}
-										rel="noopener noreferrer"
-									>
-										{licenseLabel}
-									</a>
-								) : (
-									licenseLabel
-								)}
-							</MetaItem>
-							<MetaItem label={t("catalog.detail.published")}>
-								{formatPublishedDate(entry.publishedAt, i18n.language)}
-							</MetaItem>
-							<MetaItem label={t("catalog.detail.revisionLabel")}>
-								{entry.revision}
-							</MetaItem>
-							<MetaItem label={t("catalog.detail.platform")}>
-								{platforms}
-							</MetaItem>
-							<MetaItem label={t("catalog.detail.compatibility")}>
-								{compatibility ?? t("catalog.detail.compatibilityUnknown")}
-							</MetaItem>
-						</div>
-						{/* The ty-plus panel CTA appears only for presets — the
-						    one type whose format is defined by the panel itself.
-						    Scripts, plugins and footage must never be pushed
-						    toward a ty-plus install they do not need. */}
-						{entry.type === "preset" ? (
-							<div className={ctaPanel}>
-								<Button
-									as={Link}
-									to="/download"
-									variant="secondary"
-									uiSize="sm"
-								>
-									{t("catalog.detail.panelCta")}
-								</Button>
-							</div>
-						) : null}
-					</Surface>
 				</div>
 			</div>
-
-			<p>
-				<Button
-					as={Link}
-					to="/catalog"
-					search={backSearch}
-					variant="secondary"
-					uiSize="sm"
-				>
-					← {t("catalog.detail.backToCatalog")}
-				</Button>
-			</p>
 		</div>
 	);
 }
