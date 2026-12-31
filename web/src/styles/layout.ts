@@ -156,7 +156,7 @@ export const cluster = cva({
 /**
  * Column spans on the 12-column grid. Compose with `grid()`:
  *   <div className={grid()}>
- *     <div className={span5}>…</div>
+ *     <div className={span4}>…</div>
  *     <div className={span8}>…</div>
  *   </div>
  * On mobile every span collapses to full width. These must stay literal
@@ -166,10 +166,6 @@ export const cluster = cva({
 export const span4 = css({
 	minWidth: 0,
 	gridColumn: { base: "1 / -1", md: "span 4" },
-});
-export const span5 = css({
-	minWidth: 0,
-	gridColumn: { base: "1 / -1", md: "span 5" },
 });
 export const span8 = css({
 	minWidth: 0,
