@@ -1,5 +1,5 @@
 import { useRouter } from "@tanstack/react-router";
-import { Badge, Button, Notice, Surface } from "@ty-plus/ui";
+import { Badge, Button, monoValueClass, Notice, Surface } from "@ty-plus/ui";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
@@ -62,12 +62,6 @@ const metaValue = css({
 	color: "text.primary",
 	margin: 0,
 	wordBreak: "break-word",
-});
-
-const monoValue = css({
-	fontFamily: "mono",
-	fontSize: "xs",
-	wordBreak: "break-all",
 });
 
 const fileRow = css({
@@ -173,7 +167,7 @@ function EntryFigure({
 	if (failed) {
 		return (
 			<div className={figureFallback} role="note" data-figure-state="failed">
-				<span className={monoValue}>{file.name}</span>
+				<span className={monoValueClass}>{file.name}</span>
 				<span className={figureCaption}>
 					{t("catalog.detail.figureUnavailable")}
 				</span>
@@ -377,11 +371,11 @@ export function EntryDetail({
 							{entry.files.map((file) => (
 								<div className={fileRow} key={file.name}>
 									<div className={metaValue}>
-										<span className={monoValue}>{file.name}</span>
+										<span className={monoValueClass}>{file.name}</span>
 										{" · "}
 										{formatBytes(file.size)}
 									</div>
-									<code className={monoValue}>{file.sha256}</code>
+									<code className={monoValueClass}>{file.sha256}</code>
 								</div>
 							))}
 						</div>

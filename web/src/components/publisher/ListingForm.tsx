@@ -10,6 +10,8 @@ import {
 import {
 	Button,
 	Checkbox,
+	fieldErrorClass,
+	fieldGroupClass,
 	Input,
 	ListSelect,
 	Notice,
@@ -37,24 +39,6 @@ const fieldGrid = css({
 	display: "grid",
 	gridTemplateColumns: { base: "1fr", sm: "repeat(2, minmax(0, 1fr))" },
 	gap: "0.75rem",
-});
-
-const fieldLabel = css({
-	display: "flex",
-	flexDirection: "column",
-	gap: "0.25rem",
-	fontSize: "xs",
-	fontWeight: "medium",
-	textTransform: "uppercase",
-	letterSpacing: "wide",
-	color: "text.muted",
-});
-
-const fieldError = css({
-	fontSize: "xs",
-	color: "status.error",
-	textTransform: "none",
-	letterSpacing: "normal",
 });
 
 interface ListingFormState {
@@ -269,7 +253,7 @@ function ListingFields({
 					autoComplete="off"
 					spellCheck={false}
 				/>
-				<div className={fieldLabel}>
+				<div className={fieldGroupClass}>
 					<span>{t("dashboard.form.typeLabel")}</span>
 					<ListSelect
 						aria-label={t("dashboard.form.typeLabel")}
@@ -295,7 +279,7 @@ function ListingFields({
 					error={fieldErrors.title}
 				/>
 			</div>
-			<div className={fieldLabel}>
+			<div className={fieldGroupClass}>
 				<label htmlFor="listing-form-description">
 					{t("dashboard.form.descriptionLabel")}
 				</label>
@@ -308,7 +292,7 @@ function ListingFields({
 					rows={3}
 				/>
 				{fieldErrors.description ? (
-					<span className={fieldError}>{fieldErrors.description}</span>
+					<span className={fieldErrorClass}>{fieldErrors.description}</span>
 				) : null}
 			</div>
 			<div className={fieldGrid}>
@@ -339,7 +323,7 @@ function ListingFields({
 				/>
 			</div>
 			<div className={fieldGrid}>
-				<div className={fieldLabel}>
+				<div className={fieldGroupClass}>
 					<span>{t("dashboard.listing.relationLabel")}</span>
 					<ListSelect
 						aria-label={t("dashboard.listing.relationLabel")}
@@ -406,7 +390,7 @@ function ListingFields({
 					spellCheck={false}
 				/>
 			</div>
-			<div className={fieldLabel}>
+			<div className={fieldGroupClass}>
 				<label htmlFor="listing-form-purpose">
 					{t("dashboard.listing.purposeLabel")}
 				</label>
@@ -419,7 +403,7 @@ function ListingFields({
 					rows={2}
 				/>
 				{fieldErrors.purpose ? (
-					<span className={fieldError}>{fieldErrors.purpose}</span>
+					<span className={fieldErrorClass}>{fieldErrors.purpose}</span>
 				) : null}
 			</div>
 			<div className={fieldGrid}>
@@ -741,7 +725,7 @@ export function ListingForm({
 						/>
 					</p>
 					{fieldErrors.agree ? (
-						<span className={fieldError}>{fieldErrors.agree}</span>
+						<span className={fieldErrorClass}>{fieldErrors.agree}</span>
 					) : null}
 				</div>
 				<div className={cluster({ gap: 2 })}>

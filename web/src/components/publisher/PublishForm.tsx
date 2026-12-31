@@ -9,6 +9,8 @@ import {
 import {
 	Button,
 	Checkbox,
+	fieldErrorClass,
+	fieldGroupClass,
 	Input,
 	ListSelect,
 	Notice,
@@ -53,24 +55,6 @@ const fieldGrid = css({
 	display: "grid",
 	gridTemplateColumns: { base: "1fr", sm: "repeat(2, minmax(0, 1fr))" },
 	gap: "0.75rem",
-});
-
-const fieldLabel = css({
-	display: "flex",
-	flexDirection: "column",
-	gap: "0.25rem",
-	fontSize: "xs",
-	fontWeight: "medium",
-	textTransform: "uppercase",
-	letterSpacing: "wide",
-	color: "text.muted",
-});
-
-const fieldError = css({
-	fontSize: "xs",
-	color: "status.error",
-	textTransform: "none",
-	letterSpacing: "normal",
 });
 
 interface FormState {
@@ -267,7 +251,7 @@ function MetadataFields({
 					autoComplete="off"
 					spellCheck={false}
 				/>
-				<div className={fieldLabel}>
+				<div className={fieldGroupClass}>
 					<span>{t("dashboard.form.typeLabel")}</span>
 					<ListSelect
 						aria-label={t("dashboard.form.typeLabel")}
@@ -288,7 +272,7 @@ function MetadataFields({
 					error={fieldErrors.title}
 				/>
 			</div>
-			<div className={fieldLabel}>
+			<div className={fieldGroupClass}>
 				<label htmlFor="dashboard-form-description">
 					{t("dashboard.form.descriptionLabel")}
 				</label>
@@ -301,7 +285,7 @@ function MetadataFields({
 					rows={3}
 				/>
 				{fieldErrors.description ? (
-					<span className={fieldError}>{fieldErrors.description}</span>
+					<span className={fieldErrorClass}>{fieldErrors.description}</span>
 				) : null}
 			</div>
 			<div className={fieldGrid}>
@@ -441,7 +425,7 @@ function SourceFields({
 				</div>
 			) : null}
 			{sourceMode === "zip" ? (
-				<div className={fieldLabel}>
+				<div className={fieldGroupClass}>
 					<label htmlFor="dashboard-form-archive">
 						{t("dashboard.form.archiveLabel")}
 					</label>
@@ -461,7 +445,7 @@ function SourceFields({
 					</span>
 					<span className={s.muted}>{t("dashboard.form.manifestNote")}</span>
 					{fieldErrors.archive ? (
-						<span className={fieldError}>{fieldErrors.archive}</span>
+						<span className={fieldErrorClass}>{fieldErrors.archive}</span>
 					) : null}
 				</div>
 			) : null}
@@ -692,7 +676,7 @@ export function PublishForm({
 			>
 				<h2 className={s.h3}>{t("dashboard.form.title")}</h2>
 				<p className={s.body}>{t("dashboard.form.lead")}</p>
-				<div className={fieldLabel}>
+				<div className={fieldGroupClass}>
 					<span>{t("dashboard.form.sourceLabel")}</span>
 					<SegmentedControl
 						aria-label={t("dashboard.form.sourceLabel")}
@@ -746,7 +730,7 @@ export function PublishForm({
 						/>
 					</p>
 					{ui.fieldErrors.agree ? (
-						<span className={fieldError}>{ui.fieldErrors.agree}</span>
+						<span className={fieldErrorClass}>{ui.fieldErrors.agree}</span>
 					) : null}
 				</div>
 				{ui.pendingDraft ? (

@@ -1,8 +1,15 @@
 import type { DisputeKind, DisputeReceipt } from "@ty-plus/catalog";
-import { Button, Input, ListSelect, Notice, Textarea } from "@ty-plus/ui";
+import {
+	Button,
+	fieldErrorClass,
+	fieldGroupClass,
+	Input,
+	ListSelect,
+	Notice,
+	Textarea,
+} from "@ty-plus/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { css } from "@/styled-system/css";
 import { describeApiError } from "../../../lib/api/error-message";
 import { publisherClient } from "../../../lib/api/publisher";
 import { stack } from "../../../styles/layout";
@@ -15,24 +22,6 @@ const DISPUTE_KINDS: DisputeKind[] = [
 ];
 
 const HTTPS_OR_MAILTO_RE = /^(https:\/\/|mailto:)/;
-
-const fieldLabel = css({
-	display: "flex",
-	flexDirection: "column",
-	gap: "0.25rem",
-	fontSize: "xs",
-	fontWeight: "medium",
-	textTransform: "uppercase",
-	letterSpacing: "wide",
-	color: "text.muted",
-});
-
-const fieldError = css({
-	fontSize: "xs",
-	color: "status.error",
-	textTransform: "none",
-	letterSpacing: "normal",
-});
 
 /**
  * Public dispute intake for a catalog entry (Issue #1188). Posts to the
@@ -106,7 +95,7 @@ export function DisputeForm({
 
 	return (
 		<form className={stack({ gap: 2 })} onSubmit={handleSubmit}>
-			<div className={fieldLabel}>
+			<div className={fieldGroupClass}>
 				<span>{t("catalog.dispute.kindLabel")}</span>
 				<ListSelect
 					aria-label={t("catalog.dispute.kindLabel")}
@@ -138,7 +127,7 @@ export function DisputeForm({
 				/>
 				<span className={s.muted}>{t("catalog.dispute.replyToHint")}</span>
 			</div>
-			<div className={fieldLabel}>
+			<div className={fieldGroupClass}>
 				<label htmlFor="dispute-evidence">
 					{t("catalog.dispute.evidenceLabel")}
 				</label>
@@ -150,7 +139,7 @@ export function DisputeForm({
 					rows={2}
 				/>
 			</div>
-			<div className={fieldLabel}>
+			<div className={fieldGroupClass}>
 				<label htmlFor="dispute-detail">
 					{t("catalog.dispute.detailLabel")}
 				</label>
@@ -175,7 +164,7 @@ export function DisputeForm({
 				</Notice>
 			) : null}
 			{fieldErrors.replyTo ? (
-				<span className={fieldError}>{fieldErrors.replyTo}</span>
+				<span className={fieldErrorClass}>{fieldErrors.replyTo}</span>
 			) : null}
 		</form>
 	);

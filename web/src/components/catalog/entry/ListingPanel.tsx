@@ -1,4 +1,4 @@
-import { Badge } from "@ty-plus/ui";
+import { Badge, monoValueClass } from "@ty-plus/ui";
 import { useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
 import type { CatalogListing } from "../../../lib/catalog/types";
@@ -18,12 +18,6 @@ const targetItem = css({
 	display: "flex",
 	flexDirection: "column",
 	gap: "0.25rem",
-});
-
-const targetUrl = css({
-	fontFamily: "mono",
-	fontSize: "xs",
-	wordBreak: "break-all",
 });
 
 const note = css({
@@ -84,7 +78,7 @@ export function ListingPanel({ listing }: { listing: CatalogListing }) {
 							{target.label ?? target.url}
 						</a>
 						{target.label ? (
-							<span className={targetUrl}>{target.url}</span>
+							<span className={monoValueClass}>{target.url}</span>
 						) : null}
 						{target.environment ? (
 							<span className={note}>{target.environment}</span>
