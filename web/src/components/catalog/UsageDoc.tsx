@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
 import { getCatalogUsageDoc } from "../../server/catalog";
+import * as s from "../../styles/site";
 
 const doc = css({
 	display: "flex",
@@ -38,12 +39,6 @@ const image = css({
 	borderWidth: "hairline",
 	borderStyle: "solid",
 	borderColor: "border.subtle",
-});
-
-const link = css({
-	color: "text.accent",
-	textDecoration: "underline",
-	textUnderlineOffset: "2px",
 });
 
 const code = css({
@@ -115,7 +110,12 @@ function renderInline(
 			const href = safeUrl(match[6], assetBase);
 			nodes.push(
 				href ? (
-					<a key={key} className={link} href={href} rel="noopener noreferrer">
+					<a
+						key={key}
+						className={s.accentLink}
+						href={href}
+						rel="noopener noreferrer"
+					>
 						{match[5]}
 					</a>
 				) : (
