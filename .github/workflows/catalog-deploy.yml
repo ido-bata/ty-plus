@@ -102,7 +102,9 @@ jobs:
 
       - name: Deployment dry-run (validates the exact Build Output)
         working-directory: services/catalog
-        run: npm exec --no -- cf deploy --prebuilt --mode "$TARGET" --dry-run
+        # cf is locked as a web-workspace devDependency; resolve it through
+        # that install so the deploy CLI version stays pinned by bun.lock.
+        run: npm exec --prefix ../../web --no -- cf deploy --prebuilt --mode "$TARGET" --dry-run
 
       - name: Stage the validated Build Output outside the hidden CLI directory
         run: cp -a services/catalog/.cloudflare/output catalog-build-output
@@ -221,7 +223,7 @@ jobs:
 
       - name: Deploy the validated Build Output with cf
         working-directory: services/catalog
-        run: npm exec --no -- cf deploy --prebuilt --mode "$TARGET"
+        run: npm exec --prefix ../../web --no -- cf deploy --prebuilt --mode "$TARGET"
 
       # Content-aware remote smoke: expected values come from the deployed
       # manifest itself (search/detail/descriptor/bytes/sha256/revision),
