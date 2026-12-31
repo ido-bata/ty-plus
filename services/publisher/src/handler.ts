@@ -2,12 +2,19 @@ import {
 	type AuthErrorCode,
 	type CatalogAssetStore,
 	CatalogUnavailableError,
+	type ConsentRecord,
 	type CreatorPrincipal,
+	type DisputeReceipt,
+	type DisputeRecord,
+	type DisputeStatus,
+	type ListingLookupResponse,
 	type PackageRecord,
 	type PackageStatus,
 	type PublisherErrorCode,
 	type ReportRecord,
 	type ReportStatus,
+	TERMS_OF_SERVICE_PATH,
+	TERMS_OF_SERVICE_VERSION,
 	type TyPlusManifest,
 } from "@ty-plus/catalog";
 import {
@@ -16,6 +23,7 @@ import {
 	type SqlCatalogRepo,
 } from "@ty-plus/catalog/adapters/catalog-repo";
 import type {
+	ListingPayload,
 	PackageRow,
 	SqlPackageRepo,
 } from "@ty-plus/catalog/adapters/package-repo";
@@ -51,8 +59,14 @@ import {
 import type { OfficialCatalogUpstream } from "./official/catalog";
 import { compareSemver } from "./semver";
 import {
+	normalizeCanonicalUrl,
+	validateDisputeCreateRequest,
+	validateDisputeStatusRequest,
 	validateGitHubSourceRequest,
+	validateListingCreateRequest,
+	validateListingLookupRequest,
 	validatePackageCreateRequest,
+	validatePackageHoldRequest,
 	validateReportCreateRequest,
 } from "./validation";
 
@@ -168,6 +182,12 @@ function toPackageRecord(pkg: PackageRow): PackageRecord {
 	}
 	if (pkg.publishedAt) {
 		record.publishedAt = pkg.publishedAt;
+	}
+	if (pkg.listing) {
+		record.listing = pkg.listing;
+	}
+	if (pkg.held) {
+		record.held = true;
 	}
 	return record;
 }
@@ -447,6 +467,11 @@ async function publishPackage(
 	if (pkg.status === "revoked") {
 		fail(409, "conflict", "Revoked packages cannot be published.");
 	}
+	// External canonical listings (Issue #1188) have no archive bytes:
+	// publish is a pure D1 state transition plus a consent record.
+	if (pkg.listingPayload) {
+		return publishListingPackage(deps, pkg, authorName);
+	}
 	const stagingObject = await deps.assets.get(stagingKey(pkg.packageId));
 	const stagedBytes =
 		stagingObject?.body instanceof Uint8Array ? stagingObject.body : null;
@@ -625,6 +650,16 @@ async function publishPackage(
 		);
 	}
 	const archiveCleanup = await deleteAssetsBestEffort(deps, cleanupKeys);
+	// Consent record (Issue #1188): snapshot the terms acceptance for
+	// every successful publish. The D1 commit already landed, so a
+	// consent-write failure is logged, never turned into a 500.
+	await writeConsentRecord(deps, published, nowIso).catch((error) => {
+		console.warn(
+			`publisher: consent record write failed for ${pkg.packageId}: ${
+				error instanceof Error ? error.message : String(error)
+			}`,
+		);
+	});
 	return {
 		pkg: published,
 		noop: false,
@@ -633,6 +668,134 @@ async function publishPackage(
 				? "incomplete"
 				: "complete",
 	};
+}
+
+/**
+ * Append-only consent snapshot (Issue #1188 / #1182 first-release
+ * conditions): written at every publish and every revise of a live
+ * listing so the accepted terms version, body reference, subject,
+ * declared category, license basis and display conditions are
+ * reproducible after the fact.
+ */
+async function writeConsentRecord(
+	deps: PublisherDeps,
+	pkg: PackageRow,
+	consentedAt: string,
+): Promise<void> {
+	const listing = pkg.listing;
+	const record: ConsentRecord = {
+		consentId: `cst-${randomHex(8)}`,
+		packageId: pkg.packageId,
+		contentId: pkg.contentId,
+		creatorId: pkg.creatorId,
+		termsVersion: TERMS_OF_SERVICE_VERSION,
+		termsBodyRef: TERMS_OF_SERVICE_PATH,
+		consentedAt,
+		workVersion: pkg.version,
+		...(pkg.revision !== undefined ? { revision: pkg.revision } : {}),
+		...(listing?.relation ? { declaredCategory: listing.relation } : {}),
+		...(listing
+			? {
+					licenseBasis: `${listing.license.id}${
+						listing.license.url ? ` (${listing.license.url})` : ""
+					}`,
+				}
+			: {}),
+		displayConditions: listing
+			? {
+					relation: listing.relation,
+					presenterName: listing.presenterName ?? null,
+					appliesToSource: listing.license.appliesToSource ?? null,
+					appliesToBinary: listing.license.appliesToBinary ?? null,
+				}
+			: { source: pkg.source?.kind ?? "archive" },
+	};
+	await deps.packages.createConsentRecord(record);
+}
+
+/**
+ * draft|published -> published for an external canonical listing
+ * (Issue #1188). No archive object is written — the entry projects
+ * `files: []` + `listing` and `/download` / `/assets/*` answer 404.
+ * The same invariants as the archive path apply: SemVer monotonicity
+ * against `publishedVersion`, global contentId uniqueness, official
+ * reservation, and the `state_version` guarded commit. A consent record
+ * is appended after the commit.
+ */
+async function publishListingPackage(
+	deps: PublisherDeps,
+	pkg: PackageRow,
+	authorName: string,
+): Promise<PublishResult> {
+	const payload = pkg.listingPayload;
+	if (!payload) {
+		fail(422, "invalid_package", "Package has no listing payload.");
+	}
+	if (
+		pkg.status === "published" &&
+		pkg.publishedVersion === pkg.version &&
+		pkg.revision !== undefined
+	) {
+		// Republishing an unchanged listing is idempotent.
+		return { pkg, noop: true, archiveCleanup: "complete" };
+	}
+	const baseline = pkg.publishedVersion;
+	if (baseline && compareSemver(pkg.version, baseline) <= 0) {
+		fail(
+			409,
+			"conflict",
+			"Published version must be greater than the current version.",
+		);
+	}
+	const other = await deps.packages.findOtherPublishedByContentId(
+		pkg.contentId,
+		pkg.packageId,
+	);
+	if (other) {
+		fail(409, "conflict", "contentId already has a published package.");
+	}
+	const officialEntry = await deps.officialCatalog.getEntry(pkg.contentId);
+	if (officialEntry) {
+		fail(409, "conflict", "contentId is reserved by the official catalog.");
+	}
+	const revision = await deps.packages.allocateRevision(pkg.contentId);
+	const nowIso = deps.now().toISOString();
+	const published: PackageRow = {
+		...pkg,
+		status: "published",
+		revision,
+		publishedVersion: pkg.version,
+		authorName,
+		publishedAt: nowIso,
+		updatedAt: nowIso,
+		stateVersion: (pkg.stateVersion ?? 0) + 1,
+	};
+	let committed: boolean;
+	try {
+		committed = await deps.packages.savePackageIfCurrent(
+			published,
+			pkg.stateVersion ?? 0,
+		);
+	} catch (error) {
+		const other = await deps.packages
+			.findOtherPublishedByContentId(pkg.contentId, pkg.packageId)
+			.catch(() => null);
+		if (other) {
+			fail(409, "conflict", "contentId already has a published package.");
+		}
+		throw error;
+	}
+	if (!committed) {
+		fail(409, "conflict", "Package changed concurrently; retry the publish.");
+	}
+	await writeConsentRecord(deps, published, nowIso).catch((error) => {
+		console.warn(
+			`publisher: consent record write failed for ${pkg.packageId}: ${
+				error instanceof Error ? error.message : String(error)
+			}`,
+		);
+	});
+	return { pkg: published, noop: false, archiveCleanup: "complete" };
 }
 
 /**
@@ -1159,6 +1322,226 @@ async function handlePublisherApi(
 		});
 	}
 
+	// POST /publisher/v1/listings — create a draft external listing
+	// (Issue #1188). Same quota and ownership rules as archive packages;
+	// the canonical URL is normalized to its dedupe key at validation.
+	if (
+		request.method === "POST" &&
+		segments.length === 3 &&
+		segments[2] === "listings"
+	) {
+		const principal = await requirePrincipal(deps, request);
+		const maxPackages =
+			deps.config.maxPackagesPerCreator ?? DEFAULT_MAX_PACKAGES_PER_CREATOR;
+		const existing = await deps.packages.listByCreator(principal.creatorId, {
+			limit: maxPackages + 1,
+			offset: 0,
+		});
+		if (existing.total >= maxPackages) {
+			fail(429, "quota_exceeded", "Package quota exceeded.");
+		}
+		const body = validateListingCreateRequest(await readJsonBody(request));
+		if (!body.ok) {
+			fail(400, "invalid_parameter", body.message);
+		}
+		const nowIso = deps.now().toISOString();
+		const payload: ListingPayload = {
+			description: body.value.description,
+			...(body.value.category !== undefined
+				? { category: body.value.category }
+				: {}),
+			...(body.value.tags !== undefined ? { tags: body.value.tags } : {}),
+			platforms: body.value.platforms,
+			...(body.value.compatibility !== undefined
+				? { compatibility: body.value.compatibility }
+				: {}),
+			listing: body.value.listing,
+		};
+		const record: PackageRow = {
+			packageId: `pkg-${randomHex(8)}`,
+			contentId: body.value.contentId,
+			creatorId: principal.creatorId,
+			version: body.value.version,
+			status: "draft",
+			title: body.value.title,
+			type: body.value.type,
+			listingPayload: payload,
+			canonicalUrl: body.value.listing.canonicalUrl,
+			createdAt: nowIso,
+			updatedAt: nowIso,
+		};
+		await deps.packages.createPackage(record);
+		return jsonResponse(201, toPackageRecord(record));
+	}
+
+	// POST /publisher/v1/listings/lookup — dedupe probe (Issue #1188).
+	// Authenticated so `manageable` can be computed per caller; reveals
+	// only contentId/title/status plus packageId for manageable rows.
+	if (
+		request.method === "POST" &&
+		segments.length === 4 &&
+		segments[2] === "listings" &&
+		segments[3] === "lookup"
+	) {
+		const principal = await requirePrincipal(deps, request);
+		const body = validateListingLookupRequest(await readJsonBody(request));
+		if (!body.ok) {
+			fail(400, "invalid_parameter", body.message);
+		}
+		const canonicalUrl = normalizeCanonicalUrl(body.value.url);
+		if (canonicalUrl === null) {
+			fail(400, "invalid_parameter", "url must be a valid HTTPS URL.");
+		}
+		const rows = await deps.packages.findByCanonicalUrl(canonicalUrl);
+		const response: ListingLookupResponse = {
+			canonicalUrl,
+			matches: rows.map((row) => {
+				const manageable = canManage(row, principal);
+				return {
+					contentId: row.contentId,
+					title: row.title,
+					status: row.status,
+					manageable,
+					...(manageable ? { packageId: row.packageId } : {}),
+				};
+			}),
+		};
+		return jsonResponse(200, response);
+	}
+
+	// POST /publisher/v1/disputes — public, unauthenticated intake
+	// (Issue #1188 / #1182). Returns a minimal receipt only.
+	if (
+		request.method === "POST" &&
+		segments.length === 3 &&
+		segments[2] === "disputes"
+	) {
+		const body = validateDisputeCreateRequest(await readJsonBody(request));
+		if (!body.ok) {
+			fail(400, "invalid_parameter", body.message);
+		}
+		// Resolve the owning package when the target is a published
+		// community entry; official-catalog targets have no package row.
+		let packageId: string | undefined;
+		if (body.value.contentId !== undefined) {
+			const row = await deps.packages.getPublishedRowByContentId(
+				body.value.contentId,
+			);
+			packageId = row?.packageId;
+		}
+		const nowIso = deps.now().toISOString();
+		const record: DisputeRecord = {
+			disputeId: `dsp-${randomHex(8)}`,
+			receiptNumber: `DSP-${randomHex(6).toUpperCase()}`,
+			kind: body.value.kind,
+			...(body.value.contentId !== undefined
+				? { contentId: body.value.contentId }
+				: {}),
+			...(packageId !== undefined ? { packageId } : {}),
+			...(body.value.targetVersion !== undefined
+				? { targetVersion: body.value.targetVersion }
+				: {}),
+			...(body.value.targetUrl !== undefined
+				? { targetUrl: body.value.targetUrl }
+				: {}),
+			...(body.value.claimantName !== undefined
+				? { claimantName: body.value.claimantName }
+				: {}),
+			replyTo: body.value.replyTo,
+			...(body.value.evidence !== undefined
+				? { evidence: body.value.evidence }
+				: {}),
+			...(body.value.detail !== undefined ? { detail: body.value.detail } : {}),
+			status: "received",
+			createdAt: nowIso,
+			updatedAt: nowIso,
+		};
+		await deps.packages.createDispute(record);
+		const receipt: DisputeReceipt = {
+			receiptNumber: record.receiptNumber,
+			kind: record.kind,
+			status: record.status,
+			createdAt: record.createdAt,
+		};
+		return jsonResponse(201, receipt);
+	}
+
+	// GET /publisher/v1/disputes/{receiptNumber} — public receipt lookup.
+	if (
+		request.method === "GET" &&
+		segments.length === 4 &&
+		segments[2] === "disputes"
+	) {
+		const receiptNumber = decodeURIComponent(segments[3]);
+		const record = await deps.packages.getDisputeByReceipt(receiptNumber);
+		if (!record) {
+			fail(404, "content_not_found", "Dispute receipt not found.");
+		}
+		const receipt: DisputeReceipt = {
+			receiptNumber: record.receiptNumber,
+			kind: record.kind,
+			status: record.status,
+			createdAt: record.createdAt,
+		};
+		return jsonResponse(200, receipt, { "cache-control": "no-store" });
+	}
+
+	// GET /publisher/v1/moderation/disputes — admin only.
+	if (
+		request.method === "GET" &&
+		segments.length === 4 &&
+		segments[2] === "moderation" &&
+		segments[3] === "disputes"
+	) {
+		const principal = await requirePrincipal(deps, request);
+		if (principal.role !== "admin") {
+			fail(403, "forbidden", "Admin role required.");
+		}
+		const page = parsePageParams(url);
+		const statusParam = url.searchParams.get("status");
+		let status: DisputeStatus | undefined;
+		if (statusParam !== null) {
+			if (!["received", "in_review", "resolved", "dismissed"].includes(statusParam)) {
+				fail(400, "invalid_parameter", "Invalid status filter.");
+			}
+			status = statusParam as DisputeStatus;
+		}
+		const result = await deps.packages.listDisputes({ ...page, status });
+		return jsonResponse(200, {
+			items: result.items,
+			total: result.total,
+			limit: page.limit,
+			offset: page.offset,
+		});
+	}
+
+	// POST /publisher/v1/moderation/disputes/{id}/status — admin only.
+	if (
+		request.method === "POST" &&
+		segments.length === 6 &&
+		segments[2] === "moderation" &&
+		segments[3] === "disputes" &&
+		segments[5] === "status"
+	) {
+		const principal = await requirePrincipal(deps, request);
+		if (principal.role !== "admin") {
+			fail(403, "forbidden", "Admin role required.");
+		}
+		const disputeId = decodeURIComponent(segments[4]);
+		const record = await deps.packages.getDispute(disputeId);
+		if (!record) {
+			fail(404, "content_not_found", "Dispute not found.");
+		}
+		const body = validateDisputeStatusRequest(await readJsonBody(request));
+		if (!body.ok) {
+			fail(400, "invalid_parameter", body.message);
+		}
+		record.status = body.value.status;
+		record.updatedAt = deps.now().toISOString();
+		await deps.packages.saveDispute(record);
+		return jsonResponse(200, record);
+	}
+
 	// /publisher/v1/packages/{packageId}/...
 	if (segments.length >= 4 && segments[2] === "packages") {
 		const packageId = decodeURIComponent(segments[3]);
@@ -1168,6 +1551,93 @@ async function handlePublisherApi(
 		if (request.method === "GET" && segments.length === 4) {
 			const { pkg } = await getOwnedPackage(deps, request, packageId);
 			return jsonResponse(200, toPackageRecord(pkg));
+		}
+
+		// GET /publisher/v1/packages/{id}/consents — owner/admin audit of
+		// the consent records written at each publish / revise (#1188).
+		if (
+			request.method === "GET" &&
+			segments.length === 5 &&
+			action === "consents"
+		) {
+			const { pkg } = await getOwnedPackage(deps, request, packageId);
+			const items = await deps.packages.listConsentRecords(pkg.packageId);
+			return jsonResponse(200, { items });
+		}
+
+		// PUT /publisher/v1/packages/{id}/listing — full replacement of
+		// the listing payload on a listing package (#1188). Revising a
+		// published listing appends a fresh consent record.
+		if (
+			request.method === "PUT" &&
+			segments.length === 5 &&
+			action === "listing"
+		) {
+			const { pkg } = await getOwnedPackage(deps, request, packageId);
+			if (pkg.status === "revoked") {
+				fail(409, "conflict", "Revoked packages cannot be modified.");
+			}
+			if (!pkg.listingPayload) {
+				fail(409, "conflict", "Package is not an external listing.");
+			}
+			const body = validateListingCreateRequest(await readJsonBody(request));
+			if (!body.ok) {
+				fail(400, "invalid_parameter", body.message);
+			}
+			if (body.value.contentId !== pkg.contentId) {
+				fail(
+					400,
+					"invalid_parameter",
+					"contentId cannot change on an existing package.",
+				);
+			}
+			const nowIso = deps.now().toISOString();
+			const payload: ListingPayload = {
+				description: body.value.description,
+				...(body.value.category !== undefined
+					? { category: body.value.category }
+					: {}),
+				...(body.value.tags !== undefined ? { tags: body.value.tags } : {}),
+				platforms: body.value.platforms,
+				...(body.value.compatibility !== undefined
+					? { compatibility: body.value.compatibility }
+					: {}),
+				listing: body.value.listing,
+			};
+			const updated: PackageRow = {
+				...pkg,
+				version: body.value.version,
+				title: body.value.title,
+				type: body.value.type,
+				listingPayload: payload,
+				canonicalUrl: body.value.listing.canonicalUrl,
+				updatedAt: nowIso,
+				stateVersion: (pkg.stateVersion ?? 0) + 1,
+			};
+			// A published listing's payload feeds the live catalog entry:
+			// the guarded commit is the same optimistic-concurrency point
+			// as every other state transition.
+			const committed = await deps.packages.savePackageIfCurrent(
+				updated,
+				pkg.stateVersion ?? 0,
+			);
+			if (!committed) {
+				fail(
+					409,
+					"conflict",
+					"Package changed concurrently; retry the operation.",
+				);
+			}
+			if (pkg.status === "published") {
+				await writeConsentRecord(deps, updated, nowIso).catch((error) => {
+					console.warn(
+						`publisher: consent record write failed for ${pkg.packageId}: ${
+							error instanceof Error ? error.message : String(error)
+						}`,
+					);
+				});
+			}
+			return jsonResponse(200, toPackageRecord(updated));
 		}
 
 		if (
@@ -1312,6 +1782,65 @@ async function handlePublisherApi(
 				archiveCleanup: synced.archiveCleanup,
 			});
 		}
+	}
+
+	// POST /publisher/v1/moderation/packages/{id}/hold — admin operator
+	// hold (Issue #1188). Temporary and reversible: held published rows
+	// leave the public catalog until restored. NOT the terminal revoke.
+	if (
+		request.method === "POST" &&
+		segments.length === 6 &&
+		segments[2] === "moderation" &&
+		segments[3] === "packages" &&
+		(segments[5] === "hold" || segments[5] === "restore")
+	) {
+		const principal = await requirePrincipal(deps, request);
+		if (principal.role !== "admin") {
+			fail(403, "forbidden", "Admin role required.");
+		}
+		const packageId = decodeURIComponent(segments[4]);
+		const pkg = (await deps.packages.getPackageRow(
+			packageId,
+		)) as PackageRow | null;
+		if (!pkg) {
+			fail(404, "content_not_found", "Package not found.");
+		}
+		if (pkg.status === "revoked") {
+			fail(409, "conflict", "Revoked packages cannot be held.");
+		}
+		const holding = segments[5] === "hold";
+		if (holding === Boolean(pkg.held)) {
+			// Idempotent: already in the requested hold state.
+			return jsonResponse(200, toPackageRecord(pkg));
+		}
+		let reason: string | undefined;
+		if (holding) {
+			const body = validatePackageHoldRequest(await readJsonBody(request));
+			if (!body.ok) {
+				fail(400, "invalid_parameter", body.message);
+			}
+			reason = body.value.reason;
+		}
+		const nowIso = deps.now().toISOString();
+		const updated: PackageRow = {
+			...pkg,
+			held: holding,
+			holdReason: holding ? reason : undefined,
+			updatedAt: nowIso,
+			stateVersion: (pkg.stateVersion ?? 0) + 1,
+		};
+		const committed = await deps.packages.savePackageIfCurrent(
+			updated,
+			pkg.stateVersion ?? 0,
+		);
+		if (!committed) {
+			fail(
+				409,
+				"conflict",
+				"Package changed concurrently; retry the operation.",
+			);
+		}
+		return jsonResponse(200, toPackageRecord(updated));
 	}
 
 	// POST /publisher/v1/moderation/packages/{id}/revoke — admin force revoke.

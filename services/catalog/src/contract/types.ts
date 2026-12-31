@@ -30,6 +30,95 @@ export interface CatalogCompatibility {
 	maxAppVersion?: string;
 }
 
+/* ------------------------------------------------------------------ */
+/* External canonical listings (Issue #1188, spec #1182)               */
+/*                                                                     */
+/* A listing points at a distribution URL the author already operates. */
+/* ty-plus never mirrors, proxies, or re-hosts the referenced bytes,    */
+/* text, or images — the catalog entry only carries the declared        */
+/* metadata and links. `files` stays empty for listing entries; the     */
+/* `/download` descriptor and `/assets/*` intentionally 404.            */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Declared relationship between the listing's publisher and the work.
+ * `"author"` means the authenticated subject declares themselves the
+ * original author; `"third-party"` is an introduction by someone else.
+ * Neither value is a verification claim — the public UI must never
+ * present a third-party listing as author-official.
+ */
+export type ListingRelation = "author" | "third-party";
+
+/** One acquisition target inside a listing (per environment/OS). */
+export interface ListingTarget {
+	/** Optional short label, e.g. the environment name. */
+	label?: string;
+	/** Canonical HTTPS distribution URL. */
+	url: string;
+	/** Free-text environment note (OS, host version, edition). */
+	// ast-grep-ignore: typescript-registered-long-form-token -- wire field name (external contract)
+	environment?: string;
+	/** Free-text install guidance shown next to the link. */
+	installNotes?: string;
+}
+
+/**
+ * License declaration for a listing. `id` is an SPDX identifier or a
+ * publisher-chosen slug; `url` is the evidence link (license text or
+ * terms page on the original source). `appliesToSource` /
+ * `appliesToBinary` record whether the terms cover the source and/or the
+ * distributed binaries — unknown scopes stay `undefined`, never implied.
+ */
+export interface ListingLicense {
+	id: string;
+	name?: string;
+	url?: string;
+	appliesToSource?: boolean;
+	appliesToBinary?: boolean;
+}
+
+/**
+ * The full external-listing payload stored on a package and projected
+ * into the public catalog entry. `canonicalUrl` is the normalized
+ * original-distribution URL; it is the dedupe key across all publishers.
+ */
+export interface ExternalListing {
+	canonicalUrl: string;
+	relation: ListingRelation;
+	/** Public presenter display name; may be omitted (anonymous listing). */
+	presenterName?: string;
+	presenterUrl?: string;
+	/** Original author as declared by the lister — never the account id. */
+	originalAuthor: string;
+	authorUrl?: string;
+	/** Purpose / use-case text. */
+	purpose: string;
+	/** Supported host versions / OS, verbatim — never fabricated. */
+	supportedVersions?: string;
+	targets: ListingTarget[];
+	license: ListingLicense;
+	tags?: string[];
+}
+
+/**
+ * Public projection of an external listing on a catalog entry. Carries
+ * only what a visitor needs to find the canonical target; the internal
+ * subject (`creatorId`) stays on the entry's existing field.
+ */
+export interface CatalogListing {
+	relation: ListingRelation;
+	presenterName?: string;
+	presenterUrl?: string;
+	canonicalUrl: string;
+	purpose?: string;
+	supportedVersions?: string;
+	targets: ListingTarget[];
+	licenseScope?: {
+		appliesToSource?: boolean;
+		appliesToBinary?: boolean;
+	};
+}
+
 /**
  * One published catalog content item. This is the published projection only:
  * draft / revoked / future-publish state never reaches the manifest (see
@@ -53,7 +142,15 @@ export interface CatalogEntry {
 	creatorId?: string;
 	author: CatalogAuthor;
 	license: CatalogLicense;
+	/**
+	 * Distributed files. Empty for external canonical listings (Issue
+	 * #1188): those entries carry `listing` instead and intentionally have
+	 * no downloadable bytes — `/download` and `/assets/*` answer 404.
+	 */
 	files: CatalogEntryFile[];
+	/** Present only on external-listing entries (no hosted bytes). */
+	listing?: CatalogListing;
+	thumbnailUrl?: string;
 	publishedAt: string;
 }
 
@@ -221,6 +318,11 @@ export interface PackageArchive {
  * Server-side package record. `status` is the publish state machine:
  * draft -> published -> revoked. Revoked is terminal; re-publication
  * requires a new packageId.
+ *
+ * Packages with `listing` set are external canonical listings (Issue
+ * #1188): they carry no archive and project `files: []` + `listing` into
+ * the catalog. `held` marks an operator hold — a temporary moderation
+ * state that is NOT the terminal `revoked` transition.
  */
 export interface PackageRecord {
 	packageId: string;
@@ -232,6 +334,10 @@ export interface PackageRecord {
 	type: CatalogContentType;
 	archive?: PackageArchive;
 	source?: PackageSource;
+	/** External listing payload; absent on archive-sourced packages. */
+	listing?: ExternalListing;
+	/** Operator hold (temporary, reversible) — distinct from `revoked`. */
+	held?: boolean;
 	publishedAt?: string;
 	createdAt: string;
 	updatedAt: string;
@@ -281,6 +387,146 @@ export interface ReportRecord {
 	detail?: string;
 	status: ReportStatus;
 	createdAt: string;
+}
+
+/* ------------------------------------------------------------------ */
+/* External listings, consent records, disputes (Issue #1188 / #1182)  */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Version marker of the terms-of-service body a publish consent refers
+ * to. Bump when the terms text changes; consent records store this value
+ * plus the body reference so the accepted terms are reproducible.
+ */
+export const TERMS_OF_SERVICE_VERSION = "2026-12-terms-v1";
+/** Path of the terms page the consent record references. */
+export const TERMS_OF_SERVICE_PATH = "/terms";
+
+/** Package fields shared by archive and listing creation. */
+export interface ListingPackageFields {
+	contentId: string;
+	version: string;
+	type: CatalogContentType;
+	title: string;
+	description: string;
+	category?: string;
+	tags?: string[];
+	platforms: string[];
+	compatibility?: CatalogCompatibility;
+}
+
+/** Body of POST /publisher/v1/listings — creates a draft listing. */
+export interface ListingCreateRequest extends ListingPackageFields {
+	listing: ExternalListing;
+}
+
+/** Body of PUT /publisher/v1/packages/{id}/listing — full replacement. */
+export type ListingUpdateRequest = ListingCreateRequest;
+
+/** Body of POST /publisher/v1/listings/lookup — dedupe probe. */
+export interface ListingLookupRequest {
+	url: string;
+}
+
+export interface ListingLookupMatch {
+	contentId: string;
+	title?: string;
+	status: PackageStatus;
+	/** True when the caller owns the package (or is admin). */
+	manageable: boolean;
+	/** Present only when `manageable` — needed to edit the listing. */
+	packageId?: string;
+}
+
+export interface ListingLookupResponse {
+	/** Normalized canonical URL the lookup resolved to. */
+	canonicalUrl: string;
+	matches: ListingLookupMatch[];
+}
+
+/**
+ * Consent record written at every publish / revise of a listing (and of
+ * archive packages). Reproduces the terms version + body reference,
+ * timestamp, internal subject, work version, declared category, license
+ * basis and display conditions as they stood at that moment.
+ */
+export interface ConsentRecord {
+	consentId: string;
+	packageId: string;
+	contentId: string;
+	/** Internal subject — the authenticated creatorId, never public. */
+	creatorId: string;
+	termsVersion: string;
+	termsBodyRef: string;
+	consentedAt: string;
+	workVersion?: string;
+	/** Internal publish revision at consent time (0 for drafts). */
+	revision?: number;
+	/** Declared category: "author" | "third-party" for listings. */
+	declaredCategory?: string;
+	/** License basis snapshot: id + evidence URL. */
+	licenseBasis?: string;
+	/** Display conditions snapshot (JSON object, contract-free). */
+	displayConditions?: Record<string, unknown>;
+}
+
+export type DisputeKind =
+	| "correction"
+	| "owner-management"
+	| "unauthorized-redistribution";
+
+export type DisputeStatus = "received" | "in_review" | "resolved" | "dismissed";
+
+/** Body of POST /publisher/v1/disputes — public, unauthenticated intake. */
+export interface DisputeCreateRequest {
+	kind: DisputeKind;
+	/** Target work when known (carried over from the detail page). */
+	contentId?: string;
+	/** Target version and URL carried over from the detail page. */
+	targetVersion?: string;
+	targetUrl?: string;
+	claimantName?: string;
+	/** Reply channel: email address or HTTPS URL. Required. */
+	replyTo: string;
+	/** Evidence description or link. */
+	evidence?: string;
+	detail?: string;
+}
+
+export interface DisputeRecord {
+	disputeId: string;
+	/** Human-readable receipt number returned to the claimant. */
+	receiptNumber: string;
+	kind: DisputeKind;
+	contentId?: string;
+	packageId?: string;
+	targetVersion?: string;
+	targetUrl?: string;
+	claimantName?: string;
+	replyTo: string;
+	evidence?: string;
+	detail?: string;
+	status: DisputeStatus;
+	createdAt: string;
+	updatedAt: string;
+}
+
+/** Public receipt lookup response — deliberately minimal. */
+export interface DisputeReceipt {
+	receiptNumber: string;
+	kind: DisputeKind;
+	status: DisputeStatus;
+	createdAt: string;
+}
+
+/** Body of POST /publisher/v1/moderation/packages/{id}/hold. */
+export interface PackageHoldRequest {
+	reason: string;
+}
+
+/** Body of POST /publisher/v1/moderation/disputes/{id}/status. */
+export interface DisputeStatusRequest {
+	status: DisputeStatus;
 }
 
 export type PublisherErrorCode =

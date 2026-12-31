@@ -87,6 +87,7 @@
 		},
 		"files": {
 			"type": "array",
+			"description": "Distributed files. Empty for external canonical listings (Issue #1188): those entries carry `listing` and intentionally serve no bytes — /download and /assets/* answer 404.",
 			"items": {
 				"type": "object",
 				"required": ["name", "size", "sha256"],
@@ -105,8 +106,56 @@
 					}
 				}
 			},
-			"minItems": 1,
 			"maxItems": 10
+		},
+		"listing": {
+			"type": "object",
+			"description": "External canonical listing metadata (Issue #1188). Inlined so this schema compiles standalone; keep in sync with docs/architecture/catalog/schemas/external-listing.schema.json.",
+			"required": ["relation", "canonicalUrl", "targets"],
+			"additionalProperties": false,
+			"properties": {
+				"relation": { "type": "string", "enum": ["author", "third-party"] },
+				"presenterName": { "type": "string", "minLength": 1, "maxLength": 200 },
+				"presenterUrl": { "type": "string", "format": "uri", "maxLength": 2048 },
+				"canonicalUrl": {
+					"type": "string",
+					"format": "uri",
+					"maxLength": 2048,
+					"description": "Normalized dedupe key: https URL, no fragment, no trailing slash."
+				},
+				"purpose": { "type": "string", "minLength": 1, "maxLength": 2000 },
+				"supportedVersions": {
+					"type": "string",
+					"maxLength": 2000
+				},
+				"targets": {
+					"type": "array",
+					"minItems": 1,
+					"maxItems": 10,
+					"items": {
+						"type": "object",
+						"required": ["url"],
+						"additionalProperties": false,
+						"properties": {
+							"label": { "type": "string", "minLength": 1, "maxLength": 200 },
+							"url": { "type": "string", "format": "uri", "maxLength": 2048 },
+							"environment": { "type": "string", "maxLength": 200 },
+							"installNotes": { "type": "string", "maxLength": 2000 }
+						}
+					}
+				},
+				"licenseScope": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"id": { "type": "string", "maxLength": 100 },
+						"name": { "type": "string", "maxLength": 200 },
+						"url": { "type": "string", "format": "uri", "maxLength": 2048 },
+						"appliesToSource": { "type": "boolean" },
+						"appliesToBinary": { "type": "boolean" }
+					}
+				}
+			}
 		},
 		"thumbnailUrl": {
 			"type": "string",

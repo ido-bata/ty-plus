@@ -3,7 +3,7 @@ import type {
 	CatalogSearchQuery,
 	CatalogSearchResult,
 } from "../contract/ports";
-import type { CatalogEntry, TyPlusManifest } from "../contract/types";
+import type { CatalogEntry, ExternalListing, TyPlusManifest } from "../contract/types";
 import { type PackageRow, SqlPackageRepo } from "./package-repo";
 
 /**
@@ -27,7 +27,9 @@ export class SqlCatalogRepo extends SqlPackageRepo implements CatalogRepo {
 
 	async getEntry(contentId: string): Promise<CatalogEntry | null> {
 		const pkg = await this.getPublishedRowByContentId(contentId);
-		if (!pkg) {
+		// Operator-held rows (migration 0005) answer the same 404 as
+		// draft/revoked — hold is a moderation state, not a status.
+		if (!pkg || pkg.held) {
 			return null;
 		}
 		return packageToEntry(pkg);
@@ -50,6 +52,9 @@ export class SqlCatalogRepo extends SqlPackageRepo implements CatalogRepo {
 		// deployment from an unbounded scan.
 		const page = await this.listPackages({
 			status: "published",
+			// Operator-held rows (migration 0005) stay out of the public
+			// catalog until restored — same 404 contract as draft/revoked.
+			excludeHeld: true,
 			limit: 10_000,
 			offset: 0,
 		});
@@ -75,14 +80,21 @@ export function publishedAssetKey(
 }
 
 function packageToEntry(pkg: PackageRow): CatalogEntry | null {
+	if (pkg.status !== "published" || !pkg.publishedAt) {
+		return null;
+	}
+	// External canonical listings (Issue #1188) carry no archive: they
+	// project `files: []` plus the public `listing` projection. The
+	// manifest path below stays authoritative for archive packages.
+	if (pkg.listingPayload) {
+		return listingToEntry(pkg, pkg.listingPayload);
+	}
 	const manifest = pkg.manifest as TyPlusManifest | undefined;
 	if (
-		pkg.status !== "published" ||
 		!manifest ||
 		pkg.revision === undefined ||
 		!pkg.assetFileName ||
-		!pkg.archive ||
-		!pkg.publishedAt
+		!pkg.archive
 	) {
 		return null;
 	}
@@ -115,6 +127,82 @@ function packageToEntry(pkg: PackageRow): CatalogEntry | null {
 	}
 	if (manifest.compatibility) {
 		entry.compatibility = manifest.compatibility;
+	}
+	return entry;
+}
+
+/**
+ * Project a listing row into a public catalog entry. `files` stays
+ * empty — `/download` and `/assets/*` intentionally 404 for listings.
+ * Only the public {@link CatalogListing} shape is exposed; the internal
+ * presenter identity and license evidence stay server-side.
+ */
+function listingToEntry(
+	pkg: PackageRow,
+	payload: NonNullable<PackageRow["listingPayload"]>,
+): CatalogEntry | null {
+	const listing = payload.listing as ExternalListing | undefined;
+	if (!listing || listing.targets.length === 0) {
+		return null;
+	}
+	const entry: CatalogEntry = {
+		contentId: pkg.contentId,
+		// Listings have no archive revision; reuse the package revision
+		// counter so `revision` stays a monotonic publish marker.
+		revision: pkg.revision ?? 0,
+		type: pkg.type,
+		title: pkg.title,
+		description: payload.description,
+		platforms: payload.platforms,
+		creatorId: pkg.creatorId,
+		author: {
+			name: listing.presenterName ?? listing.originalAuthor,
+			...(listing.authorUrl ? { url: listing.authorUrl } : {}),
+		},
+		license: {
+			id: listing.license.id,
+			...(listing.license.name ? { name: listing.license.name } : {}),
+			...(listing.license.url ? { url: listing.license.url } : {}),
+		},
+		files: [],
+		listing: {
+			relation: listing.relation,
+			...(listing.presenterName
+				? { presenterName: listing.presenterName }
+				: {}),
+			...(listing.presenterUrl
+				? { presenterUrl: listing.presenterUrl }
+				: {}),
+			canonicalUrl: listing.canonicalUrl,
+			...(listing.purpose ? { purpose: listing.purpose } : {}),
+			...(listing.supportedVersions
+				? { supportedVersions: listing.supportedVersions }
+				: {}),
+			targets: listing.targets,
+			...(listing.license.appliesToSource !== undefined ||
+			listing.license.appliesToBinary !== undefined
+				? {
+						licenseScope: {
+							...(listing.license.appliesToSource !== undefined
+								? { appliesToSource: listing.license.appliesToSource }
+								: {}),
+							...(listing.license.appliesToBinary !== undefined
+								? { appliesToBinary: listing.license.appliesToBinary }
+								: {}),
+						},
+					}
+				: {}),
+		},
+		publishedAt: pkg.publishedAt ?? "",
+	};
+	if (payload.category) {
+		entry.category = payload.category;
+	}
+	if (payload.tags && payload.tags.length > 0) {
+		entry.tags = payload.tags;
+	}
+	if (payload.compatibility) {
+		entry.compatibility = payload.compatibility;
 	}
 	return entry;
 }

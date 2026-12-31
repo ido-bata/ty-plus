@@ -1,0 +1,33 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://ty-plus.dev/publisher/v1/listingLookupResponse.schema.json",
+	"title": "Listing lookup response",
+	"description": "Response of POST /publisher/v1/listings/lookup (Issue #1188). Reveals whether a canonical URL is already listed so publishers can dedupe before creating; packageId is only present for entries the caller may manage.",
+	"type": "object",
+	"required": ["canonicalUrl", "matches"],
+	"additionalProperties": false,
+	"properties": {
+		"canonicalUrl": { "type": "string", "format": "uri", "maxLength": 2048 },
+		"matches": {
+			"type": "array",
+			"items": {
+				"type": "object",
+				"required": ["contentId", "status", "manageable"],
+				"additionalProperties": false,
+				"properties": {
+					"contentId": {
+						"type": "string",
+						"pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$"
+					},
+					"title": { "type": "string", "minLength": 1, "maxLength": 200 },
+					"status": { "enum": ["draft", "published", "revoked"] },
+					"manageable": { "type": "boolean" },
+					"packageId": {
+						"type": "string",
+						"pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$"
+					}
+				}
+			}
+		}
+	}
+}
