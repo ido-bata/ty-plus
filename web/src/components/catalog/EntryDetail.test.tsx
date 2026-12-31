@@ -142,12 +142,14 @@ it("points usage guidance at the author when a source exists", () => {
 		author: { name: "ty-plus", url: "https://github.com/ido-bata/ty-plus/" },
 	};
 	const html = render({ entry: withSource });
-	expect(html).toContain("instructions are provided by the author");
+	// Neutral wording — the catalog cannot verify the author's page, so it
+	// must not claim instructions exist there. (Apostrophes render escaped.)
+	expect(html).toContain("page may have guidance");
 	expect(html).not.toContain("usage conditions as unverified");
 });
 
 it("marks usage conditions unverified when the author published no source", () => {
 	const html = render();
 	expect(html).toContain("usage conditions as unverified");
-	expect(html).not.toContain("instructions are provided by the author");
+	expect(html).not.toContain("page may have guidance");
 });

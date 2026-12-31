@@ -368,11 +368,11 @@
 			"revisionLabel": "リビジョン",
 			"detailsToggle": "詳細",
 			"usageTitle": "使い方",
-			"usageAuthor": "インストール方法と使い方は作者の案内に従ってください。上の出典リンクを確認してください。",
+			"usageAuthor": "この作品には使い方の文書が同梱されていません。作者のページに案内がある場合があります。",
 			"usageUnverified": "この作品には作者の案内が公開されていません。使用条件は未確認として扱ってください。",
-			"usageDocFailed": "使い方の説明を読み込めませんでした。ファイルは Details に引き続き掲載されています。",
+			"usageDocFailed": "使い方の説明を読み込めませんでした。ファイルは「詳細」に引き続き掲載されています。",
 			"compatibilityUnknown": "未記載",
-			"figureUnavailable": "図を読み込めませんでした。ファイルは Details に引き続き掲載されています。"
+			"figureUnavailable": "図を読み込めませんでした。ファイルは「詳細」に引き続き掲載されています。"
 		},
 		"publishLink": "自分のコンテンツを投稿・管理する",
 		"download": {

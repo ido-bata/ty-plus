@@ -48,6 +48,17 @@ const code = css({
 	paddingInline: "0.25rem",
 });
 
+const codeBlock = css({
+	fontFamily: "mono",
+	fontSize: "xs",
+	backgroundColor: "surface.widget",
+	padding: "0.75rem",
+	borderRadius: "surface-card",
+	overflowX: "auto",
+	whiteSpace: "pre",
+	margin: 0,
+});
+
 const unavailable = css({ color: "text.muted", fontSize: "sm", margin: 0 });
 
 /** Only http(s) and site-relative URLs may become links/images — anything
@@ -72,8 +83,12 @@ function renderInline(
 	keyPrefix: string,
 ): ReactNode[] {
 	const nodes: ReactNode[] = [];
+	// Link labels and URLs are length-bounded: an unmatched `[` or `](`
+	// otherwise makes the label/URL groups scan to the end of the
+	// paragraph once per start position — quadratic on adversarial input.
+	// Over-long constructs degrade to literal text, same as unmatched ones.
 	const pattern =
-		/`([^`]+)`|\*\*([^*]+)\*\*|!\[([^\]]*)\]\(([^)\s]+)\)|\[([^\]]+)\]\(([^)\s]+)\)/g;
+		/`([^`]+)`|\*\*([^*]+)\*\*|!\[([^\]]{0,200})\]\(([^)\s]{1,1000})\)|\[([^\]]{1,200})\]\(([^)\s]{1,1000})\)/g;
 	let last = 0;
 	let i = 0;
 	for (
@@ -153,7 +168,10 @@ function UsageMarkdown({
 		start: number;
 		text: string;
 	}[] = [];
-	let inFence = false;
+	// Fenced code is collected, not dropped: `null` means "not in a
+	// fence"; an array (possibly empty) collects the fenced lines. An
+	// unterminated fence still renders its content as a code block.
+	let fenceLines: string[] | null = null;
 	let key = 0;
 	let listId = 0;
 
@@ -195,14 +213,30 @@ function UsageMarkdown({
 		flushParagraph();
 		flushList();
 	};
+	const flushFence = () => {
+		if (fenceLines === null) return;
+		blocks.push(
+			<pre key={key++} className={codeBlock}>
+				<code>{fenceLines.join("\n")}</code>
+			</pre>,
+		);
+		fenceLines = null;
+	};
 
 	for (const line of lines) {
 		if (isFence(line)) {
 			flushAll();
-			inFence = !inFence;
+			if (fenceLines === null) {
+				fenceLines = [];
+			} else {
+				flushFence();
+			}
 			continue;
 		}
-		if (inFence) continue;
+		if (fenceLines !== null) {
+			fenceLines.push(line);
+			continue;
+		}
 		const trimmed = line.trim();
 		if (trimmed === "") {
 			flushAll();
@@ -222,9 +256,16 @@ function UsageMarkdown({
 		const ordered = orderedMatch.exec(line);
 		if (unordered || ordered) {
 			flushParagraph();
+			const isOrdered = Boolean(ordered);
+			// A different list marker starts a new list — merging an
+			// ordered run into an unordered one (or vice versa) would
+			// render every item under the first item's type.
+			if (listItems.length > 0 && listItems[0].ordered !== isOrdered) {
+				flushList();
+			}
 			listItems.push({
 				id: listId++,
-				ordered: Boolean(ordered),
+				ordered: isOrdered,
 				start: ordered ? Number.parseInt(ordered[1], 10) : 1,
 				text: (unordered?.[1] ?? ordered?.[2] ?? "").trim(),
 			});
@@ -234,6 +275,7 @@ function UsageMarkdown({
 		paragraphLines.push(trimmed);
 	}
 	flushAll();
+	flushFence();
 	return <div className={doc}>{blocks}</div>;
 }
 
@@ -261,16 +303,24 @@ export function EntryUsageDoc({
 
 	useEffect(() => {
 		let cancelled = false;
+		// A transport failure (offline, aborted request) rejects the
+		// server-function promise before the handler's own catch can run —
+		// surface the same recoverable note instead of sticking on loading.
 		void getCatalogUsageDoc({
 			data: { contentId, revision, fileName },
-		}).then((result) => {
-			if (cancelled) return;
-			setState(
-				result.status === "ok"
-					? { status: "ok", ...result.doc }
-					: { status: "unavailable" },
-			);
-		});
+		})
+			.then((result) => {
+				if (cancelled) return;
+				setState(
+					result.status === "ok"
+						? { status: "ok", ...result.doc }
+						: { status: "unavailable" },
+				);
+			})
+			.catch(() => {
+				if (cancelled) return;
+				setState({ status: "unavailable" });
+			});
 		return () => {
 			cancelled = true;
 		};

@@ -162,7 +162,7 @@ function EntryFigure({
 	const [failed, setFailed] = useState(false);
 	if (failed) {
 		return (
-			<div className={figureFallback} role="note">
+			<div className={figureFallback} role="note" data-figure-state="failed">
 				<span className={monoValue}>{file.name}</span>
 				<span className={figureCaption}>
 					{t("catalog.detail.figureUnavailable")}
@@ -171,7 +171,7 @@ function EntryFigure({
 		);
 	}
 	return (
-		<figure className={figure}>
+		<figure className={figure} data-figure-state="loading">
 			<img
 				className={figureImage}
 				src={catalogAssetUrl(assetBase, file.name)}
@@ -299,8 +299,12 @@ export function EntryDetail({
 			<div className={layout}>
 				{/* Acquisition — the single place a file is requested. */}
 				<Surface variant="default" padding="lg">
+					{/* Keyed by descriptor identity: a different entry or
+					    revision remounts so phase state never leaks across
+					    acquisitions, and an in-flight request cannot update
+					    the new descriptor's display. */}
 					{usableDownload ? (
-						<EntryDownload download={usableDownload} />
+						<EntryDownload key={usableDownload.url} download={usableDownload} />
 					) : staleDownload ? (
 						<div className={ctaPanel}>
 							<Notice tone="warning" role="alert">
@@ -372,9 +376,11 @@ export function EntryDetail({
 				{/* Evidence — the work's own published figures and usage
 				    notes, exactly as the author shipped them. */}
 				<div className={col}>
+					{/* assetBase carries the revision — a new revision must
+					    reset a previous figure failure instead of reusing it. */}
 					{figures.map((file) => (
 						<EntryFigure
-							key={file.name}
+							key={`${assetBase}:${file.name}`}
 							assetBase={assetBase}
 							file={file}
 							title={entry.title}
@@ -390,8 +396,11 @@ export function EntryDetail({
 							</p>
 						) : null}
 						{usageDocs.map((file) => (
+							// Keyed by the complete document identity — a revision
+							// bump remounts so stale doc state never shows beside
+							// the new revision's acquisition data.
 							<EntryUsageDoc
-								key={file.name}
+								key={`${entry.contentId}:${entry.revision}:${file.name}`}
 								contentId={entry.contentId}
 								revision={entry.revision}
 								fileName={file.name}

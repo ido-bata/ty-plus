@@ -96,8 +96,17 @@ const url = (path: string) => new URL(path, baseUrl).href;
 /** Wait until every catalog figure on the page has actually decoded.
  *  A screenshot must never capture a not-yet-loaded frame, and a figure
  *  whose fetch failed must surface as a verification failure here — the
- *  component swaps it for a muted fallback note. */
+ *  component swaps it for a muted fallback note. The failure note replaces
+ *  the <img> entirely, so an all-failed page would otherwise pass on an
+ *  empty img list; check the fallback marker before and after the wait. */
 async function waitForFigures(page: Page): Promise<void> {
+	const states = await page.evaluate(() =>
+		[...document.querySelectorAll("[data-figure-state]")].map((el) =>
+			el.getAttribute("data-figure-state"),
+		),
+	);
+	if (states.includes("failed"))
+		throw new Error("a catalog figure already fell back to its failure note");
 	const decoded = await page.evaluate(() =>
 		Promise.all(
 			[...document.querySelectorAll<HTMLImageElement>("figure img")].map(
@@ -117,6 +126,11 @@ async function waitForFigures(page: Page): Promise<void> {
 	);
 	if (decoded.some((ok) => !ok))
 		throw new Error("a catalog figure did not finish loading");
+	const failedAfter = await page.evaluate(
+		() => document.querySelectorAll('[data-figure-state="failed"]').length,
+	);
+	if (failedAfter > 0)
+		throw new Error("a catalog figure fell back to its failure note");
 }
 
 const browser = await chromium.launch();
@@ -638,7 +652,8 @@ for (const vp of [
 		async () => {
 			await page.goto(url("/"), { waitUntil: "networkidle" });
 			const h1 = await page.locator("h1").first().textContent();
-			if (!h1?.trim()) throw new Error("h1 missing");
+			if (h1?.trim() !== "映像制作で使える作品を探す")
+				throw new Error(`h1="${h1?.trim()}"`);
 			const overflow = await page.evaluate(
 				() => document.documentElement.scrollWidth - window.innerWidth,
 			);

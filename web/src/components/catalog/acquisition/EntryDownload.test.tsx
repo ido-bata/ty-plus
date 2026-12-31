@@ -97,11 +97,11 @@ describe("EntryDownload", () => {
 	});
 
 	it("refuses to save bytes whose sha256 does not match the descriptor", async () => {
-		stubFetch(() =>
-			okResponse(
-				new TextEncoder().encode("tampered bytes").buffer as ArrayBuffer,
-			),
-		);
+		// Same length as CONTENT — a size mismatch would be rejected before
+		// the checksum ever runs, so the tamper must keep the byte count.
+		const tampered = new Uint8Array(CONTENT);
+		tampered[0] = tampered[0] ^ 0xff;
+		stubFetch(() => okResponse(tampered.buffer as ArrayBuffer));
 		const click = vi
 			.spyOn(HTMLAnchorElement.prototype, "click")
 			.mockImplementation(() => {});

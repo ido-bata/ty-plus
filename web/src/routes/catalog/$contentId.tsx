@@ -1,4 +1,9 @@
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import {
+	createFileRoute,
+	Link,
+	notFound,
+	useSearch,
+} from "@tanstack/react-router";
 import { Button, Notice } from "@ty-plus/ui";
 import { useTranslation } from "react-i18next";
 import { EntryDetail } from "../../components/catalog/EntryDetail";
@@ -70,6 +75,11 @@ export const Route = createFileRoute("/catalog/$contentId")({
 
 function CatalogNotFound() {
 	const { t } = useTranslation("web");
+	// The detail link carries the list's filters — keep them on the way
+	// back so recovery lands on the same filtered page, not a reset list.
+	const search = parseCatalogRouteSearch(
+		useSearch({ strict: false }) as Record<string, unknown>,
+	);
 	return (
 		<main>
 			<section className={container({ size: "narrow" })}>
@@ -77,7 +87,13 @@ function CatalogNotFound() {
 					<h1 className={s.h1}>{t("catalog.detail.notFoundTitle")}</h1>
 					<Notice tone="info">{t("catalog.detail.notFoundBody")}</Notice>
 					<p className={s.body}>
-						<Button as={Link} to="/catalog" variant="secondary" uiSize="sm">
+						<Button
+							as={Link}
+							to="/catalog"
+							search={search}
+							variant="secondary"
+							uiSize="sm"
+						>
 							{t("catalog.detail.backToCatalog")}
 						</Button>
 					</p>
@@ -102,7 +118,13 @@ function CatalogDetailPage() {
 							{t("catalog.states.unavailableBody")}
 						</Notice>
 						<p>
-							<Button as={Link} to="/catalog" variant="secondary" uiSize="sm">
+							<Button
+								as={Link}
+								to="/catalog"
+								search={search}
+								variant="secondary"
+								uiSize="sm"
+							>
 								{t("catalog.detail.backToCatalog")}
 							</Button>
 						</p>
