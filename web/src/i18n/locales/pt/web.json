@@ -3,58 +3,37 @@
 		"metaTitle": "{{name}} — {{tagline}}",
 		"metaDescription": "ty-plus é uma extensão gratuita, de código aberto e com prioridade local para After Effects. Organize predefinições, scripts e widgets em uma área de trabalho personalizável dentro do After Effects.",
 		"metaOgDescription": "Extensão CEP gratuita, de código aberto e com prioridade local para Adobe After Effects.",
-		"hero": {
-			"introAria": "Introdução",
-			"eyebrow": "Gratuito · Código aberto",
-			"lead": "ty-plus transforma parte da sua área de trabalho do After Effects em um lar personalizável para predefinições reutilizáveis e ferramentas do dia a dia — sem sair do After Effects.",
-			"download": "Baixar ty-plus",
-			"explore": "Explorar recursos",
-			"license": "Licença MIT",
-			"noAccount": "Nenhuma conta necessária",
-			"offline": "Funciona totalmente offline",
-			"platforms": "Windows · macOS",
-			"stable": "Estável {{version}}",
-			"visualAlt": "Widgets utilitários na área de trabalho do ty-plus — ações rápidas, curva de easing, ferramentas de alinhamento e de anchor point",
-			"visualCaption": "A grade da área de trabalho — predefinições e widgets em uma única superfície, capturada do painel em execução."
+		"discover": {
+			"aria": "Encontrar trabalhos",
+			"eyebrow": "Catálogo da comunidade",
+			"title": "Encontre trabalhos para produção de vídeo",
+			"lead": "Pesquise presets, scripts, plugins e filmagens compartilhados pela comunidade. Não é preciso conta.",
+			"browse": "Explorar o catálogo"
 		},
-		"surfaces": {
-			"aria": "Superfícies do painel",
-			"presetsAlt": "O navegador Predefinições locais do ty-plus listando predefinições do catálogo local",
-			"presetsCaption": "Predefinições locais — navegue, filtre e posicione predefinições do catálogo.",
-			"addWidgetAlt": "O seletor Adicionar widget do ty-plus listando os tipos de widget disponíveis",
-			"addWidgetCaption": "Adicionar widget — estenda a área de trabalho com ferramentas integradas.",
-			"offlineNote": "Cada superfície roda dentro do After Effects e continua funcionando com a rede desconectada.",
-			"allFeatures": "Todos os recursos",
-			"gridAlt": "Ladrilhos de predefinições na grade da área de trabalho do ty-plus — predefinições nomeadas como prateleira de ícones ao lado dos widgets",
-			"gridCaption": "Predefinições em ladrilhos — a mesma grade onde seus widgets vivem, capturada do painel em execução."
+		"shelf": {
+			"title": "Publicados recentemente",
+			"viewAll": "Ver tudo"
 		},
-		"principles": {
-			"aria": "Princípios",
-			"title": "Prioridade local, capacidade offline, do seu jeito",
-			"body": "Predefinições, widgets e layouts vivem em arquivos locais na sua máquina. Sem conta, sem telemetria, sem assinatura — o painel funciona da mesma forma desconectado."
+		"panel": {
+			"aria": "ty-plus para After Effects",
+			"title": "Leve para o After Effects",
+			"body": "ty-plus é uma extensão gratuita e de código aberto que traz presets, scripts e widgets para o seu espaço de trabalho do After Effects.",
+			"version": "Stable {{version}}",
+			"download": "Transferir ty-plus",
+			"explore": "Explorar funcionalidades",
+			"platforms": "Windows · macOS"
 		},
-		"resources": {
-			"aria": "Recursos",
-			"download": {
-				"title": "Download",
-				"body": "Builds ZXP gratuitos para Windows e macOS no GitHub Releases.",
-				"cta": "Obter ty-plus"
-			},
-			"docs": {
-				"title": "Documentação",
-				"body": "Guia do usuário, instalação, área de trabalho, widgets, predefinições, configurações.",
-				"cta": "Ler o guia"
-			},
-			"catalog": {
-				"title": "Catálogo",
-				"body": "Explore presets, scripts, plugins e footage partilhados para o ty-plus. Não é preciso conta.",
-				"cta": "Ver o catálogo"
-			},
-			"changelog": {
-				"title": "Changelog",
-				"body": "Notas de release agrupadas pelos canais Stable, Beta e Insider.",
-				"cta": "Ver novidades"
-			}
+		"share": {
+			"title": "Partilhe um trabalho",
+			"body": "Cada entrada do catálogo tem uma ligação permanente. Copie-a e envie-a — quem a recebe chega diretamente ao trabalho, sem registo."
+		},
+		"publish": {
+			"title": "Criou algo?",
+			"body": "Publique os seus próprios presets e ferramentas para que outros os encontrem e reutilizem.",
+			"cta": "Publicar conteúdo"
+		},
+		"next": {
+			"aria": "Partilhar e publicar"
 		}
 	},
 	"features": {
@@ -338,9 +317,9 @@
 		"aria": "Catálogo",
 		"eyebrow": "Comunidade",
 		"title": "Catálogo",
-		"lead": "Explore presets, scripts, plugins e footage partilhados para o ty-plus. Sem necessidade de conta.",
+		"lead": "Explore presets, scripts, plugins e filmagens que a comunidade compartilha para trabalho em vídeo. Não é preciso conta.",
 		"metaTitle": "Catálogo — {{name}}",
-		"metaDescription": "Explore presets, scripts, plugins e footage públicos para o ty-plus.",
+		"metaDescription": "Explore presets, scripts, plugins e filmagens públicos compartilhados pela comunidade de produção de vídeo.",
 		"filters": {
 			"queryLabel": "Pesquisar no catálogo",
 			"queryPlaceholder": "Pesquisar título, descrição ou etiquetas",
@@ -349,7 +328,10 @@
 			"platform": "Plataforma",
 			"anyValue": "Todas",
 			"submit": "Pesquisar",
-			"reset": "Repor"
+			"categoryAll": "Todas as categorias",
+			"tagAll": "Todas as etiquetas",
+			"platformAll": "Todas as plataformas",
+			"clearAll": "Limpar"
 		},
 		"results": {
 			"showing": "A mostrar {{from}}–{{to}} de {{total}}",
@@ -379,22 +361,40 @@
 		"detail": {
 			"eyebrow": "Entrada do catálogo",
 			"backToCatalog": "Voltar ao catálogo",
-			"author": "Autor",
-			"license": "Licença",
-			"published": "Publicado",
-			"revision": "Revisão",
 			"compatibility": "Compatibilidade",
-			"files": "Ficheiros",
-			"sha256": "SHA-256",
 			"download": "Descarregar {{fileName}}",
-			"installTitle": "Usar no ty-plus",
-			"installBody": "Instala o ty-plus para aplicar este conteúdo no After Effects. Tudo corre localmente — sem conta.",
-			"installCta": "Obter ty-plus",
 			"notFoundTitle": "Não encontrado",
 			"notFoundBody": "Esta entrada do catálogo não está publicada ou já não está disponível.",
-			"metaTitle": "{{title}} — {{name}}"
+			"metaTitle": "{{title}} — {{name}}",
+			"revisionLabel": "Revisão",
+			"detailsToggle": "Detalhes",
+			"usageTitle": "Como usar",
+			"usageAuthor": "As instruções de instalação e uso são fornecidas pelo autor — veja o link de origem acima.",
+			"usageUnverified": "Não há instruções do autor publicadas para este trabalho — considere as condições de uso não verificadas.",
+			"usageDocFailed": "Não foi possível carregar as notas de uso — o arquivo continua disponível na lista abaixo.",
+			"compatibilityUnknown": "Não especificado"
 		},
-		"publishLink": "Publique ou gerencie seu próprio conteúdo"
+		"publishLink": "Publique ou gerencie seu próprio conteúdo",
+		"download": {
+			"requested": "Transferência solicitada — se não começar, verifique a lista de transferências do navegador.",
+			"failedTitle": "Falha na transferência",
+			"failedDetail": "Não foi possível obter {{fileName}} (revisão {{revision}}). Verifique a ligação e tente novamente.",
+			"checksumMismatch": "O arquivo baixado não correspondeu à soma de verificação ou ao tamanho publicados e não foi salvo. Tente novamente.",
+			"retry": "Tentar novamente",
+			"preparing": "Preparando…",
+			"requestedUnverified": "Download solicitado — este navegador não pôde verificar a soma de verificação; compare o arquivo salvo com o SHA-256 publicado.",
+			"unavailableTitle": "Download indisponível",
+			"unavailableDetail": "Não foi possível resolver o link de download. Pode estar temporariamente indisponível — tente novamente.",
+			"staleTitle": "Atualização disponível",
+			"staleDetail": "O link de download aponta para uma revisão diferente desta página. Recarregue para obter a versão atual."
+		},
+		"share": {
+			"copy": "Copiar ligação",
+			"note": "Partilha apenas a página deste trabalho — filtros de pesquisa e a sua sessão ficam privados.",
+			"copied": "Ligação copiada.",
+			"manualHint": "Falha ao copiar — selecione o URL abaixo e copie-o manualmente.",
+			"urlLabel": "URL para partilhar"
+		}
 	},
 	"dashboard": {
 		"metaTitle": "Painel do desenvolvedor — ty-plus",

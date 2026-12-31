@@ -1,4 +1,5 @@
 mod alignment;
+mod background;
 use alignment::arrange;
 mod animation;
 use animation::{easing, motion};
@@ -285,6 +286,14 @@ impl App for PanelApp {
                     } else if !self.shelf.status.is_empty() {
                         ui.text(tr(ui, &self.shelf.status)).text_sm().muted().w_fill();
                     }
+                    if self.tool == Tool::Presets && self.shelf.editing_layout() && !self.shelf.picking_widget() && !workspace_busy {
+                        let tip = if self.shelf.dirty_layout() {
+                            "Save or cancel before leaving."
+                        } else {
+                            "Drag to move. Resize at a corner."
+                        };
+                        ui.text(tr(ui, tip)).text_sm().muted().w_fill();
+                    }
                 });
                 #[cfg(test)]
                 {
@@ -385,6 +394,10 @@ impl App for PanelApp {
                     };
                     return;
                 }
+                if self.shelf.background_editing() {
+                    request = self.shelf.background_ui(ui, busy);
+                    return;
+                }
                 let chosen = self.shelf.chosen().cloned();
                 let layout = self.shelf.editing_layout();
                 let title = if layout {
@@ -394,18 +407,15 @@ impl App for PanelApp {
                 };
                 ui.text(title)
                     .text_sm().truncate().w_fill();
+                if self.shelf.picking_widget() {
+                    request = self.shelf.layout(ui, busy);
+                    return;
+                }
                 request = self.shelf.tabs(ui, busy);
                 if request.is_some() {
                     return;
                 }
-                if self.shelf.editing_layout() {
-                    let tip = if self.shelf.dirty_layout() {
-                        "Save or cancel before leaving."
-                    } else {
-                        "Drag to move · resize from the corner"
-                    };
-                    ui.text(tr(ui, tip)).text_sm().muted().truncate().w_fill();
-                } else if navigation::apply_selected(ui, busy || chosen.is_none()).clicked() {
+                if !self.shelf.editing_layout() && navigation::apply_selected(ui, busy || chosen.is_none()).clicked() {
                     activate = chosen;
                 }
                 if self.shelf.empty() && !self.shelf.editing_layout() {
@@ -420,6 +430,11 @@ impl App for PanelApp {
                             ui.waker().wake();
                         }
                     });
+                }
+                request = self.shelf.toolbar(ui, busy, "top");
+                if request.is_some() || self.shelf.picking_widget() {
+                    activate = None;
+                    return;
                 }
                 let grid = self.shelf.grid(ui, busy);
                 #[cfg(all(not(test), feature = "e2e"))]
@@ -445,6 +460,10 @@ impl App for PanelApp {
                             }
                             grid::Item::Info | grid::Item::Quick => Tool::Layers,
                             grid::Item::Easing => Tool::Easing,
+                            grid::Item::Folders => {
+                                self.library.open_folders();
+                                Tool::Library
+                            }
                             grid::Item::Recipe(index) => {
                                 let Some(recipe) = self.shelf.items.as_ref().ok()
                                     .and_then(|items| items.recipes.get(index))
@@ -484,6 +503,11 @@ impl App for PanelApp {
                     activate = None;
                     return;
                 }
+                request = self.shelf.toolbar(ui, busy, "middle");
+                if request.is_some() || self.shelf.picking_widget() {
+                    activate = None;
+                    return;
+                }
                 if let Some(choice) = quick::saved(
                     ui, controls.settings(), false, busy, |_, _| {},
                 ) {
@@ -494,6 +518,9 @@ impl App for PanelApp {
                     ui, self.shelf.items.as_ref().map(|items| items.recipes.as_slice()), self.shelf.query(), busy, |_, _| {},
                 ) {
                     review = Some(choice);
+                }
+                if review.is_none() && activate.is_none() {
+                    request = self.shelf.toolbar(ui, busy, "bottom");
                 }
             });
             if let Some(choice) = review {

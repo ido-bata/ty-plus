@@ -56,6 +56,51 @@ fn basename(path: &Path) -> io::Result<&str> {
         .ok_or_else(|| invalid("folder name"))
 }
 
+#[derive(Debug)]
+pub struct Listing {
+    pub path: String,
+    pub folders: Vec<String>,
+    pub presets: Vec<String>,
+}
+
+pub fn browse(root: &Path, relative: &Path, active: &dyn Fn() -> bool) -> io::Result<Listing> {
+    if !active() {
+        return Err(io::ErrorKind::Interrupted.into());
+    }
+    let path = portable(relative)?;
+    let folder = directory(root, relative)?;
+    let mut listing = Listing {
+        path,
+        folders: vec![],
+        presets: vec![],
+    };
+    for (index, item) in fs::read_dir(folder)?.enumerate() {
+        if !active() {
+            return Err(io::ErrorKind::Interrupted.into());
+        }
+        if index >= 4096 {
+            return Err(invalid("too many files; choose a smaller folder"));
+        }
+        let child = item?.path();
+        let name = basename(&child)?;
+        if name.starts_with('.')
+            || name.chars().any(char::is_control)
+            || portable(Path::new(name)).is_err()
+        {
+            continue;
+        }
+        let info = files::metadata(&child)?;
+        if info.is_dir() {
+            listing.folders.push(name.to_owned());
+        } else if extension(&child) == "ffx" {
+            listing.presets.push(name.to_owned());
+        }
+    }
+    listing.folders.sort();
+    listing.presets.sort();
+    Ok(listing)
+}
+
 impl Documents {
     pub(super) fn folder(
         &mut self,
@@ -161,5 +206,86 @@ impl Documents {
             }
         }
         result.ok_or_else(|| invalid("folder group"))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn workspace() -> (tempfile::TempDir, PathBuf) {
+        let scratch = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.tmp/runs/workspace");
+        fs::create_dir_all(&scratch).unwrap();
+        let dir = tempfile::tempdir_in(scratch.canonicalize().unwrap()).unwrap();
+        let root = crate::migration::create(dir.path()).unwrap();
+        (dir, root)
+    }
+
+    #[test]
+    fn lists_only_immediate_visible_folders_and_ffx_files() {
+        let (_dir, root) = workspace();
+        let relative = Path::new("assets/workspace");
+        let folder = root.join(relative);
+        for name in ["日本語 素材", "Other", ".ignored"] {
+            fs::create_dir(folder.join(name)).unwrap();
+        }
+        for name in [
+            "Zoom.FfX",
+            "Fade.FFX",
+            "setup.js",
+            "readme.txt",
+            ".hidden.ffx",
+            "Other/Nested.ffx",
+        ] {
+            fs::write(folder.join(name), []).unwrap();
+        }
+        let listing = browse(&root, relative, &|| true).unwrap();
+        assert_eq!(listing.path, "assets/workspace");
+        assert_eq!(listing.folders, ["Other", "日本語 素材"]);
+        assert_eq!(listing.presets, ["Fade.FFX", "Zoom.FfX"]);
+    }
+
+    #[test]
+    fn refuses_unmanaged_paths_and_cancelled_reads() {
+        let (_dir, root) = workspace();
+        for name in [
+            "../ty-plus/assets/workspace",
+            "assets/workspace/..",
+            "settings",
+        ] {
+            assert!(browse(&root, Path::new(name), &|| true).is_err());
+        }
+        let managed = Path::new("assets/workspace");
+        assert!(browse(&root, &root.join(managed), &|| true).is_err());
+        assert_eq!(
+            browse(&root, managed, &|| false).unwrap_err().kind(),
+            io::ErrorKind::Interrupted
+        );
+        fs::write(root.join(managed).join("Fade.ffx"), []).unwrap();
+        let checks = std::cell::Cell::new(0);
+        let active = || {
+            checks.set(checks.get() + 1);
+            checks.get() == 1
+        };
+        assert_eq!(
+            browse(&root, managed, &active).unwrap_err().kind(),
+            io::ErrorKind::Interrupted
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn refuses_linked_folders() {
+        use std::os::unix::fs::symlink;
+
+        let (dir, root) = workspace();
+        let outside = dir.path().join("outside");
+        fs::create_dir(&outside).unwrap();
+        fs::write(outside.join("External.ffx"), []).unwrap();
+        let relative = Path::new("assets/workspace");
+        let link = relative.join("linked");
+        symlink(&outside, root.join(&link)).unwrap();
+        assert!(browse(&root, &link, &|| true).is_err());
+        assert!(browse(&root, relative, &|| true).is_err());
     }
 }

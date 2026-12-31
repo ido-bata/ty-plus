@@ -5,24 +5,6 @@ use std::sync::atomic::Ordering;
 use ty_plus_tiles::reuse::Slot;
 
 impl Dock {
-    fn visible_text(&self, text: &str) {
-        let tree = self.ctx.accessibility();
-        let node = tree
-            .nodes
-            .iter()
-            .map(|(_, node)| node)
-            .find(|n| n.label().or(n.value()).is_some_and(|s| s.contains(text)))
-            .unwrap_or_else(|| panic!("missing {text}: {:?}", self.labels()));
-        let bounds = node.bounds().unwrap();
-        assert!(
-            bounds.y0 >= 24.
-                && bounds.y1 <= f64::from(self.height)
-                && bounds.x0 >= 0.
-                && bounds.x1 <= f64::from(self.width),
-            "{text} is outside the visible dock: {bounds:?}"
-        );
-    }
-
     fn settled_shot(&mut self, name: &str) {
         if self.output.is_some() {
             // CPUI animates checkboxes in real time, independently of host I/O.
@@ -104,6 +86,7 @@ fn with_dock(task: &'static str, f: impl Fn(&Path, &mut Dock)) {
             step: 0,
             task,
         };
+        dock.ctx.set_system_dark(h != 320);
         dock.settle();
         dock.enter("Original or native folder", root.to_str().unwrap());
         dock.press("Open native copy");
@@ -132,16 +115,16 @@ fn verify(root: &Path, dock: &mut Dock, slot: Slot) {
     dock.expect("Saved to this workspace");
     dock.expect(summary);
     assert!(dock.host.applied().is_empty());
-    dock.visible_text("Saved to this workspace");
+    dock.visible("Saved to this workspace");
     dock.settled_shot("saved");
     dock.point(apply);
     dock.settled_shot("confirm");
     dock.press(apply);
-    dock.visible_text(match slot {
+    dock.visible(match slot {
         Slot::Fade => "Added two opacity keys",
         Slot::Easing => "Applied easing",
     });
-    dock.visible_text("Studio composition");
+    dock.visible("Studio composition");
     dock.settled_shot("applied");
     assert_eq!(dock.host.applied().len(), 1, "{:?}", dock.labels());
     let changes = dock.host.changes();
@@ -155,8 +138,9 @@ fn verify(root: &Path, dock: &mut Dock, slot: Slot) {
             assert_eq!(change["motion"]["order"], "topFirst");
         }
         Slot::Easing => {
-            assert_eq!(change["in"]["speed"], 0.);
-            assert_eq!(change["out"]["speed"], 0.);
+            let segment = &change["segments"][0];
+            assert_eq!(segment["incoming"]["speed"], 0.);
+            assert_eq!(segment["outgoing"]["speed"], 0.);
         }
     }
     dock.host.select(vec![8]);
@@ -186,6 +170,40 @@ fn overwrite_and_reuse_fade() {
 #[test]
 fn overwrite_and_reuse_curve() {
     with_dock("curve", |root, dock| verify(root, dock, Slot::Easing));
+}
+
+#[test]
+fn paste_reviews_the_current_property_before_one_write() {
+    with_dock("paste", |_, dock| {
+        dock.press("Adjust");
+        dock.press("Easing");
+        dock.press("Copy values");
+        dock.host.select(vec![8]);
+        dock.settle();
+        dock.press("Paste values");
+        dock.expect("Layer 8 / Opacity");
+        dock.expect("8 → 1");
+        dock.press("Cancel");
+
+        dock.press("Paste values");
+        dock.host.select(vec![9]);
+        dock.settle();
+        dock.disallow("Confirm paste");
+        assert!(dock.host.applied().is_empty());
+
+        dock.press("Paste values");
+        dock.expect("Layer 9 / Opacity");
+        dock.expect("9 → 1");
+        dock.point("Confirm paste");
+        dock.shot("review");
+        assert!(dock.host.applied().is_empty());
+        dock.press("Confirm paste");
+        assert_eq!(dock.host.applied(), ["key-values"]);
+        assert_eq!(
+            dock.host.changes(),
+            [json!({"layers":[9],"keyValues":[[1.0],[100.0]]})]
+        );
+    });
 }
 
 #[test]
@@ -326,15 +344,188 @@ fn invalid_slot_blocks_an_old_named_confirmation() {
 }
 
 #[test]
+fn background_draft_does_not_escape_or_apply_a_preset() {
+    with_dock("background", |root, dock| {
+        use ty_plus_tiles::workspace::background;
+        assert!(background::read(root, 1).unwrap().is_none());
+        dock.press("Background");
+        dock.press("Pattern");
+        dock.expect("Preview only. Save to keep changes.");
+        dock.disallow("Library");
+        dock.disallow("Close");
+        dock.disallow("Apply selected preset");
+        dock.shot("preview");
+        dock.press("Discard");
+        let _ = dock.point("Close");
+        dock.visible("Close");
+        dock.visible("Discard");
+        dock.shot("after-discard");
+        dock.press("Close");
+        dock.expect("Edit layout");
+        assert!(background::read(root, 1).unwrap().is_none());
+        dock.press("Background");
+        dock.press("Pattern");
+        dock.press("Save background");
+        dock.press("Close");
+        dock.press("2");
+        dock.press("1");
+        let saved = background::read(root, 1).unwrap().unwrap();
+        assert_eq!(saved.layers[0].kind, background::Kind::Pattern);
+        assert!(background::read(root, 2).unwrap().is_none());
+        assert!(dock.host.applied().is_empty());
+    });
+}
+
+#[test]
+fn folder_navigation_keeps_execution_explicit() {
+    with_dock("folders", |_, dock| {
+        dock.press("Library");
+        dock.press("Folders");
+        dock.press("assets/");
+        dock.press("workspace/");
+        dock.enter("Find a preset or group", "FaDe-In");
+        dock.expect("Fade in");
+        assert!(!dock.labels().iter().any(|s| s.contains("Ease out title")));
+        dock.press("Up one folder");
+        dock.press("workspace/");
+        dock.settled_shot("filtered");
+        dock.press("*Fade in");
+        dock.expect("ID fade-in");
+        dock.press("Show on panel 1");
+        assert!(dock.host.applied().is_empty());
+        dock.press("Apply selected preset");
+        dock.applied("ffx");
+        assert_eq!(dock.host.presets().len(), 1);
+    });
+}
+
+#[test]
+fn managed_folder_only_registers_on_confirmation() {
+    with_dock("managed", |root, dock| {
+        let sub = root.join("assets/workspace/制作 Files");
+        fs::create_dir(&sub).unwrap();
+        let path = sub.join("Arrival.ffx");
+        fs::write(&path, b"local preset").unwrap();
+        fs::write(sub.join("Other.ffx"), b"other").unwrap();
+        let entries = || ty_plus_tiles::library::entries(root).unwrap();
+        let before = entries().len();
+        dock.press("Library");
+        dock.visible("Import .ffx");
+        dock.visible("Reload");
+        dock.settled_shot("actions");
+        dock.press("Reload");
+        dock.expect("Fade in");
+        dock.press("Folders");
+        dock.press("Browse workspace files");
+        dock.press("*fade-in.ffx");
+        dock.expect("ID fade-in");
+        dock.press("Back to library");
+        assert_eq!(entries().len(), before);
+        dock.press("制作 Files/");
+        dock.enter("Filter FFX files", "aRri");
+        dock.expect("Arrival.ffx");
+        assert!(!dock.labels().iter().any(|s| s.contains("Other.ffx")));
+        let _ = dock.point("Arrival.ffx");
+        dock.visible("Arrival.ffx");
+        dock.settled_shot("filtered");
+        dock.press("Arrival.ffx");
+        dock.press("Back to library");
+        assert_eq!(entries().len(), before);
+        dock.press("Arrival.ffx");
+        dock.press("Verify and register");
+        assert_eq!(entries().len(), before + 1);
+        dock.press("2");
+        dock.press("Place on panel 2");
+        dock.press("Show on panel 2");
+        assert!(dock.host.applied().is_empty());
+        dock.press("Apply selected preset");
+        dock.applied("ffx");
+        let writes = dock.host.presets();
+        assert_eq!(writes.len(), 1);
+        assert_eq!(writes[0].0, path);
+        assert_eq!(fs::read(path).unwrap(), b"local preset");
+    });
+}
+
+#[test]
+fn toolbar_preferences_follow_the_board() {
+    with_dock("toolbar", |root, dock| {
+        use ty_plus_tiles::workspace::toolbar::Toolbar;
+
+        dock.press("2");
+        dock.press("Toolbar");
+        dock.press("top-left");
+        dock.press("Toolbar");
+        dock.press("Use vertical toolbar");
+        let _ = dock.point("Collapse");
+        {
+            let tree = dock.ctx.accessibility();
+            let bounds = |label: &str| {
+                tree.nodes
+                    .iter()
+                    .map(|(_, n)| n)
+                    .find(|n| n.label() == Some(label))
+                    .unwrap()
+                    .bounds()
+                    .unwrap()
+            };
+            let a = bounds("Collapse");
+            let b = bounds("Widgets");
+            let c = bounds("Toolbar");
+            assert!(
+                a.y1 <= b.y0 && b.y1 <= c.y0 && a.x0 <= 12.0 && b.x0 <= 12.0 && c.x0 <= 12.0,
+                "{a:?} {b:?} {c:?}"
+            );
+        }
+        dock.settled_shot("vertical");
+        dock.press("Collapse");
+        dock.press("1");
+        dock.expect("Widgets");
+        dock.press("2");
+        dock.expect("Show tools");
+        let _ = dock.point("Show tools");
+        dock.visible("Show tools");
+        dock.settled_shot("collapsed");
+        let saved = Toolbar::read(root, 2).unwrap();
+        assert_eq!(saved.controls.position, "top-left");
+        assert!(saved.controls.collapsed && saved.controls.vertical);
+        assert!(!root.join("panels/panel-1.json").exists());
+        dock.press("Show tools");
+        dock.press("Widgets");
+        dock.expect("Back to layout");
+        dock.press("Back to layout");
+        dock.press("Done");
+        assert!(dock.host.applied().is_empty());
+    });
+}
+
+#[test]
+fn opening_a_sparse_background_is_not_an_edit() {
+    with_dock("sparse", |root, dock| {
+        let folder = root.join("workspaces/background");
+        fs::create_dir_all(&folder).unwrap();
+        let path = folder.join("background-2.json");
+        let bytes = br#"{"layers":[{"id":"dots","type":"pattern","enabled":true,"opacity":100}]}"#;
+        fs::write(&path, bytes).unwrap();
+        dock.press("2");
+        dock.press("Background");
+        dock.disallow("Save background");
+        dock.press("Close");
+        assert_eq!(fs::read(path).unwrap(), bytes);
+        assert!(dock.host.applied().is_empty());
+    });
+}
+
+#[test]
 fn two_layer_order_changes_the_actual_start_frames() {
     with_dock("order", |_, dock| {
         dock.host.select(vec![1, 5]);
         dock.open_slot(Slot::Fade);
         dock.press("Save fade");
-        dock.visible_text("Saved to this workspace");
+        dock.visible("Saved to this workspace");
         dock.expect("27.00–33.00 f");
         dock.press("Apply fade");
-        dock.visible_text("each of 2 layers");
+        dock.visible("each of 2 layers");
         let changes = dock.host.changes();
         assert_eq!(changes.len(), 1);
         assert_eq!(changes[0]["layers"], json!([1, 5]));
@@ -352,5 +543,63 @@ fn two_layer_order_changes_the_actual_start_frames() {
             changes[1]["frames"],
             json!([[24., 30., 100.], [3., 9., 100.]])
         );
+    });
+}
+
+#[test]
+fn anchor_gesture_requires_confirmation_and_respects_saved_switch() {
+    with_dock("anchor-gesture", |root, dock| {
+        const PAD: &str = "Drag to a side. Turn for a corner or reverse for center.";
+        dock.press("Adjust");
+        dock.press("Align");
+        dock.press("Anchor");
+        let (x, y) = dock.point(PAD);
+        let start = Instant::now();
+        dock.ctx.input.pointer = Some((x, y));
+        dock.ctx.input.down = true;
+        dock.ctx.input.pressed = true;
+        dock.frame();
+        dock.ctx.input.pointer = Some((x - 30., y));
+        dock.frame();
+        dock.ctx.input.pointer = Some((x - 30., y - 30.));
+        dock.frame();
+        dock.ctx.input.down = false;
+        dock.ctx.input.released = true;
+        dock.frame();
+        dock.settle();
+        dock.log("drag", "top-left anchor", start.elapsed());
+        dock.expect("Each source · left · top");
+        dock.expect("(240.000, 195.000)");
+        let _ = dock.point("Apply anchors");
+        dock.settled_shot("preview");
+        assert!(dock.host.applied().is_empty());
+        dock.press("Apply anchors");
+        dock.applied("align geometry");
+        assert_eq!(
+            dock.host.changes(),
+            vec![json!({"geometry":[{"layer":1,"position":[240.0,195.0],"anchor":[0.0,0.0]}]})]
+        );
+
+        dock.press("Setup");
+        dock.press("Anchor point gestures");
+        dock.press("Save");
+        let saved = ty_plus_tiles::preferences::Snapshot::read(root)
+            .unwrap()
+            .current()
+            .unwrap();
+        assert!(!saved.anchor_point && saved.alignment);
+        dock.press("Reload workspace");
+        dock.press("Adjust");
+        dock.press("Align");
+        dock.press("Anchor");
+        assert!(!dock
+            .labels()
+            .iter()
+            .any(|s| s.contains("Drag to a side") || s.contains("Turn for corners")));
+        dock.press("SE");
+        dock.expect("Each source · right · bottom");
+        dock.press("Position");
+        dock.expect("Drag · Turn to distribute");
+        assert_eq!(dock.host.applied().len(), 1);
     });
 }

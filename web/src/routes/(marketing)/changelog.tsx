@@ -3,7 +3,7 @@ import { Badge, Button, cx, Notice } from "@ty-plus/ui";
 import { Trans, useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
 import { i18n } from "../../i18n";
-import { formatPublishedDate } from "../../lib/catalog/format";
+import { formatPublishedDate } from "../../lib/catalog/presentation/format";
 import { releaseExcerpt } from "../../lib/release-excerpt";
 import {
 	classifyChannel,

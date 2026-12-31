@@ -164,6 +164,7 @@ impl Dock {
             .collect::<Vec<_>>();
         assert_eq!(areas.len(), 2);
         assert!(areas[0].y1 <= areas[1].y0);
+        self.visible("Drag to move.");
         self.shot("operation-mixed");
         self.key(cpui::Key::Tab);
         self.key(cpui::Key::Enter);
@@ -282,7 +283,7 @@ impl Dock {
             Curve::load(curve.definition.as_ref().unwrap().as_bytes()).unwrap()
         );
         assert_eq!(plan.target.layers, [27].into());
-        assert_eq!(plan.changes.before.stream, "Layer 27 / Opacity");
+        assert_eq!(plan.changes.segments[0].before.stream, "Layer 27 / Opacity");
         self.log(
             "verified",
             "Easing · Arc · Layer 27 / Opacity",

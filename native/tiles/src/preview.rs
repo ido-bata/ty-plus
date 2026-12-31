@@ -33,7 +33,7 @@ fn unavailable() -> Failed {
     )
 }
 
-fn decode(root: &Path, path: &Path) -> Result<Preview, Failed> {
+fn decode(root: &Path, path: &Path, thumbnail: bool) -> Result<Preview, Failed> {
     let file = assets::managed_file(root, path).map_err(|_| unavailable())?;
     let format = ImageFormat::from_path(&file).map_err(|_| unavailable())?;
     if !matches!(
@@ -67,7 +67,11 @@ fn decode(root: &Path, path: &Path) -> Result<Preview, Failed> {
     if image.as_bytes().len() as u64 > DECODED {
         return Err(unavailable());
     }
-    let small = image.thumbnail(THUMBNAIL, THUMBNAIL).into_rgba8();
+    let small = if thumbnail {
+        image.thumbnail(THUMBNAIL, THUMBNAIL).into_rgba8()
+    } else {
+        image.into_rgba8()
+    };
     Ok(Preview {
         width: small.width(),
         height: small.height(),
@@ -82,19 +86,25 @@ fn decode(root: &Path, path: &Path) -> Result<Preview, Failed> {
 pub fn read(root: &Path, entry: &Entry) -> Result<Option<Preview>, Failed> {
     let root = selected_root(root)?;
     if let Some(image) = entry.picture.as_deref().or(entry.icon.as_deref()) {
-        return decode(&root, Path::new(image)).map(Some);
+        return decode(&root, Path::new(image), true).map(Some);
     }
     if let Some(file) = &entry.path {
         let paths = assets::siblings(&root, Path::new(file)).map_err(|_| unavailable())?;
         if let Some(path) = paths.first() {
-            return decode(&root, path).map(Some);
+            return decode(&root, path, true).map(Some);
         }
     }
     Ok(None)
 }
 
+/// Full-resolution pixels for a managed image used as a surface, not a
+/// thumbnail. Same managed-file and format limits as `read`.
+pub fn surface(root: &Path, path: &Path) -> Result<Preview, Failed> {
+    decode(&selected_root(root)?, path, false)
+}
+
 pub fn replace(root: &Path, entry: &Entry, path: &Path, icon: bool) -> Result<String, Failed> {
-    let preview = decode(&selected_root(root)?, path)?;
+    let preview = decode(&selected_root(root)?, path, true)?;
     library::edit(
         root,
         entry,

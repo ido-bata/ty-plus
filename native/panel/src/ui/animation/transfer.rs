@@ -33,6 +33,7 @@ pub fn shape(ui: &mut Ui<'_>, curve: &mut Curve, busy: bool) -> [Response; 2] {
             *curve = Curve {
                 outgoing: handle,
                 incoming: handle,
+                label: curve.label,
             };
         }
         [reverse, ease]
@@ -46,21 +47,38 @@ fn interpolation(side: Side) -> String {
     }
 }
 
-pub fn handles(plan: &EasingPlan) -> [String; 3] {
-    let change = &plan.changes;
-    [
-        format!(
+pub fn handles(plan: &EasingPlan) -> Vec<String> {
+    let mut lines = Vec::new();
+    let many = plan.changes.segments.len() > 1;
+    for (index, change) in plan.changes.segments.iter().enumerate() {
+        if many {
+            lines.push(format!(
+                "Interval {} · Keys {}–{}",
+                index + 1,
+                change.before.first.index,
+                change.before.last.index
+            ));
+        }
+        lines.push(format!(
             "Out · {} → {}",
             interpolation(change.before.first.outgoing),
             interpolation(change.outgoing)
-        ),
-        format!(
+        ));
+        lines.push(format!(
             "In · {} → {}",
             interpolation(change.before.last.incoming),
             interpolation(change.incoming)
-        ),
-        "Only the two inner sides change. Times and values stay in place.".into(),
-    ]
+        ));
+    }
+    lines.push(
+        if many {
+            "Every interval's inner sides change. Times and values stay in place."
+        } else {
+            "Only the two inner sides change. Times and values stay in place."
+        }
+        .into(),
+    );
+    lines
 }
 
 #[derive(Default)]
@@ -105,9 +123,15 @@ impl Preview {
         if self.plan().is_some_and(|plan| plan.definition != curve) {
             let old = self.plan.take().ok_or(Failed::Expired)?;
             self.revision = self.revision.wrapping_add(1);
+            let befores = old
+                .changes
+                .segments
+                .iter()
+                .map(|change| change.before.clone())
+                .collect();
             self.plan = Some(
                 curve
-                    .preview(old.target, old.changes.before)
+                    .preview(old.target, befores)
                     .map_err(|message| Failed::Unchanged(message.into()))?,
             );
             return Ok(true);

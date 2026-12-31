@@ -7,7 +7,8 @@ use std::{
     sync::OnceLock,
 };
 pub use ty_plus_workspace::{
-    board::{Board, Change, Grid, Widget},
+    background,
+    board::{toolbar, Board, Change, Grid, Widget},
     generation::Running,
     layout::Rect,
     subscription::{Channel, Subscription},

@@ -3,12 +3,14 @@
 mod transfer;
 use super::grid::{Frame, Tab};
 use super::{
+    background::{self, edit, Data},
     navigation::labels::tr,
     preferences::{Action, Editor},
 };
 use crate::dock::Lease;
-use cpui::Ui;
+use cpui::{Bitmap, Ui};
 use std::{
+    collections::BTreeSet,
     path::{Path, PathBuf},
     sync::{
         mpsc::{channel, Receiver, TryRecvError},
@@ -19,10 +21,15 @@ use transfer::Transfer;
 use ty_plus_tiles::{
     load_ffx,
     preferences::{Failure, Saved, Snapshot},
+    preview::{self, Preview},
     reason,
     settings::Settings,
     updates,
-    workspace::{Board, Change, Channel, Choice, Location, Subscription},
+    workspace::{
+        background::{Background, Source},
+        toolbar::{Controls, Toolbar, POSITIONS},
+        Board, Change, Channel, Choice, Location, Subscription,
+    },
     Failed, FfxTile,
 };
 
@@ -52,6 +59,7 @@ pub fn workspace_body<'a>(
 pub enum Request {
     Preferences(Action),
     Subscribe(Subscription, Channel),
+    Toolbar(Toolbar, Controls),
     Backup(PathBuf),
     Update(updates::Action<'static>),
     Switch(u8),
@@ -59,6 +67,7 @@ pub enum Request {
     Choose(Choice),
     Export(PathBuf),
     Edit(Change),
+    Background(Box<edit::Save>),
 }
 
 enum Load {
@@ -90,12 +99,14 @@ fn unknown_settings() -> Failed {
 struct Page {
     named: Result<Vec<ty_plus_tiles::library::Recipe>, Failed>,
     subscription: Result<Subscription, String>,
+    toolbar: Result<Toolbar, String>,
     items: Result<ty_plus_tiles::library::PanelItems, Failed>,
     root: PathBuf,
     number: u8,
     tiles: Vec<FfxTile>,
     settings: Settings,
     board: Option<Arc<Board>>,
+    background: Option<Arc<Data>>,
     notice: String,
     focus: Option<FfxTile>,
     reveal: Option<String>,
@@ -158,15 +169,19 @@ fn read(
     let items = ty_plus_tiles::library::panel_items(&root, number);
     let settings = Settings::read(&root);
     let subscription = Subscription::read(&root).map_err(|error| error.to_string());
+    let toolbar = Toolbar::read(&root, number).map_err(|error| error.to_string());
+    let background = background::load(&root, number);
     Ok(Page {
         named: ty_plus_tiles::library::named_recipes(&root),
         subscription,
+        toolbar,
         items,
         root,
         number,
         tiles,
         settings,
         board,
+        background,
         notice,
         focus: None,
         reveal: None,
@@ -198,11 +213,15 @@ fn location() -> Result<Location, Failed> {
     Err(Failed::Expired)
 }
 
+type PreviewReply = (String, Option<Preview>);
+
 pub struct Shelf {
     pub operation_query: String,
     pub named: Result<Vec<ty_plus_tiles::library::Recipe>, Failed>,
     pub appearance: Editor,
     subscription: Option<Result<Subscription, String>>,
+    toolbar: Option<Result<Toolbar, String>>,
+    toolbar_settings: bool,
     next_channel: Option<Channel>,
     pub items: Result<ty_plus_tiles::library::PanelItems, Failed>,
     offer: Option<Box<updates::Review<'static>>>,
@@ -210,6 +229,13 @@ pub struct Shelf {
     pub tiles: Vec<FfxTile>,
     pub number: u8,
     pub status: String,
+    background_edit: Option<edit::Editor>,
+    background_doc: Option<Background>,
+    background_data: Option<Arc<Data>>,
+    preview_images: background::Images,
+    preview_tried: BTreeSet<String>,
+    preview_pending: Option<Receiver<PreviewReply>>,
+    preview_cache: Option<(String, Bitmap)>,
     tabs: [Tab; 5],
     reveal: Option<String>,
     location: fn() -> Result<Location, Failed>,
@@ -226,6 +252,8 @@ impl Default for Shelf {
             named: Ok(vec![]),
             appearance: Editor::default(),
             subscription: None,
+            toolbar: None,
+            toolbar_settings: false,
             next_channel: None,
             offer: None,
             root: None,
@@ -233,6 +261,13 @@ impl Default for Shelf {
             items: Ok(Default::default()),
             number: 1,
             status: String::new(),
+            background_edit: None,
+            background_doc: None,
+            background_data: None,
+            preview_images: Default::default(),
+            preview_tried: Default::default(),
+            preview_pending: None,
+            preview_cache: None,
             tabs: Default::default(),
             reveal: None,
             location,
@@ -276,6 +311,14 @@ impl Shelf {
         if self.busy() {
             return;
         }
+        if self
+            .background_edit
+            .as_ref()
+            .is_some_and(edit::Editor::dirty)
+            && !matches!(&request, Request::Background(_))
+        {
+            return;
+        }
         let root = self.root.clone();
         self.offer = None;
         self.status = match &request {
@@ -293,7 +336,9 @@ impl Shelf {
                 | Request::Preferences(_)
                 | Request::Backup(_)
                 | Request::Subscribe(_, _)
+                | Request::Toolbar(_, _)
                 | Request::Edit(_)
+                | Request::Background(_)
         ) {
             root.clone()
         } else {
@@ -316,9 +361,11 @@ impl Shelf {
             Request::Edit(_)
             | Request::Update(_)
             | Request::Subscribe(_, _)
+            | Request::Toolbar(_, _)
             | Request::Preferences(_)
             | Request::Export(_)
-            | Request::Backup(_) => self.number,
+            | Request::Backup(_)
+            | Request::Background(_) => self.number,
         };
         if matches!(request, Request::Show(..)) {
             self.tab().chosen = None;
@@ -421,7 +468,14 @@ impl Shelf {
                                 .and_then(|location| location.settings_root())
                                 .is_ok_and(|selected| selected == path)
                     };
-                    if matches!(other, Request::Edit(_) | Request::Subscribe(_, _)) && !current() {
+                    if matches!(
+                        other,
+                        Request::Edit(_)
+                            | Request::Subscribe(_, _)
+                            | Request::Toolbar(_, _)
+                            | Request::Background(_)
+                    ) && !current()
+                    {
                         return Err(Failed::Expired);
                     }
                     if let Request::Show(_, entry) = other {
@@ -429,6 +483,11 @@ impl Shelf {
                     } else if let Request::Export(destination) = other {
                         let saved = locate()?.export(&path, &destination, active)?;
                         notice = format!("Library pack saved to {}.", saved.display());
+                    } else if let Request::Toolbar(snapshot, next) = other {
+                        snapshot
+                            .save(&path, next, current)
+                            .map_err(|error| Failed::Unchanged(error.to_string()))?;
+                        notice = "Toolbar saved.".into();
                     } else if let Request::Subscribe(settings, channel) = other {
                         settings
                             .save(&path, channel, current)
@@ -437,6 +496,15 @@ impl Shelf {
                             "Saved the {} subscription. No update installed.",
                             channel.key()
                         );
+                    } else if let Request::Background(save) = other {
+                        ty_plus_tiles::workspace::background::save(
+                            &path,
+                            save.panel,
+                            &save.next,
+                            save.previous.as_ref(),
+                        )
+                        .map_err(|error| Failed::Unchanged(error.to_string()))?;
+                        notice = "Background saved.".into();
                     } else if let Request::Edit(change) = other {
                         let mut board = previous.as_deref().ok_or(Failed::Expired)?.clone();
                         let success = match change {
@@ -621,18 +689,39 @@ impl Shelf {
             self.next_channel = None;
         }
         self.subscription = Some(page.subscription);
+        self.toolbar = Some(page.toolbar);
+        self.toolbar_settings = false;
         if self.root.as_ref() != Some(&page.root) {
             self.operation_query.clear();
             self.tabs = Default::default();
             self.source.clear();
             self.destination.clear();
+            self.background_edit = None;
+            self.background_data = None;
         }
+        self.clear_background_preview();
         self.number = page.number;
+        if self
+            .background_edit
+            .as_ref()
+            .is_some_and(|editor| editor.panel() != self.number)
+        {
+            self.background_edit = None;
+        }
         self.named = page.named;
         self.root = Some(page.root);
         self.tiles = page.tiles;
         self.items = page.items;
-        self.tabs[usize::from(self.number - 1)].install(page.board, &self.tiles);
+        self.background_doc = page.background.as_ref().map(|data| data.document().clone());
+        self.background_data = page.background.clone();
+        let background = page.background.map(|data| {
+            let data: Arc<dyn super::grid::Backdrop> = data;
+            data
+        });
+        self.tabs[usize::from(self.number - 1)].install(page.board, &self.tiles, background);
+        if let Some(editor) = self.background_edit.as_mut() {
+            editor.observe(self.background_doc.clone());
+        }
         self.reveal = page.reveal;
         if self.reveal.is_some() && page.focus.is_none() {
             // A named operation opens a review from the grid, never an FFX action.
@@ -921,6 +1010,109 @@ impl Shelf {
         None
     }
 
+    pub fn toolbar(&mut self, ui: &mut Ui<'_>, busy: bool, anchor: &str) -> Option<Request> {
+        if self.editing_layout() || self.background_editing() {
+            return None;
+        }
+        let Some(Ok(state)) = &self.toolbar else {
+            if anchor == "bottom" && matches!(&self.toolbar, Some(Err(_))) {
+                ui.text(tr(
+                    ui,
+                    "Cannot read toolbar settings. Repair the panel file, then reload.",
+                ))
+                .text_sm()
+                .w_fill();
+            }
+            return None;
+        };
+        let c = state.controls;
+        let location = if c.position.ends_with("-bottom") || c.position.starts_with("bottom-") {
+            "bottom"
+        } else if matches!(c.position, "left-center" | "right-center") {
+            "middle"
+        } else {
+            "top"
+        };
+        if location != anchor {
+            return None;
+        }
+        let right = c.position.starts_with("right-") || c.position.ends_with("-right");
+        let centered = matches!(c.position, "top-center" | "bottom-center");
+        let narrow = ui.available_width() < 220.;
+        let mut next = c;
+        let mut widget = false;
+        let strip = if c.vertical || narrow {
+            ui.column()
+        } else {
+            ui.row()
+        };
+        let strip = if right {
+            strip.self_end()
+        } else if centered {
+            strip.self_center()
+        } else {
+            strip.self_start()
+        };
+        strip.gap(3).disabled(busy).children(|ui| {
+            let toggle = if c.collapsed {
+                "Show tools"
+            } else {
+                "Collapse"
+            };
+            if ui.button(tr(ui, toggle)).small().clicked() {
+                next.collapsed = !c.collapsed;
+            }
+            if !c.collapsed {
+                widget = ui.button(tr(ui, "Widgets")).small().clicked();
+                if ui.button(tr(ui, "Toolbar")).small().clicked() && !busy {
+                    self.toolbar_settings = !self.toolbar_settings;
+                }
+            }
+        });
+        if self.toolbar_settings && !c.collapsed {
+            ui.text(tr(ui, "Toolbar position")).text_sm().w_fill();
+            for positions in POSITIONS.chunks(if narrow { 1 } else { 2 }) {
+                ui.row().gap(3).w_fill().disabled(busy).children(|ui| {
+                    for &position in positions {
+                        if super::navigation::tab(ui, position, position == c.position, busy)
+                            .clicked()
+                        {
+                            next.position = position;
+                        }
+                    }
+                });
+            }
+            let orientation = if c.vertical {
+                "Use horizontal toolbar"
+            } else {
+                "Use vertical toolbar"
+            };
+            if ui
+                .button(tr(ui, orientation))
+                .small()
+                .disabled(busy)
+                .clicked()
+            {
+                next.vertical = !c.vertical;
+            }
+        }
+        if !busy && next != c {
+            return Some(Request::Toolbar(state.clone(), next));
+        }
+        if widget && !busy {
+            let tab = self.tab();
+            if tab.board.is_some() {
+                tab.cancel_draft();
+                tab.unlocked = true;
+                tab.widget_picker = Some(Default::default());
+                self.toolbar_settings = false;
+                self.status.clear();
+                ui.waker().wake();
+            }
+        }
+        None
+    }
+
     pub fn tabs(&mut self, ui: &mut Ui<'_>, busy: bool) -> Option<Request> {
         let locked = busy || self.dirty_layout() || self.tab().dragging();
         let next = super::navigation::panels(ui, self.number, locked)
@@ -937,22 +1129,165 @@ impl Shelf {
         if self.tab().board.is_some() {
             let tab = self.tab();
             let label = if tab.unlocked { "Done" } else { "Edit layout" };
-            if ui
-                .button(tr(ui, label))
-                .small()
-                .ghost()
-                .disabled(locked)
-                .clicked()
-            {
+            if ui.button(tr(ui, label)).small().disabled(locked).clicked() {
                 tab.cancel_draft();
-                tab.choosing_widget = false;
+                tab.widget_picker = None;
                 tab.unlocked = !tab.unlocked;
-                if !tab.unlocked && tab.chosen().is_some() {
+                if tab.unlocked {
+                    self.status.clear();
+                } else if tab.chosen().is_some() {
                     self.status = "Check the selected preset and layers before applying.".into();
                 }
             }
         }
+        if ui
+            .button(tr(ui, "Background"))
+            .small()
+            .ghost()
+            .disabled(locked || self.tab().unlocked)
+            .clicked()
+        {
+            self.background_edit =
+                Some(edit::Editor::open(self.number, self.background_doc.clone()));
+        }
         next
+    }
+
+    pub fn background_editing(&self) -> bool {
+        self.background_edit.is_some()
+    }
+
+    fn clear_background_preview(&mut self) {
+        self.preview_images.clear();
+        self.preview_tried.clear();
+        self.preview_pending = None;
+        self.preview_cache = None;
+    }
+
+    /// Composite the editor's draft so layer edits are visible before saving.
+    /// The UI thread does no file I/O; the worker decodes images through the
+    /// same managed-file checks as the committed surface.
+    fn background_preview(&mut self, ui: &Ui<'_>) -> Option<Bitmap> {
+        const WIDTH: u32 = 640;
+        const HEIGHT: u32 = 360;
+        let editor = self.background_edit.as_ref()?;
+        let root = self.root.as_ref()?;
+        let empty = background::Images::new();
+        let saved = self
+            .background_data
+            .as_ref()
+            .map(|data| data.images())
+            .unwrap_or(&empty);
+        let paths: BTreeSet<_> = editor
+            .doc
+            .enabled()
+            .filter(|layer| layer.image_source != Some(Source::Url))
+            .filter_map(|layer| layer.image_path.as_deref().map(str::trim))
+            .filter(|path| !path.is_empty())
+            .collect();
+        self.preview_tried
+            .retain(|path| paths.contains(path.as_str()));
+        self.preview_images
+            .retain(|path, _| paths.contains(path.as_str()));
+        if let Some(rx) = &self.preview_pending {
+            match rx.try_recv() {
+                Ok((path, image)) => {
+                    self.preview_pending = None;
+                    if paths.contains(path.as_str()) {
+                        self.preview_tried.insert(path.clone());
+                        if let Some(image) = image {
+                            self.preview_images
+                                .insert(path, (image.width, image.height, image.rgba));
+                            self.preview_cache = None;
+                        }
+                    }
+                }
+                Err(TryRecvError::Disconnected) => self.preview_pending = None,
+                Err(TryRecvError::Empty) => {}
+            }
+        }
+        if self.preview_pending.is_none() && saved.len() + self.preview_images.len() < 16 {
+            if let Some(path) = paths
+                .into_iter()
+                .find(|path| !saved.contains_key(*path) && !self.preview_tried.contains(*path))
+            {
+                let path = path.to_owned();
+                self.preview_tried.insert(path.clone());
+                let root = root.clone();
+                let wake = ui.waker();
+                let (send, recv) = channel();
+                if std::thread::Builder::new()
+                    .spawn(move || {
+                        let image = preview::surface(&root, Path::new(&path)).ok();
+                        if send.send((path, image)).is_ok() {
+                            wake.wake();
+                        }
+                    })
+                    .is_ok()
+                {
+                    self.preview_pending = Some(recv);
+                }
+            }
+        }
+        let theme = ui.theme();
+        let base = [
+            (theme.background.r * 255.).round() as u8,
+            (theme.background.g * 255.).round() as u8,
+            (theme.background.b * 255.).round() as u8,
+        ];
+        let signature = format!("{:?}:{base:?}", editor.doc);
+        if let Some((cached, bitmap)) = &self.preview_cache {
+            if *cached == signature {
+                return Some(bitmap.clone());
+            }
+        }
+        let extra = &self.preview_images;
+        let lookup = |path: &str| {
+            saved
+                .get(path)
+                .cloned()
+                .or_else(|| extra.get(path).cloned())
+        };
+        let (w, h, rgba) = ty_plus_tiles::workspace::background::surface(
+            &editor.doc,
+            WIDTH,
+            HEIGHT,
+            1.0,
+            base,
+            &lookup,
+        )?;
+        let bitmap = Bitmap::from_rgba(w, h, rgba)?;
+        self.preview_cache = Some((signature, bitmap.clone()));
+        Some(bitmap)
+    }
+
+    /// Draw the open background editor. `Some` carries the request to start;
+    /// closing the editor clears the state and returns `None`.
+    pub fn background_ui(&mut self, ui: &mut Ui<'_>, busy: bool) -> Option<Request> {
+        let preview = self.background_preview(ui);
+        if self.preview_pending.is_some() {
+            ui.text(tr(ui, "Loading image…")).text_sm().muted().w_fill();
+        } else if self
+            .preview_tried
+            .iter()
+            .any(|path| !self.preview_images.contains_key(path))
+        {
+            ui.text(tr(
+                ui,
+                "Check the image path in workspace assets or downloads.",
+            ))
+            .text_sm()
+            .w_fill();
+        }
+        match self.background_edit.as_mut()?.ui(ui, busy, preview) {
+            Some(edit::Outcome::Save(save)) => Some(Request::Background(save)),
+            Some(edit::Outcome::Close) => {
+                self.background_edit = None;
+                self.clear_background_preview();
+                None
+            }
+            None => None,
+        }
     }
 
     pub fn query(&self) -> &str {
@@ -1021,12 +1356,22 @@ impl Shelf {
             .is_none_or(|board| board.cells().next().is_none())
     }
 
+    pub fn picking_widget(&self) -> bool {
+        self.editing_layout()
+            && self.tabs[usize::from(self.number - 1)]
+                .widget_picker
+                .is_some()
+    }
+
     pub(super) fn editing_layout(&self) -> bool {
         self.tabs[usize::from(self.number - 1)].unlocked
     }
 
     pub(super) fn dirty_layout(&self) -> bool {
-        self.editing_layout() && self.tabs[usize::from(self.number - 1)].dirty()
+        self.background_edit
+            .as_ref()
+            .is_some_and(edit::Editor::dirty)
+            || (self.editing_layout() && self.tabs[usize::from(self.number - 1)].dirty())
     }
 
     pub fn cancel_drag(&mut self) {

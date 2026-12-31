@@ -1,11 +1,13 @@
-import webDeployment from "../../deployment.json";
+// vite.config.ts defines VITE_TY_PLUS_SITE_ORIGIN from deployment.json for
+// every Vite build; the literal fallback only covers non-Vite runners
+// (vitest). Keep it in sync with web/deployment.json production.origin —
+// `vite dev` cannot import the registry JSON inside the workerd runner.
+const FALLBACK_SITE_ORIGIN = "https://ty-plus-web.ty-plus-catalog.workers.dev";
 
 /** Canonical external destinations for the official site. */
 export const SITE = {
 	name: "ty-plus",
-	url:
-		import.meta.env?.VITE_TY_PLUS_SITE_ORIGIN ||
-		webDeployment.production.origin,
+	url: import.meta.env?.VITE_TY_PLUS_SITE_ORIGIN || FALLBACK_SITE_ORIGIN,
 	repo: "https://github.com/ido-bata/ty-plus",
 	releases: "https://github.com/ido-bata/ty-plus/releases",
 	latestRelease: "https://github.com/ido-bata/ty-plus/releases/latest",

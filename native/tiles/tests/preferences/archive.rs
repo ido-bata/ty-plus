@@ -202,6 +202,24 @@ fn backup_reopens_all_panels_and_reuses_the_named_operation_on_a_new_composition
     let base = run.path();
     let (location, root) = create(base);
     populate(&root);
+    let browser = "widgets/state/directory-browser.json";
+    fs::create_dir_all(root.join("widgets/state")).unwrap();
+    let catalog = br#"{ "version":1, "rows":[{"id":"panel-2","future":true}] }"#;
+    fs::write(root.join(browser), catalog).unwrap();
+    fs::create_dir_all(root.join("panels")).unwrap();
+    for n in 1..=5 {
+        let doc = serde_json::json!({
+            "version": 1,
+            "controlPanel": {
+                "position": "bottom-right",
+                "orientation": "vertical",
+                "collapsed": n % 2 == 0,
+            },
+            "extra": n,
+        });
+        fs::write(root.join(format!("panels/panel-{n}.json")), doc.to_string()).unwrap();
+    }
+    fs::write(root.join("panels/panel-6.json"), b"{}").unwrap();
     let visible = || base.is_dir();
     let old_tile = ty_plus_tiles::load_ffx(&root, 1).unwrap().remove(0);
     let before = fs::read(root.join("workspaces/background/background-1.json")).unwrap();
@@ -215,6 +233,7 @@ fn backup_reopens_all_panels_and_reuses_the_named_operation_on_a_new_composition
         "downloads/motion-r1/.ty-plus-receipt.json",
         "cache/approval.json",
         "assets/workspace/footage/clip.mov",
+        "panels/panel-6.json",
     ] {
         assert!(!backup.join("data").join(name).exists());
     }
@@ -235,6 +254,8 @@ fn backup_reopens_all_panels_and_reuses_the_named_operation_on_a_new_composition
     assert_eq!(restored, location.open(Choice::Resume, visible).unwrap());
     assert_ne!(restored, root);
     assert_ne!(restored, other);
+    assert_eq!(fs::read(restored.join(browser)).unwrap(), catalog);
+    assert_eq!(fs::read(root.join(browser)).unwrap(), catalog);
     assert!(!old.visible());
     assert!(library::named_recipes(&other).unwrap().is_empty());
     for n in 1..=5 {
@@ -242,6 +263,11 @@ fn backup_reopens_all_panels_and_reuses_the_named_operation_on_a_new_composition
         assert_eq!(
             fs::read(restored.join(&layout)).unwrap(),
             fs::read(root.join(&layout)).unwrap()
+        );
+        let chrome = format!("panels/panel-{n}.json");
+        assert_eq!(
+            fs::read(restored.join(&chrome)).unwrap(),
+            fs::read(root.join(&chrome)).unwrap()
         );
         let background: serde_json::Value = serde_json::from_slice(
             &fs::read(restored.join(format!("workspaces/background/background-{n}.json"))).unwrap(),

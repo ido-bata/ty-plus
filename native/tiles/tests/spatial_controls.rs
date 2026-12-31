@@ -280,7 +280,7 @@ fn installed_align_and_anchor_widgets_have_independent_click_targets() {
     fs::write(root.join("workspaces/workspace-1.json"), layout.to_string()).unwrap();
     let mut view = Placements::default();
     view.tab
-        .install(Tab::resume(None, Board::read(&root, 1).unwrap()), &[]);
+        .install(Tab::resume(None, Board::read(&root, 1).unwrap()), &[], None);
     let mut ctx = Context::new(Theme::dark());
     let mut surface = Offscreen::new(240., 160., 1.).unwrap();
     for _ in 0..3 {

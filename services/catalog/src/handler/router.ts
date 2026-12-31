@@ -58,6 +58,7 @@ const MIME_BY_EXTENSION: Record<string, string> = {
 	".ffx": "application/octet-stream",
 	".jsx": "text/javascript",
 	".json": "application/json",
+	".md": "text/markdown; charset=utf-8",
 	".png": "image/png",
 	".txt": "text/plain",
 	".webp": "image/webp",

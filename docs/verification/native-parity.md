@@ -12,14 +12,14 @@
 | UC-A04 | AE 再起動をまたぐ host bundle 常駐/self-heal | mac:自動PASS(AE2027 dev-0140@6ac4db15) / win:自動PASS | #1121 | 通常操作のホスト接続に aepic を使用 | なし | 未 | 旧版の常駐処理が受け持つ復旧を再起動後に確認 | 未実施 |
 | UC-A05 | パネルを閉じて再度開く（10 回連続） | 未実施 | #1121 | 非表示を検出した時点で要求を失効。表示世代の切替で旧要求を退役させることを display::tests で検査。検出前の再表示は未保証 | 未接 | 要求 | 10 回連続開閉時の重複実行、応答とメモリを測定 | 未実施 |
 | UC-B01 | preset を tile として配置（toolbar/catalog/drag） | mac:自動PASS(AE2027 dev-0140@6ac4db15。作成dialog経路のみ。catalog/drag は未カバー) / win:未実施 | #1121 | 登録から配置先を選択し、複数のパネルに配置 | 一部 | 入力 | 従来の入力経路からも同じ結果に到達できるか確認 | 未実施 |
-| UC-B02 | widget を Add Widget dialog から追加 | mac:自動PASS(AE2027 dev-0140@6ac4db15) / win:未実施 | #1121 | 既存のウィジェットを復元 | なし | 移行 | 目的のウィジェットを追加して保存・再読込 | 未実施 |
+| UC-B02 | widget を Add Widget dialog から追加 | mac:自動PASS(AE2027 dev-0140@6ac4db15) / win:未実施 | #1121 | ボードの配置編集中にウィジェットを選んで追加し、配置を保存 | 接続 | 入力 | AE の実ドックで追加後のフォーカスを確認 | 未実施 |
 | UC-B03 | tile 移動・リサイズ・削除・複製 | mac:自動PASS(AE2027 dev-0140@6ac4db15。移動+リサイズ。削除・複製は未カバー) / win:未実施 | #1121 | 配置別の移動・サイズ変更・複製と確認後の単体取り外し | 接続 | 配置 | 旧位置・別の複製・登録を取り違えないことを実ドックで確認 | 未実施 |
 | UC-B04 | grid 設定（cell/gap/radius）変更 → live 反映 → reload 後維持 | win:自動PASS / mac:自動PASS(AE2027 dev-0140@6ac4db15) | #1121 | workspace.grid の一辺・間隔・角丸を読み直し、描画と押下に共用 | 一部 | 配置 | 設定画面からの保存と即時反映を接続 | 未実施 |
 | UC-B05 | レイアウトスナップショット保存→変更→復元→削除 | mac:自動PASS(AE2027 dev-0140@6ac4db15) / win:未実施 | #1121 | 各面に位置を一つ保存・削除・復元。構成変更後は旧世代を拒否 | 一部 | 配置 | 複数保存と管理を確認 | 未実施 |
 | UC-B06 | Undo/Redo | mac:自動PASS(AE2027 dev-0140@6ac4db15。widget tile move の undo/redo) / win:未実施 | #1121 | 配置の Undo と Redo を AE の Undo から分離 | 接続 | 配置 | 実ドックの再読込、編集ロックと同時の挙動を確認 | 未実施 |
 | UC-B07 | 複数パネル間の preset 配置移動 | 未実施 | #1121 | 同一 ID の複製を区別し、移動先を確保してから元の配置を外す | 一部 | 配置 | 途中終了時に両面に残る配置の回復と移動の取り消し | 未実施 |
-| UC-B08 | 背景エディタで color/pattern/image レイヤー編集 | 未実施 | #1121 | 画像の代替に名前を表示 | なし | 未 | 背景レイヤーの画像・色・パターンと保存復元を確認 | 未実施 |
-| UC-B09 | ControlPanel collapse/向き/位置変更 → reload 後維持 | mac:自動PASS(AE2027 dev-0140@6ac4db15。collapse state) / win:未実施 | #1121 | 操作面を幅に合わせて組み替え | なし | 未 | 折り畳み・向き・位置を保存し再表示 | 未実施 |
+| UC-B08 | 背景エディタで color/pattern/image レイヤー編集 | 未実施 | #1121 | 保存済み背景文書を読み、color/pattern/image レイヤーを device pixel で合成して盤面背面へ描画。画像は管理ファイル検査つきの全解像度デコードで、URL・欠落・破損は層を飛ばす。盤面タブの「背景」からレイヤーの追加・並べ替え・削除・色/パターン/画像の編集を行い、読み込み時の文書を照合して原子的に保存する。編集中の下書きはエディタ内の合成プレビューへ即時反映され、盤面背面への反映は保存後になる | 一部 | 入力・保存 | 実ドックで画像の合成、欠落時の代替表示、再起動後の復元を確認 | 未実施 |
+| UC-B09 | ControlPanel collapse/向き/位置変更 → reload 後維持 | mac:自動PASS(AE2027 dev-0140@6ac4db15。collapse state) / win:未実施 | #1121 | ボードごとに折り畳み・向き・位置を保存。ツールバーは浮かせず、ボード内の上・中・下段に表示 | 一部 | 未 | 7 条件で配置と操作を再確認。AE の実ドックでの表示は未確認 | 未実施 |
 | UC-B10 | Layout Lock widget で編集ロック | mac:自動PASS(AE2027 dev-0140@6ac4db15) / win:未実施 | #1121 | 編集を許可したパネルだけで配置を変更 | 一部 | 配置 | ウィジェットからの切替と再起動後の状態を確認 | 未実施 |
 | UC-B11 | 破損 workspace-N.json で起動・編集 | mac:自動PASS(AE2027 dev-0140@6ac4db15。起動側のみ。編集 gesture は未カバー) / win:未実施 | #1121 | 未知形式や不正座標の上書きを拒否 | 一部 | 配置 | 原本を保全した復旧から再編集まで確認 | 未実施 |
 | UC-C01 | Local preset 作成（path 指定）→ presets.json + tile | mac:自動PASS(AE2027 dev-0140@6ac4db15。missing asset 拒否・footage 推論・duplicate path → distinct record) / win:未実施 | #1124 | 管理下の既存ファイルを検証し、種別と参照を登録 | 一部 | 登録 | 種類別の作成・実行可否と実機への反映を確認 | 未実施 |
@@ -39,15 +39,15 @@
 | UC-C15 | preset asset 欠落時の検出 | mac:自動PASS(AE2027 dev-0140@6ac4db15) / win:自動PASS | #1124 | 素材欠落を検出し再指定を検査 | 一部 | 適用 | 同じセッションで復旧から再実行を確認 | 未実施 |
 | UC-C16 | 破損 presets.json で起動・編集 | mac:自動PASS(AE2027 dev-0140@6ac4db15) / win:自動PASS | #1124 | 破損と未知形式は上書きせず中止 | 一部 | 登録 | 保全したデータからの復旧・編集を確認 | 未実施 |
 | UC-C17 | preset catalog browser（list/icon・検索・group 展開・hover actions） | 未実施（部分: journeys UC-J08 で grouped catalog・member 展開・実行を確認。検索・hover actions は未カバー） | #1124 | 一覧・検索・構成・先頭 256 件の画像確認と名前の代替表示 | 一部 | 登録 | 長い説明・大量素材・全操作への到達を確認 | 未実施 |
-| UC-D01 | Add Widget dialog：検索・カテゴリ・view 切替・追加 | 未実施（部分: workspace UC-B02 で Add Widget dialog からの tile 追加を確認。検索・カテゴリ・view 切替は未カバー） | #1121 | 既存の配置から対応する操作を表示 | なし | 未 | 追加、検索、分類別表示と保存を実装・確認 | 未実施 |
+| UC-D01 | Add Widget dialog：検索・カテゴリ・view 切替・追加 | 未実施（部分: workspace UC-B02 で Add Widget dialog からの tile 追加を確認。検索・カテゴリ・view 切替は未カバー） | #1121 | ウィジェット専用の選択画面で検索・絞り込み・表示切替を行い、ボードに追加 | 接続 | 入力 | AE の実ドックで日本語検索を確認 | 未実施 |
 | UC-D02 | easing：カーブ編集 → AE 選択キーフレームへ apply | mac:自動PASS(AE2027 dev-0140@6ac4db15。空選択 notice 経路) / win:未実施 | #1122 | 独立スカラーの隣接 2 キーの曲線を採取し、ハンドルを編集・反転 | 一部 | 制作 | 実際の読戻し、区間外不変と Undo を確認 | 未実施 |
-| UC-D03 | easing：loop mode・複数セグメント・label colors | 未実施 | #1122 | 単一区間の転写 | なし | 未 | ループ・複数区間とラベル設定を確認 | 未実施 |
-| UC-D04 | easing：clipboard（copy/paste keyframe values） | 未実施 | #1122 | 相対曲線の保存と再利用 | なし | 未 | キー値のコピーと貼り付けを確認 | 未実施 |
+| UC-D03 | easing：loop mode・複数セグメント・label colors | 未実施 | #1122 | 連続する各区間に同じカーブを適用し、共有キーは1回だけ変更。カーブと一緒にラベル色を保存し、適用後に色を照合 | 一部 | 制作 | ループの作成・解除を実装。実機で複数区間の速度、両端の補間、ラベルを確認 | 未実施 |
+| UC-D04 | easing：clipboard（copy/paste keyframe values） | 未実施 | #1122 | 1次元の数値プロパティから全キー値をコピー。貼り付け先の時刻と変更前後の値を確認し、先頭から共通する件数だけ置換 | 一部 | 制作・入力 | 実機で対象変更時の中止、範囲外の値の保持と Undo を確認 | 未実施 |
 | UC-D05 | align：選択レイヤー整列/分布 | mac:自動PASS(AE2027 dev-0140@6ac4db15。align-left) / win:未実施 | #1122 | 時間 5 操作と独立した静的 2D 層の位置整列 6 方向・分布 2 軸 | 一部 | 制作 | 変形の制約、実座標、時間変更後の相対キー位置を実測 | 未実施 |
 | UC-D06 | anchor-point：9 方向 + apply all/comp | mac:自動PASS(AE2027 dev-0140@6ac4db15。top-left) / win:未実施 | #1122 | 独立した静的 2D 層の選択に対して 9 方向と位置補正 | 一部 | 制作 | 全体・コンポ基準、変形、実機の表示位置と Undo を確認 | 未実施 |
 | UC-D07 | info widget：comp/project 情報表示 | mac:未実施(AE2027 dev-0140@6ac4db15 で SKIP: info widget が panel-1 に未 mount。fixture seed が必要) / win:未実施 | #1122 | Quick でコンポと選択層の情報を表示 | 接続 | 読取 | 選択・コンポ切替時の表示内容を実測 | 未実施 |
 | UC-D08 | font-viewer：フォント一覧・選択テキストへ適用 | mac:自動PASS(AE2027 dev-0140@6ac4db15。一覧+search filter。テキスト適用は未カバー) / win:未実施 | #1122 | 既存設定を保持 | なし | 未 | フォント検索、対象テキスト、適用後の書体を確認 | 未実施 |
-| UC-D09 | directory-browser：遷移・filter・選択・preset 実行 | mac:自動PASS(AE2027 dev-0140@6ac4db15。open/search/遷移/選択。preset 実行は未カバー) / win:未実施 | #1122 | 管理下の素材を一覧から再指定 | なし | 未 | ディレクトリ移動、フィルター、対象の実行を確認 | 未実施 |
+| UC-D09 | directory-browser：遷移・filter・選択・preset 実行 | mac:自動PASS(AE2027 dev-0140@6ac4db15。open/search/遷移/選択。preset 実行は未カバー) / win:未実施 | #1122 | 登録済み素材をフォルダー別に表示。`assets/workspace` 内の FFX は絞り込んで選び、確認後に登録できる。プリセットはボードで明示的に適用する | 一部 | 入力・登録・適用 | 管理範囲外の閲覧と閲覧位置の保存は未対応。実ドックでの動作を確認 | 未実施 |
 | UC-D10 | menu/quick-actions：クイック実行 | mac:自動PASS(AE2027 dev-0140@6ac4db15) / win:未実施 | #1122 | Quick とタイルが名前付き Fade・Easing を再計算し、再確認から適用 | 一部 | 要求 | 他のクイック操作、実機での対象切替と連続実行を確認 | 未実施 |
 | UC-D11 | widget state 永続化（widgets/state/*.json） | mac:自動PASS(AE2026, 2026-11-15) / mac(AE2027 dev-0140@6ac4db15):未実施(SKIP: easing widget が panel-1 に未 mount。fixture seed が必要) / win:自動PASS | #1121・#1122 | 設定の保存とパネルごとの履歴 | 一部 | 配置 | 既存の各ウィジェット状態を保存し再読込 | 未実施 |
 | UC-D12 | 破損 widgets.json で起動・編集 | mac:自動PASS(AE2027 dev-0140@6ac4db15) / win:未実施 | #1121 | 未知の定義を持つ素材を保護 | 一部 | 移行 | 破損した定義の検出から復旧・編集まで確認 | 未実施 |

@@ -27,6 +27,7 @@ fn documents() -> Vec<String> {
         "styles/theme.css",
         "workspaces/history/snapshots.json",
         "widgets/state/easing.json",
+        "widgets/state/directory-browser.json",
         "widgets/state/file-browser.json",
         "widgets/state/note.json",
         "widgets/state/youtube.json",
@@ -39,6 +40,7 @@ fn documents() -> Vec<String> {
     for n in 1..=5 {
         paths.extend([
             format!("workspaces/workspace-{n}.json"),
+            format!("panels/panel-{n}.json"),
             format!("workspaces/background/background-{n}.json"),
             format!("styles/workspaces/workspace-{n}.css"),
             format!(".ty-plus-layout-{n}.json"),

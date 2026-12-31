@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { Button } from "@ty-plus/ui";
 import { useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
-import type { CatalogRouteSearch } from "../lib/catalog/types";
+import type { CatalogRouteSearch } from "../../lib/catalog/types";
 
 const bar = css({
 	display: "flex",
@@ -23,7 +23,7 @@ const controls = css({ display: "flex", gap: "0.5rem" });
  * Prev/next paging for `/catalog`. Links keep every active filter and
  * only move `page`, so pagination stays shareable as a plain URL.
  */
-export function CatalogPagination({
+export function BrowsePagination({
 	search,
 	page,
 	pageCount,

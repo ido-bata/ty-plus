@@ -13,7 +13,11 @@ use std::{
     },
     time::{Duration, Instant},
 };
-use ty_plus_operations::{alignment, easing, motion, selection::Memory, spatial};
+use ty_plus_operations::{
+    alignment, easing, motion,
+    selection::{Memory, Selection},
+    spatial,
+};
 use ty_plus_tiles::{
     catalog::{Endpoint, Method},
     workspace::Location,
@@ -342,7 +346,7 @@ pub fn fade_apply(host: &Host<'_>, plan: motion::MotionPlan) -> Result<String, F
     })
 }
 
-pub fn easing_segment(_: &Host<'_>, layer: u32) -> Result<easing::Segment, Failed> {
+pub fn easing_segment(_: &Host<'_>, layer: u32) -> Result<Vec<easing::Segment>, Failed> {
     let side = easing::Side {
         kind: easing::Kind::Linear,
         speed: 100.,
@@ -355,22 +359,56 @@ pub fn easing_segment(_: &Host<'_>, layer: u32) -> Result<easing::Segment, Faile
         incoming: side,
         outgoing: side,
     };
-    Ok(easing::Segment {
+    Ok(vec![easing::Segment {
         stream: format!("Layer {layer} / Opacity"),
         first: key(1., 0., 0.),
         last: key(2., 1., 100.),
         samples: [25., 50., 75.],
-    })
+    }])
 }
 
 pub fn easing_apply(host: &Host<'_>, plan: easing::EasingPlan) -> Result<String, Failed> {
+    let segments: Vec<_> = plan
+        .changes
+        .segments
+        .iter()
+        .map(|change| {
+            json!({
+                "before": change.before, "outgoing": change.outgoing,
+                "incoming": change.incoming,
+            })
+        })
+        .collect();
     host.ae.state.lock().unwrap().changes.push(json!({
         "easing":plan.definition,"layers":plan.target.layers,
-        "out":plan.changes.outgoing,"in":plan.changes.incoming
+        "label":plan.changes.label,"segments":segments
     }));
     host.ae.record("easing");
     host.ae.state.lock().unwrap().easing = Some(plan);
     Ok("Applied easing to the selected keys.".into())
+}
+
+pub fn easing_values(_: &Host<'_>, layer: u32) -> Result<Vec<Vec<f64>>, Failed> {
+    Ok(vec![vec![f64::from(layer)], vec![100.]])
+}
+
+pub fn easing_label_names(_: &Host<'_>) -> Result<Vec<Option<String>>, Failed> {
+    Ok((1..=16)
+        .map(|n| Some(format!("Fixture label {n}")))
+        .collect())
+}
+
+pub fn easing_paste(
+    host: &Host<'_>,
+    target: &Selection,
+    values: Vec<Vec<f64>>,
+) -> Result<String, Failed> {
+    let count = values.len();
+    host.ae.state.lock().unwrap().changes.push(json!({
+        "keyValues": values, "layers": target.layers,
+    }));
+    host.ae.record("key-values");
+    Ok(format!("Pasted {count} key values."))
 }
 
 pub fn alignment_snapshot(host: &Host<'_>) -> Result<alignment::Snapshot, Failed> {
@@ -427,6 +465,24 @@ pub fn spatial_scene(host: &Host<'_>) -> Result<spatial::Scene, Failed> {
 }
 
 pub fn spatial_apply(host: &Host<'_>, plan: spatial::Arrangement) -> Result<String, Failed> {
+    let geometry: Vec<_> = plan
+        .changes
+        .edits
+        .iter()
+        .map(|edit| {
+            json!({
+                "layer": edit.after.id,
+                "position": edit.after.position.xy,
+                "anchor": edit.after.anchor.xy,
+            })
+        })
+        .collect();
+    host.ae
+        .state
+        .lock()
+        .unwrap()
+        .changes
+        .push(json!({"geometry": geometry}));
     host.ae.record("align geometry");
     let count = plan.changes.edits.len();
     Ok(if count == 1 {

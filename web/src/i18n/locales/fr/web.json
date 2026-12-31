@@ -3,58 +3,37 @@
 		"metaTitle": "{{name}} — {{tagline}}",
 		"metaDescription": "ty-plus est une extension gratuite et open source pour After Effects, axée sur le local-first. Organisez presets, scripts et widgets dans un espace de travail personnalisable au sein d'After Effects.",
 		"metaOgDescription": "Extension CEP gratuite et open source pour Adobe After Effects, axée sur le local-first.",
-		"hero": {
-			"introAria": "Introduction",
-			"eyebrow": "Gratuit · Open source",
-			"lead": "ty-plus transforme une partie de votre espace de travail After Effects en un accueil personnalisable pour vos presets réutilisables et vos outils du quotidien — sans quitter After Effects.",
+		"discover": {
+			"aria": "Trouver des œuvres",
+			"eyebrow": "Catalogue communautaire",
+			"title": "Trouver des œuvres pour la production vidéo",
+			"lead": "Recherchez des presets, scripts, plugins et rushes partagés par la communauté. Aucun compte requis.",
+			"browse": "Parcourir le catalogue"
+		},
+		"shelf": {
+			"title": "Publications récentes",
+			"viewAll": "Tout voir"
+		},
+		"panel": {
+			"aria": "ty-plus pour After Effects",
+			"title": "À emporter dans After Effects",
+			"body": "ty-plus est une extension gratuite et open source qui apporte presets, scripts et widgets dans votre espace de travail After Effects.",
+			"version": "Stable {{version}}",
 			"download": "Télécharger ty-plus",
 			"explore": "Découvrir les fonctionnalités",
-			"license": "Licence MIT",
-			"noAccount": "Aucun compte requis",
-			"offline": "Fonctionne entièrement hors ligne",
-			"platforms": "Windows · macOS",
-			"stable": "Stable {{version}}",
-			"visualAlt": "Widgets utilitaires sur l'espace de travail ty-plus — actions rapides, courbes d'easing, outils d'alignement et de point d'ancrage",
-			"visualCaption": "La grille de l'espace de travail — presets et widgets sur une même surface, capturée depuis le panneau en cours d'exécution."
+			"platforms": "Windows · macOS"
 		},
-		"surfaces": {
-			"aria": "Surfaces du panneau",
-			"presetsAlt": "Le navigateur Local Presets de ty-plus, listant les presets du catalogue local",
-			"presetsCaption": "Local Presets — parcourez, filtrez et placez les presets du catalogue.",
-			"addWidgetAlt": "Le sélecteur Ajouter un widget de ty-plus, listant les types de widgets disponibles",
-			"addWidgetCaption": "Ajouter un widget — étendez l'espace de travail avec des outils intégrés.",
-			"offlineNote": "Chaque surface s'exécute dans After Effects et continue de fonctionner réseau débranché.",
-			"allFeatures": "Toutes les fonctionnalités",
-			"gridAlt": "Tuiles de presets sur la grille de l'espace de travail ty-plus — des presets nommés en étagère d'icônes aux côtés des widgets",
-			"gridCaption": "Les presets en tuiles — la même grille que vos widgets, capturée depuis le panneau en cours d'exécution."
+		"share": {
+			"title": "Partager une œuvre",
+			"body": "Chaque entrée du catalogue a un lien permanent. Copiez-le et envoyez-le — le destinataire arrive directement sur l'œuvre, sans inscription."
 		},
-		"principles": {
-			"aria": "Principes",
-			"title": "Local-first, capable de fonctionner hors ligne, à vous de tout organiser",
-			"body": "Presets, widgets et dispositions vivent dans des fichiers locaux sur votre machine. Pas de compte, pas de télémétrie, pas d'abonnement — le panneau fonctionne de la même façon déconnecté."
+		"publish": {
+			"title": "Vous avez créé quelque chose ?",
+			"body": "Publiez vos propres presets et outils pour que d'autres puissent les trouver et les réutiliser.",
+			"cta": "Publier du contenu"
 		},
-		"resources": {
-			"aria": "Ressources",
-			"download": {
-				"title": "Télécharger",
-				"body": "Versions ZXP gratuites pour Windows et macOS depuis GitHub Releases.",
-				"cta": "Obtenir ty-plus"
-			},
-			"docs": {
-				"title": "Documentation",
-				"body": "Guide utilisateur, installation, espace de travail, widgets, presets, paramètres.",
-				"cta": "Lire le guide"
-			},
-			"catalog": {
-				"title": "Catalogue",
-				"body": "Parcourez les presets, scripts, plugins et rushes partagés pour ty-plus. Aucun compte requis.",
-				"cta": "Parcourir le catalogue"
-			},
-			"changelog": {
-				"title": "Journal des modifications",
-				"body": "Notes de version regroupées par canaux Stable, Beta et Insider.",
-				"cta": "Voir les nouveautés"
-			}
+		"next": {
+			"aria": "Partager et publier"
 		}
 	},
 	"features": {
@@ -338,9 +317,9 @@
 		"aria": "Catalogue",
 		"eyebrow": "Communauté",
 		"title": "Catalogue",
-		"lead": "Parcourez les presets, scripts, plugins et rushes partagés pour ty-plus. Aucun compte requis.",
+		"lead": "Parcourez les presets, scripts, plugins et rushes que la communauté partage pour la production vidéo. Aucun compte requis.",
 		"metaTitle": "Catalogue — {{name}}",
-		"metaDescription": "Parcourez les presets, scripts, plugins et rushes publics pour ty-plus.",
+		"metaDescription": "Parcourez les presets, scripts, plugins et rushes publics partagés par la communauté de production vidéo.",
 		"filters": {
 			"queryLabel": "Rechercher dans le catalogue",
 			"queryPlaceholder": "Rechercher dans le titre, la description ou les tags",
@@ -349,7 +328,10 @@
 			"platform": "Plateforme",
 			"anyValue": "Tous",
 			"submit": "Rechercher",
-			"reset": "Réinitialiser"
+			"categoryAll": "Toutes les catégories",
+			"tagAll": "Toutes les étiquettes",
+			"platformAll": "Toutes les plateformes",
+			"clearAll": "Tout effacer"
 		},
 		"results": {
 			"showing": "{{from}}–{{to}} sur {{total}} affichés",
@@ -379,22 +361,40 @@
 		"detail": {
 			"eyebrow": "Entrée du catalogue",
 			"backToCatalog": "Retour au catalogue",
-			"author": "Auteur",
-			"license": "Licence",
-			"published": "Publié",
-			"revision": "Révision",
 			"compatibility": "Compatibilité",
-			"files": "Fichiers",
-			"sha256": "SHA-256",
 			"download": "Télécharger {{fileName}}",
-			"installTitle": "Utiliser dans ty-plus",
-			"installBody": "Installez ty-plus pour appliquer ce contenu dans After Effects. Tout fonctionne localement — aucun compte requis.",
-			"installCta": "Obtenir ty-plus",
 			"notFoundTitle": "Introuvable",
 			"notFoundBody": "Cette entrée du catalogue n'est pas publiée ou n'est plus disponible.",
-			"metaTitle": "{{title}} — {{name}}"
+			"metaTitle": "{{title}} — {{name}}",
+			"revisionLabel": "Révision",
+			"detailsToggle": "Détails",
+			"usageTitle": "Utilisation",
+			"usageAuthor": "Les instructions d'installation et d'utilisation sont fournies par l'auteur — voir le lien source ci-dessus.",
+			"usageUnverified": "Aucune instruction de l'auteur n'est publiée pour cette œuvre — considérez les conditions d'utilisation comme non vérifiées.",
+			"usageDocFailed": "Les notes d'utilisation n'ont pas pu être chargées — le fichier reste disponible dans la liste ci-dessous.",
+			"compatibilityUnknown": "Non précisé"
 		},
-		"publishLink": "Publier ou gérer votre propre contenu"
+		"publishLink": "Publier ou gérer votre propre contenu",
+		"download": {
+			"requested": "Téléchargement demandé — s'il ne démarre pas, vérifiez la liste des téléchargements de votre navigateur.",
+			"failedTitle": "Échec du téléchargement",
+			"failedDetail": "Impossible de récupérer {{fileName}} (révision {{revision}}). Vérifiez votre connexion et réessayez.",
+			"checksumMismatch": "Le fichier téléchargé ne correspondait pas à la somme de contrôle ou à la taille publiées et n'a pas été enregistré. Réessayez.",
+			"retry": "Réessayer",
+			"preparing": "Préparation…",
+			"requestedUnverified": "Téléchargement demandé — ce navigateur n'a pas pu vérifier la somme de contrôle ; comparez le fichier enregistré au SHA-256 publié.",
+			"unavailableTitle": "Téléchargement indisponible",
+			"unavailableDetail": "Le lien de téléchargement n'a pas pu être résolu. Il est peut-être temporairement indisponible — réessayez.",
+			"staleTitle": "Mise à jour disponible",
+			"staleDetail": "Le lien de téléchargement pointe vers une révision différente de cette page. Rechargez pour obtenir la version actuelle."
+		},
+		"share": {
+			"copy": "Copier le lien",
+			"note": "Ne partage que la page de cette œuvre — les filtres de recherche et votre session restent privés.",
+			"copied": "Lien copié.",
+			"manualHint": "Échec de la copie — sélectionnez l'URL ci-dessous et copiez-la manuellement.",
+			"urlLabel": "URL à partager"
+		}
 	},
 	"dashboard": {
 		"metaTitle": "Tableau de bord développeur — ty-plus",
