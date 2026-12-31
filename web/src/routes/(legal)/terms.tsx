@@ -19,6 +19,10 @@ const SECTIONS: readonly PolicySection[] = [
 		bodyKey: "policies.terms.sections.content.body",
 	},
 	{
+		titleKey: "policies.terms.sections.externalListings.title",
+		bodyKey: "policies.terms.sections.externalListings.body",
+	},
+	{
 		titleKey: "policies.terms.sections.prohibited.title",
 		bodyKey: "policies.terms.sections.prohibited.body",
 	},

@@ -1,0 +1,7 @@
+{
+	"artifact": "0005_listings.sql",
+	"status": "active",
+	"decision": "keep",
+	"reason": "Persistent D1 migration for external canonical listings (Issue #1188, design #1182): listing payload + canonical_url dedupe key + operator hold columns on packages, append-only consent_records, and public disputes intake with receipt numbers (including the keyed `ip_hash` column backing the per-IP intake cap). Required for every environment that runs the dynamic publisher; applied migrations are never temporary.",
+	"decided_at": "2026-12-21"
+}

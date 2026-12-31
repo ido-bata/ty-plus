@@ -1,0 +1,19 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://ty-plus.dev/publisher/v1/disputeReceipt.schema.json",
+	"title": "Dispute receipt",
+	"description": "Response of POST /publisher/v1/disputes and GET /publisher/v1/disputes/{receiptNumber} (Issue #1188). Deliberately minimal: it confirms intake without exposing claimant or moderation internals.",
+	"type": "object",
+	"required": ["receiptNumber", "kind", "status", "createdAt"],
+	"additionalProperties": false,
+	"properties": {
+		"receiptNumber": { "type": "string", "minLength": 1, "maxLength": 64 },
+		"kind": {
+			"enum": ["correction", "owner-management", "unauthorized-redistribution"]
+		},
+		"status": {
+			"enum": ["received", "in_review", "resolved", "dismissed"]
+		},
+		"createdAt": { "type": "string", "format": "date-time" }
+	}
+}

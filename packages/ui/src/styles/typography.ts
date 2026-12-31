@@ -56,6 +56,43 @@ export const fieldDescriptionClass = css({
 });
 
 /**
+ * The label+control group for a field whose control cannot take the
+ * shared `label` prop (ListSelect, Textarea): a tight column whose
+ * label text reads as the uppercase, muted field label.
+ */
+export const fieldGroupClass = css({
+	display: "flex",
+	flexDirection: "column",
+	gap: "0.25rem",
+	fontSize: "xs",
+	fontWeight: "medium",
+	textTransform: "uppercase",
+	letterSpacing: "wide",
+	color: "text.muted",
+});
+
+/**
+ * The inline error text under a field — small and error-colored,
+ * explicitly not uppercase or tracked like the label it follows.
+ */
+export const fieldErrorClass = css({
+	fontSize: "xs",
+	color: "status.error",
+	textTransform: "none",
+	letterSpacing: "normal",
+});
+
+/**
+ * Monospaced value text — canonical URLs, hashes and other identifiers
+ * that must wrap inside a row.
+ */
+export const monoValueClass = css({
+	fontFamily: "mono",
+	fontSize: "xs",
+	wordBreak: "break-all",
+});
+
+/**
  * The title of a section or a step — the semibold line under a
  * `sectionLabelClass`.
  */

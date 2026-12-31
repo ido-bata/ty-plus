@@ -68,3 +68,75 @@ describe("catalog v1 contract fixtures", () => {
 		expect(parsed?.contentId).toBeTruthy();
 	});
 });
+
+describe("external listing entries", () => {
+	const listingEntry = {
+		contentId: "external-tool",
+		revision: 1,
+		type: "script",
+		title: "External Tool",
+		platforms: ["after-effects"],
+		author: { name: "Presenter" },
+		license: { id: "MIT" },
+		files: [],
+		listing: {
+			relation: "author",
+			canonicalUrl: "https://example.com/tools/external-tool",
+			targets: [{ url: "https://example.com/tools/external-tool/get" }],
+		},
+		publishedAt: "2026-12-02T00:00:00Z",
+	};
+
+	it("accepts files:[] + listing and keeps the public projection", () => {
+		const parsed = parseCatalogEntry(listingEntry);
+		expect(parsed?.files).toEqual([]);
+		expect(parsed?.listing?.canonicalUrl).toBe(
+			"https://example.com/tools/external-tool",
+		);
+	});
+
+	it("accepts a partial licenseScope (backend projects declared flags only)", () => {
+		const parsed = parseCatalogEntry({
+			...listingEntry,
+			listing: {
+				...listingEntry.listing,
+				licenseScope: { appliesToBinary: true },
+			},
+		});
+		expect(parsed?.listing?.licenseScope).toEqual({
+			appliesToBinary: true,
+		});
+	});
+
+	it("rejects a non-boolean licenseScope field", () => {
+		expect(
+			parseCatalogEntry({
+				...listingEntry,
+				listing: {
+					...listingEntry.listing,
+					licenseScope: { appliesToSource: "yes" },
+				},
+			}),
+		).toBeNull();
+	});
+
+	it("rejects files+listing together and files:[] without listing", () => {
+		const file = {
+			name: "x.zip",
+			size: 1,
+			sha256: "a".repeat(64),
+		};
+		expect(
+			parseCatalogEntry({
+				...listingEntry,
+				files: [file],
+			}),
+		).toBeNull();
+		expect(
+			parseCatalogEntry({
+				...listingEntry,
+				listing: undefined,
+			}),
+		).toBeNull();
+	});
+});

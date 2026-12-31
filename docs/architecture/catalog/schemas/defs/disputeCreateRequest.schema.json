@@ -1,0 +1,24 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://ty-plus.dev/publisher/v1/disputeCreateRequest.schema.json",
+	"title": "Dispute create request",
+	"description": "Body of POST /publisher/v1/disputes (Issue #1188, spec #1182). Public, unauthenticated intake; the response is a minimal receipt. replyTo is the required reply channel.",
+	"type": "object",
+	"required": ["kind", "replyTo"],
+	"additionalProperties": false,
+	"properties": {
+		"kind": {
+			"enum": ["correction", "owner-management", "unauthorized-redistribution"]
+		},
+		"contentId": {
+			"type": "string",
+			"pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$"
+		},
+		"targetVersion": { "type": "string", "maxLength": 200 },
+		"targetUrl": { "type": "string", "format": "uri", "maxLength": 2048 },
+		"claimantName": { "type": "string", "minLength": 1, "maxLength": 200 },
+		"replyTo": { "type": "string", "minLength": 1, "maxLength": 500 },
+		"evidence": { "type": "string", "maxLength": 2000 },
+		"detail": { "type": "string", "maxLength": 5000 }
+	}
+}

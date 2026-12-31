@@ -53,7 +53,8 @@ R3のクリエイター投稿に伴い、[ADR-0009](../../adr/ADR-0009.md) で�
 - `platforms` — 対応ホストの配列（例: `"after-effects"`）。旧APIの単一 `platform` と置き換わる。
 - `compatibility` — 任意。`minAppVersion` / `maxAppVersion`。
 - `author` / `license` — 作者表示とライセンス（SPDX識別子または個別条項URL）。必須。
-- `files` — `name` / `size` / `sha256`（64hex、小文字）。配布単位。
+- `files` — `name` / `size` / `sha256`（64hex、小文字）。配布単位。外部正規リスティング（Issue #1188）では空配列となり、代わりに optional `listing` を持つ。
+- `listing` — 任意。外部正規リスティングの公開投影（`relation`・`canonicalUrl`・`targets` 等）。ty-plus は配布物をホストせず正規URLへ誘導するのみ。詳細は `api-contract.md` と ADR-0009 §4 追補。
 - `publishedAt` — ISO 8601。
 
 ## エラーとページング

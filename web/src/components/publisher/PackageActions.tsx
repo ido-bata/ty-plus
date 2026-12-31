@@ -19,6 +19,7 @@ import type {
 } from "../../lib/api/publisher";
 import { cluster, stack } from "../../styles/layout";
 import * as s from "../../styles/site";
+import { ListingForm } from "./ListingForm";
 
 const GITHUB_REPO_PATTERN = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 
@@ -672,6 +673,9 @@ export function PackageActions({
 		);
 	}
 	const githubSourced = pkg.source?.kind === "github-release";
+	// External canonical listings carry no archive and no GitHub source —
+	// their update path is PUT …/listing, and publish/revoke still apply.
+	const isListing = pkg.listing !== undefined;
 	return (
 		<div className={stack({ gap: 3 })}>
 			<ActionWarning
@@ -686,18 +690,32 @@ export function PackageActions({
 					onChanged={handleChanged}
 				/>
 			) : null}
-			{pkg.status === "published" && !githubSourced ? (
+			{pkg.status === "published" && !githubSourced && !isListing ? (
 				<UpdateArchiveForm
 					pkg={pkg}
 					publisher={publisher}
 					onChanged={handleChanged}
 				/>
 			) : null}
-			<GitHubSourceForm
-				pkg={pkg}
-				publisher={publisher}
-				onChanged={handleChanged}
-			/>
+			{isListing ? (
+				<details className={stack({ gap: 2 })}>
+					<summary className={s.body}>
+						{t("dashboard.listing.editToggle")}
+					</summary>
+					<ListingForm
+						pkg={pkg}
+						publisher={publisher}
+						onChanged={handleChanged}
+					/>
+				</details>
+			) : null}
+			{!isListing ? (
+				<GitHubSourceForm
+					pkg={pkg}
+					publisher={publisher}
+					onChanged={handleChanged}
+				/>
+			) : null}
 			{pkg.status === "published" ? (
 				<RevokeButton
 					pkg={pkg}

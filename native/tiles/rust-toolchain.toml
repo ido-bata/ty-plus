@@ -1,0 +1,8 @@
+# `native/tiles` is a standalone Cargo workspace (not a member of the root
+# workspace), so the root `rust-toolchain.toml` pin does not reach it
+# reliably in every toolchain-resolution context. Its `cpui` dependency
+# requires rustc >= 1.89 while the root pin is 1.85.0 — pin `stable` here
+# so `cargo clippy`/`cargo build` in this directory resolves a compatible
+# toolchain.
+[toolchain]
+channel = "stable"

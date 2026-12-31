@@ -1,7 +1,16 @@
 import {
 	CATALOG_CONTENT_ID_PATTERN,
+	type DisputeCreateRequest,
+	type DisputeKind,
+	type DisputeStatus,
+	type ExternalListing,
+	type ListingCreateRequest,
+	type ListingLicense,
+	type ListingLookupRequest,
+	type ListingTarget,
 	PACKAGE_SEMVER_PATTERN,
 	type PackageCreateRequest,
+	type PackageHoldRequest,
 	type ReportCreateRequest,
 	type ReportReason,
 } from "@ty-plus/catalog";
@@ -27,6 +36,18 @@ const REPORT_REASONS = new Set<ReportReason>([
 	"other",
 ]);
 const REPO_PATTERN = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+const LISTING_RELATIONS = new Set(["author", "third-party"]);
+const DISPUTE_KINDS = new Set<DisputeKind>([
+	"correction",
+	"owner-management",
+	"unauthorized-redistribution",
+]);
+const DISPUTE_STATUSES = new Set<DisputeStatus>([
+	"received",
+	"in_review",
+	"resolved",
+	"dismissed",
+]);
 
 const CREATE_KEYS = new Set([
 	"contentId",
@@ -44,6 +65,49 @@ const REPORT_KEYS = new Set(["contentId", "reason", "detail"]);
 const SOURCE_KEYS = new Set(["repo", "tag"]);
 const LICENSE_KEYS = new Set(["id", "name", "url"]);
 const COMPATIBILITY_KEYS = new Set(["minAppVersion", "maxAppVersion"]);
+const LISTING_CREATE_KEYS = new Set([
+	...[...CREATE_KEYS].filter((k) => k !== "license"),
+	"listing",
+]);
+const LISTING_KEYS = new Set([
+	"canonicalUrl",
+	"relation",
+	"presenterName",
+	"presenterUrl",
+	"originalAuthor",
+	"authorUrl",
+	"purpose",
+	"supportedVersions",
+	"targets",
+	"license",
+	"tags",
+]);
+const LISTING_TARGET_KEYS = new Set([
+	"label",
+	"url",
+	"environment",
+	"installNotes",
+]);
+const LISTING_LICENSE_KEYS = new Set([
+	"id",
+	"name",
+	"url",
+	"appliesToSource",
+	"appliesToBinary",
+]);
+const LOOKUP_KEYS = new Set(["url"]);
+const DISPUTE_KEYS = new Set([
+	"kind",
+	"contentId",
+	"targetVersion",
+	"targetUrl",
+	"claimantName",
+	"replyTo",
+	"evidence",
+	"detail",
+]);
+const HOLD_KEYS = new Set(["reason"]);
+const DISPUTE_STATUS_KEYS = new Set(["status"]);
 
 function isObject(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -300,4 +364,365 @@ export function validateGitHubSourceRequest(
 		ok: true,
 		value: { repo, ...(tag !== undefined ? { tag } : {}) },
 	};
+}
+
+/* ------------------------------------------------------------------ */
+/* External canonical listings, disputes, moderation (Issue #1188)     */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Normalize a distribution URL to its dedupe key: HTTPS only, no
+ * fragment, no trailing slash, lowercased host (URL parsing already
+ * lowercases the host). Returns null for non-HTTPS or unparseable input.
+ */
+export function normalizeCanonicalUrl(raw: string): string | null {
+	let url: URL;
+	try {
+		url = new URL(raw);
+	} catch {
+		return null;
+	}
+	if (url.protocol !== "https:") {
+		return null;
+	}
+	url.hash = "";
+	// `new URL` always emits a path ("/" for bare origins) and keeps
+	// caller-supplied trailing slashes; strip the slash run that ends
+	// the path (before any query or at end of string) so
+	// `https://example.com`, `https://example.com/` and
+	// `https://example.com/tool/` dedupe consistently. Interior slash
+	// runs stay untouched — they are part of the path.
+	const href = url.href.replace(/\/+($|[?#])/, "$1");
+	return href.length <= 2048 ? href : null;
+}
+
+function validateListingTarget(value: unknown): ListingTarget | null {
+	if (!isObject(value) || onlyKeys(value, LISTING_TARGET_KEYS) !== null) {
+		return null;
+	}
+	const url = reqString(value, "url", 2048);
+	if (url === null || normalizeCanonicalUrl(url) === null) {
+		return null;
+	}
+	const label = optString(value, "label", 200);
+	const envNote = optString(value, "environment", 200);
+	const installNotes = optString(value, "installNotes", 2000);
+	if (label === null || envNote === null || installNotes === null) {
+		return null;
+	}
+	return {
+		url,
+		...(label !== undefined ? { label } : {}),
+		// ast-grep-ignore: typescript-registered-long-form-token -- wire field name (external contract)
+		...(envNote !== undefined ? { environment: envNote } : {}),
+		...(installNotes !== undefined ? { installNotes } : {}),
+	};
+}
+
+function validateListingLicense(value: unknown): ListingLicense | null {
+	if (!isObject(value) || onlyKeys(value, LISTING_LICENSE_KEYS) !== null) {
+		return null;
+	}
+	const id = reqString(value, "id", 100);
+	if (id === null) {
+		return null;
+	}
+	const name = optString(value, "name", 200);
+	const url = optString(value, "url", 2048);
+	if (name === null || url === null) {
+		return null;
+	}
+	if (url !== undefined) {
+		try {
+			// eslint-disable-next-line no-new
+			new URL(url);
+		} catch {
+			return null;
+		}
+	}
+	const appliesToSource = value.appliesToSource;
+	const appliesToBinary = value.appliesToBinary;
+	if (
+		(appliesToSource !== undefined && typeof appliesToSource !== "boolean") ||
+		(appliesToBinary !== undefined && typeof appliesToBinary !== "boolean")
+	) {
+		return null;
+	}
+	return {
+		id,
+		...(name !== undefined ? { name } : {}),
+		...(url !== undefined ? { url } : {}),
+		...(appliesToSource !== undefined
+			? { appliesToSource: appliesToSource as boolean }
+			: {}),
+		...(appliesToBinary !== undefined
+			? { appliesToBinary: appliesToBinary as boolean }
+			: {}),
+	};
+}
+
+function validateExternalListing(value: unknown): ExternalListing | null {
+	if (!isObject(value) || onlyKeys(value, LISTING_KEYS) !== null) {
+		return null;
+	}
+	const canonicalUrl = reqString(value, "canonicalUrl", 2048);
+	const normalized =
+		canonicalUrl === null ? null : normalizeCanonicalUrl(canonicalUrl);
+	if (normalized === null) {
+		return null;
+	}
+	const relation = value.relation;
+	if (typeof relation !== "string" || !LISTING_RELATIONS.has(relation)) {
+		return null;
+	}
+	const presenterName = optString(value, "presenterName", 200);
+	const presenterUrl = optString(value, "presenterUrl", 2048);
+	const originalAuthor = reqString(value, "originalAuthor", 200);
+	const authorUrl = optString(value, "authorUrl", 2048);
+	const purpose = reqString(value, "purpose", 2000);
+	const supportedVersions = optString(value, "supportedVersions", 2000);
+	if (
+		presenterName === null ||
+		presenterUrl === null ||
+		originalAuthor === null ||
+		authorUrl === null ||
+		purpose === null ||
+		supportedVersions === null
+	) {
+		return null;
+	}
+	for (const key of ["presenterUrl", "authorUrl"] as const) {
+		const url = value[key];
+		if (url !== undefined) {
+			try {
+				// eslint-disable-next-line no-new
+				new URL(url as string);
+			} catch {
+				return null;
+			}
+		}
+	}
+	if (
+		!Array.isArray(value.targets) ||
+		value.targets.length === 0 ||
+		value.targets.length > 10
+	) {
+		return null;
+	}
+	const targets: ListingTarget[] = [];
+	for (const raw of value.targets) {
+		const target = validateListingTarget(raw);
+		if (target === null) {
+			return null;
+		}
+		targets.push(target);
+	}
+	const license = validateListingLicense(value.license);
+	if (license === null) {
+		return null;
+	}
+	let tags: string[] | undefined;
+	if (value.tags !== undefined) {
+		const parsed = stringArray(value.tags, 100, 50);
+		if (parsed === null) {
+			return null;
+		}
+		tags = parsed;
+	}
+	return {
+		canonicalUrl: normalized,
+		relation: relation as ExternalListing["relation"],
+		...(presenterName !== undefined ? { presenterName } : {}),
+		...(presenterUrl !== undefined ? { presenterUrl } : {}),
+		originalAuthor,
+		...(authorUrl !== undefined ? { authorUrl } : {}),
+		purpose,
+		...(supportedVersions !== undefined ? { supportedVersions } : {}),
+		targets,
+		license,
+		...(tags !== undefined ? { tags } : {}),
+	};
+}
+
+/**
+ * Body of POST /publisher/v1/listings and PUT
+ * /publisher/v1/packages/{id}/listing. Mirrors
+ * `listingCreateRequest.schema.json`.
+ */
+export function validateListingCreateRequest(
+	body: unknown,
+): ValidationResult<ListingCreateRequest> {
+	if (!isObject(body)) {
+		return { ok: false, message: "Body must be a JSON object." };
+	}
+	const badKey = onlyKeys(body, LISTING_CREATE_KEYS);
+	if (badKey !== null) {
+		return { ok: false, message: badKey };
+	}
+	const contentId = reqString(body, "contentId", 64);
+	if (contentId === null || !CATALOG_CONTENT_ID_PATTERN.test(contentId)) {
+		return { ok: false, message: "Invalid contentId." };
+	}
+	const version = reqString(body, "version", 200);
+	if (version === null || !PACKAGE_SEMVER_PATTERN.test(version)) {
+		return { ok: false, message: "Invalid version (SemVer 2.0 required)." };
+	}
+	const type = reqString(body, "type", 20);
+	if (type === null || !CONTENT_TYPES.has(type)) {
+		return { ok: false, message: "Invalid type." };
+	}
+	const title = reqString(body, "title", 200);
+	const description = reqString(body, "description", 2000);
+	if (title === null || description === null) {
+		return { ok: false, message: "title/description are required." };
+	}
+	const category = optString(body, "category", 100);
+	if (category === null) {
+		return { ok: false, message: "Invalid category." };
+	}
+	let tags: string[] | undefined;
+	if (body.tags !== undefined) {
+		const parsed = stringArray(body.tags, 50, 20);
+		if (parsed === null) {
+			return { ok: false, message: "Invalid tags." };
+		}
+		tags = parsed;
+	}
+	const platforms = stringArray(body.platforms, 100, 20);
+	if (
+		platforms === null ||
+		platforms.length === 0 ||
+		!Array.isArray(body.platforms)
+	) {
+		return {
+			ok: false,
+			message: "platforms must be a non-empty string array.",
+		};
+	}
+	const compatibility = validateCompatibility(body.compatibility);
+	if (compatibility === null) {
+		return { ok: false, message: "Invalid compatibility." };
+	}
+	const listing = validateExternalListing(body.listing);
+	if (listing === null) {
+		return { ok: false, message: "Invalid listing." };
+	}
+	return {
+		ok: true,
+		value: {
+			contentId,
+			version,
+			type: type as ListingCreateRequest["type"],
+			title,
+			description,
+			...(category !== undefined ? { category } : {}),
+			...(tags !== undefined ? { tags } : {}),
+			platforms,
+			...(compatibility !== undefined ? { compatibility } : {}),
+			listing,
+		},
+	};
+}
+
+export function validateListingLookupRequest(
+	body: unknown,
+): ValidationResult<ListingLookupRequest> {
+	if (!isObject(body)) {
+		return { ok: false, message: "Body must be a JSON object." };
+	}
+	const badKey = onlyKeys(body, LOOKUP_KEYS);
+	if (badKey !== null) {
+		return { ok: false, message: badKey };
+	}
+	const url = reqString(body, "url", 2048);
+	if (url === null || normalizeCanonicalUrl(url) === null) {
+		return { ok: false, message: "url must be a valid HTTPS URL." };
+	}
+	return { ok: true, value: { url } };
+}
+
+export function validateDisputeCreateRequest(
+	body: unknown,
+): ValidationResult<DisputeCreateRequest> {
+	if (!isObject(body)) {
+		return { ok: false, message: "Body must be a JSON object." };
+	}
+	const badKey = onlyKeys(body, DISPUTE_KEYS);
+	if (badKey !== null) {
+		return { ok: false, message: badKey };
+	}
+	const kind = body.kind;
+	if (typeof kind !== "string" || !DISPUTE_KINDS.has(kind as DisputeKind)) {
+		return { ok: false, message: "Invalid kind." };
+	}
+	const contentId = optString(body, "contentId", 64);
+	if (contentId === null) {
+		return { ok: false, message: "Invalid contentId." };
+	}
+	const targetVersion = optString(body, "targetVersion", 200);
+	const targetUrl = optString(body, "targetUrl", 2048);
+	const claimantName = optString(body, "claimantName", 200);
+	const replyTo = reqString(body, "replyTo", 500);
+	const evidence = optString(body, "evidence", 2000);
+	const detail = optString(body, "detail", 5000);
+	if (
+		targetVersion === null ||
+		targetUrl === null ||
+		claimantName === null ||
+		replyTo === null ||
+		evidence === null ||
+		detail === null
+	) {
+		return { ok: false, message: "Invalid dispute fields." };
+	}
+	return {
+		ok: true,
+		value: {
+			kind: kind as DisputeKind,
+			...(contentId !== undefined ? { contentId } : {}),
+			...(targetVersion !== undefined ? { targetVersion } : {}),
+			...(targetUrl !== undefined ? { targetUrl } : {}),
+			...(claimantName !== undefined ? { claimantName } : {}),
+			replyTo,
+			...(evidence !== undefined ? { evidence } : {}),
+			...(detail !== undefined ? { detail } : {}),
+		},
+	};
+}
+
+export function validatePackageHoldRequest(
+	body: unknown,
+): ValidationResult<PackageHoldRequest> {
+	if (!isObject(body)) {
+		return { ok: false, message: "Body must be a JSON object." };
+	}
+	const badKey = onlyKeys(body, HOLD_KEYS);
+	if (badKey !== null) {
+		return { ok: false, message: badKey };
+	}
+	const reason = reqString(body, "reason", 500);
+	if (reason === null) {
+		return { ok: false, message: "reason is required." };
+	}
+	return { ok: true, value: { reason } };
+}
+
+export function validateDisputeStatusRequest(
+	body: unknown,
+): ValidationResult<{ status: DisputeStatus }> {
+	if (!isObject(body)) {
+		return { ok: false, message: "Body must be a JSON object." };
+	}
+	const badKey = onlyKeys(body, DISPUTE_STATUS_KEYS);
+	if (badKey !== null) {
+		return { ok: false, message: badKey };
+	}
+	const status = body.status;
+	if (
+		typeof status !== "string" ||
+		!DISPUTE_STATUSES.has(status as DisputeStatus)
+	) {
+		return { ok: false, message: "Invalid status." };
+	}
+	return { ok: true, value: { status: status as DisputeStatus } };
 }

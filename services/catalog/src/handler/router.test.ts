@@ -610,3 +610,112 @@ describe("asset route revision and integrity guards (#989)", () => {
 		expect(response.headers.get("cache-control")).toBe("no-store");
 	});
 });
+
+describe("external-listing audience opt-in (Issue #1188)", () => {
+	const LISTING_ENTRY: CatalogEntry = {
+		contentId: "external-tool",
+		revision: 1,
+		type: "script",
+		title: "External Tool",
+		platforms: ["after-effects"],
+		author: { name: "Presenter" },
+		license: { id: "MIT" },
+		files: [],
+		listing: {
+			relation: "author",
+			canonicalUrl: "https://example.com/tools/external-tool",
+			targets: [{ url: "https://example.com/tools/external-tool/get" }],
+		},
+		publishedAt: "2026-12-02T00:00:00Z",
+	};
+	const ARCHIVE_ENTRY: CatalogEntry = {
+		contentId: "archive-pack",
+		revision: 1,
+		type: "preset",
+		title: "Archive Pack",
+		platforms: ["after-effects"],
+		author: { name: "ty-plus" },
+		license: { id: "MIT" },
+		files: [
+			{
+				name: "archive-pack.zip",
+				size: 3,
+				sha256: "e".repeat(64),
+			},
+		],
+		publishedAt: "2026-12-01T00:00:00Z",
+	};
+
+	function listingHandler(): (request: Request) => Promise<Response> {
+		return createCatalogHandler({
+			manifest: {
+				version: 1,
+				generatedAt: "2026-12-15T00:00:00Z",
+				entries: [LISTING_ENTRY, ARCHIVE_ENTRY],
+			},
+			assets: { get: async () => null },
+		});
+	}
+
+	it("excludes listings from search items and total by default", async () => {
+		const handler = listingHandler();
+		const body = (await json(
+			await handler(new Request(`${ORIGIN}/catalog/v1/contents`)),
+		)) as CatalogSearchResponse;
+		expect(body.total).toBe(1);
+		expect(body.items.map((entry) => entry.contentId)).toEqual([
+			"archive-pack",
+		]);
+	});
+
+	it("includes listings in search when include=external-listings", async () => {
+		const handler = listingHandler();
+		const body = (await json(
+			await handler(
+				new Request(`${ORIGIN}/catalog/v1/contents?include=external-listings`),
+			),
+		)) as CatalogSearchResponse;
+		expect(body.total).toBe(2);
+		expect(body.items.map((entry) => entry.contentId)).toEqual([
+			"external-tool",
+			"archive-pack",
+		]);
+	});
+
+	it("hides listing detail behind the same 404 unless opted in", async () => {
+		const handler = listingHandler();
+		for (const suffix of ["", "?include=other-token"]) {
+			const response = await handler(
+				new Request(`${ORIGIN}/catalog/v1/contents/external-tool${suffix}`),
+			);
+			expect(response.status).toBe(404);
+		}
+		const opted = await handler(
+			new Request(
+				`${ORIGIN}/catalog/v1/contents/external-tool?include=external-listings`,
+			),
+		);
+		expect(opted.status).toBe(200);
+		expect(((await json(opted)) as CatalogEntry).listing?.relation).toBe(
+			"author",
+		);
+	});
+
+	it("keeps /download and /assets/* at 404 for listings in both modes", async () => {
+		const handler = listingHandler();
+		for (const suffix of ["", "?include=external-listings"]) {
+			const download = await handler(
+				new Request(
+					`${ORIGIN}/catalog/v1/contents/external-tool/download${suffix}`,
+				),
+			);
+			expect(download.status).toBe(404);
+			const asset = await handler(
+				new Request(
+					`${ORIGIN}/assets/external-tool/r1/external-tool.zip${suffix}`,
+				),
+			);
+			expect(asset.status).toBe(404);
+		}
+	});
+});

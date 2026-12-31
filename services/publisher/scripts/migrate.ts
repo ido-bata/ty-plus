@@ -56,6 +56,7 @@ for (const file of [
 	"0002_dynamic_catalog.sql",
 	"0003_publish_concurrency.sql",
 	"0004_provider_identities.sql",
+	"0005_listings.sql",
 ]) {
 	if (!existsSync(join(migrationsDir, file))) {
 		console.error(`migrate: missing migration file ${file}`);

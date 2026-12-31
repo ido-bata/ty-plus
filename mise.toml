@@ -5,6 +5,11 @@ bun = "1.3.10"
 # no-op, so the main checkout keeps the built-in defaults.
 [env]
 _.file = ".worktree.env"
+# mise's idiomatic rust tool exports RUSTUP_TOOLCHAIN repo-wide, which would
+# override rust-toolchain.toml files in subdirectories (native/tiles needs a
+# newer rustc than the root 1.85.0 pin for cpui). Clearing it lets rustup
+# resolve each directory's own rust-toolchain.toml instead.
+RUSTUP_TOOLCHAIN = ""
 
 [tasks."check:skills"]
 description = "Verify vendored Agent Skills against skills-lock.json"

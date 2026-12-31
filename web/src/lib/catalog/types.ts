@@ -32,6 +32,35 @@ interface CatalogCompatibility {
 	maxAppVersion?: string;
 }
 
+type CatalogListingRelation = "author" | "third-party";
+
+interface CatalogListingTarget {
+	label?: string;
+	url: string;
+	// ast-grep-ignore: typescript-registered-long-form-token -- wire field name (external contract)
+	environment?: string;
+	installNotes?: string;
+}
+
+/**
+ * Public projection of an external canonical listing (Issue #1188).
+ * Present only on entries that link out to a publisher-operated
+ * distribution URL; those entries carry `files: []` and no hosted bytes.
+ */
+export interface CatalogListing {
+	relation: CatalogListingRelation;
+	presenterName?: string;
+	presenterUrl?: string;
+	canonicalUrl: string;
+	purpose?: string;
+	supportedVersions?: string;
+	targets: CatalogListingTarget[];
+	licenseScope?: {
+		appliesToSource?: boolean;
+		appliesToBinary?: boolean;
+	};
+}
+
 export interface CatalogEntry {
 	contentId: string;
 	revision: number;
@@ -44,7 +73,13 @@ export interface CatalogEntry {
 	compatibility?: CatalogCompatibility;
 	author: CatalogAuthor;
 	license: CatalogLicense;
+	/**
+	 * Distributed files. Empty for external canonical listings, which
+	 * carry `listing` instead and serve no bytes.
+	 */
 	files: CatalogFile[];
+	/** Present only on external-listing entries (Issue #1188). */
+	listing?: CatalogListing;
 	thumbnailUrl?: string;
 	publishedAt: string;
 }

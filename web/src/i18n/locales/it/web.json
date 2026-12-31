@@ -394,6 +394,41 @@
 			"copied": "Link copiato.",
 			"manualHint": "Copia non riuscita — seleziona l'URL qui sotto e copialo manualmente.",
 			"urlLabel": "URL di condivisione"
+		},
+		"listing": {
+			"relation": {
+				"author": "Scheda dell'autore",
+				"third-party": "Scheda di terze parti"
+			},
+			"thirdPartyNote": "Registrata da terze parti — non è un rilascio ufficiale dell'autore.",
+			"authorNote": "Registrata dall'autore dichiarato.",
+			"supportedVersions": "Versioni supportate: {{versions}}",
+			"licenseScope": "Ambito della licenza: {{scope}}",
+			"licenseSource": "sorgente",
+			"licenseBinary": "binari",
+			"canonicalLink": "Pagina di distribuzione canonica"
+		},
+		"dispute": {
+			"toggle": "Segnala un problema con questa voce",
+			"title": "Segnala un problema",
+			"body": "Correzioni, richieste di proprietà e segnalazioni di redistribuzione non autorizzata sono esaminate dall'operatore. Riceverai un numero di ricevuta — conservalo.",
+			"kindLabel": "Tipo di segnalazione",
+			"kinds": {
+				"correction": "Correzione",
+				"owner-management": "Richiesta di proprietà/gestione",
+				"unauthorized-redistribution": "Redistribuzione non autorizzata"
+			},
+			"claimantNameLabel": "Il tuo nome",
+			"replyToLabel": "Contatto di risposta",
+			"replyToHint": "Un indirizzo email o un URL https:// raggiungibile.",
+			"evidenceLabel": "Prove o link",
+			"detailLabel": "Dettagli",
+			"submit": "Invia segnalazione",
+			"submitting": "Invio…",
+			"received": "Segnalazione ricevuta. Il tuo numero di ricevuta è {{receipt}}.",
+			"errors": {
+				"replyTo": "Inserisci un indirizzo email o un URL https://."
+			}
 		}
 	},
 	"dashboard": {
@@ -547,6 +582,48 @@
 			"licenseUrlLabel": "URL della licenza",
 			"rootPathLabel": "Cartella nello ZIP",
 			"rootPathHint": "Facoltativo. Indicala se i tuoi file si trovano in un'unica cartella principale dell'archivio."
+		},
+		"listingSection": {
+			"title": "Scheda canonica esterna"
+		},
+		"listing": {
+			"formLabel": "Modulo scheda esterna",
+			"editFormLabel": "Modifica scheda esterna",
+			"title": "Registra una distribuzione esterna",
+			"editTitle": "Modifica scheda",
+			"lead": "Registra un URL di distribuzione HTTPS esterno a ty-plus. Il catalogo vi rimanda; nessun file è ospitato qui. La pubblicazione registra il consenso ai termini vigenti.",
+			"editLead": "Sostituisce metadati e contenuto di questa scheda. Una nuova pubblicazione crea un nuovo record di consenso.",
+			"editToggle": "Modifica dettagli della scheda",
+			"submit": "Crea bozza di scheda",
+			"submitting": "Creazione…",
+			"save": "Salva scheda",
+			"saving": "Salvataggio…",
+			"relationLabel": "Relazione della scheda",
+			"relationAuthor": "Autore — sono l'autore originale",
+			"relationThirdParty": "Terze parti — presento l'opera di altri",
+			"originalAuthorLabel": "Autore originale",
+			"authorUrlLabel": "URL autore",
+			"presenterNameLabel": "Nome del presentatore",
+			"presenterUrlLabel": "URL del presentatore",
+			"canonicalUrlLabel": "URL canonico di distribuzione",
+			"purposeLabel": "Scopo",
+			"supportedVersionsLabel": "Versioni supportate",
+			"targetLabel": "Etichetta destinazione",
+			"targetUrlLabel": "URL destinazione",
+			"targetEnvironmentLabel": "Ambiente di destinazione",
+			"targetInstallNotesLabel": "Note di installazione",
+			"licenseAppliesToSource": "La licenza si applica al codice sorgente",
+			"licenseAppliesToBinary": "La licenza si applica ai binari distribuiti",
+			"agreeHint": "Inviando accetti la <1>Politica di invio</1> e i <2>Termini di servizio</2>. Viene salvato un record di consenso per questa pubblicazione.",
+			"errors": {
+				"required": "Obbligatorio",
+				"httpsUrl": "Usa un URL https:// completo."
+			},
+			"lookupButton": "Verifica duplicati",
+			"lookupChecking": "Verifica in corso…",
+			"lookupNone": "Nessuna scheda esistente usa questo URL.",
+			"lookupFound": "Questo URL è già registrato:",
+			"lookupManageable": "tua — modificabile"
 		}
 	},
 	"policies": {
@@ -588,6 +665,10 @@
 				"contact": {
 					"title": "Contact",
 					"body": "Questions about these terms can be raised in <4>GitHub Issues</4>."
+				},
+				"externalListings": {
+					"title": "Schede esterne",
+					"body": "Alcune voci del catalogo rimandano a una pagina di distribuzione HTTPS esterna invece di ospitare file su ty-plus. Per queste schede, ty-plus non ospita, non analizza e non verifica i file distribuiti; l'ambito della licenza dichiarato e la relazione autore/terze parti sono dichiarazioni del segnalatore, non fatti verificati. Puoi segnalare problemi — correzioni, richieste di proprietà e redistribuzione non autorizzata — tramite il modulo controversie nella pagina della voce; le segnalazioni ricevono un numero di ricevuta. L'operatore può sospendere o rimuovere temporaneamente le schede che violano questi termini o la <3>Politica di invio</3>."
 				}
 			}
 		},

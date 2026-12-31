@@ -21,6 +21,7 @@ const MIGRATIONS = [
 	"0002_dynamic_catalog.sql",
 	"0003_publish_concurrency.sql",
 	"0004_provider_identities.sql",
+	"0005_listings.sql",
 ].map((file) =>
 	readFileSync(new URL(`../migrations/${file}`, import.meta.url), "utf8"),
 );
