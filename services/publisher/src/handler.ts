@@ -87,6 +87,12 @@ export interface PublisherConfig {
 	/** Per-creator package quota (ADR-0009 未確定事項: concrete value). */
 	maxPackagesPerCreator?: number;
 	maxArchiveBytes?: number;
+	/**
+	 * Per-client-IP daily cap on `POST /publisher/v1/disputes` intake
+	 * (rolling 24h, keyed IP hash — never the raw address). Defaults to
+	 * {@link DEFAULT_DISPUTE_INTAKE_DAILY_LIMIT_PER_IP}.
+	 */
+	disputeIntakeDailyLimitPerIp?: number;
 }
 
 export interface PublisherDeps {
@@ -116,6 +122,9 @@ export interface PublisherDeps {
 
 const DEFAULT_MAX_PACKAGES_PER_CREATOR = 100;
 const STAGING_KEY_PREFIX = "staging/packages";
+/** Dispute intake abuse bound: submissions per client IP per rolling 24h. */
+const DEFAULT_DISPUTE_INTAKE_DAILY_LIMIT_PER_IP = 5;
+const DISPUTE_INTAKE_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 class RouteError extends Error {
 	constructor(
@@ -202,6 +211,32 @@ async function readJsonBody(request: Request): Promise<unknown> {
 	} catch {
 		fail(400, "invalid_parameter", "Request body must be valid JSON.");
 	}
+}
+
+/**
+ * Best-effort client IP for abuse bucketing: Cloudflare's
+ * `cf-connecting-ip` first, then the first `x-forwarded-for` hop, then a
+ * shared `"unknown"` bucket. Never logged or persisted raw.
+ */
+function clientIp(request: Request): string {
+	const cf = request.headers.get("cf-connecting-ip")?.trim();
+	if (cf) return cf;
+	const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0];
+	const first = forwarded?.trim();
+	return first && first.length > 0 ? first : "unknown";
+}
+
+/**
+ * Keyed hash persisted on dispute rows for the intake rate limit. The
+ * pepper is a server-side secret with domain separation so the stored
+ * value cannot be reversed into an IP by dictionary attack; the raw
+ * address never reaches D1.
+ */
+async function disputeIntakeIpHash(
+	request: Request,
+	pepper: string,
+): Promise<string> {
+	return sha256Hex(`ty-plus-dispute-intake:${pepper}:${clientIp(request)}`);
 }
 
 function parsePageParams(url: URL): { limit: number; offset: number } {
@@ -1420,6 +1455,27 @@ async function handlePublisherApi(
 		if (!body.ok) {
 			fail(400, "invalid_parameter", body.message);
 		}
+		// Per-IP daily cap on this unauthenticated intake (Issue #1188).
+		// The keyed hash — not the raw address — is what persists.
+		const ipHash = await disputeIntakeIpHash(
+			request,
+			deps.config.githubWebhookSecret,
+		);
+		const windowStart = new Date(
+			deps.now().getTime() - DISPUTE_INTAKE_WINDOW_MS,
+		).toISOString();
+		const limit =
+			deps.config.disputeIntakeDailyLimitPerIp ??
+			DEFAULT_DISPUTE_INTAKE_DAILY_LIMIT_PER_IP;
+		if (
+			(await deps.packages.countDisputesSince(ipHash, windowStart)) >= limit
+		) {
+			fail(
+				429,
+				"rate_limited",
+				"Too many dispute submissions; try again later.",
+			);
+		}
 		// Resolve the owning package when the target is a published
 		// community entry; official-catalog targets have no package row.
 		let packageId: string | undefined;
@@ -1455,6 +1511,7 @@ async function handlePublisherApi(
 			status: "received",
 			createdAt: nowIso,
 			updatedAt: nowIso,
+			ipHash,
 		};
 		await deps.packages.createDispute(record);
 		const receipt: DisputeReceipt = {
@@ -1540,6 +1597,20 @@ async function handlePublisherApi(
 		if (!body.ok) {
 			fail(400, "invalid_parameter", body.message);
 		}
+		// `resolved` / `dismissed` are terminal: a closed dispute cannot
+		// silently reopen. Re-asserting the current status is an
+		// idempotent no-op.
+		const TERMINAL: readonly DisputeStatus[] = ["resolved", "dismissed"];
+		if (record.status === body.value.status) {
+			return jsonResponse(200, record);
+		}
+		if (TERMINAL.includes(record.status)) {
+			fail(
+				409,
+				"conflict",
+				`Dispute is ${record.status} and cannot transition to ${body.value.status}.`,
+			);
+		}
 		record.status = body.value.status;
 		record.updatedAt = deps.now().toISOString();
 		await deps.packages.saveDispute(record);
@@ -1566,7 +1637,8 @@ async function handlePublisherApi(
 		) {
 			const { pkg } = await getOwnedPackage(deps, request, packageId);
 			const items = await deps.packages.listConsentRecords(pkg.packageId);
-			return jsonResponse(200, { items });
+			// Consent snapshots are per-owner audit data — never cacheable.
+			return jsonResponse(200, { items }, { "cache-control": "no-store" });
 		}
 
 		// PUT /publisher/v1/packages/{id}/listing — full replacement of
@@ -1595,6 +1667,25 @@ async function handlePublisherApi(
 					"contentId cannot change on an existing package.",
 				);
 			}
+			// A PUT on a published listing revises the live catalog entry
+			// immediately, so it must satisfy the same SemVer monotonicity
+			// as publish and consume a fresh revision — otherwise the
+			// public work version could silently regress while the entry
+			// keeps its old revision marker.
+			const publishedRevise = pkg.status === "published";
+			if (publishedRevise) {
+				const baseline = pkg.publishedVersion;
+				if (
+					baseline !== undefined &&
+					compareSemver(body.value.version, baseline) <= 0
+				) {
+					fail(
+						409,
+						"conflict",
+						"Published version must be greater than the current version.",
+					);
+				}
+			}
 			const nowIso = deps.now().toISOString();
 			const payload: ListingPayload = {
 				description: body.value.description,
@@ -1618,6 +1709,13 @@ async function handlePublisherApi(
 				updatedAt: nowIso,
 				stateVersion: (pkg.stateVersion ?? 0) + 1,
 			};
+			if (publishedRevise) {
+				// Same revision allocation as publish: the entry's revision
+				// is the monotonic marker of what the public sees.
+				updated.revision = await deps.packages.allocateRevision(pkg.contentId);
+				updated.publishedVersion = body.value.version;
+				updated.publishedAt = nowIso;
+			}
 			// A published listing's payload feeds the live catalog entry:
 			// the guarded commit is the same optimistic-concurrency point
 			// as every other state transition.

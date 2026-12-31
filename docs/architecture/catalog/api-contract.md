@@ -43,9 +43,11 @@
 | `platform` | string | なし | エントリの `platforms` のいずれかと完全一致 |
 | `limit` | integer | 50 | 1〜100。範囲外は `400 invalid_parameter` |
 | `offset` | integer | 0 | 0以上。範囲外は `400 invalid_parameter` |
+| `include` | string | なし | カンマ区切りtoken。`external-listings` を含むと外部正規リスティングentry（`files: []` + `listing`）を検索・詳細の対象に含める。省略時はそれらを除外し、詳細は未知contentと区別しない404を返す。詳細endpoint（`GET /catalog/v1/contents/{contentId}`）も同じtokenを受理する |
 
 - 定義外のquery parameterは無視する（v1内の前方互換のため）。
 - 順序は `publishedAt` の降順。同値は `contentId` の昇順で固定する。
+- `total` は返却されるitemsの件数と一致する。外部リスティングを除外した応答では、除外分を `total` にも含めない。
 - 応答は `{ "items": CatalogEntry[], "total": number, "limit": number, "offset": number }`。
 
 ## archive ライフサイクル（publisher面、Issue #1030 / #1036）
@@ -78,9 +80,10 @@ publish / revoke / ingest が重なっても archive object の所有境界と�
 外部正規リスティングは、ty-plus がファイルをホストせず、正規の HTTPS 配布 URL へ誘導するだけの公開エントリ。wire契約の詳細は ADR-0009 §4 追補と `schema/` の `listing` / `listing-create-request` / `dispute-*` / `consent-record` が正本。
 
 - catalog entry は optional `listing` を持ち、その場合 `files` は空配列。`files` と `listing` の同時存在・両方欠落は契約違反としてクライアントはentry全体を拒否してよい。
+- 読み取り面は後方互換のため **opt-in** とする。`include=external-listings` を指定しない `/catalog/v1/contents`（検索）ではリスティングentryはitemsにも `total` にも含めず、`/contents/{contentId}`（詳細）は未知contentと区別しない `404 content_not_found` を返す。これにより `files` 非空を前提にする既存クライアント（Rust/CEPのcatalog client等）は従来どおりarchive entryだけを扱う。opt-inした詳細は `listing` を含むentryを返すが、`/download`・`/assets/*` は引き続き `404 content_not_found`（リスティングはbytesを持たない）。
 - `listing` エントリでも `/download`・`/assets/*` は archive entry と同じく `404 content_not_found`。公開判定（draft/revoked/held/未知は区別しない404）は変更しない。`held`（admin保留）は公開投影から除外される一時状態であり、status は `published` のまま。
 - 公開 `listing` は `relation`（`author|third-party` の申告値）・`presenter*`・`canonicalUrl`・`purpose`・`supportedVersions`・`targets[]`・`licenseScope` のみを含み、内部 subject・license全文・申立情報は含まない。
-- 異議申立て（`POST /publisher/v1/disputes`、receipt照会 `GET /publisher/v1/disputes/{receiptNumber}`）は認証不要のpublisher面endpointであり、本 `/catalog/v1` 読み取り契約には含まれない。
+- 異議申立て（`POST /publisher/v1/disputes`、receipt照会 `GET /publisher/v1/disputes/{receiptNumber}`）は認証不要のpublisher面endpointであり、本 `/catalog/v1` 読み取り契約には含まれない。intakeはクライアントIPごとに直近24時間で既定5件まで（`cf-connecting-ip` → `x-forwarded-for` 先頭の順で判定、`PublisherConfig.disputeIntakeDailyLimitPerIp` で変更可）。上限超過は `429 rate_limited`。永続化するのは鍵付きhash（`ip_hash`列）のみで、生IPは保存しない。receipt応答は従来どおり最小形で、hashを含まない。
 
 ## エラー契約
 

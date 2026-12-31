@@ -27,6 +27,15 @@ import type {
 
 const FETCH_TIMEOUT_MS = 8_000;
 const CATALOG_API_PREFIX = "/catalog/v1";
+/**
+ * The public site opts into external canonical listings (Issue #1188):
+ * the catalog excludes `files: []` + `listing` entries unless the caller
+ * passes `include=external-listings`, which keeps legacy consumers (the
+ * Rust/CEP catalog client) on hosted-archive entries only. This client
+ * exists solely for the web UI, so every entry read carries the opt-in —
+ * baking it in here means no call site can forget it.
+ */
+const INCLUDE_EXTERNAL_LISTINGS = "external-listings";
 
 export interface CatalogSearchParams {
 	q?: string;
@@ -135,6 +144,7 @@ export async function fetchCatalogSearch(
 	if (platform) search.set("platform", platform);
 	if (params.limit !== undefined) search.set("limit", String(params.limit));
 	if (params.offset !== undefined) search.set("offset", String(params.offset));
+	search.set("include", INCLUDE_EXTERNAL_LISTINGS);
 
 	const body = await catalogFetch("/contents", search, opts);
 	const parsed = parseSearchResponse(body);
@@ -147,9 +157,11 @@ export async function fetchCatalogEntry(
 	contentId: string,
 	opts: CatalogFetchOptions,
 ): Promise<CatalogEntry> {
+	const search = new URLSearchParams();
+	search.set("include", INCLUDE_EXTERNAL_LISTINGS);
 	const body = await catalogFetch(
 		`/contents/${encodeURIComponent(contentId)}`,
-		null,
+		search,
 		opts,
 	);
 	const parsed = parseCatalogEntry(body);

@@ -3,6 +3,7 @@ import {
 	type CatalogContentType,
 	type ExternalListing,
 	type ListingCreateRequest,
+	type ListingLookupResponse,
 	PACKAGE_SEMVER_PATTERN,
 	type PackageRecord,
 } from "@ty-plus/catalog";
@@ -312,7 +313,7 @@ function ListingFields({
 			</div>
 			<div className={fieldGrid}>
 				<Input
-					label={t("")}
+					label={t("dashboard.form.categoryLabel")}
 					name="category"
 					value={form.category}
 					onChange={setField("category")}
@@ -339,9 +340,9 @@ function ListingFields({
 			</div>
 			<div className={fieldGrid}>
 				<div className={fieldLabel}>
-					<span>t("dashboard.listing.relationLabel")</span>
+					<span>{t("dashboard.listing.relationLabel")}</span>
 					<ListSelect
-						aria-label={t("")}
+						aria-label={t("dashboard.listing.relationLabel")}
 						value={form.relation}
 						onChange={(value) =>
 							setForm((prev) => ({
@@ -362,7 +363,7 @@ function ListingFields({
 					/>
 				</div>
 				<Input
-					label={t("")}
+					label={t("dashboard.listing.originalAuthorLabel")}
 					name="originalAuthor"
 					value={form.originalAuthor}
 					onChange={setField("originalAuthor")}
@@ -407,7 +408,7 @@ function ListingFields({
 			</div>
 			<div className={fieldLabel}>
 				<label htmlFor="listing-form-purpose">
-					t("dashboard.listing.purposeLabel")
+					{t("dashboard.listing.purposeLabel")}
 				</label>
 				<Textarea
 					id="listing-form-purpose"
@@ -423,7 +424,7 @@ function ListingFields({
 			</div>
 			<div className={fieldGrid}>
 				<Input
-					label={t("")}
+					label={t("dashboard.listing.supportedVersionsLabel")}
 					name="supportedVersions"
 					value={form.supportedVersions}
 					onChange={setField("supportedVersions")}
@@ -467,7 +468,7 @@ function ListingFields({
 			</div>
 			<div className={fieldGrid}>
 				<Input
-					label={t("")}
+					label={t("dashboard.form.licenseIdLabel")}
 					name="licenseId"
 					value={form.licenseId}
 					onChange={setField("licenseId")}
@@ -544,6 +545,9 @@ export function ListingForm({
 	const [agree, setAgree] = useState(false);
 	const [submitError, setSubmitError] = useState<string | null>(null);
 	const [pending, setPending] = useState(false);
+	const [lookup, setLookup] = useState<ListingLookupResponse | null>(null);
+	const [lookupPending, setLookupPending] = useState(false);
+	const [lookupError, setLookupError] = useState<string | null>(null);
 
 	const setField =
 		(key: FieldKey) =>
@@ -591,6 +595,39 @@ export function ListingForm({
 		}
 		if (!agree) errors.agree = t("dashboard.form.errors.agree");
 		return errors;
+	};
+
+	/**
+	 * Dedupe probe (Issue #1188): asks the publisher whether the canonical
+	 * URL already backs another listing. In edit mode the package's own
+	 * match is filtered out — it is the entry being revised, not a
+	 * conflict.
+	 */
+	const runLookup = async () => {
+		const url = form.canonicalUrl.trim();
+		if (!HTTPS_URL_RE.test(url)) {
+			setFieldErrors((prev) => ({
+				...prev,
+				canonicalUrl: t("dashboard.listing.errors.httpsUrl"),
+			}));
+			return;
+		}
+		setLookupPending(true);
+		setLookupError(null);
+		setLookup(null);
+		try {
+			const result = await publisher.lookupListing({ url });
+			setLookup({
+				...result,
+				matches: editing
+					? result.matches.filter((m) => m.packageId !== pkg.packageId)
+					: result.matches,
+			});
+		} catch (cause) {
+			setLookupError(describeApiError(t, cause));
+		} finally {
+			setLookupPending(false);
+		}
 	};
 
 	const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -645,6 +682,46 @@ export function ListingForm({
 					setField={setField}
 					setForm={setForm}
 				/>
+				<div className={stack({ gap: 1 })}>
+					<div>
+						<Button
+							type="button"
+							variant="secondary"
+							onClick={runLookup}
+							disabled={
+								lookupPending || !HTTPS_URL_RE.test(form.canonicalUrl.trim())
+							}
+						>
+							{lookupPending
+								? t("dashboard.listing.lookupChecking")
+								: t("dashboard.listing.lookupButton")}
+						</Button>
+					</div>
+					{lookupError ? (
+						<Notice tone="error" role="alert">
+							{lookupError}
+						</Notice>
+					) : null}
+					{lookup ? (
+						lookup.matches.length === 0 ? (
+							<p className={s.muted}>{t("dashboard.listing.lookupNone")}</p>
+						) : (
+							<Notice tone="warning">
+								<p>{t("dashboard.listing.lookupFound")}</p>
+								<ul>
+									{lookup.matches.map((match) => (
+										<li key={match.contentId}>
+											{match.title ?? match.contentId}
+											{match.manageable
+												? ` — ${t("dashboard.listing.lookupManageable")}`
+												: ""}
+										</li>
+									))}
+								</ul>
+							</Notice>
+						)
+					) : null}
+				</div>
 				<div className={stack({ gap: 1 })}>
 					<Checkbox
 						label={t("dashboard.form.agreeLabel")}

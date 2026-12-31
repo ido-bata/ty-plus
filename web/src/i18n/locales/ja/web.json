@@ -617,7 +617,12 @@
 			"errors": {
 				"required": "必須です",
 				"httpsUrl": "https:// で始まる完全な URL を入力してください。"
-			}
+			},
+			"lookupButton": "重複を確認",
+			"lookupChecking": "確認中…",
+			"lookupNone": "このURLを使う既存のリスティングはありません。",
+			"lookupFound": "このURLはすでにリスティングされています:",
+			"lookupManageable": "自分のリスティング"
 		}
 	},
 	"policies": {

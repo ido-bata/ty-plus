@@ -784,8 +784,8 @@ export class SqlPackageRepo implements PackageRepo {
 				`INSERT INTO disputes
 				 (dispute_id, receipt_number, kind, content_id, package_id,
 				  target_version, target_url, claimant_name, reply_to,
-				  evidence, detail, status, created_at, updated_at)
-				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+				  evidence, detail, status, created_at, updated_at, ip_hash)
+				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			)
 			.bind(
 				record.disputeId,
@@ -802,9 +802,26 @@ export class SqlPackageRepo implements PackageRepo {
 				record.status,
 				record.createdAt,
 				record.updatedAt,
+				record.ipHash ?? null,
 			)
 			.run();
 		return record;
+	}
+
+	/**
+	 * Disputes filed from one keyed IP hash since `sinceIso` — the intake
+	 * rate limit's counter (migration 0005). Rows without a hash (legacy
+	 * or internally-created records) never match.
+	 */
+	async countDisputesSince(ipHash: string, sinceIso: string): Promise<number> {
+		const row = await this.sql
+			.prepare(
+				`SELECT COUNT(*) AS n FROM disputes
+				 WHERE ip_hash = ? AND created_at >= ?`,
+			)
+			.bind(ipHash, sinceIso)
+			.first<{ n: number }>();
+		return row?.n ?? 0;
 	}
 
 	async getDisputeByReceipt(
@@ -865,7 +882,7 @@ export class SqlPackageRepo implements PackageRepo {
 
 const DISPUTE_COLUMNS = `dispute_id, receipt_number, kind, content_id,
 	package_id, target_version, target_url, claimant_name, reply_to,
-	evidence, detail, status, created_at, updated_at`;
+	evidence, detail, status, created_at, updated_at, ip_hash`;
 
 interface DisputeDbRow {
 	dispute_id: string;
@@ -882,6 +899,7 @@ interface DisputeDbRow {
 	status: DisputeRecord["status"];
 	created_at: string;
 	updated_at: string;
+	ip_hash: string | null;
 }
 
 function disputeRowToRecord(row: DisputeDbRow): DisputeRecord {
@@ -902,5 +920,6 @@ function disputeRowToRecord(row: DisputeDbRow): DisputeRecord {
 		status: row.status,
 		createdAt: row.created_at,
 		updatedAt: row.updated_at,
+		...(row.ip_hash !== null ? { ipHash: row.ip_hash } : {}),
 	};
 }

@@ -133,6 +133,8 @@ function req(
 		method?: string;
 		cookie?: string;
 		body?: unknown;
+		/** Sets `cf-connecting-ip` for intake rate-limit tests. */
+		ip?: string;
 	} = {},
 ): Request {
 	const headers: Record<string, string> = {
@@ -140,6 +142,9 @@ function req(
 	};
 	if (init.cookie) {
 		headers.cookie = init.cookie;
+	}
+	if (init.ip) {
+		headers["cf-connecting-ip"] = init.ip;
 	}
 	return new Request(`${ORIGIN}${path}`, {
 		method: init.method ?? "GET",
@@ -213,7 +218,26 @@ describe("external canonical listings (#1188)", () => {
 		const published = (await publish.json()) as { status: string };
 		expect(published.status).toBe("published");
 
-		const detail = await env.handler(req("/catalog/v1/contents/my-tool"));
+		// Default catalog reads exclude external listings (Issue #1188
+		// audience rule): the detail answers the same 404 as unknown
+		// content, and search neither lists nor counts the entry.
+		const hiddenDetail = await env.handler(req("/catalog/v1/contents/my-tool"));
+		expect(hiddenDetail.status).toBe(404);
+		const hiddenSearch = await env.handler(
+			req("/catalog/v1/contents?q=Listing"),
+		);
+		expect(hiddenSearch.status).toBe(200);
+		const hiddenBody = (await hiddenSearch.json()) as {
+			items: unknown[];
+			total: number;
+		};
+		expect(hiddenBody.items).toEqual([]);
+		expect(hiddenBody.total).toBe(0);
+
+		// Opted-in reads include the listing with `files: []` + `listing`.
+		const detail = await env.handler(
+			req("/catalog/v1/contents/my-tool?include=external-listings"),
+		);
 		expect(detail.status).toBe(200);
 		const entry = (await detail.json()) as CatalogEntry;
 		expect(entry.files).toEqual([]);
@@ -223,11 +247,24 @@ describe("external canonical listings (#1188)", () => {
 		);
 		expect(entry.listing?.targets[0]?.url).toContain("download/win");
 
-		// No hosted bytes: download descriptor and assets answer 404.
-		const download = await env.handler(
-			req("/catalog/v1/contents/my-tool/download"),
+		const optedSearch = await env.handler(
+			req("/catalog/v1/contents?q=Listing&include=external-listings"),
 		);
-		expect(download.status).toBe(404);
+		const optedBody = (await optedSearch.json()) as {
+			items: { contentId: string }[];
+			total: number;
+		};
+		expect(optedBody.total).toBe(1);
+		expect(optedBody.items[0]?.contentId).toBe("my-tool");
+
+		// No hosted bytes: download descriptor and assets answer 404 in
+		// both modes.
+		for (const suffix of ["", "?include=external-listings"]) {
+			const download = await env.handler(
+				req(`/catalog/v1/contents/my-tool/download${suffix}`),
+			);
+			expect(download.status).toBe(404);
+		}
 		const asset = await env.handler(req("/assets/my-tool/r1/my-tool-r1.zip"));
 		expect(asset.status).toBe(404);
 	});
@@ -304,6 +341,7 @@ describe("external canonical listings (#1188)", () => {
 			req(`/publisher/v1/packages/${packageId}/consents`, { cookie }),
 		);
 		expect(consents.status).toBe(200);
+		expect(consents.headers.get("cache-control")).toBe("no-store");
 		const first = (await consents.json()) as {
 			items: { termsVersion: string; declaredCategory: string }[];
 		};
@@ -340,7 +378,11 @@ describe("external canonical listings (#1188)", () => {
 			}),
 		);
 		expect(
-			(await env.handler(req("/catalog/v1/contents/hold-tool"))).status,
+			(
+				await env.handler(
+					req("/catalog/v1/contents/hold-tool?include=external-listings"),
+				)
+			).status,
 		).toBe(200);
 
 		// Non-admin cannot hold.
@@ -365,10 +407,14 @@ describe("external canonical listings (#1188)", () => {
 		expect(held.held).toBe(true);
 		expect(held.status).toBe("published");
 
-		// Held rows answer the same 404 as draft/revoked.
-		expect(
-			(await env.handler(req("/catalog/v1/contents/hold-tool"))).status,
-		).toBe(404);
+		// Held rows answer the same 404 as draft/revoked — in both the
+		// default and the opted-in audience.
+		for (const suffix of ["", "?include=external-listings"]) {
+			expect(
+				(await env.handler(req(`/catalog/v1/contents/hold-tool${suffix}`)))
+					.status,
+			).toBe(404);
+		}
 
 		const restore = await env.handler(
 			req(`/publisher/v1/moderation/packages/${packageId}/restore`, {
@@ -378,7 +424,11 @@ describe("external canonical listings (#1188)", () => {
 		);
 		expect(restore.status).toBe(200);
 		expect(
-			(await env.handler(req("/catalog/v1/contents/hold-tool"))).status,
+			(
+				await env.handler(
+					req("/catalog/v1/contents/hold-tool?include=external-listings"),
+				)
+			).status,
 		).toBe(200);
 	});
 
@@ -462,6 +512,95 @@ describe("external canonical listings (#1188)", () => {
 		expect(((await update.json()) as { status: string }).status).toBe(
 			"in_review",
 		);
+
+		// Terminal states cannot reopen; re-asserting is idempotent.
+		const close = await env.handler(
+			req(`/publisher/v1/moderation/disputes/${disputeId}/status`, {
+				method: "POST",
+				cookie: admin,
+				body: { status: "resolved" },
+			}),
+		);
+		expect(close.status).toBe(200);
+		const reopen = await env.handler(
+			req(`/publisher/v1/moderation/disputes/${disputeId}/status`, {
+				method: "POST",
+				cookie: admin,
+				body: { status: "received" },
+			}),
+		);
+		expect(reopen.status).toBe(409);
+		const again = await env.handler(
+			req(`/publisher/v1/moderation/disputes/${disputeId}/status`, {
+				method: "POST",
+				cookie: admin,
+				body: { status: "resolved" },
+			}),
+		);
+		expect(again.status).toBe(200);
+	});
+
+	it("caps dispute intake per client IP and never leaks the hash publicly", async () => {
+		const { executor } = createInMemoryCatalogDb(MIGRATION_SQL);
+		const packages = new SqlPackageRepo(executor);
+		const catalog = new SqlCatalogRepo(executor);
+		const assets = createMemoryAssetStore();
+		const fetchImpl = makeFetch({ userId: 1, login: "user1" });
+		const config: PublisherConfig = {
+			githubWebhookSecret: "test-secret",
+			disputeIntakeDailyLimitPerIp: 2,
+		};
+		const now = () => new Date("2026-06-01T00:00:00Z");
+		const authStore = createMemoryAuthStore();
+		const deps: PublisherDeps = {
+			packages,
+			catalog,
+			officialCatalog: createMemoryOfficialCatalog(),
+			assets,
+			authStore,
+			authHandler: createAuthHandler({
+				store: authStore,
+				oauth: { clientId: "cid", clientSecret: "csec" },
+				fetchImpl,
+				now,
+			}),
+			config,
+			fetchImpl,
+			now,
+		};
+		const handler = createPublisherHandler(deps);
+		const dispute = (ip: string) =>
+			handler(
+				req("/publisher/v1/disputes", {
+					method: "POST",
+					ip,
+					body: { kind: "correction", replyTo: "a@example.com" },
+				}),
+			);
+
+		expect((await dispute("203.0.113.10")).status).toBe(201);
+		expect((await dispute("203.0.113.10")).status).toBe(201);
+		const limited = await dispute("203.0.113.10");
+		expect(limited.status).toBe(429);
+		expect(
+			((await limited.json()) as { error: { code: string } }).error.code,
+		).toBe("rate_limited");
+		// A different address is unaffected.
+		expect((await dispute("198.51.100.7")).status).toBe(201);
+
+		// The stored hash is keyed — not the raw IP — and never appears in
+		// the public receipt or the disputes list projection's public side.
+		const stored = await packages.listDisputes({ limit: 10, offset: 0 });
+		for (const row of stored.items) {
+			expect(row.ipHash).toMatch(/^[0-9a-f]{64}$/);
+			expect(row.ipHash).not.toContain("203.0.113.10");
+		}
+		const receiptNumber = stored.items[0]!.receiptNumber;
+		const receiptBody = await (
+			await handler(req(`/publisher/v1/disputes/${receiptNumber}`))
+		).json();
+		expect(receiptBody).not.toHaveProperty("ipHash");
+		expect(receiptBody).not.toHaveProperty("replyTo");
 	});
 
 	it("rejects listing edits on archive packages and non-owners", async () => {
@@ -509,5 +648,59 @@ describe("external canonical listings (#1188)", () => {
 			}),
 		);
 		expect(forbidden.status).toBe(403);
+	});
+
+	it("enforces SemVer monotonicity and allocates a revision on published listing edits", async () => {
+		const env = makeEnv();
+		const cookie = await login(env.handler, env.github, 1, "user1");
+		const { packageId } = await createListing(
+			env.handler,
+			cookie,
+			"revise-tool",
+		);
+		await env.handler(
+			req(`/publisher/v1/packages/${packageId}/publish`, {
+				method: "POST",
+				cookie,
+			}),
+		);
+		const before = (await (
+			await env.handler(
+				req("/catalog/v1/contents/revise-tool?include=external-listings"),
+			)
+		).json()) as CatalogEntry;
+		expect(before.revision).toBe(1);
+
+		// Downgrade / same-version edits on the live entry are rejected.
+		for (const version of ["0.9.0", "1.0.0"]) {
+			const rejected = await env.handler(
+				req(`/publisher/v1/packages/${packageId}/listing`, {
+					method: "PUT",
+					cookie,
+					body: listingBody("revise-tool", { version }),
+				}),
+			);
+			expect(rejected.status).toBe(409);
+		}
+
+		// A strictly greater version revises the entry and bumps revision.
+		const revised = await env.handler(
+			req(`/publisher/v1/packages/${packageId}/listing`, {
+				method: "PUT",
+				cookie,
+				body: listingBody("revise-tool", {
+					version: "1.1.0",
+					title: "Revised Tool",
+				}),
+			}),
+		);
+		expect(revised.status).toBe(200);
+		const after = (await (
+			await env.handler(
+				req("/catalog/v1/contents/revise-tool?include=external-listings"),
+			)
+		).json()) as CatalogEntry;
+		expect(after.revision).toBe(2);
+		expect(after.title).toBe("Revised Tool");
 	});
 });

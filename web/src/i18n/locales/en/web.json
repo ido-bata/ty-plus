@@ -617,7 +617,12 @@
 			"errors": {
 				"required": "Required",
 				"httpsUrl": "Use a full https:// URL."
-			}
+			},
+			"lookupButton": "Check for duplicates",
+			"lookupChecking": "Checking…",
+			"lookupNone": "No existing listing uses this URL.",
+			"lookupFound": "This URL is already listed:",
+			"lookupManageable": "yours — editable"
 		}
 	},
 	"policies": {

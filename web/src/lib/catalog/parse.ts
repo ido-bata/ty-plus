@@ -152,15 +152,26 @@ function parseListing(value: unknown): CatalogListing | null {
 	const supportedVersions = optString(value.supportedVersions);
 	let licenseScope: CatalogListing["licenseScope"];
 	if (isRecord(value.licenseScope)) {
+		// Both flags are optional on the wire — the backend projects only
+		// the fields the lister declared. A present-but-non-boolean field
+		// still rejects the whole listing.
 		const appliesToSource = value.licenseScope.appliesToSource;
 		const appliesToBinary = value.licenseScope.appliesToBinary;
 		if (
-			typeof appliesToSource !== "boolean" ||
-			typeof appliesToBinary !== "boolean"
+			(appliesToSource !== undefined && typeof appliesToSource !== "boolean") ||
+			(appliesToBinary !== undefined && typeof appliesToBinary !== "boolean")
 		) {
 			return null;
 		}
-		licenseScope = { appliesToSource, appliesToBinary };
+		if (
+			typeof appliesToSource === "boolean" ||
+			typeof appliesToBinary === "boolean"
+		) {
+			licenseScope = {
+				...(typeof appliesToSource === "boolean" ? { appliesToSource } : {}),
+				...(typeof appliesToBinary === "boolean" ? { appliesToBinary } : {}),
+			};
+		}
 	}
 	return {
 		relation: relation as CatalogListing["relation"],

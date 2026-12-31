@@ -21,6 +21,8 @@
 -- 5. `disputes` — public dispute intake (correction /
 --    owner-management / unauthorized-redistribution) with a minimal
 --    public receipt number. Moderation transitions are operator-only.
+--    `ip_hash` stores a keyed hash of the claimant's client IP for the
+--    per-IP daily intake cap — never the raw address.
 --
 -- Apply with the deployment's D1 migration mechanism BEFORE deploying a
 -- Worker build that uses these columns/tables (see docs/architecture/
@@ -79,9 +81,14 @@ CREATE TABLE IF NOT EXISTS disputes (
 		'dismissed'
 	)),
 	created_at TEXT NOT NULL,
-	updated_at TEXT NOT NULL
+	updated_at TEXT NOT NULL,
+	-- Keyed hash of the claimant's client IP for the intake rate limit;
+	-- the raw address is never persisted.
+	ip_hash TEXT
 );
 
 CREATE INDEX IF NOT EXISTS idx_disputes_status ON disputes (status, created_at);
 CREATE INDEX IF NOT EXISTS idx_disputes_content ON disputes (content_id);
 CREATE INDEX IF NOT EXISTS idx_disputes_receipt ON disputes (receipt_number);
+CREATE INDEX IF NOT EXISTS idx_disputes_ip_created
+	ON disputes (ip_hash, created_at);

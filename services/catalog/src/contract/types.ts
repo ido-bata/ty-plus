@@ -509,6 +509,12 @@ export interface DisputeRecord {
 	status: DisputeStatus;
 	createdAt: string;
 	updatedAt: string;
+	/**
+	 * Keyed hash of the claimant's client IP, used only for the intake
+	 * rate limit. Internal moderation data — never projected into the
+	 * public receipt or any unauthenticated response.
+	 */
+	ipHash?: string;
 }
 
 /** Public receipt lookup response — deliberately minimal. */

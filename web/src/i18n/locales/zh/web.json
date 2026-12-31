@@ -617,7 +617,12 @@
 			"errors": {
 				"required": "必填",
 				"httpsUrl": "请输入完整的 https:// URL。"
-			}
+			},
+			"lookupButton": "检查重复",
+			"lookupChecking": "检查中…",
+			"lookupNone": "没有现有列表使用此 URL。",
+			"lookupFound": "此 URL 已被列出：",
+			"lookupManageable": "你的列表 — 可编辑"
 		}
 	},
 	"policies": {

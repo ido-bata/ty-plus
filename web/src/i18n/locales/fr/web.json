@@ -618,7 +618,12 @@
 			"errors": {
 				"required": "Obligatoire",
 				"httpsUrl": "Utilisez une URL https:// complète."
-			}
+			},
+			"lookupButton": "Vérifier les doublons",
+			"lookupChecking": "Vérification…",
+			"lookupNone": "Aucune fiche existante n'utilise cette URL.",
+			"lookupFound": "Cette URL est déjà répertoriée :",
+			"lookupManageable": "la vôtre — modifiable"
 		}
 	},
 	"policies": {

@@ -619,7 +619,12 @@
 			"errors": {
 				"required": "Обязательное поле",
 				"httpsUrl": "Укажите полный URL https://."
-			}
+			},
+			"lookupButton": "Проверить дубликаты",
+			"lookupChecking": "Проверка…",
+			"lookupNone": "Эту ссылку не использует ни одна карточка.",
+			"lookupFound": "Эта ссылка уже зарегистрирована:",
+			"lookupManageable": "ваша — можно редактировать"
 		}
 	},
 	"policies": {

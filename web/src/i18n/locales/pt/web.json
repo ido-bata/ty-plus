@@ -618,7 +618,12 @@
 			"errors": {
 				"required": "Obrigatório",
 				"httpsUrl": "Use um URL https:// completo."
-			}
+			},
+			"lookupButton": "Verificar duplicatas",
+			"lookupChecking": "Verificando…",
+			"lookupNone": "Nenhuma listagem existente usa este URL.",
+			"lookupFound": "Este URL já está listado:",
+			"lookupManageable": "seu — editável"
 		}
 	},
 	"policies": {

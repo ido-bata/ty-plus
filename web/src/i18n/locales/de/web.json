@@ -617,7 +617,12 @@
 			"errors": {
 				"required": "Pflichtfeld",
 				"httpsUrl": "Bitte eine vollständige https://-URL eingeben."
-			}
+			},
+			"lookupButton": "Auf Duplikate prüfen",
+			"lookupChecking": "Prüfe…",
+			"lookupNone": "Keine vorhandene Auflistung verwendet diese URL.",
+			"lookupFound": "Diese URL ist bereits gelistet:",
+			"lookupManageable": "Ihre eigene — bearbeitbar"
 		}
 	},
 	"policies": {
