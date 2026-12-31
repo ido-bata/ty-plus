@@ -13,8 +13,7 @@ const baseWorker = {
 	workersDev: true,
 };
 
-// The released Web and Publisher Workers share the Catalog Free account.
-// The service binding keeps the public Web origin on relayed requests.
+// Only preview shares an account with Publisher.
 export default defineConfig(({ mode }) => {
 	const target = mode === "preview" ? "preview" : "production";
 	const publisher = publisherDeployment[target];
@@ -23,7 +22,7 @@ export default defineConfig(({ mode }) => {
 			...baseWorker,
 			name: webDeployment[target].worker,
 			env:
-				mode === "development"
+				mode !== "preview"
 					? { TY_PLUS_PUBLISHER_ORIGIN: bindings.text(publisher.origin) }
 					: { PUBLISHER: bindings.worker({ worker: publisher.worker }) },
 		},

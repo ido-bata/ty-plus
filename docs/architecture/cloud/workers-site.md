@@ -12,13 +12,22 @@
 | Worker config | `web/cloudflare.config.ts`。entrypoint は `@tanstack/react-start/server-entry` |
 | Build Output | `web/.cloudflare/output/v1/`（`cf build` で生成） |
 | Static assets | Vite client build + prerendered HTML。assets directory を config に手動指定しない |
-| Origin | `workers.dev`（Catalog Free の account subdomain `ty-plus-catalog`）。独自ドメインなし |
+| Origin | 本番は `https://ty-plus.cc`。preview は従来の `workers.dev` を使う |
 | v0.14.0 の配備先 | production: `https://ty-plus-web.ty-plus-catalog.workers.dev` / preview: `https://ty-plus-web-preview.ty-plus-catalog.workers.dev`。[Web 配備設定](../../../web/deployment.json) |
-| Cloudflare account | Publisher と同じ Catalog Free アカウント。GitHub Environment の `CLOUDFLARE_ACCOUNT_ID` は [Catalog 配備設定](../../../services/catalog/deployment.json) と一致させる |
-| Publisher relay | preview と production は同じ環境の Publisher に `PUBLISHER` service binding で接続。ローカル開発は HTTPS 中継を使う |
+| Cloudflare account | 本番は ty-plus.cc のゾーン所有アカウント。web-production の `CLOUDFLARE_ACCOUNT_ID` と別管理のリポジトリ変数 `TY_PLUS_CC_ACCOUNT_ID` に同じ ID を設定する。preview は Catalog Free に維持する |
+| Publisher relay | 本番 Web は `TY_PLUS_PUBLISHER_ORIGIN` 経由の HTTPS、preview は `PUBLISHER` service binding を使う |
 | Release permissions | previewは独立Worker。production初回公開・変更は明示的な承認が必要 |
 
 `cf` は **Node.jsランタイム** で実行する。Bunは依存関係導入・Viteビルド用として利用できるが、`bun --bun cf` のようにCLI本体をBunで実行しない。repository内のバージョンを使うため `npm exec --no -- cf ...` とする。
+
+## 本番ドメインの切替（#1172）
+
+[配備設定](../../../web/deployment.json) の production.origin を正規 URL、サイトマップ、配備後の検査に使う。旧 URL は https://ty-plus-web.ty-plus-catalog.workers.dev 。v0.14.0 の記録は当時の配備先を示す。
+
+1. 切替までは新ドメインから旧サイトへ GET / HEAD だけを 302 で案内する。認証パスとクエリは転送しない。旧サイトから逆方向の転送を設定しない。
+2. ゾーン所有側に `ty-plus-web-cc` を新設する。既存の両アカウントの Worker は上書きしない。初回のみ承認済み main の同一出力を下記の手動配備経路で先行配備し、workers.dev で配備版と HTTPS 経由の Publisher を検証し、仮 DNS を本番 Worker の Custom Domain に置き換える。一時転送を解除し、www は正規ホストへ転送する。切替後は通常の workflow で同一 SHA を配備して実 URL を検証する。
+3. [認証の配備手順](../catalog/deploy.md) に沿って Google と GitHub の callback と Publisher の設定を同時に切り替える。旧ホストのセッションは移さず、再ログインを案内する。
+4. 本番切替後はトップ、カタログ、静的画像、404、canonical、sitemap、未認証時の /auth/v1/me（401）、/catalog/v1/contents（200）、両プロバイダーのログインとログアウトを確認する。失敗時は Web と Publisher の直前の版、両プロバイダーの旧 callback を復元してから一時転送を戻す。
 
 ## 環境
 
@@ -26,7 +35,7 @@
 | --- | --- | --- | --- |
 | local | `development` | `ty-plus-web` | Vite/workerdのみ |
 | preview | `preview` | `ty-plus-web-preview` | 別 `workers.dev` Worker |
-| production | `production` | `ty-plus-web` | 正式な `workers.dev` Worker |
+| production | `production` | `ty-plus-web-cc` | `https://ty-plus.cc` |
 
 `cf` の `--mode` は旧 Wrangler の `--env` と異なる。`cloudflare.config.ts` はモードごとに独立した完全設定を返す。既存Worker名・互換日付・`nodejs_compat` を変更する際は別Issueで判断する。
 
@@ -68,10 +77,10 @@ Workflow は `vite build --mode <target>`、`cf deploy --prebuilt --mode <target
 
 ## 費用・秘密値・観測
 
-- Workers Freeを前提とする。Workerの実行時間・リクエストと配信コストは [cost-gate.md](../process/cost-gate.md) の停止条件を正本とし、課金プラン変更を自動で行わない。
+- 本番の切替前に共有アカウントの費用条件を確認する。Workerの実行時間・リクエストと配信コストは [cost-gate.md](../process/cost-gate.md) の停止条件を正本とし、課金プラン変更を自動で行わない。
 - GitHub Releases APIは匿名GET。取得失敗時はbundled snapshotへfallbackする。実公開後のChangelogを`live` / fallback両経路で確認する。
 - Cloudflare認証値はGitHub Repository、Issue、PR、ログ、生成物に出さず、Infisicalを正本にする。プレビュー・PRには本番tokenを渡さない。
-- 公開後はsource SHA、Worker Version、workers.dev URL、6 route・sitemap・静的画像・404応答を証跡として残す。
+- 公開後はsource SHA、Worker Version、対象 URL、6 route・sitemap・静的画像・404応答を証跡として残す。
 
 ## 実装・受入状況
 

@@ -4,7 +4,7 @@
 		"origin": "https://ty-plus-web-preview.ty-plus-catalog.workers.dev"
 	},
 	"production": {
-		"worker": "ty-plus-web",
-		"origin": "https://ty-plus-web.ty-plus-catalog.workers.dev"
+		"worker": "ty-plus-web-cc",
+		"origin": "https://ty-plus.cc"
 	}
 }
