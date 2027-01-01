@@ -3,8 +3,6 @@ import { BrandMark as SiteMark } from "@ty-plus/ui";
 import { css } from "@/styled-system/css";
 import { SITE } from "../lib/site";
 
-export { SiteMark };
-
 const logo = css({
 	display: "inline-flex",
 	alignItems: "center",
