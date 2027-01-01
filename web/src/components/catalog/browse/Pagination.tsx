@@ -38,8 +38,8 @@ export function BrowsePagination({
 	if (pageCount <= 1) return null;
 	return (
 		<nav className={bar} aria-label={t("catalog.pagination.aria")}>
-			<div className={control}>
-				{page > 1 ? (
+			{page > 1 ? (
+				<div className={control}>
 					<Button
 						as={Link}
 						to="/catalog"
@@ -50,13 +50,13 @@ export function BrowsePagination({
 					>
 						← {t("catalog.pagination.previous")}
 					</Button>
-				) : null}
-			</div>
+				</div>
+			) : null}
 			<span className={label}>
 				{t("catalog.pagination.position", { page, pageCount })}
 			</span>
-			<div className={control}>
-				{page < pageCount ? (
+			{page < pageCount ? (
+				<div className={control}>
 					<Button
 						as={Link}
 						to="/catalog"
@@ -67,8 +67,8 @@ export function BrowsePagination({
 					>
 						{t("catalog.pagination.next")} →
 					</Button>
-				) : null}
-			</div>
+				</div>
+			) : null}
 		</nav>
 	);
 }

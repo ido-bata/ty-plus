@@ -26,7 +26,7 @@ const shell = css({
 const mainColumn = css({
 	minWidth: 0,
 	display: "grid",
-	gap: "2.75rem",
+	gap: "2.25rem",
 	alignContent: "start",
 });
 const intro = css({ display: "grid", gap: "0.5rem" });
@@ -36,7 +36,7 @@ const title = css({
 	margin: 0,
 });
 const lead = css({ fontSize: "text-md", color: "text.muted", margin: 0 });
-const failure = css({ display: "grid", justifyItems: "start", gap: "0.75rem" });
+const failure = css({ display: "grid", justifyItems: "start", gap: "1.75rem" });
 const unavailableCount = css({
 	fontSize: "text-md",
 	color: "text.muted",

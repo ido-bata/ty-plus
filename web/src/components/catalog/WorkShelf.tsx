@@ -21,14 +21,14 @@ const shelf = css({
 	borderTopWidth: "hairline",
 	borderTopStyle: "solid",
 	borderTopColor: "border.subtle",
-	paddingBlock: "1.5rem 2rem",
+	paddingBlock: "1.25rem 0.75rem",
 	minHeight: { md: "24.5625rem" },
 });
 const card = css({ maxWidth: "13.25rem" });
 const metadata = css({
 	fontSize: "shell-text",
 	color: "text.muted",
-	margin: "0.75rem 0 0",
+	margin: "0.25rem 0 0",
 	overflowWrap: "anywhere",
 });
 const featureTitle = css({
@@ -44,6 +44,12 @@ const featureBody = css({
 	overflowWrap: "anywhere",
 });
 const feature = css({ paddingBlockStart: { base: 0, md: "1.5rem" } });
+const download = css({
+	fontSize: "sm",
+	color: "text.muted",
+	textDecoration: "underline",
+	textUnderlineOffset: "2px",
+});
 
 const shelfHead = css({
 	display: "flex",
@@ -76,6 +82,9 @@ export function WorkShelf({
 }) {
 	const { t } = useTranslation("web");
 	const workArea = featured?.contentId === "work-area" && !featured.listing;
+	const script = workArea
+		? featured.files.find((file) => file.name.toLowerCase().endsWith(".jsx"))
+		: undefined;
 
 	return (
 		<section
@@ -103,6 +112,15 @@ export function WorkShelf({
 									featured.license.name ?? featured.license.id,
 								].join(" · ")}
 							</p>
+							{script ? (
+								<Link
+									to="/catalog/$contentId"
+									params={{ contentId: featured.contentId }}
+									className={download}
+								>
+									{t("catalog.detail.download", { fileName: script.name })}
+								</Link>
+							) : null}
 						</div>
 						<div className={`${feature} ${stack({ gap: 3 })}`}>
 							<h3 className={featureTitle}>

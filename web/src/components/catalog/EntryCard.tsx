@@ -33,22 +33,30 @@ const metaRow = css({
 });
 const compactLink = css({
 	display: "grid",
+	maxWidth: "55rem",
 	gridTemplateColumns: "4.5rem minmax(0, 1fr) auto",
 	gap: "1.375rem",
 	alignItems: "center",
 	paddingBlock: "1rem",
+	paddingInline: { base: 0, md: "1.125rem" },
 	borderBottomWidth: "hairline",
 	borderBottomStyle: "solid",
 	borderBottomColor: "border.subtle",
 });
 const compactBody = css({ minWidth: 0 });
-const compactTitle = css({ margin: 0 });
+const compactTitle = css({ margin: 0, fontSize: "md", fontWeight: "normal" });
 const description = css({
 	fontSize: "text-md",
+	fontWeight: "normal",
+	color: "text.muted",
 	margin: "0.375rem 0 0",
 	overflowWrap: "anywhere",
 });
-const figure = css({ margin: "1.5rem 0 0", maxWidth: "44rem" });
+const figure = css({
+	margin: "1.5rem 0 0",
+	marginInlineStart: { base: 0, md: "1.125rem" },
+	maxWidth: "44rem",
+});
 const figureImage = css({
 	display: "block",
 	width: "100%",
