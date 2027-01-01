@@ -57,7 +57,7 @@
 
 ## 画像証跡
 
-`docs/assets/web_ux_1161/` に before/after の抜粋を commit した。全 153 枚×2 のフルセットは worktree の `.tmp/captures/{before,after}/` にあり、`capture-meta.json` に commit SHA・viewport・待機条件・menu assertion を記録している。
+リポジトリにあるのは `docs/assets/web_ux_1161/` の比較画像 16 枚です。検証時には before／after 各 153 枚を worktree の `.tmp/captures/` に出力し、`capture-meta.json` に対象コミット、表示幅、待機条件、メニューの検査結果を記録しました。この数は[後続の編集用デザイン](../web-ux-1161/README.md)の書き出しを含みません。
 
 ### tablet: ヘッダーの誤レイアウト修正（全ページ共通）
 
