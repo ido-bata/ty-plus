@@ -139,4 +139,23 @@ describe("external listing entries", () => {
 			}),
 		).toBeNull();
 	});
+
+	it("drops non-HTTPS author/license URLs before they reach an anchor", () => {
+		// The publisher rejects these at write time; the parser is the
+		// render-side backstop for any producer (official upstream too).
+		const parsed = parseCatalogEntry({
+			...listingEntry,
+			author: { name: "Presenter", url: "javascript:alert(1)" },
+			license: { id: "MIT", url: "http://example.com/license" },
+		});
+		expect(parsed?.author).toEqual({ name: "Presenter" });
+		expect(parsed?.license).toEqual({ id: "MIT" });
+		const https = parseCatalogEntry({
+			...listingEntry,
+			author: { name: "Presenter", url: "https://example.com/u" },
+			license: { id: "MIT", url: "https://example.com/license" },
+		});
+		expect(https?.author.url).toBe("https://example.com/u");
+		expect(https?.license.url).toBe("https://example.com/license");
+	});
 });

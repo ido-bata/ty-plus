@@ -81,6 +81,7 @@
 				"canonicalUrl": {
 					"type": "string",
 					"format": "uri",
+					"pattern": "^https://",
 					"maxLength": 2048
 				},
 				"relation": { "enum": ["author", "third-party"] },
@@ -88,6 +89,7 @@
 				"presenterUrl": {
 					"type": "string",
 					"format": "uri",
+					"pattern": "^https://",
 					"maxLength": 2048
 				},
 				"originalAuthor": {
@@ -95,7 +97,12 @@
 					"minLength": 1,
 					"maxLength": 200
 				},
-				"authorUrl": { "type": "string", "format": "uri", "maxLength": 2048 },
+				"authorUrl": {
+					"type": "string",
+					"format": "uri",
+					"pattern": "^https://",
+					"maxLength": 2048
+				},
 				"purpose": { "type": "string", "minLength": 1, "maxLength": 2000 },
 				"supportedVersions": { "type": "string", "maxLength": 2000 },
 				"targets": {
@@ -108,7 +115,12 @@
 						"additionalProperties": false,
 						"properties": {
 							"label": { "type": "string", "minLength": 1, "maxLength": 200 },
-							"url": { "type": "string", "format": "uri", "maxLength": 2048 },
+							"url": {
+								"type": "string",
+								"format": "uri",
+								"pattern": "^https://",
+								"maxLength": 2048
+							},
 							"environment": { "type": "string", "maxLength": 200 },
 							"installNotes": { "type": "string", "maxLength": 2000 }
 						}
@@ -121,7 +133,12 @@
 					"properties": {
 						"id": { "type": "string", "minLength": 1, "maxLength": 100 },
 						"name": { "type": "string", "maxLength": 200 },
-						"url": { "type": "string", "format": "uri", "maxLength": 2048 },
+						"url": {
+							"type": "string",
+							"format": "uri",
+							"pattern": "^https://",
+							"maxLength": 2048
+						},
 						"appliesToSource": { "type": "boolean" },
 						"appliesToBinary": { "type": "boolean" }
 					}

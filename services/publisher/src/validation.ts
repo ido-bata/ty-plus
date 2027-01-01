@@ -177,6 +177,20 @@ function stringArray(
 	return new Set(items).size === items.length ? items : null;
 }
 
+/**
+ * Public-facing link fields (author/presenter/license URLs) are rendered
+ * as anchors on the catalog site, so only HTTPS is acceptable — any other
+ * scheme (`javascript:`, `http:`, `data:`) would be stored and later
+ * clicked through on the public origin.
+ */
+function isHttpsUrl(raw: string): boolean {
+	try {
+		return new URL(raw).protocol === "https:";
+	} catch {
+		return false;
+	}
+}
+
 function validateLicense(
 	value: unknown,
 ): PackageCreateRequest["license"] | null {
@@ -195,13 +209,8 @@ function validateLicense(
 	if (name === null || url === null) {
 		return null;
 	}
-	if (url !== undefined) {
-		try {
-			// eslint-disable-next-line no-new
-			new URL(url);
-		} catch {
-			return null;
-		}
+	if (url !== undefined && !isHttpsUrl(url)) {
+		return null;
 	}
 	return {
 		id,
@@ -435,13 +444,8 @@ function validateListingLicense(value: unknown): ListingLicense | null {
 	if (name === null || url === null) {
 		return null;
 	}
-	if (url !== undefined) {
-		try {
-			// eslint-disable-next-line no-new
-			new URL(url);
-		} catch {
-			return null;
-		}
+	if (url !== undefined && !isHttpsUrl(url)) {
+		return null;
 	}
 	const appliesToSource = value.appliesToSource;
 	const appliesToBinary = value.appliesToBinary;
@@ -496,13 +500,8 @@ function validateExternalListing(value: unknown): ExternalListing | null {
 	}
 	for (const key of ["presenterUrl", "authorUrl"] as const) {
 		const url = value[key];
-		if (url !== undefined) {
-			try {
-				// eslint-disable-next-line no-new
-				new URL(url as string);
-			} catch {
-				return null;
-			}
+		if (url !== undefined && !isHttpsUrl(url as string)) {
+			return null;
 		}
 	}
 	if (

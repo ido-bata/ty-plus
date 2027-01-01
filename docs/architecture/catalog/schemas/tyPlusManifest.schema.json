@@ -73,7 +73,7 @@
 			"properties": {
 				"id": { "type": "string", "minLength": 1, "maxLength": 100 },
 				"name": { "type": "string", "maxLength": 200 },
-				"url": { "type": "string", "format": "uri" }
+				"url": { "type": "string", "format": "uri", "pattern": "^https://" }
 			}
 		},
 		"install": {

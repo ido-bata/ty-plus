@@ -41,12 +41,17 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const optString = (value: unknown): string | undefined =>
 	typeof value === "string" ? value : undefined;
 
+const HTTPS_URL_RE = /^https:\/\//;
+
 function parseAuthor(value: unknown): CatalogEntry["author"] | null {
 	if (!isRecord(value)) return null;
 	const name = optString(value.name);
 	if (!name) return null;
 	const url = optString(value.url);
-	return url ? { name, url } : { name };
+	// Only HTTPS survives to the anchor `href` — the write side rejects
+	// other schemes, and this is the render-side backstop for any
+	// producer (official upstream included).
+	return url && HTTPS_URL_RE.test(url) ? { name, url } : { name };
 }
 
 function parseLicense(value: unknown): CatalogEntry["license"] | null {
@@ -58,7 +63,7 @@ function parseLicense(value: unknown): CatalogEntry["license"] | null {
 	return {
 		id,
 		...(name ? { name } : {}),
-		...(url ? { url } : {}),
+		...(url && HTTPS_URL_RE.test(url) ? { url } : {}),
 	};
 }
 
@@ -102,7 +107,6 @@ function parseFiles(value: unknown): CatalogEntry["files"] | null {
 	return files;
 }
 
-const HTTPS_URL_RE = /^https:\/\//;
 const LISTING_RELATIONS = new Set(["author", "third-party"]);
 const WORK_LINK_PROVIDERS = new Set<WorkLinkProvider>([
 	"x",

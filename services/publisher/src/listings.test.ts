@@ -635,7 +635,8 @@ describe("external canonical listings (#1188)", () => {
 		);
 		expect(wrongKind.status).toBe(409);
 
-		// Non-owner cannot update the listing.
+		// Non-owner cannot update the listing — and cannot read the
+		// owner-only audit surfaces either.
 		const { packageId } = await createListing(
 			env.handler,
 			cookieA,
@@ -649,6 +650,73 @@ describe("external canonical listings (#1188)", () => {
 			}),
 		);
 		expect(forbidden.status).toBe(403);
+		for (const suffix of ["", "/consents", "/links", "/archive-manifest"]) {
+			const read = await env.handler(
+				req(`/publisher/v1/packages/${packageId}${suffix}`, {
+					cookie: cookieB,
+				}),
+			);
+			expect(read.status).toBe(403);
+		}
+		// Unauthenticated reads are rejected before ownership is checked.
+		const anon = await env.handler(
+			req(`/publisher/v1/packages/${packageId}/consents`),
+		);
+		expect(anon.status).toBe(401);
+	});
+
+	it("rejects non-HTTPS public link URLs on create and revise", async () => {
+		const env = makeEnv();
+		const cookie = await login(env.handler, env.github, 1, "user1");
+		const withListing = (patch: Record<string, unknown>) => {
+			const body = listingBody("scheme-tool");
+			return {
+				...body,
+				listing: { ...body.listing, ...patch },
+			};
+		};
+		const post = (body: unknown) =>
+			env.handler(
+				req("/publisher/v1/listings", {
+					method: "POST",
+					cookie,
+					body,
+				}),
+			);
+
+		// `javascript:` / `http:` on author/presenter/license URLs would be
+		// stored and later rendered as public catalog anchors — reject at
+		// the write boundary.
+		for (const patch of [
+			{ authorUrl: "javascript:alert(1)" },
+			{ presenterUrl: "http://example.com/p" },
+			{ license: { id: "MIT", url: "javascript:alert(1)" } },
+			{ license: { id: "MIT", url: "http://example.com/license" } },
+		]) {
+			const response = await post(withListing(patch));
+			expect(response.status).toBe(400);
+		}
+
+		// HTTPS links are accepted.
+		const ok = await post(
+			withListing({
+				authorUrl: "https://example.com/author",
+				presenterUrl: "https://example.com/presenter",
+				license: { id: "MIT", url: "https://example.com/license" },
+			}),
+		);
+		expect(ok.status).toBe(201);
+		const { packageId } = (await ok.json()) as { packageId: string };
+
+		// The same rule applies when revising a live listing.
+		const badRevise = await env.handler(
+			req(`/publisher/v1/packages/${packageId}/listing`, {
+				method: "PUT",
+				cookie,
+				body: withListing({ authorUrl: "data:text/html,x" }),
+			}),
+		);
+		expect(badRevise.status).toBe(400);
 	});
 
 	it("enforces SemVer monotonicity and allocates a revision on published listing edits", async () => {

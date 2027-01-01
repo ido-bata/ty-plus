@@ -32,6 +32,7 @@ import type {
 } from "@ty-plus/catalog/adapters/package-repo";
 import { S3AssetStoreError } from "@ty-plus/catalog/adapters/s3";
 import { resolveSessionPrincipal } from "./auth/handler";
+import type { AdminRolePolicy } from "./auth/oauth/authorization";
 import type { AuthStore } from "./auth/oauth/store";
 import { createUnifiedCatalogHandler } from "./catalog-read";
 import {
@@ -117,6 +118,12 @@ export interface PublisherDeps {
 	 * can serve auth + publisher + catalog on one origin.
 	 */
 	authHandler?: (request: Request) => Promise<Response | null>;
+	/**
+	 * Live admin allowlists re-evaluated on every authenticated request
+	 * (same policy the auth handler applies). When omitted the stored
+	 * login-time role is used — tests and non-auth compositions.
+	 */
+	rolePolicy?: AdminRolePolicy;
 	config: PublisherConfig;
 	fetchImpl: typeof fetch;
 	now: () => Date;
@@ -997,6 +1004,7 @@ async function requirePrincipal(
 		request,
 		deps.authStore,
 		deps.now,
+		deps.rolePolicy,
 	);
 	if (!principal) {
 		fail(401, "unauthenticated", "A valid session is required.");

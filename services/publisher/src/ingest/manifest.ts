@@ -198,12 +198,16 @@ export function validateTyPlusManifest(json: unknown): TyPlusManifest {
 		license.name = licenseName;
 	}
 	if (licenseUrl !== undefined) {
+		let protocol: string;
 		try {
-			// format: uri — require an absolute URL.
-			// eslint-disable-next-line no-new
-			new URL(licenseUrl);
+			protocol = new URL(licenseUrl).protocol;
 		} catch {
 			fail('license: "url" must be a valid URI.');
+		}
+		// Public catalog anchors only ever carry HTTPS targets —
+		// reject other schemes (`javascript:`, `http:`) at ingest.
+		if (protocol !== "https:") {
+			fail('license: "url" must be an HTTPS URI.');
 		}
 		license.url = licenseUrl;
 	}
