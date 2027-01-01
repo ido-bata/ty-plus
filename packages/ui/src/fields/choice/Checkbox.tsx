@@ -14,7 +14,7 @@ export type CheckboxProps = Omit<
 	indeterminate?: boolean;
 	/** Visible label rendered next to the box. */
 	label?: string;
-	uiSize?: "sm" | "md";
+	uiSize?: "sm" | "md" | "touch";
 };
 
 /**
@@ -33,7 +33,6 @@ const box = css({
 	borderRadius: "sm",
 	borderWidth: "hairline",
 	borderStyle: "solid",
-	borderColor: "border.control",
 	backgroundColor: "surface.widget",
 	outline: "none",
 	position: "relative",
@@ -62,7 +61,7 @@ const box = css({
  * box size without an extra SVG.
  */
 const checkGlyph = css({
-	"&::after": {
+	"&:checked::after": {
 		content: '""',
 		position: "absolute",
 		insetInlineStart: "20%",
@@ -91,16 +90,25 @@ const indeterminateGlyph = css({
 const sizes: Record<NonNullable<CheckboxProps["uiSize"]>, string> = {
 	sm: css({ width: "3.5", height: "3.5" }),
 	md: css({ width: "4", height: "4" }),
+	touch: css({
+		width: "5",
+		height: "5",
+		borderColor: "text.muted",
+		_checked: { borderColor: "text.accent" },
+	}),
 };
 
+const compactBorder = css({ borderColor: "border.control" });
 const labelClass = css({
 	display: "inline-flex",
 	alignItems: "center",
-	gap: "1.5",
-	fontSize: "shell-text-sm",
 	color: "text.primary",
 	cursor: "pointer",
 });
+const labelSize = {
+	compact: css({ fontSize: "shell-text-sm", gap: "1.5" }),
+	touch: css({ fontSize: "text-md", minHeight: "2.75rem", gap: "2" }),
+};
 
 /*
  * Issue #798: the label is part of the control's hit area, so it must
@@ -140,6 +148,7 @@ export function Checkbox({
 			data-indeterminate={indeterminate ? "true" : undefined}
 			className={cx(
 				box,
+				uiSize === "touch" ? null : compactBorder,
 				sizes[uiSize],
 				indeterminate ? indeterminateGlyph : checkGlyph,
 				className,
@@ -155,7 +164,11 @@ export function Checkbox({
 	const disabled = props.disabled === true;
 	return (
 		<label
-			className={cx(labelClass, disabled ? labelDisabledClass : "")}
+			className={cx(
+				labelClass,
+				uiSize === "touch" ? labelSize.touch : labelSize.compact,
+				disabled ? labelDisabledClass : "",
+			)}
 			htmlFor={id}
 		>
 			{control}

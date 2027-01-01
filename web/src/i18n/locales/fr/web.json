@@ -578,7 +578,7 @@
 			"tagLatestHint": "Leave empty to sync the latest release."
 		},
 		"revoke": {
-			"open": "Révoquer",
+			"open": "Arrêter la publication de la fiche…",
 			"cancel": "Annuler",
 			"warning": "La révocation est définitive : le package disparaît du catalogue et cet ID de package ne peut pas être réutilisé.",
 			"attestation": "Je confirme détenir les droits sur ce contenu et j'accepte de le révoquer conformément aux conditions d'utilisation.",
@@ -698,6 +698,8 @@
 				"httpsUrl": "Utilisez une URL https:// complète."
 			},
 			"lookupButton": "Vérifier les doublons",
+			"existingHeading": "Si l'œuvre est déjà répertoriée",
+			"newHeading": "Si aucun résultat ne correspond",
 			"duplicateHelp": "Déjà répertorié ? Partagez la page existante au lieu de créer une autre fiche.",
 			"newSourceHelp": "Aucun résultat ? Continuez avec votre propre description et un lien vers l'original.",
 			"introConsent": "J'accepte la politique de soumission et ne transmettrai que des informations que je suis autorisé à partager.",

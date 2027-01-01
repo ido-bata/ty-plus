@@ -1,6 +1,6 @@
 import type { ListingLookupResponse } from "@ty-plus/catalog";
 import { Button, Input, Notice, Surface } from "@ty-plus/ui";
-import { SearchCheck } from "lucide-react";
+import { CircleCheck, Link2, SearchCheck, X } from "lucide-react";
 import type { ChangeEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
@@ -26,6 +26,20 @@ const fields = css({
 });
 const canonical = css({ maxWidth: "27.5rem" });
 const share = css({ width: "12.5rem", maxWidth: "100%" });
+const outcome = css({
+	minWidth: 0,
+	paddingBlock: "0.5rem",
+	display: "grid",
+	gap: "0.75rem",
+	alignContent: "start",
+});
+const outcomeHeading = css({
+	fontSize: "text-md",
+	fontWeight: "medium",
+	margin: 0,
+});
+const existingHeading = css({ color: "text.muted" });
+const newHeading = css({ color: "status.success" });
 type SourceKey = "canonicalUrl" | "originalAuthor" | "platforms";
 
 export function ListingSourceStep({
@@ -173,20 +187,39 @@ export function ListingSourceStep({
 							</h2>
 							<div className={fields}>
 								<Surface variant="raised" padding="md">
-									<p className={s.body}>
-										{t("dashboard.listing.duplicateHelp")}
-									</p>
+									<div className={outcome}>
+										<h3
+											className={`${outcomeHeading} ${existingHeading} ${cluster({ gap: 1 })}`}
+										>
+											<Link2 aria-hidden size={16} />
+											{t("dashboard.listing.existingHeading")}
+										</h3>
+										<p className={s.body}>
+											{t("dashboard.listing.duplicateHelp")}
+										</p>
+									</div>
 								</Surface>
 								<Surface variant="raised" padding="md">
-									<p className={s.body}>
-										{t("dashboard.listing.newSourceHelp")}
-									</p>
+									<div className={outcome}>
+										<h3
+											className={`${outcomeHeading} ${newHeading} ${cluster({ gap: 1 })}`}
+										>
+											<CircleCheck aria-hidden size={16} />
+											{t("dashboard.listing.newHeading")}
+										</h3>
+										<p className={s.body}>
+											{t("dashboard.listing.newSourceHelp")}
+										</p>
+									</div>
 								</Surface>
 							</div>
 						</section>
-						<Surface variant="default" padding="md">
-							<p className={s.body}>{t("dashboard.listing.sourceNote")}</p>
-						</Surface>
+						<Notice tone="error">
+							<div className={cluster({ gap: 1 })}>
+								<X aria-hidden size={16} />
+								{t("dashboard.listing.sourceNote")}
+							</div>
+						</Notice>
 					</>
 				) : null}
 			</div>

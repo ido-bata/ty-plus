@@ -354,7 +354,9 @@ describe("Dashboard package management", () => {
 		);
 		expect(await screen.findByLabelText("Share URL")).toBeTruthy();
 		await openPackage();
-		fireEvent.click(screen.getByRole("button", { name: "Revoke" }));
+		fireEvent.click(
+			screen.getByRole("button", { name: "Stop publishing listing…" }),
+		);
 		fireEvent.click(
 			screen.getByRole("checkbox", { name: /rights to this content/ }),
 		);
@@ -440,7 +442,9 @@ describe("Dashboard package management", () => {
 				/>,
 			);
 			expect(await screen.findByRole("alert")).toBeTruthy();
-			expect(screen.queryByRole("button", { name: "Revoke" })).toBeNull();
+			expect(
+				screen.queryByRole("button", { name: "Stop publishing listing…" }),
+			).toBeNull();
 			expect(
 				screen.queryByRole("heading", { name: "Grain Overlay" }),
 			).toBeNull();
@@ -495,8 +499,13 @@ describe("Dashboard package management", () => {
 		await screen.findByText("Grain Overlay");
 		await openPackage();
 
-		fireEvent.click(screen.getByRole("button", { name: "Revoke" }));
-		const confirm = screen.getByRole("button", {
+		fireEvent.click(
+			screen.getByRole("button", { name: "Stop publishing listing…" }),
+		);
+		expect(document.activeElement).toBe(
+			screen.getByRole("checkbox", { name: /rights to this content/ }),
+		);
+		let confirm = screen.getByRole("button", {
 			name: "Confirm revoke",
 		});
 		expect((confirm as HTMLButtonElement).disabled).toBe(true);
@@ -508,6 +517,20 @@ describe("Dashboard package management", () => {
 		);
 		expect((confirm as HTMLButtonElement).disabled).toBe(false);
 
+		fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+		expect(screen.queryByRole("button", { name: "Confirm revoke" })).toBeNull();
+		expect(document.activeElement).toBe(
+			screen.getByRole("button", { name: "Stop publishing listing…" }),
+		);
+		fireEvent.click(
+			screen.getByRole("button", { name: "Stop publishing listing…" }),
+		);
+		confirm = screen.getByRole("button", { name: "Confirm revoke" });
+		expect((confirm as HTMLButtonElement).disabled).toBe(true);
+		fireEvent.click(
+			screen.getByRole("checkbox", { name: /rights to this content/ }),
+		);
+		expect((confirm as HTMLButtonElement).disabled).toBe(false);
 		fireEvent.click(confirm);
 		await waitFor(() => {
 			expect(
@@ -866,6 +889,9 @@ describe("Dashboard external listing creation", () => {
 			expect(screen.getAllByText(/After Effects · Script/)).toHaveLength(2);
 			expect(screen.getByText("Original author: Original Author")).toBeTruthy();
 			expect(screen.getByText("Presenter: Not specified")).toBeTruthy();
+			expect(
+				screen.queryByText(/A consent record is stored for this publish/),
+			).toBeNull();
 			for (const link of screen.getAllByRole("link", {
 				name: "Open original",
 			})) {
@@ -897,6 +923,13 @@ describe("Dashboard external listing creation", () => {
 					name: /I agree to the submission policy/,
 				}),
 			);
+			expect(
+				(
+					screen.getByRole("button", {
+						name: "Create listing draft",
+					}) as HTMLButtonElement
+				).disabled,
+			).toBe(false);
 			fireEvent.click(
 				screen.getByRole("button", { name: "Create listing draft" }),
 			);
@@ -916,6 +949,13 @@ describe("Dashboard external listing creation", () => {
 				screen.getByRole("button", { name: "Create listing draft" }),
 			);
 			await waitFor(() => expect(typeof complete).toBe("function"));
+			expect(
+				(
+					screen.getByRole("checkbox", {
+						name: /I agree to the submission policy/,
+					}) as HTMLInputElement
+				).disabled,
+			).toBe(true);
 			expect(
 				(
 					screen.getByRole("button", {
@@ -951,13 +991,17 @@ describe("Dashboard external listing creation", () => {
 		});
 		render(<Dashboard auth={makeAuth()} publisher={publisher} />);
 		await openPackage();
-		fireEvent.click(screen.getByRole("button", { name: "Revoke" }));
+		fireEvent.click(
+			screen.getByRole("button", { name: "Stop publishing listing…" }),
+		);
 		fireEvent.click(
 			screen.getByRole("checkbox", { name: /rights to this content/ }),
 		);
 		fireEvent.click(screen.getByRole("button", { name: "Confirm revoke" }));
 		await screen.findByRole("link", { name: "Sign in with GitHub" });
-		expect(screen.queryByRole("button", { name: "Revoke" })).toBeNull();
+		expect(
+			screen.queryByRole("button", { name: "Stop publishing listing…" }),
+		).toBeNull();
 		expect(
 			screen.queryByRole("form", { name: "Publish package form" }),
 		).toBeNull();
@@ -1165,7 +1209,9 @@ describe("Dashboard listing edits", () => {
 				expect(screen.queryByText("SNS links")).toBeNull();
 				expect(screen.queryByRole("button", { name: "Publish" })).toBeNull();
 				if (title === "Live listing")
-					expect(screen.getByRole("button", { name: "Revoke" })).toBeTruthy();
+					expect(
+						screen.getByRole("button", { name: "Stop publishing listing…" }),
+					).toBeTruthy();
 				fireEvent.click(screen.getByRole("button", { name: "Packages" }));
 			}
 			await openPackage("ZIP draft");
@@ -1584,7 +1630,9 @@ describe("Dashboard package update & cleanup lifecycle", () => {
 			await screen.findByText("Grain Overlay");
 			await openPackage();
 
-			fireEvent.click(screen.getByRole("button", { name: "Revoke" }));
+			fireEvent.click(
+				screen.getByRole("button", { name: "Stop publishing listing…" }),
+			);
 			fireEvent.click(
 				screen.getByRole("checkbox", {
 					name: /rights to this content/,

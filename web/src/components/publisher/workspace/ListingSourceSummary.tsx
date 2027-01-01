@@ -1,6 +1,8 @@
+import { Notice } from "@ty-plus/ui";
+import { CircleCheck } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
-import { stack } from "../../../styles/layout";
+import { cluster, stack } from "../../../styles/layout";
 import * as s from "../../../styles/site";
 import { pageHeading } from "./page";
 
@@ -25,7 +27,7 @@ export function ListingDetailsHeading({
 			<p className={s.body}>
 				{t(
 					relation === "third-party"
-						? "dashboard.workspace.introduceLead"
+						? "dashboard.listing.newSourceHelp"
 						: "dashboard.listing.lead",
 				)}
 			</p>
@@ -49,7 +51,12 @@ export function ListingSourceReadback({
 			<p className={s.muted}>
 				{t("dashboard.listing.originalAuthorLabel")}: {originalAuthor}
 			</p>
-			<p className={s.muted}>{t("dashboard.listing.lookupNone")}</p>
+			<Notice tone="success" role="status">
+				<div className={cluster({ gap: 1 })}>
+					<CircleCheck aria-hidden size={16} />
+					{t("dashboard.listing.lookupNone")}
+				</div>
+			</Notice>
 		</div>
 	);
 }

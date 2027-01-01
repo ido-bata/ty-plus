@@ -578,7 +578,7 @@
 			"tagLatestHint": "Leave empty to sync the latest release."
 		},
 		"revoke": {
-			"open": "Revocar",
+			"open": "Dejar de publicar la ficha…",
 			"cancel": "Cancelar",
 			"warning": "La revocación es permanente: el paquete desaparece del catálogo y este ID de paquete no puede reutilizarse.",
 			"attestation": "Confirmo que tengo los derechos sobre este contenido y acepto revocarlo según los términos de servicio.",
@@ -698,6 +698,8 @@
 				"httpsUrl": "Usa una URL https:// completa."
 			},
 			"lookupButton": "Comprobar duplicados",
+			"existingHeading": "Si la obra ya está registrada",
+			"newHeading": "Si no hay coincidencias",
 			"duplicateHelp": "¿Ya está registrada? Comparte la página existente en lugar de crear otra ficha.",
 			"newSourceHelp": "¿No hay coincidencias? Continúa con tu propia descripción y un enlace al original.",
 			"introConsent": "Acepto la política de envío y enviaré solo información que esté autorizado a compartir.",

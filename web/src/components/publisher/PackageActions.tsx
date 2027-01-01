@@ -1,6 +1,6 @@
 import { PACKAGE_SEMVER_PATTERN, type PackageRecord } from "@ty-plus/catalog";
 import { Button, Checkbox, Input, Notice } from "@ty-plus/ui";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
 import { describeApiError } from "../../lib/api/error-message";
@@ -40,6 +40,7 @@ const confirmPanel = css({
 	borderColor: "border.subtle",
 	backgroundColor: "surface.widget",
 });
+const revokeAction = css({ width: "13.75rem", maxWidth: "100%" });
 
 const fieldErrorStyle = css({
 	fontSize: "xs",
@@ -280,11 +281,22 @@ function RevokeButton({
 	onChanged: (record: PackageRecord) => void;
 }) {
 	const { t } = useTranslation("web");
-	const panelId = useId();
+	const revokeActionRef = useRef<HTMLDivElement>(null);
+	const revokePanelRef = useRef<HTMLDivElement>(null);
+	const restoreRevokeFocus = useRef(false);
 	const [open, setOpen] = useState(false);
 	const [attested, setAttested] = useState(false);
 	const [pending, setPending] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+
+	useEffect(() => {
+		if (open) {
+			revokePanelRef.current?.querySelector("input")?.focus();
+		} else if (restoreRevokeFocus.current) {
+			restoreRevokeFocus.current = false;
+			revokeActionRef.current?.querySelector("button")?.focus();
+		}
+	}, [open]);
 
 	const handleConfirm = async () => {
 		if (!attested) return;
@@ -303,19 +315,21 @@ function RevokeButton({
 
 	return (
 		<div className={stack({ gap: 2 })}>
-			<div>
-				<Button
-					type="button"
-					variant="danger"
-					aria-expanded={open}
-					aria-controls={panelId}
-					onClick={() => setOpen((value) => !value)}
-				>
-					{open ? t("dashboard.revoke.cancel") : t("dashboard.revoke.open")}
-				</Button>
-			</div>
+			{!open ? (
+				<div className={revokeAction} ref={revokeActionRef}>
+					<Button
+						type="button"
+						variant="default"
+						uiSize="touch"
+						fullWidth
+						onClick={() => setOpen(true)}
+					>
+						{t("dashboard.revoke.open")}
+					</Button>
+				</div>
+			) : null}
 			{open ? (
-				<div id={panelId} className={confirmPanel}>
+				<div className={confirmPanel} ref={revokePanelRef}>
 					<div className={stack({ gap: 2 })}>
 						<Notice tone="warning">{t("dashboard.revoke.warning")}</Notice>
 						<Checkbox
@@ -338,6 +352,7 @@ function RevokeButton({
 								type="button"
 								variant="ghost"
 								onClick={() => {
+									restoreRevokeFocus.current = true;
 									setOpen(false);
 									setAttested(false);
 								}}

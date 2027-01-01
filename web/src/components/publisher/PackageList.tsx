@@ -22,14 +22,14 @@ const table = css({
 	"& tr": {
 		display: { base: "grid", md: "table-row" },
 		gap: "0.5rem",
-		backgroundColor: "surface.widget",
+		backgroundColor: "surface.dialog",
 		borderBottomWidth: "hairline",
 		borderBottomStyle: "solid",
 		borderBottomColor: "border.subtle",
 		padding: { base: "1rem", md: 0 },
 	},
 	"& th": {
-		backgroundColor: "surface.panel",
+		backgroundColor: "surface.widget",
 		textAlign: "start",
 		color: "text.muted",
 		fontSize: "sm",
@@ -83,6 +83,7 @@ const packageName = css({
 	textAlign: "start",
 	overflowWrap: "anywhere",
 });
+const packageType = css({ fontSize: "text-prompt", color: "text.muted" });
 const packageButton = css({
 	display: "flex",
 	alignItems: "center",
@@ -169,7 +170,8 @@ export function PackageList({
 						<Button
 							key={item}
 							type="button"
-							variant={filter === item ? "default" : "ghost"}
+							variant={filter === item ? "secondary" : "default"}
+							uiSize="lg"
 							aria-pressed={filter === item}
 							onClick={() => setFilter(item)}
 						>
@@ -229,7 +231,7 @@ export function PackageList({
 								<td data-label={t("dashboard.workspace.package")}>
 									<Button
 										type="button"
-										variant="link"
+										variant="bare"
 										uiSize="content"
 										onClick={() => onSelect(pkg.packageId)}
 									>
@@ -237,9 +239,9 @@ export function PackageList({
 											<span className={icon} aria-hidden>
 												<File aria-hidden size={28} />
 											</span>
-											<span>
+											<span className={css({ minWidth: 0 })}>
 												<span className={packageName}>{pkg.title}</span>
-												<span className={s.muted} aria-hidden>
+												<span className={packageType} aria-hidden>
 													{t(`dashboard.form.types.${pkg.type}`, {
 														defaultValue: pkg.type,
 													})}
@@ -249,15 +251,7 @@ export function PackageList({
 									</Button>
 								</td>
 								<td data-label={t("dashboard.workspace.status")}>
-									<Badge
-										tone={
-											state === "published"
-												? "success"
-												: state === "draft"
-													? "neutral"
-													: "warning"
-										}
-									>
+									<Badge uiSize="md">
 										{t(
 											state === "held"
 												? "dashboard.workspace.held"

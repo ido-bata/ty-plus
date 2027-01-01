@@ -578,7 +578,7 @@
 			"tagLatestHint": "Leave empty to sync the latest release."
 		},
 		"revoke": {
-			"open": "Revogar",
+			"open": "Interromper publicação da listagem…",
 			"cancel": "Cancelar",
 			"warning": "A revogação é permanente: o pacote desaparece do catálogo e este ID de pacote não pode ser reutilizado.",
 			"attestation": "Confirmo que tenho os direitos sobre este conteúdo e concordo em revogá-lo conforme os termos de serviço.",
@@ -698,6 +698,8 @@
 				"httpsUrl": "Use um URL https:// completo."
 			},
 			"lookupButton": "Verificar duplicatas",
+			"existingHeading": "Se a obra já estiver listada",
+			"newHeading": "Se não houver correspondência",
 			"duplicateHelp": "Já está listado? Compartilhe a página existente em vez de criar outra listagem.",
 			"newSourceHelp": "Nenhum resultado? Continue com sua própria descrição e um link para o original.",
 			"introConsent": "Concordo com a política de envio e enviarei apenas informações que tenho autorização para compartilhar.",

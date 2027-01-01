@@ -29,6 +29,8 @@ const panel = css({
 	borderRadius: "surface-card",
 });
 const caption = css({ color: "text.muted", fontSize: "sm", margin: 0 });
+const facts = css({ minWidth: 0, overflowWrap: "anywhere" });
+const verified = css({ color: "status.success", flexShrink: 0 });
 
 export function ListingPreviewStep({
 	form,
@@ -72,18 +74,18 @@ export function ListingPreviewStep({
 					</div>
 				</div>
 				{thirdParty ? (
-					<div className={cluster({ gap: 3 })}>
+					<div className={`${facts} ${cluster({ gap: 3 })}`}>
 						<span className={cluster({ gap: 1 })}>
-							<Check aria-hidden size={14} />
+							<Check aria-hidden size={14} className={verified} />
 							{t("dashboard.workspace.sourceOnly")}
 						</span>
 						<span className={cluster({ gap: 1 })}>
-							<Check aria-hidden size={14} />
+							<Check aria-hidden size={14} className={verified} />
 							{t("dashboard.listing.originalAuthorLabel")}:{" "}
 							{form.originalAuthor}
 						</span>
 						<span className={cluster({ gap: 1 })}>
-							<Check aria-hidden size={14} />
+							<Check aria-hidden size={14} className={verified} />
 							{t("dashboard.workspace.presenter", {
 								name:
 									form.presenterName || t("dashboard.workspace.unspecified"),
@@ -94,7 +96,9 @@ export function ListingPreviewStep({
 				<div className={cluster({ gap: 2, justify: "between" })}>
 					<Checkbox
 						label={t("dashboard.listing.introConsent")}
+						uiSize="touch"
 						checked={agree}
+						disabled={pending}
 						onChange={(event) => setAgree(event.target.checked)}
 					/>
 					<div className={cluster({ gap: 2 })}>
@@ -123,7 +127,7 @@ export function ListingPreviewStep({
 				</div>
 				<p className={caption}>
 					<Trans
-						i18nKey="dashboard.listing.agreeHint"
+						i18nKey="dashboard.form.agreeHint"
 						ns="web"
 						components={{
 							// biome-ignore lint/a11y/useAnchorContent: link text is injected by <Trans>

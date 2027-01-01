@@ -23,7 +23,7 @@ const choices = css({
 const choice = css({
 	display: "grid",
 	justifyItems: "start",
-	gap: "0.25rem",
+	gap: 0,
 	minWidth: 0,
 });
 const choiceContent = css({
@@ -34,8 +34,9 @@ const choiceContent = css({
 	maxWidth: "100%",
 	minWidth: 0,
 	overflowWrap: "anywhere",
-	minHeight: "2.75rem",
-	padding: "0.625rem",
+	fontSize: "text-md",
+	minHeight: { base: "2.75rem", md: "1.625rem" },
+	padding: "0.125rem 0.25rem",
 	gap: "0.5rem",
 });
 const divider = css({
@@ -46,8 +47,8 @@ const divider = css({
 });
 const choiceHint = css({
 	color: "text.muted",
-	fontSize: "sm",
-	paddingInlineStart: "2.25rem",
+	fontSize: "text-prompt",
+	paddingInlineStart: "1.875rem",
 });
 const continueAction = css({ width: "11.25rem", maxWidth: "100%" });
 type Relationship = "own" | "introduce" | "redistribute";
@@ -81,7 +82,7 @@ export function RelationshipPicker({
 						<div className={choice} key={kind}>
 							<Button
 								type="button"
-								variant="ghost"
+								variant="bare"
 								uiSize="content"
 								role="radio"
 								aria-checked={relationship === kind}

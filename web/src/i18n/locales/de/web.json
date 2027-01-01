@@ -577,7 +577,7 @@
 			"tagLatestHint": "Leave empty to sync the latest release."
 		},
 		"revoke": {
-			"open": "Widerrufen",
+			"open": "Veröffentlichung des Eintrags beenden…",
 			"cancel": "Abbrechen",
 			"warning": "Der Widerruf ist endgültig: Das Paket verschwindet aus dem Katalog und diese Paket-ID kann nicht wiederverwendet werden.",
 			"attestation": "Ich bestätige, dass ich die Rechte an diesem Inhalt besitze, und stimme dem Widerruf gemäß den Nutzungsbedingungen zu.",
@@ -697,6 +697,8 @@
 				"httpsUrl": "Bitte eine vollständige https://-URL eingeben."
 			},
 			"lookupButton": "Auf Duplikate prüfen",
+			"existingHeading": "Wenn das Werk bereits gelistet ist",
+			"newHeading": "Wenn kein Treffer gefunden wird",
 			"duplicateHelp": "Bereits gelistet? Teile die bestehende Seite, statt einen weiteren Eintrag zu erstellen.",
 			"newSourceHelp": "Kein Treffer? Fahre mit einer eigenen Beschreibung und einem Link zum Original fort.",
 			"introConsent": "Ich stimme den Einreichungsregeln zu und reiche nur Informationen ein, die ich teilen darf.",

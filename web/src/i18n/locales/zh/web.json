@@ -577,7 +577,7 @@
 			"tagLatestHint": "Leave empty to sync the latest release."
 		},
 		"revoke": {
-			"open": "撤回",
+			"open": "确认停止发布条目…",
 			"cancel": "取消",
 			"warning": "撤回是永久性的：包将从目录中消失，且此包 ID 无法复用。",
 			"attestation": "我确认拥有此内容的权利，并同意按照服务条款撤回它。",
@@ -697,6 +697,8 @@
 				"httpsUrl": "请输入完整的 https:// URL。"
 			},
 			"lookupButton": "检查重复",
+			"existingHeading": "如果作品已被收录",
+			"newHeading": "如果没有匹配项",
 			"duplicateHelp": "已经收录？请分享现有页面，而不是创建新的条目。",
 			"newSourceHelp": "没有匹配项？请用自己的话撰写介绍，并链接到原作。",
 			"introConsent": "我同意投稿政策，只提交我有权分享的信息。",

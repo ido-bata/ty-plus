@@ -578,7 +578,7 @@
 			"tagLatestHint": "Leave empty to sync the latest release."
 		},
 		"revoke": {
-			"open": "Revoca",
+			"open": "Interrompi la pubblicazione della scheda…",
 			"cancel": "Annulla",
 			"warning": "La revoca è permanente: il pacchetto scompare dal catalogo e questo ID pacchetto non può essere riutilizzato.",
 			"attestation": "Confermo di avere i diritti su questo contenuto e accetto di revocarlo secondo i termini di servizio.",
@@ -698,6 +698,8 @@
 				"httpsUrl": "Usa un URL https:// completo."
 			},
 			"lookupButton": "Verifica duplicati",
+			"existingHeading": "Se l'opera è già presente",
+			"newHeading": "Se non ci sono corrispondenze",
 			"duplicateHelp": "È già presente? Condividi la pagina esistente invece di creare un'altra scheda.",
 			"newSourceHelp": "Nessuna corrispondenza? Continua con una tua descrizione e un link all'originale.",
 			"introConsent": "Accetto la politica di invio e invierò solo informazioni che sono autorizzato a condividere.",
