@@ -1151,19 +1151,12 @@
               "height": 64
             },
             {
-              "type": "text",
               "id": "A6aS2",
+              "type": "ref",
+              "ref": "SZ5Eq",
+              "name": "Breadcrumb",
               "x": 160,
-              "y": 111,
-              "name": "Back to catalog",
-              "width": 400,
-              "fill": "$text",
-              "fontFamily": "IBM Plex Sans",
-              "fontSize": 14,
-              "fontWeight": "medium",
-              "lineHeight": 1.5,
-              "content": "← Back to catalog",
-              "textGrowth": "fixed-width"
+              "y": 111
             },
             {
               "type": "text",
@@ -1387,19 +1380,17 @@
               "height": 56
             },
             {
-              "type": "text",
               "id": "h9gmUD",
+              "type": "ref",
+              "ref": "SZ5Eq",
+              "name": "Breadcrumb",
               "x": 202,
               "y": 108,
-              "name": "← Tools",
-              "width": 400,
-              "fill": "$text",
-              "fontFamily": "IBM Plex Sans",
-              "fontSize": 14,
-              "fontWeight": "500",
-              "lineHeight": 1.5,
-              "content": "← Back to catalog",
-              "textGrowth": "fixed-width"
+              "descendants": {
+                "ANmYD": {
+                  "content": "Ease Curve Pack"
+                }
+              }
             },
             {
               "type": "text",
@@ -2766,19 +2757,20 @@
               }
             },
             {
-              "type": "text",
               "id": "wZxda",
+              "type": "ref",
+              "ref": "SZ5Eq",
+              "name": "Breadcrumb",
               "x": 256,
               "y": 70,
-              "name": "Packages / Ease Curve Pack",
-              "width": 928,
-              "fill": "#B7B7B7",
-              "fontFamily": "Inter",
-              "fontSize": 14,
-              "fontWeight": "normal",
-              "lineHeight": 1.25,
-              "content": "← Dashboard  ·  Ease Curve Pack",
-              "textGrowth": "fixed-width"
+              "descendants": {
+                "NPyEP": {
+                  "content": "Packages"
+                },
+                "ANmYD": {
+                  "content": "Ease Curve Pack"
+                }
+              }
             },
             {
               "type": "frame",
@@ -10380,9 +10372,6 @@
                       "width": 1440,
                       "height": 1120,
                       "descendants": {
-                        "wZxda": {
-                          "content": "Packages / Sample Draft"
-                        },
                         "M0w3aN": {
                           "enabled": false
                         },
@@ -10596,8 +10585,8 @@
                       "width": 1440,
                       "height": 1120,
                       "descendants": {
-                        "wZxda": {
-                          "content": "Packages / Sample Draft"
+                        "wZxda/ANmYD": {
+                          "content": "Sample Draft"
                         },
                         "M0w3aN": {
                           "enabled": false
@@ -19423,19 +19412,17 @@
               }
             },
             {
-              "type": "text",
               "id": "N8YHG",
+              "type": "ref",
+              "ref": "SZ5Eq",
+              "name": "Breadcrumb",
               "x": 16,
               "y": 132,
-              "name": "← Tools",
-              "width": 220,
-              "fill": "$text",
-              "fontFamily": "IBM Plex Sans",
-              "fontSize": 14,
-              "fontWeight": "500",
-              "lineHeight": 1.5,
-              "content": "← カタログに戻る",
-              "textGrowth": "fixed-width"
+              "descendants": {
+                "NPyEP": {
+                  "content": "カタログ"
+                }
+              }
             },
             {
               "type": "text",
@@ -20596,19 +20583,20 @@
               "textGrowth": "fixed-width"
             },
             {
-              "type": "text",
               "id": "s6LC1",
+              "type": "ref",
+              "ref": "SZ5Eq",
+              "name": "Breadcrumb",
               "x": 16,
               "y": 202,
-              "name": "← Packages",
-              "width": 240,
-              "fill": "#B4B4B4",
-              "fontFamily": "IBM Plex Sans",
-              "fontSize": 14,
-              "fontWeight": "400",
-              "lineHeight": 1.3,
-              "content": "← Packages",
-              "textGrowth": "fixed-width"
+              "descendants": {
+                "NPyEP": {
+                  "content": "Packages"
+                },
+                "ANmYD": {
+                  "content": "Sample Title Rise"
+                }
+              }
             },
             {
               "id": "U8Y30C",
@@ -30426,19 +30414,17 @@
               "height": 56
             },
             {
-              "type": "text",
               "id": "DKcna",
+              "type": "ref",
+              "ref": "SZ5Eq",
+              "name": "Breadcrumb",
               "x": 16,
               "y": 78,
-              "name": "← All tools",
-              "width": 358,
-              "fill": "#F1F1F1",
-              "fontFamily": "Inter",
-              "fontSize": 13,
-              "fontWeight": "normal",
-              "lineHeight": 1.28,
-              "content": "← Back to catalog",
-              "textGrowth": "fixed-width"
+              "descendants": {
+                "ANmYD": {
+                  "content": "Ease Curve Pack"
+                }
+              }
             },
             {
               "type": "text",
@@ -30732,16 +30718,20 @@
               "height": 64
             },
             {
-              "type": "text",
               "id": "kzpal",
+              "type": "ref",
+              "ref": "SZ5Eq",
+              "name": "Breadcrumb",
               "x": 256,
               "y": 88,
-              "name": "Page title",
-              "fill": "$muted",
-              "fontFamily": "IBM Plex Sans",
-              "fontSize": 14,
-              "fontWeight": "normal",
-              "content": "← History  ·  Ease Curve Pack · new version"
+              "descendants": {
+                "NPyEP": {
+                  "content": "History"
+                },
+                "ANmYD": {
+                  "content": "Ease Curve Pack · new version"
+                }
+              }
             },
             {
               "type": "text",
@@ -31131,19 +31121,17 @@
               "height": 64
             },
             {
-              "type": "text",
               "id": "brNGo",
+              "type": "ref",
+              "ref": "SZ5Eq",
+              "name": "Breadcrumb",
               "x": 160,
               "y": 111,
-              "name": "Back to catalog",
-              "width": 400,
-              "fill": "$text",
-              "fontFamily": "IBM Plex Sans",
-              "fontSize": 14,
-              "fontWeight": "medium",
-              "lineHeight": 1.5,
-              "content": "← All tools",
-              "textGrowth": "fixed-width"
+              "descendants": {
+                "ANmYD": {
+                  "content": "HL_Blobox"
+                }
+              }
             },
             {
               "type": "text",
@@ -33106,12 +33094,7 @@
           "ref": "ndNHn",
           "name": "Shared link · Work Area",
           "x": 4800,
-          "y": 32200,
-          "descendants": {
-            "A6aS2": {
-              "content": "← Back to catalog"
-            }
-          }
+          "y": 32200
         },
         {
           "type": "frame",
@@ -79353,6 +79336,48 @@
                   "lineHeight": 1.28,
                   "content": "Download",
                   "textGrowth": "fixed-width"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "SZ5Eq",
+              "x": 28,
+              "y": 257,
+              "name": "Web / Breadcrumb",
+              "reusable": true,
+              "gap": 4,
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "NPyEP",
+                  "name": "Parent",
+                  "fill": "$muted",
+                  "fontFamily": "IBM Plex Sans",
+                  "fontSize": 14,
+                  "fontWeight": "normal",
+                  "content": "Catalog"
+                },
+                {
+                  "type": "text",
+                  "id": "rUMfb",
+                  "name": "Separator",
+                  "fill": "$muted",
+                  "fontFamily": "IBM Plex Sans",
+                  "fontSize": 14,
+                  "fontWeight": "normal",
+                  "content": "/"
+                },
+                {
+                  "type": "text",
+                  "id": "ANmYD",
+                  "name": "Current page",
+                  "fill": "$muted",
+                  "fontFamily": "IBM Plex Sans",
+                  "fontSize": 14,
+                  "fontWeight": "normal",
+                  "content": "Work Area from Selection"
                 }
               ]
             }
