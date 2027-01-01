@@ -511,6 +511,7 @@
 			"copyPublicUrl": "{{title}} の公開リンクをコピー",
 			"openPublic": "公開ページを開く",
 			"versionHistory": "バージョン履歴",
+			"checksum": "SHA-256",
 			"released": "公開日",
 			"source": "ソース",
 			"files": "ファイル",

@@ -512,6 +512,7 @@
 			"copyPublicUrl": "Copiar link público de {{title}}",
 			"openPublic": "Abrir página pública",
 			"versionHistory": "Histórico de versões",
+			"checksum": "SHA-256",
 			"released": "Publicado",
 			"source": "Origem",
 			"files": "Arquivos",

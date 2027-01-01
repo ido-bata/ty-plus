@@ -511,6 +511,7 @@
 			"copyPublicUrl": "复制 {{title}} 的公开链接",
 			"openPublic": "打开公开页面",
 			"versionHistory": "版本历史",
+			"checksum": "SHA-256",
 			"released": "发布日期",
 			"source": "来源",
 			"files": "文件",

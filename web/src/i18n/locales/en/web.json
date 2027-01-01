@@ -511,6 +511,7 @@
 			"copyPublicUrl": "Copy public link for {{title}}",
 			"openPublic": "Open public listing",
 			"versionHistory": "Version history",
+			"checksum": "SHA-256",
 			"released": "Released",
 			"source": "Source",
 			"files": "Files",

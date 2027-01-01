@@ -513,6 +513,7 @@
 			"copyPublicUrl": "Копировать публичную ссылку для {{title}}",
 			"openPublic": "Открыть публичную страницу",
 			"versionHistory": "История версий",
+			"checksum": "SHA-256",
 			"released": "Опубликовано",
 			"source": "Источник",
 			"files": "Файлы",

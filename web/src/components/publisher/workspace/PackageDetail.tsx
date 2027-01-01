@@ -188,7 +188,7 @@ export function PackageDetail({
 									<>
 										{pkg.archive.sizeBytes.toLocaleString()} B{" "}
 										<details>
-											<summary>SHA-256</summary>
+											<summary>{t("dashboard.workspace.checksum")}</summary>
 											{pkg.archive.sha256}
 										</details>
 									</>
