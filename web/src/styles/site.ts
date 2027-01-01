@@ -192,11 +192,6 @@ export const eyebrow = css({
 	color: "text.muted",
 });
 
-export const discoveryEyebrow = css({
-	fontSize: "text-prompt",
-	color: "text.muted",
-});
-
 export const catalogThumb = css({
 	inlineSize: "100%",
 	blockSize: "auto",
