@@ -6,6 +6,7 @@ import { css } from "@/styled-system/css";
 import { formatPlatform } from "../../lib/catalog/presentation/facets";
 import { catalogAssetUrl } from "../../lib/catalog/presentation/links";
 import type { CatalogEntry, CatalogRouteSearch } from "../../lib/catalog/types";
+import { catalogDescription } from "../../styles/site";
 import { EntryThumbnail } from "./EntryThumbnail";
 
 const cardLink = css({
@@ -37,12 +38,6 @@ const textCard = css({
 	borderRadius: "surface-card",
 	backgroundColor: "surface.dialog",
 	_hover: { borderColor: "text.muted" },
-});
-const cardPurpose = css({
-	fontSize: "text-md",
-	color: "text.primary",
-	margin: 0,
-	overflowWrap: "anywhere",
 });
 const cardDetails = css({
 	fontSize: "sm",
@@ -229,7 +224,7 @@ export function EntryCard({
 					</p>
 					<h3 className={cardTitle}>{entry.title}</h3>
 					{purpose && !featured ? (
-						<p className={cardPurpose}>{purpose}</p>
+						<p className={catalogDescription}>{purpose}</p>
 					) : null}
 					<p className={metaRow}>
 						{[

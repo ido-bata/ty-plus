@@ -85,12 +85,6 @@ const title = css({
 	margin: 0,
 	overflowWrap: "anywhere",
 });
-const description = css({
-	fontSize: "text-md",
-	color: "text.primary",
-	margin: 0,
-	overflowWrap: "anywhere",
-});
 const fileName = css({
 	fontFamily: "mono",
 	fontSize: "text-md",
@@ -322,7 +316,7 @@ export function EntryDetail({
 					</p>
 					<h1 className={title}>{entry.title}</h1>
 					{entry.description ? (
-						<p className={description}>{entry.description}</p>
+						<p className={s.catalogDescription}>{entry.description}</p>
 					) : null}
 				</div>
 			</div>
