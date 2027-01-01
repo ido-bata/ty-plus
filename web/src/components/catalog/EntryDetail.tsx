@@ -31,16 +31,16 @@ const layout = css({
 		lg: "minmax(0, 44rem) minmax(0, 21.5rem)",
 	},
 	gridTemplateAreas: {
-		base: '"identity" "figures" "acquisition" "usage" "share" "dispute"',
-		lg: '"figures identity" "figures acquisition" "usage acquisition" "share dispute"',
+		base: '"identity" "figures" "acquisition" "usage" "share"',
+		lg: '"figures identity" "figures acquisition" "usage acquisition" "share acquisition"',
 	},
 	columnGap: "1.8125rem",
 	rowGap: "1.5rem",
 	alignItems: "start",
 	'&[data-listing="true"]': {
 		gridTemplateAreas: {
-			base: '"identity" "figures" "acquisition" "share" "dispute"',
-			lg: '"figures identity" "share acquisition" ". dispute"',
+			base: '"identity" "figures" "acquisition" "share"',
+			lg: '"figures identity" "share acquisition"',
 		},
 	},
 });
@@ -65,9 +65,13 @@ const shareArea = css({
 	gap: "1rem",
 });
 const shareAction = css({ width: "10.875rem", maxWidth: "100%" });
-const disputeArea = css({ gridArea: "dispute", minWidth: 0 });
-const panel = css({
+const acquisition = css({
 	gridArea: "acquisition",
+	minWidth: 0,
+	display: "grid",
+	gap: "1rem",
+});
+const panel = css({
 	minWidth: 0,
 	padding: "1.3125rem",
 	backgroundColor: "surface.dialog",
@@ -317,116 +321,135 @@ export function EntryDetail({
 			</div>
 
 			{entry.listing ? evidence : null}
-			<div className={panel}>
-				<div className={stack({ gap: 2, align: "stretch" })}>
-					<h2 className={panelTitle}>
-						{entry.listing
-							? t("catalog.listing.title")
-							: t("catalog.detail.acquisitionTitle", {
-									type: t(`catalog.type.${entry.type}`),
-								})}
-					</h2>
-					{entry.listing ? (
-						<ListingPanel listing={entry.listing} />
-					) : (
-						<>
-							<ul className={fileList}>
+			<div className={acquisition}>
+				<div className={panel}>
+					<div className={stack({ gap: 2, align: "stretch" })}>
+						<h2 className={panelTitle}>
+							{entry.listing
+								? t("catalog.listing.title")
+								: t("catalog.detail.acquisitionTitle", {
+										type: t(`catalog.type.${entry.type}`),
+									})}
+						</h2>
+						{entry.listing ? (
+							<ListingPanel listing={entry.listing} />
+						) : (
+							<>
+								<ul className={fileList}>
+									{entry.files.map((file) => (
+										<li key={file.name}>
+											<span className={fileName}>{file.name}</span>
+											{" · "}
+											{formatBytes(file.size)}
+										</li>
+									))}
+								</ul>
+								{usableDownload ? (
+									<EntryDownload
+										key={usableDownload.url}
+										download={usableDownload}
+										feedbackTarget={feedbackTarget}
+									/>
+								) : staleDownload || showDownloadError ? (
+									<Notice tone="warning" role="alert">
+										<strong>
+											{t(
+												staleDownload
+													? "catalog.download.staleTitle"
+													: "catalog.download.unavailableTitle",
+											)}
+										</strong>
+										<br />
+										<span className={statusDetail}>
+											{t(
+												staleDownload
+													? "catalog.download.staleDetail"
+													: "catalog.download.unavailableDetail",
+											)}
+										</span>
+										<div>
+											<Button
+												type="button"
+												variant="secondary"
+												uiSize="sm"
+												onClick={() => void router.invalidate()}
+											>
+												{t("catalog.download.retry")}
+											</Button>
+										</div>
+									</Notice>
+								) : null}
+							</>
+						)}
+						<dl className={metaList}>
+							<MetaItem label={t("catalog.detail.authorLabel")}>
+								{entry.author.name}
+							</MetaItem>
+							<MetaItem label={t("catalog.detail.publishedLabel")}>
+								{formatPublishedDate(entry.publishedAt, i18n.language)}
+							</MetaItem>
+							<MetaItem label={t("catalog.detail.revisionLabel")}>
+								{entry.revision}
+							</MetaItem>
+							<MetaItem label={t("catalog.detail.licenseLabel")}>
+								{entry.license.url ? (
+									<a
+										className={s.accentLink}
+										href={entry.license.url}
+										rel="noopener noreferrer"
+									>
+										{licenseLabel}
+									</a>
+								) : (
+									licenseLabel
+								)}
+							</MetaItem>
+							<MetaItem label={t("catalog.detail.platformLabel")}>
+								{entry.platforms.map(formatPlatform).join(" · ")}
+							</MetaItem>
+						</dl>
+						<WorkLinks entry={entry} />
+						<details className={details}>
+							<summary className={detailsSummary}>
+								{t("catalog.detail.detailsToggle")}
+							</summary>
+							<div className={detailsBody}>
+								<dl className={metaList}>
+									<MetaItem label={t("catalog.detail.compatibility")}>
+										{compatibility ?? t("catalog.detail.compatibilityUnknown")}
+									</MetaItem>
+								</dl>
 								{entry.files.map((file) => (
-									<li key={file.name}>
-										<span className={fileName}>{file.name}</span>
-										{" · "}
-										{formatBytes(file.size)}
-									</li>
+									<div className={fileRow} key={file.name}>
+										<div>
+											<span className={monoValueClass}>{file.name}</span>
+											{" · "}
+											{formatBytes(file.size)}
+										</div>
+										<code className={monoValueClass}>{file.sha256}</code>
+									</div>
 								))}
-							</ul>
-							{usableDownload ? (
-								<EntryDownload
-									key={usableDownload.url}
-									download={usableDownload}
-									feedbackTarget={feedbackTarget}
-								/>
-							) : staleDownload || showDownloadError ? (
-								<Notice tone="warning" role="alert">
-									<strong>
-										{t(
-											staleDownload
-												? "catalog.download.staleTitle"
-												: "catalog.download.unavailableTitle",
-										)}
-									</strong>
-									<br />
-									<span className={statusDetail}>
-										{t(
-											staleDownload
-												? "catalog.download.staleDetail"
-												: "catalog.download.unavailableDetail",
-										)}
-									</span>
-									<div>
-										<Button
-											type="button"
-											variant="secondary"
-											uiSize="sm"
-											onClick={() => void router.invalidate()}
-										>
-											{t("catalog.download.retry")}
-										</Button>
-									</div>
-								</Notice>
-							) : null}
-						</>
-					)}
-					<dl className={metaList}>
-						<MetaItem label={t("catalog.detail.authorLabel")}>
-							{entry.author.name}
-						</MetaItem>
-						<MetaItem label={t("catalog.detail.publishedLabel")}>
-							{formatPublishedDate(entry.publishedAt, i18n.language)}
-						</MetaItem>
-						<MetaItem label={t("catalog.detail.revisionLabel")}>
-							{entry.revision}
-						</MetaItem>
-						<MetaItem label={t("catalog.detail.licenseLabel")}>
-							{entry.license.url ? (
-								<a
-									className={s.accentLink}
-									href={entry.license.url}
-									rel="noopener noreferrer"
-								>
-									{licenseLabel}
-								</a>
-							) : (
-								licenseLabel
-							)}
-						</MetaItem>
-						<MetaItem label={t("catalog.detail.platformLabel")}>
-							{entry.platforms.map(formatPlatform).join(" · ")}
-						</MetaItem>
-					</dl>
-					<WorkLinks entry={entry} />
-					<details className={details}>
-						<summary className={detailsSummary}>
-							{t("catalog.detail.detailsToggle")}
-						</summary>
-						<div className={detailsBody}>
-							<dl className={metaList}>
-								<MetaItem label={t("catalog.detail.compatibility")}>
-									{compatibility ?? t("catalog.detail.compatibilityUnknown")}
-								</MetaItem>
-							</dl>
-							{entry.files.map((file) => (
-								<div className={fileRow} key={file.name}>
-									<div>
-										<span className={monoValueClass}>{file.name}</span>
-										{" · "}
-										{formatBytes(file.size)}
-									</div>
-									<code className={monoValueClass}>{file.sha256}</code>
-								</div>
-							))}
-						</div>
-					</details>
+							</div>
+						</details>
+					</div>
 				</div>
+				<details>
+					<summary className={detailsSummary}>
+						{t("catalog.dispute.toggle")}
+					</summary>
+					<div className={detailsBody}>
+						<Surface variant="default" padding="md">
+							<div className={stack({ gap: 2 })}>
+								<h2 className={usageTitle}>{t("catalog.dispute.title")}</h2>
+								<p className={s.body}>{t("catalog.dispute.body")}</p>
+								<DisputeForm
+									contentId={entry.contentId}
+									targetUrl={entry.listing?.canonicalUrl}
+								/>
+							</div>
+						</Surface>
+					</div>
+				</details>
 			</div>
 
 			{entry.listing ? null : evidence}
@@ -463,23 +486,6 @@ export function EntryDetail({
 				</div>
 				<span className={statusDetail}>{t("catalog.detail.shareHint")}</span>
 			</div>
-			<details className={disputeArea}>
-				<summary className={detailsSummary}>
-					{t("catalog.dispute.toggle")}
-				</summary>
-				<div className={detailsBody}>
-					<Surface variant="default" padding="md">
-						<div className={stack({ gap: 2 })}>
-							<h2 className={usageTitle}>{t("catalog.dispute.title")}</h2>
-							<p className={s.body}>{t("catalog.dispute.body")}</p>
-							<DisputeForm
-								contentId={entry.contentId}
-								targetUrl={entry.listing?.canonicalUrl}
-							/>
-						</div>
-					</Surface>
-				</div>
-			</details>
 		</div>
 	);
 }

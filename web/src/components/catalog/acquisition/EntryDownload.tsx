@@ -13,8 +13,6 @@ const statusTitle = css({
 	color: "text.primary",
 });
 const statusDetail = css({ color: "text.muted", fontSize: "text-md" });
-const downloadSlot = css({ minHeight: "2.75rem" });
-
 const statusAction = css({
 	marginBlockStart: "0.25rem",
 	width: "12.5rem",
@@ -160,24 +158,22 @@ export function EntryDownload({
 		) : null;
 
 	return (
-		<div>
-			<div className={downloadSlot}>
-				{failed ? null : (
-					<Button
-						type="button"
-						variant="primary"
-						uiSize="touch"
-						fullWidth
-						disabled={busy}
-						onClick={() => void acquire()}
-					>
-						{busy
-							? t("catalog.download.preparing")
-							: t("catalog.detail.download", { fileName: download.fileName })}
-					</Button>
-				)}
-			</div>
+		<>
+			{failed ? null : (
+				<Button
+					type="button"
+					variant="primary"
+					uiSize="touch"
+					fullWidth
+					disabled={busy}
+					onClick={() => void acquire()}
+				>
+					{busy
+						? t("catalog.download.preparing")
+						: t("catalog.detail.download", { fileName: download.fileName })}
+				</Button>
+			)}
 			{feedbackTarget ? createPortal(feedback, feedbackTarget) : feedback}
-		</div>
+		</>
 	);
 }
