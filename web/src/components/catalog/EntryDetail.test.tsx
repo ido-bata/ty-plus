@@ -1,3 +1,11 @@
+// @vitest-environment happy-dom
+
+import {
+	cleanup,
+	fireEvent,
+	render as renderClient,
+	screen,
+} from "@testing-library/react";
 import type { ReactNode } from "react";
 import { renderToString } from "react-dom/server";
 import { expect, it, vi } from "vitest";
@@ -97,6 +105,28 @@ it("shares only the canonical work URL near the work identity", () => {
 	// The share field is revealed only after a client-side copy attempt, so
 	// no search state or session data can leak into a shared URL.
 	expect(html).not.toContain("/catalog/work-area?");
+});
+
+it("keeps the manual share URL usable when clipboard access fails", async () => {
+	vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(
+		new Error("denied"),
+	);
+	try {
+		renderClient(
+			<EntryDetail entry={entry} download={download} assetBase={ASSET_BASE} />,
+		);
+		fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
+		const input = await screen.findByRole("textbox", { name: "Share URL" });
+		expect((input as HTMLInputElement).value).toBe(
+			`${window.location.origin}/catalog/work-area`,
+		);
+		expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
+			`Work Area from Selection — ty-plus\n${window.location.origin}/catalog/work-area`,
+		);
+	} finally {
+		cleanup();
+		vi.restoreAllMocks();
+	}
 });
 
 it("never assumes a preset requires the ty-plus panel", () => {

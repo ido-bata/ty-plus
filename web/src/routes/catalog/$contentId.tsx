@@ -21,7 +21,7 @@ const detailPage = css({
 	display: "flex",
 	flexDirection: "column",
 	gap: "0.75rem",
-	minHeight: "calc(100dvh - 7.5rem)",
+	minHeight: "calc(100dvh - 7.5625rem)",
 	paddingBlockStart: { base: "1rem", lg: "3rem" },
 });
 const back = css({

@@ -6,6 +6,7 @@ import {
 	render,
 	screen,
 	waitFor,
+	within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "../../../i18n";
@@ -168,6 +169,44 @@ describe("EntryDownload", () => {
 			),
 		);
 		expect(calls).toBe(2);
+	});
+
+	it("renders feedback in the target and retries the same download", async () => {
+		let calls = 0;
+		stubFetch(() => {
+			calls += 1;
+			return calls === 1 ? Promise.reject(new Error("offline")) : okResponse();
+		});
+		vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+		const feedbackTarget = document.createElement("div");
+		document.body.append(feedbackTarget);
+		try {
+			const { container } = render(
+				<EntryDownload
+					download={await descriptor()}
+					feedbackTarget={feedbackTarget}
+				/>,
+			);
+			fireEvent.click(screen.getByRole("button", { name: /Download/ }));
+			await waitFor(() =>
+				expect(within(feedbackTarget).getByRole("alert").textContent).toContain(
+					"Download failed",
+				),
+			);
+			expect(within(container).queryByRole("alert")).toBeNull();
+			expect(screen.getAllByRole("button", { name: "Retry" })).toHaveLength(1);
+			fireEvent.click(
+				within(feedbackTarget).getByRole("button", { name: "Retry" }),
+			);
+			await waitFor(() =>
+				expect(
+					within(feedbackTarget).getByRole("status").textContent,
+				).toContain("Download requested"),
+			);
+			expect(calls).toBe(2);
+		} finally {
+			feedbackTarget.remove();
+		}
 	});
 
 	it("treats a non-OK response as a failure, not a partial download", async () => {

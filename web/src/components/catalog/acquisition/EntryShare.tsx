@@ -75,6 +75,7 @@ export function EntryShare({
 				type="button"
 				variant="secondary"
 				uiSize="lg"
+				fullWidth
 				onClick={() => void copy()}
 			>
 				{t("catalog.share.copy")}

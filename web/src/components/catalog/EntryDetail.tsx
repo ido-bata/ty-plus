@@ -39,7 +39,15 @@ const layout = css({
 	alignItems: "start",
 });
 const identity = css({ gridArea: "identity", minWidth: 0 });
-const figuresArea = css({ gridArea: "figures", minWidth: 0 });
+const figuresArea = css({
+	gridArea: "figures",
+	minWidth: 0,
+	paddingBlockStart: { lg: "2.25rem" },
+});
+const feedback = css({
+	maxWidth: "25rem",
+	minHeight: { base: "0", lg: "7rem" },
+});
 const usageArea = css({ gridArea: "usage", minWidth: 0 });
 const shareArea = css({
 	gridArea: "share",
@@ -49,6 +57,7 @@ const shareArea = css({
 	alignItems: "center",
 	gap: "1rem",
 });
+const shareAction = css({ width: "10.875rem", maxWidth: "100%" });
 const disputeArea = css({ gridArea: "dispute", minWidth: 0 });
 const panel = css({
 	gridArea: "acquisition",
@@ -249,6 +258,9 @@ export function EntryDetail({
 			: null;
 	const staleDownload = bytesMatch && download !== null && !usableDownload;
 	const showDownloadError = downloadError || (download !== null && !bytesMatch);
+	const [feedbackTarget, setFeedbackTarget] = useState<HTMLDivElement | null>(
+		null,
+	);
 
 	return (
 		<div className={layout}>
@@ -305,6 +317,7 @@ export function EntryDetail({
 								<EntryDownload
 									key={usableDownload.url}
 									download={usableDownload}
+									feedbackTarget={feedbackTarget}
 								/>
 							) : staleDownload || showDownloadError ? (
 								<Notice tone="warning" role="alert">
@@ -403,6 +416,7 @@ export function EntryDetail({
 								title={entry.title}
 							/>
 						))}
+						<div ref={setFeedbackTarget} className={feedback} />
 					</div>
 				)}
 			</div>
@@ -429,12 +443,14 @@ export function EntryDetail({
 				</div>
 			) : null}
 			<div className={shareArea}>
-				<EntryShare
-					contentId={entry.contentId}
-					title={entry.title}
-					author={entry.author.name}
-					purpose={entry.description}
-				/>
+				<div className={shareAction}>
+					<EntryShare
+						contentId={entry.contentId}
+						title={entry.title}
+						author={entry.author.name}
+						purpose={entry.description}
+					/>
+				</div>
 				<span className={statusDetail}>{t("catalog.detail.shareHint")}</span>
 			</div>
 			<details className={disputeArea}>

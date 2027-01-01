@@ -1,5 +1,6 @@
 import { Button, Notice } from "@ty-plus/ui";
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
 import type { CatalogDownloadDescriptor } from "../../../lib/catalog/types";
@@ -15,7 +16,11 @@ const statusTitle = css({ fontWeight: "medium", color: "text.primary" });
 
 const statusDetail = css({ color: "text.muted", fontSize: "sm" });
 
-const statusAction = css({ marginBlockStart: "0.25rem" });
+const statusAction = css({
+	marginBlockStart: "0.25rem",
+	width: "12.5rem",
+	maxWidth: "100%",
+});
 
 /**
  * Catalog assets are also served by the site's same-origin relay; prefer
@@ -68,8 +73,10 @@ type Phase =
  */
 export function EntryDownload({
 	download,
+	feedbackTarget,
 }: {
 	download: CatalogDownloadDescriptor;
+	feedbackTarget?: HTMLElement | null;
 }) {
 	const { t } = useTranslation("web");
 	const [phase, setPhase] = useState<Phase>("idle");
@@ -111,23 +118,8 @@ export function EntryDownload({
 
 	const busy = phase === "requesting";
 	const failed = phase === "error" || phase === "mismatch";
-
-	return (
-		<div>
-			{failed ? null : (
-				<Button
-					type="button"
-					variant="primary"
-					uiSize="lg"
-					fullWidth
-					disabled={busy}
-					onClick={() => void acquire()}
-				>
-					{busy
-						? t("catalog.download.preparing")
-						: t("catalog.detail.download", { fileName: download.fileName })}
-				</Button>
-			)}
+	const feedback = (
+		<>
 			{phase === "requested" || phase === "requested-unverified" ? (
 				<div className={status} role="status">
 					<p className={statusDetail}>
@@ -156,7 +148,8 @@ export function EntryDownload({
 							<Button
 								type="button"
 								variant="secondary"
-								uiSize="sm"
+								uiSize="lg"
+								fullWidth
 								onClick={() => void acquire()}
 							>
 								{t("catalog.download.retry")}
@@ -165,6 +158,26 @@ export function EntryDownload({
 					</Notice>
 				</div>
 			) : null}
+		</>
+	);
+
+	return (
+		<div>
+			{failed ? null : (
+				<Button
+					type="button"
+					variant="primary"
+					uiSize="lg"
+					fullWidth
+					disabled={busy}
+					onClick={() => void acquire()}
+				>
+					{busy
+						? t("catalog.download.preparing")
+						: t("catalog.detail.download", { fileName: download.fileName })}
+				</Button>
+			)}
+			{feedbackTarget ? createPortal(feedback, feedbackTarget) : feedback}
 		</div>
 	);
 }
