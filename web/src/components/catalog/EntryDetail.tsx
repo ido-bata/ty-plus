@@ -40,8 +40,9 @@ const layout = css({
 	'&[data-listing="true"]': {
 		gridTemplateAreas: {
 			base: '"identity" "figures" "acquisition" "share"',
-			lg: '"figures identity" "share acquisition"',
+			lg: '"identity acquisition" "figures acquisition" "share acquisition"',
 		},
+		gridTemplateRows: { lg: "auto auto 1fr" },
 	},
 });
 const identity = css({ gridArea: "identity", minWidth: 0 });
@@ -84,12 +85,6 @@ const title = css({
 	margin: 0,
 	overflowWrap: "anywhere",
 });
-const description = css({
-	fontSize: "text-md",
-	color: "text.primary",
-	margin: 0,
-	overflowWrap: "anywhere",
-});
 const fileName = css({
 	fontFamily: "mono",
 	fontSize: "text-md",
@@ -119,9 +114,15 @@ const metaItem = css({
 	borderTopColor: "border.subtle",
 	fontSize: "sm",
 });
-const metaLabel = css({ color: "text.muted" });
+const metaLabel = css({
+	color: "text.muted",
+	flexShrink: 0,
+	maxWidth: "45%",
+	overflowWrap: "anywhere",
+});
 const metaValue = css({
 	color: "text.primary",
+	minWidth: 0,
 	margin: 0,
 	textAlign: "end",
 	overflowWrap: "anywhere",
@@ -315,7 +316,7 @@ export function EntryDetail({
 					</p>
 					<h1 className={title}>{entry.title}</h1>
 					{entry.description ? (
-						<p className={description}>{entry.description}</p>
+						<p className={s.catalogDescription}>{entry.description}</p>
 					) : null}
 				</div>
 			</div>

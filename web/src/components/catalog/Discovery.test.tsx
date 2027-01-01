@@ -100,6 +100,7 @@ it("uses the featured work and its metadata without applying its copy to other e
 			.getAllByText("A real description")
 			.some((node) => node.tagName === "P"),
 	).toBe(true);
+	expect(screen.getAllByText("A real description")).toHaveLength(1);
 	expect(screen.queryByText("Fit the work area to your layers")).toBeNull();
 	rerender(
 		<WorkShelf
@@ -142,6 +143,7 @@ it("uses the featured work and its metadata without applying its copy to other e
 it("formats known platform names without changing generic labels", () => {
 	expect(formatPlatform("aviutl")).toBe("AviUtl");
 	expect(formatPlatform("AVIUTL2")).toBe("AviUtl2");
+	expect(formatPlatform("obs-studio")).toBe("OBS Studio");
 	expect(formatPlatform("after-effects")).toBe("After Effects");
 });
 

@@ -2,7 +2,6 @@ import { Link } from "@tanstack/react-router";
 import { Notice } from "@ty-plus/ui";
 import { useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
-import { formatPlatform } from "../../lib/catalog/presentation/facets";
 import type { CatalogEntry } from "../../lib/catalog/types";
 import type { CatalogSearchResult } from "../../server/catalog";
 import { stack } from "../../styles/layout";
@@ -22,15 +21,8 @@ const shelf = css({
 	borderTopStyle: "solid",
 	borderTopColor: "border.subtle",
 	paddingBlock: "1.25rem 0.75rem",
-	minHeight: { md: "24.5625rem" },
 });
 const card = css({ maxWidth: "13.25rem" });
-const metadata = css({
-	fontSize: "shell-text",
-	color: "text.muted",
-	margin: "0.25rem 0 0",
-	overflowWrap: "anywhere",
-});
 const featureTitle = css({
 	fontSize: "xl",
 	fontWeight: "normal",
@@ -105,13 +97,7 @@ export function WorkShelf({
 				featured ? (
 					<div className={shelfGrid}>
 						<div className={card}>
-							<EntryCard entry={featured} />
-							<p className={metadata}>
-								{[
-									...featured.platforms.map(formatPlatform),
-									featured.license.name ?? featured.license.id,
-								].join(" · ")}
-							</p>
+							<EntryCard entry={featured} featured />
 							{script ? (
 								<Link
 									to="/catalog/$contentId"

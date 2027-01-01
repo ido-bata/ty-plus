@@ -334,7 +334,7 @@
 			"submit": "検索",
 			"categoryAll": "すべてのカテゴリ",
 			"tagAll": "すべてのタグ",
-			"platformAll": "すべてのプラットフォーム",
+			"platformAll": "すべて",
 			"clearAll": "クリア"
 		},
 		"results": {
@@ -420,7 +420,7 @@
 			"title": "配布元のみ",
 			"openReleases": "配布元のリリースを開く",
 			"openPage": "配布元のページを開く",
-			"thirdPartyNote": "第三者による掲載です — 作者公認のリリースではありません。",
+			"thirdPartyNote": "このページでは、作者以外の人が作品を紹介しています。",
 			"authorNote": "申告された作者による掲載です。",
 			"supportedVersions": "対応バージョン: {{versions}}",
 			"licenseScope": "ライセンスの範囲: {{scope}}",
