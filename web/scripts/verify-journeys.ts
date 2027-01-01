@@ -275,7 +275,9 @@ for (const vp of [
 			const u = new URL(page.url());
 			if (u.searchParams.get("q") !== "work")
 				throw new Error(`url=${page.url()}`);
-			const countText = page.getByText(/showing|件|ergebnisse/i).first();
+			const countText = page.getByText(
+				/^(?:1 result|Showing 1[–-]\d+ of \d+)$/,
+			);
 			await countText.waitFor({ state: "visible" });
 			const showing = await countText.textContent();
 			if (!showing || !/\d/.test(showing))
@@ -671,12 +673,15 @@ for (const vp of [
 		async () => {
 			await page.goto(url("/catalog"), { waitUntil: "networkidle" });
 			await page
-				.getByRole("heading", { name: /カタログ/ })
-				.first()
+				.getByRole("heading", { level: 1, name: "ツール", exact: true })
 				.waitFor({ state: "visible", timeout: 10000 });
 			const card = page.getByRole("link", { name: /work area/i }).first();
 			if (!(await card.isVisible().catch(() => false)))
 				throw new Error("work-area card missing in ja catalog");
+			const overflow = await page.evaluate(
+				() => document.documentElement.scrollWidth - innerWidth,
+			);
+			if (overflow > 0) throw new Error(`ja catalog overflow=${overflow}px`);
 			return "ja catalog ok";
 		},
 		p("catalog-390"),
