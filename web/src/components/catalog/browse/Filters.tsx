@@ -12,7 +12,8 @@ const form = css({
 	gap: "1.5rem",
 });
 
-const filterField = css({ minWidth: 0 });
+const filterField = css({ minWidth: 0, display: "grid", gap: "0.375rem" });
+const filterLabel = css({ fontSize: "text-md", color: "text.muted" });
 const actions = css({
 	display: "flex",
 	gap: "0.5rem",
@@ -63,7 +64,7 @@ export function CatalogClear({ prominent = false }: { prominent?: boolean }) {
 			form="catalog-filters"
 			type="reset"
 			variant={prominent ? "primary" : "link"}
-			uiSize={prominent ? "lg" : "content"}
+			uiSize={prominent ? "touch" : "content"}
 			fullWidth={prominent}
 		>
 			{t(prominent ? "catalog.results.clear" : "catalog.filters.clearAll")}
@@ -130,12 +131,17 @@ export function BrowseFilters({
 		] as const
 	).map((filter) => {
 		const listId = `${uid}-${filter.name}`;
+		const inputId = `${listId}-input`;
 		const options = facetOptions(filter.values, search[filter.name]);
 		return (
 			<div className={filterField} key={filter.name}>
+				<label className={filterLabel} htmlFor={inputId}>
+					{filter.label}
+				</label>
 				<Input
-					label={filter.label}
+					id={inputId}
 					name={filter.name}
+					uiSize="lg"
 					list={options.length > 0 ? listId : undefined}
 					defaultValue={search[filter.name] ?? ""}
 					placeholder={filter.placeholder}

@@ -5,32 +5,32 @@
 		"metaOgDescription": "Extensão CEP gratuita, de código aberto e com prioridade local para Adobe After Effects.",
 		"discover": {
 			"aria": "Encontrar trabalhos",
-			"eyebrow": "Catálogo da comunidade",
-			"title": "Encontre trabalhos para produção de vídeo",
-			"lead": "Pesquise presets, scripts, plugins e filmagens compartilhados pela comunidade. Não é preciso conta.",
-			"browse": "Explorar o catálogo"
+			"title": "Plugins gratuitos para criadores de vídeo",
+			"lead": "Encontre scripts, filtros ou presets pela função. Siga o criador original ou compartilhe um link.",
+			"byGoal": "Por objetivo",
+			"preview": "Pré-visualizar uma seleção",
+			"software": "Software (opcional)",
+			"all": "Todos"
 		},
 		"shelf": {
-			"title": "Publicados recentemente",
-			"viewAll": "Ver tudo"
+			"title": "Explorar ferramentas",
+			"viewAll": "Ver todas as ferramentas",
+			"featureTitle": "Ajuste a área de trabalho às camadas",
+			"featureBody": "Work Area from Selection ajusta o intervalo de pré-visualização às camadas selecionadas. Use no After Effects sem instalar o painel."
 		},
 		"panel": {
 			"aria": "ty-plus para After Effects",
-			"title": "Leve para o After Effects",
-			"body": "ty-plus é uma extensão gratuita e de código aberto que traz presets, scripts e widgets para o seu espaço de trabalho do After Effects.",
-			"version": "Stable {{version}}",
+			"title": "Trabalha no After Effects?",
+			"body": "Reúna seus presets e scripts no painel gratuito ty-plus. Depois de instalado, ele funciona offline.",
 			"download": "Transferir ty-plus",
-			"explore": "Explorar funcionalidades",
-			"platforms": "Windows · macOS"
+			"explore": "Conhecer o painel do After Effects"
 		},
 		"share": {
-			"title": "Partilhe um trabalho",
-			"body": "Cada entrada do catálogo tem uma ligação permanente. Copie-a e envie-a — quem a recebe chega diretamente ao trabalho, sem registo."
+			"title": "Compartilhe um link para o criador",
+			"body": "Apresentar uma ferramenta não hospeda novamente seus arquivos. Confira a licença na página original antes de redistribuí-la."
 		},
 		"publish": {
-			"title": "Criou algo?",
-			"body": "Publique os seus próprios presets e ferramentas para que outros os encontrem e reutilizem.",
-			"cta": "Publicar conteúdo"
+			"cta": "Publicar ou apresentar"
 		},
 		"next": {
 			"aria": "Partilhar e publicar"
@@ -321,8 +321,8 @@
 		"fallback": "Nenhuma correspondência exata. Exibindo resultados para {{query}}.",
 		"aria": "Catálogo",
 		"eyebrow": "Comunidade",
-		"title": "Catálogo",
-		"lead": "Explore presets, scripts, plugins e filmagens que a comunidade compartilha para trabalho em vídeo. Não é preciso conta.",
+		"title": "Ferramentas",
+		"lead": "Encontre presets, scripts, plugins e filmagens para vídeo pela função.",
 		"metaTitle": "Catálogo — {{name}}",
 		"metaDescription": "Explore presets, scripts, plugins e filmagens públicos compartilhados pela comunidade de produção de vídeo.",
 		"filters": {
@@ -340,6 +340,8 @@
 		},
 		"results": {
 			"showing": "A mostrar {{from}}–{{to}} de {{total}}",
+			"zero": "0 resultados",
+			"one": "1 resultado",
 			"title": "Resultados",
 			"emptyTitle": "Sem resultados",
 			"emptyBody": "Nada corresponde à pesquisa ou aos filtros atuais. Tenta outras palavras-chave ou repõe os filtros.",
@@ -349,14 +351,15 @@
 			"invalidTitle": "Pesquisa não compreendida",
 			"invalidBody": "O catálogo rejeitou os parâmetros de pesquisa. Ajusta os filtros e tenta novamente.",
 			"unavailableTitle": "Catálogo indisponível",
+			"unavailableCount": "Resultados indisponíveis",
 			"unavailableBody": "A tua pesquisa e os filtros mantêm-se. Verifica a ligação e tenta novamente.",
 			"retry": "Repetir pesquisa"
 		},
 		"pagination": {
 			"aria": "Páginas do catálogo",
 			"position": "Página {{page}} de {{pageCount}}",
-			"previous": "Anterior",
-			"next": "Seguinte"
+			"previous": "Página anterior",
+			"next": "Próxima página"
 		},
 		"type": {
 			"preset": "Preset",

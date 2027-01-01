@@ -5,32 +5,32 @@
 		"metaOgDescription": "Extension CEP gratuite et open source pour Adobe After Effects, axée sur le local-first.",
 		"discover": {
 			"aria": "Trouver des œuvres",
-			"eyebrow": "Catalogue communautaire",
-			"title": "Trouver des œuvres pour la production vidéo",
-			"lead": "Recherchez des presets, scripts, plugins et rushes partagés par la communauté. Aucun compte requis.",
-			"browse": "Parcourir le catalogue"
+			"title": "Des plugins gratuits pour les créateurs vidéo",
+			"lead": "Trouvez un script, un filtre ou un preset selon son usage. Suivez le créateur ou partagez un lien.",
+			"byGoal": "Par objectif",
+			"preview": "Prévisualiser une sélection",
+			"software": "Logiciel (facultatif)",
+			"all": "Tous"
 		},
 		"shelf": {
-			"title": "Publications récentes",
-			"viewAll": "Tout voir"
+			"title": "Parcourir les outils",
+			"viewAll": "Voir tous les outils",
+			"featureTitle": "Adapter la zone de travail aux calques",
+			"featureBody": "Work Area from Selection ajuste la plage de prévisualisation aux calques sélectionnés. Utilisez-le dans After Effects sans installer le panneau."
 		},
 		"panel": {
 			"aria": "ty-plus pour After Effects",
-			"title": "À emporter dans After Effects",
-			"body": "ty-plus est une extension gratuite et open source qui apporte presets, scripts et widgets dans votre espace de travail After Effects.",
-			"version": "Stable {{version}}",
+			"title": "Vous travaillez dans After Effects ?",
+			"body": "Regroupez vos presets et scripts dans le panneau gratuit ty-plus. Une fois installé, il fonctionne hors ligne.",
 			"download": "Télécharger ty-plus",
-			"explore": "Découvrir les fonctionnalités",
-			"platforms": "Windows · macOS"
+			"explore": "Découvrir le panneau After Effects"
 		},
 		"share": {
-			"title": "Partager une œuvre",
-			"body": "Chaque entrée du catalogue a un lien permanent. Copiez-le et envoyez-le — le destinataire arrive directement sur l'œuvre, sans inscription."
+			"title": "Partager un lien vers le créateur",
+			"body": "Présenter un outil ne réhéberge pas ses fichiers. Vérifiez la licence sur la page d'origine avant toute redistribution."
 		},
 		"publish": {
-			"title": "Vous avez créé quelque chose ?",
-			"body": "Publiez vos propres presets et outils pour que d'autres puissent les trouver et les réutiliser.",
-			"cta": "Publier du contenu"
+			"cta": "Publier ou présenter"
 		},
 		"next": {
 			"aria": "Partager et publier"
@@ -321,8 +321,8 @@
 		"fallback": "Aucun résultat exact. Voici les résultats pour {{query}}.",
 		"aria": "Catalogue",
 		"eyebrow": "Communauté",
-		"title": "Catalogue",
-		"lead": "Parcourez les presets, scripts, plugins et rushes que la communauté partage pour la production vidéo. Aucun compte requis.",
+		"title": "Outils",
+		"lead": "Trouvez des presets, scripts, plugins et rushes pour la vidéo selon leur usage.",
 		"metaTitle": "Catalogue — {{name}}",
 		"metaDescription": "Parcourez les presets, scripts, plugins et rushes publics partagés par la communauté de production vidéo.",
 		"filters": {
@@ -340,6 +340,8 @@
 		},
 		"results": {
 			"showing": "{{from}}–{{to}} sur {{total}} affichés",
+			"zero": "0 résultat",
+			"one": "1 résultat",
 			"title": "Résultats",
 			"emptyTitle": "Aucun résultat",
 			"emptyBody": "Rien ne correspond à la recherche ou aux filtres actuels. Essayez d'autres mots-clés ou réinitialisez les filtres.",
@@ -349,14 +351,15 @@
 			"invalidTitle": "Recherche non comprise",
 			"invalidBody": "Le catalogue a rejeté les paramètres de recherche. Ajustez les filtres et réessayez.",
 			"unavailableTitle": "Catalogue indisponible",
+			"unavailableCount": "Résultats indisponibles",
 			"unavailableBody": "Votre recherche et vos filtres sont conservés. Vérifiez votre connexion et réessayez.",
 			"retry": "Relancer la recherche"
 		},
 		"pagination": {
 			"aria": "Pages du catalogue",
 			"position": "Page {{page}} sur {{pageCount}}",
-			"previous": "Précédent",
-			"next": "Suivant"
+			"previous": "Page précédente",
+			"next": "Page suivante"
 		},
 		"type": {
 			"preset": "Preset",

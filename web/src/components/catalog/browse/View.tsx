@@ -37,6 +37,16 @@ const title = css({
 });
 const lead = css({ fontSize: "text-md", color: "text.muted", margin: 0 });
 const failure = css({ display: "grid", justifyItems: "start", gap: "0.75rem" });
+const unavailableCount = css({
+	fontSize: "text-md",
+	color: "text.muted",
+	margin: "0 0 1.5rem",
+	paddingBlockEnd: "1rem",
+	borderBottomWidth: "hairline",
+	borderBottomStyle: "solid",
+	borderBottomColor: "border.subtle",
+});
+const retryAction = css({ width: "9.375rem", maxWidth: "100%" });
 const toast = css({
 	position: "fixed",
 	zIndex: "var(--ty-z-header)",
@@ -48,11 +58,14 @@ const toast = css({
 	alignItems: "start",
 	gap: "0.75rem",
 	padding: "1rem",
-	backgroundColor: "surface.panel",
+	backgroundColor: "surface.dialog",
 	borderWidth: "hairline",
 	borderStyle: "solid",
 	borderColor: "border.subtle",
+	borderLeftWidth: "calc(var(--ty-shell-border-width) * 2)",
+	borderLeftColor: "text.primary",
 	borderRadius: "surface-card",
+	minHeight: { lg: "9.375rem" },
 });
 const toastText = css({ minWidth: 0, fontSize: "text-md" });
 const toastDetail = css({
@@ -119,18 +132,26 @@ export function BrowseView({
 							{t("catalog.states.invalidBody")}
 						</Notice>
 					) : (
-						<div className={failure} role="alert">
-							<strong>{t("catalog.states.unavailableTitle")}</strong>
-							<p className={lead}>{t("catalog.states.unavailableBody")}</p>
-							<Button
-								type="button"
-								variant="secondary"
-								uiSize="md"
-								disabled={busy}
-								onClick={() => void retry()}
-							>
-								{t("catalog.states.retry")}
-							</Button>
+						<div>
+							<p className={unavailableCount}>
+								{t("catalog.states.unavailableCount")}
+							</p>
+							<div className={failure} role="alert">
+								<strong>{t("catalog.states.unavailableTitle")}</strong>
+								<p className={lead}>{t("catalog.states.unavailableBody")}</p>
+								<div className={retryAction}>
+									<Button
+										type="button"
+										variant="default"
+										uiSize="touch"
+										fullWidth
+										disabled={busy}
+										onClick={() => void retry()}
+									>
+										{t("catalog.states.retry")}
+									</Button>
+								</div>
+							</div>
 						</div>
 					)}
 				</div>
