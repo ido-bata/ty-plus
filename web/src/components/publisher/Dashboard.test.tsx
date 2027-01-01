@@ -372,6 +372,10 @@ describe("Dashboard listing edits", () => {
 		listing,
 		listingMeta,
 	};
+	const adminAuth = () =>
+		makeAuth({
+			getSession: vi.fn(async () => ({ ...PRINCIPAL, role: "admin" as const })),
+		});
 
 	itTimed(
 		"preserves all listing values when editing a published package",
@@ -389,7 +393,7 @@ describe("Dashboard listing edits", () => {
 					updatedAt: "2026-12-11T00:00:00Z",
 				}),
 			});
-			render(<Dashboard auth={makeAuth()} publisher={publisher} />);
+			render(<Dashboard auth={adminAuth()} publisher={publisher} />);
 			await screen.findByText(published.title);
 			fireEvent.click(screen.getByText("Edit listing details"));
 			const element = screen.getByRole("form", {
@@ -469,7 +473,7 @@ describe("Dashboard listing edits", () => {
 				offset: 0,
 			}),
 		});
-		render(<Dashboard auth={makeAuth()} publisher={publisher} />);
+		render(<Dashboard auth={adminAuth()} publisher={publisher} />);
 		await screen.findByText(draft.title);
 		fireEvent.click(screen.getByText("Edit listing details"));
 		const form = within(
@@ -479,6 +483,68 @@ describe("Dashboard listing edits", () => {
 			"1.1.0",
 		);
 	});
+
+	itTimed(
+		"hides listing publication actions from creators while retaining revocation and ZIP actions",
+		async () => {
+			const draft: PackageRecord = {
+				...published,
+				packageId: "listing-draft",
+				title: "Draft listing",
+				status: "draft",
+				listing: { ...listing, relation: "author" },
+			};
+			const live: PackageRecord = {
+				...published,
+				packageId: "listing-live",
+				title: "Live listing",
+				listing: { ...listing, relation: "author" },
+			};
+			const zip: PackageRecord = {
+				...DRAFT,
+				packageId: "zip-draft",
+				title: "ZIP draft",
+			};
+			const publisher = makePublisher({
+				listPackages: async () => ({
+					items: [draft, live, zip],
+					total: 3,
+					limit: 50,
+					offset: 0,
+				}),
+			});
+			render(<Dashboard auth={makeAuth()} publisher={publisher} />);
+			const draftRow = (await screen.findByText("Draft listing")).closest(
+				"li",
+			) as HTMLLIElement;
+			const liveRow = screen
+				.getByText("Live listing")
+				.closest("li") as HTMLLIElement;
+			const zipRow = screen
+				.getByText("ZIP draft")
+				.closest("li") as HTMLLIElement;
+			expect(
+				screen.queryByRole("form", { name: "External listing form" }),
+			).toBeNull();
+			for (const row of [draftRow, liveRow]) {
+				expect(within(row).queryByText("Edit listing details")).toBeNull();
+				expect(within(row).queryByText("SNS links")).toBeNull();
+				expect(
+					within(row).queryByRole("button", { name: "Publish" }),
+				).toBeNull();
+			}
+			expect(
+				within(liveRow).getByRole("button", { name: "Revoke" }),
+			).toBeTruthy();
+			expect(
+				within(zipRow).getByRole("button", { name: "Publish" }),
+			).toBeTruthy();
+			expect(within(zipRow).getByText("SNS links")).toBeTruthy();
+			expect(
+				screen.getByRole("form", { name: "Publish package form" }),
+			).toBeTruthy();
+		},
+	);
 });
 
 describe("Dashboard ZIP publish form", () => {

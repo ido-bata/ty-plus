@@ -66,6 +66,7 @@ export function Dashboard({
 	const [authErrorKey, setAuthErrorKey] = useState<string | null>(null);
 	const [session, setSession] = useState<SessionState>({ kind: "loading" });
 	const [principal, setPrincipal] = useState<CreatorPrincipal | null>(null);
+	const canPublishListings = principal?.role === "admin";
 	const [packages, setPackages] = useState<PackageRecord[]>([]);
 	const [listError, setListError] = useState<string | null>(null);
 	const [listPending, setListPending] = useState(false);
@@ -240,6 +241,7 @@ export function Dashboard({
 					renderActions={(pkg) => (
 						<PackageActions
 							pkg={pkg}
+							canPublishListings={canPublishListings}
 							publisher={publisher}
 							onChanged={upsertPackage}
 						/>
@@ -254,12 +256,14 @@ export function Dashboard({
 				<PublishForm publisher={publisher} onPublished={handlePublished} />
 			</section>
 
-			<section className={listSection} aria-labelledby="dashboard-listing">
-				<h2 className={s.h2} id="dashboard-listing">
-					{t("dashboard.listingSection.title")}
-				</h2>
-				<ListingForm publisher={publisher} onChanged={handlePublished} />
-			</section>
+			{canPublishListings ? (
+				<section className={listSection} aria-labelledby="dashboard-listing">
+					<h2 className={s.h2} id="dashboard-listing">
+						{t("dashboard.listingSection.title")}
+					</h2>
+					<ListingForm publisher={publisher} onChanged={handlePublished} />
+				</section>
+			) : null}
 		</div>
 	);
 }

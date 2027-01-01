@@ -420,7 +420,7 @@ describe("work links (#1190)", () => {
 
 	it("rejects author links on third-party listings but allows author listings", async () => {
 		const env = makeEnv();
-		const cookie = await login(env.handler, env.github, 111, "carol");
+		const cookie = await login(env.handler, env.github, ADMIN_ID, "root");
 
 		const thirdParty = await createListing(
 			env.handler,
