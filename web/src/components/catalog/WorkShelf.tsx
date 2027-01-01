@@ -29,10 +29,12 @@ const shelfHead = css({
 const viewAll = css({
 	fontSize: "text-prompt",
 	fontWeight: "medium",
-	color: "text.accent",
-	textDecoration: "underline",
+	color: "text.primary",
+	textDecoration: "none",
 	textUnderlineOffset: "2px",
 	whiteSpace: "nowrap",
+	_hover: { textDecoration: "underline" },
+	_focusVisible: { textDecoration: "underline" },
 });
 
 /**
@@ -51,7 +53,7 @@ export function WorkShelf({
 	const { t } = useTranslation("web");
 
 	return (
-		<div className={stack({ gap: 3 })}>
+		<div className={stack({ gap: 3, align: "stretch" })}>
 			<div className={shelfHead}>
 				<h2
 					className={css({ fontSize: "xl", fontWeight: "semibold", margin: 0 })}

@@ -3,13 +3,13 @@ import { Button, Input } from "@ty-plus/ui";
 import { type FormEvent, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
-import type { CatalogFacets } from "../../lib/catalog/presentation/facets";
-import type { CatalogRouteSearch } from "../../lib/catalog/types";
+import type { CatalogFacets } from "../../../lib/catalog/presentation/facets";
+import type { CatalogRouteSearch } from "../../../lib/catalog/types";
 
 const form = css({
 	display: "grid",
 	gridTemplateColumns: "minmax(0, 1fr)",
-	gap: "0.75rem",
+	gap: "1.5rem",
 });
 
 const filterField = css({ minWidth: 0 });
@@ -56,11 +56,17 @@ const text = (data: FormData, name: string): string | undefined => {
 	return typeof value === "string" && value.trim() ? value.trim() : undefined;
 };
 
-export function CatalogClear() {
+export function CatalogClear({ prominent = false }: { prominent?: boolean }) {
 	const { t } = useTranslation("web");
 	return (
-		<Button form="catalog-filters" type="reset" variant="secondary" uiSize="md">
-			{t("catalog.filters.clearAll")}
+		<Button
+			form="catalog-filters"
+			type="reset"
+			variant={prominent ? "primary" : "link"}
+			uiSize={prominent ? "lg" : "content"}
+			fullWidth={prominent}
+		>
+			{t(prominent ? "catalog.results.clear" : "catalog.filters.clearAll")}
 		</Button>
 	);
 }
@@ -106,16 +112,19 @@ export function BrowseFilters({
 			{
 				name: "category" as const,
 				label: t("catalog.filters.category"),
+				placeholder: t("catalog.filters.categoryAll"),
 				values: facets?.categories ?? [],
 			},
 			{
 				name: "tag" as const,
 				label: t("catalog.filters.tag"),
+				placeholder: t("catalog.filters.tagAll"),
 				values: facets?.tags ?? [],
 			},
 			{
 				name: "platform" as const,
 				label: t("catalog.filters.platform"),
+				placeholder: t("catalog.filters.platformAll"),
 				values: facets?.platforms ?? [],
 			},
 		] as const
@@ -129,7 +138,7 @@ export function BrowseFilters({
 					name={filter.name}
 					list={options.length > 0 ? listId : undefined}
 					defaultValue={search[filter.name] ?? ""}
-					placeholder={t("catalog.filters.anyValue")}
+					placeholder={filter.placeholder}
 				/>
 				{options.length > 0 ? (
 					<datalist id={listId}>

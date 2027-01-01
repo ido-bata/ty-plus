@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { cx } from "@/styled-system/css";
 import { Dashboard } from "../components/publisher/Dashboard";
+import { SiteMain } from "../components/SiteMain";
 import { i18n } from "../i18n";
 import { container, section } from "../styles/layout";
 import * as s from "../styles/site";
@@ -23,7 +24,7 @@ export const Route = createFileRoute("/dashboard")({
 function DashboardPage() {
 	const { t } = useTranslation("web");
 	return (
-		<main>
+		<SiteMain>
 			<header
 				className={cx(
 					container({ size: "content" }),
@@ -41,6 +42,6 @@ function DashboardPage() {
 			>
 				<Dashboard />
 			</div>
-		</main>
+		</SiteMain>
 	);
 }

@@ -342,14 +342,15 @@
 			"showing": "{{from}}–{{to}} sur {{total}} affichés",
 			"title": "Résultats",
 			"emptyTitle": "Aucun résultat",
-			"emptyBody": "Rien ne correspond à la recherche ou aux filtres actuels. Essayez d'autres mots-clés ou réinitialisez les filtres."
+			"emptyBody": "Rien ne correspond à la recherche ou aux filtres actuels. Essayez d'autres mots-clés ou réinitialisez les filtres.",
+			"clear": "Effacer la recherche et les filtres"
 		},
 		"states": {
 			"invalidTitle": "Recherche non comprise",
 			"invalidBody": "Le catalogue a rejeté les paramètres de recherche. Ajustez les filtres et réessayez.",
 			"unavailableTitle": "Catalogue indisponible",
-			"unavailableBody": "Le catalogue est momentanément injoignable. Les fonctions locales de ty-plus ne sont pas affectées — réessayez dans un instant.",
-			"retry": "Réessayer"
+			"unavailableBody": "Votre recherche et vos filtres sont conservés. Vérifiez votre connexion et réessayez.",
+			"retry": "Relancer la recherche"
 		},
 		"pagination": {
 			"aria": "Pages du catalogue",

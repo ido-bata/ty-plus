@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
 import { CatalogSearch } from "../components/CatalogSearch";
 import { WorkShelf } from "../components/catalog/WorkShelf";
+import { SiteMain } from "../components/SiteMain";
 import { i18n } from "../i18n";
 import { findLatestStable } from "../lib/releases";
 import { SITE } from "../lib/site";
@@ -54,7 +55,8 @@ export const Route = createFileRoute("/")({
 
 const metaRow = css({
 	display: "flex",
-	gap: "1rem",
+	columnGap: "min(8rem, 10vw)",
+	rowGap: "1rem",
 	flexWrap: "wrap",
 	alignItems: "center",
 	fontSize: "xs",
@@ -115,7 +117,7 @@ function HomePage() {
 	const latest = findLatestStable(releaseResult.releases);
 
 	return (
-		<main>
+		<SiteMain>
 			<section className={webFrame} aria-label={t("home.discover.aria")}>
 				<div className={discovery}>
 					<div className={stack({ gap: 3 })}>
@@ -149,9 +151,17 @@ function HomePage() {
 							) : null}
 						</div>
 						<div className={actions}>
-							<Button as={Link} to="/download" variant="primary" uiSize="md">
-								{t("home.panel.download")}
-							</Button>
+							<div className={css({ width: "9.375rem", maxWidth: "100%" })}>
+								<Button
+									as={Link}
+									to="/download"
+									variant="primary"
+									uiSize="lg"
+									fullWidth
+								>
+									{t("home.panel.download")}
+								</Button>
+							</div>
 							<Link className={s.link} to="/features">
 								{t("home.panel.explore")}
 							</Link>
@@ -177,6 +187,6 @@ function HomePage() {
 					</div>
 				</div>
 			</section>
-		</main>
+		</SiteMain>
 	);
 }

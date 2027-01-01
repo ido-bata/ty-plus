@@ -12,7 +12,9 @@ import type { CatalogRouteSearch } from "../lib/catalog/types";
 
 const form = css({
 	display: "grid",
-	gridTemplateColumns: "minmax(0, 1fr) auto",
+	width: "100%",
+	minWidth: 0,
+	gridTemplateColumns: "minmax(0, 1fr) 5.625rem",
 	gap: "0.625rem",
 	alignItems: "center",
 });
@@ -94,7 +96,7 @@ export function CatalogSearch({
 				</div>
 			) : null}
 			<div className={css({ gridColumn: "2" })}>
-				<Button type="submit" variant="primary" uiSize="lg">
+				<Button type="submit" variant="primary" uiSize="lg" fullWidth>
 					{t("catalog.filters.submit")}
 				</Button>
 			</div>

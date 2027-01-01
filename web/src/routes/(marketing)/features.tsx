@@ -3,6 +3,7 @@ import { Button, cx, MediaFrame } from "@ty-plus/ui";
 import { useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
 import { PresetStage } from "../../components/PresetStage";
+import { SiteMain } from "../../components/SiteMain";
 import { i18n } from "../../i18n";
 import { SITE } from "../../lib/site";
 import {
@@ -84,7 +85,7 @@ function FeatureShot({
 function FeaturesPage() {
 	const { t } = useTranslation("web");
 	return (
-		<main>
+		<SiteMain>
 			<header
 				className={cx(
 					container({ size: "narrow" }),
@@ -216,6 +217,6 @@ function FeaturesPage() {
 					</div>
 				</div>
 			</section>
-		</main>
+		</SiteMain>
 	);
 }

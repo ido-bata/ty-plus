@@ -203,8 +203,5 @@ export const catalogThumb = css({
 	aspectRatio: "1 / 1",
 	objectFit: "cover",
 	borderRadius: "surface-card",
-	borderWidth: "hairline",
-	borderStyle: "solid",
-	borderColor: "border.subtle",
 	backgroundColor: "surface.widget",
 });

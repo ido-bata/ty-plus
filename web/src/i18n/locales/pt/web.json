@@ -342,14 +342,15 @@
 			"showing": "A mostrar {{from}}–{{to}} de {{total}}",
 			"title": "Resultados",
 			"emptyTitle": "Sem resultados",
-			"emptyBody": "Nada corresponde à pesquisa ou aos filtros atuais. Tenta outras palavras-chave ou repõe os filtros."
+			"emptyBody": "Nada corresponde à pesquisa ou aos filtros atuais. Tenta outras palavras-chave ou repõe os filtros.",
+			"clear": "Limpar pesquisa e filtros"
 		},
 		"states": {
 			"invalidTitle": "Pesquisa não compreendida",
 			"invalidBody": "O catálogo rejeitou os parâmetros de pesquisa. Ajusta os filtros e tenta novamente.",
 			"unavailableTitle": "Catálogo indisponível",
-			"unavailableBody": "O catálogo está momentaneamente inacessível. As funcionalidades locais do ty-plus não são afetadas — tenta novamente dentro de momentos.",
-			"retry": "Tentar novamente"
+			"unavailableBody": "A tua pesquisa e os filtros mantêm-se. Verifica a ligação e tenta novamente.",
+			"retry": "Repetir pesquisa"
 		},
 		"pagination": {
 			"aria": "Páginas do catálogo",

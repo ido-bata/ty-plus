@@ -7,6 +7,7 @@ import {
 import { Button, Notice } from "@ty-plus/ui";
 import { useTranslation } from "react-i18next";
 import { EntryDetail } from "../../components/catalog/EntryDetail";
+import { SiteMain } from "../../components/SiteMain";
 import { i18n } from "../../i18n";
 import { parseCatalogRouteSearch } from "../../lib/catalog/presentation/search";
 import { SITE } from "../../lib/site";
@@ -100,7 +101,7 @@ function CatalogNotFound() {
 		useSearch({ strict: false }) as Record<string, unknown>,
 	);
 	return (
-		<main>
+		<SiteMain>
 			<section className={container({ size: "narrow" })}>
 				<div className={section({ variant: "prose" })}>
 					<h1 className={s.h1}>{t("catalog.detail.notFoundTitle")}</h1>
@@ -118,7 +119,7 @@ function CatalogNotFound() {
 					</p>
 				</div>
 			</section>
-		</main>
+		</SiteMain>
 	);
 }
 
@@ -129,7 +130,7 @@ function CatalogDetailPage() {
 
 	if (result.status !== "ok") {
 		return (
-			<main>
+			<SiteMain>
 				<section className={container({ size: "narrow" })}>
 					<div className={section({ variant: "prose" })}>
 						<h1 className={s.h1}>{t("catalog.states.unavailableTitle")}</h1>
@@ -149,12 +150,12 @@ function CatalogDetailPage() {
 						</p>
 					</div>
 				</section>
-			</main>
+			</SiteMain>
 		);
 	}
 
 	return (
-		<main>
+		<SiteMain>
 			<section
 				className={container({ size: "content" })}
 				aria-label={result.entry.title}
@@ -180,6 +181,6 @@ function CatalogDetailPage() {
 					/>
 				</div>
 			</section>
-		</main>
+		</SiteMain>
 	);
 }

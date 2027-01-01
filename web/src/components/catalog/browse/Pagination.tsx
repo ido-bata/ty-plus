@@ -1,8 +1,9 @@
 import { Link } from "@tanstack/react-router";
 import { Button } from "@ty-plus/ui";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
-import type { CatalogRouteSearch } from "../../lib/catalog/types";
+import type { CatalogRouteSearch } from "../../../lib/catalog/types";
 
 const bar = css({
 	display: "flex",
@@ -10,6 +11,8 @@ const bar = css({
 	justifyContent: "space-between",
 	gap: "1rem",
 	flexWrap: "wrap",
+	width: "100%",
+	maxWidth: "41.25rem",
 });
 
 const label = css({
@@ -46,7 +49,8 @@ export function BrowsePagination({
 						to="/catalog"
 						search={{ ...search, page: page - 1 }}
 						variant="secondary"
-						uiSize="sm"
+						uiSize="lg"
+						start={<ArrowLeft aria-hidden />}
 					>
 						{t("catalog.pagination.previous")}
 					</Button>
@@ -57,7 +61,8 @@ export function BrowsePagination({
 						to="/catalog"
 						search={{ ...search, page: page + 1 }}
 						variant="secondary"
-						uiSize="sm"
+						uiSize="lg"
+						end={<ArrowRight aria-hidden />}
 					>
 						{t("catalog.pagination.next")}
 					</Button>

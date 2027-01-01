@@ -29,10 +29,12 @@ const links = css({
 	display: "grid",
 	gridTemplateColumns: {
 		base: "repeat(3, minmax(0, 1fr))",
-		md: "repeat(6, minmax(0, 1fr))",
+		md: "repeat(6, auto)",
 	},
 	width: "100%",
 	rowGap: "0.75rem",
+	columnGap: "0.75rem",
+	justifyContent: "space-between",
 	paddingBlock: "0.75rem",
 	paddingInline: 0,
 	listStyle: "none",

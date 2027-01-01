@@ -41,8 +41,12 @@ const header = css({
 		marginInlineStart: "auto",
 	},
 	"&.is-wide [data-header-search], &.is-measuring [data-header-search]": {
-		marginInlineStart: "3rem",
+		marginInlineStart: "2rem",
 	},
+	"&[data-home].is-wide [data-site-nav], &[data-home].is-measuring [data-site-nav]":
+		{
+			marginInlineStart: "2rem",
+		},
 	"&.is-measuring [data-collapsed-only], &.is-wide [data-collapsed-only]": {
 		display: "none",
 	},
@@ -317,6 +321,7 @@ export function SiteHeader() {
 			ref={headerRef}
 			className={cx(header, isWide ? "is-wide" : "is-collapsed")}
 			data-catalog={onCatalog ? "" : undefined}
+			data-home={pathname === "/" ? "" : undefined}
 		>
 			<div ref={innerRef} data-header-inner className={headerInner}>
 				<SiteLogo />
@@ -399,7 +404,7 @@ export function SiteHeader() {
 					</ul>
 				</nav>
 				<div data-publisher>
-					<Button as={Link} to="/dashboard" variant="secondary" uiSize="sm">
+					<Button as={Link} to="/dashboard" variant="secondary" uiSize="lg">
 						{t(signedIn ? "chrome:nav.dashboard" : "chrome:nav.publishers")}
 					</Button>
 				</div>

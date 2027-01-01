@@ -1,0 +1,98 @@
+import { srOnlyClass } from "@ty-plus/ui";
+import { SearchX } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { css } from "@/styled-system/css";
+import { catalogPageCount } from "../../../lib/catalog/presentation/paging";
+import type {
+	CatalogRouteSearch,
+	CatalogSearchResponse,
+} from "../../../lib/catalog/types";
+import { stack } from "../../../styles/layout";
+import { EntryCard } from "../EntryCard";
+import { CatalogClear } from "./Filters";
+import { BrowsePagination } from "./Pagination";
+
+const countLine = css({
+	fontSize: "text-md",
+	color: "text.muted",
+	margin: 0,
+	paddingBlockEnd: "1rem",
+	borderBottomWidth: "hairline",
+	borderBottomStyle: "solid",
+	borderBottomColor: "border.subtle",
+});
+const resultsGrid = css({
+	display: "grid",
+	columnGap: { base: "0.625rem", md: "1rem" },
+	rowGap: "0.75rem",
+	gridTemplateColumns: {
+		base: "repeat(2, minmax(0, 1fr))",
+		md: "repeat(3, minmax(0, 1fr))",
+		lg: "repeat(4, minmax(0, 1fr))",
+		xl: "repeat(5, minmax(0, 1fr))",
+	},
+});
+const empty = css({
+	minHeight: "16rem",
+	display: "grid",
+	justifyItems: "center",
+	alignContent: "center",
+	textAlign: "center",
+	gap: "0.75rem",
+});
+const emptyTitle = css({
+	fontSize: "text-display-md",
+	fontWeight: "normal",
+	margin: 0,
+});
+const clear = css({ width: "min(27.5rem, 100%)" });
+
+export function BrowseResults({
+	result,
+	search,
+	page,
+}: {
+	result: CatalogSearchResponse;
+	search: CatalogRouteSearch;
+	page: number;
+}) {
+	const { t } = useTranslation("web");
+	const { items, total, offset } = result;
+	const from = total === 0 ? 0 : offset + 1;
+	const to = Math.min(offset + items.length, total);
+	const pageCount = catalogPageCount(total);
+	return (
+		<div className={stack({ gap: 3, align: "stretch" })}>
+			<h2 className={srOnlyClass}>{t("catalog.results.title")}</h2>
+			<p className={countLine}>
+				{t("catalog.results.showing", { from, to, total })}
+			</p>
+			{items.length === 0 ? (
+				<div className={empty} role="status">
+					<SearchX size={32} aria-hidden />
+					<p className={emptyTitle}>{t("catalog.results.emptyTitle")}</p>
+					<p>{t("catalog.results.emptyBody")}</p>
+					<div className={clear}>
+						<CatalogClear prominent />
+					</div>
+				</div>
+			) : total === 1 ? (
+				items.map((entry) => (
+					<EntryCard
+						key={entry.contentId}
+						entry={entry}
+						search={search}
+						compact
+					/>
+				))
+			) : (
+				<div className={resultsGrid}>
+					{items.map((entry) => (
+						<EntryCard key={entry.contentId} entry={entry} search={search} />
+					))}
+				</div>
+			)}
+			<BrowsePagination search={search} page={page} pageCount={pageCount} />
+		</div>
+	);
+}
