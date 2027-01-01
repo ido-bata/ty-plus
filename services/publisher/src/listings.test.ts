@@ -80,12 +80,13 @@ function makeEnv() {
 	const config: PublisherConfig = { githubWebhookSecret: "test-secret" };
 	const now = () => new Date("2026-06-01T00:00:00Z");
 	const authStore = createMemoryAuthStore();
+	const adminGithubUserIds = new Set([ADMIN_ID, 1]);
 	const authHandler = createAuthHandler({
 		store: authStore,
 		oauth: {
 			clientId: "cid",
 			clientSecret: "csec",
-			adminGithubUserIds: new Set([ADMIN_ID]),
+			adminGithubUserIds,
 		},
 		fetchImpl,
 		now,
@@ -97,6 +98,7 @@ function makeEnv() {
 		assets,
 		authStore,
 		authHandler,
+		rolePolicy: { adminGithubUserIds },
 		config,
 		fetchImpl,
 		now,
@@ -106,6 +108,7 @@ function makeEnv() {
 		github,
 		packages,
 		catalog,
+		adminGithubUserIds,
 	};
 }
 
@@ -382,6 +385,7 @@ describe("external canonical listings (#1188)", () => {
 				cookie,
 			}),
 		);
+		env.adminGithubUserIds.delete(1);
 		expect(
 			(
 				await env.handler(
@@ -667,6 +671,126 @@ describe("external canonical listings (#1188)", () => {
 			req(`/publisher/v1/packages/${packageId}/consents`),
 		);
 		expect(anon.status).toBe(401);
+	});
+
+	it("requires current admin permission for listing publication but permits owner revocation", async () => {
+		const env = makeEnv();
+		const body = listingBody("unauthorized-tool");
+		const anonymous = await env.handler(
+			req("/publisher/v1/listings", { method: "POST", body }),
+		);
+		expect(anonymous.status).toBe(401);
+		const creator = await login(env.handler, env.github, 2, "user2");
+		const deniedCreate = await env.handler(
+			req("/publisher/v1/listings", { method: "POST", cookie: creator, body }),
+		);
+		expect(deniedCreate.status).toBe(403);
+		const creatorList = await env.handler(
+			req("/publisher/v1/packages", { cookie: creator }),
+		);
+		expect(creatorList.status).toBe(200);
+		expect(((await creatorList.json()) as PackageListResponse).items).toEqual(
+			[],
+		);
+
+		const owner = await login(env.handler, env.github, 1, "user1");
+		const draft = await createListing(env.handler, owner, "draft-tool");
+		const published = await createListing(env.handler, owner, "published-tool");
+		expect(
+			(
+				await env.handler(
+					req(`/publisher/v1/packages/${published.packageId}/publish`, {
+						method: "POST",
+						cookie: owner,
+					}),
+				)
+			).status,
+		).toBe(200);
+		const catalogPath =
+			"/catalog/v1/contents/published-tool?include=external-listings";
+		const beforeResponse = await env.handler(req(catalogPath));
+		expect(beforeResponse.status).toBe(200);
+		const before = (await beforeResponse.json()) as CatalogEntry;
+		expect(before.revision).toBe(1);
+		env.adminGithubUserIds.delete(1);
+		for (const entry of [draft, published]) {
+			const path = `/publisher/v1/packages/${entry.packageId}`;
+			expect(
+				(
+					await env.handler(
+						req(`${path}/publish`, { method: "POST", cookie: owner }),
+					)
+				).status,
+			).toBe(403);
+			expect(
+				(
+					await env.handler(
+						req(`${path}/listing`, {
+							method: "PUT",
+							cookie: owner,
+							body: listingBody(
+								entry === draft ? "draft-tool" : "published-tool",
+								{ version: "1.0.1" },
+							),
+						}),
+					)
+				).status,
+			).toBe(403);
+			expect(
+				(
+					await env.handler(
+						req(`${path}/links`, {
+							method: "PUT",
+							cookie: owner,
+							body: { links: [] },
+						}),
+					)
+				).status,
+			).toBe(403);
+			expect(
+				(
+					await env.handler(
+						req(`${path}/archive`, { method: "PUT", cookie: owner }),
+					)
+				).status,
+			).toBe(409);
+			expect(
+				(
+					await env.handler(
+						req(`${path}/source/github`, {
+							method: "POST",
+							cookie: owner,
+							body: { repo: "owner/repo" },
+						}),
+					)
+				).status,
+			).toBe(409);
+		}
+		const draftRead = await env.handler(
+			req(`/publisher/v1/packages/${draft.packageId}`, { cookie: owner }),
+		);
+		expect(((await draftRead.json()) as PackageRecord).status).toBe("draft");
+		expect(
+			(
+				await env.handler(
+					req("/catalog/v1/contents/draft-tool?include=external-listings"),
+				)
+			).status,
+		).toBe(404);
+		const afterResponse = await env.handler(req(catalogPath));
+		expect(afterResponse.status).toBe(200);
+		expect(await afterResponse.json()).toEqual(before);
+		expect(
+			(
+				await env.handler(
+					req(`/publisher/v1/packages/${published.packageId}/revoke`, {
+						method: "POST",
+						cookie: owner,
+					}),
+				)
+			).status,
+		).toBe(200);
+		expect((await env.handler(req(catalogPath))).status).toBe(404);
 	});
 
 	it("rejects non-HTTPS public link URLs on create and revise", async () => {

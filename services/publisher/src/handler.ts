@@ -996,6 +996,22 @@ function requireManage(pkg: PackageRow, principal: CreatorPrincipal): void {
 	}
 }
 
+function requireListingPermission(principal: CreatorPrincipal): void {
+	if (principal.role !== "admin") {
+		fail(
+			403,
+			"forbidden",
+			"Listing publication requires administrator permission.",
+		);
+	}
+}
+
+function requireArchivePackage(pkg: PackageRow): void {
+	if (pkg.listingPayload) {
+		fail(409, "conflict", "External listings cannot use archive sources.");
+	}
+}
+
 async function getOwnedPackage(
 	deps: PublisherDeps,
 	request: Request,
@@ -1022,6 +1038,7 @@ async function syncGitHubRelease(
 	},
 	source: { kind: "github-release"; repo: string; tag?: string },
 ): Promise<PublishResult> {
+	requireArchivePackage(pkg);
 	const asset = selectZipAsset(release);
 	if (!asset) {
 		fail(422, "invalid_package", "Release has no ZIP asset.");
@@ -1378,6 +1395,7 @@ async function handlePublisherApi(
 		segments[2] === "listings"
 	) {
 		const principal = await requirePrincipal(deps, request);
+		requireListingPermission(principal);
 		const maxPackages =
 			deps.config.maxPackagesPerCreator ?? DEFAULT_MAX_PACKAGES_PER_CREATOR;
 		const existing = await deps.packages.listByCreator(principal.creatorId, {
@@ -1731,6 +1749,7 @@ async function handlePublisherApi(
 				request,
 				packageId,
 			);
+			if (pkg.listingPayload) requireListingPermission(principal);
 			if (pkg.status === "revoked") {
 				fail(409, "conflict", "Revoked packages cannot be modified.");
 			}
@@ -1771,13 +1790,18 @@ async function handlePublisherApi(
 			segments.length === 5 &&
 			action === "listing"
 		) {
-			const { pkg } = await getOwnedPackage(deps, request, packageId);
+			const { principal, pkg } = await getOwnedPackage(
+				deps,
+				request,
+				packageId,
+			);
 			if (pkg.status === "revoked") {
 				fail(409, "conflict", "Revoked packages cannot be modified.");
 			}
 			if (!pkg.listingPayload) {
 				fail(409, "conflict", "Package is not an external listing.");
 			}
+			requireListingPermission(principal);
 			const body = validateListingCreateRequest(await readJsonBody(request));
 			if (!body.ok) {
 				fail(400, "invalid_parameter", body.message);
@@ -1887,6 +1911,7 @@ async function handlePublisherApi(
 			action === "archive"
 		) {
 			const { pkg } = await getOwnedPackage(deps, request, packageId);
+			requireArchivePackage(pkg);
 			if (pkg.status === "revoked") {
 				fail(409, "conflict", "Revoked packages cannot be modified.");
 			}
@@ -1913,6 +1938,7 @@ async function handlePublisherApi(
 				request,
 				packageId,
 			);
+			if (pkg.listingPayload) requireListingPermission(principal);
 			const result = await publishPackage(deps, pkg, principal.handle);
 			return jsonResponse(200, {
 				...toPackageRecord(result.pkg),
@@ -1946,6 +1972,7 @@ async function handlePublisherApi(
 				request,
 				packageId,
 			);
+			requireArchivePackage(pkg);
 			if (pkg.status === "revoked") {
 				fail(409, "conflict", "Revoked packages cannot be modified.");
 			}

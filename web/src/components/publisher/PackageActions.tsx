@@ -627,10 +627,12 @@ export function PackageActions({
 	pkg,
 	publisher,
 	onChanged,
+	canPublishListings,
 }: {
 	pkg: PackageRecord;
 	publisher: PublisherClient;
 	onChanged: (record: PackageRecord) => void;
+	canPublishListings: boolean;
 }) {
 	const { t } = useTranslation("web");
 	// `archiveCleanup: "incomplete"` reported by any action on this row.
@@ -668,7 +670,9 @@ export function PackageActions({
 	const isListing = pkg.listing !== undefined;
 	// Third-party listings cannot carry author links (Issue #1190) — the
 	// server rejects the write, so the editor is hidden up front.
-	const linksAllowed = pkg.listing?.relation !== "third-party";
+	const linksAllowed =
+		!isListing ||
+		(canPublishListings && pkg.listing?.relation !== "third-party");
 	return (
 		<div className={stack({ gap: 3 })}>
 			<ActionWarning
@@ -676,7 +680,9 @@ export function PackageActions({
 					cleanupIncomplete ? t("dashboard.cleanup.incompleteWarning") : null
 				}
 			/>
-			{pkg.status === "draft" && !githubSourced ? (
+			{pkg.status === "draft" &&
+			!githubSourced &&
+			(!isListing || canPublishListings) ? (
 				<PublishButton
 					pkg={pkg}
 					publisher={publisher}
@@ -690,7 +696,7 @@ export function PackageActions({
 					onChanged={handleChanged}
 				/>
 			) : null}
-			{isListing ? (
+			{isListing && canPublishListings ? (
 				<details className={stack({ gap: 2 })}>
 					<summary className={s.body}>
 						{t("dashboard.listing.editToggle")}
