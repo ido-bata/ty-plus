@@ -1,15 +1,16 @@
 import type { PackageRecord } from "@ty-plus/catalog";
 import { Button } from "@ty-plus/ui";
-import { ArrowUpRight, File } from "lucide-react";
+import { ArrowUpRight, File, Plus } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
 import type { PublisherClient } from "../../../lib/api/publisher";
+import { catalogShareUrl } from "../../../lib/catalog/presentation/links";
 import { cluster, stack } from "../../../styles/layout";
 import * as s from "../../../styles/site";
 import { Breadcrumb } from "../../Breadcrumb";
 import { PackageActions } from "../PackageActions";
-import { pageHeading } from "./page";
+import { pageHeading, sectionHeading } from "./page";
 
 const page = css({
 	maxWidth: "58rem",
@@ -134,12 +135,17 @@ export function PackageDetail({
 						)}{" "}
 						· {pkg.creatorId} · {t(`dashboard.form.types.${pkg.type}`)}
 					</p>
-					<p className={s.muted}>{pkg.contentId}</p>
+					<p className={s.muted}>
+						{publicListing
+							? catalogShareUrl(window.location.origin, pkg.contentId)
+							: pkg.contentId}
+					</p>
 				</div>
 				{publicListing ? (
 					<Button
 						as="a"
-						variant="secondary"
+						variant="default"
+						uiSize="lg"
 						href={`/catalog/${encodeURIComponent(pkg.contentId)}`}
 						end={<ArrowUpRight aria-hidden />}
 					>
@@ -149,11 +155,15 @@ export function PackageDetail({
 			</div>
 			<section className={stack({ gap: 2, align: "stretch" })}>
 				<div className={cluster({ gap: 2, justify: "between" })}>
-					<h2 className={s.h2}>{t("dashboard.workspace.versionHistory")}</h2>
+					<h2 className={sectionHeading}>
+						{t("dashboard.workspace.versionHistory")}
+					</h2>
 					{canUpdate ? (
 						<Button
 							type="button"
-							variant="secondary"
+							variant="primary"
+							uiSize="lg"
+							start={<Plus aria-hidden />}
 							aria-expanded={updateOpen}
 							aria-controls={updateId}
 							onClick={() => setUpdateOpen((open) => !open)}

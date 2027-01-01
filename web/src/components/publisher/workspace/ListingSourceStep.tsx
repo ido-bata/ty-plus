@@ -16,7 +16,10 @@ const page = css({
 });
 const fields = css({
 	display: "grid",
-	gridTemplateColumns: { base: "1fr", sm: "repeat(2, minmax(0, 1fr))" },
+	gridTemplateColumns: {
+		base: "minmax(0, 1fr)",
+		sm: "repeat(2, minmax(0, 1fr))",
+	},
 	gap: "0.75rem",
 });
 const canonical = css({ maxWidth: "27.5rem" });
@@ -75,9 +78,10 @@ export function ListingSourceStep({
 				</p>
 				<Surface variant="default" padding="md">
 					<div className={stack({ gap: 3, align: "stretch" })}>
-						<h2 className={s.h2}>{t("dashboard.workspace.sourceCheck")}</h2>
+						<h2 className={s.h3}>{t("dashboard.workspace.sourceCheck")}</h2>
 						<div className={canonical}>
 							<Input
+								uiSize="lg"
 								label={t("dashboard.listing.canonicalUrlLabel")}
 								name="canonicalUrl"
 								value={form.canonicalUrl}
@@ -87,6 +91,7 @@ export function ListingSourceStep({
 						</div>
 						<div className={fields}>
 							<Input
+								uiSize="lg"
 								label={t("dashboard.listing.originalAuthorLabel")}
 								name="originalAuthor"
 								value={form.originalAuthor}
@@ -94,6 +99,7 @@ export function ListingSourceStep({
 								error={errors.originalAuthor}
 							/>
 							<Input
+								uiSize="lg"
 								label={t("dashboard.form.platformsLabel")}
 								name="platforms"
 								value={form.platforms}
@@ -105,6 +111,7 @@ export function ListingSourceStep({
 							<Button
 								type="button"
 								variant="primary"
+								uiSize="lg"
 								onClick={() => void runLookup()}
 								disabled={lookupPending}
 							>

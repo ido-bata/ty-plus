@@ -35,8 +35,14 @@ const navigation = css({
 	display: "flex",
 	flexWrap: "wrap",
 	alignItems: "center",
-	gap: "0.5rem",
+	gap: "1rem",
 	flex: "1 1 auto",
+});
+const publicLink = css({
+	display: "inline-flex",
+	alignItems: "center",
+	gap: "0.25rem",
+	whiteSpace: "nowrap",
 });
 const language = css({ width: "7rem" });
 
@@ -78,8 +84,10 @@ export function PublisherHeader({
 						</Button>
 					) : null}
 					<Link className={s.link} to="/catalog">
-						{t("dashboard.workspace.publicTools")}{" "}
-						<ArrowUpRight aria-hidden size={14} />
+						<span className={publicLink}>
+							{t("dashboard.workspace.publicTools")}
+							<ArrowUpRight aria-hidden size={14} />
+						</span>
 					</Link>
 					<Link className={s.link} to="/docs">
 						{t("chrome:navLinks.docs")}

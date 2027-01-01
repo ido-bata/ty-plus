@@ -57,8 +57,8 @@ const controls = css({
 	gap: "0.75rem",
 	justifyContent: "space-between",
 	alignItems: "center",
-	paddingInline: "1rem",
 });
+const newSubmission = css({ width: "12rem", maxWidth: "100%" });
 const search = css({
 	display: "flex",
 	flex: "1 1 14rem",
@@ -150,15 +150,18 @@ export function PackageList({
 					<h1 className={pageHeading}>{t("dashboard.packages.title")}</h1>
 					<p className={s.muted}>{t("dashboard.workspace.packagesLead")}</p>
 				</div>
-				<Button
-					type="button"
-					variant="primary"
-					uiSize="lg"
-					onClick={onNew}
-					start={<Plus aria-hidden />}
-				>
-					{t("dashboard.workspace.newSubmission")}
-				</Button>
+				<div className={newSubmission}>
+					<Button
+						type="button"
+						variant="primary"
+						uiSize="lg"
+						fullWidth
+						onClick={onNew}
+						start={<Plus aria-hidden />}
+					>
+						{t("dashboard.workspace.newSubmission")}
+					</Button>
+				</div>
 			</div>
 			<div className={controls}>
 				<div className={cluster({ gap: 1 })}>
@@ -184,6 +187,7 @@ export function PackageList({
 				<div className={search}>
 					<SearchField
 						icon={Search}
+						uiSize="lg"
 						aria-label={t("dashboard.workspace.searchPackages")}
 						placeholder={t("dashboard.workspace.searchPackages")}
 						value={query}

@@ -22,6 +22,7 @@ import { cluster, stack } from "../../styles/layout";
 import * as s from "../../styles/site";
 import { ListingForm } from "./ListingForm";
 import { WorkLinksForm } from "./WorkLinksForm";
+import { sectionHeading } from "./workspace/page";
 
 const GITHUB_REPO_PATTERN = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 
@@ -728,7 +729,9 @@ export function PackageActions({
 			{linksAllowed ? <WorkLinksForm pkg={pkg} publisher={publisher} /> : null}
 			{pkg.status === "published" ? (
 				<section className={stack({ gap: 2, align: "stretch" })}>
-					<h2 className={s.h2}>{t("dashboard.workspace.listingVisibility")}</h2>
+					<h2 className={sectionHeading}>
+						{t("dashboard.workspace.listingVisibility")}
+					</h2>
 					<p className={s.muted}>
 						{t("dashboard.workspace.listingVisibilityHint")}
 					</p>

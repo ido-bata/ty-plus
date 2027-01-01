@@ -60,7 +60,10 @@ const HTTPS_URL_RE = /^https:\/\//;
 
 const fieldGrid = css({
 	display: "grid",
-	gridTemplateColumns: { base: "1fr", sm: "repeat(2, minmax(0, 1fr))" },
+	gridTemplateColumns: {
+		base: "minmax(0, 1fr)",
+		sm: "repeat(2, minmax(0, 1fr))",
+	},
 	gap: "0.75rem",
 });
 
@@ -400,19 +403,25 @@ function ListingFields({
 		<>
 			<div className={fieldGrid}>
 				{!editing ? (
-					<>
-						<Input
-							label={t("dashboard.form.contentIdLabel")}
-							name="contentId"
-							value={form.contentId}
-							onChange={setField("contentId")}
-							error={fieldErrors.contentId}
-							autoComplete="off"
-							spellCheck={false}
-						/>
-						<span className={s.muted}>{t("dashboard.form.contentIdHint")}</span>
-					</>
+					<Input
+						label={t("dashboard.form.contentIdLabel")}
+						name="contentId"
+						value={form.contentId}
+						onChange={setField("contentId")}
+						required
+						error={fieldErrors.contentId}
+						autoComplete="off"
+						spellCheck={false}
+					/>
 				) : null}
+				<Input
+					label={t("dashboard.form.titleLabel")}
+					name="title"
+					value={form.title}
+					onChange={setField("title")}
+					required
+					error={fieldErrors.title}
+				/>
 				<Input
 					label={t("dashboard.form.versionLabel")}
 					name="version"
@@ -440,14 +449,6 @@ function ListingFields({
 						}))}
 					/>
 				</div>
-				<Input
-					label={t("dashboard.form.titleLabel")}
-					name="title"
-					value={form.title}
-					onChange={setField("title")}
-					required
-					error={fieldErrors.title}
-				/>
 			</div>
 			<div className={fieldGroupClass}>
 				<label htmlFor={descriptionId}>
@@ -459,7 +460,7 @@ function ListingFields({
 					value={form.description}
 					onChange={setField("description")}
 					required
-					rows={3}
+					rows={editing ? 3 : 2}
 				/>
 				{fieldErrors.description ? (
 					<span className={fieldErrorClass}>{fieldErrors.description}</span>
@@ -811,7 +812,6 @@ export function ListingForm({
 						<ListingSourceReadback
 							canonicalUrl={form.canonicalUrl}
 							originalAuthor={form.originalAuthor}
-							platforms={form.platforms}
 						/>
 					) : null}
 					<ListingFields

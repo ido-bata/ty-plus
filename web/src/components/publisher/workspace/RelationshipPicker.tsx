@@ -15,7 +15,7 @@ const content = css({
 const choices = css({
 	display: "grid",
 	gridTemplateColumns: "minmax(0, 1fr)",
-	gap: "1rem",
+	gap: "0.5rem",
 	border: 0,
 	margin: 0,
 	padding: 0,
@@ -44,16 +44,12 @@ const divider = css({
 	borderBottomStyle: "solid",
 	borderBottomColor: "border.subtle",
 });
-const continueAction = css({ width: "11.25rem", maxWidth: "100%" });
-const continueLabel = css({
-	display: "flex",
-	alignItems: "center",
-	justifyContent: "center",
-	width: "100%",
-	minHeight: "2.75rem",
-	paddingInline: "1rem",
-	whiteSpace: "normal",
+const choiceHint = css({
+	color: "text.muted",
+	fontSize: "sm",
+	paddingInlineStart: "2.25rem",
 });
+const continueAction = css({ width: "11.25rem", maxWidth: "100%" });
 type Relationship = "own" | "introduce" | "redistribute";
 
 export function RelationshipPicker({
@@ -142,7 +138,7 @@ export function RelationshipPicker({
 									<span>{t(`dashboard.workspace.${kind}`)}</span>
 								</span>
 							</Button>
-							<span id={`${relationshipId}-${kind}`} className={s.muted}>
+							<span id={`${relationshipId}-${kind}`} className={choiceHint}>
 								{t(`dashboard.workspace.${kind}Hint`)}
 								{kind === "introduce" && !admin ? (
 									<> {t("dashboard.workspace.adminOnly")}</>
@@ -157,7 +153,7 @@ export function RelationshipPicker({
 					<Button
 						type="button"
 						variant="primary"
-						uiSize="content"
+						uiSize="touch"
 						fullWidth
 						disabled={!relationship}
 						onClick={() =>
@@ -166,9 +162,7 @@ export function RelationshipPicker({
 							})
 						}
 					>
-						<span className={continueLabel}>
-							{t("dashboard.workspace.continue")}
-						</span>
+						{t("dashboard.workspace.continue")}
 					</Button>
 				</div>
 				<span className={s.muted}>{t("dashboard.workspace.noRequest")}</span>

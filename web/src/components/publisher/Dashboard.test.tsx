@@ -330,6 +330,15 @@ describe("Dashboard package management", () => {
 					name: "Copy public link for Held work",
 				}),
 			).toBeNull();
+			await openPackage();
+			expect(
+				screen.getByText(`${window.location.origin}/catalog/grain-overlay`),
+			).toBeTruthy();
+			expect(
+				screen
+					.getByRole("link", { name: "Open public listing" })
+					.getAttribute("href"),
+			).toBe("/catalog/grain-overlay");
 		},
 	);
 
@@ -388,6 +397,7 @@ describe("Dashboard package management", () => {
 				screen.queryByRole("button", { name: "Grain Overlay" }),
 			).toBeNull();
 			await openPackage("Held work");
+			expect(screen.getByText("held-work")).toBeTruthy();
 			expect(
 				screen.queryByRole("link", { name: "Open public listing" }),
 			).toBeNull();
@@ -773,6 +783,17 @@ describe("Dashboard external listing creation", () => {
 				screen.getByRole("button", { name: "Check for duplicates" }),
 			);
 			const contentId = await screen.findByLabelText("Content ID");
+			expect((contentId as HTMLInputElement).required).toBe(true);
+			expect(
+				(screen.getByLabelText("Title") as HTMLInputElement).required,
+			).toBe(true);
+			expect(
+				screen.queryByText(/Optional\. Leave blank to derive one/),
+			).toBeNull();
+			expect(screen.getByLabelText("Description").getAttribute("rows")).toBe(
+				"2",
+			);
+			expect(screen.getByLabelText("Purpose").getAttribute("rows")).toBe("2");
 			fireEvent.change(contentId, { target: { value: "sample-tool" } });
 			fireEvent.change(screen.getByLabelText("Version"), {
 				target: { value: "1.0.3" },

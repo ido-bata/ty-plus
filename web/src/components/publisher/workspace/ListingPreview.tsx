@@ -28,7 +28,7 @@ const byline = css({
 });
 const titleStyle = css({
 	fontSize: "calc(var(--ty-text-size-display-sm) + 0.25rem)",
-	lineHeight: "7",
+	lineHeight: "1.275",
 	fontWeight: "semibold",
 	margin: 0,
 	overflowWrap: "anywhere",
