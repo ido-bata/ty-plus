@@ -179,6 +179,13 @@ export const releaseMeta = css({
 
 export const muted = css({ color: "text.muted" });
 
+export const catalogMetadata = css({
+	fontSize: "sm",
+	color: "text.muted",
+	margin: 0,
+	overflowWrap: "anywhere",
+});
+
 /**
  * The eyebrow above a section — mono, uppercase, widely tracked. The web's
  * pages use the recipe module for their layout recipes, so the label lives

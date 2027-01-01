@@ -4,12 +4,6 @@ import type { CatalogListing } from "../../../lib/catalog/types";
 import { stack } from "../../../styles/layout";
 import * as s from "../../../styles/site";
 
-const note = css({
-	color: "text.muted",
-	fontSize: "sm",
-	margin: 0,
-	overflowWrap: "anywhere",
-});
 const heading = css({ fontSize: "md", fontWeight: "medium", margin: 0 });
 const evidence = css({ minWidth: 0, overflowWrap: "anywhere" });
 
@@ -43,7 +37,7 @@ export function ListingEvidence({ listing }: { listing: CatalogListing }) {
 	return (
 		<div className={`${evidence} ${stack({ gap: 2, align: "stretch" })}`}>
 			{listing.presenterName ? (
-				<p className={note}>
+				<p className={s.catalogMetadata}>
 					{`${t("dashboard.listing.presenterNameLabel")}: `}
 					{presenterUrl ? (
 						<a
@@ -63,7 +57,7 @@ export function ListingEvidence({ listing }: { listing: CatalogListing }) {
 				<section className={stack({ gap: 1, align: "stretch" })}>
 					<h2 className={heading}>{t("catalog.detail.compatibility")}</h2>
 					{listing.supportedVersions ? (
-						<p className={note}>
+						<p className={s.catalogMetadata}>
 							{t("catalog.listing.supportedVersions", {
 								versions: listing.supportedVersions,
 							})}
@@ -71,19 +65,21 @@ export function ListingEvidence({ listing }: { listing: CatalogListing }) {
 					) : null}
 					{[...targets].map(([key, target]) => (
 						<div className={stack({ gap: 1 })} key={key}>
-							{target.label ? <p className={note}>{target.label}</p> : null}
+							{target.label ? (
+								<p className={s.catalogMetadata}>{target.label}</p>
+							) : null}
 							{target.environment ? (
-								<p className={note}>{target.environment}</p>
+								<p className={s.catalogMetadata}>{target.environment}</p>
 							) : null}
 							{target.installNotes ? (
-								<p className={note}>{target.installNotes}</p>
+								<p className={s.catalogMetadata}>{target.installNotes}</p>
 							) : null}
 						</div>
 					))}
 				</section>
 			) : null}
 			{scope.length ? (
-				<p className={note}>
+				<p className={s.catalogMetadata}>
 					{t("catalog.listing.licenseScope", { scope: scope.join(", ") })}
 				</p>
 			) : null}

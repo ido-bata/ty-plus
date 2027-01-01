@@ -25,7 +25,7 @@ const header = css({
 	borderBottomStyle: "solid",
 	borderBottomColor: "border.subtle",
 	backgroundColor: "surface.panel",
-	// Measurement pass: render the menu inline, unstyled, for one frame.
+	// Measurement pass: render the menu inline, unstyled.
 	"&.is-measuring, &.is-measuring *": { transition: "none" },
 	"&.is-measuring [data-header-inner], &.is-wide [data-header-inner]": {
 		flexWrap: "nowrap",
@@ -266,37 +266,33 @@ export function SiteHeader() {
 		const menu = menuRef.current;
 		if (!header || !inner || !menu) return;
 
-		let raf = 0;
+		let disposed = false;
 
 		const measure = () => {
-			cancelAnimationFrame(raf);
-			raf = requestAnimationFrame(() => {
-				// An open popover lives in the top layer, so it never
-				// contributes to the header's scrollWidth. Hide it for one
-				// frame so the inline row can be measured naturally, then
-				// restore the open state before paint.
-				const wasOpen = menu.matches(":popover-open");
-				if (wasOpen) menu.hidePopover();
+			if (disposed) return;
+			const wasOpen = menu.matches(":popover-open");
+			if (wasOpen) menu.hidePopover();
 
-				// Render the row inline (button hidden, menu in flow) for one
-				// frame to measure the natural width, then decide.
-				header.classList.add("is-measuring");
-				const fits = inner.scrollWidth <= inner.clientWidth;
-				header.classList.remove("is-measuring");
+			header.classList.add("is-measuring");
+			const fits = inner.scrollWidth <= inner.clientWidth;
+			header.classList.remove("is-measuring");
 
-				if (wasOpen) menu.showPopover();
+			if (wasOpen) menu.showPopover();
 
-				// Widening while the popover is open: remember to reopen it
-				// when the layout narrows again. Kept outside the state
-				// updater so the updater stays pure.
-				if (fits && wasOpen) {
-					reopenRef.current = true;
-				}
-				setIsWide(fits);
-			});
+			if (fits && wasOpen) {
+				reopenRef.current = true;
+			}
+			setIsWide(fits);
 		};
 
-		const observer = new ResizeObserver(measure);
+		let lastWidth = 0;
+		const observer = new ResizeObserver(() => {
+			const width = inner.clientWidth;
+			const shrinking = width < lastWidth;
+			lastWidth = width;
+			if (shrinking && !header.classList.contains("is-wide")) return;
+			measure();
+		});
 		observer.observe(header);
 		observer.observe(inner);
 		observer.observe(menu);
@@ -311,7 +307,7 @@ export function SiteHeader() {
 		measure();
 
 		return () => {
-			cancelAnimationFrame(raf);
+			disposed = true;
 			observer.disconnect();
 			mutations.disconnect();
 		};
