@@ -206,6 +206,9 @@ it("renders an external listing without hosted download or usage states", () => 
 	expect(html).not.toContain("How to use");
 	expect(html).not.toContain("usage conditions as unverified");
 	expect(html).toContain("Third-party listing");
+	expect(html).toContain(
+		"This listing was written by someone other than the author.",
+	);
 	expect(html).toContain("MIT");
 	expect(html).toContain("Presenter name: ");
 	expect(html).toContain("Example curator");

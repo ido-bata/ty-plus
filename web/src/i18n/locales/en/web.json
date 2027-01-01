@@ -420,7 +420,7 @@
 			"title": "Original source only",
 			"openReleases": "Open original releases",
 			"openPage": "Open original page",
-			"thirdPartyNote": "Listed by a third party — this is not an author-official release.",
+			"thirdPartyNote": "This listing was written by someone other than the author.",
 			"authorNote": "Listed by the declared author.",
 			"supportedVersions": "Supported versions: {{versions}}",
 			"licenseScope": "License scope: {{scope}}",

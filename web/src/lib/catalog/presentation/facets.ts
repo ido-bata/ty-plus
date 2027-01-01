@@ -34,6 +34,8 @@ export function formatPlatform(platform: string): string {
 			return "AviUtl";
 		case "aviutl2":
 			return "AviUtl2";
+		case "obs-studio":
+			return "OBS Studio";
 	}
 	return platform
 		.split(/[-_\s]+/)

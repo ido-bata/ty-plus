@@ -40,8 +40,9 @@ const layout = css({
 	'&[data-listing="true"]': {
 		gridTemplateAreas: {
 			base: '"identity" "figures" "acquisition" "share"',
-			lg: '"figures identity" "share acquisition"',
+			lg: '"identity acquisition" "figures acquisition" "share acquisition"',
 		},
+		gridTemplateRows: { lg: "auto auto 1fr" },
 	},
 });
 const identity = css({ gridArea: "identity", minWidth: 0 });
@@ -119,9 +120,15 @@ const metaItem = css({
 	borderTopColor: "border.subtle",
 	fontSize: "sm",
 });
-const metaLabel = css({ color: "text.muted" });
+const metaLabel = css({
+	color: "text.muted",
+	flexShrink: 0,
+	maxWidth: "45%",
+	overflowWrap: "anywhere",
+});
 const metaValue = css({
 	color: "text.primary",
+	minWidth: 0,
 	margin: 0,
 	textAlign: "end",
 	overflowWrap: "anywhere",

@@ -20,9 +20,36 @@ const cardTitle = css({
 	fontWeight: "medium",
 	lineHeight: "snug",
 	color: "text.primary",
+	margin: 0,
 	overflowWrap: "anywhere",
 });
 const denseTitle = css({ margin: "0.5rem 0 0" });
+const textCard = css({
+	display: "flex",
+	flexDirection: "column",
+	alignItems: "flex-start",
+	gap: "0.5rem",
+	minWidth: 0,
+	padding: "0.875rem",
+	borderWidth: "hairline",
+	borderStyle: "solid",
+	borderColor: "border.subtle",
+	borderRadius: "surface-card",
+	backgroundColor: "surface.dialog",
+	_hover: { borderColor: "text.muted" },
+});
+const cardPurpose = css({
+	fontSize: "text-md",
+	color: "text.primary",
+	margin: 0,
+	overflowWrap: "anywhere",
+});
+const cardDetails = css({
+	fontSize: "sm",
+	color: "text.primary",
+	marginBlockStart: "auto",
+	textDecoration: "underline",
+});
 
 const metaRow = css({
 	fontSize: "shell-text",
@@ -34,7 +61,8 @@ const metaRow = css({
 const compactLink = css({
 	display: "grid",
 	maxWidth: "55rem",
-	gridTemplateColumns: "4.5rem minmax(0, 1fr) auto",
+	gridTemplateColumns: "minmax(0, 1fr) auto",
+	"&:has(> img)": { gridTemplateColumns: "4.5rem minmax(0, 1fr) auto" },
 	gap: "1.375rem",
 	alignItems: "center",
 	paddingBlock: "1rem",
@@ -63,6 +91,14 @@ const figureImage = css({
 	height: "auto",
 	borderRadius: "surface-card",
 });
+const illustration = css({
+	display: "block",
+	width: "100%",
+	aspectRatio: "16 / 9",
+	objectFit: "contain",
+	borderRadius: "surface-card",
+	backgroundColor: "surface.widget",
+});
 
 /**
  * One catalog result card. The whole card is a single link to detail;
@@ -73,26 +109,32 @@ export function EntryCard({
 	entry,
 	search,
 	compact = false,
+	featured = false,
 }: {
 	entry: CatalogEntry;
 	search?: CatalogRouteSearch;
 	compact?: boolean;
+	featured?: boolean;
 }) {
 	const { t } = useTranslation("web");
 	const [failedImage, setFailedImage] = useState<string | null>(null);
+	const [failedFigure, setFailedFigure] = useState<string | null>(null);
 	const platforms = entry.platforms.map(formatPlatform);
-	const image =
-		compact && !entry.listing
-			? entry.files.find((file) =>
-					/\.(png|jpe?g|webp|gif|avif)$/i.test(file.name),
-				)
-			: undefined;
+	const image = !entry.listing
+		? entry.files.find((file) =>
+				/\.(png|jpe?g|webp|gif|avif)$/i.test(file.name),
+			)
+		: undefined;
 	const imageUrl = image
 		? catalogAssetUrl(
 				`/assets/${encodeURIComponent(entry.contentId)}/r${entry.revision}`,
 				image.name,
 			)
 		: undefined;
+	const thumbnailUrl =
+		entry.thumbnailUrl?.trim() || (!compact ? imageUrl : undefined);
+	const showThumbnail = !!thumbnailUrl && thumbnailUrl !== failedImage;
+	const purpose = entry.listing?.purpose || entry.description;
 	if (compact) {
 		return (
 			<div>
@@ -102,18 +144,17 @@ export function EntryCard({
 					search={search}
 					className={cx(cardLink, compactLink)}
 				>
-					<EntryThumbnail
-						type={entry.type}
-						thumbnailUrl={entry.thumbnailUrl}
-						alt={entry.title}
-					/>
+					{showThumbnail ? (
+						<EntryThumbnail
+							key={thumbnailUrl}
+							src={thumbnailUrl}
+							alt=""
+							onError={() => setFailedImage(thumbnailUrl)}
+						/>
+					) : null}
 					<div className={compactBody}>
 						<h3 className={cx(cardTitle, compactTitle)}>{entry.title}</h3>
-						{(entry.listing?.purpose ?? entry.description) ? (
-							<p className={description}>
-								{entry.listing?.purpose ?? entry.description}
-							</p>
-						) : null}
+						{purpose ? <p className={description}>{purpose}</p> : null}
 						<p className={metaRow}>
 							{[
 								entry.author.name,
@@ -127,14 +168,17 @@ export function EntryCard({
 						<span className={metaRow}>{`r${entry.revision}`}</span>
 					) : null}
 				</Link>
-				{image && imageUrl && imageUrl !== failedImage ? (
+				{image &&
+				imageUrl &&
+				imageUrl !== thumbnailUrl &&
+				imageUrl !== failedFigure ? (
 					<figure className={figure}>
-						<img
+						<EntryThumbnail
+							key={imageUrl}
 							className={figureImage}
 							src={imageUrl}
 							alt={`${entry.title} — ${image.name}`}
-							loading="lazy"
-							onError={() => setFailedImage(imageUrl)}
+							onError={() => setFailedFigure(imageUrl)}
 						/>
 					</figure>
 				) : null}
@@ -146,23 +190,59 @@ export function EntryCard({
 			to="/catalog/$contentId"
 			params={{ contentId: entry.contentId }}
 			search={search}
-			className={cx(cardLink, denseLink)}
+			className={cx(cardLink, showThumbnail ? denseLink : textCard)}
 		>
-			<EntryThumbnail
-				type={entry.type}
-				thumbnailUrl={entry.thumbnailUrl}
-				alt={entry.title}
-			/>
-			<h3 className={cx(cardTitle, denseTitle)}>{entry.title}</h3>
-			<p className={metaRow}>
-				{entry.author.name} · {t(`catalog.type.${entry.type}`)}
-			</p>
-			<p className={metaRow}>
-				{entry.listing ? platforms.join(" · ") : `r${entry.revision}`}
-			</p>
-			{entry.description ? (
-				<span className={srOnlyClass}>{entry.description}</span>
-			) : null}
+			{showThumbnail ? (
+				<>
+					<EntryThumbnail
+						key={thumbnailUrl}
+						src={thumbnailUrl}
+						alt=""
+						className={entry.thumbnailUrl?.trim() ? undefined : illustration}
+						onError={() => setFailedImage(thumbnailUrl)}
+					/>
+					<h3 className={cx(cardTitle, denseTitle)}>{entry.title}</h3>
+					<p className={metaRow}>
+						{entry.author.name} · {t(`catalog.type.${entry.type}`)}
+					</p>
+					{!featured || !entry.listing ? (
+						<p className={metaRow}>
+							{entry.listing ? platforms.join(" · ") : `r${entry.revision}`}
+						</p>
+					) : null}
+					{featured ? (
+						<p className={metaRow}>
+							{[...platforms, entry.license.name ?? entry.license.id].join(
+								" · ",
+							)}
+						</p>
+					) : null}
+					{entry.description ? (
+						<span className={srOnlyClass}>{entry.description}</span>
+					) : null}
+				</>
+			) : (
+				<>
+					<p className={metaRow}>
+						{entry.author.name} · {t(`catalog.type.${entry.type}`)}
+						{featured && !entry.listing ? ` · r${entry.revision}` : null}
+					</p>
+					<h3 className={cardTitle}>{entry.title}</h3>
+					{purpose && !featured ? (
+						<p className={cardPurpose}>{purpose}</p>
+					) : null}
+					<p className={metaRow}>
+						{[
+							...platforms,
+							entry.license.id,
+							...(!entry.listing && !featured ? [`r${entry.revision}`] : []),
+						].join(" · ")}
+					</p>
+					<span className={cardDetails}>
+						{t("catalog.detail.detailsToggle")}
+					</span>
+				</>
+			)}
 		</Link>
 	);
 }
