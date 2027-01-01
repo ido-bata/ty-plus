@@ -9,6 +9,7 @@
 		"download": "다운로드"
 	},
 	"navLinks": {
+		"tools": "도구",
 		"features": "기능",
 		"download": "다운로드",
 		"docs": "문서",
@@ -17,6 +18,7 @@
 		"catalog": "카탈로그"
 	},
 	"footer": {
+		"github": "GitHub",
 		"description": "무료 오픈 소스(MIT) 로컬 우선 After Effects 확장입니다. 계정이 필요 없습니다.",
 		"product": "제품",
 		"resources": "리소스",

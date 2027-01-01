@@ -9,6 +9,7 @@
 		"download": "Scarica"
 	},
 	"navLinks": {
+		"tools": "Strumenti",
 		"features": "Funzionalità",
 		"download": "Scarica",
 		"docs": "Documentazione",
@@ -17,6 +18,7 @@
 		"catalog": "Catalogo"
 	},
 	"footer": {
+		"github": "GitHub",
 		"description": "Estensione gratuita e open source (MIT) per Adobe After Effects, local-first. Nessun account richiesto.",
 		"product": "Prodotto",
 		"resources": "Risorse",

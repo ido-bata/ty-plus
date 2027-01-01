@@ -9,6 +9,7 @@
 		"download": "Herunterladen"
 	},
 	"navLinks": {
+		"tools": "Werkzeuge",
 		"features": "Funktionen",
 		"download": "Herunterladen",
 		"docs": "Dokumentation",
@@ -17,6 +18,7 @@
 		"catalog": "Katalog"
 	},
 	"footer": {
+		"github": "GitHub",
 		"description": "Kostenlose, quelloffene (MIT) After-Effects-Erweiterung mit lokaler Datenspeicherung. Kein Konto erforderlich.",
 		"product": "Produkt",
 		"resources": "Ressourcen",

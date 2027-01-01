@@ -9,6 +9,7 @@
 		"download": "Descargar"
 	},
 	"navLinks": {
+		"tools": "Herramientas",
 		"features": "Funciones",
 		"download": "Descargar",
 		"docs": "Documentación",
@@ -17,6 +18,7 @@
 		"catalog": "Catálogo"
 	},
 	"footer": {
+		"github": "GitHub",
 		"description": "Extensión gratuita y de código abierto (MIT) para After Effects, con enfoque local. No requiere cuenta.",
 		"product": "Producto",
 		"resources": "Recursos",

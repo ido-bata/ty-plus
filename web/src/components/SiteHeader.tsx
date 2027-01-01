@@ -9,9 +9,9 @@ import {
 	type WebLocale,
 	webLocaleName,
 } from "../i18n";
-import { NAV_LINKS, SITE } from "../lib/site";
+import { NAV_LINKS } from "../lib/site";
 import { container } from "../styles/layout";
-import { SiteMark } from "./SiteMark";
+import { SiteLogo } from "./SiteMark";
 
 const MENU_ID = "site-menu";
 
@@ -82,19 +82,6 @@ const headerInner = css({
 	justifyContent: "space-between",
 	gap: "1rem",
 	height: "4rem",
-});
-
-const logo = css({
-	display: "inline-flex",
-	alignItems: "center",
-	gap: "0.5rem",
-	paddingBlock: "0.375rem",
-	marginBlock: "-0.375rem",
-	fontWeight: "semibold",
-	fontSize: "text-body",
-	color: "text.primary",
-	textDecoration: "none",
-	letterSpacing: "tight",
 });
 
 const nav = css({
@@ -254,12 +241,7 @@ export function SiteHeader() {
 				ref={innerRef}
 				className={cx(container({ size: "content" }), headerInner)}
 			>
-				<Link to="/" className={logo}>
-					<SiteMark
-						className={css({ inlineSize: "1.25rem", blockSize: "1.25rem" })}
-					/>
-					<span>{SITE.name}</span>
-				</Link>
+				<SiteLogo />
 
 				<nav className={nav} aria-label={t("chrome:nav.primary")}>
 					<IconButton
