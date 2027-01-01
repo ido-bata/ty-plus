@@ -73,8 +73,8 @@ export function EntryShare({
 		<>
 			<Button
 				type="button"
-				variant="secondary"
-				uiSize="lg"
+				variant="default"
+				uiSize="touch"
 				fullWidth
 				onClick={() => void copy()}
 			>

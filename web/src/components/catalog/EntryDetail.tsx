@@ -37,6 +37,12 @@ const layout = css({
 	columnGap: "1.8125rem",
 	rowGap: "1.5rem",
 	alignItems: "start",
+	'&[data-listing="true"]': {
+		gridTemplateAreas: {
+			base: '"identity" "figures" "acquisition" "share" "dispute"',
+			lg: '"figures identity" "share acquisition" ". dispute"',
+		},
+	},
 });
 const identity = css({ gridArea: "identity", minWidth: 0 });
 const figuresArea = css({
@@ -44,6 +50,7 @@ const figuresArea = css({
 	minWidth: 0,
 	paddingBlockStart: { lg: "2.25rem" },
 });
+const listingEvidenceArea = css({ gridArea: "figures", minWidth: 0 });
 const feedback = css({
 	maxWidth: "25rem",
 	minHeight: { base: "0", lg: "7rem" },
@@ -85,6 +92,11 @@ const metaLine = css({
 	margin: 0,
 	overflowWrap: "anywhere",
 });
+const fileName = css({
+	fontFamily: "mono",
+	fontSize: "text-md",
+	wordBreak: "break-all",
+});
 const panelTitle = css({
 	fontSize: "text-body",
 	fontWeight: "medium",
@@ -94,7 +106,7 @@ const fileList = css({
 	listStyle: "none",
 	margin: 0,
 	padding: 0,
-	fontSize: "sm",
+	fontSize: "text-md",
 	color: "text.muted",
 	overflowWrap: "anywhere",
 });
@@ -127,8 +139,8 @@ const fileRow = css({
 	overflowWrap: "anywhere",
 });
 const usageTitle = css({
-	fontSize: "text-body",
-	fontWeight: "semibold",
+	fontSize: "xl",
+	fontWeight: "normal",
 	margin: 0,
 });
 const statusDetail = css({ color: "text.muted", fontSize: "sm" });
@@ -261,9 +273,28 @@ export function EntryDetail({
 	const [feedbackTarget, setFeedbackTarget] = useState<HTMLDivElement | null>(
 		null,
 	);
+	const evidence = (
+		<div className={entry.listing ? listingEvidenceArea : figuresArea}>
+			{entry.listing ? (
+				<ListingEvidence listing={entry.listing} />
+			) : (
+				<div className={stack({ gap: 2, align: "stretch" })}>
+					{figures.map((file) => (
+						<EntryFigure
+							key={`${assetBase}:${file.name}`}
+							assetBase={assetBase}
+							file={file}
+							title={entry.title}
+						/>
+					))}
+					<div ref={setFeedbackTarget} className={feedback} />
+				</div>
+			)}
+		</div>
+	);
 
 	return (
-		<div className={layout}>
+		<div className={layout} data-listing={entry.listing ? "true" : undefined}>
 			<div className={identity}>
 				<div className={stack({ gap: 2, align: "stretch" })}>
 					<p className={metaLine}>
@@ -291,6 +322,7 @@ export function EntryDetail({
 				</div>
 			</div>
 
+			{entry.listing ? evidence : null}
 			<div className={panel}>
 				<div className={stack({ gap: 2, align: "stretch" })}>
 					<h2 className={panelTitle}>
@@ -307,7 +339,7 @@ export function EntryDetail({
 							<ul className={fileList}>
 								{entry.files.map((file) => (
 									<li key={file.name}>
-										<span className={monoValueClass}>{file.name}</span>
+										<span className={fileName}>{file.name}</span>
 										{" · "}
 										{formatBytes(file.size)}
 									</li>
@@ -403,23 +435,7 @@ export function EntryDetail({
 				</div>
 			</div>
 
-			<div className={figuresArea}>
-				{entry.listing ? (
-					<ListingEvidence listing={entry.listing} />
-				) : (
-					<div className={stack({ gap: 2, align: "stretch" })}>
-						{figures.map((file) => (
-							<EntryFigure
-								key={`${assetBase}:${file.name}`}
-								assetBase={assetBase}
-								file={file}
-								title={entry.title}
-							/>
-						))}
-						<div ref={setFeedbackTarget} className={feedback} />
-					</div>
-				)}
-			</div>
+			{entry.listing ? null : evidence}
 			{!entry.listing ? (
 				<div className={usageArea}>
 					<div className={stack({ gap: 2, align: "stretch" })}>

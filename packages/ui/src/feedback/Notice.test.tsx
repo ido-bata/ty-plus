@@ -11,6 +11,8 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { DESIGN_TOKENS_DEFAULTS } from "../tokens/designDefaults";
+import { themeVarsToCssBlock } from "../tokens/theme-css";
 import { Notice } from "./Notice";
 
 afterEach(cleanup);
@@ -52,5 +54,28 @@ describe("Notice", () => {
 		);
 		const el = screen.getByTestId("notice");
 		expect(el.getAttribute("role")).toBe("status");
+	});
+
+	it("offers a feedback surface without changing existing tones", () => {
+		const { rerender } = render(
+			<Notice tone="feedback" role="status">
+				Requested.
+			</Notice>,
+		);
+		const feedback = screen.getByRole("status").className;
+		expect(feedback).toContain("bg-c_surface.feedback");
+		rerender(
+			<Notice tone="error" role="alert">
+				Failed.
+			</Notice>,
+		);
+		expect(screen.getByRole("alert").className).not.toContain(
+			"bg-c_surface.feedback",
+		);
+		const theme = themeVarsToCssBlock(DESIGN_TOKENS_DEFAULTS);
+		expect(theme).toContain("--ty-surface-feedback: #242233;");
+		expect(theme).toContain(
+			"--color-surface-feedback: var(--ty-surface-feedback);",
+		);
 	});
 });
