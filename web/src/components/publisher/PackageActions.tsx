@@ -1,6 +1,6 @@
 import { PACKAGE_SEMVER_PATTERN, type PackageRecord } from "@ty-plus/catalog";
 import { Button, Checkbox, Input, Notice } from "@ty-plus/ui";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
 import { describeApiError } from "../../lib/api/error-message";
@@ -22,6 +22,7 @@ import { cluster, stack } from "../../styles/layout";
 import * as s from "../../styles/site";
 import { ListingForm } from "./ListingForm";
 import { WorkLinksForm } from "./WorkLinksForm";
+import { sectionHeading } from "./workspace/page";
 
 const GITHUB_REPO_PATTERN = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 
@@ -39,6 +40,7 @@ const confirmPanel = css({
 	borderColor: "border.subtle",
 	backgroundColor: "surface.widget",
 });
+const revokeAction = css({ width: "13.75rem", maxWidth: "100%" });
 
 const fieldErrorStyle = css({
 	fontSize: "xs",
@@ -279,11 +281,22 @@ function RevokeButton({
 	onChanged: (record: PackageRecord) => void;
 }) {
 	const { t } = useTranslation("web");
-	const panelId = useId();
+	const revokeActionRef = useRef<HTMLDivElement>(null);
+	const revokePanelRef = useRef<HTMLDivElement>(null);
+	const restoreRevokeFocus = useRef(false);
 	const [open, setOpen] = useState(false);
 	const [attested, setAttested] = useState(false);
 	const [pending, setPending] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+
+	useEffect(() => {
+		if (open) {
+			revokePanelRef.current?.querySelector("input")?.focus();
+		} else if (restoreRevokeFocus.current) {
+			restoreRevokeFocus.current = false;
+			revokeActionRef.current?.querySelector("button")?.focus();
+		}
+	}, [open]);
 
 	const handleConfirm = async () => {
 		if (!attested) return;
@@ -302,19 +315,21 @@ function RevokeButton({
 
 	return (
 		<div className={stack({ gap: 2 })}>
-			<div>
-				<Button
-					type="button"
-					variant="danger"
-					aria-expanded={open}
-					aria-controls={panelId}
-					onClick={() => setOpen((value) => !value)}
-				>
-					{open ? t("dashboard.revoke.cancel") : t("dashboard.revoke.open")}
-				</Button>
-			</div>
+			{!open ? (
+				<div className={revokeAction} ref={revokeActionRef}>
+					<Button
+						type="button"
+						variant="default"
+						uiSize="touch"
+						fullWidth
+						onClick={() => setOpen(true)}
+					>
+						{t("dashboard.revoke.open")}
+					</Button>
+				</div>
+			) : null}
 			{open ? (
-				<div id={panelId} className={confirmPanel}>
+				<div className={confirmPanel} ref={revokePanelRef}>
 					<div className={stack({ gap: 2 })}>
 						<Notice tone="warning">{t("dashboard.revoke.warning")}</Notice>
 						<Checkbox
@@ -337,6 +352,7 @@ function RevokeButton({
 								type="button"
 								variant="ghost"
 								onClick={() => {
+									restoreRevokeFocus.current = true;
 									setOpen(false);
 									setAttested(false);
 								}}
@@ -366,10 +382,14 @@ function UpdateArchiveForm({
 	pkg,
 	publisher,
 	onChanged,
+	open,
+	id,
 }: {
 	pkg: PackageRecord;
 	publisher: PublisherClient;
 	onChanged: (record: PackageRecord) => void;
+	open: boolean;
+	id: string;
 }) {
 	const { t } = useTranslation("web");
 	const formId = useId();
@@ -469,8 +489,7 @@ function UpdateArchiveForm({
 	};
 
 	return (
-		<details className={stack({ gap: 2 })}>
-			<summary className={s.body}>{t("dashboard.update.toggle")}</summary>
+		<div id={id} hidden={!open}>
 			<form
 				id={`${formId}-form`}
 				className={stack({ gap: 2 })}
@@ -547,7 +566,7 @@ function UpdateArchiveForm({
 				<ActionError message={state.error} />
 				<ActionNotice message={state.notice} />
 			</form>
-		</details>
+		</div>
 	);
 }
 
@@ -628,11 +647,15 @@ export function PackageActions({
 	publisher,
 	onChanged,
 	canPublishListings,
+	updateOpen,
+	updateId,
 }: {
 	pkg: PackageRecord;
 	publisher: PublisherClient;
 	onChanged: (record: PackageRecord) => void;
 	canPublishListings: boolean;
+	updateOpen: boolean;
+	updateId: string;
 }) {
 	const { t } = useTranslation("web");
 	// `archiveCleanup: "incomplete"` reported by any action on this row.
@@ -694,6 +717,8 @@ export function PackageActions({
 					pkg={pkg}
 					publisher={publisher}
 					onChanged={handleChanged}
+					open={updateOpen}
+					id={updateId}
 				/>
 			) : null}
 			{isListing && canPublishListings ? (
@@ -718,11 +743,19 @@ export function PackageActions({
 			) : null}
 			{linksAllowed ? <WorkLinksForm pkg={pkg} publisher={publisher} /> : null}
 			{pkg.status === "published" ? (
-				<RevokeButton
-					pkg={pkg}
-					publisher={publisher}
-					onChanged={handleChanged}
-				/>
+				<section className={stack({ gap: 2, align: "stretch" })}>
+					<h2 className={sectionHeading}>
+						{t("dashboard.workspace.listingVisibility")}
+					</h2>
+					<p className={s.muted}>
+						{t("dashboard.workspace.listingVisibilityHint")}
+					</p>
+					<RevokeButton
+						pkg={pkg}
+						publisher={publisher}
+						onChanged={handleChanged}
+					/>
+				</section>
 			) : null}
 		</div>
 	);

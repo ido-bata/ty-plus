@@ -19,14 +19,22 @@ import {
 	Surface,
 	Textarea,
 } from "@ty-plus/ui";
-import { useId, useState } from "react";
-import { Trans, useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
+import { useId, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
 import { describeApiError } from "../../lib/api/error-message";
 import type { PublisherClient } from "../../lib/api/publisher";
 import { suggestNextVersion } from "../../lib/version";
 import { cluster, stack } from "../../styles/layout";
 import * as s from "../../styles/site";
+import { ListingEditActions } from "./workspace/ListingEditActions";
+import { ListingPreviewStep } from "./workspace/ListingPreviewStep";
+import { ListingSourceStep } from "./workspace/ListingSourceStep";
+import {
+	ListingDetailsHeading,
+	ListingSourceReadback,
+} from "./workspace/ListingSourceSummary";
 
 const CONTENT_TYPES: CatalogContentType[] = [
 	"preset",
@@ -34,12 +42,28 @@ const CONTENT_TYPES: CatalogContentType[] = [
 	"plugin",
 	"footage",
 ];
+const OPTIONAL_FIELDS = [
+	["category", "dashboard.form.categoryLabel"],
+	["tags", "dashboard.form.tagsLabel"],
+	["authorUrl", "dashboard.listing.authorUrlLabel"],
+	["presenterName", "dashboard.listing.presenterNameLabel"],
+	["presenterUrl", "dashboard.listing.presenterUrlLabel"],
+	["supportedVersions", "dashboard.listing.supportedVersionsLabel"],
+	["targetLabel", "dashboard.listing.targetLabel"],
+	["targetEnv", "dashboard.listing.targetEnvironmentLabel"],
+	["targetInstallNotes", "dashboard.listing.targetInstallNotesLabel"],
+	["licenseName", "dashboard.form.licenseNameLabel"],
+	["licenseUrl", "dashboard.form.licenseUrlLabel"],
+] as const;
 
 const HTTPS_URL_RE = /^https:\/\//;
 
 const fieldGrid = css({
 	display: "grid",
-	gridTemplateColumns: { base: "1fr", sm: "repeat(2, minmax(0, 1fr))" },
+	gridTemplateColumns: {
+		base: "minmax(0, 1fr)",
+		sm: "repeat(2, minmax(0, 1fr))",
+	},
 	gap: "0.75rem",
 });
 
@@ -116,7 +140,13 @@ function splitList(value: string): string[] {
 
 function httpsUrl(value: string): string | undefined {
 	const trimmed = value.trim();
-	return trimmed.length > 0 && HTTPS_URL_RE.test(trimmed) ? trimmed : undefined;
+	if (!HTTPS_URL_RE.test(trimmed)) return undefined;
+	try {
+		const url = new URL(trimmed);
+		return url.protocol === "https:" && url.hostname ? trimmed : undefined;
+	} catch {
+		return undefined;
+	}
 }
 
 /** Prefill the form from an existing listing package (edit mode). */
@@ -252,9 +282,63 @@ function buildCreateRequest(
 	};
 }
 
+function validateListing(
+	form: ListingFormState,
+	editing: boolean,
+	checkedUrl: string | null,
+	lookup: ListingLookupResponse | null,
+	agree: boolean,
+	requireConsent: boolean,
+	t: TFunction,
+): FieldErrors {
+	const errors: FieldErrors = {};
+	if (!editing) {
+		const contentId = form.contentId.trim();
+		if (contentId.length === 0)
+			errors.contentId = t("dashboard.listing.errors.required");
+		else if (!CATALOG_CONTENT_ID_PATTERN.test(contentId))
+			errors.contentId = t("dashboard.form.errors.contentId");
+	}
+	if (form.version.trim().length === 0)
+		errors.version = t("dashboard.form.errors.required");
+	else if (!PACKAGE_SEMVER_PATTERN.test(form.version.trim()))
+		errors.version = t("dashboard.form.errors.version");
+	if (form.title.trim().length === 0)
+		errors.title = t("dashboard.form.errors.required");
+	if (form.description.trim().length === 0)
+		errors.description = t("dashboard.form.errors.required");
+	if (splitList(form.platforms).length === 0)
+		errors.platforms = t("dashboard.form.errors.required");
+	if (form.originalAuthor.trim().length === 0)
+		errors.originalAuthor = t("dashboard.form.errors.required");
+	if (!httpsUrl(form.canonicalUrl))
+		errors.canonicalUrl = t("dashboard.listing.errors.httpsUrl");
+	if (form.purpose.trim().length === 0)
+		errors.purpose = t("dashboard.form.errors.required");
+	if (!httpsUrl(form.targetUrl))
+		errors.targetUrl = t("dashboard.listing.errors.httpsUrl");
+	if (form.licenseId.trim().length === 0)
+		errors.licenseId = t("dashboard.form.errors.required");
+	for (const key of ["authorUrl", "presenterUrl", "licenseUrl"] as const) {
+		const value = form[key].trim();
+		if (value.length > 0 && !httpsUrl(value))
+			errors[key] = t("dashboard.listing.errors.httpsUrl");
+	}
+	if (requireConsent && !agree) errors.agree = t("dashboard.form.errors.agree");
+	if (
+		!editing &&
+		(checkedUrl !== form.canonicalUrl.trim() ||
+			!lookup ||
+			lookup.matches.length > 0)
+	)
+		errors.form = t("dashboard.workspace.lookupRequired");
+	return errors;
+}
+
 interface ListingFieldsProps {
 	form: ListingFormState;
 	editing: boolean;
+	lockedSource: boolean;
 	fieldErrors: FieldErrors;
 	setField: (
 		key: FieldKey,
@@ -269,6 +353,7 @@ interface ListingFieldsProps {
 function ListingFields({
 	form,
 	editing,
+	lockedSource,
 	fieldErrors,
 	setField,
 	setForm,
@@ -276,23 +361,67 @@ function ListingFields({
 	const { t } = useTranslation("web");
 	const descriptionId = useId();
 	const purposeId = useId();
+	const optionalFields = (
+		<div className={stack({ gap: 2, align: "stretch" })}>
+			<div className={fieldGrid}>
+				{OPTIONAL_FIELDS.map(([key, label]) => (
+					<Input
+						key={key}
+						label={t(label)}
+						name={key}
+						value={form[key]}
+						onChange={setField(key)}
+						error={fieldErrors[key]}
+						autoComplete="off"
+						spellCheck={false}
+					/>
+				))}
+			</div>
+			<Checkbox
+				label={t("dashboard.listing.licenseAppliesToSource")}
+				checked={form.appliesToSource}
+				onChange={(event) =>
+					setForm((prev) => ({
+						...prev,
+						appliesToSource: event.target.checked,
+					}))
+				}
+			/>
+			<Checkbox
+				label={t("dashboard.listing.licenseAppliesToBinary")}
+				checked={form.appliesToBinary}
+				onChange={(event) =>
+					setForm((prev) => ({
+						...prev,
+						appliesToBinary: event.target.checked,
+					}))
+				}
+			/>
+		</div>
+	);
 	return (
 		<>
 			<div className={fieldGrid}>
 				{!editing ? (
-					<>
-						<Input
-							label={t("dashboard.form.contentIdLabel")}
-							name="contentId"
-							value={form.contentId}
-							onChange={setField("contentId")}
-							error={fieldErrors.contentId}
-							autoComplete="off"
-							spellCheck={false}
-						/>
-						<span className={s.muted}>{t("dashboard.form.contentIdHint")}</span>
-					</>
+					<Input
+						label={t("dashboard.form.contentIdLabel")}
+						name="contentId"
+						value={form.contentId}
+						onChange={setField("contentId")}
+						required
+						error={fieldErrors.contentId}
+						autoComplete="off"
+						spellCheck={false}
+					/>
 				) : null}
+				<Input
+					label={t("dashboard.form.titleLabel")}
+					name="title"
+					value={form.title}
+					onChange={setField("title")}
+					required
+					error={fieldErrors.title}
+				/>
 				<Input
 					label={t("dashboard.form.versionLabel")}
 					name="version"
@@ -320,14 +449,6 @@ function ListingFields({
 						}))}
 					/>
 				</div>
-				<Input
-					label={t("dashboard.form.titleLabel")}
-					name="title"
-					value={form.title}
-					onChange={setField("title")}
-					required
-					error={fieldErrors.title}
-				/>
 			</div>
 			<div className={fieldGroupClass}>
 				<label htmlFor={descriptionId}>
@@ -335,32 +456,18 @@ function ListingFields({
 				</label>
 				<Textarea
 					id={descriptionId}
+					uiSize={editing ? "md" : "sm"}
 					name="description"
 					value={form.description}
 					onChange={setField("description")}
 					required
-					rows={3}
+					rows={editing ? 3 : 2}
 				/>
 				{fieldErrors.description ? (
 					<span className={fieldErrorClass}>{fieldErrors.description}</span>
 				) : null}
 			</div>
 			<div className={fieldGrid}>
-				<Input
-					label={t("dashboard.form.categoryLabel")}
-					name="category"
-					value={form.category}
-					onChange={setField("category")}
-					autoComplete="off"
-				/>
-				<Input
-					label={t("dashboard.form.tagsLabel")}
-					name="tags"
-					value={form.tags}
-					onChange={setField("tags")}
-					autoComplete="off"
-					spellCheck={false}
-				/>
 				<Input
 					label={t("dashboard.form.platformsLabel")}
 					name="platforms"
@@ -371,79 +478,59 @@ function ListingFields({
 					autoComplete="off"
 					spellCheck={false}
 				/>
-			</div>
-			<div className={fieldGrid}>
-				<div className={fieldGroupClass}>
-					<span>{t("dashboard.listing.relationLabel")}</span>
-					<ListSelect
-						aria-label={t("dashboard.listing.relationLabel")}
-						value={form.relation}
-						onChange={(value) =>
-							setForm((prev) => ({
-								...prev,
-								relation: value as "author" | "third-party",
-							}))
-						}
-						options={[
-							{
-								value: "author",
-								label: t("dashboard.listing.relationAuthor"),
-							},
-							{
-								value: "third-party",
-								label: t("dashboard.listing.relationThirdParty"),
-							},
-						]}
+				{!lockedSource ? (
+					<div className={fieldGroupClass}>
+						<span>{t("dashboard.listing.relationLabel")}</span>
+						<ListSelect
+							aria-label={t("dashboard.listing.relationLabel")}
+							value={form.relation}
+							onChange={(value) =>
+								setForm((prev) => ({
+									...prev,
+									relation: value as "author" | "third-party",
+								}))
+							}
+							options={[
+								{
+									value: "author",
+									label: t("dashboard.listing.relationAuthor"),
+								},
+								{
+									value: "third-party",
+									label: t("dashboard.listing.relationThirdParty"),
+								},
+							]}
+						/>
+					</div>
+				) : null}
+				{!lockedSource ? (
+					<Input
+						label={t("dashboard.listing.originalAuthorLabel")}
+						name="originalAuthor"
+						value={form.originalAuthor}
+						onChange={setField("originalAuthor")}
+						required
+						error={fieldErrors.originalAuthor}
 					/>
-				</div>
-				<Input
-					label={t("dashboard.listing.originalAuthorLabel")}
-					name="originalAuthor"
-					value={form.originalAuthor}
-					onChange={setField("originalAuthor")}
-					required
-					error={fieldErrors.originalAuthor}
-				/>
-				<Input
-					label={t("dashboard.listing.authorUrlLabel")}
-					name="authorUrl"
-					value={form.authorUrl}
-					onChange={setField("authorUrl")}
-					error={fieldErrors.authorUrl}
-					autoComplete="off"
-					spellCheck={false}
-				/>
-				<Input
-					label={t("dashboard.listing.presenterNameLabel")}
-					name="presenterName"
-					value={form.presenterName}
-					onChange={setField("presenterName")}
-					autoComplete="off"
-				/>
-				<Input
-					label={t("dashboard.listing.presenterUrlLabel")}
-					name="presenterUrl"
-					value={form.presenterUrl}
-					onChange={setField("presenterUrl")}
-					error={fieldErrors.presenterUrl}
-					autoComplete="off"
-					spellCheck={false}
-				/>
-				<Input
-					label={t("dashboard.listing.canonicalUrlLabel")}
-					name="canonicalUrl"
-					value={form.canonicalUrl}
-					onChange={setField("canonicalUrl")}
-					required
-					error={fieldErrors.canonicalUrl}
-					autoComplete="off"
-					spellCheck={false}
-				/>
+				) : null}
+				{!lockedSource ? (
+					<Input
+						label={t("dashboard.listing.canonicalUrlLabel")}
+						name="canonicalUrl"
+						value={form.canonicalUrl}
+						onChange={setField("canonicalUrl")}
+						required
+						error={fieldErrors.canonicalUrl}
+						autoComplete="off"
+						spellCheck={false}
+					/>
+				) : null}
 			</div>
 			<div className={fieldGroupClass}>
 				<label htmlFor={purposeId}>{t("dashboard.listing.purposeLabel")}</label>
 				<Textarea
 					id={purposeId}
+					uiSize={editing ? "md" : "sm"}
 					name="purpose"
 					value={form.purpose}
 					onChange={setField("purpose")}
@@ -456,22 +543,6 @@ function ListingFields({
 			</div>
 			<div className={fieldGrid}>
 				<Input
-					label={t("dashboard.listing.supportedVersionsLabel")}
-					name="supportedVersions"
-					value={form.supportedVersions}
-					onChange={setField("supportedVersions")}
-					autoComplete="off"
-					spellCheck={false}
-				/>
-				<Input
-					label={t("dashboard.listing.targetLabel")}
-					name="targetLabel"
-					value={form.targetLabel}
-					onChange={setField("targetLabel")}
-					autoComplete="off"
-					spellCheck={false}
-				/>
-				<Input
 					label={t("dashboard.listing.targetUrlLabel")}
 					name="targetUrl"
 					value={form.targetUrl}
@@ -482,24 +553,6 @@ function ListingFields({
 					spellCheck={false}
 				/>
 				<Input
-					label={t("dashboard.listing.targetEnvironmentLabel")}
-					name="targetEnv"
-					value={form.targetEnv}
-					onChange={setField("targetEnv")}
-					autoComplete="off"
-					spellCheck={false}
-				/>
-				<Input
-					label={t("dashboard.listing.targetInstallNotesLabel")}
-					name="targetInstallNotes"
-					value={form.targetInstallNotes}
-					onChange={setField("targetInstallNotes")}
-					autoComplete="off"
-					spellCheck={false}
-				/>
-			</div>
-			<div className={fieldGrid}>
-				<Input
 					label={t("dashboard.form.licenseIdLabel")}
 					name="licenseId"
 					value={form.licenseId}
@@ -509,44 +562,23 @@ function ListingFields({
 					autoComplete="off"
 					spellCheck={false}
 				/>
-				<Input
-					label={t("dashboard.form.licenseNameLabel")}
-					name="licenseName"
-					value={form.licenseName}
-					onChange={setField("licenseName")}
-					autoComplete="off"
-				/>
-				<Input
-					label={t("dashboard.form.licenseUrlLabel")}
-					name="licenseUrl"
-					value={form.licenseUrl}
-					onChange={setField("licenseUrl")}
-					autoComplete="off"
-					spellCheck={false}
-				/>
 			</div>
-			<div className={stack({ gap: 1 })}>
-				<Checkbox
-					label={t("dashboard.listing.licenseAppliesToSource")}
-					checked={form.appliesToSource}
-					onChange={(event) =>
-						setForm((prev) => ({
-							...prev,
-							appliesToSource: event.target.checked,
-						}))
+			{editing ? (
+				optionalFields
+			) : (
+				<details
+					open={
+						fieldErrors.authorUrl ||
+						fieldErrors.presenterUrl ||
+						fieldErrors.licenseUrl
+							? true
+							: undefined
 					}
-				/>
-				<Checkbox
-					label={t("dashboard.listing.licenseAppliesToBinary")}
-					checked={form.appliesToBinary}
-					onChange={(event) =>
-						setForm((prev) => ({
-							...prev,
-							appliesToBinary: event.target.checked,
-						}))
-					}
-				/>
-			</div>
+				>
+					<summary>{t("catalog.detail.detailsToggle")}</summary>
+					{optionalFields}
+				</details>
+			)}
 		</>
 	);
 }
@@ -562,16 +594,25 @@ export function ListingForm({
 	publisher,
 	onChanged,
 	pkg,
+	relation,
+	onBack,
 }: {
 	publisher: PublisherClient;
 	onChanged: (record: PackageRecord) => void;
 	/** When set, the form edits this listing package instead of creating. */
 	pkg?: PackageRecord;
+	relation?: "author" | "third-party";
+	onBack?: () => void;
 }) {
 	const { t } = useTranslation("web");
 	const editing = pkg !== undefined;
 	const [form, setForm] = useState<ListingFormState>(() =>
-		pkg ? formFromPackage(pkg) : INITIAL_FORM,
+		pkg
+			? formFromPackage(pkg)
+			: { ...INITIAL_FORM, relation: relation ?? "author" },
+	);
+	const [stage, setStage] = useState<"source" | "details" | "preview">(
+		"source",
 	);
 	const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 	const [agree, setAgree] = useState(false);
@@ -580,6 +621,9 @@ export function ListingForm({
 	const [lookup, setLookup] = useState<ListingLookupResponse | null>(null);
 	const [lookupPending, setLookupPending] = useState(false);
 	const [lookupError, setLookupError] = useState<string | null>(null);
+	const lookupSequence = useRef(0);
+	const submitting = useRef(false);
+	const checkedUrl = useRef<string | null>(null);
 
 	const setField =
 		(key: FieldKey) =>
@@ -587,47 +631,39 @@ export function ListingForm({
 			event:
 				| React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
 				| React.ChangeEvent<HTMLSelectElement>,
-		) =>
-			setForm((prev) => ({ ...prev, [key]: event.target.value }));
-
-	const validate = (): FieldErrors => {
-		const errors: FieldErrors = {};
-		if (!editing) {
-			const contentId = form.contentId.trim();
-			if (contentId.length === 0)
-				errors.contentId = t("dashboard.listing.errors.required");
-			else if (!CATALOG_CONTENT_ID_PATTERN.test(contentId))
-				errors.contentId = t("dashboard.form.errors.contentId");
-		}
-		if (form.version.trim().length === 0)
-			errors.version = t("dashboard.form.errors.required");
-		else if (!PACKAGE_SEMVER_PATTERN.test(form.version.trim()))
-			errors.version = t("dashboard.form.errors.version");
-		if (form.title.trim().length === 0)
-			errors.title = t("dashboard.form.errors.required");
-		if (form.description.trim().length === 0)
-			errors.description = t("dashboard.form.errors.required");
-		if (splitList(form.platforms).length === 0)
-			errors.platforms = t("dashboard.form.errors.required");
-		if (form.originalAuthor.trim().length === 0)
-			errors.originalAuthor = t("dashboard.form.errors.required");
-		if (!HTTPS_URL_RE.test(form.canonicalUrl.trim()))
-			errors.canonicalUrl = t("dashboard.listing.errors.httpsUrl");
-		if (form.purpose.trim().length === 0)
-			errors.purpose = t("dashboard.form.errors.required");
-		if (!HTTPS_URL_RE.test(form.targetUrl.trim()))
-			errors.targetUrl = t("dashboard.listing.errors.httpsUrl");
-		if (form.licenseId.trim().length === 0)
-			errors.licenseId = t("dashboard.form.errors.required");
-		for (const key of ["authorUrl", "presenterUrl"] as const) {
-			const value = form[key].trim();
-			if (value.length > 0 && !HTTPS_URL_RE.test(value)) {
-				errors[key] = t("dashboard.listing.errors.httpsUrl");
+		) => {
+			const value = event.target.value;
+			setFieldErrors((previous) => {
+				if (!previous[key] && !previous.form) return previous;
+				const next = { ...previous };
+				delete next[key];
+				delete next.form;
+				return next;
+			});
+			if (
+				key === "canonicalUrl" ||
+				key === "originalAuthor" ||
+				(key === "platforms" && stage === "source")
+			) {
+				lookupSequence.current += 1;
+				setLookup(null);
+				setLookupError(null);
+				checkedUrl.current = null;
+				setLookupPending(false);
 			}
-		}
-		if (!agree) errors.agree = t("dashboard.form.errors.agree");
-		return errors;
-	};
+			setForm((prev) => ({ ...prev, [key]: value }));
+		};
+
+	const validate = (requireConsent = true) =>
+		validateListing(
+			form,
+			editing,
+			checkedUrl.current,
+			lookup,
+			agree,
+			requireConsent,
+			t,
+		);
 
 	/**
 	 * Dedupe probe (Issue #1188): asks the publisher whether the canonical
@@ -637,37 +673,59 @@ export function ListingForm({
 	 */
 	const runLookup = async () => {
 		const url = form.canonicalUrl.trim();
-		if (!HTTPS_URL_RE.test(url)) {
+		if (
+			!httpsUrl(url) ||
+			(!editing &&
+				(!form.originalAuthor.trim() || splitList(form.platforms).length === 0))
+		) {
 			setFieldErrors((prev) => ({
 				...prev,
-				canonicalUrl: t("dashboard.listing.errors.httpsUrl"),
+				...(!httpsUrl(url)
+					? { canonicalUrl: t("dashboard.listing.errors.httpsUrl") }
+					: {}),
+				...(!form.originalAuthor.trim()
+					? { originalAuthor: t("dashboard.form.errors.required") }
+					: {}),
+				...(splitList(form.platforms).length === 0
+					? { platforms: t("dashboard.form.errors.required") }
+					: {}),
 			}));
 			return;
 		}
+		const sequence = ++lookupSequence.current;
 		setLookupPending(true);
 		setLookupError(null);
 		setLookup(null);
 		try {
 			const result = await publisher.lookupListing({ url });
+			if (sequence !== lookupSequence.current) return;
 			setLookup({
 				...result,
 				matches: editing
 					? result.matches.filter((m) => m.packageId !== pkg.packageId)
 					: result.matches,
 			});
+			checkedUrl.current = url;
+			if (!editing && result.matches.length === 0) setStage("details");
 		} catch (cause) {
+			if (sequence !== lookupSequence.current) return;
 			setLookupError(describeApiError(t, cause));
 		} finally {
-			setLookupPending(false);
+			setLookupPending((pending) =>
+				sequence === lookupSequence.current ? false : pending,
+			);
 		}
 	};
 
 	const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
+		if (!editing && stage !== "preview") return;
+		if (submitting.current) return;
 		const errors = validate();
 		setFieldErrors(errors);
 		setSubmitError(null);
 		if (Object.keys(errors).length > 0) return;
+		submitting.current = true;
 		setPending(true);
 		try {
 			const request = buildCreateRequest(form, pkg);
@@ -682,121 +740,145 @@ export function ListingForm({
 		} catch (cause) {
 			setSubmitError(describeApiError(t, cause));
 		} finally {
+			submitting.current = false;
 			setPending(false);
 		}
 	};
 
-	return (
-		<Surface variant="default" padding="md">
-			<form
-				className={stack({ gap: 3 })}
+	if (!editing && stage === "source") {
+		return (
+			<ListingSourceStep
+				form={form}
+				errors={fieldErrors}
+				relation={relation}
+				setField={setField}
+				lookup={lookup}
+				lookupPending={lookupPending}
+				lookupError={lookupError}
+				runLookup={runLookup}
+				onBack={onBack}
+			/>
+		);
+	}
+
+	if (!editing && stage === "preview") {
+		return (
+			<ListingPreviewStep
+				form={form}
+				thirdParty={form.relation === "third-party"}
+				agree={agree}
+				setAgree={setAgree}
+				pending={pending}
 				onSubmit={handleSubmit}
-				aria-label={t(
-					editing
-						? "dashboard.listing.editFormLabel"
-						: "dashboard.listing.formLabel",
-				)}
-			>
-				<h2 className={s.h3}>
-					{editing
-						? t("dashboard.listing.editTitle")
-						: t("dashboard.listing.title")}
-				</h2>
-				<p className={s.body}>
-					{editing
-						? t("dashboard.listing.editLead")
-						: t("dashboard.listing.lead")}
-				</p>
-				<ListingFields
-					form={form}
-					editing={editing}
-					fieldErrors={fieldErrors}
-					setField={setField}
-					setForm={setForm}
-				/>
-				<div className={stack({ gap: 1 })}>
-					<div>
-						<Button
-							type="button"
-							variant="secondary"
-							onClick={runLookup}
-							disabled={
-								lookupPending || !HTTPS_URL_RE.test(form.canonicalUrl.trim())
-							}
-						>
-							{lookupPending
-								? t("dashboard.listing.lookupChecking")
-								: t("dashboard.listing.lookupButton")}
-						</Button>
+				onBack={() => {
+					setAgree(false);
+					setSubmitError(null);
+					setStage("details");
+				}}
+				error={submitError}
+				fieldError={fieldErrors.form}
+			/>
+		);
+	}
+
+	return (
+		<div
+			className={
+				!editing
+					? css({ maxWidth: "32.5rem", paddingBlock: "2rem 5rem" })
+					: undefined
+			}
+		>
+			{!editing ? <ListingDetailsHeading relation={relation} /> : null}
+			<Surface variant={editing ? "default" : "raised"} padding="md">
+				<form
+					className={stack({ gap: 2, align: "stretch" })}
+					onSubmit={handleSubmit}
+					noValidate={!editing}
+					aria-label={t(
+						editing
+							? "dashboard.listing.editFormLabel"
+							: "dashboard.listing.formLabel",
+					)}
+				>
+					{editing ? (
+						<>
+							<h2 className={s.h3}>{t("dashboard.listing.editTitle")}</h2>
+							<p className={s.body}>{t("dashboard.listing.editLead")}</p>
+						</>
+					) : null}
+					{!editing ? (
+						<ListingSourceReadback
+							canonicalUrl={form.canonicalUrl}
+							originalAuthor={form.originalAuthor}
+						/>
+					) : null}
+					<ListingFields
+						form={form}
+						editing={editing}
+						lockedSource={!editing}
+						fieldErrors={fieldErrors}
+						setField={setField}
+						setForm={setForm}
+					/>
+					{editing ? (
+						<ListingEditActions
+							canLookup={Boolean(httpsUrl(form.canonicalUrl))}
+							lookupPending={lookupPending}
+							lookupError={lookupError}
+							lookup={lookup}
+							runLookup={runLookup}
+							agree={agree}
+							setAgree={setAgree}
+							agreeError={fieldErrors.agree}
+							pending={pending}
+						/>
+					) : null}
+					<div className={cluster({ gap: 2 })}>
+						{editing ? null : (
+							<>
+								<Button
+									type="button"
+									variant="primary"
+									uiSize="lg"
+									onClick={() => {
+										const errors = validate(false);
+										setFieldErrors(errors);
+										if (Object.keys(errors).length === 0) {
+											setAgree(false);
+											setStage("preview");
+										}
+									}}
+								>
+									{t("dashboard.workspace.preview")}
+								</Button>
+								<Button
+									type="button"
+									variant="secondary"
+									uiSize="lg"
+									onClick={() => {
+										setAgree(false);
+										setSubmitError(null);
+										setStage("source");
+									}}
+								>
+									{t("dashboard.workspace.back")}
+								</Button>
+							</>
+						)}
 					</div>
-					{lookupError ? (
+					{fieldErrors.form ? (
 						<Notice tone="error" role="alert">
-							{lookupError}
+							{fieldErrors.form}
 						</Notice>
 					) : null}
-					{lookup ? (
-						lookup.matches.length === 0 ? (
-							<p className={s.muted}>{t("dashboard.listing.lookupNone")}</p>
-						) : (
-							<Notice tone="warning">
-								<p>{t("dashboard.listing.lookupFound")}</p>
-								<ul>
-									{lookup.matches.map((match) => (
-										<li key={match.contentId}>
-											{match.title ?? match.contentId}
-											{match.manageable
-												? ` — ${t("dashboard.listing.lookupManageable")}`
-												: ""}
-										</li>
-									))}
-								</ul>
-							</Notice>
-						)
+					{submitError ? (
+						<Notice tone="error" role="alert">
+							{submitError}
+						</Notice>
 					) : null}
-				</div>
-				<div className={stack({ gap: 1 })}>
-					<Checkbox
-						label={t("dashboard.form.agreeLabel")}
-						checked={agree}
-						onChange={(event) => setAgree(event.target.checked)}
-					/>
-					<p className={s.muted}>
-						<Trans
-							i18nKey="dashboard.listing.agreeHint"
-							ns="web"
-							components={{
-								// biome-ignore lint/a11y/useAnchorContent: link text is injected by <Trans>
-								1: <a className={s.link} href="/submission" />,
-								// biome-ignore lint/a11y/useAnchorContent: link text is injected by <Trans>
-								2: <a className={s.link} href="/terms" />,
-							}}
-						/>
-					</p>
-					{fieldErrors.agree ? (
-						<span className={fieldErrorClass}>{fieldErrors.agree}</span>
-					) : null}
-				</div>
-				<div className={cluster({ gap: 2 })}>
-					<Button type="submit" variant="primary" disabled={pending}>
-						{pending
-							? t(
-									editing
-										? "dashboard.listing.saving"
-										: "dashboard.listing.submitting",
-								)
-							: t(
-									editing
-										? "dashboard.listing.save"
-										: "dashboard.listing.submit",
-								)}
-					</Button>
-				</div>
-				{submitError ? (
-					<Notice tone="error" role="alert">
-						{submitError}
-					</Notice>
-				) : null}
-			</form>
-		</Surface>
+				</form>
+			</Surface>
+		</div>
 	);
 }

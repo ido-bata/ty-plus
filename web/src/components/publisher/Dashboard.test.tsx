@@ -27,11 +27,16 @@ import type { AuthClient } from "../../lib/api/auth";
 import { ApiError } from "../../lib/api/http";
 import type { PublisherClient } from "../../lib/api/publisher";
 import "../../i18n";
+import { AccountBar } from "./AccountBar";
 import { Dashboard } from "./Dashboard";
+import { destination } from "./navigation";
 
 // vitest runs without globals, so @testing-library/react cannot
 // auto-register cleanup — unmount explicitly between tests.
-afterEach(cleanup);
+afterEach(() => {
+	cleanup();
+	vi.restoreAllMocks();
+});
 
 const TEST_TIMEOUT = 20_000;
 
@@ -151,7 +156,78 @@ function makePublisher(
 	};
 }
 
+async function openPackage(title = "Grain Overlay") {
+	fireEvent.click(await screen.findByRole("button", { name: title }));
+}
+
+async function openPublishForm() {
+	fireEvent.click(
+		await screen.findByRole("button", { name: "New submission" }),
+	);
+	fireEvent.click(screen.getByRole("radio", { name: "My work" }));
+	fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+}
+
 describe("Dashboard auth guard", () => {
+	it("validates dashboard destinations", () => {
+		expect(
+			destination({ view: "manage", packageId: "abc", ignored: "x" }),
+		).toEqual({ view: "manage", packageId: "abc" });
+		expect(destination({ view: "manage", packageId: "" })).toEqual({
+			view: "packages",
+		});
+		expect(destination({ view: "introduce", packageId: "abc" })).toEqual({
+			view: "introduce",
+		});
+		expect(destination({ view: "unknown" })).toEqual({ view: "packages" });
+	});
+	itTimed(
+		"keeps forms unmounted while the session loads and after sign out",
+		async () => {
+			let resolveSession!: (principal: CreatorPrincipal) => void;
+			const auth = makeAuth({
+				getSession: () =>
+					new Promise((resolve) => {
+						resolveSession = resolve;
+					}),
+			});
+			render(
+				<Dashboard
+					auth={auth}
+					publisher={makePublisher()}
+					renderHeader={({ principal, auth: client, onSignedOut }) =>
+						principal ? (
+							<AccountBar
+								principal={principal}
+								auth={client}
+								onSignedOut={onSignedOut}
+							/>
+						) : null
+					}
+				/>,
+			);
+			expect(screen.getByRole("status").textContent).toMatch(
+				/Checking your session/,
+			);
+			expect(
+				screen.queryByRole("form", { name: "Publish package form" }),
+			).toBeNull();
+			resolveSession(PRINCIPAL);
+			await screen.findByText("Grain Overlay");
+			expect(
+				screen.getByRole("group", { name: `Signed in as ${PRINCIPAL.handle}` }),
+			).toBeTruthy();
+			await openPublishForm();
+			expect(
+				screen.getByRole("form", { name: "Publish package form" }),
+			).toBeTruthy();
+			fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+			await screen.findByRole("link", { name: "Sign in with GitHub" });
+			expect(
+				screen.queryByRole("form", { name: "Publish package form" }),
+			).toBeNull();
+		},
+	);
 	itTimed(
 		"shows Google and GitHub sign-in prompts when unauthenticated",
 		async () => {
@@ -201,22 +277,235 @@ describe("Dashboard auth guard", () => {
 });
 
 describe("Dashboard package management", () => {
+	itTimed("places the skip target after publisher navigation", async () => {
+		render(
+			<Dashboard
+				auth={makeAuth()}
+				publisher={makePublisher()}
+				renderHeader={() => <nav aria-label="Publisher navigation" />}
+			/>,
+		);
+		await screen.findByRole("button", { name: "Grain Overlay" });
+		const target = document.getElementById("main");
+		expect(target?.getAttribute("tabindex")).toBe("-1");
+		expect(
+			screen
+				.getByRole("navigation", { name: "Publisher navigation" })
+				.compareDocumentPosition(target as Node) &
+				Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy();
+		expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+	});
+
+	itTimed(
+		"shows a manual canonical URL on clipboard denial for public packages",
+		async () => {
+			vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(
+				new Error("denied"),
+			);
+			const held = {
+				...PUBLISHED,
+				packageId: "held-id",
+				title: "Held work",
+				held: true,
+			};
+			const publisher = makePublisher({
+				listPackages: async () => ({
+					...LIST,
+					items: [PUBLISHED, held],
+					total: 2,
+				}),
+			});
+			render(<Dashboard auth={makeAuth()} publisher={publisher} />);
+			fireEvent.click(
+				await screen.findByRole("button", {
+					name: "Copy public link for Grain Overlay",
+				}),
+			);
+			expect(
+				((await screen.findByLabelText("Share URL")) as HTMLInputElement).value,
+			).toBe(`${window.location.origin}/catalog/grain-overlay`);
+			expect(
+				screen.queryByRole("button", {
+					name: "Copy public link for Held work",
+				}),
+			).toBeNull();
+			await openPackage();
+			expect(
+				screen.getByText(`${window.location.origin}/catalog/grain-overlay`),
+			).toBeTruthy();
+			expect(
+				screen
+					.getByRole("link", { name: "Open public listing" })
+					.getAttribute("href"),
+			).toBe("/catalog/grain-overlay");
+		},
+	);
+
+	itTimed("hides copied URL feedback after a package is revoked", async () => {
+		vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(
+			new Error("denied"),
+		);
+		render(<Dashboard auth={makeAuth()} publisher={makePublisher()} />);
+		fireEvent.click(
+			await screen.findByRole("button", {
+				name: "Copy public link for Grain Overlay",
+			}),
+		);
+		expect(await screen.findByLabelText("Share URL")).toBeTruthy();
+		await openPackage();
+		fireEvent.click(
+			screen.getByRole("button", { name: "Stop publishing listing…" }),
+		);
+		fireEvent.click(
+			screen.getByRole("checkbox", { name: /rights to this content/ }),
+		);
+		fireEvent.click(screen.getByRole("button", { name: "Confirm revoke" }));
+		await screen.findByRole("cell", { name: "Revoked" });
+		fireEvent.click(screen.getByRole("button", { name: "Packages" }));
+		expect(screen.queryByLabelText("Share URL")).toBeNull();
+		expect(
+			screen.queryByRole("button", {
+				name: "Copy public link for Grain Overlay",
+			}),
+		).toBeNull();
+	});
+
+	itTimed(
+		"filters held packages separately and searches by ID across detail navigation",
+		async () => {
+			const held = {
+				...PUBLISHED,
+				held: true,
+				packageId: "held-id",
+				contentId: "held-work",
+				title: "Held work",
+			};
+			const publisher = makePublisher({
+				listPackages: async () => ({
+					...LIST,
+					items: [PUBLISHED, held],
+					total: 2,
+				}),
+			});
+			render(<Dashboard auth={makeAuth()} publisher={publisher} />);
+			await screen.findByRole("button", { name: "Held work" });
+			expect(screen.getByRole("button", { name: "Published 1" })).toBeTruthy();
+			expect(screen.getByRole("button", { name: "On hold 1" })).toBeTruthy();
+			fireEvent.change(screen.getByLabelText("Search packages"), {
+				target: { value: "held-id" },
+			});
+			expect(
+				screen.queryByRole("button", { name: "Grain Overlay" }),
+			).toBeNull();
+			await openPackage("Held work");
+			expect(screen.getByText("held-work")).toBeTruthy();
+			expect(
+				screen.queryByRole("link", { name: "Open public listing" }),
+			).toBeNull();
+			fireEvent.click(screen.getByRole("button", { name: "Packages" }));
+			expect(
+				(screen.getByLabelText("Search packages") as HTMLInputElement).value,
+			).toBe("held-id");
+			expect(screen.getByRole("button", { name: "Held work" })).toBeTruthy();
+		},
+	);
+
+	itTimed(
+		"rejects creator deep links to administrator listing creation",
+		async () => {
+			const publisher = makePublisher();
+			render(
+				<Dashboard
+					auth={makeAuth()}
+					publisher={publisher}
+					current={{ view: "introduce" }}
+				/>,
+			);
+			expect((await screen.findByRole("alert")).textContent).toContain(
+				"You do not have permission",
+			);
+			expect(screen.queryByLabelText("Canonical distribution URL")).toBeNull();
+			expect(
+				publisher.calls.some((call) => call.method === "createListing"),
+			).toBe(false);
+		},
+	);
+	itTimed(
+		"does not substitute a package for an unknown deep-link ID",
+		async () => {
+			render(
+				<Dashboard
+					auth={makeAuth()}
+					publisher={makePublisher()}
+					current={{ view: "manage", packageId: "missing" }}
+				/>,
+			);
+			expect(await screen.findByRole("alert")).toBeTruthy();
+			expect(
+				screen.queryByRole("button", { name: "Stop publishing listing…" }),
+			).toBeNull();
+			expect(
+				screen.queryByRole("heading", { name: "Grain Overlay" }),
+			).toBeNull();
+		},
+	);
+
+	itTimed(
+		"supports keyboard relationship selection and skips unavailable introduction",
+		async () => {
+			const publisher = makePublisher();
+			render(<Dashboard auth={makeAuth()} publisher={publisher} />);
+			fireEvent.click(
+				await screen.findByRole("button", { name: "New submission" }),
+			);
+			const own = screen.getByRole("radio", { name: "My work" });
+			own.focus();
+			fireEvent.keyDown(own, { key: "ArrowDown" });
+			expect(
+				screen
+					.getByRole("radio", { name: "Someone else's work · redistribute" })
+					.getAttribute("aria-checked"),
+			).toBe("true");
+			expect(
+				(
+					screen.getByRole("radio", {
+						name: "Someone else's work · introduce the original",
+					}) as HTMLButtonElement
+				).disabled,
+			).toBe(true);
+			expect(publisher.calls.map((call) => call.method)).toEqual([
+				"listPackages",
+			]);
+		},
+	);
+
 	itTimed("lists packages with their contract statuses", async () => {
 		const publisher = makePublisher();
 		render(<Dashboard auth={makeAuth()} publisher={publisher} />);
 		expect(await screen.findByText("Grain Overlay")).toBeTruthy();
 		expect(screen.getByText("Published")).toBeTruthy();
 		expect(screen.getByText("v1.2.0")).toBeTruthy();
-		expect(screen.getByText("grain-overlay")).toBeTruthy();
+		expect(screen.queryByText("grain-overlay")).toBeNull();
+		fireEvent.change(screen.getByLabelText("Search packages"), {
+			target: { value: "grain-overlay" },
+		});
+		expect(screen.getByRole("button", { name: "Grain Overlay" })).toBeTruthy();
 	});
 
 	itTimed("revokes a published package only after attestation", async () => {
 		const publisher = makePublisher();
 		render(<Dashboard auth={makeAuth()} publisher={publisher} />);
 		await screen.findByText("Grain Overlay");
+		await openPackage();
 
-		fireEvent.click(screen.getByRole("button", { name: "Revoke" }));
-		const confirm = screen.getByRole("button", {
+		fireEvent.click(
+			screen.getByRole("button", { name: "Stop publishing listing…" }),
+		);
+		expect(document.activeElement).toBe(
+			screen.getByRole("checkbox", { name: /rights to this content/ }),
+		);
+		let confirm = screen.getByRole("button", {
 			name: "Confirm revoke",
 		});
 		expect((confirm as HTMLButtonElement).disabled).toBe(true);
@@ -228,6 +517,20 @@ describe("Dashboard package management", () => {
 		);
 		expect((confirm as HTMLButtonElement).disabled).toBe(false);
 
+		fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+		expect(screen.queryByRole("button", { name: "Confirm revoke" })).toBeNull();
+		expect(document.activeElement).toBe(
+			screen.getByRole("button", { name: "Stop publishing listing…" }),
+		);
+		fireEvent.click(
+			screen.getByRole("button", { name: "Stop publishing listing…" }),
+		);
+		confirm = screen.getByRole("button", { name: "Confirm revoke" });
+		expect((confirm as HTMLButtonElement).disabled).toBe(true);
+		fireEvent.click(
+			screen.getByRole("checkbox", { name: /rights to this content/ }),
+		);
+		expect((confirm as HTMLButtonElement).disabled).toBe(false);
 		fireEvent.click(confirm);
 		await waitFor(() => {
 			expect(
@@ -238,13 +541,15 @@ describe("Dashboard package management", () => {
 				),
 			).toBe(true);
 		});
-		expect(await screen.findByText("Revoked")).toBeTruthy();
+		expect(await screen.findByRole("cell", { name: "Revoked" })).toBeTruthy();
 	});
 
 	itTimed("syncs and publishes a GitHub release source", async () => {
 		const publisher = makePublisher();
 		render(<Dashboard auth={makeAuth()} publisher={publisher} />);
 		await screen.findByText("Grain Overlay");
+		await openPackage();
+		fireEvent.click(screen.getByText("Sync & publish from GitHub Releases"));
 
 		// The source form lives inside a <details> on the published package;
 		// scope queries to it so the publish form's identical labels do not
@@ -282,6 +587,8 @@ describe("Dashboard package management", () => {
 		const publisher = makePublisher();
 		render(<Dashboard auth={makeAuth()} publisher={publisher} />);
 		await screen.findByText("Grain Overlay");
+		await openPackage();
+		fireEvent.click(screen.getByText("Sync & publish from GitHub Releases"));
 
 		const repoInput = screen.getByLabelText("Repository (owner/name)");
 		const sourceForm = repoInput.closest("form") as HTMLFormElement;
@@ -313,6 +620,7 @@ describe("Dashboard package management", () => {
 		});
 		render(<Dashboard auth={makeAuth()} publisher={publisher} />);
 		await screen.findByText("Grain Overlay");
+		await openPackage();
 		fireEvent.click(screen.getByRole("button", { name: "Publish" }));
 		await waitFor(() => {
 			expect(
@@ -323,6 +631,380 @@ describe("Dashboard package management", () => {
 				),
 			).toBe(true);
 		});
+	});
+});
+
+describe("Dashboard external listing creation", () => {
+	const adminAuth = () =>
+		makeAuth({ getSession: async () => ({ ...PRINCIPAL, role: "admin" }) });
+	async function startIntroduction() {
+		fireEvent.click(
+			await screen.findByRole("button", { name: "New submission" }),
+		);
+		fireEvent.click(
+			screen.getByRole("radio", {
+				name: "Someone else's work · introduce the original",
+			}),
+		);
+		fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+		fireEvent.change(screen.getByLabelText("Canonical distribution URL"), {
+			target: { value: "https://example.org/source" },
+		});
+		fireEvent.change(screen.getByLabelText("Original author"), {
+			target: { value: "Original Author" },
+		});
+	}
+
+	itTimed(
+		"shows the author title and lead in the author breadcrumb",
+		async () => {
+			render(
+				<Dashboard
+					auth={adminAuth()}
+					publisher={makePublisher()}
+					current={{ view: "author" }}
+				/>,
+			);
+			expect(
+				await screen.findByRole("heading", {
+					name: "List an external distribution",
+				}),
+			).toBeTruthy();
+			const breadcrumb = screen.getByRole("navigation", { name: "Breadcrumb" });
+			expect(
+				within(breadcrumb).getByText("List an external distribution"),
+			).toBeTruthy();
+			expect(
+				within(breadcrumb).queryByText("Introduce someone else's work"),
+			).toBeNull();
+			expect(
+				screen.getByText(/Register an HTTPS distribution URL/),
+			).toBeTruthy();
+			expect(
+				screen.queryByText(/Already listed\? Share the existing page/),
+			).toBeNull();
+		},
+	);
+
+	itTimed(
+		"clears source validation and lookup errors when the source changes",
+		async () => {
+			const publisher = makePublisher({
+				lookupListing: async () => {
+					throw new Error("lookup failed");
+				},
+			});
+			render(
+				<Dashboard
+					auth={adminAuth()}
+					publisher={publisher}
+					current={{ view: "introduce" }}
+				/>,
+			);
+			const url = await screen.findByLabelText("Canonical distribution URL");
+			fireEvent.click(
+				screen.getByRole("button", { name: "Check for duplicates" }),
+			);
+			expect(url.getAttribute("aria-invalid")).toBe("true");
+			fireEvent.change(url, {
+				target: { value: "https://example.org/source" },
+			});
+			expect(url.getAttribute("aria-invalid")).toBe("false");
+			fireEvent.change(screen.getByLabelText("Original author"), {
+				target: { value: "Author" },
+			});
+			fireEvent.click(
+				screen.getByRole("button", { name: "Check for duplicates" }),
+			);
+			expect(await screen.findByRole("alert")).toBeTruthy();
+			fireEvent.change(url, { target: { value: "https://example.org/other" } });
+			expect(screen.queryByRole("alert")).toBeNull();
+		},
+	);
+
+	itTimed("blocks duplicates without creating a listing", async () => {
+		vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(
+			new Error("denied"),
+		);
+		const publisher = makePublisher({
+			lookupListing: async ({ url }) => ({
+				canonicalUrl: url,
+				matches: [
+					{
+						contentId: "already",
+						packageId: "already",
+						title: "Existing",
+						status: "published",
+						manageable: false,
+					},
+					{
+						contentId: "draft-work",
+						title: "Draft work",
+						status: "draft",
+						manageable: true,
+					},
+				],
+			}),
+		});
+		render(<Dashboard auth={adminAuth()} publisher={publisher} />);
+		await startIntroduction();
+		fireEvent.click(
+			screen.getByRole("button", { name: "Check for duplicates" }),
+		);
+		expect(await screen.findByText("Existing")).toBeTruthy();
+		expect(
+			screen.getByRole("link", { name: "Existing" }).getAttribute("href"),
+		).toBe("/catalog/already");
+		expect(screen.queryByRole("link", { name: "Draft work" })).toBeNull();
+		fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
+		expect(
+			((await screen.findByLabelText("Share URL")) as HTMLInputElement).value,
+		).toBe(`${window.location.origin}/catalog/already`);
+		expect(screen.queryByLabelText("Content ID")).toBeNull();
+		expect(
+			publisher.calls.filter((call) => call.method === "createListing"),
+		).toHaveLength(0);
+	});
+
+	itTimed(
+		"ignores stale lookup responses after the source changes",
+		async () => {
+			let resolveLookup!: (
+				value: Awaited<ReturnType<PublisherClient["lookupListing"]>>,
+			) => void;
+			const publisher = makePublisher({
+				lookupListing: () =>
+					new Promise((resolve) => {
+						resolveLookup = resolve;
+					}),
+			});
+			render(<Dashboard auth={adminAuth()} publisher={publisher} />);
+			await startIntroduction();
+			fireEvent.click(
+				screen.getByRole("button", { name: "Check for duplicates" }),
+			);
+			await waitFor(() => expect(typeof resolveLookup).toBe("function"));
+			fireEvent.change(screen.getByLabelText("Canonical distribution URL"), {
+				target: { value: "https://example.org/new" },
+			});
+			resolveLookup({
+				canonicalUrl: "https://example.org/source",
+				matches: [],
+			});
+			await waitFor(() =>
+				expect(
+					screen.getByLabelText("Canonical distribution URL"),
+				).toBeTruthy(),
+			);
+			expect(screen.queryByLabelText("Content ID")).toBeNull();
+			expect(
+				publisher.calls.filter((call) => call.method === "createListing"),
+			).toHaveLength(0);
+		},
+	);
+
+	itTimed(
+		"requires lookup, validated preview and consent while preserving edited values",
+		async () => {
+			let attempts = 0;
+			let complete!: (record: PackageRecord) => void;
+			const publisher = makePublisher({
+				createListing: async () => {
+					attempts += 1;
+					if (attempts === 1) throw new Error("Temporary failure");
+					return new Promise((resolve) => {
+						complete = resolve;
+					});
+				},
+			});
+			render(<Dashboard auth={adminAuth()} publisher={publisher} />);
+			await startIntroduction();
+			expect(
+				publisher.calls.filter((call) => call.method === "createListing"),
+			).toHaveLength(0);
+			fireEvent.click(
+				screen.getByRole("button", { name: "Check for duplicates" }),
+			);
+			const contentId = await screen.findByLabelText("Content ID");
+			expect((contentId as HTMLInputElement).required).toBe(true);
+			expect(
+				(screen.getByLabelText("Title") as HTMLInputElement).required,
+			).toBe(true);
+			expect(
+				screen.queryByText(/Optional\. Leave blank to derive one/),
+			).toBeNull();
+			expect(screen.getByLabelText("Description").getAttribute("rows")).toBe(
+				"2",
+			);
+			expect(screen.getByLabelText("Purpose").getAttribute("rows")).toBe("2");
+			fireEvent.change(contentId, { target: { value: "sample-tool" } });
+			fireEvent.change(screen.getByLabelText("Version"), {
+				target: { value: "1.0.3" },
+			});
+			fireEvent.change(screen.getByLabelText("Title"), {
+				target: { value: "Sample tool" },
+			});
+			fireEvent.change(screen.getByLabelText("Description"), {
+				target: { value: "A useful tool" },
+			});
+			fireEvent.change(screen.getByLabelText("Purpose"), {
+				target: { value: "Useful purpose" },
+			});
+			fireEvent.change(screen.getByLabelText("Target URL"), {
+				target: { value: "https://example.org/source" },
+			});
+			fireEvent.change(screen.getByLabelText("License ID"), {
+				target: { value: "MIT" },
+			});
+			fireEvent.submit(
+				screen.getByRole("form", { name: "External listing form" }),
+			);
+			expect(
+				publisher.calls.filter((call) => call.method === "createListing"),
+			).toHaveLength(0);
+			fireEvent.click(screen.getByText("Details"));
+			const licenseUrl = screen.getByLabelText("License URL");
+			for (const invalid of [
+				"http://example.org/license",
+				"https://",
+				"https://[:::]",
+			]) {
+				fireEvent.change(licenseUrl, { target: { value: invalid } });
+				fireEvent.click(
+					screen.getByRole("button", { name: "Review before creating" }),
+				);
+				expect(licenseUrl.getAttribute("aria-invalid")).toBe("true");
+				expect(screen.queryByText("Creator preview")).toBeNull();
+			}
+			fireEvent.change(licenseUrl, {
+				target: { value: "https://example.org/license" },
+			});
+			expect(licenseUrl.getAttribute("aria-invalid")).toBe("false");
+			fireEvent.click(
+				screen.getByRole("button", { name: "Review before creating" }),
+			);
+			expect(screen.getAllByText("Sample tool 1.0.3")).toHaveLength(2);
+			expect(screen.getByText("Creator preview")).toBeTruthy();
+			expect(screen.getByText("Example public view")).toBeTruthy();
+			expect(screen.getAllByText(/After Effects · Script/)).toHaveLength(2);
+			expect(screen.getByText("Original author: Original Author")).toBeTruthy();
+			expect(screen.getByText("Presenter: Not specified")).toBeTruthy();
+			expect(
+				screen.queryByText(/A consent record is stored for this publish/),
+			).toBeNull();
+			for (const link of screen.getAllByRole("link", {
+				name: "Open original",
+			})) {
+				expect(link.getAttribute("target")).toBe("_blank");
+			}
+			expect(
+				(
+					screen.getByRole("button", {
+						name: "Create listing draft",
+					}) as HTMLButtonElement
+				).disabled,
+			).toBe(true);
+			fireEvent.click(screen.getByRole("button", { name: "Back to edit" }));
+			expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe(
+				"Sample tool",
+			);
+			fireEvent.click(
+				screen.getByRole("button", { name: "Review before creating" }),
+			);
+			expect(
+				(
+					screen.getByRole("checkbox", {
+						name: /I agree to the submission policy/,
+					}) as HTMLInputElement
+				).checked,
+			).toBe(false);
+			fireEvent.click(
+				screen.getByRole("checkbox", {
+					name: /I agree to the submission policy/,
+				}),
+			);
+			expect(
+				(
+					screen.getByRole("button", {
+						name: "Create listing draft",
+					}) as HTMLButtonElement
+				).disabled,
+			).toBe(false);
+			fireEvent.click(
+				screen.getByRole("button", { name: "Create listing draft" }),
+			);
+			expect(await screen.findByRole("alert")).toBeTruthy();
+			expect(screen.getAllByText("Sample tool 1.0.3")).toHaveLength(2);
+			fireEvent.click(screen.getByRole("button", { name: "Back to edit" }));
+			expect(screen.queryByRole("alert")).toBeNull();
+			fireEvent.click(
+				screen.getByRole("button", { name: "Review before creating" }),
+			);
+			fireEvent.click(
+				screen.getByRole("checkbox", {
+					name: /I agree to the submission policy/,
+				}),
+			);
+			fireEvent.click(
+				screen.getByRole("button", { name: "Create listing draft" }),
+			);
+			await waitFor(() => expect(typeof complete).toBe("function"));
+			expect(
+				(
+					screen.getByRole("checkbox", {
+						name: /I agree to the submission policy/,
+					}) as HTMLInputElement
+				).disabled,
+			).toBe(true);
+			expect(
+				(
+					screen.getByRole("button", {
+						name: "Back to edit",
+					}) as HTMLButtonElement
+				).disabled,
+			).toBe(true);
+			complete(DRAFT);
+			await waitFor(() =>
+				expect(
+					publisher.calls.filter((call) => call.method === "createListing"),
+				).toHaveLength(2),
+			);
+			expect(
+				publisher.calls.find((call) => call.method === "createListing")
+					?.args[0],
+			).toMatchObject({
+				title: "Sample tool",
+				listing: {
+					relation: "third-party",
+					canonicalUrl: "https://example.org/source",
+					originalAuthor: "Original Author",
+				},
+			});
+		},
+	);
+
+	itTimed("clears a workspace on an expired action session", async () => {
+		const publisher = makePublisher({
+			revokePackage: async () => {
+				throw new ApiError(401, "unauthenticated", "Expired");
+			},
+		});
+		render(<Dashboard auth={makeAuth()} publisher={publisher} />);
+		await openPackage();
+		fireEvent.click(
+			screen.getByRole("button", { name: "Stop publishing listing…" }),
+		);
+		fireEvent.click(
+			screen.getByRole("checkbox", { name: /rights to this content/ }),
+		);
+		fireEvent.click(screen.getByRole("button", { name: "Confirm revoke" }));
+		await screen.findByRole("link", { name: "Sign in with GitHub" });
+		expect(
+			screen.queryByRole("button", { name: "Stop publishing listing…" }),
+		).toBeNull();
+		expect(
+			screen.queryByRole("form", { name: "Publish package form" }),
+		).toBeNull();
 	});
 });
 
@@ -395,6 +1077,7 @@ describe("Dashboard listing edits", () => {
 			});
 			render(<Dashboard auth={adminAuth()} publisher={publisher} />);
 			await screen.findByText(published.title);
+			await openPackage(published.title);
 			fireEvent.click(screen.getByText("Edit listing details"));
 			const element = screen.getByRole("form", {
 				name: "Edit external listing",
@@ -416,11 +1099,9 @@ describe("Dashboard listing edits", () => {
 			expect((form.getByLabelText("Platforms") as HTMLInputElement).value).toBe(
 				"premiere, pro, davinci-resolve",
 			);
-			expect(form.getByLabelText("Description").id).not.toBe(
-				screen
-					.getByRole("form", { name: "External listing form" })
-					.querySelector('[name="description"]')?.id,
-			);
+			expect(
+				screen.queryByRole("form", { name: "External listing form" }),
+			).toBeNull();
 			fireEvent.click(
 				form.getByRole("checkbox", {
 					name: "I have the right to distribute this content",
@@ -475,6 +1156,7 @@ describe("Dashboard listing edits", () => {
 		});
 		render(<Dashboard auth={adminAuth()} publisher={publisher} />);
 		await screen.findByText(draft.title);
+		await openPackage(draft.title);
 		fireEvent.click(screen.getByText("Edit listing details"));
 		const form = within(
 			screen.getByRole("form", { name: "Edit external listing" }),
@@ -514,35 +1196,27 @@ describe("Dashboard listing edits", () => {
 				}),
 			});
 			render(<Dashboard auth={makeAuth()} publisher={publisher} />);
-			const draftRow = (await screen.findByText("Draft listing")).closest(
-				"li",
-			) as HTMLLIElement;
-			const liveRow = screen
-				.getByText("Live listing")
-				.closest("li") as HTMLLIElement;
-			const zipRow = screen
-				.getByText("ZIP draft")
-				.closest("li") as HTMLLIElement;
+			await screen.findByText("Draft listing");
 			expect(
 				screen.queryByRole("form", { name: "External listing form" }),
 			).toBeNull();
-			for (const row of [draftRow, liveRow]) {
-				expect(within(row).queryByText("Edit listing details")).toBeNull();
-				expect(within(row).queryByText("SNS links")).toBeNull();
-				expect(
-					within(row).queryByRole("button", { name: "Publish" }),
-				).toBeNull();
+			expect(
+				screen.queryByRole("form", { name: "Publish package form" }),
+			).toBeNull();
+			for (const title of ["Draft listing", "Live listing"]) {
+				await openPackage(title);
+				expect(screen.queryByText("Edit listing details")).toBeNull();
+				expect(screen.queryByText("SNS links")).toBeNull();
+				expect(screen.queryByRole("button", { name: "Publish" })).toBeNull();
+				if (title === "Live listing")
+					expect(
+						screen.getByRole("button", { name: "Stop publishing listing…" }),
+					).toBeTruthy();
+				fireEvent.click(screen.getByRole("button", { name: "Packages" }));
 			}
-			expect(
-				within(liveRow).getByRole("button", { name: "Revoke" }),
-			).toBeTruthy();
-			expect(
-				within(zipRow).getByRole("button", { name: "Publish" }),
-			).toBeTruthy();
-			expect(within(zipRow).getByText("SNS links")).toBeTruthy();
-			expect(
-				screen.getByRole("form", { name: "Publish package form" }),
-			).toBeTruthy();
+			await openPackage("ZIP draft");
+			expect(screen.getByRole("button", { name: "Publish" })).toBeTruthy();
+			expect(screen.getByText("SNS links")).toBeTruthy();
 		},
 	);
 });
@@ -582,10 +1256,31 @@ describe("Dashboard ZIP publish form", () => {
 		}
 	}
 
+	itTimed(
+		"keeps a visited form's input when navigating back and forward",
+		async () => {
+			render(<Dashboard auth={makeAuth()} publisher={makePublisher()} />);
+			await screen.findByText("Grain Overlay");
+			expect(
+				screen.queryByRole("form", { name: "Publish package form" }),
+			).toBeNull();
+			await openPublishForm();
+			fireEvent.change(publishForm().getByLabelText("Title"), {
+				target: { value: "Unfinished work" },
+			});
+			fireEvent.click(screen.getByRole("button", { name: "Back" }));
+			fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+			expect(
+				(publishForm().getByLabelText("Title") as HTMLInputElement).value,
+			).toBe("Unfinished work");
+		},
+	);
+
 	itTimed("blocks submission without an archive", async () => {
 		const publisher = makePublisher();
 		render(<Dashboard auth={makeAuth()} publisher={publisher} />);
 		await screen.findByText("Grain Overlay");
+		await openPublishForm();
 		fillRequiredFields();
 		fireEvent.click(screen.getByRole("button", { name: "Create & upload" }));
 		expect(
@@ -604,6 +1299,7 @@ describe("Dashboard ZIP publish form", () => {
 			const publisher = makePublisher();
 			render(<Dashboard auth={makeAuth()} publisher={publisher} />);
 			await screen.findByText("Grain Overlay");
+			await openPublishForm();
 			fillRequiredFields({ agree: false });
 
 			const zip = new File(
@@ -645,6 +1341,7 @@ describe("Dashboard ZIP publish form", () => {
 		});
 		render(<Dashboard auth={makeAuth()} publisher={publisher} />);
 		await screen.findByText("Grain Overlay");
+		await openPublishForm();
 		fillRequiredFields();
 
 		// A plain payload ZIP is enough: the form injects the manifest
@@ -755,6 +1452,11 @@ describe("Dashboard package update & cleanup lifecycle", () => {
 			});
 			render(<Dashboard auth={makeAuth()} publisher={publisher} />);
 			await screen.findByText("Grain Overlay");
+			await openPackage();
+			const newVersion = screen.getByRole("button", { name: "New version" });
+			expect(newVersion.getAttribute("aria-expanded")).toBe("false");
+			fireEvent.click(newVersion);
+			expect(newVersion.getAttribute("aria-expanded")).toBe("true");
 
 			const form = updateForm();
 			await pickZip(form);
@@ -818,6 +1520,8 @@ describe("Dashboard package update & cleanup lifecycle", () => {
 			});
 			render(<Dashboard auth={makeAuth()} publisher={publisher} />);
 			await screen.findByText("Grain Overlay");
+			await openPackage();
+			fireEvent.click(screen.getByText("New version"));
 
 			const form = updateForm();
 			const payload = "// replacement script\n";
@@ -875,6 +1579,8 @@ describe("Dashboard package update & cleanup lifecycle", () => {
 			});
 			render(<Dashboard auth={makeAuth()} publisher={publisher} />);
 			await screen.findByText("Grain Overlay");
+			await openPackage();
+			fireEvent.click(screen.getByText("New version"));
 
 			const form = updateForm();
 			await pickZip(form);
@@ -900,7 +1606,7 @@ describe("Dashboard package update & cleanup lifecycle", () => {
 				).toBe(true);
 			});
 			// Still published, still the same package — no duplicate created.
-			expect(screen.getByText("Published")).toBeTruthy();
+			expect(screen.getByRole("cell", { name: "Published" })).toBeTruthy();
 			expect(
 				publisher.calls.filter((call) => call.method === "createPackage"),
 			).toHaveLength(0);
@@ -922,8 +1628,11 @@ describe("Dashboard package update & cleanup lifecycle", () => {
 			});
 			render(<Dashboard auth={makeAuth()} publisher={publisher} />);
 			await screen.findByText("Grain Overlay");
+			await openPackage();
 
-			fireEvent.click(screen.getByRole("button", { name: "Revoke" }));
+			fireEvent.click(
+				screen.getByRole("button", { name: "Stop publishing listing…" }),
+			);
 			fireEvent.click(
 				screen.getByRole("checkbox", {
 					name: /rights to this content/,
@@ -938,7 +1647,7 @@ describe("Dashboard package update & cleanup lifecycle", () => {
 					timeout: 10_000,
 				}),
 			).toBeTruthy();
-			expect(await screen.findByText("Revoked")).toBeTruthy();
+			expect(await screen.findByRole("cell", { name: "Revoked" })).toBeTruthy();
 
 			fireEvent.click(
 				screen.getByRole("button", { name: "Retry archive cleanup" }),
@@ -971,6 +1680,7 @@ describe("Dashboard package update & cleanup lifecycle", () => {
 			});
 			render(<Dashboard auth={makeAuth()} publisher={publisher} />);
 			await screen.findByText("Grain Overlay");
+			await openPackage();
 
 			// No prior in-session action: the revoked row itself exposes the
 			// retry, driven entirely by authoritative list state.
@@ -1015,6 +1725,7 @@ describe("Dashboard package update & cleanup lifecycle", () => {
 			});
 			render(<Dashboard auth={makeAuth()} publisher={publisher} />);
 			await screen.findByText("Grain Overlay");
+			await openPackage();
 			fireEvent.click(screen.getByRole("button", { name: "Publish" }));
 			expect(
 				await screen.findByText(/could not be deleted yet/, undefined, {
@@ -1046,9 +1757,10 @@ describe("Dashboard GitHub Release publish", () => {
 		// The empty-state copy proves the session + list round-trip settled.
 		expect(
 			await screen.findByText(
-				"No packages yet. Publish your first package below.",
+				"No packages yet. Start a new submission to create one.",
 			),
 		).toBeTruthy();
+		await openPublishForm();
 	}
 
 	function switchToGitHubSource() {

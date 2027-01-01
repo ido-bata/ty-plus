@@ -9,6 +9,7 @@ import {
 	HeadContent,
 	Outlet,
 	Scripts,
+	useRouterState,
 } from "@tanstack/react-router";
 import { DESIGN_TOKENS_DEFAULTS } from "@ty-plus/ui/tokens/designDefaults";
 import { themeVarsToCssBlock } from "@ty-plus/ui/tokens/theme-css";
@@ -79,6 +80,11 @@ export const Route = createRootRoute({
 
 function RootComponent() {
 	const { t } = useTranslation("web");
+	const dashboard = useRouterState({
+		select: (state) =>
+			state.location.pathname === "/dashboard" ||
+			state.location.pathname === "/dashboard/",
+	});
 
 	return (
 		<I18nextProvider i18n={i18n}>
@@ -86,8 +92,11 @@ function RootComponent() {
 				<a href="#main" className={skipLink}>
 					{t("chrome:skipToContent")}
 				</a>
-				<SiteHeader />
-				<div id="main" tabIndex={-1}>
+				{dashboard ? null : <SiteHeader />}
+				<div
+					id={dashboard ? undefined : "main"}
+					tabIndex={dashboard ? undefined : -1}
+				>
 					<Outlet />
 				</div>
 				<SiteFooter />
