@@ -33,7 +33,7 @@ const resultsGrid = css({
 	},
 });
 const empty = css({
-	minHeight: "16rem",
+	minHeight: "30rem",
 	display: "grid",
 	justifyItems: "center",
 	alignContent: "center",
@@ -46,6 +46,14 @@ const emptyTitle = css({
 	margin: 0,
 });
 const clear = css({ width: "min(27.5rem, 100%)" });
+const emptyIcon = css({
+	width: "3.375rem",
+	height: "3.375rem",
+	display: "grid",
+	placeItems: "center",
+	backgroundColor: "surface.dialog",
+	borderRadius: "surface-card",
+});
 
 export function BrowseResults({
 	result,
@@ -65,11 +73,17 @@ export function BrowseResults({
 		<div className={stack({ gap: 3, align: "stretch" })}>
 			<h2 className={srOnlyClass}>{t("catalog.results.title")}</h2>
 			<p className={countLine}>
-				{t("catalog.results.showing", { from, to, total })}
+				{total === 0
+					? t("catalog.results.zero")
+					: total === 1
+						? t("catalog.results.one")
+						: t("catalog.results.showing", { from, to, total })}
 			</p>
 			{items.length === 0 ? (
 				<div className={empty} role="status">
-					<SearchX size={32} aria-hidden />
+					<span className={emptyIcon}>
+						<SearchX size={24} aria-hidden />
+					</span>
 					<p className={emptyTitle}>{t("catalog.results.emptyTitle")}</p>
 					<p>{t("catalog.results.emptyBody")}</p>
 					<div className={clear}>

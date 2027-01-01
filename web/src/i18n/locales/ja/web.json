@@ -5,32 +5,32 @@
 		"metaOgDescription": "Adobe After Effects 向けの無料・オープンソースのローカルファースト CEP 拡張です。",
 		"discover": {
 			"aria": "作品を探す",
-			"eyebrow": "コミュニティカタログ",
 			"title": "映像制作で使える作品を探す",
-			"lead": "コミュニティが共有するプリセット・スクリプト・プラグイン・フッテージを検索。アカウントは不要です。",
-			"browse": "カタログを見る"
+			"lead": "スクリプトやフィルター、プリセットを用途から探せます。作者をフォローしたり、リンクを共有したりできます。",
+			"byGoal": "目的から探す",
+			"preview": "選択範囲をプレビュー",
+			"software": "ソフトウェア（任意）",
+			"all": "すべて"
 		},
 		"shelf": {
-			"title": "最近公開された作品",
-			"viewAll": "すべて見る"
+			"title": "ツールを探す",
+			"viewAll": "すべてのツールを見る",
+			"featureTitle": "レイヤーにワークエリアを合わせる",
+			"featureBody": "Work Area from Selection は選択したレイヤーにプレビュー範囲を合わせます。パネルをインストールせずに After Effects で使えます。"
 		},
 		"panel": {
 			"aria": "After Effects 用 ty-plus",
-			"title": "After Effects の中へ",
-			"body": "ty-plus は無料・オープンソースの拡張機能。プリセット、スクリプト、ウィジェットを After Effects のワークスペースに取り込みます。",
-			"version": "Stable {{version}}",
+			"title": "After Effects をお使いですか？",
+			"body": "無料の ty-plus パネルでプリセットとスクリプトをまとめて管理。インストール後はオフラインで使えます。",
 			"download": "ty-plus をダウンロード",
-			"explore": "機能を見る",
-			"platforms": "Windows · macOS"
+			"explore": "After Effects パネルを見る"
 		},
 		"share": {
-			"title": "作品を共有",
-			"body": "すべてのカタログ項目には固定リンクがあります。コピーして送れば、相手は作品ページに直接たどり着けます。"
+			"title": "作者へのリンクを共有",
+			"body": "ツールを紹介してもファイルは再配布されません。再配布する前に、配布元のページでライセンスを確認してください。"
 		},
 		"publish": {
-			"title": "作品を作ったら",
-			"body": "自分のプリセットやツールを公開して、ほかの人に見つけてもらいましょう。",
-			"cta": "コンテンツを公開"
+			"cta": "公開または紹介する"
 		},
 		"next": {
 			"aria": "共有と公開"
@@ -320,8 +320,8 @@
 		"fallback": "元の検索で一致する結果がなかったため、「{{query}}」の結果を表示しています。",
 		"aria": "カタログ",
 		"eyebrow": "コミュニティ",
-		"title": "カタログ",
-		"lead": "映像制作のためにコミュニティが共有したプリセット、スクリプト、プラグイン、フッテージを閲覧できます。アカウントは不要です。",
+		"title": "ツール",
+		"lead": "映像制作向けのプリセット、スクリプト、プラグイン、フッテージを用途から探せます。",
 		"metaTitle": "カタログ — {{name}}",
 		"metaDescription": "映像制作コミュニティが共有する公開プリセット、スクリプト、プラグイン、フッテージを閲覧。",
 		"filters": {
@@ -339,6 +339,8 @@
 		},
 		"results": {
 			"showing": "{{total}} 件中 {{from}}–{{to}} 件を表示",
+			"zero": "0 件",
+			"one": "1 件",
 			"title": "検索結果",
 			"emptyTitle": "該当するツールがありません",
 			"emptyBody": "名前を短くするか、絞り込みを解除してすべてのツールをご覧ください。",
@@ -348,14 +350,15 @@
 			"invalidTitle": "検索条件を解釈できませんでした",
 			"invalidBody": "カタログが検索パラメータを拒否しました。絞り込みを調整してもう一度お試しください。",
 			"unavailableTitle": "ツールを読み込めませんでした。",
+			"unavailableCount": "検索結果を取得できません",
 			"unavailableBody": "検索条件と絞り込みは保持されています。接続を確認して再試行してください。",
 			"retry": "検索を再試行"
 		},
 		"pagination": {
 			"aria": "カタログのページ",
 			"position": "{{pageCount}} ページ中 {{page}} ページ",
-			"previous": "前へ",
-			"next": "次へ"
+			"previous": "前のページ",
+			"next": "次のページ"
 		},
 		"type": {
 			"preset": "プリセット",
