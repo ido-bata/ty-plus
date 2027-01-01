@@ -697,6 +697,8 @@
 				"httpsUrl": "Bitte eine vollständige https://-URL eingeben."
 			},
 			"lookupButton": "Auf Duplikate prüfen",
+			"duplicateHelp": "Bereits gelistet? Teile die bestehende Seite, statt einen weiteren Eintrag zu erstellen.",
+			"newSourceHelp": "Kein Treffer? Fahre mit einer eigenen Beschreibung und einem Link zum Original fort.",
 			"introConsent": "Ich stimme den Einreichungsregeln zu und reiche nur Informationen ein, die ich teilen darf.",
 			"sourceNote": "Dateien, Bilder und Texte werden nicht vom Original kopiert; Aktualisierungen werden nicht automatisch synchronisiert.",
 			"creatorPreview": "Vorschau für Beitragende",

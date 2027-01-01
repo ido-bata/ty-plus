@@ -697,6 +697,8 @@
 				"httpsUrl": "请输入完整的 https:// URL。"
 			},
 			"lookupButton": "检查重复",
+			"duplicateHelp": "已经收录？请分享现有页面，而不是创建新的条目。",
+			"newSourceHelp": "没有匹配项？请用自己的话撰写介绍，并链接到原作。",
 			"introConsent": "我同意投稿政策，只提交我有权分享的信息。",
 			"sourceNote": "不会复制原作的文件、图片或文字，也不会自动同步更新。",
 			"creatorPreview": "投稿者预览",

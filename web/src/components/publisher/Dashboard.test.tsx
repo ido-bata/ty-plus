@@ -657,6 +657,9 @@ describe("Dashboard external listing creation", () => {
 			expect(
 				screen.getByText(/Register an HTTPS distribution URL/),
 			).toBeTruthy();
+			expect(
+				screen.queryByText(/Already listed\? Share the existing page/),
+			).toBeNull();
 		},
 	);
 
@@ -697,6 +700,9 @@ describe("Dashboard external listing creation", () => {
 	);
 
 	itTimed("blocks duplicates without creating a listing", async () => {
+		vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(
+			new Error("denied"),
+		);
 		const publisher = makePublisher({
 			lookupListing: async ({ url }) => ({
 				canonicalUrl: url,
@@ -708,6 +714,12 @@ describe("Dashboard external listing creation", () => {
 						status: "published",
 						manageable: false,
 					},
+					{
+						contentId: "draft-work",
+						title: "Draft work",
+						status: "draft",
+						manageable: true,
+					},
 				],
 			}),
 		});
@@ -717,6 +729,14 @@ describe("Dashboard external listing creation", () => {
 			screen.getByRole("button", { name: "Check for duplicates" }),
 		);
 		expect(await screen.findByText("Existing")).toBeTruthy();
+		expect(
+			screen.getByRole("link", { name: "Existing" }).getAttribute("href"),
+		).toBe("/catalog/already");
+		expect(screen.queryByRole("link", { name: "Draft work" })).toBeNull();
+		fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
+		expect(
+			((await screen.findByLabelText("Share URL")) as HTMLInputElement).value,
+		).toBe(`${window.location.origin}/catalog/already`);
 		expect(screen.queryByLabelText("Content ID")).toBeNull();
 		expect(
 			publisher.calls.filter((call) => call.method === "createListing"),
@@ -843,6 +863,9 @@ describe("Dashboard external listing creation", () => {
 			expect(screen.getAllByText("Sample tool 1.0.3")).toHaveLength(2);
 			expect(screen.getByText("Creator preview")).toBeTruthy();
 			expect(screen.getByText("Example public view")).toBeTruthy();
+			expect(screen.getAllByText(/After Effects · Script/)).toHaveLength(2);
+			expect(screen.getByText("Original author: Original Author")).toBeTruthy();
+			expect(screen.getByText("Presenter: Not specified")).toBeTruthy();
 			for (const link of screen.getAllByRole("link", {
 				name: "Open original",
 			})) {

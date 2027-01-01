@@ -1,4 +1,5 @@
 import { Button, Checkbox, Notice } from "@ty-plus/ui";
+import { Check } from "lucide-react";
 import type { ComponentProps, FormEvent } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
@@ -19,9 +20,19 @@ const previews = css({
 	},
 	gap: "1rem",
 });
+const panel = css({
+	minWidth: 0,
+	padding: "1rem",
+	borderWidth: "hairline",
+	borderStyle: "solid",
+	borderColor: "border.subtle",
+	borderRadius: "surface-card",
+});
+const caption = css({ color: "text.muted", fontSize: "sm", margin: 0 });
 
 export function ListingPreviewStep({
 	form,
+	thirdParty,
 	agree,
 	setAgree,
 	pending,
@@ -31,6 +42,7 @@ export function ListingPreviewStep({
 	fieldError,
 }: {
 	form: ComponentProps<typeof ListingPreview>;
+	thirdParty: boolean;
 	agree: boolean;
 	setAgree: (value: boolean) => void;
 	pending: boolean;
@@ -50,21 +62,66 @@ export function ListingPreviewStep({
 				<h1 className={pageHeading}>{t("dashboard.workspace.previewTitle")}</h1>
 				<p className={s.muted}>{t("dashboard.workspace.previewLead")}</p>
 				<div className={previews}>
-					<div className={stack({ gap: 1, align: "stretch" })}>
-						<p className={s.muted}>{t("dashboard.listing.creatorPreview")}</p>
+					<div className={`${panel} ${stack({ gap: 1, align: "stretch" })}`}>
+						<p className={caption}>{t("dashboard.listing.creatorPreview")}</p>
 						<ListingPreview {...form} />
 					</div>
-					<div className={stack({ gap: 1, align: "stretch" })}>
-						<p className={s.muted}>{t("dashboard.listing.publicPreview")}</p>
+					<div className={`${panel} ${stack({ gap: 1, align: "stretch" })}`}>
+						<p className={caption}>{t("dashboard.listing.publicPreview")}</p>
 						<ListingPreview {...form} />
 					</div>
 				</div>
-				<Checkbox
-					label={t("dashboard.listing.introConsent")}
-					checked={agree}
-					onChange={(event) => setAgree(event.target.checked)}
-				/>
-				<p className={s.muted}>
+				{thirdParty ? (
+					<div className={cluster({ gap: 3 })}>
+						<span className={cluster({ gap: 1 })}>
+							<Check aria-hidden size={14} />
+							{t("dashboard.workspace.sourceOnly")}
+						</span>
+						<span className={cluster({ gap: 1 })}>
+							<Check aria-hidden size={14} />
+							{t("dashboard.listing.originalAuthorLabel")}:{" "}
+							{form.originalAuthor}
+						</span>
+						<span className={cluster({ gap: 1 })}>
+							<Check aria-hidden size={14} />
+							{t("dashboard.workspace.presenter", {
+								name:
+									form.presenterName || t("dashboard.workspace.unspecified"),
+							})}
+						</span>
+					</div>
+				) : null}
+				<div className={cluster({ gap: 2, justify: "between" })}>
+					<Checkbox
+						label={t("dashboard.listing.introConsent")}
+						checked={agree}
+						onChange={(event) => setAgree(event.target.checked)}
+					/>
+					<div className={cluster({ gap: 2 })}>
+						<Button
+							type="button"
+							variant="ghost"
+							uiSize="lg"
+							onClick={onBack}
+							disabled={pending}
+						>
+							{t("dashboard.workspace.editBack")}
+						</Button>
+						<Button
+							type="submit"
+							variant="primary"
+							uiSize="lg"
+							disabled={!agree || pending}
+						>
+							{t(
+								pending
+									? "dashboard.listing.submitting"
+									: "dashboard.listing.submit",
+							)}
+						</Button>
+					</div>
+				</div>
+				<p className={caption}>
 					<Trans
 						i18nKey="dashboard.listing.agreeHint"
 						ns="web"
@@ -76,23 +133,6 @@ export function ListingPreviewStep({
 						}}
 					/>
 				</p>
-				<div className={cluster({ gap: 2 })}>
-					<Button
-						type="button"
-						variant="secondary"
-						onClick={onBack}
-						disabled={pending}
-					>
-						{t("dashboard.workspace.editBack")}
-					</Button>
-					<Button type="submit" variant="primary" disabled={!agree || pending}>
-						{t(
-							pending
-								? "dashboard.listing.submitting"
-								: "dashboard.listing.submit",
-						)}
-					</Button>
-				</div>
 				{error ? (
 					<Notice tone="error" role="alert">
 						{error}

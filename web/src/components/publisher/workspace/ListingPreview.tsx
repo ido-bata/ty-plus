@@ -2,12 +2,21 @@ import { Button, Input } from "@ty-plus/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
-import { cluster, stack } from "../../../styles/layout";
+import { formatPlatform } from "../../../lib/catalog/presentation/facets";
+import { cluster } from "../../../styles/layout";
 
 const preview = css({
+	display: "flex",
+	flexDirection: "column",
+	gap: "0.375rem",
+	justifyContent: "center",
+	width: "100%",
+	minWidth: 0,
+	backgroundColor: "surface.dialog",
 	maxWidth: "32.375rem",
 	minHeight: "11.25rem",
-	padding: "0.875rem",
+	paddingBlock: "0.75rem",
+	paddingInline: "0.875rem",
 	borderWidth: "hairline",
 	borderStyle: "solid",
 	borderColor: "border.subtle",
@@ -16,12 +25,14 @@ const preview = css({
 });
 const metadata = css({
 	fontSize: "shell-text",
+	lineHeight: "tight",
 	color: "text.muted",
 	margin: 0,
 	overflowWrap: "anywhere",
 });
 const byline = css({
 	fontSize: "text-prompt",
+	lineHeight: "tight",
 	color: "text.muted",
 	margin: 0,
 	overflowWrap: "anywhere",
@@ -34,15 +45,6 @@ const titleStyle = css({
 	overflowWrap: "anywhere",
 });
 const action = css({ width: "13.75rem", maxWidth: "100%" });
-const actionLabel = css({
-	display: "flex",
-	alignItems: "center",
-	justifyContent: "center",
-	width: "100%",
-	minHeight: "2.75rem",
-	paddingInline: "1rem",
-	whiteSpace: "normal",
-});
 
 export function ListingPreview({
 	title,
@@ -77,12 +79,13 @@ export function ListingPreview({
 		}
 	};
 	return (
-		<div
-			className={`${preview} ${stack({ gap: 2, align: "stretch" })}`}
-			data-listing-preview
-		>
+		<div className={preview} data-listing-preview>
 			<p className={metadata}>
-				{platforms} · {t(`dashboard.form.types.${type}`)}
+				{platforms
+					.split(",")
+					.map((value) => formatPlatform(value.trim()))
+					.join(", ")}{" "}
+				· {t(`dashboard.form.types.${type}`)}
 			</p>
 			<h2 className={titleStyle}>
 				{title} {version}
@@ -96,7 +99,7 @@ export function ListingPreview({
 				})}{" "}
 				· {source}
 			</p>
-			<div className={cluster({ gap: 2 })}>
+			<div className={cluster({ gap: 1 })}>
 				<div className={action}>
 					<Button
 						as="a"
@@ -104,23 +107,21 @@ export function ListingPreview({
 						target="_blank"
 						rel="noopener noreferrer"
 						variant="primary"
-						uiSize="content"
+						uiSize="touch"
 						fullWidth
 					>
-						<span className={actionLabel}>
-							{t("dashboard.workspace.openSource")}
-						</span>
+						{t("dashboard.workspace.openSource")}
 					</Button>
 				</div>
 				<div className={action}>
 					<Button
 						type="button"
 						variant="primary"
-						uiSize="content"
+						uiSize="touch"
 						fullWidth
 						onClick={() => void share()}
 					>
-						<span className={actionLabel}>{t("catalog.share.copy")}</span>
+						{t("catalog.share.copy")}
 					</Button>
 				</div>
 			</div>

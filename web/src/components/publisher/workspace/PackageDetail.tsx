@@ -136,7 +136,7 @@ export function PackageDetail({
 						· {pkg.creatorId} · {t(`dashboard.form.types.${pkg.type}`)}
 					</p>
 					<p className={s.muted}>
-						{publicListing
+						{publicListing && typeof window !== "undefined"
 							? catalogShareUrl(window.location.origin, pkg.contentId)
 							: pkg.contentId}
 					</p>

@@ -1,11 +1,13 @@
 import type { ListingLookupResponse } from "@ty-plus/catalog";
 import { Button, Input, Notice, Surface } from "@ty-plus/ui";
+import { SearchCheck } from "lucide-react";
 import type { ChangeEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
-import { stack } from "../../../styles/layout";
+import { cluster, stack } from "../../../styles/layout";
 import * as s from "../../../styles/site";
 import { Breadcrumb } from "../../Breadcrumb";
+import { EntryShare } from "../../catalog/acquisition/EntryShare";
 import { pageHeading } from "./page";
 
 const page = css({
@@ -18,11 +20,12 @@ const fields = css({
 	display: "grid",
 	gridTemplateColumns: {
 		base: "minmax(0, 1fr)",
-		sm: "repeat(2, minmax(0, 1fr))",
+		md: "repeat(2, minmax(0, 1fr))",
 	},
 	gap: "0.75rem",
 });
 const canonical = css({ maxWidth: "27.5rem" });
+const share = css({ width: "12.5rem", maxWidth: "100%" });
 type SourceKey = "canonicalUrl" | "originalAuthor" | "platforms";
 
 export function ListingSourceStep({
@@ -76,7 +79,7 @@ export function ListingSourceStep({
 							: "dashboard.listing.lead",
 					)}
 				</p>
-				<Surface variant="default" padding="md">
+				<Surface variant="raised" padding="md">
 					<div className={stack({ gap: 3, align: "stretch" })}>
 						<h2 className={s.h3}>{t("dashboard.workspace.sourceCheck")}</h2>
 						<div className={canonical}>
@@ -133,10 +136,27 @@ export function ListingSourceStep({
 								<ul>
 									{lookup.matches.map((match) => (
 										<li key={match.contentId}>
-											{match.title ?? match.contentId}
+											{match.status === "published" ? (
+												<a
+													className={s.link}
+													href={`/catalog/${encodeURIComponent(match.contentId)}`}
+												>
+													{match.title ?? match.contentId}
+												</a>
+											) : (
+												(match.title ?? match.contentId)
+											)}
 											{match.manageable
 												? ` — ${t("dashboard.listing.lookupManageable")}`
 												: ""}
+											{match.status === "published" ? (
+												<div className={share}>
+													<EntryShare
+														contentId={match.contentId}
+														title={match.title}
+													/>
+												</div>
+											) : null}
 										</li>
 									))}
 								</ul>
@@ -145,7 +165,29 @@ export function ListingSourceStep({
 					</div>
 				</Surface>
 				{relation === "third-party" ? (
-					<p className={s.muted}>{t("dashboard.listing.sourceNote")}</p>
+					<>
+						<section className={stack({ gap: 2, align: "stretch" })}>
+							<h2 className={`${s.h3} ${cluster({ gap: 1 })}`}>
+								<SearchCheck aria-hidden size={18} />
+								{t("dashboard.listing.lookupButton")}
+							</h2>
+							<div className={fields}>
+								<Surface variant="raised" padding="md">
+									<p className={s.body}>
+										{t("dashboard.listing.duplicateHelp")}
+									</p>
+								</Surface>
+								<Surface variant="raised" padding="md">
+									<p className={s.body}>
+										{t("dashboard.listing.newSourceHelp")}
+									</p>
+								</Surface>
+							</div>
+						</section>
+						<Surface variant="default" padding="md">
+							<p className={s.body}>{t("dashboard.listing.sourceNote")}</p>
+						</Surface>
+					</>
 				) : null}
 			</div>
 		</div>

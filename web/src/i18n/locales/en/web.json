@@ -697,6 +697,8 @@
 				"httpsUrl": "Use a full https:// URL."
 			},
 			"lookupButton": "Check for duplicates",
+			"duplicateHelp": "Already listed? Share the existing page instead of creating another listing.",
+			"newSourceHelp": "No match? Continue with your own description and a link to the original.",
 			"introConsent": "I agree to the submission policy and will submit only information I am authorized to share.",
 			"sourceNote": "No files, images, or text are copied from the original, and updates are not synced automatically.",
 			"creatorPreview": "Creator preview",

@@ -4,7 +4,8 @@ import { stack } from "../../../styles/layout";
 import * as s from "../../../styles/site";
 import { pageHeading } from "./page";
 
-const readback = css({ minWidth: 0, overflowWrap: "anywhere" });
+const heading = css({ marginBlockEnd: "1.5rem" });
+const readback = css({ minWidth: 0, overflowWrap: "anywhere", fontSize: "sm" });
 
 export function ListingDetailsHeading({
 	relation,
@@ -13,7 +14,7 @@ export function ListingDetailsHeading({
 }) {
 	const { t } = useTranslation("web");
 	return (
-		<div className={stack({ gap: 2, align: "stretch" })}>
+		<div className={`${heading} ${stack({ gap: 2, align: "stretch" })}`}>
 			<h1 className={pageHeading}>
 				{t(
 					relation === "third-party"
@@ -21,7 +22,13 @@ export function ListingDetailsHeading({
 						: "dashboard.listing.title",
 				)}
 			</h1>
-			<p className={s.body}>{t("dashboard.listing.lead")}</p>
+			<p className={s.body}>
+				{t(
+					relation === "third-party"
+						? "dashboard.workspace.introduceLead"
+						: "dashboard.listing.lead",
+				)}
+			</p>
 		</div>
 	);
 }

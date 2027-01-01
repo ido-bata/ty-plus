@@ -456,6 +456,7 @@ function ListingFields({
 				</label>
 				<Textarea
 					id={descriptionId}
+					uiSize={editing ? "md" : "sm"}
 					name="description"
 					value={form.description}
 					onChange={setField("description")}
@@ -477,8 +478,6 @@ function ListingFields({
 					autoComplete="off"
 					spellCheck={false}
 				/>
-			</div>
-			<div className={fieldGrid}>
 				{!lockedSource ? (
 					<div className={fieldGroupClass}>
 						<span>{t("dashboard.listing.relationLabel")}</span>
@@ -531,6 +530,7 @@ function ListingFields({
 				<label htmlFor={purposeId}>{t("dashboard.listing.purposeLabel")}</label>
 				<Textarea
 					id={purposeId}
+					uiSize={editing ? "md" : "sm"}
 					name="purpose"
 					value={form.purpose}
 					onChange={setField("purpose")}
@@ -552,8 +552,6 @@ function ListingFields({
 					autoComplete="off"
 					spellCheck={false}
 				/>
-			</div>
-			<div className={fieldGrid}>
 				<Input
 					label={t("dashboard.form.licenseIdLabel")}
 					name="licenseId"
@@ -767,6 +765,7 @@ export function ListingForm({
 		return (
 			<ListingPreviewStep
 				form={form}
+				thirdParty={form.relation === "third-party"}
 				agree={agree}
 				setAgree={setAgree}
 				pending={pending}
@@ -791,9 +790,9 @@ export function ListingForm({
 			}
 		>
 			{!editing ? <ListingDetailsHeading relation={relation} /> : null}
-			<Surface variant="default" padding="md">
+			<Surface variant={editing ? "default" : "raised"} padding="md">
 				<form
-					className={stack({ gap: 3, align: "stretch" })}
+					className={stack({ gap: 2, align: "stretch" })}
 					onSubmit={handleSubmit}
 					noValidate={!editing}
 					aria-label={t(
@@ -841,6 +840,7 @@ export function ListingForm({
 								<Button
 									type="button"
 									variant="primary"
+									uiSize="lg"
 									onClick={() => {
 										const errors = validate(false);
 										setFieldErrors(errors);
@@ -855,6 +855,7 @@ export function ListingForm({
 								<Button
 									type="button"
 									variant="secondary"
+									uiSize="lg"
 									onClick={() => {
 										setAgree(false);
 										setSubmitError(null);

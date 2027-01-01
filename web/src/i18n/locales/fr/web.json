@@ -698,6 +698,8 @@
 				"httpsUrl": "Utilisez une URL https:// complète."
 			},
 			"lookupButton": "Vérifier les doublons",
+			"duplicateHelp": "Déjà répertorié ? Partagez la page existante au lieu de créer une autre fiche.",
+			"newSourceHelp": "Aucun résultat ? Continuez avec votre propre description et un lien vers l'original.",
 			"introConsent": "J'accepte la politique de soumission et ne transmettrai que des informations que je suis autorisé à partager.",
 			"sourceNote": "Aucun fichier, image ou texte n'est copié depuis l'original et les mises à jour ne sont pas synchronisées automatiquement.",
 			"creatorPreview": "Aperçu du contributeur",
