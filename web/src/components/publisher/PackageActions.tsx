@@ -17,6 +17,7 @@ import type {
 	PackageActionResult,
 	PublisherClient,
 } from "../../lib/api/publisher";
+import { suggestNextVersion } from "../../lib/version";
 import { cluster, stack } from "../../styles/layout";
 import * as s from "../../styles/site";
 import { ListingForm } from "./ListingForm";
@@ -350,18 +351,6 @@ function RevokeButton({
 			<ActionError message={error} />
 		</div>
 	);
-}
-
-/**
- * Suggest the next patch version for an update (`1.2.3` → `1.2.4`),
- * dropping any prerelease/build suffix. Falls back to "1.0.0" when the
- * recorded version does not parse — the server still enforces the
- * greater-than-current rule.
- */
-function suggestNextVersion(version: string): string {
-	const match = /^(\d+)\.(\d+)\.(\d+)/.exec(version);
-	if (!match) return "1.0.0";
-	return `${match[1]}.${match[2]}.${Number(match[3]) + 1}`;
 }
 
 /**
@@ -707,6 +696,7 @@ export function PackageActions({
 						{t("dashboard.listing.editToggle")}
 					</summary>
 					<ListingForm
+						key={`${pkg.packageId}:${pkg.version}:${pkg.updatedAt}`}
 						pkg={pkg}
 						publisher={publisher}
 						onChanged={handleChanged}

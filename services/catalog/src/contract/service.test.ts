@@ -116,6 +116,25 @@ describe("publisher v1 fixtures", () => {
 		).toBe(true);
 	});
 
+	it("validates listing metadata on a package record", () => {
+		const fixture = readFixture(
+			"publisher-v1",
+			"package.draft.json",
+		) as PackageRecord;
+		const listingMeta = {
+			description: "Listing description",
+			category: "effects",
+			tags: ["video"],
+			platforms: ["premiere-pro"],
+			compatibility: { minAppVersion: "24.0" },
+		};
+		expect(validators.packageRecord({ ...fixture, listingMeta })).toBe(true);
+		const { platforms: _platforms, ...missingPlatforms } = listingMeta;
+		expect(
+			validators.packageRecord({ ...fixture, listingMeta: missingPlatforms }),
+		).toBe(false);
+	});
+
 	it("accepts report create request shape and created report", () => {
 		const request: ReportCreateRequest = {
 			contentId: "grain-overlay",

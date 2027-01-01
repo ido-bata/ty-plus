@@ -330,6 +330,19 @@ export interface PackageArchive {
 }
 
 /**
+ * Editable package metadata of an external listing (Issue #1196). A
+ * listing `PUT` is a full replacement, so the record must carry these
+ * fields back for clients to round-trip an edit without dropping values
+ * the form does not expose (e.g. `compatibility`). Present only together
+ * with `listing`; identity fields (`contentId` / `version` / `type` /
+ * `title`) already live on the record itself.
+ */
+export type ListingMeta = Pick<
+	ListingPackageFields,
+	"description" | "category" | "tags" | "platforms" | "compatibility"
+>;
+
+/**
  * Server-side package record. `status` is the publish state machine:
  * draft -> published -> revoked. Revoked is terminal; re-publication
  * requires a new packageId.
@@ -351,6 +364,11 @@ export interface PackageRecord {
 	source?: PackageSource;
 	/** External listing payload; absent on archive-sourced packages. */
 	listing?: ExternalListing;
+	/**
+	 * Editable metadata of an external listing (Issue #1196); present
+	 * only together with `listing`.
+	 */
+	listingMeta?: ListingMeta;
 	/** Operator hold (temporary, reversible) — distinct from `revoked`. */
 	held?: boolean;
 	publishedAt?: string;

@@ -79,7 +79,9 @@ export function PackageList({
 											defaultValue: pkg.type,
 										})}
 									</span>
-									{source?.kind === "github-release" && source.repo ? (
+									{pkg.listing ? (
+										<span>{t("dashboard.listingSection.title")}</span>
+									) : source?.kind === "github-release" && source.repo ? (
 										<span>
 											{t("dashboard.packages.sourceGitHub", {
 												repo: source.repo,

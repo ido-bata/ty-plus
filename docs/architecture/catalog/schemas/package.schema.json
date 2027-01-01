@@ -150,6 +150,36 @@
 				}
 			}
 		},
+		"listingMeta": {
+			"type": "object",
+			"description": "Editable package metadata of an external listing (Issue #1196). Present together with `listing`; carries the package fields PUT /publisher/v1/packages/{id}/listing requires so clients can round-trip an edit without data loss.",
+			"required": ["description", "platforms"],
+			"additionalProperties": false,
+			"properties": {
+				"description": { "type": "string", "minLength": 1, "maxLength": 2000 },
+				"category": { "type": "string", "maxLength": 100 },
+				"tags": {
+					"type": "array",
+					"items": { "type": "string", "maxLength": 50 },
+					"maxItems": 20,
+					"uniqueItems": true
+				},
+				"platforms": {
+					"type": "array",
+					"items": { "type": "string", "minLength": 1 },
+					"minItems": 1,
+					"uniqueItems": true
+				},
+				"compatibility": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"minAppVersion": { "type": "string" },
+						"maxAppVersion": { "type": "string" }
+					}
+				}
+			}
+		},
 		"held": {
 			"type": "boolean",
 			"description": "Operator hold (temporary, reversible). Distinct from the terminal revoked status."

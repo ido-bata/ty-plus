@@ -171,7 +171,7 @@ function rowToPackage(row: PackageDbRow): PackageRow {
 }
 
 /** Strip server-side columns so port reads return the wire PackageRecord. */
-function toWireRecord(pkg: PackageRow): PackageRecord {
+export function toPackageRecord(pkg: PackageRow): PackageRecord {
 	const record: PackageRecord = {
 		packageId: pkg.packageId,
 		contentId: pkg.contentId,
@@ -192,8 +192,20 @@ function toWireRecord(pkg: PackageRow): PackageRecord {
 	if (pkg.publishedAt) {
 		record.publishedAt = pkg.publishedAt;
 	}
-	if (pkg.listing) {
+	if (pkg.listingPayload) {
+		const { listing, description, category, tags, platforms, compatibility } =
+			pkg.listingPayload;
+		record.listing = listing;
+		record.listingMeta = {
+			description,
+			...(category !== undefined ? { category } : {}),
+			...(tags !== undefined ? { tags } : {}),
+			platforms,
+			...(compatibility !== undefined ? { compatibility } : {}),
+		};
+	} else if (pkg.listing) {
 		record.listing = pkg.listing;
+		if (pkg.listingMeta) record.listingMeta = pkg.listingMeta;
 	}
 	if (pkg.held) {
 		record.held = true;
@@ -353,7 +365,7 @@ export class SqlPackageRepo implements PackageRepo {
 			.prepare(`SELECT ${PACKAGE_COLUMNS} FROM packages WHERE package_id = ?`)
 			.bind(packageId)
 			.first<PackageDbRow>();
-		return row ? toWireRecord(rowToPackage(row)) : null;
+		return row ? toPackageRecord(rowToPackage(row)) : null;
 	}
 
 	async getPackageRow(packageId: string): Promise<PackageRow | null> {
@@ -368,7 +380,7 @@ export class SqlPackageRepo implements PackageRepo {
 		contentId: string,
 	): Promise<PackageRecord | null> {
 		const row = await this.getPublishedRowByContentId(contentId);
-		return row ? toWireRecord(row) : null;
+		return row ? toPackageRecord(row) : null;
 	}
 
 	/** Published row including server-side columns (internal use). */
@@ -475,7 +487,7 @@ export class SqlPackageRepo implements PackageRepo {
 			.bind(creatorId, page.limit, page.offset)
 			.all<PackageDbRow>();
 		return {
-			items: rows.map((row) => toWireRecord(rowToPackage(row))),
+			items: rows.map((row) => toPackageRecord(rowToPackage(row))),
 			total: totalRow?.n ?? 0,
 		};
 	}
