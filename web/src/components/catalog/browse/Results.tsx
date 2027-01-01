@@ -8,6 +8,7 @@ import type {
 	CatalogSearchResponse,
 } from "../../../lib/catalog/types";
 import { stack } from "../../../styles/layout";
+import * as s from "../../../styles/site";
 import { EntryCard } from "../EntryCard";
 import { CatalogClear } from "./Filters";
 import { BrowsePagination } from "./Pagination";
@@ -33,19 +34,24 @@ const resultsGrid = css({
 	},
 });
 const empty = css({
-	minHeight: "30rem",
+	width: "100%",
+	maxWidth: { lg: "min(44.375rem, calc(100% - 13.5625rem))" },
+	minHeight: "28rem",
 	display: "grid",
 	justifyItems: "center",
 	alignContent: "center",
 	textAlign: "center",
-	gap: "0.75rem",
+	gap: "1.25rem",
 });
 const emptyTitle = css({
-	fontSize: "text-display-md",
+	fontSize: "3xl",
 	fontWeight: "normal",
 	margin: 0,
 });
-const clear = css({ width: "min(27.5rem, 100%)" });
+const clear = css({
+	width: "min(27.5rem, 100%)",
+	marginBlockStart: "1.25rem",
+});
 const emptyIcon = css({
 	width: "3.375rem",
 	height: "3.375rem",
@@ -85,7 +91,7 @@ export function BrowseResults({
 						<SearchX size={24} aria-hidden />
 					</span>
 					<p className={emptyTitle}>{t("catalog.results.emptyTitle")}</p>
-					<p>{t("catalog.results.emptyBody")}</p>
+					<p className={s.body}>{t("catalog.results.emptyBody")}</p>
 					<div className={clear}>
 						<CatalogClear prominent />
 					</div>

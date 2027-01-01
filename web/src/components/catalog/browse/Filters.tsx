@@ -1,5 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
 import { Button, Input } from "@ty-plus/ui";
+import { ChevronDown } from "lucide-react";
 import { type FormEvent, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
@@ -14,9 +15,26 @@ const form = css({
 
 const filterField = css({ minWidth: 0, display: "grid", gap: "0.375rem" });
 const filterLabel = css({ fontSize: "text-md", color: "text.muted" });
+const suggestions = css({
+	position: "relative",
+	minWidth: 0,
+	"& input[list]": {
+		paddingInlineEnd: "2rem",
+		_placeholder: { color: "text.muted" },
+	},
+	"& input[list]::-webkit-calendar-picker-indicator": { opacity: 0 },
+	"& svg": {
+		position: "absolute",
+		insetInlineEnd: "0.625rem",
+		top: "50%",
+		transform: "translateY(-50%)",
+		pointerEvents: "none",
+		color: "text.muted",
+	},
+});
 const actions = css({
 	display: "flex",
-	gap: "0.5rem",
+	gap: "0.75rem",
 	flexWrap: "wrap",
 });
 const toggle = css({ display: { base: "block", lg: "none" } });
@@ -138,14 +156,17 @@ export function BrowseFilters({
 				<label className={filterLabel} htmlFor={inputId}>
 					{filter.label}
 				</label>
-				<Input
-					id={inputId}
-					name={filter.name}
-					uiSize="lg"
-					list={options.length > 0 ? listId : undefined}
-					defaultValue={search[filter.name] ?? ""}
-					placeholder={filter.placeholder}
-				/>
+				<div className={suggestions}>
+					<Input
+						id={inputId}
+						name={filter.name}
+						uiSize="lg"
+						list={options.length > 0 ? listId : undefined}
+						defaultValue={search[filter.name] ?? ""}
+						placeholder={filter.placeholder}
+					/>
+					{options.length > 0 ? <ChevronDown aria-hidden size={14} /> : null}
+				</div>
 				{options.length > 0 ? (
 					<datalist id={listId}>
 						{options.map((value) => (
@@ -184,7 +205,7 @@ export function BrowseFilters({
 				>
 					{filters}
 					<div className={actions}>
-						<Button type="submit" variant="primary" uiSize="md">
+						<Button type="submit" variant="default" uiSize="md">
 							{t("catalog.filters.submit")}
 						</Button>
 						<CatalogClear />
