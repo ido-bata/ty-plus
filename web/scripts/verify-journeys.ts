@@ -178,8 +178,8 @@ for (const vp of [
 		"J1",
 		"nav-download",
 		vp.name === "mobile"
-			? "open menu → click Download"
-			: "click header Download CTA",
+			? "open menu → click AE panel"
+			: "click header AE panel",
 		"lands on /download",
 		async () => {
 			if (vp.name === "mobile") {
@@ -187,7 +187,7 @@ for (const vp of [
 				await page.waitForTimeout(200);
 			}
 			await page
-				.getByRole("link", { name: /download/i })
+				.getByRole("link", { name: /^AE panel$/i })
 				.first()
 				.click();
 			await page.waitForURL(/\/download/);
@@ -269,10 +269,7 @@ for (const vp of [
 		"URL gains ?q=work and result count updates",
 		async () => {
 			await page.getByRole("searchbox").first().fill("work");
-			await page
-				.getByRole("button", { name: /^search$/i })
-				.first()
-				.click();
+			await page.getByRole("searchbox").first().press("Enter");
 			await page.waitForURL(/[?&]q=work/);
 			await page.waitForLoadState("networkidle");
 			const u = new URL(page.url());
@@ -531,6 +528,9 @@ for (const vp of [
 		"URL gains tag=timeline and the work-area card still lists",
 		async () => {
 			await page.goto(url("/catalog"), { waitUntil: "networkidle" });
+			if (vp.name === "mobile") {
+				await page.getByRole("button", { name: /^filters$/i }).click();
+			}
 			await page.locator('input[name="tag"]').fill("timeline");
 			await page
 				.getByRole("button", { name: /^search$|検索/i })
@@ -555,13 +555,12 @@ for (const vp of [
 		async () => {
 			await page.goto(url("/catalog"), { waitUntil: "networkidle" });
 			await page.getByRole("searchbox").first().fill("zzzz-no-such-work");
-			await page
-				.getByRole("button", { name: /^search$|検索/i })
-				.first()
-				.click();
+			await page.getByRole("searchbox").first().press("Enter");
 			await page.waitForLoadState("networkidle");
 			await page
-				.getByText(/no results|結果がありません|no hay resultados/i)
+				.getByText(
+					/no matching tools|該当するツールがありません|no hay resultados/i,
+				)
 				.first()
 				.waitFor({ state: "visible", timeout: 10000 });
 			return "empty state";

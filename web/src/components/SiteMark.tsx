@@ -21,7 +21,9 @@ const logo = css({
 export function SiteLogo() {
 	return (
 		<Link to="/" className={logo}>
-			<SiteMark className={css({ inlineSize: "1.5rem", blockSize: "1.5rem" })} />
+			<span className={css({ display: "inline-flex", fontSize: "2xl" })}>
+				<SiteMark />
+			</span>
 			<span>{SITE.name}</span>
 		</Link>
 	);

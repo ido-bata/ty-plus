@@ -14,8 +14,7 @@ const shelfGrid = css({
 	gap: "1rem",
 	gridTemplateColumns: {
 		base: "repeat(2, minmax(0, 1fr))",
-		md: "repeat(3, minmax(0, 1fr))",
-		xl: "repeat(5, minmax(0, 1fr))",
+		md: "repeat(3, minmax(0, 13.25rem))",
 	},
 });
 
@@ -28,7 +27,7 @@ const shelfHead = css({
 });
 
 const viewAll = css({
-	fontSize: "sm",
+	fontSize: "text-prompt",
 	fontWeight: "medium",
 	color: "text.accent",
 	textDecoration: "underline",
@@ -54,7 +53,11 @@ export function WorkShelf({
 	return (
 		<div className={stack({ gap: 3 })}>
 			<div className={shelfHead}>
-				<h2 className={s.h2}>{t("home.shelf.title")}</h2>
+				<h2
+					className={css({ fontSize: "xl", fontWeight: "semibold", margin: 0 })}
+				>
+					{t("home.shelf.title")}
+				</h2>
 				<Link className={viewAll} to="/catalog">
 					{t("home.shelf.viewAll")}
 				</Link>
@@ -62,7 +65,7 @@ export function WorkShelf({
 			{result.status === "ok" ? (
 				result.data.items.length > 0 ? (
 					<div className={shelfGrid}>
-						{result.data.items.map((entry) => (
+						{result.data.items.slice(0, 3).map((entry) => (
 							<EntryCard key={entry.contentId} entry={entry} />
 						))}
 					</div>

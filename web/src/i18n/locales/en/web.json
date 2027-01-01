@@ -6,8 +6,8 @@
 		"discover": {
 			"aria": "Find works",
 			"eyebrow": "Community catalog",
-			"title": "Find works for video production",
-			"lead": "Search presets, scripts, plugins, and footage shared by the community. No account needed.",
+			"title": "Find work made for ty-plus",
+			"lead": "Search presets, scripts, and tools shared by the community. No account needed.",
 			"browse": "Browse the catalog"
 		},
 		"shelf": {
@@ -313,6 +313,11 @@
 		}
 	},
 	"catalog": {
+		"filterToggle": "Filters",
+		"restored": "Results are back",
+		"dismiss": "Dismiss",
+		"translated": "Showing results for {{query}}.",
+		"fallback": "No exact matches. Showing results for {{query}} instead.",
 		"aria": "Catalog",
 		"eyebrow": "Community",
 		"title": "Catalog",
@@ -335,13 +340,13 @@
 		"results": {
 			"showing": "Showing {{from}}–{{to}} of {{total}}",
 			"title": "Results",
-			"emptyTitle": "No results",
-			"emptyBody": "Nothing matches the current search or filters. Try different keywords or clear the filters."
+			"emptyTitle": "No matching tools",
+			"emptyBody": "Try a shorter name or clear filters to browse every tool."
 		},
 		"states": {
 			"invalidTitle": "Search not understood",
 			"invalidBody": "The catalog rejected the search parameters. Adjust the filters and try again.",
-			"unavailableTitle": "Catalog unavailable",
+			"unavailableTitle": "Couldn’t load tools.",
 			"unavailableBody": "The catalog could not be reached right now. Local ty-plus features are unaffected — try again in a moment.",
 			"retry": "Try again"
 		},

@@ -192,15 +192,15 @@ export const eyebrow = css({
 	color: "text.muted",
 });
 
-/**
- * Catalog thumbnail well — the bordered media frame shared by catalog
- * cards and the entry detail hero. Both surfaces render the same
- * treatment, so the recipe lives here rather than per component.
- */
+export const discoveryEyebrow = css({
+	fontSize: "text-prompt",
+	color: "text.muted",
+});
+
 export const catalogThumb = css({
 	inlineSize: "100%",
 	blockSize: "auto",
-	aspectRatio: "16 / 9",
+	aspectRatio: "1 / 1",
 	objectFit: "cover",
 	borderRadius: "surface-card",
 	borderWidth: "hairline",

@@ -313,6 +313,11 @@
 		}
 	},
 	"catalog": {
+		"filterToggle": "Filter",
+		"restored": "Ergebnisse wieder verfügbar",
+		"dismiss": "Schließen",
+		"translated": "Ergebnisse für {{query}}.",
+		"fallback": "Keine exakten Treffer. Stattdessen werden Ergebnisse für {{query}} angezeigt.",
 		"aria": "Katalog",
 		"eyebrow": "Community",
 		"title": "Katalog",

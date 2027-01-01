@@ -1,5 +1,6 @@
 import { cx } from "@ty-plus/ui";
 import { FileCode2, Film, LayoutGrid, Puzzle } from "lucide-react";
+import { useState } from "react";
 import { css } from "@/styled-system/css";
 import type { CatalogEntryType } from "../../lib/catalog/types";
 import { catalogThumb } from "../../styles/site";
@@ -32,8 +33,16 @@ export function EntryThumbnail({
 	thumbnailUrl?: string;
 	alt: string;
 }) {
-	if (thumbnailUrl) {
-		return <img className={catalogThumb} src={thumbnailUrl} alt={alt} />;
+	const [failedUrl, setFailedUrl] = useState<string | null>(null);
+	if (thumbnailUrl && thumbnailUrl !== failedUrl) {
+		return (
+			<img
+				className={catalogThumb}
+				src={thumbnailUrl}
+				alt={alt}
+				onError={() => setFailedUrl(thumbnailUrl)}
+			/>
+		);
 	}
 	const Icon = TYPE_ICON[type];
 	return (

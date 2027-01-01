@@ -1,14 +1,8 @@
 import { Link } from "@tanstack/react-router";
-import { Badge, cx, Surface } from "@ty-plus/ui";
+import { srOnlyClass } from "@ty-plus/ui";
 import { useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
-import { i18n } from "../../i18n";
-import { formatPublishedDate } from "../../lib/catalog/presentation/format";
-import type {
-	CatalogEntry,
-	CatalogEntryType,
-	CatalogRouteSearch,
-} from "../../lib/catalog/types";
+import type { CatalogEntry, CatalogRouteSearch } from "../../lib/catalog/types";
 import { EntryThumbnail } from "./EntryThumbnail";
 
 const cardLink = css({
@@ -18,44 +12,21 @@ const cardLink = css({
 	_hover: { textDecoration: "none" },
 });
 
-const cardBody = css({
-	display: "flex",
-	flexDirection: "column",
-	gap: "0.5rem",
-	minWidth: 0,
-});
-
 const cardTitle = css({
-	fontSize: "text-body",
-	fontWeight: "semibold",
+	fontSize: "text-md",
+	fontWeight: "medium",
 	lineHeight: "snug",
 	color: "text.primary",
-	margin: 0,
-	overflowWrap: "break-word",
-});
-
-const description = css({
-	fontSize: "sm",
-	color: "text.muted",
-	margin: 0,
-	overflowWrap: "break-word",
+	margin: "0.625rem 0 0",
+	overflowWrap: "anywhere",
 });
 
 const metaRow = css({
-	display: "flex",
-	alignItems: "center",
-	gap: "0.5rem",
-	flexWrap: "wrap",
-	fontSize: "xs",
+	fontSize: "shell-text",
 	color: "text.muted",
+	margin: "0.25rem 0 0",
+	overflowWrap: "anywhere",
 });
-
-const TYPE_TONE: Record<CatalogEntryType, "neutral" | "accent"> = {
-	preset: "accent",
-	script: "neutral",
-	plugin: "neutral",
-	footage: "neutral",
-};
 
 /**
  * One catalog result card. The whole card is a single link to detail;
@@ -77,36 +48,21 @@ export function EntryCard({
 			search={search}
 			className={cardLink}
 		>
-			<Surface variant="default" padding="md">
-				<div className={cardBody}>
-					<EntryThumbnail
-						type={entry.type}
-						thumbnailUrl={entry.thumbnailUrl}
-						alt={entry.title}
-					/>
-					<div className={metaRow}>
-						<Badge tone={TYPE_TONE[entry.type]}>
-							{t(`catalog.type.${entry.type}`)}
-						</Badge>
-						{entry.platforms.map((platform) => (
-							<Badge key={platform} tone="neutral">
-								{platform}
-							</Badge>
-						))}
-					</div>
-					<h3 className={cardTitle}>{entry.title}</h3>
-					{entry.description ? (
-						<p className={cx(description, "catalog-card-desc")}>
-							{entry.description}
-						</p>
-					) : null}
-					<div className={metaRow}>
-						<span>{entry.author.name}</span>
-						{entry.category ? <span>{entry.category}</span> : null}
-						<span>{formatPublishedDate(entry.publishedAt, i18n.language)}</span>
-					</div>
-				</div>
-			</Surface>
+			<EntryThumbnail
+				type={entry.type}
+				thumbnailUrl={entry.thumbnailUrl}
+				alt={entry.title}
+			/>
+			<h3 className={cardTitle}>{entry.title}</h3>
+			<p className={metaRow}>
+				{entry.author.name} · {t(`catalog.type.${entry.type}`)}
+			</p>
+			<p className={metaRow}>
+				{entry.listing ? entry.platforms.join(" · ") : `r${entry.revision}`}
+			</p>
+			{entry.description ? (
+				<span className={srOnlyClass}>{entry.description}</span>
+			) : null}
 		</Link>
 	);
 }

@@ -1,5 +1,12 @@
 import { css, cva } from "@/styled-system/css";
 
+export const webFrame = css({
+	width: { base: "calc(100% - 2rem)", md: "calc(100% - 4rem)" },
+	maxWidth: "70rem",
+	marginInline: "auto",
+	minWidth: 0,
+});
+
 /**
  * Layout recipes — the site's shared coordinate system.
  *

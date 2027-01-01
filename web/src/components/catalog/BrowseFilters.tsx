@@ -1,7 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
-import { Button, Input, SearchField } from "@ty-plus/ui";
-import { Search } from "lucide-react";
-import { type FormEvent, useId } from "react";
+import { Button, Input } from "@ty-plus/ui";
+import { type FormEvent, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
 import type { CatalogFacets } from "../../lib/catalog/presentation/facets";
@@ -9,23 +8,26 @@ import type { CatalogRouteSearch } from "../../lib/catalog/types";
 
 const form = css({
 	display: "grid",
-	gridTemplateColumns: {
-		base: "1fr",
-		md: "repeat(12, minmax(0, 1fr))",
-	},
+	gridTemplateColumns: "minmax(0, 1fr)",
 	gap: "0.75rem",
-	alignItems: "end",
 });
 
-const qField = css({ gridColumn: { base: "auto", md: "span 12" } });
-const filterField = css({
-	gridColumn: { base: "auto", md: "span 4" },
-	minWidth: 0,
-});
+const filterField = css({ minWidth: 0 });
 const actions = css({
 	display: "flex",
 	gap: "0.5rem",
-	gridColumn: { base: "auto", md: "span 12" },
+	flexWrap: "wrap",
+});
+const toggle = css({ display: { base: "block", lg: "none" } });
+const filterTitle = css({
+	display: { base: "none", lg: "block" },
+	fontSize: "text-md",
+	fontWeight: "semibold",
+	margin: "0 0 0.75rem",
+});
+const panel = css({
+	display: { base: "none", lg: "block" },
+	'&[data-open="true"]': { display: "block" },
 });
 
 const field = (
@@ -54,15 +56,15 @@ const text = (data: FormData, name: string): string | undefined => {
 	return typeof value === "string" && value.trim() ? value.trim() : undefined;
 };
 
-/**
- * Catalog filter bar — one definition for every state: four uncontrolled
- * fields whose values are read from the form on submit, so selects,
- * degraded free text and the search URL can never disagree. Facet values
- * (when reachable) are offered as `<datalist>` suggestions — real
- * published values — while any typed value remains submittable, so a
- * filter the facet page has not enumerated yet is never unsearchable.
- * Filter changes reset `page` — a new query starts at page 1.
- */
+export function CatalogClear() {
+	const { t } = useTranslation("web");
+	return (
+		<Button form="catalog-filters" type="reset" variant="secondary" uiSize="md">
+			{t("catalog.filters.clearAll")}
+		</Button>
+	);
+}
+
 export function BrowseFilters({
 	search,
 	facets,
@@ -73,6 +75,7 @@ export function BrowseFilters({
 	const { t } = useTranslation("web");
 	const navigate = useNavigate();
 	const uid = useId();
+	const [open, setOpen] = useState(false);
 
 	const onSubmit = (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
@@ -88,7 +91,13 @@ export function BrowseFilters({
 		});
 	};
 
-	const onReset = () => {
+	const onReset = (event: FormEvent<HTMLFormElement>) => {
+		event.preventDefault();
+		const formElement = event.currentTarget;
+		for (const name of ["q", "category", "tag", "platform"]) {
+			const input = formElement.elements.namedItem(name);
+			if (input instanceof HTMLInputElement) input.value = "";
+		}
 		void navigate({ to: "/catalog", search: {} });
 	};
 
@@ -134,32 +143,39 @@ export function BrowseFilters({
 	});
 
 	return (
-		<form
-			key={JSON.stringify(search)}
-			className={form}
-			onSubmit={onSubmit}
-			role="search"
-			aria-label={t("catalog.filters.queryLabel")}
-		>
-			<div className={qField}>
-				<SearchField
-					icon={Search}
-					uncontrolled
-					name="q"
-					defaultValue={search.q ?? ""}
-					placeholder={t("catalog.filters.queryPlaceholder")}
+		<aside>
+			<p className={filterTitle}>{t("catalog.filterToggle")}</p>
+			<div className={toggle}>
+				<Button
+					type="button"
+					variant="secondary"
+					uiSize="md"
+					aria-expanded={open}
+					aria-controls="catalog-filter-panel"
+					onClick={() => setOpen(!open)}
+				>
+					{t("catalog.filterToggle")}
+				</Button>
+			</div>
+			<div id="catalog-filter-panel" className={panel} data-open={open}>
+				<form
+					id="catalog-filters"
+					key={JSON.stringify(search)}
+					className={form}
+					onSubmit={onSubmit}
+					onReset={onReset}
+					role="search"
 					aria-label={t("catalog.filters.queryLabel")}
-				/>
+				>
+					{filters}
+					<div className={actions}>
+						<Button type="submit" variant="primary" uiSize="md">
+							{t("catalog.filters.submit")}
+						</Button>
+						<CatalogClear />
+					</div>
+				</form>
 			</div>
-			{filters}
-			<div className={actions}>
-				<Button type="submit" variant="primary" uiSize="md">
-					{t("catalog.filters.submit")}
-				</Button>
-				<Button type="button" variant="secondary" uiSize="md" onClick={onReset}>
-					{t("catalog.filters.clearAll")}
-				</Button>
-			</div>
-		</form>
+		</aside>
 	);
 }

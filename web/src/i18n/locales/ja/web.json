@@ -313,6 +313,11 @@
 		}
 	},
 	"catalog": {
+		"filterToggle": "絞り込み",
+		"restored": "検索結果を取得しました",
+		"dismiss": "閉じる",
+		"translated": "「{{query}}」の検索結果を表示しています。",
+		"fallback": "元の検索で一致する結果がなかったため、「{{query}}」の結果を表示しています。",
 		"aria": "カタログ",
 		"eyebrow": "コミュニティ",
 		"title": "カタログ",
@@ -335,13 +340,13 @@
 		"results": {
 			"showing": "{{total}} 件中 {{from}}–{{to}} 件を表示",
 			"title": "検索結果",
-			"emptyTitle": "結果がありません",
-			"emptyBody": "現在の検索・絞り込みに一致する項目がありません。キーワードを変えるか、絞り込みを解除してください。"
+			"emptyTitle": "該当するツールがありません",
+			"emptyBody": "名前を短くするか、絞り込みを解除してすべてのツールをご覧ください。"
 		},
 		"states": {
 			"invalidTitle": "検索条件を解釈できませんでした",
 			"invalidBody": "カタログが検索パラメータを拒否しました。絞り込みを調整してもう一度お試しください。",
-			"unavailableTitle": "カタログを利用できません",
+			"unavailableTitle": "ツールを読み込めませんでした。",
 			"unavailableBody": "現在カタログに接続できません。ty-plus のローカル機能には影響しません。しばらくしてから再試行してください。",
 			"retry": "再試行"
 		},

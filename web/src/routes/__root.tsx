@@ -20,7 +20,14 @@ import { SiteHeader } from "../components/SiteHeader";
 import { applyStoredWebLocale, i18n } from "../i18n";
 import { SITE } from "../lib/site";
 
-const themeCss = themeVarsToCssBlock(DESIGN_TOKENS_DEFAULTS);
+const themeCss = themeVarsToCssBlock({
+	...DESIGN_TOKENS_DEFAULTS,
+	"ty-surface-panel": "#1B1B1B",
+	"ty-text-primary": "#F2F2F2",
+	"ty-text-muted": "#B5B5B5",
+	"ty-border-subtle": "#434343",
+	"ty-surface-widget": "#303030",
+});
 
 const skipLink = css({
 	position: "absolute",
@@ -97,7 +104,6 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
 	return (
 		<html lang="en">
 			<head>
-				{/* Shared design tokens: single source is @ty-plus/ui. */}
 				<style>{themeCss}</style>
 				<HeadContent />
 			</head>

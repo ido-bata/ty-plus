@@ -314,6 +314,11 @@
 		}
 	},
 	"catalog": {
+		"filterToggle": "Filtros",
+		"restored": "Los resultados están disponibles",
+		"dismiss": "Cerrar",
+		"translated": "Resultados para {{query}}.",
+		"fallback": "No hay coincidencias exactas. Se muestran resultados para {{query}}.",
 		"aria": "Catálogo",
 		"eyebrow": "Comunidad",
 		"title": "Catálogo",

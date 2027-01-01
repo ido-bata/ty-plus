@@ -4,6 +4,9 @@
 	"skipToContent": "Zum Inhalt springen",
 	"languageLabel": "Sprache",
 	"nav": {
+		"panel": "AE-Panel",
+		"publishers": "Veröffentlichen",
+		"dashboard": "Dashboard",
 		"primary": "Hauptnavigation",
 		"menu": "Menü",
 		"download": "Herunterladen"

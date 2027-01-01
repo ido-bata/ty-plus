@@ -4,6 +4,9 @@
 	"skipToContent": "Перейти к содержимому",
 	"languageLabel": "Язык",
 	"nav": {
+		"panel": "Панель AE",
+		"publishers": "Публикация",
+		"dashboard": "Панель управления",
 		"primary": "Основная навигация",
 		"menu": "Меню",
 		"download": "Скачать"

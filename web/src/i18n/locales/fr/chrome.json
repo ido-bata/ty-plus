@@ -3,6 +3,9 @@
 	"skipToContent": "Aller au contenu",
 	"languageLabel": "Langue",
 	"nav": {
+		"panel": "Panneau AE",
+		"publishers": "Publier",
+		"dashboard": "Tableau de bord",
 		"primary": "Principal",
 		"menu": "Menu",
 		"download": "Télécharger"

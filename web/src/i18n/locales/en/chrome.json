@@ -3,6 +3,9 @@
 	"skipToContent": "Skip to content",
 	"languageLabel": "Language",
 	"nav": {
+		"panel": "AE panel",
+		"publishers": "Publishers",
+		"dashboard": "Dashboard",
 		"primary": "Primary",
 		"menu": "Menu",
 		"download": "Download"

@@ -4,6 +4,9 @@
 	"skipToContent": "コンテンツへスキップ",
 	"languageLabel": "言語",
 	"nav": {
+		"panel": "AEパネル",
+		"publishers": "投稿・管理",
+		"dashboard": "ダッシュボード",
 		"primary": "メインナビゲーション",
 		"menu": "メニュー",
 		"download": "ダウンロード"

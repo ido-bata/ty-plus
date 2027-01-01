@@ -313,6 +313,11 @@
 		}
 	},
 	"catalog": {
+		"filterToggle": "필터",
+		"restored": "검색 결과를 다시 불러왔습니다",
+		"dismiss": "닫기",
+		"translated": "{{query}} 검색 결과입니다.",
+		"fallback": "정확히 일치하는 결과가 없어 {{query}} 검색 결과를 표시합니다.",
 		"aria": "카탈로그",
 		"eyebrow": "커뮤니티",
 		"title": "카탈로그",

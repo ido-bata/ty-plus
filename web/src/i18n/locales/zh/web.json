@@ -313,6 +313,11 @@
 		}
 	},
 	"catalog": {
+		"filterToggle": "筛选",
+		"restored": "搜索结果已恢复",
+		"dismiss": "关闭",
+		"translated": "显示 {{query}} 的搜索结果。",
+		"fallback": "没有完全匹配的结果，现显示 {{query}} 的搜索结果。",
 		"aria": "目录",
 		"eyebrow": "社区",
 		"title": "目录",

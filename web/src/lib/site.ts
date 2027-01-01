@@ -23,10 +23,17 @@ export const SITE = {
 } as const;
 
 export const NAV_LINKS = [
-	{ to: "/features", labelKey: "chrome:navLinks.features" },
-	{ to: "/catalog", labelKey: "chrome:navLinks.catalog" },
-	{ to: "/download", labelKey: "chrome:navLinks.download" },
+	{ to: "/catalog", labelKey: "chrome:navLinks.tools" },
 	{ to: "/docs", labelKey: "chrome:navLinks.docs" },
-	{ to: "/changelog", labelKey: "chrome:navLinks.changelog" },
 	{ to: "/support", labelKey: "chrome:navLinks.support" },
+	{
+		to: "/features",
+		labelKey: "chrome:navLinks.features",
+		collapsedOnly: true,
+	},
+	{
+		to: "/changelog",
+		labelKey: "chrome:navLinks.changelog",
+		collapsedOnly: true,
+	},
 ] as const;

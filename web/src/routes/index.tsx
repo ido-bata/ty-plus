@@ -1,30 +1,22 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Badge, Button, cx } from "@ty-plus/ui";
+import { Button } from "@ty-plus/ui";
 import { useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
+import { CatalogSearch } from "../components/CatalogSearch";
 import { WorkShelf } from "../components/catalog/WorkShelf";
-import { HomeCatalogSearch } from "../components/HomeCatalogSearch";
 import { i18n } from "../i18n";
 import { findLatestStable } from "../lib/releases";
 import { SITE } from "../lib/site";
 import { getCatalogFacets, searchCatalog } from "../server/catalog";
 import { listReleases } from "../server/releases";
-import {
-	container,
-	grid,
-	section,
-	span4,
-	span8,
-	stack,
-} from "../styles/layout";
+import { stack, webFrame } from "../styles/layout";
 import * as s from "../styles/site";
-import { eyebrow } from "../styles/site";
 
 export const Route = createFileRoute("/")({
 	loader: async () => {
 		const [releases, catalog, facets] = await Promise.all([
 			listReleases(),
-			searchCatalog({ data: { limit: 10 } }),
+			searchCatalog({ data: { limit: 3 } }),
 			getCatalogFacets(),
 		]);
 		return { releases, catalog, facets };
@@ -70,9 +62,51 @@ const metaRow = css({
 });
 
 const noteTitle = css({
-	fontSize: "text-body",
+	fontSize: "xl",
 	fontWeight: "semibold",
 	margin: 0,
+});
+
+const discovery = css({
+	display: "grid",
+	gridTemplateColumns: {
+		base: "minmax(0, 1fr)",
+		lg: "23.75rem minmax(0, 1fr)",
+	},
+	gap: "1.375rem",
+	paddingBlock: "2.375rem 3.25rem",
+});
+
+const band = css({
+	borderTopWidth: "hairline",
+	borderTopStyle: "solid",
+	borderTopColor: "border.subtle",
+	paddingBlock: "2rem 2.625rem",
+});
+
+const next = css({
+	display: "grid",
+	gridTemplateColumns: { base: "minmax(0, 1fr)", lg: "22.5rem 27.5rem" },
+	gap: { base: "2rem", lg: "7.5rem" },
+	borderTopWidth: "hairline",
+	borderTopStyle: "solid",
+	borderTopColor: "border.subtle",
+	paddingBlock: "2.625rem",
+});
+
+const title = css({
+	fontSize: "text-display-md",
+	fontWeight: "semibold",
+	lineHeight: "tight",
+	margin: 0,
+});
+const lead = css({ fontSize: "md", color: "text.muted", margin: 0 });
+const body = css({ fontSize: "text-md", color: "text.muted", margin: 0 });
+const actions = css({
+	display: "flex",
+	flexWrap: "wrap",
+	alignItems: "center",
+	gap: "1rem",
 });
 
 function HomePage() {
@@ -82,88 +116,59 @@ function HomePage() {
 
 	return (
 		<main>
-			{/* Discovery first — the anonymous path starts here: search the
-			    published catalog, then browse the real work shelf. Product
-			    showcase stays on /features (design ledger web.md). */}
-			<section
-				className={cx(
-					container({ size: "wide" }),
-					section({ variant: "flow" }),
-				)}
-				aria-label={t("home.discover.aria")}
-			>
-				<div className={grid({ gap: 3 })}>
-					<div className={cx(span4, stack({ gap: 3 }))}>
-						<div className={stack({ gap: 3 })}>
-							<span className={eyebrow}>{t("home.discover.eyebrow")}</span>
-							<h1 className={s.h1}>{t("home.discover.title")}</h1>
-							<p className={s.lead}>{t("home.discover.lead")}</p>
+			<section className={webFrame} aria-label={t("home.discover.aria")}>
+				<div className={discovery}>
+					<div className={stack({ gap: 3 })}>
+						<div className={stack({ gap: 2 })}>
+							<span className={s.discoveryEyebrow}>
+								{t("home.discover.eyebrow")}
+							</span>
+							<h1 className={title}>{t("home.discover.title")}</h1>
+							<p className={lead}>{t("home.discover.lead")}</p>
 						</div>
-						<HomeCatalogSearch facets={facets} />
-						<div>
-							<Button as={Link} to="/catalog" variant="secondary" uiSize="sm">
-								{t("home.discover.browse")}
-							</Button>
-						</div>
+						<CatalogSearch facets={facets} />
+						<Link className={s.link} to="/catalog">
+							{t("home.discover.browse")}
+						</Link>
 					</div>
-					<div className={cx(span8, stack({ gap: 3 }))}>
-						<WorkShelf result={catalog} />
-					</div>
+					<WorkShelf result={catalog} />
 				</div>
 			</section>
 
-			{/* Panel path — the AE product stays reachable without an
-			    account; the version shown is the real latest Stable. */}
-			<section
-				className={cx(
-					container({ size: "content" }),
-					section({ variant: "band" }),
-				)}
-				aria-label={t("home.panel.aria")}
-			>
-				<div className={cx(span8, stack({ gap: 3 }))}>
-					<h2 className={s.h2}>{t("home.panel.title")}</h2>
-					<p className={s.body}>{t("home.panel.body")}</p>
-					<div className={metaRow}>
-						<Badge tone="neutral">{t("home.panel.platforms")}</Badge>
-						{latest ? (
-							<span>
-								{t("home.panel.version", { version: latest.tagName })}
-							</span>
-						) : null}
-					</div>
-					<div className={stack({ gap: 2 })}>
-						<div>
+			<section className={webFrame} aria-label={t("home.panel.aria")}>
+				<div className={band}>
+					<div className={stack({ gap: 3 })}>
+						<h2 className={noteTitle}>{t("home.panel.title")}</h2>
+						<p className={body}>{t("home.panel.body")}</p>
+						<div className={metaRow}>
+							<span>{t("home.panel.platforms")}</span>
+							{latest ? (
+								<span>
+									{t("home.panel.version", { version: latest.tagName })}
+								</span>
+							) : null}
+						</div>
+						<div className={actions}>
 							<Button as={Link} to="/download" variant="primary" uiSize="md">
 								{t("home.panel.download")}
 							</Button>
-						</div>
-						<div>
-							<Button as={Link} to="/features" variant="secondary" uiSize="sm">
+							<Link className={s.link} to="/features">
 								{t("home.panel.explore")}
-							</Button>
+							</Link>
 						</div>
 					</div>
 				</div>
 			</section>
 
-			{/* Sharing + publishing notes — what anonymous visitors can do
-			    next, stated plainly. */}
-			<section
-				className={cx(
-					container({ size: "content" }),
-					section({ variant: "band" }),
-				)}
-				aria-label={t("home.next.aria")}
-			>
-				<div className={grid({ cols: 2, gap: 3 })}>
+			<section className={webFrame} aria-label={t("home.next.aria")}>
+				<div className={next}>
 					<div className={stack({ gap: 2 })}>
 						<h2 className={noteTitle}>{t("home.share.title")}</h2>
-						<p className={s.body}>{t("home.share.body")}</p>
+						<p className={body}>{t("home.share.body")}</p>
 					</div>
 					<div className={stack({ gap: 2 })}>
 						<h2 className={noteTitle}>{t("home.publish.title")}</h2>
-						<p className={s.body}>{t("home.publish.body")}</p>
+						<p className={body}>{t("home.publish.body")}</p>
 						<div>
 							<Button as={Link} to="/dashboard" variant="secondary" uiSize="sm">
 								{t("home.publish.cta")}
