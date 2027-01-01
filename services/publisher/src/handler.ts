@@ -9,7 +9,6 @@ import {
 	type DisputeStatus,
 	type ListingLookupResponse,
 	type NormalizedWorkLink,
-	type PackageRecord,
 	type PackageStatus,
 	type PublisherErrorCode,
 	type ReportRecord,
@@ -25,10 +24,11 @@ import {
 	publishedAssetKey,
 	type SqlCatalogRepo,
 } from "@ty-plus/catalog/adapters/catalog-repo";
-import type {
-	ListingPayload,
-	PackageRow,
-	SqlPackageRepo,
+import {
+	type ListingPayload,
+	type PackageRow,
+	type SqlPackageRepo,
+	toPackageRecord,
 } from "@ty-plus/catalog/adapters/package-repo";
 import { S3AssetStoreError } from "@ty-plus/catalog/adapters/s3";
 import { resolveSessionPrincipal } from "./auth/handler";
@@ -180,36 +180,6 @@ function errorResponse(
 		{ error: { code, message } },
 		{ "cache-control": "no-store" },
 	);
-}
-
-function toPackageRecord(pkg: PackageRow): PackageRecord {
-	const record: PackageRecord = {
-		packageId: pkg.packageId,
-		contentId: pkg.contentId,
-		creatorId: pkg.creatorId,
-		version: pkg.version,
-		status: pkg.status,
-		title: pkg.title,
-		type: pkg.type,
-		createdAt: pkg.createdAt,
-		updatedAt: pkg.updatedAt,
-	};
-	if (pkg.archive) {
-		record.archive = pkg.archive;
-	}
-	if (pkg.source) {
-		record.source = pkg.source;
-	}
-	if (pkg.publishedAt) {
-		record.publishedAt = pkg.publishedAt;
-	}
-	if (pkg.listing) {
-		record.listing = pkg.listing;
-	}
-	if (pkg.held) {
-		record.held = true;
-	}
-	return record;
 }
 
 function stagingKey(packageId: string): string {

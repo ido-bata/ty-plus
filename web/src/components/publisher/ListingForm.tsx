@@ -1,5 +1,6 @@
 import {
 	CATALOG_CONTENT_ID_PATTERN,
+	type CatalogCompatibility,
 	type CatalogContentType,
 	type ExternalListing,
 	type ListingCreateRequest,
@@ -18,11 +19,12 @@ import {
 	Surface,
 	Textarea,
 } from "@ty-plus/ui";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
 import { describeApiError } from "../../lib/api/error-message";
 import type { PublisherClient } from "../../lib/api/publisher";
+import { suggestNextVersion } from "../../lib/version";
 import { cluster, stack } from "../../styles/layout";
 import * as s from "../../styles/site";
 
@@ -67,6 +69,11 @@ interface ListingFormState {
 	licenseUrl: string;
 	appliesToSource: boolean;
 	appliesToBinary: boolean;
+	/**
+	 * Not editable in the form; carried through so a listing PUT does not
+	 * drop a stored `compatibility` block (Issue #1196).
+	 */
+	compatibility?: CatalogCompatibility;
 }
 
 const INITIAL_FORM: ListingFormState = {
@@ -115,13 +122,24 @@ function httpsUrl(value: string): string | undefined {
 /** Prefill the form from an existing listing package (edit mode). */
 function formFromPackage(pkg: PackageRecord): ListingFormState {
 	const listing = pkg.listing;
+	const meta = pkg.listingMeta;
 	const target = listing?.targets[0];
 	return {
 		...INITIAL_FORM,
 		contentId: pkg.contentId,
-		version: pkg.version,
+		// A published listing PUT must carry a greater SemVer; prefill the
+		// next patch so the default submission is valid (Issue #1196).
+		version:
+			pkg.status === "published"
+				? suggestNextVersion(pkg.version)
+				: pkg.version,
 		type: pkg.type,
 		title: pkg.title,
+		description: meta?.description ?? "",
+		category: meta?.category ?? "",
+		tags: meta?.tags?.join(", ") ?? "",
+		platforms: meta?.platforms.join(", ") ?? INITIAL_FORM.platforms,
+		compatibility: meta?.compatibility,
 		relation: listing?.relation ?? "author",
 		originalAuthor: listing?.originalAuthor ?? "",
 		authorUrl: listing?.authorUrl ?? "",
@@ -143,7 +161,10 @@ function formFromPackage(pkg: PackageRecord): ListingFormState {
 	};
 }
 
-function buildListingPayload(form: ListingFormState): ExternalListing {
+function buildListingPayload(
+	form: ListingFormState,
+	pkg?: PackageRecord,
+): ExternalListing {
 	const licenseName = form.licenseName.trim();
 	const licenseUrl = form.licenseUrl.trim();
 	const authorUrl = httpsUrl(form.authorUrl);
@@ -176,21 +197,44 @@ function buildListingPayload(form: ListingFormState): ExternalListing {
 					? { installNotes: targetInstallNotes }
 					: {}),
 			},
+			...(pkg?.listing?.targets.slice(1) ?? []),
 		],
 		license: {
 			id: form.licenseId.trim(),
 			...(licenseName.length > 0 ? { name: licenseName } : {}),
 			...(licenseUrl.length > 0 ? { url: licenseUrl } : {}),
-			...(form.appliesToSource ? { appliesToSource: true } : {}),
-			...(form.appliesToBinary ? { appliesToBinary: true } : {}),
+			...(form.appliesToSource ||
+			pkg?.listing?.license.appliesToSource !== undefined
+				? { appliesToSource: form.appliesToSource }
+				: {}),
+			...(form.appliesToBinary ||
+			pkg?.listing?.license.appliesToBinary !== undefined
+				? { appliesToBinary: form.appliesToBinary }
+				: {}),
 		},
-		...(splitList(form.tags).length > 0 ? { tags: splitList(form.tags) } : {}),
+		...(pkg
+			? pkg.listing?.tags !== undefined
+				? { tags: pkg.listing.tags }
+				: {}
+			: splitList(form.tags).length > 0
+				? { tags: splitList(form.tags) }
+				: {}),
 	};
 }
 
-function buildCreateRequest(form: ListingFormState): ListingCreateRequest {
+function buildCreateRequest(
+	form: ListingFormState,
+	pkg?: PackageRecord,
+): ListingCreateRequest {
 	const category = form.category.trim();
-	const tags = splitList(form.tags);
+	const tags =
+		form.tags === pkg?.listingMeta?.tags?.join(", ")
+			? pkg.listingMeta.tags
+			: splitList(form.tags);
+	const platforms =
+		form.platforms === pkg?.listingMeta?.platforms.join(", ")
+			? pkg.listingMeta.platforms
+			: splitList(form.platforms);
 	return {
 		contentId: form.contentId.trim(),
 		version: form.version.trim(),
@@ -198,9 +242,13 @@ function buildCreateRequest(form: ListingFormState): ListingCreateRequest {
 		title: form.title.trim(),
 		description: form.description.trim(),
 		...(category.length > 0 ? { category } : {}),
-		...(tags.length > 0 ? { tags } : {}),
-		platforms: splitList(form.platforms),
-		listing: buildListingPayload(form),
+		...(tags !== undefined &&
+		(tags.length > 0 || pkg?.listingMeta?.tags !== undefined)
+			? { tags }
+			: {}),
+		platforms,
+		...(form.compatibility ? { compatibility: form.compatibility } : {}),
+		listing: buildListingPayload(form, pkg),
 	};
 }
 
@@ -226,6 +274,8 @@ function ListingFields({
 	setForm,
 }: ListingFieldsProps) {
 	const { t } = useTranslation("web");
+	const descriptionId = useId();
+	const purposeId = useId();
 	return (
 		<>
 			<div className={fieldGrid}>
@@ -280,11 +330,11 @@ function ListingFields({
 				/>
 			</div>
 			<div className={fieldGroupClass}>
-				<label htmlFor="listing-form-description">
+				<label htmlFor={descriptionId}>
 					{t("dashboard.form.descriptionLabel")}
 				</label>
 				<Textarea
-					id="listing-form-description"
+					id={descriptionId}
 					name="description"
 					value={form.description}
 					onChange={setField("description")}
@@ -391,11 +441,9 @@ function ListingFields({
 				/>
 			</div>
 			<div className={fieldGroupClass}>
-				<label htmlFor="listing-form-purpose">
-					{t("dashboard.listing.purposeLabel")}
-				</label>
+				<label htmlFor={purposeId}>{t("dashboard.listing.purposeLabel")}</label>
 				<Textarea
-					id="listing-form-purpose"
+					id={purposeId}
 					name="purpose"
 					value={form.purpose}
 					onChange={setField("purpose")}
@@ -622,7 +670,7 @@ export function ListingForm({
 		if (Object.keys(errors).length > 0) return;
 		setPending(true);
 		try {
-			const request = buildCreateRequest(form);
+			const request = buildCreateRequest(form, pkg);
 			const record = editing
 				? await publisher.updateListing(pkg.packageId, request)
 				: await publisher.createListing(request);

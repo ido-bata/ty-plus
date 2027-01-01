@@ -50,6 +50,7 @@ export {
 	type ListingLookupMatch,
 	type ListingLookupRequest,
 	type ListingLookupResponse,
+	type ListingMeta,
 	type ListingPackageFields,
 	type ListingRelation,
 	type ListingTarget,

@@ -326,6 +326,161 @@ describe("Dashboard package management", () => {
 	});
 });
 
+describe("Dashboard listing edits", () => {
+	const listing: NonNullable<PackageRecord["listing"]> = {
+		canonicalUrl: "https://example.com/tool",
+		relation: "third-party",
+		originalAuthor: "Original Author",
+		authorUrl: "https://example.com/author",
+		presenterName: "Presenter",
+		presenterUrl: "https://example.com/presenter",
+		purpose: "A useful tool",
+		supportedVersions: "2024+",
+		targets: [
+			{
+				label: "Windows",
+				url: "https://example.com/win",
+				environment: "Windows",
+				installNotes: "Unzip",
+			},
+			{
+				label: "Mac",
+				url: "https://example.com/mac",
+				environment: "macOS",
+				installNotes: "Install",
+			},
+		],
+		license: {
+			id: "MIT",
+			name: "MIT License",
+			url: "https://example.com/license",
+			appliesToSource: false,
+			appliesToBinary: true,
+		},
+		tags: ["separate, listing tag"],
+	};
+	const listingMeta: NonNullable<PackageRecord["listingMeta"]> = {
+		description: "A preserved description",
+		category: "effects",
+		tags: ["one, two", "three"],
+		platforms: ["premiere, pro", "davinci-resolve"],
+		compatibility: { minAppVersion: "24.0", maxAppVersion: "25.0" },
+	};
+	const published: PackageRecord = {
+		...PUBLISHED,
+		version: "1.1.0",
+		listing,
+		listingMeta,
+	};
+
+	itTimed(
+		"preserves all listing values when editing a published package",
+		async () => {
+			const publisher = makePublisher({
+				listPackages: async () => ({
+					items: [published],
+					total: 1,
+					limit: 50,
+					offset: 0,
+				}),
+				updateListing: async () => ({
+					...published,
+					version: "1.1.1",
+					updatedAt: "2026-12-11T00:00:00Z",
+				}),
+			});
+			render(<Dashboard auth={makeAuth()} publisher={publisher} />);
+			await screen.findByText(published.title);
+			fireEvent.click(screen.getByText("Edit listing details"));
+			const element = screen.getByRole("form", {
+				name: "Edit external listing",
+			}) as HTMLFormElement;
+			const form = within(element);
+			expect(element.checkValidity()).toBe(true);
+			expect((form.getByLabelText("Version") as HTMLInputElement).value).toBe(
+				"1.1.1",
+			);
+			expect(
+				(form.getByLabelText("Description") as HTMLTextAreaElement).value,
+			).toBe(listingMeta.description);
+			expect(
+				(form.getByLabelText("Purpose") as HTMLTextAreaElement).value,
+			).toBe(listing.purpose);
+			expect((form.getByLabelText("Tags") as HTMLInputElement).value).toBe(
+				"one, two, three",
+			);
+			expect((form.getByLabelText("Platforms") as HTMLInputElement).value).toBe(
+				"premiere, pro, davinci-resolve",
+			);
+			expect(form.getByLabelText("Description").id).not.toBe(
+				screen
+					.getByRole("form", { name: "External listing form" })
+					.querySelector('[name="description"]')?.id,
+			);
+			fireEvent.click(
+				form.getByRole("checkbox", {
+					name: "I have the right to distribute this content",
+				}),
+			);
+			fireEvent.click(form.getByRole("button", { name: "Save listing" }));
+			await waitFor(() =>
+				expect(
+					publisher.calls.filter((call) => call.method === "updateListing"),
+				).toHaveLength(1),
+			);
+			expect(
+				publisher.calls.find((call) => call.method === "updateListing")?.args,
+			).toEqual([
+				published.packageId,
+				{
+					contentId: published.contentId,
+					version: "1.1.1",
+					type: published.type,
+					title: published.title,
+					...listingMeta,
+					listing,
+				},
+			]);
+			await waitFor(() => {
+				const refreshed = within(
+					screen.getByRole("form", { name: "Edit external listing" }),
+				);
+				expect(
+					(refreshed.getByLabelText("Version") as HTMLInputElement).value,
+				).toBe("1.1.2");
+				expect(
+					(
+						refreshed.getByRole("checkbox", {
+							name: "I have the right to distribute this content",
+						}) as HTMLInputElement
+					).checked,
+				).toBe(false);
+			});
+		},
+	);
+
+	itTimed("keeps the current version for a draft listing", async () => {
+		const draft: PackageRecord = { ...published, status: "draft" };
+		const publisher = makePublisher({
+			listPackages: async () => ({
+				items: [draft],
+				total: 1,
+				limit: 50,
+				offset: 0,
+			}),
+		});
+		render(<Dashboard auth={makeAuth()} publisher={publisher} />);
+		await screen.findByText(draft.title);
+		fireEvent.click(screen.getByText("Edit listing details"));
+		const form = within(
+			screen.getByRole("form", { name: "Edit external listing" }),
+		);
+		expect((form.getByLabelText("Version") as HTMLInputElement).value).toBe(
+			"1.1.0",
+		);
+	});
+});
+
 describe("Dashboard ZIP publish form", () => {
 	// The package list also renders a GitHub source form with an identical
 	// rights checkbox; scope every query to the publish form.

@@ -1,5 +1,9 @@
 import { readFileSync } from "node:fs";
-import type { CatalogEntry } from "@ty-plus/catalog";
+import type {
+	CatalogEntry,
+	PackageListResponse,
+	PackageRecord,
+} from "@ty-plus/catalog";
 import { createMemoryAssetStore } from "@ty-plus/catalog/adapters/asset-store";
 import { SqlCatalogRepo } from "@ty-plus/catalog/adapters/catalog-repo";
 import { SqlPackageRepo } from "@ty-plus/catalog/adapters/package-repo";
@@ -771,5 +775,109 @@ describe("external canonical listings (#1188)", () => {
 		).json()) as CatalogEntry;
 		expect(after.revision).toBe(2);
 		expect(after.title).toBe("Revised Tool");
+	});
+
+	it("returns editable listing metadata so edits round-trip without data loss", async () => {
+		const env = makeEnv();
+		const cookie = await login(env.handler, env.github, 1, "user1");
+		const body = listingBody("meta-tool", {
+			category: "video-effect",
+			tags: ["after-effects", "effects"],
+			platforms: ["premiere-pro", "davinci-resolve"],
+			compatibility: { minAppVersion: "24.0" },
+		});
+		const created = await env.handler(
+			req("/publisher/v1/listings", {
+				method: "POST",
+				cookie,
+				body,
+			}),
+		);
+		expect(created.status).toBe(201);
+		const record = (await created.json()) as PackageRecord;
+		const { packageId } = record;
+		const meta = {
+			description: body.description,
+			category: "video-effect",
+			tags: ["after-effects", "effects"],
+			platforms: ["premiere-pro", "davinci-resolve"],
+			compatibility: { minAppVersion: "24.0" },
+		};
+		const normalizedListing = {
+			...body.listing,
+			canonicalUrl: "https://example.com/works/my-tool",
+		};
+		const assertRecord = (
+			value: PackageRecord,
+			listing: unknown,
+			listingMeta: unknown,
+		) => {
+			expect(value.listing).toEqual(listing);
+			expect(value.listingMeta).toEqual(listingMeta);
+			for (const key of [
+				"listingPayload",
+				"canonicalUrl",
+				"stateVersion",
+				"manifest",
+				"assetKey",
+				"assetFileName",
+				"revision",
+				"publishedVersion",
+				"authorName",
+				"holdReason",
+			]) {
+				expect(value).not.toHaveProperty(key);
+			}
+		};
+		assertRecord(record, normalizedListing, meta);
+		const listResponse = await env.handler(
+			req("/publisher/v1/packages", { cookie }),
+		);
+		expect(listResponse.status).toBe(200);
+		const list = (await listResponse.json()) as PackageListResponse;
+		expect(list.items).toHaveLength(1);
+		assertRecord(list.items[0]!, normalizedListing, meta);
+		const detail = await env.handler(
+			req(`/publisher/v1/packages/${packageId}`, { cookie }),
+		);
+		expect(detail.status).toBe(200);
+		assertRecord(
+			(await detail.json()) as PackageRecord,
+			normalizedListing,
+			meta,
+		);
+
+		const revised = {
+			...body,
+			version: "1.0.1",
+			description: "A revised description.",
+			listing: {
+				...body.listing,
+				purpose: "Extends After Effects compositions.",
+			},
+		};
+		const put = await env.handler(
+			req(`/publisher/v1/packages/${packageId}/listing`, {
+				method: "PUT",
+				cookie,
+				body: revised,
+			}),
+		);
+		expect(put.status).toBe(200);
+		const revisedMeta = { ...meta, description: revised.description };
+		assertRecord(
+			(await put.json()) as PackageRecord,
+			{ ...normalizedListing, purpose: revised.listing.purpose },
+			revisedMeta,
+		);
+		const reload = await env.handler(
+			req(`/publisher/v1/packages/${packageId}`, { cookie }),
+		);
+		expect(reload.status).toBe(200);
+		assertRecord(
+			(await reload.json()) as PackageRecord,
+			{ ...normalizedListing, purpose: revised.listing.purpose },
+			revisedMeta,
+		);
 	});
 });
