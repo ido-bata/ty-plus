@@ -405,7 +405,7 @@ export function SiteHeader() {
 					</ul>
 				</nav>
 				<div data-publisher>
-					<Button as={Link} to="/dashboard" variant="secondary" uiSize="lg">
+					<Button as={Link} to="/dashboard" variant="default" uiSize="lg">
 						{t(signedIn ? "chrome:nav.dashboard" : "chrome:nav.publishers")}
 					</Button>
 				</div>

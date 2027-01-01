@@ -5,32 +5,32 @@
 		"metaOgDescription": "Kostenlose, quelloffene, local-first-CEP-Erweiterung für Adobe After Effects.",
 		"discover": {
 			"aria": "Werke finden",
-			"eyebrow": "Community-Katalog",
-			"title": "Works für die Videoproduktion finden",
-			"lead": "Durchsuche von der Community geteilte Presets, Skripte, Plugins und Footage. Kein Konto nötig.",
-			"browse": "Katalog durchsuchen"
+			"title": "Kostenlose Plugins für Videokreative",
+			"lead": "Finde Skripte, Filter oder Presets nach ihrem Zweck. Folge dem Urheber oder teile einen Link.",
+			"byGoal": "Nach Zweck",
+			"preview": "Auswahl vorab ansehen",
+			"software": "Software (optional)",
+			"all": "Alle"
 		},
 		"shelf": {
-			"title": "Kürzlich veröffentlicht",
-			"viewAll": "Alle ansehen"
+			"title": "Tools entdecken",
+			"viewAll": "Alle Tools ansehen",
+			"featureTitle": "Arbeitsbereich an Ebenen anpassen",
+			"featureBody": "Work Area from Selection passt den Vorschaubereich an die ausgewählten Ebenen an. Nutze es in After Effects ohne Panel-Installation."
 		},
 		"panel": {
 			"aria": "ty-plus für After Effects",
-			"title": "In After Effects nutzen",
-			"body": "ty-plus ist eine kostenlose Open-Source-Erweiterung, die Presets, Skripte und Widgets in deinen After-Effects-Workspace bringt.",
-			"version": "Stable {{version}}",
+			"title": "Arbeitest du mit After Effects?",
+			"body": "Verwalte Presets und Skripte im kostenlosen ty-plus-Panel. Nach der Installation funktioniert es offline.",
 			"download": "ty-plus herunterladen",
-			"explore": "Funktionen entdecken",
-			"platforms": "Windows · macOS"
+			"explore": "After-Effects-Panel entdecken"
 		},
 		"share": {
-			"title": "Ein Werk teilen",
-			"body": "Jeder Katalogeintrag hat einen permanenten Link. Kopiere ihn und sende ihn — die Empfängerin oder der Empfänger landet direkt auf der Werkseite, ganz ohne Anmeldung."
+			"title": "Einen Link zum Urheber teilen",
+			"body": "Beim Vorstellen eines Tools werden dessen Dateien nicht erneut gehostet. Prüfe vor der Weitergabe die Lizenz auf der Originalseite."
 		},
 		"publish": {
-			"title": "Etwas erstellt?",
-			"body": "Veröffentliche eigene Presets und Tools, damit andere sie finden und wiederverwenden können.",
-			"cta": "Inhalte veröffentlichen"
+			"cta": "Veröffentlichen oder vorstellen"
 		},
 		"next": {
 			"aria": "Teilen und Veröffentlichen"
@@ -320,8 +320,8 @@
 		"fallback": "Keine exakten Treffer. Stattdessen werden Ergebnisse für {{query}} angezeigt.",
 		"aria": "Katalog",
 		"eyebrow": "Community",
-		"title": "Katalog",
-		"lead": "Durchsuche Presets, Skripte, Plugins und Footage, die die Community für die Videoproduktion teilt. Kein Konto nötig.",
+		"title": "Tools",
+		"lead": "Finde Presets, Skripte, Plugins und Footage für Videos nach ihrem Zweck.",
 		"metaTitle": "Katalog — {{name}}",
 		"metaDescription": "Öffentliche, von der Videoproduktions-Community geteilte Presets, Skripte, Plugins und Footage durchsuchen.",
 		"filters": {
@@ -339,6 +339,8 @@
 		},
 		"results": {
 			"showing": "{{from}}–{{to}} von {{total}} angezeigt",
+			"zero": "0 Ergebnisse",
+			"one": "1 Ergebnis",
 			"title": "Ergebnisse",
 			"emptyTitle": "Keine Ergebnisse",
 			"emptyBody": "Nichts passt zur aktuellen Suche oder den Filtern. Versuche andere Stichwörter oder setze die Filter zurück.",
@@ -348,14 +350,15 @@
 			"invalidTitle": "Suche nicht verstanden",
 			"invalidBody": "Der Katalog hat die Suchparameter abgelehnt. Passe die Filter an und versuche es erneut.",
 			"unavailableTitle": "Katalog nicht verfügbar",
+			"unavailableCount": "Ergebnisse nicht verfügbar",
 			"unavailableBody": "Deine Suche und Filter bleiben erhalten. Prüfe deine Verbindung und versuche es erneut.",
 			"retry": "Suche wiederholen"
 		},
 		"pagination": {
 			"aria": "Katalogseiten",
 			"position": "Seite {{page}} von {{pageCount}}",
-			"previous": "Zurück",
-			"next": "Weiter"
+			"previous": "Vorherige Seite",
+			"next": "Nächste Seite"
 		},
 		"type": {
 			"preset": "Preset",
@@ -390,13 +393,14 @@
 		},
 		"publishLink": "Eigene Inhalte veröffentlichen oder verwalten",
 		"download": {
-			"requested": "Download angefordert — falls er nicht startet, prüfe die Download-Liste deines Browsers.",
+			"requestedTitle": "Download angefordert",
+			"requested": "Falls er nicht startet, prüfe die Download-Liste deines Browsers.",
 			"failedTitle": "Download fehlgeschlagen",
 			"failedDetail": "{{fileName}} (Revision {{revision}}) konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
 			"checksumMismatch": "Die geladene Datei stimmte nicht mit der veröffentlichten Prüfsumme oder Größe überein und wurde nicht gespeichert. Versuchen Sie es erneut.",
 			"retry": "Erneut versuchen",
 			"preparing": "Wird vorbereitet…",
-			"requestedUnverified": "Download angefordert — dieser Browser konnte die Prüfsumme nicht verifizieren; vergleichen Sie die gespeicherte Datei mit dem veröffentlichten SHA-256.",
+			"requestedUnverified": "Dieser Browser konnte die Prüfsumme nicht verifizieren. Falls eine Datei gespeichert wird, vergleiche sie mit dem veröffentlichten SHA-256.",
 			"unavailableTitle": "Download nicht verfügbar",
 			"unavailableDetail": "Der Download-Link konnte nicht aufgelöst werden. Er ist möglicherweise vorübergehend nicht verfügbar — versuchen Sie es erneut.",
 			"staleTitle": "Update verfügbar",

@@ -5,32 +5,32 @@
 		"metaOgDescription": "Free, open-source, local-first CEP extension for Adobe After Effects.",
 		"discover": {
 			"aria": "Find works",
-			"eyebrow": "Community catalog",
-			"title": "Find work made for ty-plus",
-			"lead": "Search presets, scripts, and tools shared by the community. No account needed.",
-			"browse": "Browse the catalog"
+			"title": "Free plugins for video creators",
+			"lead": "Find a script, filter or preset by what it does. Follow the original creator or share a link.",
+			"byGoal": "By goal",
+			"preview": "Preview a selection",
+			"software": "Software (optional)",
+			"all": "All"
 		},
 		"shelf": {
-			"title": "Recently published",
-			"viewAll": "View all"
+			"title": "Browse tools",
+			"viewAll": "View all tools",
+			"featureTitle": "Fit the work area to your layers",
+			"featureBody": "Work Area from Selection trims the preview range to the selected layers. Run it in After Effects without installing the panel."
 		},
 		"panel": {
 			"aria": "ty-plus for After Effects",
-			"title": "Take it into After Effects",
-			"body": "ty-plus is a free, open-source extension that brings presets, scripts, and widgets into your After Effects workspace.",
-			"version": "Stable {{version}}",
+			"title": "Working in After Effects?",
+			"body": "Keep your presets and scripts together in the free ty-plus panel. Once installed, it works offline.",
 			"download": "Download ty-plus",
-			"explore": "Explore features",
-			"platforms": "Windows · macOS"
+			"explore": "Explore the After Effects panel"
 		},
 		"share": {
-			"title": "Share a work",
-			"body": "Every catalog entry has a permanent link. Copy it and send it — the recipient lands on the work itself, no sign-up needed."
+			"title": "Share a link to the creator",
+			"body": "Introducing a tool does not rehost its files. Check the license on the original page before redistributing it."
 		},
 		"publish": {
-			"title": "Made something?",
-			"body": "Publish your own presets and tools so others can find and reuse them.",
-			"cta": "Publish content"
+			"cta": "Publish or introduce"
 		},
 		"next": {
 			"aria": "Share and publish"
@@ -320,8 +320,8 @@
 		"fallback": "No exact matches. Showing results for {{query}} instead.",
 		"aria": "Catalog",
 		"eyebrow": "Community",
-		"title": "Catalog",
-		"lead": "Browse presets, scripts, plugins, and footage shared by the community for video work. No account needed.",
+		"title": "Tools",
+		"lead": "Find presets, scripts, plugins and footage for video work by what they do.",
 		"metaTitle": "Catalog — {{name}}",
 		"metaDescription": "Browse public presets, scripts, plugins, and footage shared by the video-production community.",
 		"filters": {
@@ -339,6 +339,8 @@
 		},
 		"results": {
 			"showing": "Showing {{from}}–{{to}} of {{total}}",
+			"zero": "0 results",
+			"one": "1 result",
 			"title": "Results",
 			"emptyTitle": "No matching tools",
 			"emptyBody": "Try a shorter name or clear filters to browse every tool.",
@@ -348,14 +350,15 @@
 			"invalidTitle": "Search not understood",
 			"invalidBody": "The catalog rejected the search parameters. Adjust the filters and try again.",
 			"unavailableTitle": "Couldn’t load tools.",
+			"unavailableCount": "Results unavailable",
 			"unavailableBody": "Your search and filters are unchanged. Check your connection and try again.",
 			"retry": "Retry search"
 		},
 		"pagination": {
 			"aria": "Catalog pages",
 			"position": "Page {{page}} of {{pageCount}}",
-			"previous": "Previous",
-			"next": "Next"
+			"previous": "Previous page",
+			"next": "Next page"
 		},
 		"type": {
 			"preset": "Preset",
@@ -390,13 +393,14 @@
 		},
 		"publishLink": "Publish or manage your own content",
 		"download": {
-			"requested": "Download requested — check your browser's download list if it doesn't start.",
+			"requestedTitle": "Download requested",
+			"requested": "Check your browser's download list if it doesn't start.",
 			"failedTitle": "Download failed",
 			"failedDetail": "Couldn't fetch {{fileName}} (revision {{revision}}). Check your connection and try again.",
 			"checksumMismatch": "The downloaded file didn't match its published checksum or size, so it was not saved. Try again.",
 			"retry": "Retry",
 			"preparing": "Preparing…",
-			"requestedUnverified": "Download requested — this browser could not verify the checksum; compare the saved file against the published SHA-256.",
+			"requestedUnverified": "This browser could not verify the checksum. If a file is saved, compare it with the published SHA-256.",
 			"unavailableTitle": "Download unavailable",
 			"unavailableDetail": "The download link could not be resolved. It may be temporarily unavailable — try again.",
 			"staleTitle": "Update available",

@@ -7,6 +7,7 @@
 const SEMANTIC_COLOR_BRIDGE = `
   --color-surface-panel: var(--ty-surface-panel);
   --color-surface-widget: var(--ty-surface-widget);
+  --color-surface-feedback: var(--ty-surface-feedback);
   --color-surface-dialog: var(--ty-surface-dialog);
   --color-surface-overlay: var(--ty-surface-overlay);
   --color-text-primary: var(--ty-text-primary);

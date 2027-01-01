@@ -1,5 +1,5 @@
 import { useNavigate, useRouterState } from "@tanstack/react-router";
-import { Button, ListSelect, SearchField } from "@ty-plus/ui";
+import { Button, SearchField } from "@ty-plus/ui";
 import { Search } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -14,12 +14,23 @@ const form = css({
 	display: "grid",
 	width: "100%",
 	minWidth: 0,
-	gridTemplateColumns: "minmax(0, 1fr) 5.625rem",
-	gap: "0.625rem",
+	gridTemplateColumns: {
+		base: "minmax(0, 1fr)",
+		sm: "minmax(0, 1fr) minmax(6.875rem, auto)",
+	},
+	maxWidth: "49.625rem",
+	gap: "0.75rem",
 	alignItems: "center",
 });
 
-const qWrap = css({ gridColumn: "1 / -1", minWidth: 0 });
+const row = css({
+	gridColumn: "1 / -1",
+	display: "flex",
+	alignItems: "center",
+	flexWrap: "wrap",
+	gap: "0.5rem",
+});
+const rowLabel = css({ fontSize: "shell-text", color: "text.muted" });
 
 export function CatalogSearch({
 	facets,
@@ -48,22 +59,19 @@ export function CatalogSearch({
 		});
 	};
 
-	const platformOptions =
-		home && facets?.platforms.length
-			? [
-					{ value: "", label: t("catalog.filters.platformAll") },
-					...facets.platforms.map((p) => ({
-						value: p,
-						label: formatPlatform(p),
-					})),
-				]
-			: null;
+	const platformOptions = [
+		{ value: "", label: t("home.discover.all") },
+		...(facets?.platforms ?? []).map((p) => ({
+			value: p,
+			label: formatPlatform(p),
+		})),
+	];
 
 	const field = (
 		<SearchField
 			key={JSON.stringify(search)}
 			icon={Search}
-			uiSize="lg"
+			uiSize={home ? "xl" : "lg"}
 			uncontrolled
 			name="q"
 			form={!home && onCatalog ? "catalog-filters" : undefined}
@@ -83,22 +91,46 @@ export function CatalogSearch({
 	}
 	return (
 		<form className={form} onSubmit={onSubmit} role="search">
-			<div className={qWrap}>{field}</div>
-			{platformOptions ? (
-				<div>
-					<ListSelect
-						options={platformOptions}
-						value={platform}
-						onChange={setPlatform}
-						placeholder={t("catalog.filters.platformAll")}
-						aria-label={t("catalog.filters.platform")}
-					/>
-				</div>
-			) : null}
-			<div className={css({ gridColumn: "2" })}>
-				<Button type="submit" variant="primary" uiSize="lg" fullWidth>
+			{field}
+			<div>
+				<Button type="submit" variant="primary" uiSize="xl" fullWidth>
 					{t("catalog.filters.submit")}
 				</Button>
+			</div>
+			{facets?.tags.includes("preview") ? (
+				<div className={row}>
+					<span className={rowLabel}>{t("home.discover.byGoal")}</span>
+					<Button
+						type="button"
+						variant="default"
+						shape="pill"
+						uiSize="sm"
+						onClick={() =>
+							void navigate({
+								to: "/catalog",
+								search: { q: "preview", ...(platform ? { platform } : {}) },
+							})
+						}
+					>
+						{t("home.discover.preview")}
+					</Button>
+				</div>
+			) : null}
+			<div className={row}>
+				<span className={rowLabel}>{t("home.discover.software")}</span>
+				{platformOptions.map((option) => (
+					<Button
+						key={option.value}
+						type="button"
+						shape="pill"
+						uiSize="sm"
+						variant={platform === option.value ? "default" : "ghost"}
+						aria-pressed={platform === option.value}
+						onClick={() => setPlatform(option.value)}
+					>
+						{option.label}
+					</Button>
+				))}
 			</div>
 		</form>
 	);

@@ -36,7 +36,7 @@ export function ListingPanel({ listing }: { listing: CatalogListing }) {
 				as="a"
 				href={listing.canonicalUrl}
 				variant="primary"
-				uiSize="lg"
+				uiSize="touch"
 				fullWidth
 				end={<ArrowUpRight aria-hidden />}
 				rel="noopener noreferrer"

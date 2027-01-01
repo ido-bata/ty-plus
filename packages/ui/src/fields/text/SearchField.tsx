@@ -20,7 +20,7 @@ export type SearchFieldProps = {
 	 * Callers must not override the height with `className` — the field's
 	 * height is part of its contract.
 	 */
-	uiSize?: "sm" | "md" | "lg";
+	uiSize?: "sm" | "md" | "lg" | "xl";
 	/**
 	 * When true, the inner input is uncontrolled (no `value` passed through to DOM).
 	 * Use with `defaultValue` when a parent listens on bubble (e.g. `data-ws-action` + container `input`).
@@ -86,6 +86,7 @@ const sizeMap: Record<NonNullable<SearchFieldProps["uiSize"]>, string> = {
 	sm: css({ height: "7", minHeight: "7", paddingBlock: 0 }),
 	md: css({ height: "8", minHeight: "8", paddingBlock: 0 }),
 	lg: css({ height: "9", minHeight: "9", paddingBlock: 0 }),
+	xl: css({ height: "12", minHeight: "12", paddingBlock: 0 }),
 };
 
 const innerInput = css({
@@ -200,13 +201,14 @@ export function SearchField({
 		>
 			<Icon
 				icon={icon}
-				size={12}
+				size={uiSize === "xl" ? 18 : uiSize === "lg" ? 16 : 12}
 				className={cx(iconSlot, disabled ? iconDisabled : "")}
 				aria-hidden
 			/>
 			<Input
 				ref={inputRef}
 				type="search"
+				uiSize={uiSize === "xl" || uiSize === "lg" ? "lg" : undefined}
 				disabled={disabled}
 				{...(uncontrolled
 					? { defaultValue: rest.defaultValue, onChange }

@@ -5,32 +5,32 @@
 		"metaOgDescription": "Extensión CEP gratuita y de código abierto, con enfoque local, para Adobe After Effects.",
 		"discover": {
 			"aria": "Encontrar obras",
-			"eyebrow": "Catálogo de la comunidad",
-			"title": "Encuentra trabajos para producción de video",
-			"lead": "Busca presets, scripts, plugins y metraje compartidos por la comunidad. No necesitas cuenta.",
-			"browse": "Explorar el catálogo"
+			"title": "Plugins gratuitos para creadores de video",
+			"lead": "Encuentra scripts, filtros o presets por su función. Sigue al creador original o comparte un enlace.",
+			"byGoal": "Por objetivo",
+			"preview": "Previsualizar una selección",
+			"software": "Software (opcional)",
+			"all": "Todos"
 		},
 		"shelf": {
-			"title": "Publicados recientemente",
-			"viewAll": "Ver todo"
+			"title": "Explorar herramientas",
+			"viewAll": "Ver todas las herramientas",
+			"featureTitle": "Ajusta el área de trabajo a tus capas",
+			"featureBody": "Work Area from Selection ajusta el intervalo de previsualización a las capas seleccionadas. Úsalo en After Effects sin instalar el panel."
 		},
 		"panel": {
 			"aria": "ty-plus para After Effects",
-			"title": "Llévalo a After Effects",
-			"body": "ty-plus es una extensión gratuita y de código abierto que lleva presets, scripts y widgets a tu espacio de trabajo de After Effects.",
-			"version": "Stable {{version}}",
+			"title": "¿Trabajas en After Effects?",
+			"body": "Reúne tus presets y scripts en el panel gratuito ty-plus. Una vez instalado, funciona sin conexión.",
 			"download": "Descargar ty-plus",
-			"explore": "Explorar funciones",
-			"platforms": "Windows · macOS"
+			"explore": "Explorar el panel de After Effects"
 		},
 		"share": {
-			"title": "Comparte una obra",
-			"body": "Cada entrada del catálogo tiene un enlace permanente. Cópialo y envíalo: quien lo reciba llega a la obra directamente, sin registro."
+			"title": "Comparte un enlace al creador",
+			"body": "Presentar una herramienta no vuelve a alojar sus archivos. Consulta la licencia en la página original antes de redistribuirla."
 		},
 		"publish": {
-			"title": "¿Has creado algo?",
-			"body": "Publica tus propios presets y herramientas para que otros los encuentren y reutilicen.",
-			"cta": "Publicar contenido"
+			"cta": "Publicar o presentar"
 		},
 		"next": {
 			"aria": "Compartir y publicar"
@@ -321,8 +321,8 @@
 		"fallback": "No hay coincidencias exactas. Se muestran resultados para {{query}}.",
 		"aria": "Catálogo",
 		"eyebrow": "Comunidad",
-		"title": "Catálogo",
-		"lead": "Explora presets, scripts, plugins y metraje que la comunidad comparte para trabajos de video. No necesitas cuenta.",
+		"title": "Herramientas",
+		"lead": "Encuentra presets, scripts, plugins y metraje para video por su función.",
 		"metaTitle": "Catálogo — {{name}}",
 		"metaDescription": "Explora presets, scripts, plugins y metraje públicos compartidos por la comunidad de producción de video.",
 		"filters": {
@@ -340,6 +340,8 @@
 		},
 		"results": {
 			"showing": "Mostrando {{from}}–{{to}} de {{total}}",
+			"zero": "0 resultados",
+			"one": "1 resultado",
 			"title": "Resultados",
 			"emptyTitle": "Sin resultados",
 			"emptyBody": "Nada coincide con la búsqueda o los filtros actuales. Prueba otras palabras clave o borra los filtros.",
@@ -349,14 +351,15 @@
 			"invalidTitle": "Búsqueda no entendida",
 			"invalidBody": "El catálogo rechazó los parámetros de búsqueda. Ajusta los filtros e inténtalo de nuevo.",
 			"unavailableTitle": "Catálogo no disponible",
+			"unavailableCount": "Resultados no disponibles",
 			"unavailableBody": "Tu búsqueda y filtros no han cambiado. Comprueba la conexión e inténtalo de nuevo.",
 			"retry": "Reintentar búsqueda"
 		},
 		"pagination": {
 			"aria": "Páginas del catálogo",
 			"position": "Página {{page}} de {{pageCount}}",
-			"previous": "Anterior",
-			"next": "Siguiente"
+			"previous": "Página anterior",
+			"next": "Página siguiente"
 		},
 		"type": {
 			"preset": "Preset",
@@ -391,13 +394,14 @@
 		},
 		"publishLink": "Publica o gestiona tu propio contenido",
 		"download": {
-			"requested": "Descarga solicitada — si no comienza, revisa la lista de descargas de tu navegador.",
+			"requestedTitle": "Descarga solicitada",
+			"requested": "Si no comienza, revisa la lista de descargas de tu navegador.",
 			"failedTitle": "Error al descargar",
 			"failedDetail": "No se pudo obtener {{fileName}} (revisión {{revision}}). Comprueba tu conexión e inténtalo de nuevo.",
 			"checksumMismatch": "El archivo descargado no coincidió con la suma de comprobación o el tamaño publicados, así que no se guardó. Inténtalo de nuevo.",
 			"retry": "Reintentar",
 			"preparing": "Preparando…",
-			"requestedUnverified": "Descarga solicitada: este navegador no pudo verificar la suma de comprobación; compara el archivo guardado con el SHA-256 publicado.",
+			"requestedUnverified": "Este navegador no pudo verificar la suma de comprobación. Si se guarda un archivo, compáralo con el SHA-256 publicado.",
 			"unavailableTitle": "Descarga no disponible",
 			"unavailableDetail": "No se pudo resolver el enlace de descarga. Puede que no esté disponible temporalmente; inténtalo de nuevo.",
 			"staleTitle": "Actualización disponible",

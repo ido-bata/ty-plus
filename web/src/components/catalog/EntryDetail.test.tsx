@@ -199,6 +199,8 @@ it("renders an external listing without hosted download or usage states", () => 
 		},
 	};
 	const html = render({ entry: external, download: null, downloadError: true });
+	expect(html).toContain('data-listing="true"');
+	expect(html).not.toContain(">Compatibility</h2>");
 	expect(html).not.toContain("Download unavailable");
 	expect(html).not.toContain("Retry");
 	expect(html).not.toContain("How to use");
@@ -225,6 +227,7 @@ it("retains distinct target notes while linking each URL only once", () => {
 			canonicalUrl: "https://example.org/releases",
 			presenterName: "Example curator",
 			presenterUrl: "https://example.org/download",
+			supportedVersions: "2024–2025",
 			targets: [
 				{
 					url: "https://example.org/releases",
@@ -247,6 +250,12 @@ it("retains distinct target notes while linking each URL only once", () => {
 		},
 	};
 	const html = render({ entry: external, download: null, downloadError: true });
+	expect(html).toContain("<h2");
+	expect(html).toContain(">Compatibility</h2>");
+	expect(html).toContain("Supported versions: 2024–2025");
+	expect(html.indexOf("Windows 11")).toBeLessThan(
+		html.indexOf('href="https://example.org/releases"'),
+	);
 	expect(html.match(/href="https:\/\/example\.org\/releases"/g)).toHaveLength(
 		1,
 	);

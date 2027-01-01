@@ -5,32 +5,32 @@
 		"metaOgDescription": "Adobe After Effects용 무료 오픈 소스 로컬 우선 CEP 확장입니다.",
 		"discover": {
 			"aria": "작품 찾기",
-			"eyebrow": "커뮤니티 카탈로그",
-			"title": "영상 제작에 쓸 수 있는 작품 찾기",
-			"lead": "커뮤니티가 공유하는 프리셋, 스크립트, 플러그인, 푸티지를 검색하세요. 계정이 필요 없습니다.",
-			"browse": "카탈로그 둘러보기"
+			"title": "영상 제작자를 위한 무료 플러그인",
+			"lead": "스크립트, 필터, 프리셋을 용도별로 찾아보세요. 원작자를 팔로우하거나 링크를 공유할 수 있습니다.",
+			"byGoal": "목적별",
+			"preview": "선택 영역 미리보기",
+			"software": "소프트웨어 (선택)",
+			"all": "전체"
 		},
 		"shelf": {
-			"title": "최근 공개된 작품",
-			"viewAll": "모두 보기"
+			"title": "도구 둘러보기",
+			"viewAll": "모든 도구 보기",
+			"featureTitle": "작업 영역을 레이어에 맞추기",
+			"featureBody": "Work Area from Selection은 미리보기 범위를 선택한 레이어에 맞춥니다. 패널을 설치하지 않고 After Effects에서 실행하세요."
 		},
 		"panel": {
 			"aria": "After Effects용 ty-plus",
-			"title": "After Effects로 가져오기",
-			"body": "ty-plus는 프리셋, 스크립트, 위젯을 After Effects 작업 공간 안으로 가져오는 무료 오픈소스 확장 프로그램입니다.",
-			"version": "Stable {{version}}",
+			"title": "After Effects로 작업하시나요?",
+			"body": "무료 ty-plus 패널에서 프리셋과 스크립트를 함께 관리하세요. 설치 후에는 오프라인으로 작동합니다.",
 			"download": "ty-plus 다운로드",
-			"explore": "기능 살펴보기",
-			"platforms": "Windows · macOS"
+			"explore": "After Effects 패널 살펴보기"
 		},
 		"share": {
-			"title": "작품 공유하기",
-			"body": "카탈로그의 모든 항목에는 영구 링크가 있습니다. 링크를 복사해 보내면 받는 사람이 가입 없이 작품 페이지로 바로 이동합니다."
+			"title": "제작자 링크 공유하기",
+			"body": "도구를 소개해도 파일은 다시 호스팅되지 않습니다. 재배포 전에 원본 페이지의 라이선스를 확인하세요."
 		},
 		"publish": {
-			"title": "직접 만든 작품이 있나요?",
-			"body": "직접 만든 프리셋과 도구를 공개해 다른 사람들이 찾고 재사용할 수 있게 하세요.",
-			"cta": "콘텐츠 공개하기"
+			"cta": "공개하거나 소개하기"
 		},
 		"next": {
 			"aria": "공유와 공개"
@@ -320,8 +320,8 @@
 		"fallback": "정확히 일치하는 결과가 없어 {{query}} 검색 결과를 표시합니다.",
 		"aria": "카탈로그",
 		"eyebrow": "커뮤니티",
-		"title": "카탈로그",
-		"lead": "영상 작업을 위해 커뮤니티가 공유한 프리셋, 스크립트, 플러그인, 푸티지를 둘러보세요. 계정이 필요 없습니다.",
+		"title": "도구",
+		"lead": "영상 작업을 위한 프리셋, 스크립트, 플러그인과 푸티지를 용도별로 찾으세요.",
 		"metaTitle": "카탈로그 — {{name}}",
 		"metaDescription": "영상 제작 커뮤니티가 공유하는 공개 프리셋, 스크립트, 플러그인, 푸티지를 둘러보세요.",
 		"filters": {
@@ -339,6 +339,8 @@
 		},
 		"results": {
 			"showing": "{{total}}개 중 {{from}}–{{to}}개 표시",
+			"zero": "결과 0개",
+			"one": "결과 1개",
 			"title": "결과",
 			"emptyTitle": "결과 없음",
 			"emptyBody": "현재 검색 또는 필터와 일치하는 항목이 없습니다. 다른 키워드를 사용하거나 필터를 지워 보세요.",
@@ -348,14 +350,15 @@
 			"invalidTitle": "검색을 이해할 수 없습니다",
 			"invalidBody": "카탈로그가 검색 매개변수를 거부했습니다. 필터를 조정한 후 다시 시도하세요.",
 			"unavailableTitle": "카탈로그를 사용할 수 없습니다",
+			"unavailableCount": "결과를 불러올 수 없습니다",
 			"unavailableBody": "검색과 필터는 그대로 유지됩니다. 연결을 확인하고 다시 시도하세요.",
 			"retry": "검색 다시 시도"
 		},
 		"pagination": {
 			"aria": "카탈로그 페이지",
 			"position": "{{pageCount}}페이지 중 {{page}}페이지",
-			"previous": "이전",
-			"next": "다음"
+			"previous": "이전 페이지",
+			"next": "다음 페이지"
 		},
 		"type": {
 			"preset": "프리셋",
@@ -390,13 +393,14 @@
 		},
 		"publishLink": "내 콘텐츠 게시 및 관리",
 		"download": {
-			"requested": "다운로드를 요청했습니다. 시작되지 않으면 브라우저의 다운로드 목록을 확인하세요.",
+			"requestedTitle": "다운로드를 요청했습니다",
+			"requested": "시작되지 않으면 브라우저의 다운로드 목록을 확인하세요.",
 			"failedTitle": "다운로드 실패",
 			"failedDetail": "{{fileName}}(리비전 {{revision}})을(를) 가져오지 못했습니다. 연결을 확인하고 다시 시도하세요.",
 			"checksumMismatch": "다운로드한 파일이 공개된 체크섬 또는 크기와 일치하지 않아 저장하지 않았습니다. 다시 시도하세요.",
 			"retry": "다시 시도",
 			"preparing": "준비 중…",
-			"requestedUnverified": "다운로드를 요청했습니다. 이 브라우저는 체크섬을 검증할 수 없으므로 저장된 파일을 공개된 SHA-256과 비교하세요.",
+			"requestedUnverified": "이 브라우저는 체크섬을 검증할 수 없습니다. 파일이 저장되면 공개된 SHA-256과 비교하세요.",
 			"unavailableTitle": "다운로드를 사용할 수 없습니다",
 			"unavailableDetail": "다운로드 링크를 확인할 수 없습니다. 일시적으로 이용할 수 없을 수 있으니 다시 시도하세요.",
 			"staleTitle": "업데이트 사용 가능",
