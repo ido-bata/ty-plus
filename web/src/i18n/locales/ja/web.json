@@ -364,6 +364,12 @@
 			"footage": "フッテージ"
 		},
 		"detail": {
+			"acquisitionTitle": "この{{type}}を入手",
+			"authorLabel": "作者",
+			"publishedLabel": "公開日",
+			"licenseLabel": "ライセンス",
+			"platformLabel": "対応環境",
+			"shareHint": "作品ページだけを共有します。検索条件やセッションは共有されません。",
 			"eyebrow": "カタログ項目",
 			"backToCatalog": "カタログに戻る",
 			"compatibility": "互換性",
@@ -407,6 +413,9 @@
 				"author": "作者によるリスティング",
 				"third-party": "第三者によるリスティング"
 			},
+			"title": "配布元のみ",
+			"openReleases": "配布元のリリースを開く",
+			"openPage": "配布元のページを開く",
 			"thirdPartyNote": "第三者による掲載です — 作者公認のリリースではありません。",
 			"authorNote": "申告された作者による掲載です。",
 			"supportedVersions": "対応バージョン: {{versions}}",

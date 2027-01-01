@@ -43,6 +43,15 @@ const optString = (value: unknown): string | undefined =>
 
 const HTTPS_URL_RE = /^https:\/\//;
 
+function isParseableUrl(value: string): boolean {
+	try {
+		new URL(value);
+		return true;
+	} catch {
+		return false;
+	}
+}
+
 function parseAuthor(value: unknown): CatalogEntry["author"] | null {
 	if (!isRecord(value)) return null;
 	const name = optString(value.name);
@@ -176,6 +185,7 @@ function parseListing(value: unknown): CatalogListing | null {
 		!LISTING_RELATIONS.has(relation) ||
 		!canonicalUrl ||
 		!HTTPS_URL_RE.test(canonicalUrl) ||
+		!isParseableUrl(canonicalUrl) ||
 		!Array.isArray(value.targets) ||
 		value.targets.length === 0
 	) {

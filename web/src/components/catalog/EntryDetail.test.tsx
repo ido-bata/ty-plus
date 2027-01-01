@@ -153,3 +153,111 @@ it("marks usage conditions unverified when the author published no source", () =
 	expect(html).toContain("usage conditions as unverified");
 	expect(html).not.toContain("page may have guidance");
 });
+
+it("renders an external listing without hosted download or usage states", () => {
+	const external = {
+		...entry,
+		contentId: "sample-plugin",
+		type: "plugin" as const,
+		files: [],
+		listing: {
+			relation: "third-party" as const,
+			canonicalUrl: "https://example.org/releases",
+			presenterName: "Example curator",
+			presenterUrl: "https://example.org/releases",
+			targets: [{ url: "https://example.org/releases" }],
+		},
+	};
+	const html = render({ entry: external, download: null, downloadError: true });
+	expect(html).not.toContain("Download unavailable");
+	expect(html).not.toContain("Retry");
+	expect(html).not.toContain("How to use");
+	expect(html).not.toContain("usage conditions as unverified");
+	expect(html).toContain("Third-party listing");
+	expect(html).toContain("MIT");
+	expect(html).toContain("Presenter name: ");
+	expect(html).toContain("Example curator");
+	expect(html.match(/>MIT</g)).toHaveLength(1);
+	expect(html.match(/ty-plus/g)).toHaveLength(2);
+	expect(html.match(/href="https:\/\/example\.org\/releases"/g)).toHaveLength(
+		1,
+	);
+});
+
+it("retains distinct target notes while linking each URL only once", () => {
+	const external = {
+		...entry,
+		contentId: "sample-plugin",
+		type: "plugin" as const,
+		files: [],
+		listing: {
+			relation: "third-party" as const,
+			canonicalUrl: "https://example.org/releases",
+			presenterName: "Example curator",
+			presenterUrl: "https://example.org/download",
+			targets: [
+				{
+					url: "https://example.org/releases",
+					label: "Source",
+					installNotes: "Read the release notes.",
+				},
+				{
+					url: "https://example.org/download",
+					label: "Windows",
+					environment: "Windows 11",
+					installNotes: "Restart the host.",
+				},
+				{
+					url: "https://example.org/download",
+					label: "macOS",
+					environment: "macOS 14",
+					installNotes: "Check permissions.",
+				},
+			],
+		},
+	};
+	const html = render({ entry: external, download: null, downloadError: true });
+	expect(html.match(/href="https:\/\/example\.org\/releases"/g)).toHaveLength(
+		1,
+	);
+	expect(html.match(/href="https:\/\/example\.org\/download"/g)).toHaveLength(
+		1,
+	);
+	for (const text of [
+		"Source",
+		"Windows",
+		"macOS",
+		"Windows 11",
+		"macOS 14",
+		"Read the release notes.",
+		"Restart the host.",
+		"Check permissions.",
+	]) {
+		expect(html).toContain(text);
+	}
+});
+
+it("links a distinct HTTPS presenter without duplicating the source", () => {
+	const external = {
+		...entry,
+		contentId: "sample-plugin",
+		type: "plugin" as const,
+		files: [],
+		listing: {
+			relation: "third-party" as const,
+			canonicalUrl: "https://example.org/releases",
+			presenterName: "Example curator",
+			presenterUrl: "https://example.org/presenter",
+			targets: [{ url: "https://example.org/releases" }],
+		},
+	};
+	const html = render({ entry: external, download: null });
+	expect(html).toContain("Presenter name: ");
+	expect(html).toContain("Example curator");
+	expect(html.match(/href="https:\/\/example\.org\/presenter"/g)).toHaveLength(
+		1,
+	);
+	expect(html.match(/href="https:\/\/example\.org\/releases"/g)).toHaveLength(
+		1,
+	);
+});

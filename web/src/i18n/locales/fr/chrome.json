@@ -3,6 +3,7 @@
 	"skipToContent": "Aller au contenu",
 	"languageLabel": "Langue",
 	"nav": {
+		"breadcrumb": "Fil d’Ariane",
 		"panel": "Panneau AE",
 		"publishers": "Publier",
 		"dashboard": "Tableau de bord",

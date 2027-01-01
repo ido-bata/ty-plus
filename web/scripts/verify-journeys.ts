@@ -318,7 +318,7 @@ for (const vp of [
 	const declared = JSON.parse(
 		readFileSync(
 			join(
-				import.meta.dir,
+				import.meta.dirname,
 				"../../services/catalog/contents/work-area/entry.json",
 			),
 			"utf8",

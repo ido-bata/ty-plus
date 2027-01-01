@@ -365,6 +365,12 @@
 			"footage": "Footage"
 		},
 		"detail": {
+			"acquisitionTitle": "Ottieni questo {{type}}",
+			"authorLabel": "Autore",
+			"publishedLabel": "Pubblicato",
+			"licenseLabel": "Licenza",
+			"platformLabel": "Piattaforma",
+			"shareHint": "Si condivide solo questa pagina; filtri e sessione restano privati.",
 			"eyebrow": "Voce del catalogo",
 			"backToCatalog": "Torna al catalogo",
 			"compatibility": "Compatibilità",
@@ -408,6 +414,9 @@
 				"author": "Scheda dell'autore",
 				"third-party": "Scheda di terze parti"
 			},
+			"title": "Solo fonte originale",
+			"openReleases": "Apri le versioni originali",
+			"openPage": "Apri la pagina originale",
 			"thirdPartyNote": "Registrata da terze parti — non è un rilascio ufficiale dell'autore.",
 			"authorNote": "Registrata dall'autore dichiarato.",
 			"supportedVersions": "Versioni supportate: {{versions}}",

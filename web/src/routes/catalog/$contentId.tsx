@@ -6,15 +6,31 @@ import {
 } from "@tanstack/react-router";
 import { Button, Notice } from "@ty-plus/ui";
 import { useTranslation } from "react-i18next";
+import { css } from "@/styled-system/css";
+import { Breadcrumb } from "../../components/Breadcrumb";
 import { EntryDetail } from "../../components/catalog/EntryDetail";
 import { SiteMain } from "../../components/SiteMain";
 import { i18n } from "../../i18n";
 import { parseCatalogRouteSearch } from "../../lib/catalog/presentation/search";
 import { SITE } from "../../lib/site";
 import { getCatalogDetail } from "../../server/catalog";
-import { container, section } from "../../styles/layout";
+import { container, section, webFrame } from "../../styles/layout";
 import * as s from "../../styles/site";
-import { eyebrow } from "../../styles/site";
+
+const detailPage = css({
+	display: "flex",
+	flexDirection: "column",
+	gap: "0.75rem",
+	minHeight: "calc(100dvh - 7.5rem)",
+	paddingBlockStart: { base: "1rem", lg: "3rem" },
+});
+const back = css({
+	marginBlockStart: "auto",
+	paddingBlock: "1.5rem",
+	borderTopWidth: "hairline",
+	borderTopStyle: "solid",
+	borderTopColor: "border.subtle",
+});
 
 export const Route = createFileRoute("/catalog/$contentId")({
 	// Catalog filters ride along on detail links so "back to the list"
@@ -156,29 +172,27 @@ function CatalogDetailPage() {
 
 	return (
 		<SiteMain>
-			<section
-				className={container({ size: "content" })}
-				aria-label={result.entry.title}
-			>
-				<div className={section({ variant: "prose" })}>
-					<p>
-						<Button
-							as={Link}
-							to="/catalog"
-							search={search}
-							variant="secondary"
-							uiSize="sm"
-						>
-							← {t("catalog.detail.backToCatalog")}
-						</Button>
-					</p>
-					<span className={eyebrow}>{t("catalog.detail.eyebrow")}</span>
+			<section className={webFrame} aria-label={result.entry.title}>
+				<div className={detailPage}>
+					<Breadcrumb
+						parent={
+							<Link to="/catalog" search={search}>
+								{t("chrome:navLinks.catalog")}
+							</Link>
+						}
+						current={result.entry.title}
+					/>
 					<EntryDetail
 						entry={result.entry}
 						download={result.download}
 						downloadError={result.downloadError}
 						assetBase={result.assetBase}
 					/>
+					<div className={back}>
+						<Link className={s.link} to="/catalog" search={search}>
+							← {t("catalog.detail.backToCatalog")}
+						</Link>
+					</div>
 				</div>
 			</section>
 		</SiteMain>

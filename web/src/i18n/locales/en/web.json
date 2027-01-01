@@ -364,6 +364,12 @@
 			"footage": "Footage"
 		},
 		"detail": {
+			"acquisitionTitle": "Get this {{type}}",
+			"authorLabel": "Author",
+			"publishedLabel": "Published",
+			"licenseLabel": "License",
+			"platformLabel": "Platform",
+			"shareHint": "Shares only this work’s page — search filters and your session stay private.",
 			"eyebrow": "Catalog entry",
 			"backToCatalog": "Back to catalog",
 			"compatibility": "Compatibility",
@@ -407,6 +413,9 @@
 				"author": "Author listing",
 				"third-party": "Third-party listing"
 			},
+			"title": "Original source only",
+			"openReleases": "Open original releases",
+			"openPage": "Open original page",
 			"thirdPartyNote": "Listed by a third party — this is not an author-official release.",
 			"authorNote": "Listed by the declared author.",
 			"supportedVersions": "Supported versions: {{versions}}",

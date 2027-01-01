@@ -4,6 +4,7 @@
 	"skipToContent": "Перейти к содержимому",
 	"languageLabel": "Язык",
 	"nav": {
+		"breadcrumb": "Навигационная цепочка",
 		"panel": "Панель AE",
 		"publishers": "Публикация",
 		"dashboard": "Панель управления",

@@ -364,6 +364,12 @@
 			"footage": "素材"
 		},
 		"detail": {
+			"acquisitionTitle": "获取此{{type}}",
+			"authorLabel": "作者",
+			"publishedLabel": "发布日期",
+			"licenseLabel": "许可证",
+			"platformLabel": "平台",
+			"shareHint": "仅分享此作品页面，搜索条件和会话不会被分享。",
 			"eyebrow": "目录条目",
 			"backToCatalog": "返回目录",
 			"compatibility": "兼容性",
@@ -407,6 +413,9 @@
 				"author": "作者收录",
 				"third-party": "第三方收录"
 			},
+			"title": "仅提供原始来源",
+			"openReleases": "打开原始发布页",
+			"openPage": "打开原始页面",
 			"thirdPartyNote": "由第三方登记 — 这不是作者官方发布。",
 			"authorNote": "由申报的作者登记。",
 			"supportedVersions": "支持的版本:{{versions}}",

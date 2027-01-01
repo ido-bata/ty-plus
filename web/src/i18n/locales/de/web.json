@@ -364,6 +364,12 @@
 			"footage": "Footage"
 		},
 		"detail": {
+			"acquisitionTitle": "{{type}} herunterladen",
+			"authorLabel": "Autor",
+			"publishedLabel": "Veröffentlicht",
+			"licenseLabel": "Lizenz",
+			"platformLabel": "Plattform",
+			"shareHint": "Nur diese Werkseite wird geteilt; Suchfilter und Sitzung bleiben privat.",
 			"eyebrow": "Katalogeintrag",
 			"backToCatalog": "Zurück zum Katalog",
 			"compatibility": "Kompatibilität",
@@ -407,6 +413,9 @@
 				"author": "Autorenaufnahme",
 				"third-party": "Drittanbieter-Aufnahme"
 			},
+			"title": "Nur Originalquelle",
+			"openReleases": "Original-Releases öffnen",
+			"openPage": "Originalseite öffnen",
 			"thirdPartyNote": "Von einem Dritten eingetragen — dies ist kein autorenoffizieller Release.",
 			"authorNote": "Vom angegebenen Autor eingetragen.",
 			"supportedVersions": "Unterstützte Versionen: {{versions}}",

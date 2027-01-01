@@ -365,6 +365,12 @@
 			"footage": "Rushes"
 		},
 		"detail": {
+			"acquisitionTitle": "Obtenir ce {{type}}",
+			"authorLabel": "Auteur",
+			"publishedLabel": "Publication",
+			"licenseLabel": "Licence",
+			"platformLabel": "Plateforme",
+			"shareHint": "Seule cette page est partagée ; vos filtres et votre session restent privés.",
 			"eyebrow": "Entrée du catalogue",
 			"backToCatalog": "Retour au catalogue",
 			"compatibility": "Compatibilité",
@@ -408,6 +414,9 @@
 				"author": "Fiche de l'auteur",
 				"third-party": "Fiche de tiers"
 			},
+			"title": "Source originale uniquement",
+			"openReleases": "Ouvrir les versions originales",
+			"openPage": "Ouvrir la page originale",
 			"thirdPartyNote": "Enregistrée par un tiers — ce n'est pas une sortie officielle de l'auteur.",
 			"authorNote": "Enregistrée par l'auteur déclaré.",
 			"supportedVersions": "Versions prises en charge : {{versions}}",

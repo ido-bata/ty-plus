@@ -364,6 +364,12 @@
 			"footage": "푸티지"
 		},
 		"detail": {
+			"acquisitionTitle": "{{type}} 가져오기",
+			"authorLabel": "작성자",
+			"publishedLabel": "게시일",
+			"licenseLabel": "라이선스",
+			"platformLabel": "플랫폼",
+			"shareHint": "이 작품 페이지만 공유하며 검색 조건과 세션은 공유하지 않습니다.",
 			"eyebrow": "카탈로그 항목",
 			"backToCatalog": "카탈로그로 돌아가기",
 			"compatibility": "호환성",
@@ -407,6 +413,9 @@
 				"author": "작성자 리스팅",
 				"third-party": "제3자 리스팅"
 			},
+			"title": "원본 출처만 제공",
+			"openReleases": "원본 릴리스 열기",
+			"openPage": "원본 페이지 열기",
 			"thirdPartyNote": "제3자가 등록한 항목입니다 — 작성자 공식 릴리스가 아닙니다.",
 			"authorNote": "신고된 작성자가 등록한 항목입니다.",
 			"supportedVersions": "지원 버전: {{versions}}",

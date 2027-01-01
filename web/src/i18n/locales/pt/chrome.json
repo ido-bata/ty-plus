@@ -4,6 +4,7 @@
 	"skipToContent": "Pular para o conteúdo",
 	"languageLabel": "Idioma",
 	"nav": {
+		"breadcrumb": "Caminho de navegação",
 		"panel": "Painel AE",
 		"publishers": "Publicar",
 		"dashboard": "Painel de controle",

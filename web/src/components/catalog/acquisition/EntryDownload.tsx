@@ -118,7 +118,8 @@ export function EntryDownload({
 				<Button
 					type="button"
 					variant="primary"
-					uiSize="md"
+					uiSize="lg"
+					fullWidth
 					disabled={busy}
 					onClick={() => void acquire()}
 				>

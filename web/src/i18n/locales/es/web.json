@@ -365,6 +365,12 @@
 			"footage": "Metraje"
 		},
 		"detail": {
+			"acquisitionTitle": "Obtener este {{type}}",
+			"authorLabel": "Autor",
+			"publishedLabel": "Publicado",
+			"licenseLabel": "Licencia",
+			"platformLabel": "Plataforma",
+			"shareHint": "Solo se comparte esta página; los filtros y la sesión siguen siendo privados.",
 			"eyebrow": "Entrada del catálogo",
 			"backToCatalog": "Volver al catálogo",
 			"compatibility": "Compatibilidad",
@@ -408,6 +414,9 @@
 				"author": "Ficha del autor",
 				"third-party": "Ficha de tercero"
 			},
+			"title": "Solo la fuente original",
+			"openReleases": "Abrir versiones originales",
+			"openPage": "Abrir página original",
 			"thirdPartyNote": "Registrada por un tercero — no es un lanzamiento oficial del autor.",
 			"authorNote": "Registrada por el autor declarado.",
 			"supportedVersions": "Versiones compatibles: {{versions}}",
