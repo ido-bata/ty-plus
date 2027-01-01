@@ -4,11 +4,15 @@
 	"skipToContent": "コンテンツへスキップ",
 	"languageLabel": "言語",
 	"nav": {
+		"panel": "AEパネル",
+		"publishers": "投稿・管理",
+		"dashboard": "ダッシュボード",
 		"primary": "メインナビゲーション",
 		"menu": "メニュー",
 		"download": "ダウンロード"
 	},
 	"navLinks": {
+		"tools": "ツール",
 		"features": "機能",
 		"download": "ダウンロード",
 		"docs": "ドキュメント",
@@ -17,6 +21,7 @@
 		"catalog": "カタログ"
 	},
 	"footer": {
+		"github": "GitHub",
 		"description": "無料・オープンソース（MIT）のローカルファーストな After Effects 拡張です。アカウント登録は不要です。",
 		"product": "プロダクト",
 		"resources": "リソース",

@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { BrandMark, Button, cx, Notice, Surface } from "@ty-plus/ui";
 import { Trans, useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
+import { SiteMain } from "../../components/SiteMain";
 import { i18n } from "../../i18n";
 import { findLatestStable, zxpAsset } from "../../lib/releases";
 import { SITE } from "../../lib/site";
@@ -95,7 +96,7 @@ function DownloadPage() {
 	const prereleases = releases.filter((r) => r.prerelease);
 
 	return (
-		<main>
+		<SiteMain>
 			<header
 				className={cx(
 					container({ size: "content" }),
@@ -283,6 +284,6 @@ function DownloadPage() {
 					</Notice>
 				</div>
 			</section>
-		</main>
+		</SiteMain>
 	);
 }

@@ -3,6 +3,7 @@ import { Trans, useTranslation } from "react-i18next";
 import { SITE } from "../../lib/site";
 import { container, section, stack } from "../../styles/layout";
 import * as s from "../../styles/site";
+import { SiteMain } from "../SiteMain";
 
 export interface PolicySection {
 	titleKey: string;
@@ -63,7 +64,7 @@ export function PolicyPage({
 		),
 	} as const;
 	return (
-		<main>
+		<SiteMain>
 			<header
 				className={cx(
 					container({ size: "content" }),
@@ -95,6 +96,6 @@ export function PolicyPage({
 					</section>
 				);
 			})}
-		</main>
+		</SiteMain>
 	);
 }

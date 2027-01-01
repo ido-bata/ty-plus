@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { Button } from "@ty-plus/ui";
 import { useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
-import type { CatalogRouteSearch } from "../../lib/catalog/types";
+import type { CatalogRouteSearch } from "../../../lib/catalog/types";
 
 const bar = css({
 	display: "flex",
@@ -10,6 +10,8 @@ const bar = css({
 	justifyContent: "space-between",
 	gap: "1rem",
 	flexWrap: "wrap",
+	width: "100%",
+	maxWidth: "41.25rem",
 });
 
 const label = css({
@@ -17,7 +19,7 @@ const label = css({
 	color: "text.muted",
 });
 
-const controls = css({ display: "flex", gap: "0.5rem" });
+const control = css({ width: "10rem", maxWidth: "100%" });
 
 /**
  * Prev/next paging for `/catalog`. Links keep every active filter and
@@ -36,33 +38,37 @@ export function BrowsePagination({
 	if (pageCount <= 1) return null;
 	return (
 		<nav className={bar} aria-label={t("catalog.pagination.aria")}>
-			<span className={label}>
-				{t("catalog.pagination.position", { page, pageCount })}
-			</span>
-			<div className={controls}>
-				{page > 1 ? (
+			{page > 1 ? (
+				<div className={control}>
 					<Button
 						as={Link}
 						to="/catalog"
 						search={{ ...search, page: page - 1 }}
-						variant="secondary"
-						uiSize="sm"
+						variant="default"
+						uiSize="touch"
+						fullWidth
 					>
-						{t("catalog.pagination.previous")}
+						← {t("catalog.pagination.previous")}
 					</Button>
-				) : null}
-				{page < pageCount ? (
+				</div>
+			) : null}
+			<span className={label}>
+				{t("catalog.pagination.position", { page, pageCount })}
+			</span>
+			{page < pageCount ? (
+				<div className={control}>
 					<Button
 						as={Link}
 						to="/catalog"
 						search={{ ...search, page: page + 1 }}
-						variant="secondary"
-						uiSize="sm"
+						variant="default"
+						uiSize="touch"
+						fullWidth
 					>
-						{t("catalog.pagination.next")}
+						{t("catalog.pagination.next")} →
 					</Button>
-				) : null}
-			</div>
+				</div>
+			) : null}
 		</nav>
 	);
 }

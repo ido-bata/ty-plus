@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Button, cx } from "@ty-plus/ui";
 import { Trans, useTranslation } from "react-i18next";
+import { SiteMain } from "../../components/SiteMain";
 import { i18n } from "../../i18n";
 import { SITE } from "../../lib/site";
 import { container, section, stack } from "../../styles/layout";
@@ -71,7 +72,7 @@ const DOC_GROUPS = [
 function DocsPage() {
 	const { t } = useTranslation("web");
 	return (
-		<main>
+		<SiteMain>
 			<header
 				className={cx(
 					container({ size: "content" }),
@@ -140,6 +141,6 @@ function DocsPage() {
 					</div>
 				</div>
 			</section>
-		</main>
+		</SiteMain>
 	);
 }

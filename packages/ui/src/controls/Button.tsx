@@ -30,11 +30,12 @@ type ButtonVariant =
 	 * or status text (release notes, check-now, browse).
 	 */
 	| "link";
-type ButtonSize = "sm" | "md" | "lg" | "content";
+type ButtonSize = "sm" | "md" | "lg" | "touch" | "xl" | "content";
 
 type ButtonOwnProps = {
 	variant?: ButtonVariant;
 	uiSize?: ButtonSize;
+	shape?: "pill";
 	/** Expands to fill parent width within grid cell */
 	fullWidth?: boolean;
 	/** Start slot (Lucide etc.). Text i18n is caller's responsibility */
@@ -60,9 +61,7 @@ const base = css({
 	justifyContent: "center",
 	gap: "1.5",
 	userSelect: "none",
-	whiteSpace: "nowrap",
 	cursor: "pointer",
-	borderRadius: "shell-sm",
 	fontSize: "shell-text-sm",
 	lineHeight: "tight",
 	fontWeight: "medium",
@@ -96,6 +95,20 @@ const sizes: Record<ButtonSize, string> = {
 		height: "9",
 		minHeight: "9",
 		paddingInline: "3",
+		fontSize: "text-md",
+		"& svg": { boxSize: "1.125rem" },
+	}),
+	touch: css({
+		minHeight: "11",
+		paddingInline: "4",
+		paddingBlock: "2",
+		fontSize: "text-md",
+		"& svg": { boxSize: "1.125rem" },
+	}),
+	xl: css({
+		height: "12",
+		minHeight: "12",
+		paddingInline: "4",
 		fontSize: "text-md",
 		"& svg": { boxSize: "1.125rem" },
 	}),
@@ -250,6 +263,15 @@ const labelSlot = css({
 	minWidth: 0,
 	truncate: true,
 });
+const wrappedLabelSlot = css({ minWidth: 0, overflowWrap: "anywhere" });
+const corners = {
+	default: css({ borderRadius: "shell-sm" }),
+	pill: css({ borderRadius: "full" }),
+};
+const wrapping = {
+	default: css({ whiteSpace: "nowrap" }),
+	touch: css({ whiteSpace: "normal" }),
+};
 
 export function Button(props: ButtonProps): ReactElement {
 	const {
@@ -258,6 +280,7 @@ export function Button(props: ButtonProps): ReactElement {
 		type,
 		variant = "default",
 		uiSize = "md",
+		shape,
 		fullWidth,
 		start,
 		end,
@@ -268,7 +291,11 @@ export function Button(props: ButtonProps): ReactElement {
 		start || end ? (
 			<>
 				{start ? <span className={startEndSlot}>{start}</span> : null}
-				{children ? <span className={labelSlot}>{children}</span> : null}
+				{children ? (
+					<span className={uiSize === "touch" ? wrappedLabelSlot : labelSlot}>
+						{children}
+					</span>
+				) : null}
 				{end ? <span className={startEndSlot}>{end}</span> : null}
 			</>
 		) : (
@@ -279,6 +306,8 @@ export function Button(props: ButtonProps): ReactElement {
 		...(Component === "button" ? { type: type ?? "button" } : {}),
 		className: cx(
 			base,
+			corners[shape ?? "default"],
+			wrapping[uiSize === "touch" ? "touch" : "default"],
 			sizes[uiSize],
 			variants[variant],
 			fullWidth ? css({ width: "full" }) : "",

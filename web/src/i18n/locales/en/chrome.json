@@ -3,11 +3,15 @@
 	"skipToContent": "Skip to content",
 	"languageLabel": "Language",
 	"nav": {
+		"panel": "AE panel",
+		"publishers": "Publishers",
+		"dashboard": "Dashboard",
 		"primary": "Primary",
 		"menu": "Menu",
 		"download": "Download"
 	},
 	"navLinks": {
+		"tools": "Tools",
 		"features": "Features",
 		"download": "Download",
 		"docs": "Docs",
@@ -16,6 +20,7 @@
 		"catalog": "Catalog"
 	},
 	"footer": {
+		"github": "GitHub",
 		"description": "Free, open-source (MIT), local-first After Effects extension. No account required.",
 		"product": "Product",
 		"resources": "Resources",

@@ -21,6 +21,7 @@ import {
 	catalogFacetsFromEntries,
 } from "../lib/catalog/presentation/facets";
 import { CATALOG_PAGE_SIZE } from "../lib/catalog/presentation/paging";
+import { searchWithPurposeFallback } from "../lib/catalog/presentation/search";
 import type {
 	CatalogDownloadDescriptor,
 	CatalogEntry,
@@ -35,7 +36,7 @@ export interface CatalogSearchInput extends CatalogSearchParams {
 }
 
 export type CatalogSearchResult =
-	| { status: "ok"; data: CatalogSearchResponse }
+	| { status: "ok"; data: CatalogSearchResponse; fallbackQuery?: string }
 	| { status: "invalid" }
 	| { status: "unavailable" };
 
@@ -103,7 +104,8 @@ export const searchCatalog = createServerFn({ method: "GET" })
 				? data.limit
 				: CATALOG_PAGE_SIZE;
 		try {
-			const result = await fetchCatalogSearch(
+			const options = await catalogFetchOptions();
+			const result = await searchWithPurposeFallback(
 				{
 					q: data.q,
 					category: data.category,
@@ -112,9 +114,9 @@ export const searchCatalog = createServerFn({ method: "GET" })
 					limit,
 					offset: Math.max(0, page - 1) * limit,
 				},
-				await catalogFetchOptions(),
+				(params) => fetchCatalogSearch(params, options),
 			);
-			return { status: "ok", data: result };
+			return { status: "ok", ...result };
 		} catch (error) {
 			return toSearchResult(error);
 		}

@@ -5,32 +5,32 @@
 		"metaOgDescription": "Free, open-source, local-first CEP extension for Adobe After Effects.",
 		"discover": {
 			"aria": "Find works",
-			"eyebrow": "Community catalog",
-			"title": "Find works for video production",
-			"lead": "Search presets, scripts, plugins, and footage shared by the community. No account needed.",
-			"browse": "Browse the catalog"
+			"title": "Free plugins for video creators",
+			"lead": "Find a script, filter or preset by what it does. Follow the original creator or share a link.",
+			"byGoal": "By goal",
+			"preview": "Preview a selection",
+			"software": "Software (optional)",
+			"all": "All"
 		},
 		"shelf": {
-			"title": "Recently published",
-			"viewAll": "View all"
+			"title": "Browse tools",
+			"viewAll": "View all tools",
+			"featureTitle": "Fit the work area to your layers",
+			"featureBody": "Work Area from Selection trims the preview range to the selected layers. Run it in After Effects without installing the panel."
 		},
 		"panel": {
 			"aria": "ty-plus for After Effects",
-			"title": "Take it into After Effects",
-			"body": "ty-plus is a free, open-source extension that brings presets, scripts, and widgets into your After Effects workspace.",
-			"version": "Stable {{version}}",
+			"title": "Working in After Effects?",
+			"body": "Keep your presets and scripts together in the free ty-plus panel. Once installed, it works offline.",
 			"download": "Download ty-plus",
-			"explore": "Explore features",
-			"platforms": "Windows · macOS"
+			"explore": "Explore the After Effects panel"
 		},
 		"share": {
-			"title": "Share a work",
-			"body": "Every catalog entry has a permanent link. Copy it and send it — the recipient lands on the work itself, no sign-up needed."
+			"title": "Share a link to the creator",
+			"body": "Introducing a tool does not rehost its files. Check the license on the original page before redistributing it."
 		},
 		"publish": {
-			"title": "Made something?",
-			"body": "Publish your own presets and tools so others can find and reuse them.",
-			"cta": "Publish content"
+			"cta": "Publish or introduce"
 		},
 		"next": {
 			"aria": "Share and publish"
@@ -313,10 +313,15 @@
 		}
 	},
 	"catalog": {
+		"filterToggle": "Filters",
+		"restored": "Results are back",
+		"dismiss": "Dismiss",
+		"translated": "Showing results for {{query}}.",
+		"fallback": "No exact matches. Showing results for {{query}} instead.",
 		"aria": "Catalog",
 		"eyebrow": "Community",
-		"title": "Catalog",
-		"lead": "Browse presets, scripts, plugins, and footage shared by the community for video work. No account needed.",
+		"title": "Tools",
+		"lead": "Find presets, scripts, plugins and footage for video work by what they do.",
 		"metaTitle": "Catalog — {{name}}",
 		"metaDescription": "Browse public presets, scripts, plugins, and footage shared by the video-production community.",
 		"filters": {
@@ -334,22 +339,26 @@
 		},
 		"results": {
 			"showing": "Showing {{from}}–{{to}} of {{total}}",
+			"zero": "0 results",
+			"one": "1 result",
 			"title": "Results",
-			"emptyTitle": "No results",
-			"emptyBody": "Nothing matches the current search or filters. Try different keywords or clear the filters."
+			"emptyTitle": "No matching tools",
+			"emptyBody": "Try a shorter name or clear filters to browse every tool.",
+			"clear": "Clear search and filters"
 		},
 		"states": {
 			"invalidTitle": "Search not understood",
 			"invalidBody": "The catalog rejected the search parameters. Adjust the filters and try again.",
-			"unavailableTitle": "Catalog unavailable",
-			"unavailableBody": "The catalog could not be reached right now. Local ty-plus features are unaffected — try again in a moment.",
-			"retry": "Try again"
+			"unavailableTitle": "Couldn’t load tools.",
+			"unavailableCount": "Results unavailable",
+			"unavailableBody": "Your search and filters are unchanged. Check your connection and try again.",
+			"retry": "Retry search"
 		},
 		"pagination": {
 			"aria": "Catalog pages",
 			"position": "Page {{page}} of {{pageCount}}",
-			"previous": "Previous",
-			"next": "Next"
+			"previous": "Previous page",
+			"next": "Next page"
 		},
 		"type": {
 			"preset": "Preset",
@@ -661,8 +670,8 @@
 	},
 	"policies": {
 		"nav": {
-			"terms": "Terms of service",
-			"privacy": "Privacy policy",
+			"terms": "Terms",
+			"privacy": "Privacy",
 			"submission": "Submission policy"
 		},
 		"terms": {

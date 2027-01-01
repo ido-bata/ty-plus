@@ -3,11 +3,15 @@
 	"skipToContent": "跳转到内容",
 	"languageLabel": "语言",
 	"nav": {
+		"panel": "AE 面板",
+		"publishers": "发布作品",
+		"dashboard": "控制台",
 		"primary": "主导航",
 		"menu": "菜单",
 		"download": "下载"
 	},
 	"navLinks": {
+		"tools": "工具",
 		"features": "功能",
 		"download": "下载",
 		"docs": "文档",
@@ -16,6 +20,7 @@
 		"catalog": "目录"
 	},
 	"footer": {
+		"github": "GitHub",
 		"description": "免费、开源（MIT）、本地优先的 After Effects 扩展。无需账户。",
 		"product": "产品",
 		"resources": "资源",
