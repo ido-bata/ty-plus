@@ -86,12 +86,6 @@ const description = css({
 	margin: 0,
 	overflowWrap: "anywhere",
 });
-const metaLine = css({
-	fontSize: "sm",
-	color: "text.muted",
-	margin: 0,
-	overflowWrap: "anywhere",
-});
 const fileName = css({
 	fontFamily: "mono",
 	fontSize: "text-md",
@@ -297,7 +291,7 @@ export function EntryDetail({
 		<div className={layout} data-listing={entry.listing ? "true" : undefined}>
 			<div className={identity}>
 				<div className={stack({ gap: 2, align: "stretch" })}>
-					<p className={metaLine}>
+					<p className={s.catalogMetadata}>
 						{entry.author.url || entry.authorProfile ? (
 							<a
 								className={s.accentLink}
