@@ -4,6 +4,7 @@
 	"skipToContent": "コンテンツへスキップ",
 	"languageLabel": "言語",
 	"nav": {
+		"breadcrumb": "パンくずリスト",
 		"panel": "AEパネル",
 		"publishers": "投稿・管理",
 		"dashboard": "ダッシュボード",

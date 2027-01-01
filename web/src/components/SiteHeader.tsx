@@ -215,6 +215,7 @@ export function SiteHeader() {
 	const locationHref = useRouterState({ select: (s) => s.location.href });
 	const rawSearch = useSearch({ strict: false });
 	const onCatalog = pathname === "/catalog" || pathname === "/catalog/";
+	const showCatalogSearch = onCatalog || pathname.startsWith("/catalog/");
 	const catalogSearch = onCatalog ? parseCatalogRouteSearch(rawSearch) : {};
 
 	useEffect(() => {
@@ -316,7 +317,7 @@ export function SiteHeader() {
 		<header
 			ref={headerRef}
 			className={cx(header, isWide ? "is-wide" : "is-collapsed")}
-			data-catalog={onCatalog ? "" : undefined}
+			data-catalog={showCatalogSearch ? "" : undefined}
 			data-home={pathname === "/" ? "" : undefined}
 		>
 			<div ref={innerRef} data-header-inner className={headerInner}>
@@ -325,7 +326,7 @@ export function SiteHeader() {
 					<div
 						className={headerSearch}
 						data-header-search
-						data-catalog={onCatalog ? "" : undefined}
+						data-catalog={showCatalogSearch ? "" : undefined}
 					>
 						<CatalogSearch search={catalogSearch} />
 					</div>
@@ -373,7 +374,7 @@ export function SiteHeader() {
 								</Link>
 							</li>
 						))}
-						{pathname !== "/" && !onCatalog ? (
+						{pathname !== "/" && !showCatalogSearch ? (
 							<li data-collapsed-only>
 								<CatalogSearch />
 							</li>

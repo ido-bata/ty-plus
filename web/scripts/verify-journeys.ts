@@ -51,9 +51,9 @@ interface StepResult {
 
 const results: StepResult[] = [];
 
-async function shot(page: Page, name: string): Promise<string | undefined> {
+async function shot(page: Page, name: string): Promise<string> {
 	const file = join(outDir, `${tag}-${name}.png`);
-	await page.screenshot({ path: file });
+	await page.screenshot({ path: file, caret: "initial" });
 	return file;
 }
 
@@ -63,8 +63,8 @@ async function step(
 	action: string,
 	expected: string,
 	fn: () => Promise<string>,
-	screenshotName?: string,
-	page?: Page,
+	screenshotName: string,
+	page: Page,
 ): Promise<void> {
 	let actual = "";
 	let pass = false;
@@ -82,12 +82,18 @@ async function step(
 		actual,
 		pass,
 	};
-	if (screenshotName && page) {
+	try {
+		if (/^\/catalog\/[^/]+\/?$/.test(new URL(page.url()).pathname)) {
+			await waitForFigures(page);
+		}
 		result.screenshot = await shot(page, screenshotName);
+	} catch (error) {
+		result.pass = false;
+		result.actual += `\nScreenshot ERROR: ${error instanceof Error ? error.message : error}`;
 	}
 	results.push(result);
 	console.log(
-		`${pass ? "PASS" : "FAIL"} ${journey}/${name}: ${action} -> ${actual}`,
+		`${result.pass ? "PASS" : "FAIL"} ${journey}/${name}: ${action} -> ${result.actual}`,
 	);
 }
 
@@ -107,25 +113,32 @@ async function waitForFigures(page: Page): Promise<void> {
 	);
 	if (states.includes("failed"))
 		throw new Error("a catalog figure already fell back to its failure note");
-	const decoded = await page.evaluate(() =>
-		Promise.all(
-			[...document.querySelectorAll<HTMLImageElement>("figure img")].map(
-				(img) =>
-					new Promise<boolean>((resolve) => {
-						const done = (ok: boolean) => resolve(ok);
-						setTimeout(() => done(false), 20000);
-						if (img.complete) {
-							done(img.naturalWidth > 0);
-							return;
-						}
-						img.addEventListener("load", () => done(img.naturalWidth > 0));
-						img.addEventListener("error", () => done(false));
-					}),
-			),
-		),
-	);
+	const decoded = await page.evaluate(async () => {
+		let timeout = 0;
+		try {
+			return await Promise.race([
+				Promise.all(
+					[...document.querySelectorAll<HTMLImageElement>("figure img")].map(
+						async (img) => {
+							try {
+								await img.decode();
+								return img.naturalWidth > 0;
+							} catch {
+								return false;
+							}
+						},
+					),
+				),
+				new Promise<boolean[]>((resolve) => {
+					timeout = window.setTimeout(() => resolve([false]), 20000);
+				}),
+			]);
+		} finally {
+			window.clearTimeout(timeout);
+		}
+	});
 	if (decoded.some((ok) => !ok))
-		throw new Error("a catalog figure did not finish loading");
+		throw new Error("a catalog figure did not finish decoding");
 	const failedAfter = await page.evaluate(
 		() => document.querySelectorAll('[data-figure-state="failed"]').length,
 	);
@@ -153,6 +166,7 @@ for (const vp of [
 	const context = await browser.newContext({
 		viewport: { width: vp.width, height: vp.height },
 		deviceScaleFactor: vp.name === "mobile" ? 2 : 1,
+		locale: "en-US",
 	});
 	const page = await context.newPage();
 	const p = (n: string) => `${vp.name}-${n}`;
@@ -215,6 +229,8 @@ for (const vp of [
 				throw new Error(`unexpected href=${href}`);
 			return href;
 		},
+		p("j1-os-asset-link"),
+		page,
 	);
 
 	await step(
@@ -307,7 +323,6 @@ for (const vp of [
 				.filter({ hasText: /work area/i })
 				.waitFor({ state: "visible" });
 			const h1 = await page.locator("h1").first().textContent();
-			await waitForFigures(page);
 			return `path=${path} h1="${h1?.trim()}"`;
 		},
 		p("j2-detail"),
@@ -320,7 +335,7 @@ for (const vp of [
 	const declared = JSON.parse(
 		readFileSync(
 			join(
-				import.meta.dir,
+				import.meta.dirname,
 				"../../services/catalog/contents/work-area/entry.json",
 			),
 			"utf8",
@@ -363,6 +378,8 @@ for (const vp of [
 				throw new Error("page sha256 differs from declared catalog value");
 			return publishedSha;
 		},
+		p("j2-checksum"),
+		page,
 	);
 
 	await step(
@@ -478,6 +495,8 @@ for (const vp of [
 				throw new Error("panel CTA shown for script entry");
 			return "no panel CTA";
 		},
+		p("j2-no-panel-cta"),
+		page,
 	);
 
 	await step(
@@ -509,6 +528,7 @@ for (const vp of [
 			// Cross-session landing: a fresh context with no shared state.
 			const ctx2 = await browser.newContext({
 				viewport: { width: 1280, height: 800 },
+				locale: "en-US",
 			});
 			const p2 = await ctx2.newPage();
 			await p2.goto(shareUrl, { waitUntil: "networkidle" });
@@ -535,8 +555,8 @@ for (const vp of [
 			}
 			await page.locator('input[name="tag"]').fill("timeline");
 			await page
-				.getByRole("button", { name: /^search$|検索/i })
-				.first()
+				.locator("#catalog-filter-panel")
+				.getByRole("button", { name: /^search$/i })
 				.click();
 			await page.waitForURL(/[?&]tag=timeline/);
 			await page.waitForLoadState("networkidle");
@@ -584,6 +604,8 @@ for (const vp of [
 			if (!href?.includes("installation")) throw new Error(`href=${href}`);
 			return href;
 		},
+		p("j3-install-link"),
+		page,
 	);
 
 	// J4 — mobile menu journey (desktop: inline nav covers it)
@@ -707,7 +729,6 @@ for (const vp of [
 				.getByRole("button", { name: /ダウンロード|準備中/ })
 				.first()
 				.waitFor({ state: "visible" });
-			await waitForFigures(page);
 			const overflow = await page.evaluate(
 				() => document.documentElement.scrollWidth - window.innerWidth,
 			);
@@ -775,7 +796,6 @@ for (const vp of [
 				.getByRole("button", { name: /ダウンロード|準備中/ })
 				.first()
 				.waitFor({ state: "visible", timeout: 10000 });
-			await waitForFigures(page);
 			const overflow = await page.evaluate(
 				() => document.documentElement.scrollWidth - window.innerWidth,
 			);

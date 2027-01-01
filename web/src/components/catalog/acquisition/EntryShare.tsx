@@ -16,19 +16,14 @@ const manualBlock = css({
 
 /**
  * Share one catalog work by its canonical URL only — never search
- * filters, session state or device-local data (Issue #1183). Rendered
- * as a compact auxiliary control inside the entry's meta line so it
- * never competes with the primary acquisition action. When the
+ * filters, session state or device-local data (Issue #1183). When the
  * clipboard API refuses (permissions, insecure context, older webviews)
- * the full share text is revealed in a selectable field for manual
- * copy.
+ * the canonical URL is revealed in a selectable field for manual copy.
  *
  * The shared text names the work, its author and purpose (Issue #1190)
  * so a pasted link carries enough context to be recognized; the
  * canonical URL remains the last line.
  *
- * All rendered nodes are phrasing content (button, spans, input) so the
- * control can sit inside the meta line's <p>.
  */
 export function EntryShare({
 	contentId,
@@ -78,8 +73,9 @@ export function EntryShare({
 		<>
 			<Button
 				type="button"
-				variant="link"
-				uiSize="content"
+				variant="default"
+				uiSize="touch"
+				fullWidth
 				onClick={() => void copy()}
 			>
 				{t("catalog.share.copy")}
@@ -97,7 +93,7 @@ export function EntryShare({
 					<Input
 						ref={urlRef}
 						readOnly
-						value={shareText()}
+						value={shareUrl()}
 						aria-label={t("catalog.share.urlLabel")}
 						onFocus={(e) => e.currentTarget.select()}
 					/>

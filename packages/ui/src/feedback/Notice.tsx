@@ -2,7 +2,7 @@ import { cx } from "@ty-plus/ui/util/cx";
 import type { HTMLAttributes, ReactElement, ReactNode } from "react";
 import { css } from "@/styled-system/css";
 
-export type NoticeTone = "info" | "success" | "warning" | "error";
+export type NoticeTone = "info" | "success" | "warning" | "error" | "feedback";
 
 export type NoticeProps = HTMLAttributes<HTMLDivElement> & {
 	tone?: NoticeTone;
@@ -45,6 +45,11 @@ const tones: Record<NoticeTone, string> = {
 		backgroundColor: "surface.widget",
 		borderColor: "border.subtle",
 		color: "status.error",
+	}),
+	feedback: css({
+		backgroundColor: "surface.feedback",
+		borderColor: "border.subtle",
+		color: "text.primary",
 	}),
 };
 

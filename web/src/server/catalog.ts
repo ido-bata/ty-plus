@@ -44,8 +44,7 @@ export type CatalogDetailResult =
 	| {
 			status: "ok";
 			entry: CatalogEntry;
-			/** `null` when the descriptor could not be resolved — the page
-			 *  must say so instead of silently dropping the action. */
+			/** `null` for external listings or when resolution failed. */
 			download: CatalogDownloadDescriptor | null;
 			/** True when the descriptor fetch failed (revoked mid-flight,
 			 *  backend error) — distinct from "no download exists". */
@@ -123,23 +122,21 @@ export const searchCatalog = createServerFn({ method: "GET" })
 	});
 
 /**
- * Catalog detail (`GET /catalog/v1/contents/{id}`) plus the download
- * descriptor. A missing/failed descriptor must not take the detail page
- * down, but the failure is reported so the UI can offer a retry instead
- * of silently hiding the acquisition action.
+ * Catalog detail and, for hosted entries, its download descriptor.
+ * Descriptor failures leave the detail available for retry.
  */
 export const getCatalogDetail = createServerFn({ method: "GET" })
 	.validator((input: { contentId: string }) => input)
 	.handler(async ({ data }): Promise<CatalogDetailResult> => {
 		try {
 			const options = await catalogFetchOptions();
-			const [entry, download] = await Promise.all([
-				fetchCatalogEntry(data.contentId, options),
-				fetchCatalogDownload(data.contentId, options).then(
-					(descriptor) => ({ descriptor, failed: false as const }),
-					() => ({ descriptor: null, failed: true as const }),
-				),
-			]);
+			const entry = await fetchCatalogEntry(data.contentId, options);
+			const download = entry.listing
+				? { descriptor: null, failed: false }
+				: await fetchCatalogDownload(data.contentId, options).then(
+						(descriptor) => ({ descriptor, failed: false }),
+						() => ({ descriptor: null, failed: true }),
+					);
 			return {
 				status: "ok",
 				entry,

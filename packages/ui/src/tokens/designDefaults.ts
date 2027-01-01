@@ -290,6 +290,7 @@ export const DESIGN_TOKENS_DEFAULTS: Record<string, string> = {
 	 */
 	"ty-surface-panel": "var(--color-ty-bg-app)",
 	"ty-surface-widget": "var(--color-ty-widget-bg)",
+	"ty-surface-feedback": "#242233",
 	"ty-surface-dialog": "var(--color-ty-bg-surface)",
 	"ty-surface-overlay": "var(--color-ty-ink-04)",
 

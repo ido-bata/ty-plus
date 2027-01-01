@@ -12,6 +12,7 @@ export const colors = defineTokens.colors({
 	surface: {
 		panel: { value: "var(--ty-surface-panel)" },
 		widget: { value: "var(--ty-surface-widget)" },
+		feedback: { value: "var(--ty-surface-feedback)" },
 		dialog: { value: "var(--ty-surface-dialog)" },
 		overlay: { value: "var(--ty-surface-overlay)" },
 	},

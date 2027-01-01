@@ -1,21 +1,23 @@
 import { Button, Notice } from "@ty-plus/ui";
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
 import type { CatalogDownloadDescriptor } from "../../../lib/catalog/types";
 
-const status = css({
-	display: "flex",
-	flexDirection: "column",
-	gap: "0.5rem",
-	marginBlockStart: "0.75rem",
+const status = css({ marginBlockStart: "0.75rem" });
+const statusContent = css({ display: "grid", gap: "0.25rem" });
+const statusTitle = css({
+	fontSize: "md",
+	fontWeight: "medium",
+	color: "text.primary",
 });
-
-const statusTitle = css({ fontWeight: "medium", color: "text.primary" });
-
-const statusDetail = css({ color: "text.muted", fontSize: "sm" });
-
-const statusAction = css({ marginBlockStart: "0.25rem" });
+const statusDetail = css({ color: "text.muted", fontSize: "text-md" });
+const statusAction = css({
+	marginBlockStart: "0.25rem",
+	width: "12.5rem",
+	maxWidth: "100%",
+});
 
 /**
  * Catalog assets are also served by the site's same-origin relay; prefer
@@ -68,8 +70,10 @@ type Phase =
  */
 export function EntryDownload({
 	download,
+	feedbackTarget,
 }: {
 	download: CatalogDownloadDescriptor;
+	feedbackTarget?: HTMLElement | null;
 }) {
 	const { t } = useTranslation("web");
 	const [phase, setPhase] = useState<Phase>("idle");
@@ -111,14 +115,56 @@ export function EntryDownload({
 
 	const busy = phase === "requesting";
 	const failed = phase === "error" || phase === "mismatch";
+	const feedback =
+		failed || phase === "requested" || phase === "requested-unverified" ? (
+			<div className={feedbackTarget ? undefined : status}>
+				<Notice tone="feedback" role={failed ? "alert" : "status"}>
+					<div className={statusContent}>
+						<strong className={statusTitle}>
+							{t(
+								failed
+									? "catalog.download.failedTitle"
+									: "catalog.download.requestedTitle",
+							)}
+						</strong>
+						<span className={statusDetail}>
+							{phase === "requested"
+								? t("catalog.download.requested")
+								: phase === "requested-unverified"
+									? t("catalog.download.requestedUnverified")
+									: phase === "mismatch"
+										? t("catalog.download.checksumMismatch")
+										: t("catalog.download.failedDetail", {
+												fileName: download.fileName,
+												revision: download.revision,
+											})}
+						</span>
+						{failed ? (
+							<div className={statusAction}>
+								<Button
+									type="button"
+									variant="primary"
+									uiSize="lg"
+									fullWidth
+									onClick={() => void acquire()}
+								>
+									{t("catalog.download.retry")}
+								</Button>
+							</div>
+						) : null}
+					</div>
+				</Notice>
+			</div>
+		) : null;
 
 	return (
-		<div>
+		<>
 			{failed ? null : (
 				<Button
 					type="button"
 					variant="primary"
-					uiSize="md"
+					uiSize="touch"
+					fullWidth
 					disabled={busy}
 					onClick={() => void acquire()}
 				>
@@ -127,43 +173,7 @@ export function EntryDownload({
 						: t("catalog.detail.download", { fileName: download.fileName })}
 				</Button>
 			)}
-			{phase === "requested" || phase === "requested-unverified" ? (
-				<div className={status} role="status">
-					<p className={statusDetail}>
-						{phase === "requested-unverified"
-							? t("catalog.download.requestedUnverified")
-							: t("catalog.download.requested")}
-					</p>
-				</div>
-			) : null}
-			{failed ? (
-				<div className={status}>
-					<Notice tone="error" role="alert">
-						<strong className={statusTitle}>
-							{t("catalog.download.failedTitle")}
-						</strong>
-						<br />
-						<span className={statusDetail}>
-							{phase === "mismatch"
-								? t("catalog.download.checksumMismatch")
-								: t("catalog.download.failedDetail", {
-										fileName: download.fileName,
-										revision: download.revision,
-									})}
-						</span>
-						<div className={statusAction}>
-							<Button
-								type="button"
-								variant="secondary"
-								uiSize="sm"
-								onClick={() => void acquire()}
-							>
-								{t("catalog.download.retry")}
-							</Button>
-						</div>
-					</Notice>
-				</div>
-			) : null}
-		</div>
+			{feedbackTarget ? createPortal(feedback, feedbackTarget) : feedback}
+		</>
 	);
 }

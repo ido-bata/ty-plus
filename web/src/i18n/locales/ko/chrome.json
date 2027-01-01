@@ -4,6 +4,7 @@
 	"skipToContent": "본문으로 건너뛰기",
 	"languageLabel": "언어",
 	"nav": {
+		"breadcrumb": "현재 위치",
 		"panel": "AE 패널",
 		"publishers": "게시하기",
 		"dashboard": "대시보드",

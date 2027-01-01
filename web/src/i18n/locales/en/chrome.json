@@ -3,6 +3,7 @@
 	"skipToContent": "Skip to content",
 	"languageLabel": "Language",
 	"nav": {
+		"breadcrumb": "Breadcrumb",
 		"panel": "AE panel",
 		"publishers": "Publishers",
 		"dashboard": "Dashboard",
