@@ -47,9 +47,11 @@ export function ListingPanel({ listing }: { listing: CatalogListing }) {
 						: "catalog.listing.openPage",
 				)}
 			</Button>
-			<Badge tone={listing.relation === "author" ? "accent" : "neutral"}>
-				{t(`catalog.listing.relation.${listing.relation}`)}
-			</Badge>
+			<div>
+				<Badge tone={listing.relation === "author" ? "accent" : "neutral"}>
+					{t(`catalog.listing.relation.${listing.relation}`)}
+				</Badge>
+			</div>
 			<p className={note}>
 				{t(
 					listing.relation === "third-party"

@@ -64,14 +64,14 @@ const noteTitle = css({
 });
 
 const discovery = css({
-	paddingBlock: { base: "2rem 1.75rem", md: "3.25rem 1.75rem" },
+	paddingBlock: { base: "2rem 1.75rem", md: "3.25rem 1.25rem" },
 });
 
 const band = css({
 	borderTopWidth: "hairline",
 	borderTopStyle: "solid",
 	borderTopColor: "border.subtle",
-	paddingBlock: "2rem 3rem",
+	paddingBlock: "1.5rem 2rem",
 });
 
 const next = css({

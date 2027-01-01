@@ -1,3 +1,4 @@
+import { Surface } from "@ty-plus/ui";
 import { useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
 import type { CatalogListing } from "../../../lib/catalog/types";
@@ -54,29 +55,31 @@ export function ListingEvidence({ listing }: { listing: CatalogListing }) {
 			) : null}
 			{listing.purpose ? <p className={s.body}>{listing.purpose}</p> : null}
 			{listing.supportedVersions || targets.size ? (
-				<section className={stack({ gap: 1, align: "stretch" })}>
-					<h2 className={heading}>{t("catalog.detail.compatibility")}</h2>
-					{listing.supportedVersions ? (
-						<p className={s.catalogMetadata}>
-							{t("catalog.listing.supportedVersions", {
-								versions: listing.supportedVersions,
-							})}
-						</p>
-					) : null}
-					{[...targets].map(([key, target]) => (
-						<div className={stack({ gap: 1 })} key={key}>
-							{target.label ? (
-								<p className={s.catalogMetadata}>{target.label}</p>
-							) : null}
-							{target.environment ? (
-								<p className={s.catalogMetadata}>{target.environment}</p>
-							) : null}
-							{target.installNotes ? (
-								<p className={s.catalogMetadata}>{target.installNotes}</p>
-							) : null}
-						</div>
-					))}
-				</section>
+				<Surface variant="raised" padding="md">
+					<section className={stack({ gap: 1, align: "stretch" })}>
+						<h2 className={heading}>{t("catalog.detail.compatibility")}</h2>
+						{listing.supportedVersions ? (
+							<p className={s.catalogMetadata}>
+								{t("catalog.listing.supportedVersions", {
+									versions: listing.supportedVersions,
+								})}
+							</p>
+						) : null}
+						{[...targets].map(([key, target]) => (
+							<div className={stack({ gap: 1 })} key={key}>
+								{target.label ? (
+									<p className={s.catalogMetadata}>{target.label}</p>
+								) : null}
+								{target.environment ? (
+									<p className={s.catalogMetadata}>{target.environment}</p>
+								) : null}
+								{target.installNotes ? (
+									<p className={s.catalogMetadata}>{target.installNotes}</p>
+								) : null}
+							</div>
+						))}
+					</section>
+				</Surface>
 			) : null}
 			{scope.length ? (
 				<p className={s.catalogMetadata}>

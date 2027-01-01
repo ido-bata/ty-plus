@@ -3,7 +3,9 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import "../../i18n";
+import { formatPlatform } from "../../lib/catalog/presentation/facets";
 import { CatalogSearch } from "../CatalogSearch";
+import { BrowsePagination } from "./browse/Pagination";
 import { BrowseResults } from "./browse/Results";
 import { WorkShelf } from "./WorkShelf";
 
@@ -86,6 +88,7 @@ it("uses the featured work and its metadata without applying its copy to other e
 	const { rerender } = render(<WorkShelf status="ok" featured={entry} />);
 	expect(screen.getByText("Fit the work area to your layers")).toBeTruthy();
 	expect(screen.getByText("After Effects · MIT")).toBeTruthy();
+	expect(screen.queryByText(/Download .*jsx/i)).toBeNull();
 	rerender(
 		<WorkShelf
 			status="ok"
@@ -103,6 +106,9 @@ it("uses the featured work and its metadata without applying its copy to other e
 			status="ok"
 			featured={{
 				...entry,
+				files: [
+					{ name: "fit-selection.jsx", size: 24, sha256: "a".repeat(64) },
+				],
 				listing: {
 					relation: "third-party",
 					canonicalUrl: "https://example.org",
@@ -114,8 +120,42 @@ it("uses the featured work and its metadata without applying its copy to other e
 	);
 	expect(screen.getByText("External purpose")).toBeTruthy();
 	expect(screen.queryByText("Fit the work area to your layers")).toBeNull();
+	expect(screen.queryByText(/Download .*jsx/i)).toBeNull();
+	rerender(
+		<WorkShelf
+			status="ok"
+			featured={{
+				...entry,
+				files: [
+					{ name: "fit-selection.jsx", size: 24, sha256: "a".repeat(64) },
+				],
+			}}
+		/>,
+	);
+	expect(
+		screen.getByRole("link", { name: "Download fit-selection.jsx" }),
+	).toBeTruthy();
 	rerender(<WorkShelf status="unavailable" />);
 	expect(screen.getByRole("alert")).toBeTruthy();
+});
+
+it("formats known platform names without changing generic labels", () => {
+	expect(formatPlatform("aviutl")).toBe("AviUtl");
+	expect(formatPlatform("AVIUTL2")).toBe("AviUtl2");
+	expect(formatPlatform("after-effects")).toBe("After Effects");
+});
+
+it("omits unavailable pagination controls", () => {
+	const { rerender } = render(
+		<BrowsePagination search={{}} page={1} pageCount={3} />,
+	);
+	expect(screen.getByRole("navigation").children).toHaveLength(2);
+	expect(screen.queryByText(/Previous page/)).toBeNull();
+	rerender(<BrowsePagination search={{}} page={2} pageCount={3} />);
+	expect(screen.getByRole("navigation").children).toHaveLength(3);
+	rerender(<BrowsePagination search={{}} page={3} pageCount={3} />);
+	expect(screen.getByRole("navigation").children).toHaveLength(2);
+	expect(screen.queryByText(/Next page/)).toBeNull();
 });
 
 it("reports zero and one results without an invalid range", () => {

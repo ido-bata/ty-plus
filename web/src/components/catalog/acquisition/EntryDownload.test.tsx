@@ -211,6 +211,7 @@ describe("EntryDownload", () => {
 				),
 			);
 			expect(within(container).queryByRole("alert")).toBeNull();
+			expect(container.childElementCount).toBe(0);
 			expect(screen.getAllByRole("button", { name: "Retry" })).toHaveLength(1);
 			fireEvent.click(
 				within(feedbackTarget).getByRole("button", { name: "Retry" }),
