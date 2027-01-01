@@ -1,11 +1,19 @@
 import type { CreatorPrincipal } from "@ty-plus/catalog";
 import { Badge, Button, Notice } from "@ty-plus/ui";
+import { UserRound } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { css } from "@/styled-system/css";
 import type { AuthClient } from "../../lib/api/auth";
 import { describeApiError } from "../../lib/api/error-message";
 import { cluster, stack } from "../../styles/layout";
 import * as s from "../../styles/site";
+
+const account = css({
+	display: "inline-flex",
+	alignItems: "center",
+	gap: "0.375rem",
+});
 
 export function AccountBar({
 	principal,
@@ -37,9 +45,15 @@ export function AccountBar({
 		<div className={stack({ gap: 2 })}>
 			<div className={cluster({ gap: 3, justify: "between" })}>
 				<p className={s.body}>
-					{t("dashboard.account.signedInAs", {
-						handle: principal.handle,
-					})}
+					<span
+						className={account}
+						role="group"
+						aria-label={t("dashboard.account.signedInAs", {
+							handle: principal.handle,
+						})}
+					>
+						<UserRound aria-hidden size={16} /> {principal.handle}
+					</span>
 					{principal.role === "admin" ? (
 						<>
 							{" "}

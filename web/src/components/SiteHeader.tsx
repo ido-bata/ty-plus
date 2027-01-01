@@ -220,7 +220,7 @@ export function SiteHeader() {
 
 	useEffect(() => {
 		let live = true;
-		if (pathname !== "/dashboard") {
+		if (pathname !== "/dashboard" && pathname !== "/dashboard/") {
 			void authClient.getSession().then(
 				(principal) => {
 					if (live) setSignedIn(Boolean(principal));

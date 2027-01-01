@@ -366,10 +366,14 @@ function UpdateArchiveForm({
 	pkg,
 	publisher,
 	onChanged,
+	open,
+	id,
 }: {
 	pkg: PackageRecord;
 	publisher: PublisherClient;
 	onChanged: (record: PackageRecord) => void;
+	open: boolean;
+	id: string;
 }) {
 	const { t } = useTranslation("web");
 	const formId = useId();
@@ -469,8 +473,7 @@ function UpdateArchiveForm({
 	};
 
 	return (
-		<details className={stack({ gap: 2 })}>
-			<summary className={s.body}>{t("dashboard.update.toggle")}</summary>
+		<div id={id} hidden={!open}>
 			<form
 				id={`${formId}-form`}
 				className={stack({ gap: 2 })}
@@ -547,7 +550,7 @@ function UpdateArchiveForm({
 				<ActionError message={state.error} />
 				<ActionNotice message={state.notice} />
 			</form>
-		</details>
+		</div>
 	);
 }
 
@@ -628,11 +631,15 @@ export function PackageActions({
 	publisher,
 	onChanged,
 	canPublishListings,
+	updateOpen,
+	updateId,
 }: {
 	pkg: PackageRecord;
 	publisher: PublisherClient;
 	onChanged: (record: PackageRecord) => void;
 	canPublishListings: boolean;
+	updateOpen: boolean;
+	updateId: string;
 }) {
 	const { t } = useTranslation("web");
 	// `archiveCleanup: "incomplete"` reported by any action on this row.
@@ -694,6 +701,8 @@ export function PackageActions({
 					pkg={pkg}
 					publisher={publisher}
 					onChanged={handleChanged}
+					open={updateOpen}
+					id={updateId}
 				/>
 			) : null}
 			{isListing && canPublishListings ? (
@@ -718,11 +727,17 @@ export function PackageActions({
 			) : null}
 			{linksAllowed ? <WorkLinksForm pkg={pkg} publisher={publisher} /> : null}
 			{pkg.status === "published" ? (
-				<RevokeButton
-					pkg={pkg}
-					publisher={publisher}
-					onChanged={handleChanged}
-				/>
+				<section className={stack({ gap: 2, align: "stretch" })}>
+					<h2 className={s.h2}>{t("dashboard.workspace.listingVisibility")}</h2>
+					<p className={s.muted}>
+						{t("dashboard.workspace.listingVisibilityHint")}
+					</p>
+					<RevokeButton
+						pkg={pkg}
+						publisher={publisher}
+						onChanged={handleChanged}
+					/>
+				</section>
 			) : null}
 		</div>
 	);

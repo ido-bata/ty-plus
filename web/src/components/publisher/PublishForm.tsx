@@ -482,7 +482,7 @@ export function PublishForm({
 	onPublished,
 }: {
 	publisher: PublisherClient;
-	onPublished: (record: PackageRecord) => void;
+	onPublished: (record: PackageRecord, complete?: boolean) => void;
 }) {
 	const { t } = useTranslation("web");
 	const [form, setForm] = useState<FormState>(INITIAL_FORM);
@@ -660,7 +660,7 @@ export function PublishForm({
 			// attempt; surface it so the list shows the real unpublished
 			// state instead of implying nothing was created.
 			const draft = pendingDraftRef.current;
-			if (draft) onPublished(draft);
+			if (draft) onPublished(draft, false);
 			patchUi({ submitError: describeSubmitError(cause) });
 		} finally {
 			patchUi({ pending: false });
