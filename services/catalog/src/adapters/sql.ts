@@ -20,8 +20,24 @@ export interface SqlStatement {
 	run(): Promise<{ changes: number }>;
 }
 
+/** One statement inside a {@link SqlExecutor.batch} commit. */
+export interface SqlBatchOperation {
+	sql: string;
+	values: SqlValue[];
+}
+
 export interface SqlExecutor {
 	prepare(sql: string): SqlStatement;
+	/**
+	 * Atomic multi-statement commit with D1 `batch` semantics: every
+	 * operation lands or none does, and per-statement `changes` come
+	 * back in order. Optional — commit paths that require atomicity
+	 * (e.g. a state flip plus its audit record, Issue #1210) fail closed
+	 * when the engine cannot provide it.
+	 */
+	batch?(
+		operations: readonly SqlBatchOperation[],
+	): Promise<{ changes: number }[]>;
 }
 
 /**
@@ -46,6 +62,12 @@ export interface D1PreparedStatementLike {
 
 export interface D1DatabaseLike {
 	prepare(query: string): D1PreparedStatementLike;
+	/**
+	 * D1's atomic batch commit. Optional in the structural type so
+	 * minimal test doubles still satisfy the port; {@link d1Executor}
+	 * only exposes `batch` when the binding provides it.
+	 */
+	batch?(statements: D1PreparedStatementLike[]): Promise<D1ResultLike[]>;
 }
 
 function wrapD1Statement(stmt: D1PreparedStatementLike): SqlStatement {
@@ -68,9 +90,23 @@ function wrapD1Statement(stmt: D1PreparedStatementLike): SqlStatement {
  * normalizes both to the flat shape the repositories consume.
  */
 export function d1Executor(db: D1DatabaseLike): SqlExecutor {
-	return {
+	const executor: SqlExecutor = {
 		prepare(sql: string): SqlStatement {
 			return wrapD1Statement(db.prepare(sql));
 		},
 	};
+	if (db.batch) {
+		const batch = db.batch.bind(db);
+		executor.batch = async (operations) => {
+			const results = await batch(
+				operations.map((operation) =>
+					db.prepare(operation.sql).bind(...operation.values),
+				),
+			);
+			return results.map((result) => ({
+				changes: result.meta?.changes ?? 0,
+			}));
+		};
+	}
+	return executor;
 }

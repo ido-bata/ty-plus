@@ -45,7 +45,10 @@ interface SqliteD1Result<T = Record<string, unknown>> {
 class SqliteD1Statement implements AuthD1PreparedStatement {
 	private values: unknown[] = [];
 
-	constructor(private readonly statement: SqliteStatementLike) {}
+	constructor(
+		private readonly statement: SqliteStatementLike,
+		readonly sql: string,
+	) {}
 
 	bind(...values: unknown[]): this {
 		this.values = values;
@@ -82,7 +85,32 @@ export class SqliteD1Database
 	constructor(private readonly db: SqliteDatabaseLike) {}
 
 	prepare(query: string): SqliteD1Statement {
-		return new SqliteD1Statement(this.db.prepare(query));
+		return new SqliteD1Statement(this.db.prepare(query), query);
+	}
+
+	/**
+	 * D1 `batch` equivalent for the catalog executor port: one
+	 * transaction, all-or-nothing (Issue #1210).
+	 */
+	async batch(statements: SqliteD1Statement[]): Promise<SqliteD1Result[]> {
+		this.db.exec("BEGIN IMMEDIATE");
+		try {
+			// Sequential by construction: each statement settles before the
+			// next starts, preserving D1 batch order inside the transaction.
+			const results = await statements.reduce<Promise<SqliteD1Result[]>>(
+				(chain, statement) =>
+					chain.then(async (acc) => {
+						acc.push(await statement.run());
+						return acc;
+					}),
+				Promise.resolve([]),
+			);
+			this.db.exec("COMMIT");
+			return results;
+		} catch (error) {
+			this.db.exec("ROLLBACK");
+			throw error;
+		}
 	}
 }
 

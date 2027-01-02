@@ -7,6 +7,10 @@ import type {
 import { createMemoryAssetStore } from "@ty-plus/catalog/adapters/asset-store";
 import { SqlCatalogRepo } from "@ty-plus/catalog/adapters/catalog-repo";
 import { SqlPackageRepo } from "@ty-plus/catalog/adapters/package-repo";
+import type {
+	SqlBatchOperation,
+	SqlExecutor,
+} from "@ty-plus/catalog/adapters/sql";
 import { createInMemoryCatalogDb } from "@ty-plus/catalog/adapters/sqlite";
 import { describe, expect, it } from "vitest";
 import { createAuthHandler } from "./auth/handler";
@@ -71,8 +75,11 @@ function makeFetch(github: FakeGitHub): typeof fetch {
 	}) as typeof fetch;
 }
 
-function makeEnv() {
-	const { executor } = createInMemoryCatalogDb(MIGRATION_SQL);
+function makeEnv(
+	options: { wrapSql?: (executor: SqlExecutor) => SqlExecutor } = {},
+) {
+	const { executor: baseExecutor } = createInMemoryCatalogDb(MIGRATION_SQL);
+	const executor = options.wrapSql?.(baseExecutor) ?? baseExecutor;
 	const packages = new SqlPackageRepo(executor);
 	const catalog = new SqlCatalogRepo(executor);
 	const assets = createMemoryAssetStore();
@@ -1191,5 +1198,176 @@ describe("external canonical listings (#1188)", () => {
 			{ ...normalizedListing, purpose: revised.listing.purpose },
 			revisedMeta,
 		);
+	});
+});
+
+describe("consent audit atomicity (Issue #1210)", () => {
+	/**
+	 * Fault seam: while armed, any batch operation that writes
+	 * `consent_records` is replaced by a statement that cannot prepare,
+	 * so the real transaction rollback — not a pre-flight rejection —
+	 * is what the test observes.
+	 */
+	function breakConsentWrites(armed: { value: boolean }) {
+		return (inner: SqlExecutor): SqlExecutor => ({
+			prepare: (sql) => inner.prepare(sql),
+			...(inner.batch
+				? {
+						batch: (operations: readonly SqlBatchOperation[]) =>
+							armed.value
+								? inner.batch!(
+										operations.map((operation) =>
+											operation.sql.includes("consent_records")
+												? {
+														...operation,
+														sql: "INSERT INTO missing_table_1210 DEFAULT VALUES",
+													}
+												: operation,
+										),
+									)
+								: inner.batch!(operations),
+					}
+				: {}),
+		});
+	}
+
+	async function publishedListing(
+		env: ReturnType<typeof makeEnv>,
+		cookie: string,
+		contentId: string,
+	): Promise<string> {
+		const { packageId } = await createListing(env.handler, cookie, contentId);
+		const publish = await env.handler(
+			req(`/publisher/v1/packages/${packageId}/publish`, {
+				method: "POST",
+				cookie,
+			}),
+		);
+		expect(publish.status).toBe(200);
+		return packageId;
+	}
+
+	const consentsOf = async (
+		env: ReturnType<typeof makeEnv>,
+		cookie: string,
+		packageId: string,
+	) =>
+		(
+			(await (
+				await env.handler(
+					req(`/publisher/v1/packages/${packageId}/consents`, { cookie }),
+				)
+			).json()) as { items: Record<string, unknown>[] }
+		).items;
+
+	it("rolls back the version change when the consent audit write fails", async () => {
+		const fault = { value: false };
+		const env = makeEnv({ wrapSql: breakConsentWrites(fault) });
+		const cookie = await login(env.handler, env.github, 1, "user1");
+		const packageId = await publishedListing(env, cookie, "atomic-tool");
+		const putVersion = () =>
+			env.handler(
+				req(`/publisher/v1/packages/${packageId}/version`, {
+					method: "PUT",
+					cookie,
+					body: { version: "1.1.0", expectedRevision: 1 },
+				}),
+			);
+		const recordOf = async () =>
+			(await (
+				await env.handler(
+					req(`/publisher/v1/packages/${packageId}`, { cookie }),
+				)
+			).json()) as PackageRecord;
+
+		// Armed: the consent insert fails inside the batch, the whole
+		// commit rolls back — no success response, version and revision
+		// stay at the previous values, and no orphaned history appears.
+		fault.value = true;
+		const failed = await putVersion();
+		expect(failed.status).toBe(500);
+		const afterFailure = await recordOf();
+		expect(afterFailure.version).toBe("1.0.0");
+		expect(afterFailure.revision).toBe(1);
+		expect(await consentsOf(env, cookie, packageId)).toHaveLength(1);
+
+		// Disarmed retry of the identical request succeeds: exactly one
+		// version change and exactly one matching consent record.
+		fault.value = false;
+		const retried = await putVersion();
+		expect(retried.status).toBe(200);
+		const committed = (await retried.json()) as PackageRecord;
+		expect(committed.version).toBe("1.1.0");
+		// `allocateRevision` claims its number outside the batch, so the
+		// rolled-back attempt leaves a gap: the retry lands on revision 3.
+		expect(committed.revision).toBe(3);
+		const records = await consentsOf(env, cookie, packageId);
+		expect(records).toHaveLength(2);
+		const audit = records.find(
+			(r) =>
+				(r.versionChange as { kind?: string } | undefined)?.kind === "update",
+		);
+		expect(audit?.versionChange).toMatchObject({
+			from: "1.0.0",
+			to: "1.1.0",
+			kind: "update",
+		});
+	});
+
+	it("leaves version, revision and history untouched on conflict, resend and denial", async () => {
+		const env = makeEnv();
+		const cookie = await login(env.handler, env.github, 1, "user1");
+		const other = await login(env.handler, env.github, 2, "user2");
+		const packageId = await publishedListing(env, cookie, "guarded-tool");
+		const putVersion = (body: unknown, who = cookie) =>
+			env.handler(
+				req(`/publisher/v1/packages/${packageId}/version`, {
+					method: "PUT",
+					cookie: who,
+					body,
+				}),
+			);
+		const snapshot = async () => ({
+			record: (await (
+				await env.handler(
+					req(`/publisher/v1/packages/${packageId}`, { cookie }),
+				)
+			).json()) as PackageRecord,
+			consents: await consentsOf(env, cookie, packageId),
+		});
+
+		// Stale expectedRevision conflicts before any write.
+		const stale = await putVersion({
+			version: "9.9.9",
+			expectedRevision: 99,
+			correction: { reason: "stale attempt" },
+		});
+		expect(stale.status).toBe(409);
+		let state = await snapshot();
+		expect(state.record.version).toBe("1.0.0");
+		expect(state.record.revision).toBe(1);
+		expect(state.consents).toHaveLength(1);
+
+		// Same-version resend is a no-op: no revision, no consent.
+		const resend = await putVersion({
+			version: "1.0.0",
+			expectedRevision: 1,
+		});
+		expect(resend.status).toBe(200);
+		state = await snapshot();
+		expect(state.record.version).toBe("1.0.0");
+		expect(state.record.revision).toBe(1);
+		expect(state.consents).toHaveLength(1);
+
+		// A non-owner is denied before any write.
+		const denied = await putVersion(
+			{ version: "1.1.0", expectedRevision: 1 },
+			other,
+		);
+		expect(denied.status).toBe(403);
+		state = await snapshot();
+		expect(state.record.version).toBe("1.0.0");
+		expect(state.record.revision).toBe(1);
+		expect(state.consents).toHaveLength(1);
 	});
 });
