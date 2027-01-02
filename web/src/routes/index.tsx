@@ -6,7 +6,7 @@ import { WorkShelf } from "../components/catalog/WorkShelf";
 import { SiteMain } from "../components/SiteMain";
 import { i18n } from "../i18n";
 import { catalogFacetsFromEntries } from "../lib/catalog/presentation/facets";
-import { SITE } from "../lib/site";
+import { publicPageHead, SITE } from "../lib/site";
 import { searchCatalog } from "../server/catalog";
 import { stack, webFrame } from "../styles/layout";
 import * as s from "../styles/site";
@@ -26,8 +26,8 @@ export const Route = createFileRoute("/")({
 				catalog.status === "ok" ? catalogFacetsFromEntries(entries) : null,
 		};
 	},
-	head: () => ({
-		meta: [
+	head: () =>
+		publicPageHead("/", [
 			{
 				title: i18n.t("home.metaTitle", {
 					ns: "web",
@@ -52,8 +52,7 @@ export const Route = createFileRoute("/")({
 				content: i18n.t("home.metaOgDescription", { ns: "web" }),
 			},
 			{ property: "og:image", content: `${SITE.url}/images/preset-grid.webp` },
-		],
-	}),
+		]),
 	component: HomePage,
 });
 

@@ -59,7 +59,7 @@ export default defineConfig(({ mode }) => {
 			// ast-grep-ignore: typescript-registered-long-form-token -- @cloudflare/vite-plugin option name (external contract)
 			cloudflare({ viteEnvironment: { name: "ssr" } }),
 			tanstackStart({
-				// Public pages are static: prerender every route and emit a sitemap.
+				// Prerender static public pages. The catalog and sitemap stay live.
 				prerender: {
 					enabled: true,
 					crawlLinks: true,
@@ -69,11 +69,9 @@ export default defineConfig(({ mode }) => {
 					// `/` qualifies too: its loader reads the live catalog shelf, so
 					// publishes and revocations must reach visitors without a rebuild.
 					filter: (page) =>
-						page.path !== "/" && !page.path.startsWith("/catalog"),
-				},
-				sitemap: {
-					enabled: true,
-					host: siteOrigin,
+						page.path !== "/" &&
+						!page.path.startsWith("/catalog") &&
+						!["/dashboard", "/dashboard/", "/sitemap.xml"].includes(page.path),
 				},
 			}),
 			viteReact(),

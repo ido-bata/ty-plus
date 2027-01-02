@@ -5,15 +5,15 @@ import { css } from "@/styled-system/css";
 import { SiteMain } from "../../components/SiteMain";
 import { i18n } from "../../i18n";
 import { findLatestStable, zxpAsset } from "../../lib/releases";
-import { SITE } from "../../lib/site";
+import { publicPageHead, SITE } from "../../lib/site";
 import { listReleases } from "../../server/releases";
 import { cluster, container, grid, section, stack } from "../../styles/layout";
 import * as s from "../../styles/site";
 
 export const Route = createFileRoute("/(marketing)/download")({
 	loader: () => listReleases(),
-	head: () => ({
-		meta: [
+	head: () =>
+		publicPageHead("/download", [
 			{ title: i18n.t("download.metaTitle", { ns: "web" }) },
 			{
 				name: "description",
@@ -27,8 +27,7 @@ export const Route = createFileRoute("/(marketing)/download")({
 				property: "og:title",
 				content: i18n.t("download.metaTitle", { ns: "web" }),
 			},
-		],
-	}),
+		]),
 	component: DownloadPage,
 });
 

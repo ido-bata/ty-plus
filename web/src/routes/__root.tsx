@@ -68,7 +68,6 @@ export const Route = createRootRoute({
 			},
 			{ property: "og:site_name", content: SITE.name },
 			{ property: "og:type", content: "website" },
-			{ property: "og:url", content: SITE.url },
 		],
 		links: [
 			{ rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },

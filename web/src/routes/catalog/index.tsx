@@ -3,7 +3,7 @@ import { BrowseView } from "../../components/catalog/browse/View";
 import { i18n } from "../../i18n";
 import { parseCatalogRouteSearch } from "../../lib/catalog/presentation/search";
 import type { CatalogRouteSearch } from "../../lib/catalog/types";
-import { SITE } from "../../lib/site";
+import { publicPageHead, SITE } from "../../lib/site";
 import { getCatalogFacets, searchCatalog } from "../../server/catalog";
 
 export const Route = createFileRoute("/catalog/")({
@@ -17,8 +17,8 @@ export const Route = createFileRoute("/catalog/")({
 		]);
 		return { result, facets };
 	},
-	head: () => ({
-		meta: [
+	head: () =>
+		publicPageHead("/catalog", [
 			{ title: i18n.t("catalog.metaTitle", { ns: "web", name: SITE.name }) },
 			{
 				name: "description",
@@ -28,9 +28,7 @@ export const Route = createFileRoute("/catalog/")({
 				property: "og:title",
 				content: i18n.t("catalog.metaTitle", { ns: "web", name: SITE.name }),
 			},
-			{ property: "og:url", content: `${SITE.url}/catalog` },
-		],
-	}),
+		]),
 	component: CatalogPage,
 });
 

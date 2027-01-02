@@ -4,6 +4,7 @@ import {
 	type PolicySection,
 } from "../../components/legal/PolicyPage";
 import { i18n } from "../../i18n";
+import { publicPageHead } from "../../lib/site";
 
 const SECTIONS: readonly PolicySection[] = [
 	{
@@ -41,8 +42,8 @@ const SECTIONS: readonly PolicySection[] = [
 ];
 
 export const Route = createFileRoute("/(legal)/terms")({
-	head: () => ({
-		meta: [
+	head: () =>
+		publicPageHead("/terms", [
 			{ title: i18n.t("policies.terms.metaTitle", { ns: "web" }) },
 			{
 				name: "description",
@@ -52,8 +53,7 @@ export const Route = createFileRoute("/(legal)/terms")({
 				property: "og:title",
 				content: i18n.t("policies.terms.metaTitle", { ns: "web" }),
 			},
-		],
-	}),
+		]),
 	component: TermsPage,
 });
 

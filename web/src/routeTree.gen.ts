@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as DashboardRouteImport } from './routes/dashboard'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as legalPrivacyRouteImport } from './routes/(legal)/privacy'
 import { Route as legalSubmissionRouteImport } from './routes/(legal)/submission'
 import { Route as legalTermsRouteImport } from './routes/(legal)/terms'
@@ -35,6 +36,11 @@ const IndexRoute = IndexRouteImport.update({
 const DashboardRoute = DashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const legalPrivacyRoute = legalPrivacyRouteImport.update({
@@ -116,6 +122,7 @@ const PublisherV1SplatRoute = PublisherV1SplatRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/privacy': typeof legalPrivacyRoute
   '/submission': typeof legalSubmissionRoute
   '/terms': typeof legalTermsRoute
@@ -135,6 +142,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/privacy': typeof legalPrivacyRoute
   '/submission': typeof legalSubmissionRoute
   '/terms': typeof legalTermsRoute
@@ -155,6 +163,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/(legal)/privacy': typeof legalPrivacyRoute
   '/(legal)/submission': typeof legalSubmissionRoute
   '/(legal)/terms': typeof legalTermsRoute
@@ -176,6 +185,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/dashboard'
+    | '/sitemap.xml'
     | '/privacy'
     | '/submission'
     | '/terms'
@@ -195,6 +205,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/dashboard'
+    | '/sitemap.xml'
     | '/privacy'
     | '/submission'
     | '/terms'
@@ -214,6 +225,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/dashboard'
+    | '/sitemap.xml'
     | '/(legal)/privacy'
     | '/(legal)/submission'
     | '/(legal)/terms'
@@ -234,6 +246,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DashboardRoute: typeof DashboardRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   legalPrivacyRoute: typeof legalPrivacyRoute
   legalSubmissionRoute: typeof legalSubmissionRoute
   legalTermsRoute: typeof legalTermsRoute
@@ -264,6 +277,13 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof DashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/(legal)/privacy': {
@@ -389,6 +409,7 @@ const CatalogV1RouteWithChildren = CatalogV1Route._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DashboardRoute: DashboardRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   legalPrivacyRoute: legalPrivacyRoute,
   legalSubmissionRoute: legalSubmissionRoute,
   legalTermsRoute: legalTermsRoute,

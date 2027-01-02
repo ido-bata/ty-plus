@@ -5,7 +5,7 @@
  * The UI maps the resulting union to its empty, not-found and unavailable
  * states.
  */
-import { createServerFn } from "@tanstack/react-start";
+import { createServerFn, createServerOnlyFn } from "@tanstack/react-start";
 import {
 	type CatalogFetchOptions,
 	CatalogRequestError,
@@ -27,6 +27,7 @@ import type {
 	CatalogEntry,
 	CatalogSearchResponse,
 } from "../lib/catalog/types";
+import { PUBLIC_PAGE_PATHS } from "../lib/publicPages";
 import { SITE } from "../lib/site";
 import { resolvePublisherUpstream } from "./publisher";
 
@@ -86,6 +87,30 @@ const toSearchResult = (error: unknown): CatalogSearchResult => {
 
 const isNotFound = (error: unknown): boolean =>
 	error instanceof CatalogRequestError && error.failure === "content_not_found";
+
+/** Read live entries so publishing or revoking a work updates the sitemap. */
+export const catalogSitemapPaths = createServerOnlyFn(
+	async (): Promise<string[] | null> => {
+		const paths = new Set<string>();
+		const limit = 100;
+		const maxEntries = 50_000 - PUBLIC_PAGE_PATHS.length;
+		try {
+			const options = await catalogFetchOptions();
+			for (let offset = 0; offset < maxEntries; ) {
+				const page = await fetchCatalogSearch({ limit, offset }, options);
+				for (const entry of page.items) {
+					paths.add(`/catalog/${encodeURIComponent(entry.contentId)}`);
+				}
+				offset += page.items.length;
+				if (offset >= page.total) break;
+				if (!page.items.length) return null;
+			}
+			return [...paths].slice(0, maxEntries);
+		} catch {
+			return null;
+		}
+	},
+);
 
 /** Paged catalog search (`GET /catalog/v1/contents`). */
 export const searchCatalog = createServerFn({ method: "GET" })

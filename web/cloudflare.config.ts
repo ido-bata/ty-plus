@@ -11,6 +11,8 @@ const baseWorker = {
 	compatibilityDate: "2026-11-17",
 	compatibilityFlags: ["nodejs_compat"],
 	workersDev: true,
+	// Match the extensionless canonical paths for prerendered HTML.
+	assets: { htmlHandling: "drop-trailing-slash" as const },
 };
 
 // Only preview shares an account with Publisher.
