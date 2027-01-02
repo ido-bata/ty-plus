@@ -9,6 +9,7 @@
 		"preview": "vite preview",
 		"typecheck": "tsc -p tsconfig.json --noEmit",
 		"snapshot:releases": "bun scripts/fetchReleaseSnapshot.ts",
+		"stage:legacy": "bun scripts/stageLegacyRedirect.ts",
 		"deploy": "bun run build && npm exec --no -- cf deploy --prebuilt --mode production",
 		"deploy:preview": "vite build --mode preview && npm exec --no -- cf deploy --prebuilt --mode preview",
 		"cf-typegen": "bun run build",

@@ -7,7 +7,10 @@ import { PUBLIC_PAGE_PATHS } from "../src/lib/publicPages";
 const LEGACY_SOURCE = "2c820272013062bb3aa4a8e9766c5ef395b59716";
 const overlayPaths = ["src/lib/publicPages.ts", "src/server/legacyRedirect.ts"];
 const overlaySha = (await Bun.$`git rev-parse HEAD`.text()).trim();
-await Bun.$`git diff --quiet HEAD -- web/scripts/stageLegacyRedirect.ts ${overlayPaths.map((path) => `web/${path}`)}`;
+await Bun.$`git diff --quiet HEAD -- ${[
+	"scripts/stageLegacyRedirect.ts",
+	...overlayPaths,
+].map((path) => `:(top)web/${path}`)}`;
 const commonDir =
 	await Bun.$`git rev-parse --path-format=absolute --git-common-dir`.text();
 const scratch = join(dirname(commonDir.trim()), ".tmp");
