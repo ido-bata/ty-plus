@@ -13,10 +13,11 @@ await Bun.$`git diff --quiet HEAD -- ${[
 ].map((path) => `:(top)web/${path}`)}`;
 const commonDir =
 	await Bun.$`git rev-parse --path-format=absolute --git-common-dir`.text();
+const root = (await Bun.$`git rev-parse --show-toplevel`.text()).trim();
 const scratch = join(dirname(commonDir.trim()), ".tmp");
 await mkdir(scratch, { recursive: true });
 const staged = await mkdtemp(join(scratch, "legacy-web-"));
-await Bun.$`git archive ${LEGACY_SOURCE} | tar -x -C ${staged}`;
+await Bun.$`git -C ${root} archive ${LEGACY_SOURCE} | tar -x -C ${staged}`;
 
 for (const path of overlayPaths) {
 	const source = new URL(`../${path}`, import.meta.url);
