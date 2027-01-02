@@ -20,7 +20,7 @@ import type {
 import { suggestNextVersion } from "../../lib/version";
 import { cluster, stack } from "../../styles/layout";
 import * as s from "../../styles/site";
-import { ListingForm } from "./ListingForm";
+import { ListingForm } from "./listing/Form";
 import { WorkLinksForm } from "./WorkLinksForm";
 import { sectionHeading } from "./workspace/page";
 

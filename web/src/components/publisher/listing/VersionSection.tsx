@@ -3,11 +3,11 @@ import { Button, Checkbox, Input, Notice } from "@ty-plus/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
-import { describeApiError } from "../../lib/api/error-message";
-import type { PublisherClient } from "../../lib/api/publisher";
-import { compareSemver } from "../../lib/version";
-import { stack } from "../../styles/layout";
-import * as s from "../../styles/site";
+import { describeApiError } from "../../../lib/api/error-message";
+import type { PublisherClient } from "../../../lib/api/publisher";
+import { compareSemver } from "../../../lib/version";
+import { stack } from "../../../styles/layout";
+import * as s from "../../../styles/site";
 
 const fieldGrid = css({
 	display: "grid",

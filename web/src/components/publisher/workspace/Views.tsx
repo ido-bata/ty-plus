@@ -7,7 +7,7 @@ import type { AuthClient } from "../../../lib/api/auth";
 import type { PublisherClient } from "../../../lib/api/publisher";
 import { stack, webFrame } from "../../../styles/layout";
 import type { DashboardHeader } from "../Dashboard";
-import { ListingForm } from "../ListingForm";
+import { ListingForm } from "../listing/Form";
 import type { Destination } from "../navigation";
 import { PackageList } from "../PackageList";
 import { PublishForm } from "../PublishForm";
