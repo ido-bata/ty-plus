@@ -15,7 +15,9 @@ use std::{
 
 const MAC: &str = "TyPlus.bundle/Contents/MacOS/TyPlus";
 const WINDOWS: &str = "TyPlus.aex";
+mod lease;
 mod startup;
+pub use lease::UpdateLease;
 pub use startup::incomplete_start;
 
 #[derive(Debug)]
@@ -26,7 +28,7 @@ pub struct Running {
     state: Value,
     release: Value,
     default: Channel,
-    _lease: File,
+    _lease: UpdateLease,
 }
 
 fn read(folder: &Path, name: &str) -> io::Result<Value> {
@@ -99,8 +101,7 @@ impl Running {
             .ok_or_else(|| invalid("distribution"))?;
         let slot = distribution.parent().ok_or_else(|| invalid("generation"))?;
         let store = root(slot.parent().ok_or_else(|| invalid("store"))?)?;
-        let lease = File::open(file(&store, Path::new("update.lock"))?)?;
-        fs2::FileExt::try_lock_shared(&lease)?;
+        let lease = UpdateLease::shared(File::open(file(&store, Path::new("update.lock"))?)?)?;
         let state = read(&store, "activation.json")?;
         let active = state["active"]
             .as_str()

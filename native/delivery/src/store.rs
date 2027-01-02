@@ -2,6 +2,7 @@
 //! record is replaced. The caller must stop AE and all data writers before switching.
 use crate::{digest, invalid, package, release, signature, Candidate, Target};
 use serde_json::{json, Value};
+use ty_plus_workspace::generation::UpdateLease;
 mod activation;
 mod launch;
 mod reservation;
@@ -56,7 +57,7 @@ pub struct Store {
     original: Option<PathBuf>,
     version: String,
     target: Target,
-    _lock: File,
+    _lock: UpdateLease,
 }
 
 fn metadata(path: &Path) -> io::Result<fs::Metadata> {
@@ -150,7 +151,7 @@ impl Store {
             }
             Err(e) => return Err(e),
         };
-        fs2::FileExt::try_lock_exclusive(&lock)?;
+        let lock = UpdateLease::exclusive(lock)?;
         let store = Store {
             root,
             original,

@@ -2881,7 +2881,6 @@ dependencies = [
 name = "ty-plus-delivery"
 version = "0.1.0"
 dependencies = [
- "fs2",
  "memchr",
  "semver",
  "serde_json",

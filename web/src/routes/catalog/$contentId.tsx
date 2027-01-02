@@ -12,7 +12,7 @@ import { EntryDetail } from "../../components/catalog/EntryDetail";
 import { SiteMain } from "../../components/SiteMain";
 import { i18n } from "../../i18n";
 import { parseCatalogRouteSearch } from "../../lib/catalog/presentation/search";
-import { SITE } from "../../lib/site";
+import { publicPageHead, SITE } from "../../lib/site";
 import { getCatalogDetail } from "../../server/catalog";
 import { container, section, webFrame } from "../../styles/layout";
 import * as s from "../../styles/site";
@@ -74,37 +74,31 @@ export const Route = createFileRoute("/catalog/$contentId")({
 					title: entry.title,
 					author: entry.author.name,
 				});
-		return {
-			meta: [
-				{
-					title: i18n.t("catalog.detail.metaTitle", {
-						ns: "web",
-						title: entry.title,
-						name: SITE.name,
-					}),
-				},
-				{
-					property: "og:title",
-					content: i18n.t("catalog.detail.metaTitle", {
-						ns: "web",
-						title: entry.title,
-						name: SITE.name,
-					}),
-				},
-				{
-					property: "og:description",
-					content: ogDescription,
-				},
-				{
-					property: "og:url",
-					content: `${SITE.url}/catalog/${params.contentId}`,
-				},
-				{
-					name: "description",
-					content: entry.description ?? ogDescription,
-				},
-			],
-		};
+		return publicPageHead(`/catalog/${params.contentId}`, [
+			{
+				title: i18n.t("catalog.detail.metaTitle", {
+					ns: "web",
+					title: entry.title,
+					name: SITE.name,
+				}),
+			},
+			{
+				property: "og:title",
+				content: i18n.t("catalog.detail.metaTitle", {
+					ns: "web",
+					title: entry.title,
+					name: SITE.name,
+				}),
+			},
+			{
+				property: "og:description",
+				content: ogDescription,
+			},
+			{
+				name: "description",
+				content: entry.description ?? ogDescription,
+			},
+		]);
 	},
 	component: CatalogDetailPage,
 });

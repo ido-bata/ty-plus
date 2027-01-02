@@ -3,13 +3,13 @@ import { Button, cx } from "@ty-plus/ui";
 import { Trans, useTranslation } from "react-i18next";
 import { SiteMain } from "../../components/SiteMain";
 import { i18n } from "../../i18n";
-import { SITE } from "../../lib/site";
+import { publicPageHead, SITE } from "../../lib/site";
 import { container, section, stack } from "../../styles/layout";
 import * as s from "../../styles/site";
 
 export const Route = createFileRoute("/(marketing)/support")({
-	head: () => ({
-		meta: [
+	head: () =>
+		publicPageHead("/support", [
 			{ title: i18n.t("support.metaTitle", { ns: "web" }) },
 			{
 				name: "description",
@@ -19,8 +19,7 @@ export const Route = createFileRoute("/(marketing)/support")({
 				property: "og:title",
 				content: i18n.t("support.metaTitle", { ns: "web" }),
 			},
-		],
-	}),
+		]),
 	component: SupportPage,
 });
 

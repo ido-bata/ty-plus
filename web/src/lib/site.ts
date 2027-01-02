@@ -37,3 +37,15 @@ export const NAV_LINKS = [
 		collapsedOnly: true,
 	},
 ] as const;
+
+export function publicPageUrl(path: string) {
+	return new URL(path, SITE.url).href;
+}
+
+export function publicPageHead<T>(path: string, meta: T[]) {
+	const href = publicPageUrl(path);
+	return {
+		meta: [...meta, { property: "og:url", content: href }],
+		links: [{ rel: "canonical", href }],
+	};
+}
