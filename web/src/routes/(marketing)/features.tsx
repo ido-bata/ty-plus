@@ -5,7 +5,7 @@ import { css } from "@/styled-system/css";
 import { PresetStage } from "../../components/PresetStage";
 import { SiteMain } from "../../components/SiteMain";
 import { i18n } from "../../i18n";
-import { SITE } from "../../lib/site";
+import { publicPageHead, SITE } from "../../lib/site";
 import {
 	cluster,
 	container,
@@ -19,8 +19,8 @@ import * as s from "../../styles/site";
 import { eyebrow } from "../../styles/site";
 
 export const Route = createFileRoute("/(marketing)/features")({
-	head: () => ({
-		meta: [
+	head: () =>
+		publicPageHead("/features", [
 			{ title: i18n.t("features.metaTitle", { ns: "web" }) },
 			{
 				name: "description",
@@ -30,8 +30,7 @@ export const Route = createFileRoute("/(marketing)/features")({
 				property: "og:title",
 				content: i18n.t("features.metaTitle", { ns: "web" }),
 			},
-		],
-	}),
+		]),
 	component: FeaturesPage,
 });
 

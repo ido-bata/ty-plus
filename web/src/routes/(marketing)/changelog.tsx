@@ -11,15 +11,15 @@ import {
 	type ReleaseChannel,
 	type ReleaseInfo,
 } from "../../lib/releases";
-import { SITE } from "../../lib/site";
+import { publicPageHead, SITE } from "../../lib/site";
 import { listReleases } from "../../server/releases";
 import { container, section, stack } from "../../styles/layout";
 import * as s from "../../styles/site";
 
 export const Route = createFileRoute("/(marketing)/changelog")({
 	loader: () => listReleases(),
-	head: () => ({
-		meta: [
+	head: () =>
+		publicPageHead("/changelog", [
 			{ title: i18n.t("changelog.metaTitle", { ns: "web" }) },
 			{
 				name: "description",
@@ -29,8 +29,7 @@ export const Route = createFileRoute("/(marketing)/changelog")({
 				property: "og:title",
 				content: i18n.t("changelog.metaTitle", { ns: "web" }),
 			},
-		],
-	}),
+		]),
 	component: ChangelogPage,
 });
 
