@@ -13,7 +13,11 @@ import {
 	type PackageRow,
 	SqlPackageRepo,
 } from "@ty-plus/catalog/adapters/package-repo";
-import type { SqlExecutor, SqlStatement } from "@ty-plus/catalog/adapters/sql";
+import type {
+	SqlBatchOperation,
+	SqlExecutor,
+	SqlStatement,
+} from "@ty-plus/catalog/adapters/sql";
 import { createInMemoryCatalogDb } from "@ty-plus/catalog/adapters/sqlite";
 import { describe, expect, it } from "vitest";
 import { createAuthHandler } from "./auth/handler";
@@ -1451,6 +1455,21 @@ function faultySqlExecutor(inner: SqlExecutor, fault: SqlFault): SqlExecutor {
 	});
 	return {
 		prepare: (sql) => wrap(inner.prepare(sql), sql),
+		// Batch commits bypass `prepare`; apply the same fault to any
+		// operation inside so injected failures still land (Issue #1210).
+		...(inner.batch
+			? {
+					batch: async (operations: readonly SqlBatchOperation[]) => {
+						const hit = operations.find((operation) =>
+							fault.match(operation.sql),
+						);
+						if (fault.armed && hit) {
+							throw new Error(`injected D1 failure: ${hit.sql}`);
+						}
+						return inner.batch!(operations);
+					},
+				}
+			: {}),
 	};
 }
 
@@ -1961,7 +1980,28 @@ function sqlGate(inner: SqlExecutor, match: SqlGateMatch): SqlGate {
 		};
 	};
 	return {
-		executor: { prepare: (sql) => wrap(inner.prepare(sql), sql) },
+		executor: {
+			prepare: (sql) => wrap(inner.prepare(sql), sql),
+			// Batch commits bypass `prepare`; gate them as one unit so
+			// interleaving tests still park atomic writes deterministically.
+			...(inner.batch
+				? {
+						batch: async (operations: readonly SqlBatchOperation[]) => {
+							if (
+								gatePromise &&
+								operations.some((operation) =>
+									match(operation.sql, operation.values),
+								)
+							) {
+								waiters += 1;
+								notify();
+								await gatePromise;
+							}
+							return inner.batch!(operations);
+						},
+					}
+				: {}),
+		},
 		hold() {
 			gatePromise ??= new Promise<void>((resolve) => {
 				release = resolve;
@@ -2020,7 +2060,20 @@ function tapSql(
 			return result;
 		},
 	});
-	return { prepare: (sql) => wrap(inner.prepare(sql), sql) };
+	return {
+		prepare: (sql) => wrap(inner.prepare(sql), sql),
+		...(inner.batch
+			? {
+					batch: async (operations: readonly SqlBatchOperation[]) => {
+						const results = await inner.batch!(operations);
+						for (const operation of operations) {
+							if (match(operation.sql, operation.values)) onStatement();
+						}
+						return results;
+					},
+				}
+			: {}),
+	};
 }
 
 function publishRequest(

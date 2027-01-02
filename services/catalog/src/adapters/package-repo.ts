@@ -11,7 +11,7 @@ import type {
 	TyPlusManifest,
 } from "../contract/types";
 import type { WorkLinkRecord } from "../contract/work-links";
-import type { SqlExecutor, SqlValue } from "./sql";
+import type { SqlBatchOperation, SqlExecutor, SqlValue } from "./sql";
 
 /**
  * SQL-backed {@link PackageRepository} plus the publisher-side queries the
@@ -263,6 +263,40 @@ function packageToValues(pkg: PackageRow): SqlValue[] {
 	];
 }
 
+/** Bind values for {@link GUARDED_SAVE_SQL} (SET columns, then WHERE). */
+function packageSaveValues(
+	record: PackageRow,
+	expectedStateVersion: number,
+): SqlValue[] {
+	return [
+		record.contentId,
+		record.creatorId,
+		record.version,
+		record.status,
+		record.title,
+		record.type,
+		record.manifest ? JSON.stringify(record.manifest) : null,
+		record.archive?.sha256 ?? null,
+		record.archive?.sizeBytes ?? null,
+		record.assetKey ?? null,
+		record.assetFileName ?? null,
+		record.source?.kind ?? null,
+		record.source?.repo ?? null,
+		record.source?.tag ?? null,
+		record.revision ?? null,
+		record.publishedVersion ?? null,
+		record.authorName ?? null,
+		record.publishedAt ?? null,
+		record.updatedAt,
+		record.listingPayload ? JSON.stringify(record.listingPayload) : null,
+		record.canonicalUrl ?? record.listingPayload?.listing.canonicalUrl ?? null,
+		record.held ? 1 : 0,
+		record.holdReason ?? null,
+		record.packageId,
+		expectedStateVersion,
+	];
+}
+
 const PACKAGE_COLUMNS = `package_id, content_id, creator_id, version, status,
 	title, type, manifest_json, archive_sha256, archive_size_bytes,
 	asset_key, asset_file_name, source_kind, source_repo, source_tag,
@@ -350,6 +384,50 @@ const ALLOCATE_REVISION_SQL = `UPDATE content_sequences SET last_revision = (
 const MARK_REVOKED_SQL = `UPDATE packages
 	SET status = 'revoked', updated_at = ?, state_version = state_version + 1
 	WHERE package_id = ? AND status != 'revoked'`;
+
+const CONSENT_INSERT_COLUMNS = `consent_id, package_id, content_id,
+	creator_id, terms_version, terms_body_ref, consented_at, work_version,
+	revision, declared_category, license_basis, display_conditions_json,
+	version_change_json, created_at`;
+
+const CONSENT_INSERT_SQL = `INSERT INTO consent_records
+	(${CONSENT_INSERT_COLUMNS})
+	VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+
+/**
+ * Consent insert that lands only when the guarded package update it
+ * accompanies already committed inside the same batch (Issue #1210).
+ * The marker is this commit's freshly allocated `revision` plus the
+ * post-update `state_version` — values no other commit can reproduce,
+ * so a lost race inserts zero rows instead of an orphaned audit.
+ */
+const CONSENT_INSERT_IF_COMMITTED_SQL = `INSERT INTO consent_records
+	(${CONSENT_INSERT_COLUMNS})
+	SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+	WHERE EXISTS (
+		SELECT 1 FROM packages
+		WHERE package_id = ? AND revision = ? AND state_version = ?
+	)`;
+
+/** Bind values for both consent insert shapes (14 columns). */
+function consentRecordValues(record: ConsentRecord): SqlValue[] {
+	return [
+		record.consentId,
+		record.packageId,
+		record.contentId,
+		record.creatorId,
+		record.termsVersion,
+		record.termsBodyRef,
+		record.consentedAt,
+		record.workVersion ?? null,
+		record.revision ?? null,
+		record.declaredCategory ?? null,
+		record.licenseBasis ?? null,
+		record.displayConditions ? JSON.stringify(record.displayConditions) : null,
+		record.versionChange ? JSON.stringify(record.versionChange) : null,
+		record.consentedAt,
+	];
+}
 
 /** Ownership claim for one published-asset object key (migration 0003). */
 export interface PackageAssetRegistration {
@@ -531,37 +609,67 @@ export class SqlPackageRepo implements PackageRepo {
 	): Promise<boolean> {
 		const result = await this.sql
 			.prepare(GUARDED_SAVE_SQL)
-			.bind(
-				record.contentId,
-				record.creatorId,
-				record.version,
-				record.status,
-				record.title,
-				record.type,
-				record.manifest ? JSON.stringify(record.manifest) : null,
-				record.archive?.sha256 ?? null,
-				record.archive?.sizeBytes ?? null,
-				record.assetKey ?? null,
-				record.assetFileName ?? null,
-				record.source?.kind ?? null,
-				record.source?.repo ?? null,
-				record.source?.tag ?? null,
-				record.revision ?? null,
-				record.publishedVersion ?? null,
-				record.authorName ?? null,
-				record.publishedAt ?? null,
-				record.updatedAt,
-				record.listingPayload ? JSON.stringify(record.listingPayload) : null,
-				record.canonicalUrl ??
-					record.listingPayload?.listing.canonicalUrl ??
-					null,
-				record.held ? 1 : 0,
-				record.holdReason ?? null,
-				record.packageId,
-				expectedStateVersion,
-			)
+			.bind(...packageSaveValues(record, expectedStateVersion))
 			.run();
 		return result.changes > 0;
+	}
+
+	/**
+	 * Atomic commit for listing-plane transitions that carry a consent
+	 * audit (Issue #1210): the guarded package UPDATE and the consent
+	 * INSERT land in one `batch`, so a published version can never move
+	 * without its `versionChange`/terms record — and a lost race or a
+	 * failed audit write leaves neither side. The consent insert is
+	 * conditioned on this commit's freshly allocated `revision` plus the
+	 * post-update `state_version`, so it lands only when THIS guarded
+	 * update won; a concurrent commit makes both sides no-ops.
+	 */
+	async savePackageWithConsentIfCurrent(
+		record: PackageRow,
+		expectedStateVersion: number,
+		consent: ConsentRecord | null,
+	): Promise<boolean> {
+		if (!this.sql.batch) {
+			throw new Error(
+				"savePackageWithConsentIfCurrent requires a batch-capable executor",
+			);
+		}
+		const operations: SqlBatchOperation[] = [
+			{
+				sql: GUARDED_SAVE_SQL,
+				values: packageSaveValues(record, expectedStateVersion),
+			},
+		];
+		if (consent !== null) {
+			// Consent only accompanies published commits, which always
+			// carry a freshly allocated revision — the audit's commit
+			// marker. Without it the conditional insert cannot prove
+			// this update won, so refuse rather than risk an orphan.
+			if (record.revision === undefined) {
+				throw new Error("consent audit requires a committed revision marker");
+			}
+			operations.push({
+				sql: CONSENT_INSERT_IF_COMMITTED_SQL,
+				values: [
+					...consentRecordValues(consent),
+					record.packageId,
+					record.revision,
+					expectedStateVersion + 1,
+				],
+			});
+		}
+		const results = await this.sql.batch(operations);
+		const saved = (results[0]?.changes ?? 0) > 0;
+		if (!saved) {
+			return false;
+		}
+		if (consent !== null && (results[1]?.changes ?? 0) !== 1) {
+			// Unreachable while the conditional insert and the guarded
+			// update share one transaction — surface it rather than
+			// report a commit whose audit silently did not land.
+			throw new Error("consent audit did not commit with the package update");
+		}
+		return true;
 	}
 
 	/** See {@link MARK_REVOKED_SQL}: `true` when this call flipped the row. */
@@ -730,32 +838,8 @@ export class SqlPackageRepo implements PackageRepo {
 
 	async createConsentRecord(record: ConsentRecord): Promise<ConsentRecord> {
 		await this.sql
-			.prepare(
-				`INSERT INTO consent_records
-				 (consent_id, package_id, content_id, creator_id, terms_version,
-				  terms_body_ref, consented_at, work_version, revision,
-				  declared_category, license_basis, display_conditions_json,
-				  version_change_json, created_at)
-				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			)
-			.bind(
-				record.consentId,
-				record.packageId,
-				record.contentId,
-				record.creatorId,
-				record.termsVersion,
-				record.termsBodyRef,
-				record.consentedAt,
-				record.workVersion ?? null,
-				record.revision ?? null,
-				record.declaredCategory ?? null,
-				record.licenseBasis ?? null,
-				record.displayConditions
-					? JSON.stringify(record.displayConditions)
-					: null,
-				record.versionChange ? JSON.stringify(record.versionChange) : null,
-				record.consentedAt,
-			)
+			.prepare(CONSENT_INSERT_SQL)
+			.bind(...consentRecordValues(record))
 			.run();
 		return record;
 	}

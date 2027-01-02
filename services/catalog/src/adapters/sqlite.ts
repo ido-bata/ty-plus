@@ -1,5 +1,10 @@
 import { DatabaseSync } from "node:sqlite";
-import type { SqlExecutor, SqlStatement, SqlValue } from "./sql";
+import type {
+	SqlBatchOperation,
+	SqlExecutor,
+	SqlStatement,
+	SqlValue,
+} from "./sql";
 
 /**
  * `node:sqlite`-backed {@link SqlExecutor} for tests and local
@@ -33,6 +38,22 @@ export function createSqliteExecutor(db: DatabaseSync): SqlExecutor {
 					return { changes: Number(info.changes) };
 				},
 			};
+		},
+		async batch(operations: readonly SqlBatchOperation[]) {
+			// Mirrors D1 `batch`: one transaction, all-or-nothing.
+			db.exec("BEGIN IMMEDIATE");
+			try {
+				const results = operations.map((operation) => ({
+					changes: Number(
+						db.prepare(operation.sql).run(...operation.values).changes,
+					),
+				}));
+				db.exec("COMMIT");
+				return results;
+			} catch (error) {
+				db.exec("ROLLBACK");
+				throw error;
+			}
 		},
 	};
 }

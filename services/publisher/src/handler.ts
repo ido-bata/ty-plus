@@ -715,14 +715,13 @@ function stableJson(value: unknown): string {
  * declared category, license basis and display conditions are
  * reproducible after the fact.
  */
-async function writeConsentRecord(
-	deps: PublisherDeps,
+function consentRecordFor(
 	pkg: PackageRow,
 	consentedAt: string,
 	versionChange?: ConsentRecord["versionChange"],
-): Promise<void> {
+): ConsentRecord {
 	const listing = pkg.listing;
-	const record: ConsentRecord = {
+	return {
 		consentId: `cst-${randomHex(8)}`,
 		packageId: pkg.packageId,
 		contentId: pkg.contentId,
@@ -754,7 +753,22 @@ async function writeConsentRecord(
 				}
 			: { source: pkg.source?.kind ?? "archive" },
 	};
-	await deps.packages.createConsentRecord(record);
+}
+
+/**
+ * Append-only consent write for the archive publish path, whose commit
+ * point stays `savePackageIfCurrent` (direct distribution is out of
+ * scope for the #1210 atomic-commit contract).
+ */
+async function writeConsentRecord(
+	deps: PublisherDeps,
+	pkg: PackageRow,
+	consentedAt: string,
+	versionChange?: ConsentRecord["versionChange"],
+): Promise<void> {
+	await deps.packages.createConsentRecord(
+		consentRecordFor(pkg, consentedAt, versionChange),
+	);
 }
 
 /**
@@ -763,8 +777,8 @@ async function writeConsentRecord(
  * `files: []` + `listing` and `/download` / `/assets/*` answer 404.
  * The same invariants as the archive path apply: SemVer monotonicity
  * against `publishedVersion`, global contentId uniqueness, official
- * reservation, and the `state_version` guarded commit. A consent record
- * is appended after the commit.
+ * reservation, and the `state_version` guarded commit — committed
+ * atomically with its consent record (Issue #1210).
  */
 async function publishListingPackage(
 	deps: PublisherDeps,
@@ -827,9 +841,10 @@ async function publishListingPackage(
 	};
 	let committed: boolean;
 	try {
-		committed = await deps.packages.savePackageIfCurrent(
+		committed = await deps.packages.savePackageWithConsentIfCurrent(
 			published,
 			pkg.stateVersion ?? 0,
+			consentRecordFor(published, nowIso),
 		);
 	} catch (error) {
 		const other = await deps.packages
@@ -843,13 +858,6 @@ async function publishListingPackage(
 	if (!committed) {
 		fail(409, "conflict", "Package changed concurrently; retry the publish.");
 	}
-	await writeConsentRecord(deps, published, nowIso).catch((error) => {
-		console.warn(
-			`publisher: consent record write failed for ${pkg.packageId}: ${
-				error instanceof Error ? error.message : String(error)
-			}`,
-		);
-	});
 	return { pkg: published, noop: false, archiveCleanup: "complete" };
 }
 
@@ -1930,9 +1938,13 @@ async function handlePublisherApi(
 				updated.revision = await deps.packages.allocateRevision(pkg.contentId);
 				updated.publishedAt = nowIso;
 			}
-			const committed = await deps.packages.savePackageIfCurrent(
+			// The listing commit and its consent audit are one atomic
+			// batch (Issue #1210): a published correction can never land
+			// without the record, and a lost race writes neither side.
+			const committed = await deps.packages.savePackageWithConsentIfCurrent(
 				updated,
 				pkg.stateVersion ?? 0,
+				pkg.status === "published" ? consentRecordFor(updated, nowIso) : null,
 			);
 			if (!committed) {
 				fail(
@@ -1940,15 +1952,6 @@ async function handlePublisherApi(
 					"conflict",
 					"Package changed concurrently; retry the operation.",
 				);
-			}
-			if (pkg.status === "published") {
-				await writeConsentRecord(deps, updated, nowIso).catch((error) => {
-					console.warn(
-						`publisher: consent record write failed for ${pkg.packageId}: ${
-							error instanceof Error ? error.message : String(error)
-						}`,
-					);
-				});
 			}
 			return jsonResponse(200, toPackageRecord(updated), {
 				"cache-control": "no-store",
@@ -2050,9 +2053,23 @@ async function handlePublisherApi(
 				updated.publishedVersion = stored;
 				updated.publishedAt = nowIso;
 			}
-			const committed = await deps.packages.savePackageIfCurrent(
+			// Version change and its consent/versionChange audit commit
+			// atomically (Issue #1210): the public version can never move
+			// without the record explaining it, and a failed audit write
+			// leaves the previous version and revision untouched.
+			const committed = await deps.packages.savePackageWithConsentIfCurrent(
 				updated,
 				pkg.stateVersion ?? 0,
+				pkg.status === "published"
+					? consentRecordFor(updated, nowIso, {
+							from: current,
+							to: targetKnown,
+							kind,
+							...(body.value.correction !== undefined
+								? { reason: body.value.correction.reason }
+								: {}),
+						})
+					: null,
 			);
 			if (!committed) {
 				fail(
@@ -2060,22 +2077,6 @@ async function handlePublisherApi(
 					"conflict",
 					"Package changed concurrently; retry the operation.",
 				);
-			}
-			if (pkg.status === "published") {
-				await writeConsentRecord(deps, updated, nowIso, {
-					from: current,
-					to: targetKnown,
-					kind,
-					...(body.value.correction !== undefined
-						? { reason: body.value.correction.reason }
-						: {}),
-				}).catch((error) => {
-					console.warn(
-						`publisher: consent record write failed for ${pkg.packageId}: ${
-							error instanceof Error ? error.message : String(error)
-						}`,
-					);
-				});
 			}
 			return jsonResponse(200, toPackageRecord(updated), {
 				"cache-control": "no-store",
