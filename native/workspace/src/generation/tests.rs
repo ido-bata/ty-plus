@@ -213,3 +213,36 @@ fn check_before_contact_and_bind_approval_to_the_original_session() {
         .approve::<()>(&running, |_| panic!("Obsolete version"))
         .is_err());
 }
+
+#[cfg(unix)]
+#[test]
+fn dropped_attachment_releases_lease_while_an_inherited_descriptor_is_open() {
+    use std::process::{Command, Stdio};
+
+    let fixture = install("macos", false);
+    let running = Running::attach(&fixture.image, "0.15.0").unwrap();
+    let contender = File::options()
+        .read(true)
+        .write(true)
+        .open(fixture.store.join("update.lock"))
+        .unwrap();
+    let inherited = running._lease.0.try_clone().unwrap();
+    let mut child = Command::new("/bin/sleep")
+        .arg("30")
+        .stdin(Stdio::from(inherited))
+        .spawn()
+        .unwrap();
+    let while_attached = fs2::FileExt::try_lock_exclusive(&contender);
+    drop(running);
+    let while_child_alive = fs2::FileExt::try_lock_exclusive(&contender);
+    let child_alive = child.try_wait().unwrap().is_none();
+    let _ = child.kill();
+    child.wait().unwrap();
+
+    assert!(child_alive);
+    assert_eq!(
+        while_attached.unwrap_err().kind(),
+        io::ErrorKind::WouldBlock
+    );
+    while_child_alive.unwrap();
+}
