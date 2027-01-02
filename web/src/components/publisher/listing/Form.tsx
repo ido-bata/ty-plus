@@ -25,13 +25,12 @@ import {
 import {
 	type FieldErrors,
 	type FieldKey,
-	httpsUrl,
 	ListingFields,
 	type ListingFormState,
-	splitList,
 } from "./Fields";
 import { useListingLookup } from "./useLookup";
 import { ListingVersionSection } from "./VersionSection";
+import { httpsUrl, splitList } from "./values";
 
 const INITIAL_FORM: ListingFormState = {
 	contentId: "",

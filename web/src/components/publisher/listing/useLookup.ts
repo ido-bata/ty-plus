@@ -3,12 +3,8 @@ import type { TFunction } from "i18next";
 import { useRef, useState } from "react";
 import { describeApiError } from "../../../lib/api/error-message";
 import type { PublisherClient } from "../../../lib/api/publisher";
-import {
-	type FieldErrors,
-	httpsUrl,
-	type ListingFormState,
-	splitList,
-} from "./Fields";
+import type { FieldErrors, ListingFormState } from "./Fields";
+import { httpsUrl, splitList } from "./values";
 
 /**
  * Dedupe probe state for the listing form (Issue #1188): asks the
