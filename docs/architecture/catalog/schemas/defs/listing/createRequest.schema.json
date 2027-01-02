@@ -2,11 +2,10 @@
 	"$schema": "https://json-schema.org/draft/2020-12/schema",
 	"$id": "https://ty-plus.dev/publisher/v1/listingCreateRequest.schema.json",
 	"title": "External listing create request",
-	"description": "Body of POST /publisher/v1/listings and PUT /publisher/v1/packages/{id}/listing (Issue #1188). Registers a canonical HTTPS distribution URL the publisher already operates; ty-plus never mirrors the referenced bytes.",
+	"description": "Body of POST /publisher/v1/listings (Issue #1188). Registers a canonical HTTPS distribution URL the publisher already operates; ty-plus never mirrors the referenced bytes. `version` is optional: omitting it records the upstream work version as unknown — a listing never fabricates one (Issue #1208). PUT /publisher/v1/packages/{id}/listing uses listingUpdateRequest.schema.json; PUT …/version uses listingVersionUpdateRequest.schema.json.",
 	"type": "object",
 	"required": [
 		"contentId",
-		"version",
 		"type",
 		"title",
 		"description",

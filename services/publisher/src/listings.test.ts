@@ -30,6 +30,7 @@ const MIGRATION_SQL = [
 	"0003_publish_concurrency.sql",
 	"0005_listings.sql",
 	"0006_work_links.sql",
+	"0007_consent_version_change.sql",
 ]
 	.map((file) =>
 		readFileSync(new URL(`../migrations/${file}`, import.meta.url), "utf8"),
@@ -358,11 +359,19 @@ describe("external canonical listings (#1188)", () => {
 		expect(first.items[0]?.declaredCategory).toBe("author");
 
 		// Revise the live listing: payload replace + fresh consent record.
+		// The work version stays put — corrections never bump it (#1208).
 		const revise = await env.handler(
 			req(`/publisher/v1/packages/${packageId}/listing`, {
 				method: "PUT",
 				cookie,
-				body: listingBody("consent-tool", { version: "1.1.0" }),
+				body: {
+					...listingBody("consent-tool"),
+					expectedRevision: 1,
+					listing: {
+						...listingBody("consent-tool").listing,
+						purpose: "Extended purpose.",
+					},
+				},
 			}),
 		);
 		expect(revise.status).toBe(200);
@@ -847,7 +856,7 @@ describe("external canonical listings (#1188)", () => {
 		expect(badRevise.status).toBe(400);
 	});
 
-	it("enforces SemVer monotonicity and allocates a revision on published listing edits", async () => {
+	it("preserves the work version and bumps revision only on real listing changes", async () => {
 		const env = makeEnv();
 		const cookie = await login(env.handler, env.github, 1, "user1");
 		const { packageId } = await createListing(
@@ -861,44 +870,224 @@ describe("external canonical listings (#1188)", () => {
 				cookie,
 			}),
 		);
-		const before = (await (
-			await env.handler(
-				req("/catalog/v1/contents/revise-tool?include=external-listings"),
-			)
-		).json()) as CatalogEntry;
-		expect(before.revision).toBe(1);
+		const catalogEntry = async () =>
+			(await (
+				await env.handler(
+					req("/catalog/v1/contents/revise-tool?include=external-listings"),
+				)
+			).json()) as CatalogEntry;
+		expect((await catalogEntry()).revision).toBe(1);
 
-		// Downgrade / same-version edits on the live entry are rejected.
-		for (const version of ["0.9.0", "1.0.0"]) {
+		// A version change smuggled into the correction PUT is rejected —
+		// versions move only through the explicit version operation.
+		for (const version of ["0.9.0", "1.0.0", "1.1.0"]) {
 			const rejected = await env.handler(
 				req(`/publisher/v1/packages/${packageId}/listing`, {
 					method: "PUT",
 					cookie,
-					body: listingBody("revise-tool", { version }),
+					body: {
+						...listingBody("revise-tool", { version }),
+						expectedRevision: 1,
+					},
 				}),
 			);
-			expect(rejected.status).toBe(409);
+			expect(rejected.status).toBe(version === "1.0.0" ? 200 : 409);
 		}
 
-		// A strictly greater version revises the entry and bumps revision.
+		// A published listing requires the edit-start token; a stale one
+		// conflicts.
+		const missing = await env.handler(
+			req(`/publisher/v1/packages/${packageId}/listing`, {
+				method: "PUT",
+				cookie,
+				body: listingBody("revise-tool", { title: "No token" }),
+			}),
+		);
+		expect(missing.status).toBe(400);
+		for (const expectedRevision of [0, 99]) {
+			const conflicted = await env.handler(
+				req(`/publisher/v1/packages/${packageId}/listing`, {
+					method: "PUT",
+					cookie,
+					body: {
+						...listingBody("revise-tool", { title: "Stale edit" }),
+						expectedRevision,
+					},
+				}),
+			);
+			expect(conflicted.status).toBe(409);
+		}
+
+		// An unchanged resend is a no-op: revision and consents stay put.
+		const resend = await env.handler(
+			req(`/publisher/v1/packages/${packageId}/listing`, {
+				method: "PUT",
+				cookie,
+				body: { ...listingBody("revise-tool"), expectedRevision: 1 },
+			}),
+		);
+		expect(resend.status).toBe(200);
+		expect((await catalogEntry()).revision).toBe(1);
+
+		// A real correction keeps the work version and bumps only the
+		// listing revision.
+		const base = listingBody("revise-tool");
+		const corrected = listingBody("revise-tool", {
+			title: "Corrected Tool",
+			listing: {
+				...base.listing,
+				license: {
+					...base.listing.license,
+					url: "https://example.com/LICENSE",
+				},
+			},
+		});
 		const revised = await env.handler(
 			req(`/publisher/v1/packages/${packageId}/listing`, {
 				method: "PUT",
 				cookie,
-				body: listingBody("revise-tool", {
-					version: "1.1.0",
-					title: "Revised Tool",
-				}),
+				body: { ...corrected, expectedRevision: 1 },
 			}),
 		);
 		expect(revised.status).toBe(200);
-		const after = (await (
+		const record = (await revised.json()) as PackageRecord;
+		expect(record.version).toBe("1.0.0");
+		expect(record.revision).toBe(2);
+		const after = await catalogEntry();
+		expect(after.revision).toBe(2);
+		expect(after.title).toBe("Corrected Tool");
+	});
+
+	it("changes the work version only through the explicit version operation", async () => {
+		const env = makeEnv();
+		const cookie = await login(env.handler, env.github, 1, "user1");
+		const { packageId } = await createListing(
+			env.handler,
+			cookie,
+			"version-tool",
+		);
+		await env.handler(
+			req(`/publisher/v1/packages/${packageId}/publish`, {
+				method: "POST",
+				cookie,
+			}),
+		);
+		const putVersion = (body: unknown) =>
+			env.handler(
+				req(`/publisher/v1/packages/${packageId}/version`, {
+					method: "PUT",
+					cookie,
+					body,
+				}),
+			);
+		const consents = async () =>
+			(
+				(await (
+					await env.handler(
+						req(`/publisher/v1/packages/${packageId}/consents`, { cookie }),
+					)
+				).json()) as { items: Record<string, unknown>[] }
+			).items;
+
+		// Ordinary update: strict SemVer increase, no correction needed.
+		const bump = await putVersion({ version: "1.1.0", expectedRevision: 1 });
+		expect(bump.status).toBe(200);
+		expect(((await bump.json()) as PackageRecord).version).toBe("1.1.0");
+
+		// Regression without a recorded basis is refused; the revision
+		// keeps moving forward on the accepted correction.
+		const refused = await putVersion({
+			version: "1.0.9",
+			expectedRevision: 2,
+		});
+		expect(refused.status).toBe(409);
+		const fix = await putVersion({
+			version: "1.0.0",
+			expectedRevision: 2,
+			correction: { reason: "Upstream release was misrecorded as 1.1.0." },
+		});
+		expect(fix.status).toBe(200);
+		const fixed = (await fix.json()) as PackageRecord;
+		expect(fixed.version).toBe("1.0.0");
+		expect(fixed.revision).toBe(3);
+
+		// The consent trail distinguishes the correction from an update
+		// and keeps every intermediate version.
+		const records = await consents();
+		expect(records).toHaveLength(3);
+		// consented_at is fixed in tests, so ordering falls back to the
+		// random consent id — select the correction record explicitly.
+		const last = records
+			.map(
+				(r) =>
+					r.versionChange as
+						| { from: string; to: string; kind: string; reason?: string }
+						| undefined,
+			)
+			.find((v) => v?.kind === "correction");
+		expect(last).toMatchObject({
+			from: "1.1.0",
+			to: "1.0.0",
+			kind: "correction",
+		});
+		expect(last?.reason).toContain("misrecorded");
+
+		// Clearing to unknown is also a correction; setting a version on
+		// an unknown baseline is an ordinary update.
+		const clear = await putVersion({
+			version: null,
+			expectedRevision: 3,
+			correction: { reason: "Upstream publishes no versions." },
+		});
+		expect(clear.status).toBe(200);
+		expect(((await clear.json()) as PackageRecord).version).toBeUndefined();
+		const set = await putVersion({
+			version: "2.0.0",
+			expectedRevision: 4,
+		});
+		expect(set.status).toBe(200);
+		expect(((await set.json()) as PackageRecord).version).toBe("2.0.0");
+	});
+
+	it("keeps an unknown work version unknown end to end", async () => {
+		const env = makeEnv();
+		const cookie = await login(env.handler, env.github, 1, "user1");
+		const created = await env.handler(
+			req("/publisher/v1/listings", {
+				method: "POST",
+				cookie,
+				body: (() => {
+					const body = listingBody("unversioned-tool") as Record<
+						string,
+						unknown
+					>;
+					delete body.version;
+					return body;
+				})(),
+			}),
+		);
+		expect(created.status).toBe(201);
+		const draft = (await created.json()) as PackageRecord;
+		expect(draft.version).toBeUndefined();
+		const { packageId } = draft;
+		await env.handler(
+			req(`/publisher/v1/packages/${packageId}/publish`, {
+				method: "POST",
+				cookie,
+			}),
+		);
+		const entry = (await (
 			await env.handler(
-				req("/catalog/v1/contents/revise-tool?include=external-listings"),
+				req("/catalog/v1/contents/unversioned-tool?include=external-listings"),
 			)
 		).json()) as CatalogEntry;
-		expect(after.revision).toBe(2);
-		expect(after.title).toBe("Revised Tool");
+		expect(entry.listing).toBeDefined();
+		const consents = (await (
+			await env.handler(
+				req(`/publisher/v1/packages/${packageId}/consents`, { cookie }),
+			)
+		).json()) as { items: Record<string, unknown>[] };
+		expect(consents.items[0]).not.toHaveProperty("workVersion");
 	});
 
 	it("returns editable listing metadata so edits round-trip without data loss", async () => {
@@ -973,7 +1162,6 @@ describe("external canonical listings (#1188)", () => {
 
 		const revised = {
 			...body,
-			version: "1.0.1",
 			description: "A revised description.",
 			listing: {
 				...body.listing,

@@ -548,7 +548,8 @@
 			"previewLead": "Vorschau eines externen Links; der Eintrag ist noch nicht veröffentlicht.",
 			"editBack": "Zurück zur Bearbeitung",
 			"preview": "Vor dem Erstellen prüfen",
-			"held": "Zurückgehalten"
+			"held": "Zurückgehalten",
+			"versionUnknown": "unbekannt"
 		},
 		"packages": {
 			"title": "Ihre Pakete",
@@ -708,7 +709,17 @@
 			"lookupChecking": "Prüfe…",
 			"lookupNone": "Keine vorhandene Auflistung verwendet diese URL.",
 			"lookupFound": "Diese URL ist bereits gelistet:",
-			"lookupManageable": "Ihre eigene — bearbeitbar"
+			"lookupManageable": "Ihre eigene — bearbeitbar",
+			"versionSectionTitle": "Upstream-Version",
+			"versionSectionLead": "Aktuelle Version: {{current}}. Eine Änderung ist ein separater Vorgang — die Korrekturen oben behalten diesen Wert.",
+			"versionNewLabel": "Neue Version",
+			"versionReasonLabel": "Korrekturgrund",
+			"versionReasonRequired": "Für diese Versionsänderung ist ein Grund erforderlich.",
+			"versionReasonHint": "Diese Änderung ist kein Versionsanstieg und wird daher als Korrektur gespeichert. Gib die Grundlage an, zum Beispiel das korrigierte Upstream-Release.",
+			"versionSave": "Version aktualisieren",
+			"versionSaving": "Wird aktualisiert…",
+			"versionUnknown": "unbekannt",
+			"versionUnknownCheck": "Die Upstream-Version ist unbekannt"
 		},
 		"links": {
 			"toggle": "SNS-Links",

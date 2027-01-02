@@ -549,7 +549,8 @@
 			"previewLead": "Aperçu d'un lien externe ; la fiche n'est pas publiée.",
 			"editBack": "Retour à la modification",
 			"preview": "Vérifier avant création",
-			"held": "En attente"
+			"held": "En attente",
+			"versionUnknown": "inconnue"
 		},
 		"packages": {
 			"title": "Vos packages",
@@ -709,7 +710,17 @@
 			"lookupChecking": "Vérification…",
 			"lookupNone": "Aucune fiche existante n'utilise cette URL.",
 			"lookupFound": "Cette URL est déjà répertoriée :",
-			"lookupManageable": "la vôtre — modifiable"
+			"lookupManageable": "la vôtre — modifiable",
+			"versionSectionTitle": "Version d'origine",
+			"versionSectionLead": "Version actuelle : {{current}}. Sa modification est une opération distincte — les corrections ci-dessus conservent cette valeur.",
+			"versionNewLabel": "Nouvelle version",
+			"versionReasonLabel": "Motif de la correction",
+			"versionReasonRequired": "Un motif est requis pour ce changement de version.",
+			"versionReasonHint": "Ce changement n'est pas une augmentation de version ; il est enregistré comme correction. Précisez la base, par exemple la version d'origine qu'il corrige.",
+			"versionSave": "Mettre à jour la version",
+			"versionSaving": "Mise à jour…",
+			"versionUnknown": "inconnue",
+			"versionUnknownCheck": "La version d'origine est inconnue"
 		},
 		"links": {
 			"toggle": "Liens sociaux",

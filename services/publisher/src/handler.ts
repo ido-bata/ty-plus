@@ -29,6 +29,7 @@ import {
 	type PackageRow,
 	type SqlPackageRepo,
 	toPackageRecord,
+	UNKNOWN_WORK_VERSION,
 } from "@ty-plus/catalog/adapters/package-repo";
 import { S3AssetStoreError } from "@ty-plus/catalog/adapters/s3";
 import { resolveSessionPrincipal } from "./auth/handler";
@@ -69,6 +70,8 @@ import {
 	validateGitHubSourceRequest,
 	validateListingCreateRequest,
 	validateListingLookupRequest,
+	validateListingUpdateRequest,
+	validateListingVersionRequest,
 	validatePackageCreateRequest,
 	validatePackageHoldRequest,
 	validateReportCreateRequest,
@@ -687,6 +690,25 @@ async function publishPackage(
 }
 
 /**
+ * Key-order-insensitive JSON serialization for stored-vs-incoming
+ * listing payload comparison (Issue #1208). `undefined` object members
+ * are dropped, matching how the payloads are built and persisted.
+ */
+function stableJson(value: unknown): string {
+	if (Array.isArray(value)) {
+		return `[${value.map(stableJson).join(",")}]`;
+	}
+	if (typeof value === "object" && value !== null) {
+		const entries = Object.entries(value as Record<string, unknown>)
+			.filter(([, v]) => v !== undefined)
+			.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+			.map(([k, v]) => `${JSON.stringify(k)}:${stableJson(v)}`);
+		return `{${entries.join(",")}}`;
+	}
+	return JSON.stringify(value) ?? "null";
+}
+
+/**
  * Append-only consent snapshot (Issue #1188 / #1182 first-release
  * conditions): written at every publish and every revise of a live
  * listing so the accepted terms version, body reference, subject,
@@ -697,6 +719,7 @@ async function writeConsentRecord(
 	deps: PublisherDeps,
 	pkg: PackageRow,
 	consentedAt: string,
+	versionChange?: ConsentRecord["versionChange"],
 ): Promise<void> {
 	const listing = pkg.listing;
 	const record: ConsentRecord = {
@@ -707,7 +730,12 @@ async function writeConsentRecord(
 		termsVersion: TERMS_OF_SERVICE_VERSION,
 		termsBodyRef: TERMS_OF_SERVICE_PATH,
 		consentedAt,
-		workVersion: pkg.version,
+		// Unknown versions stay absent — the storage sentinel is not a
+		// work version and must not be recorded as one.
+		...(pkg.version !== UNKNOWN_WORK_VERSION
+			? { workVersion: pkg.version }
+			: {}),
+		...(versionChange !== undefined ? { versionChange } : {}),
 		...(pkg.revision !== undefined ? { revision: pkg.revision } : {}),
 		...(listing?.relation ? { declaredCategory: listing.relation } : {}),
 		...(listing
@@ -756,7 +784,18 @@ async function publishListingPackage(
 		return { pkg, noop: true, archiveCleanup: "complete" };
 	}
 	const baseline = pkg.publishedVersion;
-	if (baseline && compareSemver(pkg.version, baseline) <= 0) {
+	// SemVer monotonicity applies only between known versions: an unknown
+	// staged or published version cannot regress (Issue #1208).
+	const baselineKnown =
+		baseline !== undefined && baseline !== UNKNOWN_WORK_VERSION
+			? baseline
+			: null;
+	const stagedKnown = pkg.version !== UNKNOWN_WORK_VERSION ? pkg.version : null;
+	if (
+		baselineKnown !== null &&
+		stagedKnown !== null &&
+		compareSemver(stagedKnown, baselineKnown) <= 0
+	) {
 		fail(
 			409,
 			"conflict",
@@ -1288,7 +1327,7 @@ async function handlePublisherApi(
 		const page = parsePageParams(url);
 		const result = await deps.packages.listByCreator(principal.creatorId, page);
 		return jsonResponse(200, {
-			items: result.items.map(toPackageRecord),
+			items: result.items,
 			total: result.total,
 			limit: page.limit,
 			offset: page.offset,
@@ -1426,7 +1465,8 @@ async function handlePublisherApi(
 			packageId: `pkg-${randomHex(8)}`,
 			contentId: body.value.contentId,
 			creatorId: principal.creatorId,
-			version: body.value.version,
+			// An omitted version stays unknown — never a fabricated SemVer.
+			version: body.value.version ?? UNKNOWN_WORK_VERSION,
 			status: "draft",
 			title: body.value.title,
 			type: body.value.type,
@@ -1783,8 +1823,12 @@ async function handlePublisherApi(
 		}
 
 		// PUT /publisher/v1/packages/{id}/listing — full replacement of
-		// the listing payload on a listing package (#1188). Revising a
-		// published listing appends a fresh consent record.
+		// the listing metadata and payload (Issue #1208). This is the
+		// correction path: it never changes the work version (a different
+		// `version` is rejected — version changes go through
+		// PUT …/version), bumps the catalog revision only when the stored
+		// content actually changed, and appends a consent record on a
+		// published revise.
 		if (
 			request.method === "PUT" &&
 			segments.length === 5 &&
@@ -1802,7 +1846,7 @@ async function handlePublisherApi(
 				fail(409, "conflict", "Package is not an external listing.");
 			}
 			requireListingPermission(principal);
-			const body = validateListingCreateRequest(await readJsonBody(request));
+			const body = validateListingUpdateRequest(await readJsonBody(request));
 			if (!body.ok) {
 				fail(400, "invalid_parameter", body.message);
 			}
@@ -1813,24 +1857,38 @@ async function handlePublisherApi(
 					"contentId cannot change on an existing package.",
 				);
 			}
-			// A PUT on a published listing revises the live catalog entry
-			// immediately, so it must satisfy the same SemVer monotonicity
-			// as publish and consume a fresh revision — otherwise the
-			// public work version could silently regress while the entry
-			// keeps its old revision marker.
-			const publishedRevise = pkg.status === "published";
-			if (publishedRevise) {
-				const baseline = pkg.publishedVersion;
-				if (
-					baseline !== undefined &&
-					compareSemver(body.value.version, baseline) <= 0
-				) {
+			// Edit-start expectation vs save-time state: the revision the
+			// editor saw must still be live, on top of the state_version
+			// guard below — version equality alone is not a concurrency
+			// check (Issue #1208). A published listing requires the token.
+			if (pkg.revision !== undefined) {
+				if (body.value.expectedRevision === undefined) {
+					fail(
+						400,
+						"invalid_parameter",
+						"expectedRevision is required for a published listing.",
+					);
+				}
+				if (body.value.expectedRevision !== pkg.revision) {
 					fail(
 						409,
 						"conflict",
-						"Published version must be greater than the current version.",
+						"Listing changed since it was loaded; reload and retry.",
 					);
 				}
+			}
+			// Corrections preserve the work version. A different version is
+			// an explicit version operation, not a side effect of editing
+			// listing metadata.
+			if (
+				body.value.version !== undefined &&
+				body.value.version !== pkg.version
+			) {
+				fail(
+					409,
+					"conflict",
+					"Work version changes use PUT /publisher/v1/packages/{id}/version.",
+				);
 			}
 			const nowIso = deps.now().toISOString();
 			const payload: ListingPayload = {
@@ -1845,9 +1903,19 @@ async function handlePublisherApi(
 					: {}),
 				listing: body.value.listing,
 			};
+			// An unchanged resend is a no-op: no revision, no consent
+			// record, no state write (Issue #1208).
+			const unchanged =
+				pkg.title === body.value.title &&
+				pkg.type === body.value.type &&
+				stableJson(pkg.listingPayload) === stableJson(payload);
+			if (unchanged) {
+				return jsonResponse(200, toPackageRecord(pkg), {
+					"cache-control": "no-store",
+				});
+			}
 			const updated: PackageRow = {
 				...pkg,
-				version: body.value.version,
 				title: body.value.title,
 				type: body.value.type,
 				listingPayload: payload,
@@ -1855,16 +1923,13 @@ async function handlePublisherApi(
 				updatedAt: nowIso,
 				stateVersion: (pkg.stateVersion ?? 0) + 1,
 			};
-			if (publishedRevise) {
-				// Same revision allocation as publish: the entry's revision
-				// is the monotonic marker of what the public sees.
+			if (pkg.status === "published") {
+				// A real change to a live listing revises the catalog
+				// entry: fresh monotonic revision marker, same optimistic-
+				// concurrency commit point as every other transition.
 				updated.revision = await deps.packages.allocateRevision(pkg.contentId);
-				updated.publishedVersion = body.value.version;
 				updated.publishedAt = nowIso;
 			}
-			// A published listing's payload feeds the live catalog entry:
-			// the guarded commit is the same optimistic-concurrency point
-			// as every other state transition.
 			const committed = await deps.packages.savePackageIfCurrent(
 				updated,
 				pkg.stateVersion ?? 0,
@@ -1885,7 +1950,136 @@ async function handlePublisherApi(
 					);
 				});
 			}
-			return jsonResponse(200, toPackageRecord(updated));
+			return jsonResponse(200, toPackageRecord(updated), {
+				"cache-control": "no-store",
+			});
+		}
+
+		// PUT /publisher/v1/packages/{id}/version — the explicit work
+		// version operation for external listings (Issue #1208). A strict
+		// SemVer increase over the published baseline is an ordinary
+		// update; anything else (regression, clearing to unknown) is a
+		// correction that requires a recorded reason. Both bump the
+		// catalog revision on published listings — the public projection
+		// (e.g. version-tagged announcements) can change.
+		if (
+			request.method === "PUT" &&
+			segments.length === 5 &&
+			action === "version"
+		) {
+			const { principal, pkg } = await getOwnedPackage(
+				deps,
+				request,
+				packageId,
+			);
+			if (pkg.status === "revoked") {
+				fail(409, "conflict", "Revoked packages cannot be modified.");
+			}
+			if (!pkg.listingPayload) {
+				fail(409, "conflict", "Package is not an external listing.");
+			}
+			requireListingPermission(principal);
+			const body = validateListingVersionRequest(await readJsonBody(request));
+			if (!body.ok) {
+				fail(400, "invalid_parameter", body.message);
+			}
+			if (pkg.revision !== undefined) {
+				if (body.value.expectedRevision === undefined) {
+					fail(
+						400,
+						"invalid_parameter",
+						"expectedRevision is required for a published listing.",
+					);
+				}
+				if (body.value.expectedRevision !== pkg.revision) {
+					fail(
+						409,
+						"conflict",
+						"Listing changed since it was loaded; reload and retry.",
+					);
+				}
+			}
+			const target = body.value.version;
+			const current = pkg.version === UNKNOWN_WORK_VERSION ? null : pkg.version;
+			const targetKnown = target;
+			if (targetKnown === current) {
+				// Same-version resend is a no-op: no revision, no consent.
+				return jsonResponse(200, toPackageRecord(pkg), {
+					"cache-control": "no-store",
+				});
+			}
+			const baseline = pkg.publishedVersion;
+			const baselineKnown =
+				baseline !== undefined && baseline !== UNKNOWN_WORK_VERSION
+					? baseline
+					: null;
+			// A strict SemVer increase over the published baseline (or the
+			// first known version after an unknown one) is an ordinary
+			// update. Drafts have no published baseline, so any explicit
+			// set is an update there too.
+			const monotonic =
+				targetKnown !== null &&
+				(baselineKnown === null ||
+					compareSemver(targetKnown, baselineKnown) > 0);
+			let kind: "update" | "correction";
+			if (pkg.status === "published" && !monotonic) {
+				// Regression or clearing to unknown on a live listing is
+				// an error correction, not a normal update — the basis is
+				// recorded on the consent record.
+				if (body.value.correction === undefined) {
+					fail(
+						409,
+						"conflict",
+						"A non-increasing version change is a correction and requires correction.reason.",
+					);
+				}
+				kind = "correction";
+			} else {
+				kind = body.value.correction !== undefined ? "correction" : "update";
+			}
+			const nowIso = deps.now().toISOString();
+			const stored = targetKnown ?? UNKNOWN_WORK_VERSION;
+			const updated: PackageRow = {
+				...pkg,
+				version: stored,
+				updatedAt: nowIso,
+				stateVersion: (pkg.stateVersion ?? 0) + 1,
+			};
+			if (pkg.status === "published") {
+				updated.revision = await deps.packages.allocateRevision(pkg.contentId);
+				updated.publishedVersion = stored;
+				updated.publishedAt = nowIso;
+			}
+			const committed = await deps.packages.savePackageIfCurrent(
+				updated,
+				pkg.stateVersion ?? 0,
+			);
+			if (!committed) {
+				fail(
+					409,
+					"conflict",
+					"Package changed concurrently; retry the operation.",
+				);
+			}
+			if (pkg.status === "published") {
+				await writeConsentRecord(deps, updated, nowIso, {
+					from: current,
+					to: targetKnown,
+					kind,
+					...(body.value.correction !== undefined
+						? { reason: body.value.correction.reason }
+						: {}),
+				}).catch((error) => {
+					console.warn(
+						`publisher: consent record write failed for ${pkg.packageId}: ${
+							error instanceof Error ? error.message : String(error)
+						}`,
+					);
+				});
+			}
+			return jsonResponse(200, toPackageRecord(updated), {
+				"cache-control": "no-store",
+			});
 		}
 
 		if (

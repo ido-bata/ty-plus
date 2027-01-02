@@ -58,6 +58,7 @@ for (const file of [
 	"0004_provider_identities.sql",
 	"0005_listings.sql",
 	"0006_work_links.sql",
+	"0007_consent_version_change.sql",
 ]) {
 	if (!existsSync(join(migrationsDir, file))) {
 		console.error(`migrate: missing migration file ${file}`);

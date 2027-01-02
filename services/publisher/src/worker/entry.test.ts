@@ -23,6 +23,7 @@ const MIGRATIONS = [
 	"0004_provider_identities.sql",
 	"0005_listings.sql",
 	"0006_work_links.sql",
+	"0007_consent_version_change.sql",
 ].map((file) =>
 	readFileSync(new URL(`../../migrations/${file}`, import.meta.url), "utf8"),
 );

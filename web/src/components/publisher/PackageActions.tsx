@@ -394,7 +394,9 @@ function UpdateArchiveForm({
 	const { t } = useTranslation("web");
 	const formId = useId();
 	const archiveRef = useRef<File | null>(null);
-	const [version, setVersion] = useState(() => suggestNextVersion(pkg.version));
+	const [version, setVersion] = useState(() =>
+		suggestNextVersion(pkg.version ?? ""),
+	);
 	// One state object keeps submit-time updates on a single setter.
 	const [state, setState] = useState({
 		agree: false,
@@ -727,7 +729,7 @@ export function PackageActions({
 						{t("dashboard.listing.editToggle")}
 					</summary>
 					<ListingForm
-						key={`${pkg.packageId}:${pkg.version}:${pkg.updatedAt}`}
+						key={`${pkg.packageId}:${pkg.version ?? ""}:${pkg.updatedAt}`}
 						pkg={pkg}
 						publisher={publisher}
 						onChanged={handleChanged}

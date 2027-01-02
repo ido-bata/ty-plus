@@ -8,7 +8,6 @@
 		"packageId",
 		"contentId",
 		"creatorId",
-		"version",
 		"status",
 		"title",
 		"type",
@@ -31,7 +30,13 @@
 		},
 		"version": {
 			"type": "string",
-			"pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(-[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?(\\+[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?$"
+			"pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(-[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?(\\+[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?$",
+			"description": "Work version. Absent only on external listings whose upstream version is unknown — never a placeholder (Issue #1208)."
+		},
+		"revision": {
+			"type": "integer",
+			"minimum": 0,
+			"description": "Live catalog revision, present once published. Listing edits echo it back as expectedRevision (Issue #1208)."
 		},
 		"status": {
 			"enum": ["draft", "published", "revoked"]

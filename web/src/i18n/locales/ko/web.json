@@ -548,7 +548,8 @@
 			"previewLead": "외부 링크 미리보기이며 아직 공개되지 않았습니다.",
 			"editBack": "수정으로 돌아가기",
 			"preview": "만들기 전 확인",
-			"held": "보류 중"
+			"held": "보류 중",
+			"versionUnknown": "알 수 없음"
 		},
 		"packages": {
 			"title": "내 패키지",
@@ -708,7 +709,17 @@
 			"lookupChecking": "확인 중…",
 			"lookupNone": "이 URL을 사용하는 기존 리스팅이 없습니다.",
 			"lookupFound": "이 URL은 이미 리스팅되어 있습니다:",
-			"lookupManageable": "내 리스팅 — 편집 가능"
+			"lookupManageable": "내 리스팅 — 편집 가능",
+			"versionSectionTitle": "원본 버전",
+			"versionSectionLead": "현재 버전: {{current}}. 변경은 별도 작업입니다. 위의 수정 사항은 이 값을 유지합니다.",
+			"versionNewLabel": "새 버전",
+			"versionReasonLabel": "정정 사유",
+			"versionReasonRequired": "이 버전 변경에는 사유가 필요합니다.",
+			"versionReasonHint": "버전 증가가 아니므로 정정으로 기록됩니다. 정정 대상인 원본 릴리스 등 근거를 입력하세요.",
+			"versionSave": "버전 업데이트",
+			"versionSaving": "업데이트 중…",
+			"versionUnknown": "알 수 없음",
+			"versionUnknownCheck": "원본 버전은 알 수 없습니다"
 		},
 		"links": {
 			"toggle": "SNS 링크",

@@ -55,6 +55,7 @@ export {
 	type ListingRelation,
 	type ListingTarget,
 	type ListingUpdateRequest,
+	type ListingVersionUpdateRequest,
 	PACKAGE_INSTALL_ROOT_PATH_PATTERN,
 	PACKAGE_SEMVER_PATTERN,
 	type PackageArchive,

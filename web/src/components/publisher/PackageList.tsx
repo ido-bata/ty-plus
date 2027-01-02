@@ -260,7 +260,11 @@ export function PackageList({
 									</Badge>
 								</td>
 								<td data-label={t("dashboard.workspace.version")}>
-									{pkg.status === "published" ? `v${pkg.version}` : "—"}
+									{pkg.status === "published"
+										? pkg.version
+											? `v${pkg.version}`
+											: t("dashboard.workspace.versionUnknown")
+										: "—"}
 								</td>
 								<td data-label={t("dashboard.workspace.updated")}>
 									{formatDate(pkg.updatedAt)}

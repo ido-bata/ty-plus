@@ -25,9 +25,9 @@ import { useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
 import { describeApiError } from "../../lib/api/error-message";
 import type { PublisherClient } from "../../lib/api/publisher";
-import { suggestNextVersion } from "../../lib/version";
 import { cluster, stack } from "../../styles/layout";
 import * as s from "../../styles/site";
+import { ListingVersionSection } from "./ListingVersionSection";
 import { ListingEditActions } from "./workspace/ListingEditActions";
 import { ListingPreviewStep } from "./workspace/ListingPreviewStep";
 import { ListingSourceStep } from "./workspace/ListingSourceStep";
@@ -102,7 +102,9 @@ interface ListingFormState {
 
 const INITIAL_FORM: ListingFormState = {
 	contentId: "",
-	version: "1.0.0",
+	// Empty means the upstream version is unknown — a listing never
+	// fabricates one (Issue #1208).
+	version: "",
 	type: "script",
 	title: "",
 	description: "",
@@ -157,12 +159,9 @@ function formFromPackage(pkg: PackageRecord): ListingFormState {
 	return {
 		...INITIAL_FORM,
 		contentId: pkg.contentId,
-		// A published listing PUT must carry a greater SemVer; prefill the
-		// next patch so the default submission is valid (Issue #1196).
-		version:
-			pkg.status === "published"
-				? suggestNextVersion(pkg.version)
-				: pkg.version,
+		// Corrections keep the recorded work version; an unknown version
+		// stays empty rather than gaining a placeholder (Issue #1208).
+		version: pkg.version ?? "",
 		type: pkg.type,
 		title: pkg.title,
 		description: meta?.description ?? "",
@@ -267,7 +266,8 @@ function buildCreateRequest(
 			: splitList(form.platforms);
 	return {
 		contentId: form.contentId.trim(),
-		version: form.version.trim(),
+		// Omitted version = unknown upstream version (Issue #1208).
+		...(form.version.trim().length > 0 ? { version: form.version.trim() } : {}),
 		type: form.type,
 		title: form.title.trim(),
 		description: form.description.trim(),
@@ -299,9 +299,12 @@ function validateListing(
 		else if (!CATALOG_CONTENT_ID_PATTERN.test(contentId))
 			errors.contentId = t("dashboard.form.errors.contentId");
 	}
-	if (form.version.trim().length === 0)
-		errors.version = t("dashboard.form.errors.required");
-	else if (!PACKAGE_SEMVER_PATTERN.test(form.version.trim()))
+	// The version is optional: empty records the upstream version as
+	// unknown; a non-empty value must still be SemVer.
+	if (
+		form.version.trim().length > 0 &&
+		!PACKAGE_SEMVER_PATTERN.test(form.version.trim())
+	)
 		errors.version = t("dashboard.form.errors.version");
 	if (form.title.trim().length === 0)
 		errors.title = t("dashboard.form.errors.required");
@@ -427,7 +430,10 @@ function ListingFields({
 					name="version"
 					value={form.version}
 					onChange={setField("version")}
-					required
+					// Work-version changes are a separate explicit operation
+					// (PUT …/version), not a side effect of a listing edit
+					// (Issue #1208).
+					readOnly={editing}
 					error={fieldErrors.version}
 					autoComplete="off"
 					spellCheck={false}
@@ -730,7 +736,10 @@ export function ListingForm({
 		try {
 			const request = buildCreateRequest(form, pkg);
 			const record = editing
-				? await publisher.updateListing(pkg.packageId, request)
+				? await publisher.updateListing(pkg.packageId, {
+						...request,
+						expectedRevision: pkg.revision,
+					})
 				: await publisher.createListing(request);
 			onChanged(record);
 			if (!editing) {
@@ -821,6 +830,13 @@ export function ListingForm({
 						setField={setField}
 						setForm={setForm}
 					/>
+					{editing && pkg ? (
+						<ListingVersionSection
+							pkg={pkg}
+							publisher={publisher}
+							onChanged={onChanged}
+						/>
+					) : null}
 					{editing ? (
 						<ListingEditActions
 							canLookup={Boolean(httpsUrl(form.canonicalUrl))}

@@ -549,7 +549,8 @@
 			"previewLead": "Anteprima di un link esterno, non di una scheda pubblicata.",
 			"editBack": "Torna alla modifica",
 			"preview": "Controlla prima di creare",
-			"held": "In sospeso"
+			"held": "In sospeso",
+			"versionUnknown": "sconosciuta"
 		},
 		"packages": {
 			"title": "I tuoi pacchetti",
@@ -709,7 +710,17 @@
 			"lookupChecking": "Verifica in corso…",
 			"lookupNone": "Nessuna scheda esistente usa questo URL.",
 			"lookupFound": "Questo URL è già registrato:",
-			"lookupManageable": "tua — modificabile"
+			"lookupManageable": "tua — modificabile",
+			"versionSectionTitle": "Versione originale",
+			"versionSectionLead": "Versione attuale: {{current}}. La modifica è un'operazione separata — le correzioni sopra mantengono questo valore.",
+			"versionNewLabel": "Nuova versione",
+			"versionReasonLabel": "Motivo della correzione",
+			"versionReasonRequired": "È richiesto un motivo per questa modifica della versione.",
+			"versionReasonHint": "Questa modifica non è un incremento di versione, quindi viene registrata come correzione. Indica il fondamento, ad esempio la versione originale che corregge.",
+			"versionSave": "Aggiorna versione",
+			"versionSaving": "Aggiornamento…",
+			"versionUnknown": "sconosciuta",
+			"versionUnknownCheck": "La versione originale è sconosciuta"
 		},
 		"links": {
 			"toggle": "Link social",

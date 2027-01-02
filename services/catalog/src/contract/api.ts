@@ -17,6 +17,8 @@ import type {
 	DownloadDescriptor,
 	ListingCreateRequest,
 	ListingLookupResponse,
+	ListingUpdateRequest,
+	ListingVersionUpdateRequest,
 	PackageCreateRequest,
 	PackageListResponse,
 	PackageRecord,
@@ -142,6 +144,8 @@ export interface ServiceContractValidators {
 	report: (value: unknown) => boolean;
 	publisherError: (value: unknown) => boolean;
 	listingCreateRequest: (value: unknown) => boolean;
+	listingUpdateRequest: (value: unknown) => boolean;
+	listingVersionUpdateRequest: (value: unknown) => boolean;
 	listingLookupResponse: (value: unknown) => boolean;
 	disputeCreateRequest: (value: unknown) => boolean;
 	disputeReceipt: (value: unknown) => boolean;
@@ -198,11 +202,19 @@ export function loadServiceContractValidators(
 	);
 	const listingCreateRequestSchema = readSchema(
 		schemasDir,
-		"defs/listingCreateRequest.schema.json",
+		"defs/listing/createRequest.schema.json",
+	);
+	const listingUpdateRequestSchema = readSchema(
+		schemasDir,
+		"defs/listing/updateRequest.schema.json",
+	);
+	const listingVersionUpdateRequestSchema = readSchema(
+		schemasDir,
+		"defs/listing/versionUpdateRequest.schema.json",
 	);
 	const listingLookupResponseSchema = readSchema(
 		schemasDir,
-		"defs/listingLookupResponse.schema.json",
+		"defs/listing/lookupResponse.schema.json",
 	);
 	const disputeCreateRequestSchema = readSchema(
 		schemasDir,
@@ -237,6 +249,8 @@ export function loadServiceContractValidators(
 		reportSchema,
 		publisherErrorSchema,
 		listingCreateRequestSchema,
+		listingUpdateRequestSchema,
+		listingVersionUpdateRequestSchema,
 		listingLookupResponseSchema,
 		disputeCreateRequestSchema,
 		disputeReceiptSchema,
@@ -256,6 +270,10 @@ export function loadServiceContractValidators(
 	const report = ajv.compile(reportSchema);
 	const publisherError = ajv.compile(publisherErrorSchema);
 	const listingCreateRequest = ajv.compile(listingCreateRequestSchema);
+	const listingUpdateRequest = ajv.compile(listingUpdateRequestSchema);
+	const listingVersionUpdateRequest = ajv.compile(
+		listingVersionUpdateRequestSchema,
+	);
 	const listingLookupResponse = ajv.compile(listingLookupResponseSchema);
 	const disputeCreateRequest = ajv.compile(disputeCreateRequestSchema);
 	const disputeReceipt = ajv.compile(disputeReceiptSchema);
@@ -275,6 +293,9 @@ export function loadServiceContractValidators(
 		report: (value) => report(value) as boolean,
 		publisherError: (value) => publisherError(value) as boolean,
 		listingCreateRequest: (value) => listingCreateRequest(value) as boolean,
+		listingUpdateRequest: (value) => listingUpdateRequest(value) as boolean,
+		listingVersionUpdateRequest: (value) =>
+			listingVersionUpdateRequest(value) as boolean,
 		listingLookupResponse: (value) => listingLookupResponse(value) as boolean,
 		disputeCreateRequest: (value) => disputeCreateRequest(value) as boolean,
 		disputeReceipt: (value) => disputeReceipt(value) as boolean,
@@ -359,6 +380,20 @@ export function isListingCreateRequest(
 	validators: ServiceContractValidators,
 ): value is ListingCreateRequest {
 	return validators.listingCreateRequest(value);
+}
+
+export function isListingUpdateRequest(
+	value: unknown,
+	validators: ServiceContractValidators,
+): value is ListingUpdateRequest {
+	return validators.listingUpdateRequest(value);
+}
+
+export function isListingVersionUpdateRequest(
+	value: unknown,
+	validators: ServiceContractValidators,
+): value is ListingVersionUpdateRequest {
+	return validators.listingVersionUpdateRequest(value);
 }
 
 export function isListingLookupResponse(

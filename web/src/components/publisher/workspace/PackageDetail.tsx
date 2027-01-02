@@ -187,7 +187,7 @@ export function PackageDetail({
 					<tbody>
 						<tr>
 							<td data-label={t("dashboard.workspace.version")}>
-								{pkg.version}
+								{pkg.version ?? t("dashboard.workspace.versionUnknown")}
 							</td>
 							<td data-label={t("dashboard.workspace.released")}>
 								{published}

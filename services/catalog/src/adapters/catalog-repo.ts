@@ -12,7 +12,11 @@ import {
 	projectPublicWorkLinks,
 	type WorkLinkRecord,
 } from "../contract/work-links";
-import { type PackageRow, SqlPackageRepo } from "./package-repo";
+import {
+	type PackageRow,
+	SqlPackageRepo,
+	UNKNOWN_WORK_VERSION,
+} from "./package-repo";
 
 /**
  * D1-backed {@link CatalogRepository} for the dynamic (community) plane.
@@ -151,7 +155,7 @@ function packageToEntry(
 		entry,
 		projectPublicWorkLinks(links, {
 			authorRelation: true,
-			currentVersion: pkg.publishedVersion ?? pkg.version,
+			currentVersion: knownWorkVersion(pkg),
 		}),
 	);
 	return entry;
@@ -235,10 +239,20 @@ function listingToEntry(
 		entry,
 		projectPublicWorkLinks(links, {
 			authorRelation: listing.relation === "author",
-			currentVersion: pkg.publishedVersion ?? pkg.version,
+			currentVersion: knownWorkVersion(pkg),
 		}),
 	);
 	return entry;
+}
+
+/**
+ * The SemVer work version announcements gate on, or `undefined` when the
+ * version is unknown — version-tagged announcements then stay hidden
+ * rather than matching a placeholder (Issue #1208).
+ */
+function knownWorkVersion(pkg: PackageRow): string | undefined {
+	const version = pkg.publishedVersion ?? pkg.version;
+	return version !== UNKNOWN_WORK_VERSION ? version : undefined;
 }
 
 export function entryMatches(
