@@ -95,10 +95,16 @@ export class SqliteD1Database
 	async batch(statements: SqliteD1Statement[]): Promise<SqliteD1Result[]> {
 		this.db.exec("BEGIN IMMEDIATE");
 		try {
-			const results: SqliteD1Result[] = [];
-			for (const statement of statements) {
-				results.push(await statement.run());
-			}
+			// Sequential by construction: each statement settles before the
+			// next starts, preserving D1 batch order inside the transaction.
+			const results = await statements.reduce<Promise<SqliteD1Result[]>>(
+				(chain, statement) =>
+					chain.then(async (acc) => {
+						acc.push(await statement.run());
+						return acc;
+					}),
+				Promise.resolve([]),
+			);
 			this.db.exec("COMMIT");
 			return results;
 		} catch (error) {
