@@ -548,7 +548,8 @@
 			"previewLead": "This is a preview of an external link, not a published listing.",
 			"editBack": "Back to edit",
 			"preview": "Review before creating",
-			"held": "On hold"
+			"held": "On hold",
+			"versionUnknown": "unknown"
 		},
 		"packages": {
 			"title": "Packages",
@@ -708,7 +709,17 @@
 			"lookupChecking": "Checking…",
 			"lookupNone": "No existing listing uses this URL.",
 			"lookupFound": "This URL is already listed:",
-			"lookupManageable": "yours — editable"
+			"lookupManageable": "yours — editable",
+			"versionSectionTitle": "Upstream version",
+			"versionSectionLead": "Current version: {{current}}. Changing it is a separate operation — listing corrections above keep this value.",
+			"versionNewLabel": "New version",
+			"versionReasonLabel": "Correction reason",
+			"versionReasonRequired": "A reason is required for this version change.",
+			"versionReasonHint": "This change is not a version increase, so it is recorded as a correction. State the basis, for example the upstream release it corrects.",
+			"versionSave": "Update version",
+			"versionSaving": "Updating…",
+			"versionUnknown": "unknown",
+			"versionUnknownCheck": "The upstream version is unknown"
 		},
 		"links": {
 			"toggle": "SNS links",

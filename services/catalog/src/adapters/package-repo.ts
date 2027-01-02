@@ -23,8 +23,22 @@ import type { SqlExecutor, SqlValue } from "./sql";
  * `content_sequences`, `package_assets`).
  */
 
+/**
+ * Storage sentinel for "the upstream work version is unknown"
+ * (Issue #1208). `packages.version` is NOT NULL and shared with the
+ * archive path, so listings record unknown versions under this marker;
+ * it is never a SemVer, never reaches the wire (`toPackageRecord`
+ * omits it), and never satisfies a SemVer comparison.
+ */
+export const UNKNOWN_WORK_VERSION = "unknown";
+
 /** Package record plus the server-side columns the wire type omits. */
 export interface PackageRow extends PackageRecord {
+	/**
+	 * Stored work version — a SemVer, or {@link UNKNOWN_WORK_VERSION}
+	 * when an external listing's upstream version is unknown.
+	 */
+	version: string;
 	/** Parsed `ty-plus.manifest.json` captured at archive ingest. */
 	manifest?: TyPlusManifest;
 	/** R2 object key of the immutable published archive. */
@@ -176,7 +190,9 @@ export function toPackageRecord(pkg: PackageRow): PackageRecord {
 		packageId: pkg.packageId,
 		contentId: pkg.contentId,
 		creatorId: pkg.creatorId,
-		version: pkg.version,
+		// Unknown upstream versions stay absent on the wire — the sentinel
+		// is storage-only and must not surface as a work version.
+		...(pkg.version !== UNKNOWN_WORK_VERSION ? { version: pkg.version } : {}),
 		status: pkg.status,
 		title: pkg.title,
 		type: pkg.type,
@@ -209,6 +225,9 @@ export function toPackageRecord(pkg: PackageRow): PackageRecord {
 	}
 	if (pkg.held) {
 		record.held = true;
+	}
+	if (pkg.revision !== undefined) {
+		record.revision = pkg.revision;
 	}
 	return record;
 }
@@ -716,8 +735,8 @@ export class SqlPackageRepo implements PackageRepo {
 				 (consent_id, package_id, content_id, creator_id, terms_version,
 				  terms_body_ref, consented_at, work_version, revision,
 				  declared_category, license_basis, display_conditions_json,
-				  created_at)
-				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+				  version_change_json, created_at)
+				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			)
 			.bind(
 				record.consentId,
@@ -734,6 +753,7 @@ export class SqlPackageRepo implements PackageRepo {
 				record.displayConditions
 					? JSON.stringify(record.displayConditions)
 					: null,
+				record.versionChange ? JSON.stringify(record.versionChange) : null,
 				record.consentedAt,
 			)
 			.run();
@@ -746,7 +766,7 @@ export class SqlPackageRepo implements PackageRepo {
 				`SELECT consent_id, package_id, content_id, creator_id,
 					terms_version, terms_body_ref, consented_at, work_version,
 					revision, declared_category, license_basis,
-					display_conditions_json
+					display_conditions_json, version_change_json
 				 FROM consent_records WHERE package_id = ?
 				 ORDER BY consented_at ASC, consent_id ASC`,
 			)
@@ -764,6 +784,7 @@ export class SqlPackageRepo implements PackageRepo {
 				declared_category: string | null;
 				license_basis: string | null;
 				display_conditions_json: string | null;
+				version_change_json: string | null;
 			}>();
 		return rows.map((row) => ({
 			consentId: row.consent_id,
@@ -786,6 +807,13 @@ export class SqlPackageRepo implements PackageRepo {
 						displayConditions: JSON.parse(
 							row.display_conditions_json,
 						) as Record<string, unknown>,
+					}
+				: {}),
+			...(row.version_change_json !== null
+				? {
+						versionChange: JSON.parse(
+							row.version_change_json,
+						) as ConsentRecord["versionChange"],
 					}
 				: {}),
 		}));

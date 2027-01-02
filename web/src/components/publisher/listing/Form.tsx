@@ -1,108 +1,42 @@
 import {
 	CATALOG_CONTENT_ID_PATTERN,
-	type CatalogCompatibility,
-	type CatalogContentType,
 	type ExternalListing,
 	type ListingCreateRequest,
 	type ListingLookupResponse,
 	PACKAGE_SEMVER_PATTERN,
 	type PackageRecord,
 } from "@ty-plus/catalog";
-import {
-	Button,
-	Checkbox,
-	fieldErrorClass,
-	fieldGroupClass,
-	Input,
-	ListSelect,
-	Notice,
-	Surface,
-	Textarea,
-} from "@ty-plus/ui";
+import { Button, Notice, Surface } from "@ty-plus/ui";
 import type { TFunction } from "i18next";
-import { useId, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
-import { describeApiError } from "../../lib/api/error-message";
-import type { PublisherClient } from "../../lib/api/publisher";
-import { suggestNextVersion } from "../../lib/version";
-import { cluster, stack } from "../../styles/layout";
-import * as s from "../../styles/site";
-import { ListingEditActions } from "./workspace/ListingEditActions";
-import { ListingPreviewStep } from "./workspace/ListingPreviewStep";
-import { ListingSourceStep } from "./workspace/ListingSourceStep";
+import { describeApiError } from "../../../lib/api/error-message";
+import type { PublisherClient } from "../../../lib/api/publisher";
+import { cluster, stack } from "../../../styles/layout";
+import * as s from "../../../styles/site";
+import { ListingEditActions } from "../workspace/ListingEditActions";
+import { ListingPreviewStep } from "../workspace/ListingPreviewStep";
+import { ListingSourceStep } from "../workspace/ListingSourceStep";
 import {
 	ListingDetailsHeading,
 	ListingSourceReadback,
-} from "./workspace/ListingSourceSummary";
-
-const CONTENT_TYPES: CatalogContentType[] = [
-	"preset",
-	"script",
-	"plugin",
-	"footage",
-];
-const OPTIONAL_FIELDS = [
-	["category", "dashboard.form.categoryLabel"],
-	["tags", "dashboard.form.tagsLabel"],
-	["authorUrl", "dashboard.listing.authorUrlLabel"],
-	["presenterName", "dashboard.listing.presenterNameLabel"],
-	["presenterUrl", "dashboard.listing.presenterUrlLabel"],
-	["supportedVersions", "dashboard.listing.supportedVersionsLabel"],
-	["targetLabel", "dashboard.listing.targetLabel"],
-	["targetEnv", "dashboard.listing.targetEnvironmentLabel"],
-	["targetInstallNotes", "dashboard.listing.targetInstallNotesLabel"],
-	["licenseName", "dashboard.form.licenseNameLabel"],
-	["licenseUrl", "dashboard.form.licenseUrlLabel"],
-] as const;
-
-const HTTPS_URL_RE = /^https:\/\//;
-
-const fieldGrid = css({
-	display: "grid",
-	gridTemplateColumns: {
-		base: "minmax(0, 1fr)",
-		sm: "repeat(2, minmax(0, 1fr))",
-	},
-	gap: "0.75rem",
-});
-
-interface ListingFormState {
-	contentId: string;
-	version: string;
-	type: CatalogContentType;
-	title: string;
-	description: string;
-	category: string;
-	tags: string;
-	platforms: string;
-	relation: "author" | "third-party";
-	originalAuthor: string;
-	authorUrl: string;
-	presenterName: string;
-	presenterUrl: string;
-	canonicalUrl: string;
-	purpose: string;
-	supportedVersions: string;
-	targetLabel: string;
-	targetUrl: string;
-	targetEnv: string;
-	targetInstallNotes: string;
-	licenseId: string;
-	licenseName: string;
-	licenseUrl: string;
-	appliesToSource: boolean;
-	appliesToBinary: boolean;
-	/**
-	 * Not editable in the form; carried through so a listing PUT does not
-	 * drop a stored `compatibility` block (Issue #1196).
-	 */
-	compatibility?: CatalogCompatibility;
-}
+} from "../workspace/ListingSourceSummary";
+import {
+	type FieldErrors,
+	type FieldKey,
+	ListingFields,
+	type ListingFormState,
+} from "./Fields";
+import { useListingLookup } from "./useLookup";
+import { ListingVersionSection } from "./VersionSection";
+import { httpsUrl, splitList } from "./values";
 
 const INITIAL_FORM: ListingFormState = {
 	contentId: "",
-	version: "1.0.0",
+	// Empty means the upstream version is unknown — a listing never
+	// fabricates one (Issue #1208).
+	version: "",
 	type: "script",
 	title: "",
 	description: "",
@@ -128,27 +62,6 @@ const INITIAL_FORM: ListingFormState = {
 	appliesToBinary: false,
 };
 
-type FieldKey = keyof ListingFormState;
-type FieldErrors = Partial<Record<FieldKey | "form" | "agree", string>>;
-
-function splitList(value: string): string[] {
-	return value
-		.split(",")
-		.map((item) => item.trim())
-		.filter((item) => item.length > 0);
-}
-
-function httpsUrl(value: string): string | undefined {
-	const trimmed = value.trim();
-	if (!HTTPS_URL_RE.test(trimmed)) return undefined;
-	try {
-		const url = new URL(trimmed);
-		return url.protocol === "https:" && url.hostname ? trimmed : undefined;
-	} catch {
-		return undefined;
-	}
-}
-
 /** Prefill the form from an existing listing package (edit mode). */
 function formFromPackage(pkg: PackageRecord): ListingFormState {
 	const listing = pkg.listing;
@@ -157,12 +70,9 @@ function formFromPackage(pkg: PackageRecord): ListingFormState {
 	return {
 		...INITIAL_FORM,
 		contentId: pkg.contentId,
-		// A published listing PUT must carry a greater SemVer; prefill the
-		// next patch so the default submission is valid (Issue #1196).
-		version:
-			pkg.status === "published"
-				? suggestNextVersion(pkg.version)
-				: pkg.version,
+		// Corrections keep the recorded work version; an unknown version
+		// stays empty rather than gaining a placeholder (Issue #1208).
+		version: pkg.version ?? "",
 		type: pkg.type,
 		title: pkg.title,
 		description: meta?.description ?? "",
@@ -267,7 +177,8 @@ function buildCreateRequest(
 			: splitList(form.platforms);
 	return {
 		contentId: form.contentId.trim(),
-		version: form.version.trim(),
+		// Omitted version = unknown upstream version (Issue #1208).
+		...(form.version.trim().length > 0 ? { version: form.version.trim() } : {}),
 		type: form.type,
 		title: form.title.trim(),
 		description: form.description.trim(),
@@ -299,9 +210,12 @@ function validateListing(
 		else if (!CATALOG_CONTENT_ID_PATTERN.test(contentId))
 			errors.contentId = t("dashboard.form.errors.contentId");
 	}
-	if (form.version.trim().length === 0)
-		errors.version = t("dashboard.form.errors.required");
-	else if (!PACKAGE_SEMVER_PATTERN.test(form.version.trim()))
+	// The version is optional: empty records the upstream version as
+	// unknown; a non-empty value must still be SemVer.
+	if (
+		form.version.trim().length > 0 &&
+		!PACKAGE_SEMVER_PATTERN.test(form.version.trim())
+	)
 		errors.version = t("dashboard.form.errors.version");
 	if (form.title.trim().length === 0)
 		errors.title = t("dashboard.form.errors.required");
@@ -333,254 +247,6 @@ function validateListing(
 	)
 		errors.form = t("dashboard.workspace.lookupRequired");
 	return errors;
-}
-
-interface ListingFieldsProps {
-	form: ListingFormState;
-	editing: boolean;
-	lockedSource: boolean;
-	fieldErrors: FieldErrors;
-	setField: (
-		key: FieldKey,
-	) => (
-		event:
-			| React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
-			| React.ChangeEvent<HTMLSelectElement>,
-	) => void;
-	setForm: React.Dispatch<React.SetStateAction<ListingFormState>>;
-}
-
-function ListingFields({
-	form,
-	editing,
-	lockedSource,
-	fieldErrors,
-	setField,
-	setForm,
-}: ListingFieldsProps) {
-	const { t } = useTranslation("web");
-	const descriptionId = useId();
-	const purposeId = useId();
-	const optionalFields = (
-		<div className={stack({ gap: 2, align: "stretch" })}>
-			<div className={fieldGrid}>
-				{OPTIONAL_FIELDS.map(([key, label]) => (
-					<Input
-						key={key}
-						label={t(label)}
-						name={key}
-						value={form[key]}
-						onChange={setField(key)}
-						error={fieldErrors[key]}
-						autoComplete="off"
-						spellCheck={false}
-					/>
-				))}
-			</div>
-			<Checkbox
-				label={t("dashboard.listing.licenseAppliesToSource")}
-				checked={form.appliesToSource}
-				onChange={(event) =>
-					setForm((prev) => ({
-						...prev,
-						appliesToSource: event.target.checked,
-					}))
-				}
-			/>
-			<Checkbox
-				label={t("dashboard.listing.licenseAppliesToBinary")}
-				checked={form.appliesToBinary}
-				onChange={(event) =>
-					setForm((prev) => ({
-						...prev,
-						appliesToBinary: event.target.checked,
-					}))
-				}
-			/>
-		</div>
-	);
-	return (
-		<>
-			<div className={fieldGrid}>
-				{!editing ? (
-					<Input
-						label={t("dashboard.form.contentIdLabel")}
-						name="contentId"
-						value={form.contentId}
-						onChange={setField("contentId")}
-						required
-						error={fieldErrors.contentId}
-						autoComplete="off"
-						spellCheck={false}
-					/>
-				) : null}
-				<Input
-					label={t("dashboard.form.titleLabel")}
-					name="title"
-					value={form.title}
-					onChange={setField("title")}
-					required
-					error={fieldErrors.title}
-				/>
-				<Input
-					label={t("dashboard.form.versionLabel")}
-					name="version"
-					value={form.version}
-					onChange={setField("version")}
-					required
-					error={fieldErrors.version}
-					autoComplete="off"
-					spellCheck={false}
-				/>
-				<div className={fieldGroupClass}>
-					<span>{t("dashboard.form.typeLabel")}</span>
-					<ListSelect
-						aria-label={t("dashboard.form.typeLabel")}
-						value={form.type}
-						onChange={(value) =>
-							setForm((prev) => ({
-								...prev,
-								type: value as CatalogContentType,
-							}))
-						}
-						options={CONTENT_TYPES.map((type) => ({
-							value: type,
-							label: t(`dashboard.form.types.${type}`),
-						}))}
-					/>
-				</div>
-			</div>
-			<div className={fieldGroupClass}>
-				<label htmlFor={descriptionId}>
-					{t("dashboard.form.descriptionLabel")}
-				</label>
-				<Textarea
-					id={descriptionId}
-					uiSize={editing ? "md" : "sm"}
-					name="description"
-					value={form.description}
-					onChange={setField("description")}
-					required
-					rows={editing ? 3 : 2}
-				/>
-				{fieldErrors.description ? (
-					<span className={fieldErrorClass}>{fieldErrors.description}</span>
-				) : null}
-			</div>
-			<div className={fieldGrid}>
-				<Input
-					label={t("dashboard.form.platformsLabel")}
-					name="platforms"
-					value={form.platforms}
-					onChange={setField("platforms")}
-					required
-					error={fieldErrors.platforms}
-					autoComplete="off"
-					spellCheck={false}
-				/>
-				{!lockedSource ? (
-					<div className={fieldGroupClass}>
-						<span>{t("dashboard.listing.relationLabel")}</span>
-						<ListSelect
-							aria-label={t("dashboard.listing.relationLabel")}
-							value={form.relation}
-							onChange={(value) =>
-								setForm((prev) => ({
-									...prev,
-									relation: value as "author" | "third-party",
-								}))
-							}
-							options={[
-								{
-									value: "author",
-									label: t("dashboard.listing.relationAuthor"),
-								},
-								{
-									value: "third-party",
-									label: t("dashboard.listing.relationThirdParty"),
-								},
-							]}
-						/>
-					</div>
-				) : null}
-				{!lockedSource ? (
-					<Input
-						label={t("dashboard.listing.originalAuthorLabel")}
-						name="originalAuthor"
-						value={form.originalAuthor}
-						onChange={setField("originalAuthor")}
-						required
-						error={fieldErrors.originalAuthor}
-					/>
-				) : null}
-				{!lockedSource ? (
-					<Input
-						label={t("dashboard.listing.canonicalUrlLabel")}
-						name="canonicalUrl"
-						value={form.canonicalUrl}
-						onChange={setField("canonicalUrl")}
-						required
-						error={fieldErrors.canonicalUrl}
-						autoComplete="off"
-						spellCheck={false}
-					/>
-				) : null}
-			</div>
-			<div className={fieldGroupClass}>
-				<label htmlFor={purposeId}>{t("dashboard.listing.purposeLabel")}</label>
-				<Textarea
-					id={purposeId}
-					uiSize={editing ? "md" : "sm"}
-					name="purpose"
-					value={form.purpose}
-					onChange={setField("purpose")}
-					required
-					rows={2}
-				/>
-				{fieldErrors.purpose ? (
-					<span className={fieldErrorClass}>{fieldErrors.purpose}</span>
-				) : null}
-			</div>
-			<div className={fieldGrid}>
-				<Input
-					label={t("dashboard.listing.targetUrlLabel")}
-					name="targetUrl"
-					value={form.targetUrl}
-					onChange={setField("targetUrl")}
-					required
-					error={fieldErrors.targetUrl}
-					autoComplete="off"
-					spellCheck={false}
-				/>
-				<Input
-					label={t("dashboard.form.licenseIdLabel")}
-					name="licenseId"
-					value={form.licenseId}
-					onChange={setField("licenseId")}
-					required
-					error={fieldErrors.licenseId}
-					autoComplete="off"
-					spellCheck={false}
-				/>
-			</div>
-			{editing ? (
-				optionalFields
-			) : (
-				<details
-					open={
-						fieldErrors.authorUrl ||
-						fieldErrors.presenterUrl ||
-						fieldErrors.licenseUrl
-							? true
-							: undefined
-					}
-				>
-					<summary>{t("catalog.detail.detailsToggle")}</summary>
-					{optionalFields}
-				</details>
-			)}
-		</>
-	);
 }
 
 /**
@@ -618,12 +284,26 @@ export function ListingForm({
 	const [agree, setAgree] = useState(false);
 	const [submitError, setSubmitError] = useState<string | null>(null);
 	const [pending, setPending] = useState(false);
-	const [lookup, setLookup] = useState<ListingLookupResponse | null>(null);
-	const [lookupPending, setLookupPending] = useState(false);
-	const [lookupError, setLookupError] = useState<string | null>(null);
-	const lookupSequence = useRef(0);
 	const submitting = useRef(false);
-	const checkedUrl = useRef<string | null>(null);
+	const {
+		lookup,
+		lookupPending,
+		lookupError,
+		checkedUrl,
+		reset: resetLookup,
+		runLookup,
+	} = useListingLookup({
+		publisher,
+		editing,
+		pkg,
+		form,
+		t,
+		onLookupResult: (result) => {
+			if (!editing && result.matches.length === 0) setStage("details");
+		},
+		onInvalidSource: (errors) =>
+			setFieldErrors((previous) => ({ ...previous, ...errors })),
+	});
 
 	const setField =
 		(key: FieldKey) =>
@@ -645,11 +325,7 @@ export function ListingForm({
 				key === "originalAuthor" ||
 				(key === "platforms" && stage === "source")
 			) {
-				lookupSequence.current += 1;
-				setLookup(null);
-				setLookupError(null);
-				checkedUrl.current = null;
-				setLookupPending(false);
+				resetLookup();
 			}
 			setForm((prev) => ({ ...prev, [key]: value }));
 		};
@@ -665,58 +341,6 @@ export function ListingForm({
 			t,
 		);
 
-	/**
-	 * Dedupe probe (Issue #1188): asks the publisher whether the canonical
-	 * URL already backs another listing. In edit mode the package's own
-	 * match is filtered out — it is the entry being revised, not a
-	 * conflict.
-	 */
-	const runLookup = async () => {
-		const url = form.canonicalUrl.trim();
-		if (
-			!httpsUrl(url) ||
-			(!editing &&
-				(!form.originalAuthor.trim() || splitList(form.platforms).length === 0))
-		) {
-			setFieldErrors((prev) => ({
-				...prev,
-				...(!httpsUrl(url)
-					? { canonicalUrl: t("dashboard.listing.errors.httpsUrl") }
-					: {}),
-				...(!form.originalAuthor.trim()
-					? { originalAuthor: t("dashboard.form.errors.required") }
-					: {}),
-				...(splitList(form.platforms).length === 0
-					? { platforms: t("dashboard.form.errors.required") }
-					: {}),
-			}));
-			return;
-		}
-		const sequence = ++lookupSequence.current;
-		setLookupPending(true);
-		setLookupError(null);
-		setLookup(null);
-		try {
-			const result = await publisher.lookupListing({ url });
-			if (sequence !== lookupSequence.current) return;
-			setLookup({
-				...result,
-				matches: editing
-					? result.matches.filter((m) => m.packageId !== pkg.packageId)
-					: result.matches,
-			});
-			checkedUrl.current = url;
-			if (!editing && result.matches.length === 0) setStage("details");
-		} catch (cause) {
-			if (sequence !== lookupSequence.current) return;
-			setLookupError(describeApiError(t, cause));
-		} finally {
-			setLookupPending((pending) =>
-				sequence === lookupSequence.current ? false : pending,
-			);
-		}
-	};
-
 	const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		if (!editing && stage !== "preview") return;
@@ -730,7 +354,10 @@ export function ListingForm({
 		try {
 			const request = buildCreateRequest(form, pkg);
 			const record = editing
-				? await publisher.updateListing(pkg.packageId, request)
+				? await publisher.updateListing(pkg.packageId, {
+						...request,
+						expectedRevision: pkg.revision,
+					})
 				: await publisher.createListing(request);
 			onChanged(record);
 			if (!editing) {
@@ -821,6 +448,13 @@ export function ListingForm({
 						setField={setField}
 						setForm={setForm}
 					/>
+					{editing && pkg ? (
+						<ListingVersionSection
+							pkg={pkg}
+							publisher={publisher}
+							onChanged={onChanged}
+						/>
+					) : null}
 					{editing ? (
 						<ListingEditActions
 							canLookup={Boolean(httpsUrl(form.canonicalUrl))}

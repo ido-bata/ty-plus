@@ -29,6 +29,18 @@
 		"termsBodyRef": { "type": "string", "minLength": 1, "maxLength": 2048 },
 		"consentedAt": { "type": "string", "format": "date-time" },
 		"workVersion": { "type": "string", "maxLength": 200 },
+		"versionChange": {
+			"type": "object",
+			"description": "Audit of an explicit work-version operation (Issue #1208): previous and new versions (null = unknown), update vs correction, and the recorded correction basis. Absent on ordinary publish/revise consents.",
+			"required": ["from", "to", "kind"],
+			"additionalProperties": false,
+			"properties": {
+				"from": { "type": ["string", "null"], "maxLength": 200 },
+				"to": { "type": ["string", "null"], "maxLength": 200 },
+				"kind": { "enum": ["update", "correction"] },
+				"reason": { "type": "string", "maxLength": 500 }
+			}
+		},
 		"revision": { "type": "integer", "minimum": 0 },
 		"declaredCategory": { "type": "string", "maxLength": 100 },
 		"licenseBasis": { "type": "string", "maxLength": 500 },

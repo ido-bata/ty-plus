@@ -133,6 +133,11 @@ function makePublisher(
 			(impls.updateListing ??
 				(async () => DRAFT)) as PublisherClient["updateListing"],
 		) as PublisherClient["updateListing"],
+		updateListingVersion: wrap(
+			"updateListingVersion",
+			(impls.updateListingVersion ??
+				(async () => DRAFT)) as PublisherClient["updateListingVersion"],
+		) as PublisherClient["updateListingVersion"],
 		getWorkLinks: wrap(
 			"getWorkLinks",
 			(impls.getWorkLinks ??
@@ -1071,7 +1076,6 @@ describe("Dashboard listing edits", () => {
 				}),
 				updateListing: async () => ({
 					...published,
-					version: "1.1.1",
 					updatedAt: "2026-12-11T00:00:00Z",
 				}),
 			});
@@ -1084,8 +1088,10 @@ describe("Dashboard listing edits", () => {
 			}) as HTMLFormElement;
 			const form = within(element);
 			expect(element.checkValidity()).toBe(true);
+			// Corrections keep the recorded work version — no auto-increment
+			// (Issue #1208).
 			expect((form.getByLabelText("Version") as HTMLInputElement).value).toBe(
-				"1.1.1",
+				"1.1.0",
 			);
 			expect(
 				(form.getByLabelText("Description") as HTMLTextAreaElement).value,
@@ -1119,7 +1125,8 @@ describe("Dashboard listing edits", () => {
 				published.packageId,
 				{
 					contentId: published.contentId,
-					version: "1.1.1",
+					version: "1.1.0",
+					expectedRevision: 1,
 					type: published.type,
 					title: published.title,
 					...listingMeta,
@@ -1132,7 +1139,7 @@ describe("Dashboard listing edits", () => {
 				);
 				expect(
 					(refreshed.getByLabelText("Version") as HTMLInputElement).value,
-				).toBe("1.1.2");
+				).toBe("1.1.0");
 				expect(
 					(
 						refreshed.getByRole("checkbox", {

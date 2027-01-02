@@ -9,6 +9,8 @@ import type {
 	ListingCreateRequest,
 	ListingLookupRequest,
 	ListingLookupResponse,
+	ListingUpdateRequest,
+	ListingVersionUpdateRequest,
 	PackageCreateRequest,
 	PackageListResponse,
 	PackageRecord,
@@ -67,10 +69,22 @@ export interface PublisherClient {
 	lookupListing: (
 		request: ListingLookupRequest,
 	) => Promise<ListingLookupResponse>;
-	/** Replaces a listing package's metadata + listing payload. */
+	/**
+	 * Replaces a listing package's metadata + listing payload (Issue
+	 * #1208). Corrections keep the work version; `expectedRevision`
+	 * carries the catalog revision the edit was based on.
+	 */
 	updateListing: (
 		packageId: string,
-		request: ListingCreateRequest,
+		request: ListingUpdateRequest,
+	) => Promise<PackageRecord>;
+	/**
+	 * Explicit work-version operation for a listing (Issue #1208):
+	 * SemVer increase, correction with reason, or `null` for unknown.
+	 */
+	updateListingVersion: (
+		packageId: string,
+		request: ListingVersionUpdateRequest,
 	) => Promise<PackageRecord>;
 	/** Reads the package's stored author SNS links (Issue #1190). */
 	getWorkLinks: (packageId: string) => Promise<WorkLinksResponse>;
@@ -153,6 +167,12 @@ export function createPublisherClient(fetchImpl?: ApiFetch): PublisherClient {
 		updateListing(packageId, request) {
 			return call<PackageRecord>(
 				`${PUBLISHER_BASE}/packages/${encodeURIComponent(packageId)}/listing`,
+				{ method: "PUT", body: request },
+			);
+		},
+		updateListingVersion(packageId, request) {
+			return call<PackageRecord>(
+				`${PUBLISHER_BASE}/packages/${encodeURIComponent(packageId)}/version`,
 				{ method: "PUT", body: request },
 			);
 		},

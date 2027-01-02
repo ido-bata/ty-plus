@@ -548,7 +548,8 @@
 			"previewLead": "这是外部链接的预览，尚未公开。",
 			"editBack": "返回编辑",
 			"preview": "创建前检查",
-			"held": "已暂停"
+			"held": "已暂停",
+			"versionUnknown": "未知"
 		},
 		"packages": {
 			"title": "您的包",
@@ -708,7 +709,17 @@
 			"lookupChecking": "检查中…",
 			"lookupNone": "没有现有列表使用此 URL。",
 			"lookupFound": "此 URL 已被列出：",
-			"lookupManageable": "你的列表 — 可编辑"
+			"lookupManageable": "你的列表 — 可编辑",
+			"versionSectionTitle": "原始版本",
+			"versionSectionLead": "当前版本：{{current}}。更改它是单独的操作——上方的修正会保留此值。",
+			"versionNewLabel": "新版本",
+			"versionReasonLabel": "更正原因",
+			"versionReasonRequired": "此版本更改需要填写原因。",
+			"versionReasonHint": "此更改不是版本升级，因此将记录为更正。请注明依据，例如其所更正的原始版本。",
+			"versionSave": "更新版本",
+			"versionSaving": "更新中…",
+			"versionUnknown": "未知",
+			"versionUnknownCheck": "原始版本未知"
 		},
 		"links": {
 			"toggle": "社交链接",

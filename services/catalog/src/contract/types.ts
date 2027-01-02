@@ -356,7 +356,12 @@ export interface PackageRecord {
 	packageId: string;
 	contentId: string;
 	creatorId: string;
-	version: string;
+	/**
+	 * Work version. Absent only on external listings whose upstream
+	 * version is unknown — the record never substitutes a placeholder
+	 * (Issue #1208).
+	 */
+	version?: string;
 	status: PackageStatus;
 	title: string;
 	type: CatalogContentType;
@@ -371,6 +376,12 @@ export interface PackageRecord {
 	listingMeta?: ListingMeta;
 	/** Operator hold (temporary, reversible) — distinct from `revoked`. */
 	held?: boolean;
+	/**
+	 * Live catalog revision (Issue #1208). Present once published; the
+	 * value a listing edit was based on, echoed back as
+	 * `expectedRevision` for optimistic concurrency.
+	 */
+	revision?: number;
 	publishedAt?: string;
 	createdAt: string;
 	updatedAt: string;
@@ -438,7 +449,12 @@ export const TERMS_OF_SERVICE_PATH = "/terms";
 /** Package fields shared by archive and listing creation. */
 export interface ListingPackageFields {
 	contentId: string;
-	version: string;
+	/**
+	 * SemVer of the upstream work. Optional for external listings: when
+	 * the original version is unknown it stays unknown — a listing never
+	 * fabricates one (Issue #1208). Archive packages always carry one.
+	 */
+	version?: string;
 	type: CatalogContentType;
 	title: string;
 	description: string;
@@ -453,8 +469,35 @@ export interface ListingCreateRequest extends ListingPackageFields {
 	listing: ExternalListing;
 }
 
-/** Body of PUT /publisher/v1/packages/{id}/listing — full replacement. */
-export type ListingUpdateRequest = ListingCreateRequest;
+/**
+ * Body of PUT /publisher/v1/packages/{id}/listing — full replacement of
+ * the listing metadata and payload (Issue #1208). Corrections never
+ * change the work version: `version`, when present, must equal the
+ * recorded one; a different value is rejected and belongs to
+ * {@link ListingVersionUpdateRequest}. `expectedRevision` carries the
+ * catalog revision the edit was based on and is required once the
+ * listing is published.
+ */
+export interface ListingUpdateRequest extends ListingCreateRequest {
+	expectedRevision?: number;
+}
+
+/**
+ * Body of PUT /publisher/v1/packages/{id}/version — the explicit work
+ * version operation for external listings (Issue #1208). `version` is
+ * the new SemVer, or `null` to record the version as unknown. A change
+ * that is not a strict SemVer increase over the published baseline is a
+ * correction and requires `correction.reason`; the reason is kept on the
+ * consent record so error fixes stay distinguishable from ordinary
+ * version regressions.
+ */
+export interface ListingVersionUpdateRequest {
+	version: string | null;
+	expectedRevision?: number;
+	correction?: {
+		reason: string;
+	};
+}
 
 /** Body of POST /publisher/v1/listings/lookup — dedupe probe. */
 export interface ListingLookupRequest {
@@ -493,6 +536,18 @@ export interface ConsentRecord {
 	termsBodyRef: string;
 	consentedAt: string;
 	workVersion?: string;
+	/**
+	 * Audit of an explicit work-version change (Issue #1208): the
+	 * previous and new versions (`null` = unknown), whether the change
+	 * was an ordinary update or an error correction, and the recorded
+	 * correction basis. Absent on ordinary publish/revise consents.
+	 */
+	versionChange?: {
+		from: string | null;
+		to: string | null;
+		kind: "update" | "correction";
+		reason?: string;
+	};
 	/** Internal publish revision at consent time (0 for drafts). */
 	revision?: number;
 	/** Declared category: "author" | "third-party" for listings. */

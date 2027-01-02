@@ -1,0 +1,33 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://ty-plus.dev/publisher/v1/listingVersionUpdateRequest.schema.json",
+	"title": "External listing work-version update request",
+	"description": "Body of PUT /publisher/v1/packages/{id}/version (Issue #1208) — the explicit work-version operation for external listings. `version` is the new SemVer or null (record the version as unknown). A change that is not a strict SemVer increase over the published baseline is a correction and requires correction.reason.",
+	"type": "object",
+	"required": ["version"],
+	"additionalProperties": false,
+	"properties": {
+		"version": {
+			"type": ["string", "null"],
+			"pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(-[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?(\\+[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?$",
+			"description": "New work version, or null to record it as unknown."
+		},
+		"expectedRevision": {
+			"type": "integer",
+			"minimum": 0,
+			"description": "Catalog revision the change was based on; conflicts are rejected."
+		},
+		"correction": {
+			"type": "object",
+			"required": ["reason"],
+			"additionalProperties": false,
+			"properties": {
+				"reason": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 500
+				}
+			}
+		}
+	}
+}

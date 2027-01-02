@@ -548,7 +548,8 @@
 			"previewLead": "外部リンクのプレビューです。まだ公開されていません。",
 			"editBack": "編集に戻る",
 			"preview": "公開前に確認",
-			"held": "保留中"
+			"held": "保留中",
+			"versionUnknown": "不明"
 		},
 		"packages": {
 			"title": "あなたのパッケージ",
@@ -708,7 +709,17 @@
 			"lookupChecking": "確認中…",
 			"lookupNone": "このURLを使う既存のリスティングはありません。",
 			"lookupFound": "このURLはすでにリスティングされています:",
-			"lookupManageable": "自分のリスティング"
+			"lookupManageable": "自分のリスティング",
+			"versionSectionTitle": "原典のバージョン",
+			"versionSectionLead": "現在のバージョン: {{current}}。変更は別の操作です。上の訂正ではこの値は変わりません。",
+			"versionNewLabel": "新しいバージョン",
+			"versionReasonLabel": "訂正理由",
+			"versionReasonRequired": "このバージョン変更には理由が必要です。",
+			"versionReasonHint": "バージョンの増加ではないため、訂正として記録されます。根拠（例: 訂正対象の原典リリース）を記入してください。",
+			"versionSave": "バージョンを更新",
+			"versionSaving": "更新中…",
+			"versionUnknown": "不明",
+			"versionUnknownCheck": "原典のバージョンは不明"
 		},
 		"links": {
 			"toggle": "SNSリンク",

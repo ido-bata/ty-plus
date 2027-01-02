@@ -8,6 +8,8 @@ import {
 	type ListingLicense,
 	type ListingLookupRequest,
 	type ListingTarget,
+	type ListingUpdateRequest,
+	type ListingVersionUpdateRequest,
 	type NormalizedWorkLink,
 	PACKAGE_SEMVER_PATTERN,
 	type PackageCreateRequest,
@@ -71,6 +73,16 @@ const LISTING_CREATE_KEYS = new Set([
 	...[...CREATE_KEYS].filter((k) => k !== "license"),
 	"listing",
 ]);
+const LISTING_UPDATE_KEYS = new Set([
+	...LISTING_CREATE_KEYS,
+	"expectedRevision",
+]);
+const LISTING_VERSION_KEYS = new Set([
+	"version",
+	"expectedRevision",
+	"correction",
+]);
+const VERSION_CORRECTION_KEYS = new Set(["reason"]);
 const LISTING_KEYS = new Set([
 	"canonicalUrl",
 	"relation",
@@ -546,28 +558,40 @@ function validateExternalListing(value: unknown): ExternalListing | null {
 	};
 }
 
+function optRevision(obj: Record<string, unknown>): number | undefined | null {
+	const value = obj.expectedRevision;
+	if (value === undefined) {
+		return undefined;
+	}
+	if (typeof value !== "number" || !Number.isInteger(value) || value < 0) {
+		return null;
+	}
+	return value;
+}
+
 /**
- * Body of POST /publisher/v1/listings and PUT
- * /publisher/v1/packages/{id}/listing. Mirrors
- * `listingCreateRequest.schema.json`.
+ * Shared package-field validation for listing create/update bodies
+ * (Issue #1208). `version` is optional: an absent version records the
+ * upstream work version as unknown — listings never fabricate one.
  */
-export function validateListingCreateRequest(
-	body: unknown,
-): ValidationResult<ListingCreateRequest> {
-	if (!isObject(body)) {
-		return { ok: false, message: "Body must be a JSON object." };
+function validateListingPackageFields(
+	body: Record<string, unknown>,
+): ValidationResult<
+	Omit<ListingCreateRequest, "version"> & {
+		version?: string;
 	}
-	const badKey = onlyKeys(body, LISTING_CREATE_KEYS);
-	if (badKey !== null) {
-		return { ok: false, message: badKey };
-	}
+> {
 	const contentId = reqString(body, "contentId", 64);
 	if (contentId === null || !CATALOG_CONTENT_ID_PATTERN.test(contentId)) {
 		return { ok: false, message: "Invalid contentId." };
 	}
-	const version = reqString(body, "version", 200);
-	if (version === null || !PACKAGE_SEMVER_PATTERN.test(version)) {
-		return { ok: false, message: "Invalid version (SemVer 2.0 required)." };
+	let version: string | undefined;
+	if (body.version !== undefined) {
+		const parsed = reqString(body, "version", 200);
+		if (parsed === null || !PACKAGE_SEMVER_PATTERN.test(parsed)) {
+			return { ok: false, message: "Invalid version (SemVer 2.0 required)." };
+		}
+		version = parsed;
 	}
 	const type = reqString(body, "type", 20);
 	if (type === null || !CONTENT_TYPES.has(type)) {
@@ -613,7 +637,7 @@ export function validateListingCreateRequest(
 		ok: true,
 		value: {
 			contentId,
-			version,
+			...(version !== undefined ? { version } : {}),
 			type: type as ListingCreateRequest["type"],
 			title,
 			description,
@@ -622,6 +646,113 @@ export function validateListingCreateRequest(
 			platforms,
 			...(compatibility !== undefined ? { compatibility } : {}),
 			listing,
+		},
+	};
+}
+
+/**
+ * Body of POST /publisher/v1/listings. Mirrors
+ * `defs/listing/createRequest.schema.json`; `expectedRevision` is rejected
+ * here because a draft has no published revision yet.
+ */
+export function validateListingCreateRequest(
+	body: unknown,
+): ValidationResult<ListingCreateRequest> {
+	if (!isObject(body)) {
+		return { ok: false, message: "Body must be a JSON object." };
+	}
+	const badKey = onlyKeys(body, LISTING_CREATE_KEYS);
+	if (badKey !== null) {
+		return { ok: false, message: badKey };
+	}
+	return validateListingPackageFields(body);
+}
+
+/**
+ * Body of PUT /publisher/v1/packages/{id}/listing (Issue #1208). Same
+ * shape as create plus the optional `expectedRevision` concurrency
+ * token.
+ */
+export function validateListingUpdateRequest(
+	body: unknown,
+): ValidationResult<ListingUpdateRequest> {
+	if (!isObject(body)) {
+		return { ok: false, message: "Body must be a JSON object." };
+	}
+	const badKey = onlyKeys(body, LISTING_UPDATE_KEYS);
+	if (badKey !== null) {
+		return { ok: false, message: badKey };
+	}
+	const fields = validateListingPackageFields(body);
+	if (!fields.ok) {
+		return fields;
+	}
+	const expectedRevision = optRevision(body);
+	if (expectedRevision === null) {
+		return { ok: false, message: "Invalid expectedRevision." };
+	}
+	return {
+		ok: true,
+		value: {
+			...fields.value,
+			...(expectedRevision !== undefined ? { expectedRevision } : {}),
+		},
+	};
+}
+
+/**
+ * Body of PUT /publisher/v1/packages/{id}/version (Issue #1208): the
+ * explicit work-version operation. `version` is a SemVer or `null`
+ * (record the version as unknown); a non-monotonic change requires
+ * `correction.reason`.
+ */
+export function validateListingVersionRequest(
+	body: unknown,
+): ValidationResult<ListingVersionUpdateRequest> {
+	if (!isObject(body)) {
+		return { ok: false, message: "Body must be a JSON object." };
+	}
+	const badKey = onlyKeys(body, LISTING_VERSION_KEYS);
+	if (badKey !== null) {
+		return { ok: false, message: badKey };
+	}
+	if (!("version" in body)) {
+		return { ok: false, message: "version is required (SemVer or null)." };
+	}
+	let version: string | null;
+	if (body.version === null) {
+		version = null;
+	} else {
+		const parsed = reqString(body, "version", 200);
+		if (parsed === null || !PACKAGE_SEMVER_PATTERN.test(parsed)) {
+			return { ok: false, message: "Invalid version (SemVer 2.0 required)." };
+		}
+		version = parsed;
+	}
+	const expectedRevision = optRevision(body);
+	if (expectedRevision === null) {
+		return { ok: false, message: "Invalid expectedRevision." };
+	}
+	let correction: { reason: string } | undefined;
+	if (body.correction !== undefined) {
+		if (
+			!isObject(body.correction) ||
+			onlyKeys(body.correction, VERSION_CORRECTION_KEYS) !== null
+		) {
+			return { ok: false, message: "Invalid correction." };
+		}
+		const reason = reqString(body.correction, "reason", 500);
+		if (reason === null) {
+			return { ok: false, message: "correction.reason is required." };
+		}
+		correction = { reason };
+	}
+	return {
+		ok: true,
+		value: {
+			version,
+			...(expectedRevision !== undefined ? { expectedRevision } : {}),
+			...(correction !== undefined ? { correction } : {}),
 		},
 	};
 }

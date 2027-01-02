@@ -549,7 +549,8 @@
 			"previewLead": "Prévia de link externo; a página ainda não foi publicada.",
 			"editBack": "Voltar à edição",
 			"preview": "Revisar antes de criar",
-			"held": "Em espera"
+			"held": "Em espera",
+			"versionUnknown": "desconhecida"
 		},
 		"packages": {
 			"title": "Seus pacotes",
@@ -709,7 +710,17 @@
 			"lookupChecking": "Verificando…",
 			"lookupNone": "Nenhuma listagem existente usa este URL.",
 			"lookupFound": "Este URL já está listado:",
-			"lookupManageable": "seu — editável"
+			"lookupManageable": "seu — editável",
+			"versionSectionTitle": "Versão original",
+			"versionSectionLead": "Versão atual: {{current}}. Alterá-la é uma operação separada — as correções acima mantêm este valor.",
+			"versionNewLabel": "Nova versão",
+			"versionReasonLabel": "Motivo da correção",
+			"versionReasonRequired": "É necessário um motivo para esta alteração de versão.",
+			"versionReasonHint": "Esta alteração não é um aumento de versão, por isso é registada como correção. Indique a base, por exemplo a versão original que corrige.",
+			"versionSave": "Atualizar versão",
+			"versionSaving": "A atualizar…",
+			"versionUnknown": "desconhecida",
+			"versionUnknownCheck": "A versão original é desconhecida"
 		},
 		"links": {
 			"toggle": "Links sociais",
