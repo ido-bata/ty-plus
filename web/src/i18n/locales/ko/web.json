@@ -5,32 +5,32 @@
 		"metaOgDescription": "Adobe After Effects용 무료 오픈 소스 로컬 우선 CEP 확장입니다.",
 		"discover": {
 			"aria": "작품 찾기",
-			"eyebrow": "커뮤니티 카탈로그",
-			"title": "영상 제작에 쓸 수 있는 작품 찾기",
-			"lead": "커뮤니티가 공유하는 프리셋, 스크립트, 플러그인, 푸티지를 검색하세요. 계정이 필요 없습니다.",
-			"browse": "카탈로그 둘러보기"
+			"title": "영상 제작자를 위한 무료 플러그인",
+			"lead": "스크립트, 필터, 프리셋을 용도별로 찾아보세요. 원작자를 팔로우하거나 링크를 공유할 수 있습니다.",
+			"byGoal": "목적별",
+			"preview": "선택 영역 미리보기",
+			"software": "소프트웨어 (선택)",
+			"all": "전체"
 		},
 		"shelf": {
-			"title": "최근 공개된 작품",
-			"viewAll": "모두 보기"
+			"title": "도구 둘러보기",
+			"viewAll": "모든 도구 보기",
+			"featureTitle": "작업 영역을 레이어에 맞추기",
+			"featureBody": "Work Area from Selection은 미리보기 범위를 선택한 레이어에 맞춥니다. 패널을 설치하지 않고 After Effects에서 실행하세요."
 		},
 		"panel": {
 			"aria": "After Effects용 ty-plus",
-			"title": "After Effects로 가져오기",
-			"body": "ty-plus는 프리셋, 스크립트, 위젯을 After Effects 작업 공간 안으로 가져오는 무료 오픈소스 확장 프로그램입니다.",
-			"version": "Stable {{version}}",
+			"title": "After Effects로 작업하시나요?",
+			"body": "무료 ty-plus 패널에서 프리셋과 스크립트를 함께 관리하세요. 설치 후에는 오프라인으로 작동합니다.",
 			"download": "ty-plus 다운로드",
-			"explore": "기능 살펴보기",
-			"platforms": "Windows · macOS"
+			"explore": "After Effects 패널 살펴보기"
 		},
 		"share": {
-			"title": "작품 공유하기",
-			"body": "카탈로그의 모든 항목에는 영구 링크가 있습니다. 링크를 복사해 보내면 받는 사람이 가입 없이 작품 페이지로 바로 이동합니다."
+			"title": "제작자 링크 공유하기",
+			"body": "도구를 소개해도 파일은 다시 호스팅되지 않습니다. 재배포 전에 원본 페이지의 라이선스를 확인하세요."
 		},
 		"publish": {
-			"title": "직접 만든 작품이 있나요?",
-			"body": "직접 만든 프리셋과 도구를 공개해 다른 사람들이 찾고 재사용할 수 있게 하세요.",
-			"cta": "콘텐츠 공개하기"
+			"cta": "공개하거나 소개하기"
 		},
 		"next": {
 			"aria": "공유와 공개"
@@ -313,10 +313,15 @@
 		}
 	},
 	"catalog": {
+		"filterToggle": "필터",
+		"restored": "검색 결과를 다시 불러왔습니다",
+		"dismiss": "닫기",
+		"translated": "{{query}} 검색 결과입니다.",
+		"fallback": "정확히 일치하는 결과가 없어 {{query}} 검색 결과를 표시합니다.",
 		"aria": "카탈로그",
 		"eyebrow": "커뮤니티",
-		"title": "카탈로그",
-		"lead": "영상 작업을 위해 커뮤니티가 공유한 프리셋, 스크립트, 플러그인, 푸티지를 둘러보세요. 계정이 필요 없습니다.",
+		"title": "도구",
+		"lead": "영상 작업을 위한 프리셋, 스크립트, 플러그인과 푸티지를 용도별로 찾으세요.",
 		"metaTitle": "카탈로그 — {{name}}",
 		"metaDescription": "영상 제작 커뮤니티가 공유하는 공개 프리셋, 스크립트, 플러그인, 푸티지를 둘러보세요.",
 		"filters": {
@@ -334,22 +339,26 @@
 		},
 		"results": {
 			"showing": "{{total}}개 중 {{from}}–{{to}}개 표시",
+			"zero": "결과 0개",
+			"one": "결과 1개",
 			"title": "결과",
 			"emptyTitle": "결과 없음",
-			"emptyBody": "현재 검색 또는 필터와 일치하는 항목이 없습니다. 다른 키워드를 사용하거나 필터를 지워 보세요."
+			"emptyBody": "현재 검색 또는 필터와 일치하는 항목이 없습니다. 다른 키워드를 사용하거나 필터를 지워 보세요.",
+			"clear": "검색과 필터 지우기"
 		},
 		"states": {
 			"invalidTitle": "검색을 이해할 수 없습니다",
 			"invalidBody": "카탈로그가 검색 매개변수를 거부했습니다. 필터를 조정한 후 다시 시도하세요.",
 			"unavailableTitle": "카탈로그를 사용할 수 없습니다",
-			"unavailableBody": "지금 카탈로그에 연결할 수 없습니다. ty-plus의 로컬 기능에는 영향이 없습니다. 잠시 후 다시 시도하세요.",
-			"retry": "다시 시도"
+			"unavailableCount": "결과를 불러올 수 없습니다",
+			"unavailableBody": "검색과 필터는 그대로 유지됩니다. 연결을 확인하고 다시 시도하세요.",
+			"retry": "검색 다시 시도"
 		},
 		"pagination": {
 			"aria": "카탈로그 페이지",
 			"position": "{{pageCount}}페이지 중 {{page}}페이지",
-			"previous": "이전",
-			"next": "다음"
+			"previous": "이전 페이지",
+			"next": "다음 페이지"
 		},
 		"type": {
 			"preset": "프리셋",
@@ -358,6 +367,12 @@
 			"footage": "푸티지"
 		},
 		"detail": {
+			"acquisitionTitle": "{{type}} 가져오기",
+			"authorLabel": "작성자",
+			"publishedLabel": "게시일",
+			"licenseLabel": "라이선스",
+			"platformLabel": "플랫폼",
+			"shareHint": "이 작품 페이지만 공유하며 검색 조건과 세션은 공유하지 않습니다.",
 			"eyebrow": "카탈로그 항목",
 			"backToCatalog": "카탈로그로 돌아가기",
 			"compatibility": "호환성",
@@ -372,17 +387,20 @@
 			"usageUnverified": "이 작품에는 사용 설명 문서가 포함되어 있지 않습니다. 사용 조건을 미확인으로 간주하세요.",
 			"usageDocFailed": "사용 설명을 불러오지 못했습니다. 파일은 '세부 정보'에 그대로 표시됩니다.",
 			"compatibilityUnknown": "미기재",
-			"figureUnavailable": "그림을 불러오지 못했습니다. 파일은 '세부 정보'에 그대로 표시됩니다."
+			"figureUnavailable": "그림을 불러오지 못했습니다. 파일은 '세부 정보'에 그대로 표시됩니다.",
+			"ogDescription": "{{author}}의 {{title}} — {{purpose}}",
+			"ogDescriptionShort": "{{author}}의 {{title}}"
 		},
 		"publishLink": "내 콘텐츠 게시 및 관리",
 		"download": {
-			"requested": "다운로드를 요청했습니다. 시작되지 않으면 브라우저의 다운로드 목록을 확인하세요.",
+			"requestedTitle": "다운로드를 요청했습니다",
+			"requested": "시작되지 않으면 브라우저의 다운로드 목록을 확인하세요.",
 			"failedTitle": "다운로드 실패",
 			"failedDetail": "{{fileName}}(리비전 {{revision}})을(를) 가져오지 못했습니다. 연결을 확인하고 다시 시도하세요.",
 			"checksumMismatch": "다운로드한 파일이 공개된 체크섬 또는 크기와 일치하지 않아 저장하지 않았습니다. 다시 시도하세요.",
 			"retry": "다시 시도",
 			"preparing": "준비 중…",
-			"requestedUnverified": "다운로드를 요청했습니다. 이 브라우저는 체크섬을 검증할 수 없으므로 저장된 파일을 공개된 SHA-256과 비교하세요.",
+			"requestedUnverified": "이 브라우저는 체크섬을 검증할 수 없습니다. 파일이 저장되면 공개된 SHA-256과 비교하세요.",
 			"unavailableTitle": "다운로드를 사용할 수 없습니다",
 			"unavailableDetail": "다운로드 링크를 확인할 수 없습니다. 일시적으로 이용할 수 없을 수 있으니 다시 시도하세요.",
 			"staleTitle": "업데이트 사용 가능",
@@ -393,6 +411,51 @@
 			"copied": "링크를 복사했습니다.",
 			"manualHint": "복사에 실패했습니다. 아래 URL을 선택해 직접 복사하세요.",
 			"urlLabel": "공유 URL"
+		},
+		"listing": {
+			"relation": {
+				"author": "작성자 리스팅",
+				"third-party": "제3자 리스팅"
+			},
+			"title": "원본 출처만 제공",
+			"openReleases": "원본 릴리스 열기",
+			"openPage": "원본 페이지 열기",
+			"thirdPartyNote": "제3자가 등록한 항목입니다 — 작성자 공식 릴리스가 아닙니다.",
+			"authorNote": "신고된 작성자가 등록한 항목입니다.",
+			"supportedVersions": "지원 버전: {{versions}}",
+			"licenseScope": "라이선스 범위: {{scope}}",
+			"licenseSource": "소스",
+			"licenseBinary": "바이너리",
+			"canonicalLink": "정식 배포 페이지"
+		},
+		"dispute": {
+			"toggle": "이 항목의 문제 신고",
+			"title": "문제 신고",
+			"body": "정정 요청, 소유권 주장, 무단 재배포 신고는 운영자가 검토합니다. 접수 번호가 발급됩니다 — 참고용으로 보관하세요.",
+			"kindLabel": "신고 유형",
+			"kinds": {
+				"correction": "정정",
+				"owner-management": "소유권/관리 요청",
+				"unauthorized-redistribution": "무단 재배포"
+			},
+			"claimantNameLabel": "이름",
+			"replyToLabel": "회신 연락처",
+			"replyToHint": "이메일 주소 또는 연락 가능한 https:// URL.",
+			"evidenceLabel": "증거 또는 링크",
+			"detailLabel": "상세 내용",
+			"submit": "신고 제출",
+			"submitting": "제출 중…",
+			"received": "신고가 접수되었습니다. 접수 번호는 {{receipt}}입니다.",
+			"errors": {
+				"replyTo": "이메일 주소 또는 https:// URL을 입력하세요."
+			}
+		},
+		"workLinks": {
+			"authorProfile": "{{provider}}의 작성자",
+			"postOn": "{{provider}} 게시물",
+			"announcements": "공지",
+			"like": "좋아요",
+			"repost": "리포스트"
 		}
 	},
 	"dashboard": {
@@ -437,9 +500,60 @@
 			"published": "게시됨",
 			"revoked": "취소됨"
 		},
+		"workspace": {
+			"newSubmission": "새 등록",
+			"publicTools": "공개 도구",
+			"packagesLead": "패키지를 선택해 버전 기록을 확인하세요.",
+			"noMatch": "일치하는 패키지가 없습니다.",
+			"all": "전체",
+			"searchPackages": "패키지 검색",
+			"package": "이미지 / 패키지",
+			"status": "상태",
+			"version": "현재 버전",
+			"updated": "업데이트",
+			"actions": "작업",
+			"copyPublicUrl": "{{title}} 공개 링크 복사",
+			"openPublic": "공개 페이지 열기",
+			"versionHistory": "버전 기록",
+			"checksum": "SHA-256",
+			"released": "공개일",
+			"source": "출처",
+			"files": "파일",
+			"access": "접근",
+			"newVersion": "새 버전",
+			"listingVisibility": "목록 공개 상태",
+			"listingVisibilityHint": "철회하면 목록과 릴리스가 카탈로그에서 제거됩니다.",
+			"relationshipLead": "등록할 작품을 누가 만들었나요?",
+			"relationshipLabel": "작품과의 관계",
+			"own": "내 작품",
+			"ownHint": "직접 만든 파일과 사용 조건을 공유합니다.",
+			"introduce": "다른 사람의 작품 · 원본 소개",
+			"introduceHint": "파일 복사 없이 제작자 페이지를 연결합니다.",
+			"redistribute": "다른 사람의 작품 · 재배포",
+			"redistributeHint": "파일 호스팅에는 허가 또는 라이선스가 필요합니다.",
+			"adminOnly": "외부 작품 소개는 관리자만 할 수 있습니다.",
+			"continue": "계속",
+			"noRequest": "선택에 따라 다음 입력 항목이 정해지며 아직 전송되지 않습니다.",
+			"back": "뒤로",
+			"authorListing": "내 작품의 외부 페이지 등록",
+			"sourceOnly": "원본 링크만",
+			"presenter": "소개자: {{name}}",
+			"unspecified": "미지정",
+			"openSource": "원본 열기",
+			"lookupRequired": "계속하기 전에 중복을 확인하세요.",
+			"introduceTitle": "다른 사람의 작품 소개",
+			"introduceLead": "파일을 호스팅하지 않고 제작자 페이지를 소개합니다.",
+			"sourceCheck": "원본, 제작자 및 중복 확인",
+			"previewTitle": "만들기 전 확인",
+			"previewLead": "외부 링크 미리보기이며 아직 공개되지 않았습니다.",
+			"editBack": "수정으로 돌아가기",
+			"preview": "만들기 전 확인",
+			"held": "보류 중",
+			"versionUnknown": "알 수 없음"
+		},
 		"packages": {
 			"title": "내 패키지",
-			"empty": "아직 패키지가 없습니다. 아래에서 첫 패키지를 게시하세요.",
+			"empty": "아직 패키지가 없습니다. 새 등록을 시작해 만들어 보세요.",
 			"refresh": "새로고침",
 			"refreshing": "새로고침 중…",
 			"versionLabel": "v{{version}}",
@@ -464,7 +578,7 @@
 			"tagLatestHint": "Leave empty to sync the latest release."
 		},
 		"revoke": {
-			"open": "취소",
+			"open": "게재 중단 확인…",
 			"cancel": "취소하기",
 			"warning": "취소는 영구적입니다. 패키지가 카탈로그에서 사라지고 이 패키지 ID는 재사용할 수 없습니다.",
 			"attestation": "이 콘텐츠에 대한 권리를 보유하고 있으며 서비스 약관에 따라 취소하는 데 동의합니다.",
@@ -546,6 +660,91 @@
 			"licenseUrlLabel": "라이선스 URL",
 			"rootPathLabel": "ZIP 안의 폴더",
 			"rootPathHint": "선택 사항. 파일이 아카이브 안의 하나의 상위 폴더에 모여 있을 때 지정합니다."
+		},
+		"listingSection": {
+			"title": "외부 정식 리스팅"
+		},
+		"listing": {
+			"formLabel": "외부 리스팅 양식",
+			"editFormLabel": "외부 리스팅 편집",
+			"title": "외부 배포 등록",
+			"editTitle": "리스팅 편집",
+			"lead": "ty-plus 외부에 있는 HTTPS 배포 URL을 등록합니다. 카탈로그는 해당 주소로 연결되며 파일은 여기 호스팅되지 않습니다. 게시 시 현재 약관에 대한 동의가 기록됩니다.",
+			"editLead": "이 리스팅의 메타데이터와 내용을 교체합니다. 다시 게시하면 새 동의 기록이 생성됩니다.",
+			"editToggle": "리스팅 세부 정보 편집",
+			"submit": "리스팅 초안 만들기",
+			"submitting": "만드는 중…",
+			"save": "리스팅 저장",
+			"saving": "저장 중…",
+			"relationLabel": "리스팅 관계",
+			"relationAuthor": "작성자 — 내가 원저자입니다",
+			"relationThirdParty": "제3자 — 타인의 작품을 소개합니다",
+			"originalAuthorLabel": "원저자",
+			"authorUrlLabel": "작성자 URL",
+			"presenterNameLabel": "게시자 이름",
+			"presenterUrlLabel": "게시자 URL",
+			"canonicalUrlLabel": "정식 배포 URL",
+			"purposeLabel": "목적",
+			"supportedVersionsLabel": "지원 버전",
+			"targetLabel": "대상 레이블",
+			"targetUrlLabel": "대상 URL",
+			"targetEnvironmentLabel": "대상 환경",
+			"targetInstallNotesLabel": "설치 안내",
+			"licenseAppliesToSource": "라이선스가 소스에 적용됨",
+			"licenseAppliesToBinary": "라이선스가 배포 바이너리에 적용됨",
+			"agreeHint": "제출하면 <1>제출 정책</1>과 <2>이용약관</2>에 동의하는 것으로 간주되며 이 게시의 동의 기록이 저장됩니다.",
+			"errors": {
+				"required": "필수 항목입니다",
+				"httpsUrl": "https://로 시작하는 전체 URL을 입력하세요."
+			},
+			"lookupButton": "중복 확인",
+			"existingHeading": "이미 등록된 작품이 있다면",
+			"newHeading": "일치하는 작품이 없다면",
+			"duplicateHelp": "이미 등록되어 있나요? 새로 등록하지 말고 기존 페이지를 공유해 주세요.",
+			"newSourceHelp": "일치하는 항목이 없나요? 직접 작성한 소개와 원본 링크로 계속하세요.",
+			"introConsent": "등록 정책에 동의하며 공유 권한이 있는 정보만 제출합니다.",
+			"sourceNote": "원본의 파일, 이미지, 텍스트는 복사되지 않으며 업데이트도 자동으로 동기화되지 않습니다.",
+			"creatorPreview": "작성자 미리보기",
+			"publicPreview": "공개 화면 예시",
+			"lookupChecking": "확인 중…",
+			"lookupNone": "이 URL을 사용하는 기존 리스팅이 없습니다.",
+			"lookupFound": "이 URL은 이미 리스팅되어 있습니다:",
+			"lookupManageable": "내 리스팅 — 편집 가능",
+			"versionSectionTitle": "원본 버전",
+			"versionSectionLead": "현재 버전: {{current}}. 변경은 별도 작업입니다. 위의 수정 사항은 이 값을 유지합니다.",
+			"versionNewLabel": "새 버전",
+			"versionReasonLabel": "정정 사유",
+			"versionReasonRequired": "이 버전 변경에는 사유가 필요합니다.",
+			"versionReasonHint": "버전 증가가 아니므로 정정으로 기록됩니다. 정정 대상인 원본 릴리스 등 근거를 입력하세요.",
+			"versionSave": "버전 업데이트",
+			"versionSaving": "업데이트 중…",
+			"versionUnknown": "알 수 없음",
+			"versionUnknownCheck": "원본 버전은 알 수 없습니다"
+		},
+		"links": {
+			"toggle": "SNS 링크",
+			"formLabel": "작성자 SNS 링크",
+			"hint": "작성자 프로필과 공지 게시물(X, Bluesky, GitHub)을 연결합니다. 공개 카탈로그 페이지에 표시되며, 빈 목록을 저장하면 모든 링크가 제거됩니다.",
+			"loading": "링크 불러오는 중…",
+			"empty": "아직 링크가 없습니다.",
+			"kindLabel": "종류",
+			"providerLabel": "제공자",
+			"urlLabel": "URL",
+			"versionLabel": "버전(선택)",
+			"versionHint": "SemVer 태그 — 이 버전이 최신인 동안만 게시물이 표시됩니다.",
+			"remove": "삭제",
+			"addProfile": "프로필 추가",
+			"addAnnouncement": "공지 추가",
+			"save": "링크 저장",
+			"saving": "저장 중…",
+			"saved": "링크를 저장했습니다.",
+			"kinds": {
+				"author-profile": "작성자 프로필",
+				"announcement": "공지 게시물"
+			},
+			"errors": {
+				"emptyUrl": "모든 링크에 URL이 필요합니다."
+			}
 		}
 	},
 	"policies": {
@@ -587,6 +786,10 @@
 				"contact": {
 					"title": "Contact",
 					"body": "Questions about these terms can be raised in <4>GitHub Issues</4>."
+				},
+				"externalListings": {
+					"title": "외부 리스팅",
+					"body": "일부 카탈로그 항목은 ty-plus에서 파일을 호스팅하지 않고 외부 HTTPS 배포 페이지로 연결됩니다. 이러한 리스팅의 배포 파일에 대해 ty-plus는 호스팅, 검사, 검증을 수행하지 않습니다. 신고된 라이선스 범위와 작성자/제3자 관계는 게시자의 진술이며 검증된 사실이 아닙니다. 정정, 소유권 주장, 무단 재배포를 포함한 문제는 항목 페이지의 이의 제기 양식을 통해 신고할 수 있으며, 신고 시 접수 번호가 발급됩니다. 운영자는 이 약관 또는 <3>제출 정책</3>을 위반하는 리스팅을 일시 보류하거나 삭제할 수 있습니다."
 				}
 			}
 		},

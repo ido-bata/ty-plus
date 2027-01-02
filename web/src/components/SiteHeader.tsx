@@ -1,4 +1,4 @@
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link, useRouterState, useSearch } from "@tanstack/react-router";
 import { Button, cx, IconButton, ListSelect } from "@ty-plus/ui";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -9,9 +9,11 @@ import {
 	type WebLocale,
 	webLocaleName,
 } from "../i18n";
-import { NAV_LINKS, SITE } from "../lib/site";
-import { container } from "../styles/layout";
-import { SiteMark } from "./SiteMark";
+import { authClient } from "../lib/api/auth";
+import { parseCatalogRouteSearch } from "../lib/catalog/presentation/search";
+import { NAV_LINKS } from "../lib/site";
+import { CatalogSearch } from "./CatalogSearch";
+import { SiteLogo } from "./SiteMark";
 
 const MENU_ID = "site-menu";
 
@@ -22,17 +24,64 @@ const header = css({
 	borderBottomWidth: "hairline",
 	borderBottomStyle: "solid",
 	borderBottomColor: "border.subtle",
-	backgroundColor:
-		"color-mix(in srgb, var(--ty-surface-panel) 85%, transparent)",
-	backdropFilter: "blur(12px)",
-	// Measurement pass: render the menu inline, unstyled, for one frame.
+	backgroundColor: "surface.panel",
+	// Measurement pass: render the menu inline, unstyled.
 	"&.is-measuring, &.is-measuring *": { transition: "none" },
+	"&.is-measuring [data-header-inner], &.is-wide [data-header-inner]": {
+		flexWrap: "nowrap",
+	},
+	"&.is-wide [data-site-nav], &.is-measuring [data-site-nav]": {
+		flex: "1 0 auto",
+		marginInlineStart: "1rem",
+	},
+	"&.is-wide [data-site-menu], &.is-measuring [data-site-menu]": {
+		flex: "1 0 auto",
+	},
+	"&.is-wide [data-panel-link], &.is-measuring [data-panel-link]": {
+		marginInlineStart: "auto",
+	},
+	"&.is-wide [data-header-search], &.is-measuring [data-header-search]": {
+		marginInlineStart: "2rem",
+	},
+	"&[data-home].is-wide [data-site-nav], &[data-home].is-measuring [data-site-nav]":
+		{
+			marginInlineStart: "2rem",
+		},
+	"&.is-measuring [data-collapsed-only], &.is-wide [data-collapsed-only]": {
+		display: "none",
+	},
+	"&.is-measuring [data-header-search]": {
+		display: "block",
+		order: 0,
+		flex: "1 1 16rem",
+	},
+	"&:not(.is-wide):not(.is-measuring) [data-header-search]": {
+		display: "none",
+	},
+	"&:not(.is-wide):not(.is-measuring) [data-header-search][data-catalog]": {
+		display: "block",
+		order: 3,
+		flexBasis: "100%",
+		maxWidth: "none",
+		paddingBlockEnd: "0.75rem",
+	},
+	"&:not(.is-wide):not(.is-measuring) [data-site-nav]": {
+		order: 1,
+		marginInlineStart: 0,
+	},
+	"&:not(.is-wide):not(.is-measuring) [data-publisher]": {
+		marginInlineStart: "auto",
+	},
+	"&[data-catalog]:not(.is-wide) [data-site-menu]": {
+		insetBlockStart: "7rem",
+		maxBlockSize: "calc(100dvh - 8rem)",
+	},
 	"&.is-measuring [data-site-menu]": {
 		position: "static",
 		display: "flex",
 		flexDirection: "row",
 		alignItems: "center",
-		gap: "0.25rem",
+		gap: "1.5rem",
 		inlineSize: "auto",
 		maxInlineSize: "none",
 		blockSize: "auto",
@@ -50,17 +99,12 @@ const header = css({
 	},
 	// Wide layout: inline navigation, hide the collapsed trigger.
 	"&.is-wide [data-menu-button]": { display: "none" },
-	"&:not(.is-wide) [data-header-cta]": { display: "none" },
-	// The measuring pass simulates the wide layout, where the CTA is
-	// visible — hiding it would underestimate the row width and flip the
-	// layout to wide while the CTA still overflows the header.
-	"&.is-measuring [data-header-cta]": { display: "contents" },
 	"&.is-wide [data-site-menu]": {
 		position: "static",
 		display: "flex",
 		flexDirection: "row",
 		alignItems: "center",
-		gap: "0.25rem",
+		gap: "1.5rem",
 		inlineSize: "auto",
 		maxInlineSize: "none",
 		blockSize: "auto",
@@ -78,29 +122,26 @@ const header = css({
 
 const headerInner = css({
 	display: "flex",
+	flexWrap: "wrap",
 	alignItems: "center",
-	justifyContent: "space-between",
 	gap: "1rem",
-	height: "4rem",
-});
-
-const logo = css({
-	display: "inline-flex",
-	alignItems: "center",
-	gap: "0.5rem",
-	paddingBlock: "0.375rem",
-	marginBlock: "-0.375rem",
-	fontWeight: "semibold",
-	fontSize: "text-body",
-	color: "text.primary",
-	textDecoration: "none",
-	letterSpacing: "tight",
+	minHeight: { base: "3.5rem", md: "4rem" },
+	width: "calc(100% - 2rem)",
+	maxWidth: "75rem",
+	marginInline: "auto",
 });
 
 const nav = css({
 	display: "flex",
 	alignItems: "center",
 	gap: "0.25rem",
+	marginInlineStart: "auto",
+});
+
+const headerSearch = css({
+	flex: "1 1 16rem",
+	minWidth: "10rem",
+	maxWidth: "26.5625rem",
 });
 
 const menuListBase = css({
@@ -114,8 +155,9 @@ const menuListBase = css({
 
 const menuLink = css({
 	display: "flex",
+	minWidth: "max-content",
 	alignItems: "center",
-	padding: "0.5rem 0.75rem",
+	paddingBlock: "0.5rem",
 	borderRadius: "shell-sm",
 	fontSize: "sm",
 	fontWeight: "medium",
@@ -168,8 +210,30 @@ export function SiteHeader() {
 	const menuRef = useRef<HTMLUListElement | null>(null);
 	const reopenRef = useRef(false);
 	const [isWide, setIsWide] = useState(false);
+	const [signedIn, setSignedIn] = useState(false);
 	const pathname = useRouterState({ select: (s) => s.location.pathname });
 	const locationHref = useRouterState({ select: (s) => s.location.href });
+	const rawSearch = useSearch({ strict: false });
+	const onCatalog = pathname === "/catalog" || pathname === "/catalog/";
+	const showCatalogSearch = onCatalog || pathname.startsWith("/catalog/");
+	const catalogSearch = onCatalog ? parseCatalogRouteSearch(rawSearch) : {};
+
+	useEffect(() => {
+		let live = true;
+		if (pathname !== "/dashboard" && pathname !== "/dashboard/") {
+			void authClient.getSession().then(
+				(principal) => {
+					if (live) setSignedIn(Boolean(principal));
+				},
+				() => {
+					if (live) setSignedIn(false);
+				},
+			);
+		}
+		return () => {
+			live = false;
+		};
+	}, [pathname]);
 
 	// Client-side navigation must dismiss the collapsed popover — an open
 	// menu left over the destination page is a dead end for pointer users.
@@ -202,46 +266,50 @@ export function SiteHeader() {
 		const menu = menuRef.current;
 		if (!header || !inner || !menu) return;
 
-		let raf = 0;
+		let disposed = false;
 
 		const measure = () => {
-			cancelAnimationFrame(raf);
-			raf = requestAnimationFrame(() => {
-				// An open popover lives in the top layer, so it never
-				// contributes to the header's scrollWidth. Hide it for one
-				// frame so the inline row can be measured naturally, then
-				// restore the open state before paint.
-				const wasOpen = menu.matches(":popover-open");
-				if (wasOpen) menu.hidePopover();
+			if (disposed) return;
+			const wasOpen = menu.matches(":popover-open");
+			if (wasOpen) menu.hidePopover();
 
-				// Render the row inline (button hidden, menu in flow) for one
-				// frame to measure the natural width, then decide.
-				header.classList.add("is-measuring");
-				const fits = inner.scrollWidth <= inner.clientWidth;
-				header.classList.remove("is-measuring");
+			header.classList.add("is-measuring");
+			const fits = inner.scrollWidth <= inner.clientWidth;
+			header.classList.remove("is-measuring");
 
-				if (wasOpen) menu.showPopover();
+			if (wasOpen) menu.showPopover();
 
-				// Widening while the popover is open: remember to reopen it
-				// when the layout narrows again. Kept outside the state
-				// updater so the updater stays pure.
-				if (fits && wasOpen) {
-					reopenRef.current = true;
-				}
-				setIsWide(fits);
-			});
+			if (fits && wasOpen) {
+				reopenRef.current = true;
+			}
+			setIsWide(fits);
 		};
 
-		const observer = new ResizeObserver(measure);
+		let lastWidth = 0;
+		const observer = new ResizeObserver(() => {
+			const width = inner.clientWidth;
+			const shrinking = width < lastWidth;
+			lastWidth = width;
+			if (shrinking && !header.classList.contains("is-wide")) return;
+			measure();
+		});
 		observer.observe(header);
+		observer.observe(inner);
 		observer.observe(menu);
+		const mutations = new MutationObserver(measure);
+		mutations.observe(inner, {
+			childList: true,
+			subtree: true,
+			characterData: true,
+		});
 		// Re-measure once web fonts finish loading.
 		document.fonts?.ready.then(measure).catch(() => {});
 		measure();
 
 		return () => {
-			cancelAnimationFrame(raf);
+			disposed = true;
 			observer.disconnect();
+			mutations.disconnect();
 		};
 	}, []);
 
@@ -249,19 +317,21 @@ export function SiteHeader() {
 		<header
 			ref={headerRef}
 			className={cx(header, isWide ? "is-wide" : "is-collapsed")}
+			data-catalog={showCatalogSearch ? "" : undefined}
+			data-home={pathname === "/" ? "" : undefined}
 		>
-			<div
-				ref={innerRef}
-				className={cx(container({ size: "content" }), headerInner)}
-			>
-				<Link to="/" className={logo}>
-					<SiteMark
-						className={css({ inlineSize: "1.25rem", blockSize: "1.25rem" })}
-					/>
-					<span>{SITE.name}</span>
-				</Link>
-
-				<nav className={nav} aria-label={t("chrome:nav.primary")}>
+			<div ref={innerRef} data-header-inner className={headerInner}>
+				<SiteLogo />
+				{pathname !== "/" ? (
+					<div
+						className={headerSearch}
+						data-header-search
+						data-catalog={showCatalogSearch ? "" : undefined}
+					>
+						<CatalogSearch search={catalogSearch} />
+					</div>
+				) : null}
+				<nav className={nav} data-site-nav aria-label={t("chrome:nav.primary")}>
 					<IconButton
 						data-menu-button
 						size="lg"
@@ -291,22 +361,31 @@ export function SiteHeader() {
 						popover={isWide ? undefined : "auto"}
 					>
 						{NAV_LINKS.map((link) => (
-							<li key={link.to}>
+							<li
+								key={link.to}
+								data-collapsed-only={"collapsedOnly" in link ? "" : undefined}
+							>
 								<Link
 									to={link.to}
 									className={menuLink}
-									aria-current={
-										pathname === link.to || pathname.startsWith(`${link.to}/`)
-											? "page"
-											: undefined
-									}
+									aria-current={pathname === link.to ? "page" : undefined}
 								>
 									{t(link.labelKey)}
 								</Link>
 							</li>
 						))}
+						{pathname !== "/" && !showCatalogSearch ? (
+							<li data-collapsed-only>
+								<CatalogSearch />
+							</li>
+						) : null}
+						<li data-panel-link>
+							<Link to="/download" className={menuLink}>
+								{t("chrome:nav.panel")}
+							</Link>
+						</li>
 						<li>
-							<div className={css({ inlineSize: "10rem" })}>
+							<div className={css({ inlineSize: "7rem" })}>
 								<ListSelect
 									aria-label={t("chrome:languageLabel")}
 									uiSize="sm"
@@ -320,12 +399,12 @@ export function SiteHeader() {
 							</div>
 						</li>
 					</ul>
-					<span data-header-cta>
-						<Button as={Link} to="/download" uiSize="sm">
-							{t("chrome:nav.download")}
-						</Button>
-					</span>
 				</nav>
+				<div data-publisher>
+					<Button as={Link} to="/dashboard" variant="default" uiSize="lg">
+						{t(signedIn ? "chrome:nav.dashboard" : "chrome:nav.publishers")}
+					</Button>
+				</div>
 			</div>
 		</header>
 	);

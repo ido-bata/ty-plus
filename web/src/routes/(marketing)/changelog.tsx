@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Badge, Button, cx, Notice } from "@ty-plus/ui";
 import { Trans, useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
+import { SiteMain } from "../../components/SiteMain";
 import { i18n } from "../../i18n";
 import { formatPublishedDate } from "../../lib/catalog/presentation/format";
 import { releaseExcerpt } from "../../lib/release-excerpt";
@@ -152,7 +153,7 @@ function ChangelogPage() {
 	})).filter((c) => c.releases.length > 0);
 
 	return (
-		<main>
+		<SiteMain>
 			<header
 				className={cx(
 					container({ size: "content" }),
@@ -259,6 +260,6 @@ function ChangelogPage() {
 					</p>
 				</div>
 			</section>
-		</main>
+		</SiteMain>
 	);
 }

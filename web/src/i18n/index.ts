@@ -37,6 +37,7 @@ export const WEB_LOCALES = [
 export type WebLocale = (typeof WEB_LOCALES)[number];
 
 const DEFAULT_WEB_LOCALE: WebLocale = "en";
+let localeSelected = false;
 
 const LOCALE_STORAGE_KEY = "ty-plus.web.locale";
 
@@ -105,6 +106,8 @@ void i18n.use(initReactI18next).init({
 });
 
 export function applyStoredWebLocale(): void {
+	if (localeSelected) return;
+	localeSelected = true;
 	const locale = detectWebLocale();
 	if (locale !== i18n.language) {
 		void i18n.changeLanguage(locale);
@@ -115,6 +118,7 @@ export function applyStoredWebLocale(): void {
 }
 
 export function setWebLocale(locale: WebLocale): void {
+	localeSelected = true;
 	try {
 		window.localStorage.setItem(LOCALE_STORAGE_KEY, locale);
 	} catch {

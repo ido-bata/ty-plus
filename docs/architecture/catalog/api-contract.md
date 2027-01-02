@@ -43,9 +43,11 @@
 | `platform` | string | なし | エントリの `platforms` のいずれかと完全一致 |
 | `limit` | integer | 50 | 1〜100。範囲外は `400 invalid_parameter` |
 | `offset` | integer | 0 | 0以上。範囲外は `400 invalid_parameter` |
+| `include` | string | なし | カンマ区切りtoken。`external-listings` を含むと外部正規リスティングentry（`files: []` + `listing`）を検索・詳細の対象に含める。省略時はそれらを除外し、詳細は未知contentと区別しない404を返す。詳細endpoint（`GET /catalog/v1/contents/{contentId}`）も同じtokenを受理する |
 
 - 定義外のquery parameterは無視する（v1内の前方互換のため）。
 - 順序は `publishedAt` の降順。同値は `contentId` の昇順で固定する。
+- `total` は返却されるitemsの件数と一致する。外部リスティングを除外した応答では、除外分を `total` にも含めない。
 - 応答は `{ "items": CatalogEntry[], "total": number, "limit": number, "offset": number }`。
 
 ## archive ライフサイクル（publisher面、Issue #1030 / #1036）
@@ -72,6 +74,32 @@ publish / revoke / ingest が重なっても archive object の所有境界と�
 - `idx_packages_published_content` は `status='published'` のcontentIdに対する部分UNIQUE index。同一contentIdへの並行publishは高々1つだけcommitでき、敗者は制約違反で `409 conflict` となり、自分のoperationが確保したobjectだけを回収する。
 - `content_sequences` はcontentIdごとの単調revision counter。`allocateRevision` は `INSERT ... ON CONFLICT DO UPDATE` でatomicに採番するため、並行publishは必ず異なるrevision keyを受け取り、互いの `assets/<contentId>/r{n}/` objectをput/deleteし合うことがない。
 - `package_assets` はpackageが確保したpublished-asset object key（commit済みrevisionとin-flightのpending key）の所有registry。revoke sweepはこのregistryに登録されたkeyと、当該packageIdの決定的なstaging keyのみを削除対象とし、他packageのin-flight publish objectを決して回収しない。publish側はcommit失敗時に自分のclaimを解放する。
+
+## 外部正規リスティング（Issue #1188）
+
+外部正規リスティングは、ty-plus がファイルをホストせず、正規の HTTPS 配布 URL へ誘導するだけの公開エントリ。wire契約の詳細は ADR-0009 §4 追補と `schema/` の `defs/listing/`（create/update/versionUpdate/lookupResponse）/ `dispute-*` / `consent-record` が正本。
+
+- catalog entry は optional `listing` を持ち、その場合 `files` は空配列。`files` と `listing` の同時存在・両方欠落は契約違反としてクライアントはentry全体を拒否してよい。
+- 読み取り面は後方互換のため **opt-in** とする。`include=external-listings` を指定しない `/catalog/v1/contents`（検索）ではリスティングentryはitemsにも `total` にも含めず、`/contents/{contentId}`（詳細）は未知contentと区別しない `404 content_not_found` を返す。これにより `files` 非空を前提にする既存クライアント（Rust/CEPのcatalog client等）は従来どおりarchive entryだけを扱う。opt-inした詳細は `listing` を含むentryを返すが、`/download`・`/assets/*` は引き続き `404 content_not_found`（リスティングはbytesを持たない）。
+- `listing` エントリでも `/download`・`/assets/*` は archive entry と同じく `404 content_not_found`。公開判定（draft/revoked/held/未知は区別しない404）は変更しない。`held`（admin保留）は公開投影から除外される一時状態であり、status は `published` のまま。
+- 公開 `listing` は `relation`（`author|third-party` の申告値）・`presenter*`・`canonicalUrl`・`purpose`・`supportedVersions`・`targets[]`・`licenseScope` のみを含み、内部 subject・license全文・申立情報は含まない。
+- 異議申立て（`POST /publisher/v1/disputes`、receipt照会 `GET /publisher/v1/disputes/{receiptNumber}`）は認証不要のpublisher面endpointであり、本 `/catalog/v1` 読み取り契約には含まれない。intakeはクライアントIPごとに直近24時間で既定5件まで（`cf-connecting-ip` → `x-forwarded-for` 先頭の順で判定、`PublisherConfig.disputeIntakeDailyLimitPerIp` で変更可）。上限超過は `429 rate_limited`。永続化するのは鍵付きhash（`ip_hash`列）のみで、生IPは保存しない。receipt応答は従来どおり最小形で、hashを含まない。
+
+### 作品versionと掲載revision（Issue #1208）
+
+外部リスティングの作品version（原典のSemVer）とcatalog revision（掲載の改訂marker）は別の系列。publisher面の操作契約は ADR-0009 §4 追補が正本で、要点は次のとおり。
+
+- `PUT /publisher/v1/packages/{packageId}/listing` は訂正経路。`version` は記録値と一致する場合のみ許容し、異なる値は `409 conflict`。`expectedRevision` が公開revisionと一致しない場合も `409 conflict`。同一内容の再送は revision・同意記録を増やさない no-op の `200` で、実変更時のみ revision を採番して同意記録を追記する。
+- `PUT /publisher/v1/packages/{packageId}/version` が唯一の作品version変更経路。SemVer増加は通常update、後退・`null`（不明化）は `correction.reason` 必須の訂正。同意記録の `versionChange`（from/to/kind/reason）で通常の版後退と区別する。
+- `version` 省略のリスティング作成は原典version不明を意味し、wireの `PackageRecord.version`・同意記録の `workVersion`・catalog投影のいずれにもplaceholderを出さない。
+
+## 作者SNSリンク（Issue #1190）
+
+catalog entry の optional `authorProfile`（1件）と `announcements`（配列）は、作者が登録したSNSリンクの公開射影。`provider`（`x | bluesky | github`）と正規化 https URL のみを含み、account・内部IDは含まない。`third-party` リスティングのentryには現れない。
+
+- 管理はpublisher面の `PUT/GET /publisher/v1/packages/{packageId}/links`（package所有者またはadmin）と `PUT/GET /publisher/v1/contents/{contentId}/links`（公式作品、adminのみ）。いずれも `{links: [...]}` の全体置換で、`{links: []}` が作者の削除経路。応答は `workLinksResponse.schema.json` の保存レコード一覧。
+- wire検証の正本は `services/catalog/src/contract/work-links.ts`。provider+kind ごとのURL allowlist、announcement↔profile のaccount一致、SemVer `version` tag、件数上限をserver側で強制する。JSON Schema（`defs/sns/workLinks*.schema.json`）はenvelopeのみを規定する。
+- version付きannouncementは公開中の作品versionと一致する場合のみ投影し、公式作品（SemVerなし）ではversionなしannouncementのみ投影する。
 
 ## エラー契約
 

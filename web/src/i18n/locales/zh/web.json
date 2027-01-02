@@ -5,32 +5,32 @@
 		"metaOgDescription": "免费、开源、本地优先的 Adobe After Effects CEP 扩展。",
 		"discover": {
 			"aria": "查找作品",
-			"eyebrow": "社区目录",
-			"title": "寻找视频制作作品",
-			"lead": "搜索社区分享的预设、脚本、插件和素材。无需账户。",
-			"browse": "浏览目录"
+			"title": "面向视频创作者的免费插件",
+			"lead": "按用途查找脚本、滤镜或预设。关注原作者或分享链接。",
+			"byGoal": "按用途",
+			"preview": "预览所选内容",
+			"software": "软件（可选）",
+			"all": "全部"
 		},
 		"shelf": {
-			"title": "最近发布",
-			"viewAll": "查看全部"
+			"title": "浏览工具",
+			"viewAll": "查看所有工具",
+			"featureTitle": "让工作区适配图层",
+			"featureBody": "Work Area from Selection 将预览范围调整为所选图层。在 After Effects 中运行，无需安装面板。"
 		},
 		"panel": {
 			"aria": "适用于 After Effects 的 ty-plus",
-			"title": "带入 After Effects",
-			"body": "ty-plus 是一款免费开源扩展，把预设、脚本和小组件带入你的 After Effects 工作区。",
-			"version": "Stable {{version}}",
+			"title": "正在使用 After Effects？",
+			"body": "使用免费的 ty-plus 面板集中管理预设和脚本。安装后可离线使用。",
 			"download": "下载 ty-plus",
-			"explore": "了解功能",
-			"platforms": "Windows · macOS"
+			"explore": "了解 After Effects 面板"
 		},
 		"share": {
-			"title": "分享作品",
-			"body": "目录中的每个条目都有固定链接。复制并发送给他人——对方无需注册即可直达作品页面。"
+			"title": "分享创作者链接",
+			"body": "介绍工具不会重新托管其文件。重新分发前请查看原始页面上的许可证。"
 		},
 		"publish": {
-			"title": "做了自己的作品？",
-			"body": "发布你自己的预设和工具，让其他人能够找到并复用。",
-			"cta": "发布内容"
+			"cta": "发布或介绍"
 		},
 		"next": {
 			"aria": "分享与发布"
@@ -313,10 +313,15 @@
 		}
 	},
 	"catalog": {
+		"filterToggle": "筛选",
+		"restored": "搜索结果已恢复",
+		"dismiss": "关闭",
+		"translated": "显示 {{query}} 的搜索结果。",
+		"fallback": "没有完全匹配的结果，现显示 {{query}} 的搜索结果。",
 		"aria": "目录",
 		"eyebrow": "社区",
-		"title": "目录",
-		"lead": "浏览社区为视频工作分享的预设、脚本、插件和素材。无需账户。",
+		"title": "工具",
+		"lead": "按用途查找适用于视频制作的预设、脚本、插件和素材。",
 		"metaTitle": "目录 — {{name}}",
 		"metaDescription": "浏览视频制作社区分享的公开预设、脚本、插件和素材。",
 		"filters": {
@@ -334,16 +339,20 @@
 		},
 		"results": {
 			"showing": "显示第 {{from}}–{{to}} 条，共 {{total}} 条",
+			"zero": "0 条结果",
+			"one": "1 条结果",
 			"title": "结果",
 			"emptyTitle": "没有结果",
-			"emptyBody": "没有符合当前搜索或筛选条件的项目。请尝试其他关键词或清除筛选。"
+			"emptyBody": "没有符合当前搜索或筛选条件的项目。请尝试其他关键词或清除筛选。",
+			"clear": "清除搜索和筛选"
 		},
 		"states": {
 			"invalidTitle": "无法理解搜索条件",
 			"invalidBody": "目录拒绝了搜索参数。请调整筛选条件后重试。",
 			"unavailableTitle": "目录不可用",
-			"unavailableBody": "目录暂时无法访问。ty-plus 的本地功能不受影响——请稍后重试。",
-			"retry": "重试"
+			"unavailableCount": "无法获取结果",
+			"unavailableBody": "搜索和筛选条件保持不变。请检查网络连接后重试。",
+			"retry": "重试搜索"
 		},
 		"pagination": {
 			"aria": "目录页面",
@@ -358,6 +367,12 @@
 			"footage": "素材"
 		},
 		"detail": {
+			"acquisitionTitle": "获取此{{type}}",
+			"authorLabel": "作者",
+			"publishedLabel": "发布日期",
+			"licenseLabel": "许可证",
+			"platformLabel": "平台",
+			"shareHint": "仅分享此作品页面，搜索条件和会话不会被分享。",
 			"eyebrow": "目录条目",
 			"backToCatalog": "返回目录",
 			"compatibility": "兼容性",
@@ -372,17 +387,20 @@
 			"usageUnverified": "此作品未附带使用说明文档——请将使用条件视为未经验证。",
 			"usageDocFailed": "无法加载使用说明——该文件仍列在“详情”中。",
 			"compatibilityUnknown": "未注明",
-			"figureUnavailable": "图片加载失败——该文件仍列在“详情”中。"
+			"figureUnavailable": "图片加载失败——该文件仍列在“详情”中。",
+			"ogDescription": "{{author}} 的 {{title}} — {{purpose}}",
+			"ogDescriptionShort": "{{author}} 的 {{title}}"
 		},
 		"publishLink": "发布或管理自己的内容",
 		"download": {
-			"requested": "已请求下载——如果没有开始，请查看浏览器的下载列表。",
+			"requestedTitle": "已请求下载",
+			"requested": "如果没有开始，请查看浏览器的下载列表。",
 			"failedTitle": "下载失败",
 			"failedDetail": "无法获取 {{fileName}}（修订版 {{revision}}）。请检查网络连接后重试。",
 			"checksumMismatch": "下载的文件与公布的校验和或大小不一致，未保存。请重试。",
 			"retry": "重试",
 			"preparing": "准备中…",
-			"requestedUnverified": "已请求下载——此浏览器无法验证校验和；请将保存的文件与公布的 SHA-256 进行比对。",
+			"requestedUnverified": "此浏览器无法验证校验和。如果文件已保存，请将其与公布的 SHA-256 进行比对。",
 			"unavailableTitle": "下载不可用",
 			"unavailableDetail": "无法解析下载链接。它可能暂时不可用——请重试。",
 			"staleTitle": "有可用更新",
@@ -393,6 +411,51 @@
 			"copied": "链接已复制。",
 			"manualHint": "复制失败——请选中下方 URL 并手动复制。",
 			"urlLabel": "分享链接"
+		},
+		"listing": {
+			"relation": {
+				"author": "作者收录",
+				"third-party": "第三方收录"
+			},
+			"title": "仅提供原始来源",
+			"openReleases": "打开原始发布页",
+			"openPage": "打开原始页面",
+			"thirdPartyNote": "由第三方登记 — 这不是作者官方发布。",
+			"authorNote": "由申报的作者登记。",
+			"supportedVersions": "支持的版本:{{versions}}",
+			"licenseScope": "许可证范围:{{scope}}",
+			"licenseSource": "源代码",
+			"licenseBinary": "二进制文件",
+			"canonicalLink": "规范分发页面"
+		},
+		"dispute": {
+			"toggle": "报告此条目的问题",
+			"title": "报告问题",
+			"body": "更正请求、所有权主张和未经授权再分发的举报由运营方审核。你将获得一个受理编号 — 请妥善保存以备查询。",
+			"kindLabel": "举报类型",
+			"kinds": {
+				"correction": "更正",
+				"owner-management": "所有权/管理请求",
+				"unauthorized-redistribution": "未经授权再分发"
+			},
+			"claimantNameLabel": "你的姓名",
+			"replyToLabel": "回复联系方式",
+			"replyToHint": "电子邮件地址或可联系的 https:// URL。",
+			"evidenceLabel": "证据或链接",
+			"detailLabel": "详情",
+			"submit": "提交举报",
+			"submitting": "提交中…",
+			"received": "举报已受理。你的受理编号是 {{receipt}}。",
+			"errors": {
+				"replyTo": "请输入电子邮件地址或 https:// URL。"
+			}
+		},
+		"workLinks": {
+			"authorProfile": "{{provider}} 上的作者",
+			"postOn": "{{provider}} 帖子",
+			"announcements": "公告",
+			"like": "喜欢",
+			"repost": "转发"
 		}
 	},
 	"dashboard": {
@@ -437,9 +500,60 @@
 			"published": "已发布",
 			"revoked": "已撤回"
 		},
+		"workspace": {
+			"newSubmission": "新建投稿",
+			"publicTools": "公开工具",
+			"packagesLead": "选择软件包以查看版本历史。",
+			"noMatch": "没有匹配的软件包。",
+			"all": "全部",
+			"searchPackages": "搜索软件包",
+			"package": "图像 / 软件包",
+			"status": "状态",
+			"version": "当前版本",
+			"updated": "更新时间",
+			"actions": "操作",
+			"copyPublicUrl": "复制 {{title}} 的公开链接",
+			"openPublic": "打开公开页面",
+			"versionHistory": "版本历史",
+			"checksum": "SHA-256",
+			"released": "发布日期",
+			"source": "来源",
+			"files": "文件",
+			"access": "访问",
+			"newVersion": "新版本",
+			"listingVisibility": "页面可见性",
+			"listingVisibilityHint": "撤销会从目录中移除页面及其版本。",
+			"relationshipLead": "要发布的作品是谁创作的？",
+			"relationshipLabel": "您与作品的关系",
+			"own": "我的作品",
+			"ownHint": "分享由您创作并决定使用条件的文件。",
+			"introduce": "他人作品 · 介绍原作",
+			"introduceHint": "链接到作者页面，不复制文件。",
+			"redistribute": "他人作品 · 再分发",
+			"redistributeHint": "托管文件需要相应许可或授权。",
+			"adminOnly": "只有管理员可以介绍外部作品。",
+			"continue": "继续",
+			"noRequest": "选择决定接下来的字段；目前不会发送任何内容。",
+			"back": "返回",
+			"authorListing": "收录我作品的外部页面",
+			"sourceOnly": "仅原始链接",
+			"presenter": "介绍者：{{name}}",
+			"unspecified": "未指定",
+			"openSource": "打开原作",
+			"lookupRequired": "继续前请检查重复内容。",
+			"introduceTitle": "介绍他人的作品",
+			"introduceLead": "介绍作者页面，不托管其文件。",
+			"sourceCheck": "原始来源、作者和重复检查",
+			"previewTitle": "创建前检查",
+			"previewLead": "这是外部链接的预览，尚未公开。",
+			"editBack": "返回编辑",
+			"preview": "创建前检查",
+			"held": "已暂停",
+			"versionUnknown": "未知"
+		},
 		"packages": {
 			"title": "您的包",
-			"empty": "还没有包。请在下方发布您的第一个包。",
+			"empty": "还没有软件包。请新建投稿以创建软件包。",
 			"refresh": "刷新",
 			"refreshing": "正在刷新…",
 			"versionLabel": "v{{version}}",
@@ -464,7 +578,7 @@
 			"tagLatestHint": "Leave empty to sync the latest release."
 		},
 		"revoke": {
-			"open": "撤回",
+			"open": "确认停止发布条目…",
 			"cancel": "取消",
 			"warning": "撤回是永久性的：包将从目录中消失，且此包 ID 无法复用。",
 			"attestation": "我确认拥有此内容的权利，并同意按照服务条款撤回它。",
@@ -546,6 +660,91 @@
 			"licenseUrlLabel": "许可证 URL",
 			"rootPathLabel": "ZIP 内的文件夹",
 			"rootPathHint": "可选。当文件位于压缩包内的单个顶层文件夹中时填写。"
+		},
+		"listingSection": {
+			"title": "外部规范收录"
+		},
+		"listing": {
+			"formLabel": "外部收录表单",
+			"editFormLabel": "编辑外部收录",
+			"title": "登记外部分发地址",
+			"editTitle": "编辑收录",
+			"lead": "登记 ty-plus 之外的 HTTPS 分发 URL。目录将链接到该地址,文件不在此托管。发布时会记录你对当前条款的同意。",
+			"editLead": "替换此收录的元数据与内容。再次发布将生成新的同意记录。",
+			"editToggle": "编辑收录详情",
+			"submit": "创建收录草稿",
+			"submitting": "创建中…",
+			"save": "保存收录",
+			"saving": "保存中…",
+			"relationLabel": "收录关系",
+			"relationAuthor": "作者 — 我是原作者",
+			"relationThirdParty": "第三方 — 我在介绍他人的作品",
+			"originalAuthorLabel": "原作者",
+			"authorUrlLabel": "作者 URL",
+			"presenterNameLabel": "发布者名称",
+			"presenterUrlLabel": "发布者 URL",
+			"canonicalUrlLabel": "规范分发 URL",
+			"purposeLabel": "用途",
+			"supportedVersionsLabel": "支持的版本",
+			"targetLabel": "目标标签",
+			"targetUrlLabel": "目标 URL",
+			"targetEnvironmentLabel": "目标环境",
+			"targetInstallNotesLabel": "安装说明",
+			"licenseAppliesToSource": "许可证适用于源代码",
+			"licenseAppliesToBinary": "许可证适用于分发的二进制文件",
+			"agreeHint": "提交即表示你同意<1>提交政策</1>和<2>服务条款</2>,并会为本次发布保存同意记录。",
+			"errors": {
+				"required": "必填",
+				"httpsUrl": "请输入完整的 https:// URL。"
+			},
+			"lookupButton": "检查重复",
+			"existingHeading": "如果作品已被收录",
+			"newHeading": "如果没有匹配项",
+			"duplicateHelp": "已经收录？请分享现有页面，而不是创建新的条目。",
+			"newSourceHelp": "没有匹配项？请用自己的话撰写介绍，并链接到原作。",
+			"introConsent": "我同意投稿政策，只提交我有权分享的信息。",
+			"sourceNote": "不会复制原作的文件、图片或文字，也不会自动同步更新。",
+			"creatorPreview": "投稿者预览",
+			"publicPreview": "公开页面示例",
+			"lookupChecking": "检查中…",
+			"lookupNone": "没有现有列表使用此 URL。",
+			"lookupFound": "此 URL 已被列出：",
+			"lookupManageable": "你的列表 — 可编辑",
+			"versionSectionTitle": "原始版本",
+			"versionSectionLead": "当前版本：{{current}}。更改它是单独的操作——上方的修正会保留此值。",
+			"versionNewLabel": "新版本",
+			"versionReasonLabel": "更正原因",
+			"versionReasonRequired": "此版本更改需要填写原因。",
+			"versionReasonHint": "此更改不是版本升级，因此将记录为更正。请注明依据，例如其所更正的原始版本。",
+			"versionSave": "更新版本",
+			"versionSaving": "更新中…",
+			"versionUnknown": "未知",
+			"versionUnknownCheck": "原始版本未知"
+		},
+		"links": {
+			"toggle": "社交链接",
+			"formLabel": "作者社交链接",
+			"hint": "关联你的作者主页和公告帖子（X、Bluesky、GitHub）。访客会在公开目录页面看到它们；保存空列表将移除所有链接。",
+			"loading": "正在加载链接…",
+			"empty": "暂无链接。",
+			"kindLabel": "类型",
+			"providerLabel": "服务",
+			"urlLabel": "URL",
+			"versionLabel": "版本（可选）",
+			"versionHint": "SemVer 标签 — 仅当该版本为当前版本时才显示帖子。",
+			"remove": "移除",
+			"addProfile": "添加主页",
+			"addAnnouncement": "添加公告",
+			"save": "保存链接",
+			"saving": "正在保存…",
+			"saved": "链接已保存。",
+			"kinds": {
+				"author-profile": "作者主页",
+				"announcement": "公告帖子"
+			},
+			"errors": {
+				"emptyUrl": "每个链接都需要 URL。"
+			}
 		}
 	},
 	"policies": {
@@ -587,6 +786,10 @@
 				"contact": {
 					"title": "Contact",
 					"body": "Questions about these terms can be raised in <4>GitHub Issues</4>."
+				},
+				"externalListings": {
+					"title": "外部收录",
+					"body": "部分目录条目不会在 ty-plus 上托管文件,而是链接到外部 HTTPS 分发页面。对于这些收录,ty-plus 不托管、不扫描也不验证分发的文件;申报的许可证范围以及作者/第三方关系均为提交者的声明,而非经核实的事实。你可以通过条目页面上的争议表单报告问题,包括更正、所有权请求和未经授权的再分发;举报会获得受理编号。运营方可对违反本条款或<3>提交政策</3>的收录采取临时保留或移除措施。"
 				}
 			}
 		},

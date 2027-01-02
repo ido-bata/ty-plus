@@ -10,8 +10,15 @@ import type {
 	CatalogError,
 	CatalogManifest,
 	CatalogSearchResponse,
+	ConsentRecord,
 	CreatorPrincipal,
+	DisputeCreateRequest,
+	DisputeReceipt,
 	DownloadDescriptor,
+	ListingCreateRequest,
+	ListingLookupResponse,
+	ListingUpdateRequest,
+	ListingVersionUpdateRequest,
 	PackageCreateRequest,
 	PackageListResponse,
 	PackageRecord,
@@ -19,6 +26,8 @@ import type {
 	ReportCreateRequest,
 	ReportRecord,
 	TyPlusManifest,
+	WorkLinksResponse,
+	WorkLinksUpdateRequest,
 } from "./types";
 
 /**
@@ -134,6 +143,15 @@ export interface ServiceContractValidators {
 	reportCreateRequest: (value: unknown) => boolean;
 	report: (value: unknown) => boolean;
 	publisherError: (value: unknown) => boolean;
+	listingCreateRequest: (value: unknown) => boolean;
+	listingUpdateRequest: (value: unknown) => boolean;
+	listingVersionUpdateRequest: (value: unknown) => boolean;
+	listingLookupResponse: (value: unknown) => boolean;
+	disputeCreateRequest: (value: unknown) => boolean;
+	disputeReceipt: (value: unknown) => boolean;
+	consentRecord: (value: unknown) => boolean;
+	workLinksUpdateRequest: (value: unknown) => boolean;
+	workLinksResponse: (value: unknown) => boolean;
 }
 
 function createAjv(): Ajv2020 {
@@ -182,6 +200,42 @@ export function loadServiceContractValidators(
 		schemasDir,
 		"defs/publisher-error.schema.json",
 	);
+	const listingCreateRequestSchema = readSchema(
+		schemasDir,
+		"defs/listing/createRequest.schema.json",
+	);
+	const listingUpdateRequestSchema = readSchema(
+		schemasDir,
+		"defs/listing/updateRequest.schema.json",
+	);
+	const listingVersionUpdateRequestSchema = readSchema(
+		schemasDir,
+		"defs/listing/versionUpdateRequest.schema.json",
+	);
+	const listingLookupResponseSchema = readSchema(
+		schemasDir,
+		"defs/listing/lookupResponse.schema.json",
+	);
+	const disputeCreateRequestSchema = readSchema(
+		schemasDir,
+		"defs/disputeCreateRequest.schema.json",
+	);
+	const disputeReceiptSchema = readSchema(
+		schemasDir,
+		"defs/disputeReceipt.schema.json",
+	);
+	const consentRecordSchema = readSchema(
+		schemasDir,
+		"defs/consentRecord.schema.json",
+	);
+	const workLinksUpdateRequestSchema = readSchema(
+		schemasDir,
+		"defs/sns/workLinksUpdateRequest.schema.json",
+	);
+	const workLinksResponseSchema = readSchema(
+		schemasDir,
+		"defs/sns/workLinksResponse.schema.json",
+	);
 
 	ajv.addSchema([
 		manifestSchema,
@@ -194,6 +248,15 @@ export function loadServiceContractValidators(
 		reportCreateRequestSchema,
 		reportSchema,
 		publisherErrorSchema,
+		listingCreateRequestSchema,
+		listingUpdateRequestSchema,
+		listingVersionUpdateRequestSchema,
+		listingLookupResponseSchema,
+		disputeCreateRequestSchema,
+		disputeReceiptSchema,
+		consentRecordSchema,
+		workLinksUpdateRequestSchema,
+		workLinksResponseSchema,
 	]);
 
 	const manifest = ajv.compile(manifestSchema);
@@ -206,6 +269,17 @@ export function loadServiceContractValidators(
 	const reportCreateRequest = ajv.compile(reportCreateRequestSchema);
 	const report = ajv.compile(reportSchema);
 	const publisherError = ajv.compile(publisherErrorSchema);
+	const listingCreateRequest = ajv.compile(listingCreateRequestSchema);
+	const listingUpdateRequest = ajv.compile(listingUpdateRequestSchema);
+	const listingVersionUpdateRequest = ajv.compile(
+		listingVersionUpdateRequestSchema,
+	);
+	const listingLookupResponse = ajv.compile(listingLookupResponseSchema);
+	const disputeCreateRequest = ajv.compile(disputeCreateRequestSchema);
+	const disputeReceipt = ajv.compile(disputeReceiptSchema);
+	const consentRecord = ajv.compile(consentRecordSchema);
+	const workLinksUpdateRequest = ajv.compile(workLinksUpdateRequestSchema);
+	const workLinksResponse = ajv.compile(workLinksResponseSchema);
 
 	return {
 		manifest: (value) => manifest(value) as boolean,
@@ -218,6 +292,16 @@ export function loadServiceContractValidators(
 		reportCreateRequest: (value) => reportCreateRequest(value) as boolean,
 		report: (value) => report(value) as boolean,
 		publisherError: (value) => publisherError(value) as boolean,
+		listingCreateRequest: (value) => listingCreateRequest(value) as boolean,
+		listingUpdateRequest: (value) => listingUpdateRequest(value) as boolean,
+		listingVersionUpdateRequest: (value) =>
+			listingVersionUpdateRequest(value) as boolean,
+		listingLookupResponse: (value) => listingLookupResponse(value) as boolean,
+		disputeCreateRequest: (value) => disputeCreateRequest(value) as boolean,
+		disputeReceipt: (value) => disputeReceipt(value) as boolean,
+		consentRecord: (value) => consentRecord(value) as boolean,
+		workLinksUpdateRequest: (value) => workLinksUpdateRequest(value) as boolean,
+		workLinksResponse: (value) => workLinksResponse(value) as boolean,
 	};
 }
 
@@ -289,4 +373,67 @@ export function isPublisherError(
 	validators: ServiceContractValidators,
 ): value is PublisherError {
 	return validators.publisherError(value);
+}
+
+export function isListingCreateRequest(
+	value: unknown,
+	validators: ServiceContractValidators,
+): value is ListingCreateRequest {
+	return validators.listingCreateRequest(value);
+}
+
+export function isListingUpdateRequest(
+	value: unknown,
+	validators: ServiceContractValidators,
+): value is ListingUpdateRequest {
+	return validators.listingUpdateRequest(value);
+}
+
+export function isListingVersionUpdateRequest(
+	value: unknown,
+	validators: ServiceContractValidators,
+): value is ListingVersionUpdateRequest {
+	return validators.listingVersionUpdateRequest(value);
+}
+
+export function isListingLookupResponse(
+	value: unknown,
+	validators: ServiceContractValidators,
+): value is ListingLookupResponse {
+	return validators.listingLookupResponse(value);
+}
+
+export function isDisputeCreateRequest(
+	value: unknown,
+	validators: ServiceContractValidators,
+): value is DisputeCreateRequest {
+	return validators.disputeCreateRequest(value);
+}
+
+export function isDisputeReceipt(
+	value: unknown,
+	validators: ServiceContractValidators,
+): value is DisputeReceipt {
+	return validators.disputeReceipt(value);
+}
+
+export function isConsentRecord(
+	value: unknown,
+	validators: ServiceContractValidators,
+): value is ConsentRecord {
+	return validators.consentRecord(value);
+}
+
+export function isWorkLinksUpdateRequest(
+	value: unknown,
+	validators: ServiceContractValidators,
+): value is WorkLinksUpdateRequest {
+	return validators.workLinksUpdateRequest(value);
+}
+
+export function isWorkLinksResponse(
+	value: unknown,
+	validators: ServiceContractValidators,
+): value is WorkLinksResponse {
+	return validators.workLinksResponse(value);
 }

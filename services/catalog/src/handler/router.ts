@@ -121,6 +121,46 @@ export interface CatalogQuery {
 	platform?: string;
 	limit: number;
 	offset: number;
+	/**
+	 * Opt-in audience flag (Issue #1188): external canonical listings
+	 * (`files: []` + `listing`) are excluded by default so legacy
+	 * consumers — the Rust/CEP catalog client and any public API caller —
+	 * keep seeing only hosted-archive entries. `include=external-listings`
+	 * opts in; unknown include tokens are ignored per v1 forward
+	 * compatibility.
+	 */
+	includeExternalListings: boolean;
+}
+
+/** `include` tokens that opt a read into extra entry classes. */
+const INCLUDE_EXTERNAL_LISTINGS = "external-listings";
+
+/**
+ * Whether the request opts into external canonical listings via
+ * `include=external-listings` (comma-separated tokens; unknown tokens
+ * ignored). Shared by search and detail so both apply the same audience
+ * rule without re-validating unrelated parameters.
+ */
+function includesExternalListings(searchParams: URLSearchParams): boolean {
+	const include = searchParams.get("include");
+	if (include === null) {
+		return false;
+	}
+	return include
+		.split(",")
+		.map((token) => token.trim())
+		.includes(INCLUDE_EXTERNAL_LISTINGS);
+}
+
+/**
+ * An entry is an external canonical listing when it carries the `listing`
+ * projection — the contract guarantees `files: []` for those. The
+ * `files.length === 0` arm additionally hides any malformed empty-file
+ * entry from default consumers, whose validators reject `files: []`
+ * outright (the Rust/CEP catalog client fails the whole page on one).
+ */
+function isExternalListingEntry(entry: CatalogEntry): boolean {
+	return entry.listing !== undefined || entry.files.length === 0;
 }
 
 export function parseCatalogQuery(searchParams: URLSearchParams): CatalogQuery {
@@ -154,8 +194,15 @@ export function parseCatalogQuery(searchParams: URLSearchParams): CatalogQuery {
 	const category = searchParams.get("category") ?? undefined;
 	const tag = searchParams.get("tag") ?? undefined;
 	const platform = searchParams.get("platform") ?? undefined;
-
-	return { limit, offset, q, category, tag, platform };
+	return {
+		limit,
+		offset,
+		q,
+		category,
+		tag,
+		platform,
+		includeExternalListings: includesExternalListings(searchParams),
+	};
 }
 
 function entryMatchesQuery(entry: CatalogEntry, query: CatalogQuery): boolean {
@@ -193,7 +240,15 @@ function searchEntries(
 	query: CatalogQuery,
 ): { items: CatalogEntry[]; total: number } {
 	const matched = entries
-		.filter((entry) => entryMatchesQuery(entry, query))
+		// External listings are opt-in (Issue #1188): excluded entries do
+		// not count toward `total`, so non-opted consumers never learn
+		// that hidden entries exist. One pass keeps the react-doctor
+		// js-combine-iterations rule clean.
+		.filter(
+			(entry) =>
+				(query.includeExternalListings || !isExternalListingEntry(entry)) &&
+				entryMatchesQuery(entry, query),
+		)
 		.sort((a, b) => {
 			// publishedAt desc (ISO 8601 sorts lexicographically), then
 			// contentId asc as the fixed tie-break.
@@ -286,7 +341,14 @@ export function createCatalogHandler(
 				segments[2] === "contents"
 			) {
 				const entry = entriesById.get(decodeSegment(segments[3]));
-				if (!entry) {
+				// External listings answer the same indistinguishable 404 as
+				// unknown/revoked content unless the caller opts in — a
+				// non-opted consumer must not learn the entry exists.
+				if (
+					!entry ||
+					(!includesExternalListings(url.searchParams) &&
+						isExternalListingEntry(entry))
+				) {
 					return errorResponse(
 						404,
 						"content_not_found",

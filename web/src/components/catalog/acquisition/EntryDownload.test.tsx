@@ -6,6 +6,7 @@ import {
 	render,
 	screen,
 	waitFor,
+	within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "../../../i18n";
@@ -87,6 +88,13 @@ describe("EntryDownload", () => {
 				"Download requested",
 			),
 		);
+		const status = screen.getByRole("status");
+		expect(status.querySelector("strong")?.textContent).toBe(
+			"Download requested",
+		);
+		expect(status.querySelector("span")?.textContent).toBe(
+			"Check your browser's download list if it doesn't start.",
+		);
 		expect(fetchMock).toHaveBeenCalledTimes(1);
 		// The request stays on the same-origin relay path.
 		expect(String(fetchMock.mock.calls[0]?.[0])).toBe(
@@ -140,6 +148,7 @@ describe("EntryDownload", () => {
 			),
 		);
 		expect(click).not.toHaveBeenCalled();
+		expect(URL.createObjectURL).not.toHaveBeenCalled();
 	});
 
 	it("shows one Retry after a transport failure and recovers on click", async () => {
@@ -148,7 +157,9 @@ describe("EntryDownload", () => {
 			calls += 1;
 			return calls === 1 ? Promise.reject(new Error("offline")) : okResponse();
 		});
-		vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+		const click = vi
+			.spyOn(HTMLAnchorElement.prototype, "click")
+			.mockImplementation(() => {});
 		render(<EntryDownload download={await descriptor()} />);
 
 		fireEvent.click(screen.getByRole("button", { name: /Download/ }));
@@ -160,6 +171,13 @@ describe("EntryDownload", () => {
 		);
 		const retries = screen.getAllByRole("button", { name: "Retry" });
 		expect(retries).toHaveLength(1);
+		const alert = screen.getByRole("alert");
+		expect(alert.querySelector("strong")?.textContent).toBe("Download failed");
+		expect(within(alert).getByRole("button", { name: "Retry" })).toBe(
+			retries[0],
+		);
+		expect(click).not.toHaveBeenCalled();
+		expect(URL.createObjectURL).not.toHaveBeenCalled();
 
 		fireEvent.click(retries[0] as HTMLElement);
 		await waitFor(() =>
@@ -168,6 +186,45 @@ describe("EntryDownload", () => {
 			),
 		);
 		expect(calls).toBe(2);
+	});
+
+	it("renders feedback in the target and retries the same download", async () => {
+		let calls = 0;
+		stubFetch(() => {
+			calls += 1;
+			return calls === 1 ? Promise.reject(new Error("offline")) : okResponse();
+		});
+		vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+		const feedbackTarget = document.createElement("div");
+		document.body.append(feedbackTarget);
+		try {
+			const { container } = render(
+				<EntryDownload
+					download={await descriptor()}
+					feedbackTarget={feedbackTarget}
+				/>,
+			);
+			fireEvent.click(screen.getByRole("button", { name: /Download/ }));
+			await waitFor(() =>
+				expect(within(feedbackTarget).getByRole("alert").textContent).toContain(
+					"Download failed",
+				),
+			);
+			expect(within(container).queryByRole("alert")).toBeNull();
+			expect(container.childElementCount).toBe(0);
+			expect(screen.getAllByRole("button", { name: "Retry" })).toHaveLength(1);
+			fireEvent.click(
+				within(feedbackTarget).getByRole("button", { name: "Retry" }),
+			);
+			await waitFor(() =>
+				expect(
+					within(feedbackTarget).getByRole("status").textContent,
+				).toContain("Download requested"),
+			);
+			expect(calls).toBe(2);
+		} finally {
+			feedbackTarget.remove();
+		}
 	});
 
 	it("treats a non-OK response as a failure, not a partial download", async () => {
@@ -199,6 +256,13 @@ describe("EntryDownload", () => {
 			expect(screen.getByRole("status").textContent).toContain(
 				"could not verify the checksum",
 			),
+		);
+		const status = screen.getByRole("status");
+		expect(status.querySelector("strong")?.textContent).toBe(
+			"Download requested",
+		);
+		expect(status.querySelector("span")?.textContent).toBe(
+			"This browser could not verify the checksum. If a file is saved, compare it with the published SHA-256.",
 		);
 		expect(click).toHaveBeenCalledTimes(1);
 		vi.stubGlobal("crypto", { subtle });

@@ -4,11 +4,16 @@
 	"skipToContent": "Перейти к содержимому",
 	"languageLabel": "Язык",
 	"nav": {
+		"breadcrumb": "Навигационная цепочка",
+		"panel": "Панель AE",
+		"publishers": "Публикация",
+		"dashboard": "Панель управления",
 		"primary": "Основная навигация",
 		"menu": "Меню",
 		"download": "Скачать"
 	},
 	"navLinks": {
+		"tools": "Инструменты",
 		"features": "Возможности",
 		"download": "Скачать",
 		"docs": "Документация",
@@ -17,6 +22,7 @@
 		"catalog": "Каталог"
 	},
 	"footer": {
+		"github": "GitHub",
 		"description": "Бесплатное расширение с открытым исходным кодом (MIT) для After Effects с локальным хранением данных. Аккаунт не требуется.",
 		"product": "Продукт",
 		"resources": "Ресурсы",

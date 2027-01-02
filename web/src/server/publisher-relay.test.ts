@@ -75,6 +75,9 @@ const MIGRATIONS = [
 	"0002_dynamic_catalog.sql",
 	"0003_publish_concurrency.sql",
 	"0004_provider_identities.sql",
+	"0005_listings.sql",
+	"0006_work_links.sql",
+	"0007_consent_version_change.sql",
 ].map((file) =>
 	readFileSync(
 		new URL(`../../../services/publisher/migrations/${file}`, import.meta.url),
@@ -617,6 +620,44 @@ describe("publisher relay integration (real publisher handler upstream)", () => 
 });
 
 describe("catalog loader server functions (the /catalog page path)", () => {
+	it("does not fetch a download descriptor for an external listing", async () => {
+		const external: CatalogEntry = {
+			contentId: "sample-plugin",
+			revision: 1,
+			type: "plugin",
+			title: "Sample plugin",
+			platforms: ["after-effects"],
+			author: { name: "Example author" },
+			license: { id: "MIT" },
+			files: [],
+			publishedAt: "2026-01-01T00:00:00.000Z",
+			listing: {
+				canonicalUrl: "https://example.org/releases",
+				relation: "third-party",
+				targets: [{ url: "https://example.org/releases" }],
+			},
+		};
+		const fetch = vi.fn(async (_request: Request) => Response.json(external));
+		worker.env = { PUBLISHER: { fetch } };
+		try {
+			const detail = await getCatalogDetail({
+				data: { contentId: external.contentId },
+			});
+			expect(detail).toMatchObject({
+				status: "ok",
+				download: null,
+				downloadError: false,
+				entry: { listing: external.listing },
+			});
+			expect(fetch).toHaveBeenCalledTimes(1);
+			expect(new URL(fetch.mock.calls[0][0].url).pathname).toBe(
+				"/catalog/v1/contents/sample-plugin",
+			);
+		} finally {
+			worker.env = undefined;
+		}
+	});
+
 	it("uses the service binding for search and detail when public fetch is unavailable", async () => {
 		const { binding } = await makePublisherUpstream();
 		const publicFetch = vi

@@ -1,0 +1,358 @@
+{
+  "commitSha": "54dbe566c0111a543e8fb169a9f2777cb2dedcca",
+  "browser": "chromium 153.0.8010.12 (playwright)",
+  "capturedAt": "2027-01-01T12:27:00.475Z",
+  "steps": [
+    {
+      "journey": "J1",
+      "step": "home-load",
+      "expected": "home renders with h1 and primary download action",
+      "actual": "h1=\"Free plugins for video creators\"",
+      "pass": true,
+      "image": "journey-54dbe566-desktop-j1-home.png",
+      "sha256": "456bb2c6d894a3de1be462295f635c851914a407e101710cfa1b11120387383a"
+    },
+    {
+      "journey": "J1",
+      "step": "nav-download",
+      "expected": "lands on /download",
+      "actual": "/download",
+      "pass": true,
+      "image": "journey-54dbe566-desktop-j1-download.png",
+      "sha256": "bfb90a1a5085577acf1d34dad28f8ef9a6a79db4b833b36f143b48d43f5d2862"
+    },
+    {
+      "journey": "J1",
+      "step": "os-asset-link",
+      "expected": "href points at a GitHub release asset",
+      "actual": "https://github.com/ido-bata/ty-plus/releases/download/v0.14.0/ty-plus-v0.14.0-windows.zxp",
+      "pass": true,
+      "image": "journey-54dbe566-desktop-j1-os-asset-link.png",
+      "sha256": "5857caee789600fb0812e8f0dd205fca5c744f7a6c6eb0f2db7cf5d95cfa76a9"
+    },
+    {
+      "journey": "J1",
+      "step": "nav-docs",
+      "expected": "lands on /docs",
+      "actual": "/docs",
+      "pass": true,
+      "image": "journey-54dbe566-desktop-j1-docs.png",
+      "sha256": "3dc22524d063f9cde2176e2e72886fcfa503671cfdd9c362e4112b9940e5d39d"
+    },
+    {
+      "journey": "J2",
+      "step": "catalog-load",
+      "expected": "catalog lists the official entry (not an error state)",
+      "actual": "work-area card visible",
+      "pass": true,
+      "image": "journey-54dbe566-desktop-j2-catalog.png",
+      "sha256": "ea46f3d8c2c4e501cdf43b9ca0a92d2ca210179c2fc83e2754e784c6ab22a48e"
+    },
+    {
+      "journey": "J2",
+      "step": "catalog-search",
+      "expected": "URL gains ?q=work and result count updates",
+      "actual": "q=work 1 result",
+      "pass": true,
+      "image": "journey-54dbe566-desktop-j2-search.png",
+      "sha256": "4215dde8713909aa2e29022d0087217a77d47d1381d95ec0951904fe21ac92dd"
+    },
+    {
+      "journey": "J2",
+      "step": "catalog-detail",
+      "expected": "lands on /catalog/work-area with h1 and files",
+      "actual": "path=/catalog/work-area h1=\"Work Area from Selection\"",
+      "pass": true,
+      "image": "journey-54dbe566-desktop-j2-detail.png",
+      "sha256": "3759a61db9fd039e3008d95f956dc73bd65dcf3ea55747dcbbb277ff3221e39b"
+    },
+    {
+      "journey": "J2",
+      "step": "checksum-visible",
+      "expected": "published sha256 for fit-selection.jsx is readable",
+      "actual": "00bc0603c9d473cbd19e694f10be09c4c7d4341e76bac3b43167e71a762a9e98",
+      "pass": true,
+      "image": "journey-54dbe566-desktop-j2-checksum.png",
+      "sha256": "31c5484e577374b3543608d43b9eb16bd6e49196e2bd2b360e459d9d697a1cfb"
+    },
+    {
+      "journey": "J2",
+      "step": "catalog-download",
+      "expected": "saved fit-selection.jsx matches declared name, size and full sha256",
+      "actual": "saved fit-selection.jsx bytes=2541 sha256=00bc0603c9d473cbd19e694f10be09c4c7d4341e76bac3b43167e71a762a9e98",
+      "pass": true,
+      "image": "journey-54dbe566-desktop-j2-download.png",
+      "sha256": "4a9c5419044813e3de24e82979e101aa34f4f51f62023056d81095f72469a385"
+    },
+    {
+      "journey": "J2",
+      "step": "catalog-download-retry",
+      "expected": "error notice appears, Retry recovers to a real download",
+      "actual": "error → retry → downloaded",
+      "pass": true,
+      "image": "journey-54dbe566-desktop-j2-download-retry.png",
+      "sha256": "13d3d63f6c4d325c3d9d5cb877c7de0cbbffea7d444114bd42602a6b7ee3d2f3"
+    },
+    {
+      "journey": "J2",
+      "step": "catalog-usage-doc",
+      "expected": "author usage notes render, before/after figure loads",
+      "actual": "usage heading + figure ok",
+      "pass": true,
+      "image": "journey-54dbe566-desktop-j2-usage.png",
+      "sha256": "13d3d63f6c4d325c3d9d5cb877c7de0cbbffea7d444114bd42602a6b7ee3d2f3"
+    },
+    {
+      "journey": "J2",
+      "step": "catalog-no-panel-cta",
+      "expected": "no ty-plus panel CTA is offered for a non-preset work",
+      "actual": "no panel CTA",
+      "pass": true,
+      "image": "journey-54dbe566-desktop-j2-no-panel-cta.png",
+      "sha256": "13d3d63f6c4d325c3d9d5cb877c7de0cbbffea7d444114bd42602a6b7ee3d2f3"
+    },
+    {
+      "journey": "J2",
+      "step": "catalog-share-manual",
+      "expected": "manual URL field shows the canonical work URL and it lands on the detail page",
+      "actual": "http://127.0.0.1:44246/catalog/work-area",
+      "pass": true,
+      "image": "journey-54dbe566-desktop-j2-share.png",
+      "sha256": "fb743065f49896d0700f24a7b917d7c5136005f6a01f10b14676a39b72ef9349"
+    },
+    {
+      "journey": "J2",
+      "step": "catalog-filter-submit",
+      "expected": "URL gains tag=timeline and the work-area card still lists",
+      "actual": "tag=timeline card visible",
+      "pass": true,
+      "image": "journey-54dbe566-desktop-j2-filter.png",
+      "sha256": "f226e8f35520d93553b08fe1fa0681ff9ab462c381830383902a5d02c7a8c4e1"
+    },
+    {
+      "journey": "J2",
+      "step": "catalog-empty",
+      "expected": "empty state renders instead of stale results",
+      "actual": "empty state",
+      "pass": true,
+      "image": "journey-54dbe566-desktop-j2-empty.png",
+      "sha256": "5ad4aa14cddb01d009c97933791e6377e80808ce0b1a6292bd5900bebc5fee62"
+    },
+    {
+      "journey": "J3",
+      "step": "docs-install-link",
+      "expected": "href points at the repository installation doc",
+      "actual": "https://github.com/ido-bata/ty-plus/blob/main/docs/user-guide/installation.md",
+      "pass": true,
+      "image": "journey-54dbe566-desktop-j3-install-link.png",
+      "sha256": "06cac98a4cf137db33dcd6029b0afb1fb1fa619697e824a29405ef4ca80e2a22"
+    },
+    {
+      "journey": "J1",
+      "step": "home-load",
+      "expected": "home renders with h1 and primary download action",
+      "actual": "h1=\"Free plugins for video creators\"",
+      "pass": true,
+      "image": "journey-54dbe566-mobile-j1-home.png",
+      "sha256": "323658115b26ef6af08df23fab2c9ec8a83310aac9626c0ceb21a88e3e97a085"
+    },
+    {
+      "journey": "J1",
+      "step": "nav-download",
+      "expected": "lands on /download",
+      "actual": "/download",
+      "pass": true,
+      "image": "journey-54dbe566-mobile-j1-download.png",
+      "sha256": "e8025781b2629e3dc2f54d6b6f29889354edd72f7a0430ef0bf6606dcdcbfc1f"
+    },
+    {
+      "journey": "J1",
+      "step": "os-asset-link",
+      "expected": "href points at a GitHub release asset",
+      "actual": "https://github.com/ido-bata/ty-plus/releases/download/v0.14.0/ty-plus-v0.14.0-windows.zxp",
+      "pass": true,
+      "image": "journey-54dbe566-mobile-j1-os-asset-link.png",
+      "sha256": "e8025781b2629e3dc2f54d6b6f29889354edd72f7a0430ef0bf6606dcdcbfc1f"
+    },
+    {
+      "journey": "J1",
+      "step": "nav-docs",
+      "expected": "lands on /docs",
+      "actual": "/docs",
+      "pass": true,
+      "image": "journey-54dbe566-mobile-j1-docs.png",
+      "sha256": "a8521e1a2305ec87aae08579b8253f7ef5eb09aaff10c86d182c04dc962e7ac1"
+    },
+    {
+      "journey": "J2",
+      "step": "catalog-load",
+      "expected": "catalog lists the official entry (not an error state)",
+      "actual": "work-area card visible",
+      "pass": true,
+      "image": "journey-54dbe566-mobile-j2-catalog.png",
+      "sha256": "7f7affe76c4823506762e43092122c0cf97b946b7309d1945b573596ff5304b6"
+    },
+    {
+      "journey": "J2",
+      "step": "catalog-search",
+      "expected": "URL gains ?q=work and result count updates",
+      "actual": "q=work 1 result",
+      "pass": true,
+      "image": "journey-54dbe566-mobile-j2-search.png",
+      "sha256": "d283d239dd8fce783d0ee98cde3d6e4c4be6de0bb31871170ec975320e9e8658"
+    },
+    {
+      "journey": "J2",
+      "step": "catalog-detail",
+      "expected": "lands on /catalog/work-area with h1 and files",
+      "actual": "path=/catalog/work-area h1=\"Work Area from Selection\"",
+      "pass": true,
+      "image": "journey-54dbe566-mobile-j2-detail.png",
+      "sha256": "aa423909956291919d16192df0e0ca9d88797aa8632826be15107995f1da2584"
+    },
+    {
+      "journey": "J2",
+      "step": "checksum-visible",
+      "expected": "published sha256 for fit-selection.jsx is readable",
+      "actual": "00bc0603c9d473cbd19e694f10be09c4c7d4341e76bac3b43167e71a762a9e98",
+      "pass": true,
+      "image": "journey-54dbe566-mobile-j2-checksum.png",
+      "sha256": "b5fb1395e3e1ab03200da59b44a716f410dbfcd3fafc9114d507db68ed098a46"
+    },
+    {
+      "journey": "J2",
+      "step": "catalog-download",
+      "expected": "saved fit-selection.jsx matches declared name, size and full sha256",
+      "actual": "saved fit-selection.jsx bytes=2541 sha256=00bc0603c9d473cbd19e694f10be09c4c7d4341e76bac3b43167e71a762a9e98",
+      "pass": true,
+      "image": "journey-54dbe566-mobile-j2-download.png",
+      "sha256": "d8c71ce15c41ab87e32b5232d9eb01e10683ad661efe8129acd603b61e4cc3e8"
+    },
+    {
+      "journey": "J2",
+      "step": "catalog-download-retry",
+      "expected": "error notice appears, Retry recovers to a real download",
+      "actual": "error → retry → downloaded",
+      "pass": true,
+      "image": "journey-54dbe566-mobile-j2-download-retry.png",
+      "sha256": "c67815954f7ac7e1a31e9ddd34e40130b68d12ffe299c8bb15492269481eacd3"
+    },
+    {
+      "journey": "J2",
+      "step": "catalog-usage-doc",
+      "expected": "author usage notes render, before/after figure loads",
+      "actual": "usage heading + figure ok",
+      "pass": true,
+      "image": "journey-54dbe566-mobile-j2-usage.png",
+      "sha256": "c67815954f7ac7e1a31e9ddd34e40130b68d12ffe299c8bb15492269481eacd3"
+    },
+    {
+      "journey": "J2",
+      "step": "catalog-no-panel-cta",
+      "expected": "no ty-plus panel CTA is offered for a non-preset work",
+      "actual": "no panel CTA",
+      "pass": true,
+      "image": "journey-54dbe566-mobile-j2-no-panel-cta.png",
+      "sha256": "c67815954f7ac7e1a31e9ddd34e40130b68d12ffe299c8bb15492269481eacd3"
+    },
+    {
+      "journey": "J2",
+      "step": "catalog-share-manual",
+      "expected": "manual URL field shows the canonical work URL and it lands on the detail page",
+      "actual": "http://127.0.0.1:44246/catalog/work-area",
+      "pass": true,
+      "image": "journey-54dbe566-mobile-j2-share.png",
+      "sha256": "caa811e5c338b8d801d0f2964d9596e412123c6b8b2006c3290a4f3d2ba6316e"
+    },
+    {
+      "journey": "J2",
+      "step": "catalog-filter-submit",
+      "expected": "URL gains tag=timeline and the work-area card still lists",
+      "actual": "tag=timeline card visible",
+      "pass": true,
+      "image": "journey-54dbe566-mobile-j2-filter.png",
+      "sha256": "7f739db073cd2d9a41db50c1b0557d3db5fd59a97fb3e93bc3a6949d5b810b54"
+    },
+    {
+      "journey": "J2",
+      "step": "catalog-empty",
+      "expected": "empty state renders instead of stale results",
+      "actual": "empty state",
+      "pass": true,
+      "image": "journey-54dbe566-mobile-j2-empty.png",
+      "sha256": "c440ba1e7c00e57ba0a3acc8297c47300003f9930680b6d1de253b19034b442a"
+    },
+    {
+      "journey": "J3",
+      "step": "docs-install-link",
+      "expected": "href points at the repository installation doc",
+      "actual": "https://github.com/ido-bata/ty-plus/blob/main/docs/user-guide/installation.md",
+      "pass": true,
+      "image": "journey-54dbe566-mobile-j3-install-link.png",
+      "sha256": "a8521e1a2305ec87aae08579b8253f7ef5eb09aaff10c86d182c04dc962e7ac1"
+    },
+    {
+      "journey": "J4",
+      "step": "menu-open",
+      "expected": "popover opens with nav links",
+      "actual": "open",
+      "pass": true,
+      "image": "journey-54dbe566-mobile-j4-menu-open.png",
+      "sha256": "b78adf014299d3c2d49ba54184b7eaa45367d7ba5010fd9bf679a4b4f027d465"
+    },
+    {
+      "journey": "J4",
+      "step": "menu-navigate",
+      "expected": "lands on /features and menu closes",
+      "actual": "/features menu-closed",
+      "pass": true,
+      "image": "journey-54dbe566-mobile-j4-features.png",
+      "sha256": "323658115b26ef6af08df23fab2c9ec8a83310aac9626c0ceb21a88e3e97a085"
+    },
+    {
+      "journey": "J5",
+      "step": "ja-home",
+      "expected": "home renders in Japanese with no horizontal overflow",
+      "actual": "h1=\"映像制作で使える作品を探す\" overflow=0",
+      "pass": true,
+      "image": "journey-54dbe566-ja-home-390.png",
+      "sha256": "84246955cb6be6c4cd482b34e9a79a0b4c70763e1f56b98bcf9c7fedb7c9d7ab"
+    },
+    {
+      "journey": "J5",
+      "step": "ja-catalog",
+      "expected": "catalog chrome renders in Japanese at 390 px",
+      "actual": "ja catalog ok",
+      "pass": true,
+      "image": "journey-54dbe566-ja-catalog-390.png",
+      "sha256": "dae67c2dc70770fe5b70de7653230063a50685b3372bad6e30586520f92a3824"
+    },
+    {
+      "journey": "J5",
+      "step": "ja-detail",
+      "expected": "usage section and files render in Japanese UI at 390 px",
+      "actual": "ja detail ok, overflow=0",
+      "pass": true,
+      "image": "journey-54dbe566-ja-detail-390.png",
+      "sha256": "65b7f84de4c019a204d0fb6a5e871aeed057a9ccf60b6a853f80809067a8c6ce"
+    },
+    {
+      "journey": "J5",
+      "step": "ja-share-url",
+      "expected": "canonical URL has no search state",
+      "actual": "http://127.0.0.1:44246/catalog/work-area",
+      "pass": true,
+      "image": "journey-54dbe566-ja-share-390.png",
+      "sha256": "85cacd6598faabe485f98f952f587c22f9f8f4c27fc8923ba6877808c0c81ff4"
+    },
+    {
+      "journey": "J6",
+      "step": "ja-detail-320",
+      "expected": "detail renders in Japanese with download action and no overflow",
+      "actual": "ja detail 320px ok, overflow=0",
+      "pass": true,
+      "image": "journey-54dbe566-ja-detail-320.png",
+      "sha256": "44b4a3933b0b70a46b860739db68a2b7c12e9b640ba27afe1fc36856f5efe290"
+    }
+  ]
+}

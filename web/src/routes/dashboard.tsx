@@ -1,12 +1,19 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useTranslation } from "react-i18next";
-import { cx } from "@/styled-system/css";
 import { Dashboard } from "../components/publisher/Dashboard";
+import {
+	type Destination,
+	destination,
+} from "../components/publisher/navigation";
+import { PublisherHeader } from "../components/publisher/workspace/PublisherHeader";
+import { SiteHeader } from "../components/SiteHeader";
+import { SiteMain } from "../components/SiteMain";
 import { i18n } from "../i18n";
-import { container, section } from "../styles/layout";
-import * as s from "../styles/site";
 
 export const Route = createFileRoute("/dashboard")({
+	validateSearch: (raw: Record<string, unknown>): Partial<Destination> => {
+		const result = destination(raw);
+		return result.view === "packages" ? {} : result;
+	},
 	head: () => ({
 		meta: [
 			{ title: i18n.t("dashboard.metaTitle", { ns: "web" }) },
@@ -21,26 +28,29 @@ export const Route = createFileRoute("/dashboard")({
 });
 
 function DashboardPage() {
-	const { t } = useTranslation("web");
+	const navigate = Route.useNavigate();
+	const current = destination(Route.useSearch());
 	return (
-		<main>
-			<header
-				className={cx(
-					container({ size: "content" }),
-					section({ variant: "prose" }),
-				)}
-			>
-				<h1 className={s.h1}>{t("dashboard.title")}</h1>
-				<p className={s.lead}>{t("dashboard.lead")}</p>
-			</header>
-			<div
-				className={cx(
-					container({ size: "content" }),
-					section({ variant: "flush" }),
-				)}
-			>
-				<Dashboard />
-			</div>
-		</main>
+		<SiteMain>
+			<Dashboard
+				current={current}
+				onNavigate={(next) =>
+					void navigate({ search: next.view === "packages" ? {} : next })
+				}
+				renderHeader={({ principal, auth, onSignedOut, view, go }) =>
+					principal && view !== "introduce" ? (
+						<PublisherHeader
+							principal={principal}
+							auth={auth}
+							onSignedOut={onSignedOut}
+							view={view}
+							go={go}
+						/>
+					) : (
+						<SiteHeader />
+					)
+				}
+			/>
+		</SiteMain>
 	);
 }

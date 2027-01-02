@@ -5,32 +5,32 @@
 		"metaOgDescription": "Adobe After Effects 向けの無料・オープンソースのローカルファースト CEP 拡張です。",
 		"discover": {
 			"aria": "作品を探す",
-			"eyebrow": "コミュニティカタログ",
 			"title": "映像制作で使える作品を探す",
-			"lead": "コミュニティが共有するプリセット・スクリプト・プラグイン・フッテージを検索。アカウントは不要です。",
-			"browse": "カタログを見る"
+			"lead": "スクリプトやフィルター、プリセットを用途から探せます。作者をフォローしたり、リンクを共有したりできます。",
+			"byGoal": "目的から探す",
+			"preview": "選択範囲をプレビュー",
+			"software": "ソフトウェア（任意）",
+			"all": "すべて"
 		},
 		"shelf": {
-			"title": "最近公開された作品",
-			"viewAll": "すべて見る"
+			"title": "ツールを探す",
+			"viewAll": "すべてのツールを見る",
+			"featureTitle": "レイヤーにワークエリアを合わせる",
+			"featureBody": "Work Area from Selection は選択したレイヤーにプレビュー範囲を合わせます。パネルをインストールせずに After Effects で使えます。"
 		},
 		"panel": {
 			"aria": "After Effects 用 ty-plus",
-			"title": "After Effects の中へ",
-			"body": "ty-plus は無料・オープンソースの拡張機能。プリセット、スクリプト、ウィジェットを After Effects のワークスペースに取り込みます。",
-			"version": "Stable {{version}}",
+			"title": "After Effects をお使いですか？",
+			"body": "無料の ty-plus パネルでプリセットとスクリプトをまとめて管理。インストール後はオフラインで使えます。",
 			"download": "ty-plus をダウンロード",
-			"explore": "機能を見る",
-			"platforms": "Windows · macOS"
+			"explore": "After Effects パネルを見る"
 		},
 		"share": {
-			"title": "作品を共有",
-			"body": "すべてのカタログ項目には固定リンクがあります。コピーして送れば、相手は作品ページに直接たどり着けます。"
+			"title": "作者へのリンクを共有",
+			"body": "ツールを紹介してもファイルは再配布されません。再配布する前に、配布元のページでライセンスを確認してください。"
 		},
 		"publish": {
-			"title": "作品を作ったら",
-			"body": "自分のプリセットやツールを公開して、ほかの人に見つけてもらいましょう。",
-			"cta": "コンテンツを公開"
+			"cta": "公開または紹介する"
 		},
 		"next": {
 			"aria": "共有と公開"
@@ -313,10 +313,15 @@
 		}
 	},
 	"catalog": {
+		"filterToggle": "絞り込み",
+		"restored": "検索結果を取得しました",
+		"dismiss": "閉じる",
+		"translated": "「{{query}}」の検索結果を表示しています。",
+		"fallback": "元の検索で一致する結果がなかったため、「{{query}}」の結果を表示しています。",
 		"aria": "カタログ",
 		"eyebrow": "コミュニティ",
-		"title": "カタログ",
-		"lead": "映像制作のためにコミュニティが共有したプリセット、スクリプト、プラグイン、フッテージを閲覧できます。アカウントは不要です。",
+		"title": "ツール",
+		"lead": "映像制作向けのプリセット、スクリプト、プラグイン、フッテージを用途から探せます。",
 		"metaTitle": "カタログ — {{name}}",
 		"metaDescription": "映像制作コミュニティが共有する公開プリセット、スクリプト、プラグイン、フッテージを閲覧。",
 		"filters": {
@@ -329,27 +334,31 @@
 			"submit": "検索",
 			"categoryAll": "すべてのカテゴリ",
 			"tagAll": "すべてのタグ",
-			"platformAll": "すべてのプラットフォーム",
+			"platformAll": "すべて",
 			"clearAll": "クリア"
 		},
 		"results": {
 			"showing": "{{total}} 件中 {{from}}–{{to}} 件を表示",
+			"zero": "0 件",
+			"one": "1 件",
 			"title": "検索結果",
-			"emptyTitle": "結果がありません",
-			"emptyBody": "現在の検索・絞り込みに一致する項目がありません。キーワードを変えるか、絞り込みを解除してください。"
+			"emptyTitle": "該当するツールがありません",
+			"emptyBody": "名前を短くするか、絞り込みを解除してすべてのツールをご覧ください。",
+			"clear": "検索と絞り込みを解除"
 		},
 		"states": {
 			"invalidTitle": "検索条件を解釈できませんでした",
 			"invalidBody": "カタログが検索パラメータを拒否しました。絞り込みを調整してもう一度お試しください。",
-			"unavailableTitle": "カタログを利用できません",
-			"unavailableBody": "現在カタログに接続できません。ty-plus のローカル機能には影響しません。しばらくしてから再試行してください。",
-			"retry": "再試行"
+			"unavailableTitle": "ツールを読み込めませんでした。",
+			"unavailableCount": "検索結果を取得できません",
+			"unavailableBody": "検索条件と絞り込みは保持されています。接続を確認して再試行してください。",
+			"retry": "検索を再試行"
 		},
 		"pagination": {
 			"aria": "カタログのページ",
 			"position": "{{pageCount}} ページ中 {{page}} ページ",
-			"previous": "前へ",
-			"next": "次へ"
+			"previous": "前のページ",
+			"next": "次のページ"
 		},
 		"type": {
 			"preset": "プリセット",
@@ -358,6 +367,12 @@
 			"footage": "フッテージ"
 		},
 		"detail": {
+			"acquisitionTitle": "この{{type}}を入手",
+			"authorLabel": "作者",
+			"publishedLabel": "公開日",
+			"licenseLabel": "ライセンス",
+			"platformLabel": "対応環境",
+			"shareHint": "作品ページだけを共有します。検索条件やセッションは共有されません。",
 			"eyebrow": "カタログ項目",
 			"backToCatalog": "カタログに戻る",
 			"compatibility": "互換性",
@@ -372,17 +387,20 @@
 			"usageUnverified": "この作品には使い方の文書が同梱されていません。使用条件は未確認として扱ってください。",
 			"usageDocFailed": "使い方の説明を読み込めませんでした。ファイルは「詳細」に引き続き掲載されています。",
 			"compatibilityUnknown": "未記載",
-			"figureUnavailable": "図を読み込めませんでした。ファイルは「詳細」に引き続き掲載されています。"
+			"figureUnavailable": "図を読み込めませんでした。ファイルは「詳細」に引き続き掲載されています。",
+			"ogDescription": "{{title}} — {{author}}：{{purpose}}",
+			"ogDescriptionShort": "{{title}} — {{author}}"
 		},
 		"publishLink": "自分のコンテンツを投稿・管理する",
 		"download": {
-			"requested": "ダウンロードを要求しました。開始されない場合はブラウザのダウンロード一覧を確認してください。",
+			"requestedTitle": "ダウンロードを要求しました",
+			"requested": "開始されない場合はブラウザのダウンロード一覧を確認してください。",
 			"failedTitle": "ダウンロードに失敗しました",
 			"failedDetail": "{{fileName}}（リビジョン {{revision}}）を取得できませんでした。接続を確認してもう一度お試しください。",
 			"checksumMismatch": "ダウンロードしたファイルが公開時のチェックサムまたはサイズと一致しなかったため、保存しませんでした。もう一度お試しください。",
 			"retry": "再試行",
 			"preparing": "準備中…",
-			"requestedUnverified": "ダウンロードを要求しました。このブラウザではチェックサムを検証できません。保存したファイルを公開されている SHA-256 と照合してください。",
+			"requestedUnverified": "このブラウザではチェックサムを検証できません。ファイルが保存された場合は、公開されている SHA-256 と照合してください。",
 			"unavailableTitle": "ダウンロードを利用できません",
 			"unavailableDetail": "ダウンロード先を解決できませんでした。一時的に利用できない可能性があります。再試行してください。",
 			"staleTitle": "別のリビジョンが公開されています",
@@ -393,6 +411,51 @@
 			"copied": "リンクをコピーしました。",
 			"manualHint": "コピーに失敗しました。下の URL を選択して手動でコピーしてください。",
 			"urlLabel": "共有 URL"
+		},
+		"listing": {
+			"relation": {
+				"author": "作者によるリスティング",
+				"third-party": "第三者によるリスティング"
+			},
+			"title": "配布元のみ",
+			"openReleases": "配布元のリリースを開く",
+			"openPage": "配布元のページを開く",
+			"thirdPartyNote": "このページでは、作者以外の人が作品を紹介しています。",
+			"authorNote": "申告された作者による掲載です。",
+			"supportedVersions": "対応バージョン: {{versions}}",
+			"licenseScope": "ライセンスの範囲: {{scope}}",
+			"licenseSource": "ソース",
+			"licenseBinary": "バイナリ",
+			"canonicalLink": "正規の配布ページ"
+		},
+		"dispute": {
+			"toggle": "この項目の問題を報告",
+			"title": "問題を報告",
+			"body": "修正依頼、所有権の申し立て、不正再配布の報告は運営者が確認します。受付番号が発行されます — 参照用に保管してください。",
+			"kindLabel": "報告の種類",
+			"kinds": {
+				"correction": "修正",
+				"owner-management": "所有権・管理の申し立て",
+				"unauthorized-redistribution": "不正再配布"
+			},
+			"claimantNameLabel": "お名前",
+			"replyToLabel": "返信先連絡先",
+			"replyToHint": "メールアドレスまたは連絡可能な https:// URL。",
+			"evidenceLabel": "証拠・リンク",
+			"detailLabel": "詳細",
+			"submit": "報告を送信",
+			"submitting": "送信中…",
+			"received": "報告を受け付けました。受付番号は {{receipt}} です。",
+			"errors": {
+				"replyTo": "メールアドレスまたは https:// URL を入力してください。"
+			}
+		},
+		"workLinks": {
+			"authorProfile": "作者の {{provider}}",
+			"postOn": "{{provider}} の投稿",
+			"announcements": "お知らせ",
+			"like": "いいね",
+			"repost": "リポスト"
 		}
 	},
 	"dashboard": {
@@ -437,9 +500,60 @@
 			"published": "公開中",
 			"revoked": "撤回済み"
 		},
+		"workspace": {
+			"newSubmission": "新規投稿",
+			"publicTools": "公開ツール",
+			"packagesLead": "パッケージを選んでバージョン履歴を開きます。",
+			"noMatch": "該当するパッケージがありません。",
+			"all": "すべて",
+			"searchPackages": "パッケージを検索",
+			"package": "作品 / パッケージ",
+			"status": "状態",
+			"version": "現在のバージョン",
+			"updated": "更新日",
+			"actions": "操作",
+			"copyPublicUrl": "{{title}} の公開リンクをコピー",
+			"openPublic": "公開ページを開く",
+			"versionHistory": "バージョン履歴",
+			"checksum": "SHA-256",
+			"released": "公開日",
+			"source": "ソース",
+			"files": "ファイル",
+			"access": "アクセス",
+			"newVersion": "新しいバージョン",
+			"listingVisibility": "掲載の公開設定",
+			"listingVisibilityHint": "撤回すると掲載とそのリリースがカタログから削除されます。",
+			"relationshipLead": "まず、掲載する作品を作ったのは誰ですか？",
+			"relationshipLabel": "作品との関係",
+			"own": "自分の作品",
+			"ownHint": "自分で作り、条件を決めたファイルを共有します。",
+			"introduce": "他人の作品 · 原典を紹介",
+			"introduceHint": "作者のページへリンクし、ファイルは複製しません。",
+			"redistribute": "他人の作品 · 再配布",
+			"redistributeHint": "ファイルの配布には許可またはライセンスが必要です。",
+			"adminOnly": "外部作品を紹介できるのは管理者のみです。",
+			"continue": "続ける",
+			"noRequest": "選択に応じて次の入力項目が決まります。この時点では送信しません。",
+			"back": "戻る",
+			"authorListing": "自分の作品の外部ページを掲載",
+			"sourceOnly": "原典リンクのみ",
+			"presenter": "紹介者: {{name}}",
+			"unspecified": "未指定",
+			"openSource": "原典を開く",
+			"lookupRequired": "続行する前に重複を確認してください。",
+			"introduceTitle": "他人の作品を紹介する",
+			"introduceLead": "ファイルを預からず、作者の配布ページを紹介します。",
+			"sourceCheck": "原典と作者 · 重複確認",
+			"previewTitle": "公開前に表示を確認",
+			"previewLead": "外部リンクのプレビューです。まだ公開されていません。",
+			"editBack": "編集に戻る",
+			"preview": "公開前に確認",
+			"held": "保留中",
+			"versionUnknown": "不明"
+		},
 		"packages": {
 			"title": "あなたのパッケージ",
-			"empty": "パッケージはまだありません。下から最初のパッケージを公開してください。",
+			"empty": "パッケージはまだありません。新規投稿から作成してください。",
 			"refresh": "更新",
 			"refreshing": "更新しています…",
 			"versionLabel": "v{{version}}",
@@ -464,7 +578,7 @@
 			"tagLatestHint": "空欄の場合は最新リリースを同期します。"
 		},
 		"revoke": {
-			"open": "撤回",
+			"open": "掲載の停止を確認…",
 			"cancel": "キャンセル",
 			"warning": "撤回は取り消せません。パッケージはカタログから消え、このパッケージIDは再利用できません。",
 			"attestation": "このコンテンツに対する権利を保有しており、利用規約に基づき撤回することに同意します。",
@@ -546,6 +660,91 @@
 			"licenseUrlLabel": "ライセンスURL",
 			"rootPathLabel": "ZIP内のフォルダ",
 			"rootPathHint": "任意。ファイルがアーカイブ内の1つのフォルダにまとまっている場合に指定します。"
+		},
+		"listingSection": {
+			"title": "外部の正規リスティング"
+		},
+		"listing": {
+			"formLabel": "外部リスティングフォーム",
+			"editFormLabel": "外部リスティングの編集",
+			"title": "外部配布先を登録",
+			"editTitle": "リスティングを編集",
+			"lead": "ty-plus の外部にある HTTPS の配布 URL を登録します。カタログはそこへリンクし、ファイルはここにホストされません。公開時に現在の規約への同意が記録されます。",
+			"editLead": "このリスティングのメタデータと内容を置き換えます。再度公開すると新しい同意記録が作成されます。",
+			"editToggle": "リスティングの詳細を編集",
+			"submit": "リスティングの下書きを作成",
+			"submitting": "作成中…",
+			"save": "リスティングを保存",
+			"saving": "保存中…",
+			"relationLabel": "リスティングの関係",
+			"relationAuthor": "作者 — 私が原作者です",
+			"relationThirdParty": "第三者 — 他人の作品を紹介します",
+			"originalAuthorLabel": "原作者",
+			"authorUrlLabel": "作者 URL",
+			"presenterNameLabel": "掲載者名",
+			"presenterUrlLabel": "掲載者 URL",
+			"canonicalUrlLabel": "正規の配布 URL",
+			"purposeLabel": "目的",
+			"supportedVersionsLabel": "対応バージョン",
+			"targetLabel": "ターゲットのラベル",
+			"targetUrlLabel": "ターゲット URL",
+			"targetEnvironmentLabel": "ターゲット環境",
+			"targetInstallNotesLabel": "インストール手順",
+			"licenseAppliesToSource": "ライセンスはソースに適用される",
+			"licenseAppliesToBinary": "ライセンスは配布バイナリに適用される",
+			"agreeHint": "送信すると<1>投稿ポリシー</1>と<2>利用規約</2>に同意したことになり、この公開の同意記録が保存されます。",
+			"errors": {
+				"required": "必須です",
+				"httpsUrl": "https:// で始まる完全な URL を入力してください。"
+			},
+			"lookupButton": "重複を確認",
+			"existingHeading": "同じ作品が見つかった場合",
+			"newHeading": "見つからなかった場合",
+			"duplicateHelp": "同じ作品があれば、新しく登録せずに掲載ページを共有してください。",
+			"newSourceHelp": "見つからなければ、自分の言葉で紹介文を書き、原典にリンクします。",
+			"introConsent": "掲載規約に同意し、共有する権限のある情報のみを投稿します。",
+			"sourceNote": "原典のファイル・画像・文章はコピーされず、更新も自動同期されません。",
+			"creatorPreview": "投稿者プレビュー",
+			"publicPreview": "公開後の表示例",
+			"lookupChecking": "確認中…",
+			"lookupNone": "このURLを使う既存のリスティングはありません。",
+			"lookupFound": "このURLはすでにリスティングされています:",
+			"lookupManageable": "自分のリスティング",
+			"versionSectionTitle": "原典のバージョン",
+			"versionSectionLead": "現在のバージョン: {{current}}。変更は別の操作です。上の訂正ではこの値は変わりません。",
+			"versionNewLabel": "新しいバージョン",
+			"versionReasonLabel": "訂正理由",
+			"versionReasonRequired": "このバージョン変更には理由が必要です。",
+			"versionReasonHint": "バージョンの増加ではないため、訂正として記録されます。根拠（例: 訂正対象の原典リリース）を記入してください。",
+			"versionSave": "バージョンを更新",
+			"versionSaving": "更新中…",
+			"versionUnknown": "不明",
+			"versionUnknownCheck": "原典のバージョンは不明"
+		},
+		"links": {
+			"toggle": "SNSリンク",
+			"formLabel": "作者のSNSリンク",
+			"hint": "作者プロフィールと告知投稿（X、Bluesky、GitHub）をリンクします。公開カタログページに表示され、空のリストを保存するとすべて削除されます。",
+			"loading": "リンクを読み込み中…",
+			"empty": "リンクはまだありません。",
+			"kindLabel": "種類",
+			"providerLabel": "プロバイダー",
+			"urlLabel": "URL",
+			"versionLabel": "バージョン（任意）",
+			"versionHint": "SemVerタグ — このバージョンが最新の間だけ投稿が表示されます。",
+			"remove": "削除",
+			"addProfile": "プロフィールを追加",
+			"addAnnouncement": "告知を追加",
+			"save": "リンクを保存",
+			"saving": "保存中…",
+			"saved": "リンクを保存しました。",
+			"kinds": {
+				"author-profile": "作者プロフィール",
+				"announcement": "告知投稿"
+			},
+			"errors": {
+				"emptyUrl": "すべてのリンクにURLが必要です。"
+			}
 		}
 	},
 	"policies": {
@@ -587,6 +786,10 @@
 				"contact": {
 					"title": "お問い合わせ",
 					"body": "本規約に関する質問は <4>GitHub Issues</4> で受け付けています。"
+				},
+				"externalListings": {
+					"title": "外部リスティング",
+					"body": "カタログの一部の項目は、ty-plus 上でファイルをホストせず、外部の HTTPS 配布ページへリンクします。これらのリスティングについて、ty-plus は配布ファイルのホスト・スキャン・検証を行いません。申告されたライセンス範囲と作者/第三者の関係は投稿者の申告であり、検証済みの事実ではありません。修正・所有権の申し立て・不正再配布を含む問題は、項目ページの異議申立てフォームから報告できます。報告には受付番号が発行されます。運営者は、これらの規約または<3>投稿ポリシー</3>に違反するリスティングを一時保留または削除することがあります。"
 				}
 			}
 		},

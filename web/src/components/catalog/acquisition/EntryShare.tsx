@@ -16,16 +16,26 @@ const manualBlock = css({
 
 /**
  * Share one catalog work by its canonical URL only — never search
- * filters, session state or device-local data (Issue #1183). Rendered
- * as a compact auxiliary control inside the entry's meta line so it
- * never competes with the primary acquisition action. When the
+ * filters, session state or device-local data (Issue #1183). When the
  * clipboard API refuses (permissions, insecure context, older webviews)
- * the full URL is revealed in a selectable field for manual copy.
+ * the canonical URL is revealed in a selectable field for manual copy.
  *
- * All rendered nodes are phrasing content (button, spans, input) so the
- * control can sit inside the meta line's <p>.
+ * The shared text names the work, its author and purpose (Issue #1190)
+ * so a pasted link carries enough context to be recognized; the
+ * canonical URL remains the last line.
+ *
  */
-export function EntryShare({ contentId }: { contentId: string }) {
+export function EntryShare({
+	contentId,
+	title,
+	author,
+	purpose,
+}: {
+	contentId: string;
+	title?: string;
+	author?: string;
+	purpose?: string;
+}) {
 	const { t } = useTranslation("web");
 	const [copied, setCopied] = useState(false);
 	const [manual, setManual] = useState(false);
@@ -34,11 +44,19 @@ export function EntryShare({ contentId }: { contentId: string }) {
 	// The share field only renders after a client-side copy attempt, so the
 	// URL is always built from the live origin — never a hardcoded host.
 	const shareUrl = () => catalogShareUrl(window.location.origin, contentId);
+	const shareText = () => {
+		const lines = [
+			title && author ? `${title} — ${author}` : (title ?? author),
+			purpose,
+			shareUrl(),
+		].filter((line): line is string => Boolean(line));
+		return lines.join("\n");
+	};
 
 	const copy = async () => {
 		setCopied(false);
 		try {
-			await navigator.clipboard.writeText(shareUrl());
+			await navigator.clipboard.writeText(shareText());
 			setCopied(true);
 			setManual(false);
 		} catch {
@@ -55,8 +73,9 @@ export function EntryShare({ contentId }: { contentId: string }) {
 		<>
 			<Button
 				type="button"
-				variant="link"
-				uiSize="content"
+				variant="default"
+				uiSize="touch"
+				fullWidth
 				onClick={() => void copy()}
 			>
 				{t("catalog.share.copy")}

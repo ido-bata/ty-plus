@@ -1,6 +1,12 @@
 import type { CreatorPrincipal, PackageRecord } from "@ty-plus/catalog";
 import { Button, Notice, Surface } from "@ty-plus/ui";
-import { useCallback, useEffect, useState } from "react";
+import {
+	type ReactNode,
+	useCallback,
+	useEffect,
+	useMemo,
+	useState,
+} from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
 import {
@@ -13,12 +19,10 @@ import {
 import { describeApiError } from "../../lib/api/error-message";
 import { isApiError } from "../../lib/api/http";
 import { type PublisherClient, publisherClient } from "../../lib/api/publisher";
-import { cluster, stack } from "../../styles/layout";
+import { cluster, stack, webFrame } from "../../styles/layout";
 import * as s from "../../styles/site";
-import { AccountBar } from "./AccountBar";
-import { PackageActions } from "./PackageActions";
-import { PackageList } from "./PackageList";
-import { PublishForm } from "./PublishForm";
+import type { Destination, View } from "./navigation";
+import { WorkspaceViews } from "./workspace/Views";
 
 type SessionState =
 	| { kind: "loading" }
@@ -41,11 +45,17 @@ function readAuthError(): string | null {
 	return code ? (AUTH_ERROR_MESSAGE_KEYS[code] ?? null) : null;
 }
 
-const listSection = css({
-	display: "flex",
-	flexDirection: "column",
-	gap: "1rem",
+const authArea = css({
+	paddingBlock: { base: "2rem", md: "4rem" },
 });
+
+export type DashboardHeader = (options: {
+	principal: CreatorPrincipal | null;
+	auth: AuthClient;
+	onSignedOut: () => void;
+	view: View;
+	go: (next: Destination) => void;
+}) => ReactNode;
 
 /**
  * Developer dashboard root: session guard + package management.
@@ -57,9 +67,15 @@ const listSection = css({
 export function Dashboard({
 	auth = authClient,
 	publisher = publisherClient,
+	current,
+	onNavigate,
+	renderHeader,
 }: {
 	auth?: AuthClient;
 	publisher?: PublisherClient;
+	current?: Destination;
+	onNavigate?: (next: Destination) => void;
+	renderHeader?: DashboardHeader;
 } = {}) {
 	const { t } = useTranslation("web");
 	const [authErrorKey, setAuthErrorKey] = useState<string | null>(null);
@@ -68,6 +84,32 @@ export function Dashboard({
 	const [packages, setPackages] = useState<PackageRecord[]>([]);
 	const [listError, setListError] = useState<string | null>(null);
 	const [listPending, setListPending] = useState(false);
+
+	const handleSignedOut = useCallback(() => {
+		setPrincipal(null);
+		setPackages([]);
+		setSession({ kind: "unauthenticated" });
+	}, []);
+
+	const guardedPublisher = useMemo(
+		() =>
+			new Proxy(publisher, {
+				get(target, key, receiver) {
+					const value = Reflect.get(target, key, receiver);
+					if (typeof value !== "function") return value;
+					return (...args: unknown[]) =>
+						Promise.resolve()
+							.then(() => value.apply(target, args))
+							.catch((cause: unknown) => {
+								if (isApiError(cause) && cause.status === 401) {
+									handleSignedOut();
+								}
+								throw cause;
+							});
+				},
+			}),
+		[publisher, handleSignedOut],
+	);
 
 	const refreshPackages = useCallback(async () => {
 		setListPending(true);
@@ -129,129 +171,113 @@ export function Dashboard({
 		});
 	}, []);
 
-	const handlePublished = useCallback(
-		(record: PackageRecord) => {
-			upsertPackage(record);
-			void refreshPackages();
-		},
-		[refreshPackages, upsertPackage],
-	);
-
-	const handleSignedOut = useCallback(() => {
-		setPrincipal(null);
-		setPackages([]);
-		setSession({ kind: "unauthenticated" });
-	}, []);
+	const publicHeader = renderHeader?.({
+		principal: null,
+		auth,
+		onSignedOut: handleSignedOut,
+		view: "packages",
+		go: onNavigate ?? (() => {}),
+	});
 
 	if (session.kind === "loading") {
 		return (
-			<p className={s.body} role="status">
-				{t("dashboard.loading")}
-			</p>
+			<>
+				{publicHeader}
+				<div id="main" tabIndex={-1} className={webFrame}>
+					<div className={authArea}>
+						<h1 className={s.h1}>{t("dashboard.title")}</h1>
+						<p className={s.body} role="status">
+							{t("dashboard.loading")}
+						</p>
+					</div>
+				</div>
+			</>
 		);
 	}
 
 	if (session.kind === "error") {
 		return (
-			<Notice tone="error" role="alert">
-				{session.message}
-			</Notice>
+			<>
+				{publicHeader}
+				<div id="main" tabIndex={-1} className={webFrame}>
+					<div className={authArea}>
+						<h1 className={s.h1}>{t("dashboard.title")}</h1>
+						<Notice tone="error" role="alert">
+							{session.message}
+						</Notice>
+					</div>
+				</div>
+			</>
 		);
 	}
 
 	if (session.kind === "unauthenticated") {
 		return (
-			<Surface variant="default" padding="md">
-				<div className={stack({ gap: 3 })}>
-					<h2 className={s.h2}>{t("dashboard.signIn.title")}</h2>
-					<p className={s.body}>{t("dashboard.signIn.body")}</p>
-					{authErrorKey ? (
-						<Notice tone="error" role="alert">
-							{t(authErrorKey)}
-						</Notice>
-					) : null}
-					<p className={s.muted}>
-						<Trans
-							i18nKey="dashboard.signIn.policyNote"
-							ns="web"
-							components={{
-								// biome-ignore lint/a11y/useAnchorContent: link text is injected by <Trans>
-								1: <a className={s.link} href="/terms" />,
-								// biome-ignore lint/a11y/useAnchorContent: link text is injected by <Trans>
-								2: <a className={s.link} href="/privacy" />,
-							}}
-						/>
-					</p>
-					<div className={cluster({ gap: 2 })}>
-						<Button
-							as="a"
-							href={googleLoginUrl(DASHBOARD_RETURN_TO)}
-							variant="primary"
-						>
-							{t("dashboard.signIn.buttonGoogle")}
-						</Button>
-						<Button
-							as="a"
-							href={githubLoginUrl(DASHBOARD_RETURN_TO)}
-							variant="outline"
-						>
-							{t("dashboard.signIn.buttonGithub")}
-						</Button>
+			<>
+				{publicHeader}
+				<div id="main" tabIndex={-1} className={webFrame}>
+					<div className={authArea}>
+						<Surface variant="default" padding="md">
+							<div className={stack({ gap: 3 })}>
+								<h1 className={s.h1}>{t("dashboard.signIn.title")}</h1>
+								<p className={s.body}>{t("dashboard.signIn.body")}</p>
+								{authErrorKey ? (
+									<Notice tone="error" role="alert">
+										{t(authErrorKey)}
+									</Notice>
+								) : null}
+								<p className={s.muted}>
+									<Trans
+										i18nKey="dashboard.signIn.policyNote"
+										ns="web"
+										components={{
+											// biome-ignore lint/a11y/useAnchorContent: link text is injected by <Trans>
+											1: <a className={s.link} href="/terms" />,
+											// biome-ignore lint/a11y/useAnchorContent: link text is injected by <Trans>
+											2: <a className={s.link} href="/privacy" />,
+										}}
+									/>
+								</p>
+								<div className={cluster({ gap: 2 })}>
+									<Button
+										as="a"
+										href={googleLoginUrl(DASHBOARD_RETURN_TO)}
+										variant="primary"
+									>
+										{t("dashboard.signIn.buttonGoogle")}
+									</Button>
+									<Button
+										as="a"
+										href={githubLoginUrl(DASHBOARD_RETURN_TO)}
+										variant="outline"
+									>
+										{t("dashboard.signIn.buttonGithub")}
+									</Button>
+								</div>
+							</div>
+						</Surface>
 					</div>
 				</div>
-			</Surface>
+			</>
 		);
 	}
 
+	if (!principal) return null;
 	return (
-		<div className={stack({ gap: 6 })}>
-			{principal ? (
-				<AccountBar
-					principal={principal}
-					auth={auth}
-					onSignedOut={handleSignedOut}
-				/>
-			) : null}
-
-			<section className={listSection} aria-labelledby="dashboard-packages">
-				<div className={cluster({ gap: 2, justify: "between" })}>
-					<h2 className={s.h2} id="dashboard-packages">
-						{t("dashboard.packages.title")}
-					</h2>
-					<Button
-						type="button"
-						variant="outline"
-						onClick={() => void refreshPackages()}
-						disabled={listPending}
-					>
-						{listPending
-							? t("dashboard.packages.refreshing")
-							: t("dashboard.packages.refresh")}
-					</Button>
-				</div>
-				{listError ? (
-					<Notice tone="error" role="alert">
-						{listError}
-					</Notice>
-				) : null}
-				<PackageList
-					items={packages}
-					renderActions={(pkg) => (
-						<PackageActions
-							pkg={pkg}
-							publisher={publisher}
-							onChanged={upsertPackage}
-						/>
-					)}
-				/>
-			</section>
-
-			<section className={listSection} aria-labelledby="dashboard-publish">
-				<h2 className={s.h2} id="dashboard-publish">
-					{t("dashboard.publishSection.title")}
-				</h2>
-				<PublishForm publisher={publisher} onPublished={handlePublished} />
-			</section>
-		</div>
+		<WorkspaceViews
+			key={`${principal.creatorId}:${principal.role}`}
+			principal={principal}
+			auth={auth}
+			publisher={guardedPublisher}
+			items={packages}
+			current={current}
+			onNavigate={onNavigate}
+			onSignedOut={handleSignedOut}
+			onChanged={upsertPackage}
+			onRefresh={() => void refreshPackages()}
+			listError={listError}
+			listPending={listPending}
+			renderHeader={renderHeader}
+		/>
 	);
 }

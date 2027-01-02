@@ -15,6 +15,9 @@ import { createInMemoryCatalogDb } from "./sqlite";
 const MIGRATION_SQL = [
 	"0002_dynamic_catalog.sql",
 	"0003_publish_concurrency.sql",
+	"0005_listings.sql",
+	"0006_work_links.sql",
+	"0007_consent_version_change.sql",
 ]
 	.map((file) =>
 		readFileSync(

@@ -2,25 +2,38 @@ import {
 	type AuthErrorCode,
 	type CatalogAssetStore,
 	CatalogUnavailableError,
+	type ConsentRecord,
 	type CreatorPrincipal,
-	type PackageRecord,
+	type DisputeReceipt,
+	type DisputeRecord,
+	type DisputeStatus,
+	type ListingLookupResponse,
+	type NormalizedWorkLink,
 	type PackageStatus,
 	type PublisherErrorCode,
 	type ReportRecord,
 	type ReportStatus,
+	TERMS_OF_SERVICE_PATH,
+	TERMS_OF_SERVICE_VERSION,
 	type TyPlusManifest,
+	type WorkLinkRecord,
+	type WorkLinksResponse,
 } from "@ty-plus/catalog";
 import {
 	publishedAssetFileName,
 	publishedAssetKey,
 	type SqlCatalogRepo,
 } from "@ty-plus/catalog/adapters/catalog-repo";
-import type {
-	PackageRow,
-	SqlPackageRepo,
+import {
+	type ListingPayload,
+	type PackageRow,
+	type SqlPackageRepo,
+	toPackageRecord,
+	UNKNOWN_WORK_VERSION,
 } from "@ty-plus/catalog/adapters/package-repo";
 import { S3AssetStoreError } from "@ty-plus/catalog/adapters/s3";
 import { resolveSessionPrincipal } from "./auth/handler";
+import type { AdminRolePolicy } from "./auth/oauth/authorization";
 import type { AuthStore } from "./auth/oauth/store";
 import { createUnifiedCatalogHandler } from "./catalog-read";
 import {
@@ -51,9 +64,18 @@ import {
 import type { OfficialCatalogUpstream } from "./official/catalog";
 import { compareSemver } from "./semver";
 import {
+	normalizeCanonicalUrl,
+	validateDisputeCreateRequest,
+	validateDisputeStatusRequest,
 	validateGitHubSourceRequest,
+	validateListingCreateRequest,
+	validateListingLookupRequest,
+	validateListingUpdateRequest,
+	validateListingVersionRequest,
 	validatePackageCreateRequest,
+	validatePackageHoldRequest,
 	validateReportCreateRequest,
+	validateWorkLinksUpdateRequest,
 } from "./validation";
 
 /**
@@ -73,6 +95,12 @@ export interface PublisherConfig {
 	/** Per-creator package quota (ADR-0009 未確定事項: concrete value). */
 	maxPackagesPerCreator?: number;
 	maxArchiveBytes?: number;
+	/**
+	 * Per-client-IP daily cap on `POST /publisher/v1/disputes` intake
+	 * (rolling 24h, keyed IP hash — never the raw address). Defaults to
+	 * {@link DEFAULT_DISPUTE_INTAKE_DAILY_LIMIT_PER_IP}.
+	 */
+	disputeIntakeDailyLimitPerIp?: number;
 }
 
 export interface PublisherDeps {
@@ -93,6 +121,12 @@ export interface PublisherDeps {
 	 * can serve auth + publisher + catalog on one origin.
 	 */
 	authHandler?: (request: Request) => Promise<Response | null>;
+	/**
+	 * Live admin allowlists re-evaluated on every authenticated request
+	 * (same policy the auth handler applies). When omitted the stored
+	 * login-time role is used — tests and non-auth compositions.
+	 */
+	rolePolicy?: AdminRolePolicy;
 	config: PublisherConfig;
 	fetchImpl: typeof fetch;
 	now: () => Date;
@@ -102,6 +136,9 @@ export interface PublisherDeps {
 
 const DEFAULT_MAX_PACKAGES_PER_CREATOR = 100;
 const STAGING_KEY_PREFIX = "staging/packages";
+/** Dispute intake abuse bound: submissions per client IP per rolling 24h. */
+const DEFAULT_DISPUTE_INTAKE_DAILY_LIMIT_PER_IP = 5;
+const DISPUTE_INTAKE_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 class RouteError extends Error {
 	constructor(
@@ -148,30 +185,6 @@ function errorResponse(
 	);
 }
 
-function toPackageRecord(pkg: PackageRow): PackageRecord {
-	const record: PackageRecord = {
-		packageId: pkg.packageId,
-		contentId: pkg.contentId,
-		creatorId: pkg.creatorId,
-		version: pkg.version,
-		status: pkg.status,
-		title: pkg.title,
-		type: pkg.type,
-		createdAt: pkg.createdAt,
-		updatedAt: pkg.updatedAt,
-	};
-	if (pkg.archive) {
-		record.archive = pkg.archive;
-	}
-	if (pkg.source) {
-		record.source = pkg.source;
-	}
-	if (pkg.publishedAt) {
-		record.publishedAt = pkg.publishedAt;
-	}
-	return record;
-}
-
 function stagingKey(packageId: string): string {
 	return `${STAGING_KEY_PREFIX}/${packageId}/archive.zip`;
 }
@@ -182,6 +195,32 @@ async function readJsonBody(request: Request): Promise<unknown> {
 	} catch {
 		fail(400, "invalid_parameter", "Request body must be valid JSON.");
 	}
+}
+
+/**
+ * Best-effort client IP for abuse bucketing: Cloudflare's
+ * `cf-connecting-ip` first, then the first `x-forwarded-for` hop, then a
+ * shared `"unknown"` bucket. Never logged or persisted raw.
+ */
+function clientIp(request: Request): string {
+	const cf = request.headers.get("cf-connecting-ip")?.trim();
+	if (cf) return cf;
+	const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0];
+	const first = forwarded?.trim();
+	return first && first.length > 0 ? first : "unknown";
+}
+
+/**
+ * Keyed hash persisted on dispute rows for the intake rate limit. The
+ * pepper is a server-side secret with domain separation so the stored
+ * value cannot be reversed into an IP by dictionary attack; the raw
+ * address never reaches D1.
+ */
+async function disputeIntakeIpHash(
+	request: Request,
+	pepper: string,
+): Promise<string> {
+	return sha256Hex(`ty-plus-dispute-intake:${pepper}:${clientIp(request)}`);
 }
 
 function parsePageParams(url: URL): { limit: number; offset: number } {
@@ -447,6 +486,11 @@ async function publishPackage(
 	if (pkg.status === "revoked") {
 		fail(409, "conflict", "Revoked packages cannot be published.");
 	}
+	// External canonical listings (Issue #1188) have no archive bytes:
+	// publish is a pure D1 state transition plus a consent record.
+	if (pkg.listingPayload) {
+		return publishListingPackage(deps, pkg, authorName);
+	}
 	const stagingObject = await deps.assets.get(stagingKey(pkg.packageId));
 	const stagedBytes =
 		stagingObject?.body instanceof Uint8Array ? stagingObject.body : null;
@@ -625,6 +669,16 @@ async function publishPackage(
 		);
 	}
 	const archiveCleanup = await deleteAssetsBestEffort(deps, cleanupKeys);
+	// Consent record (Issue #1188): snapshot the terms acceptance for
+	// every successful publish. The D1 commit already landed, so a
+	// consent-write failure is logged, never turned into a 500.
+	await writeConsentRecord(deps, published, nowIso).catch((error) => {
+		console.warn(
+			`publisher: consent record write failed for ${pkg.packageId}: ${
+				error instanceof Error ? error.message : String(error)
+			}`,
+		);
+	});
 	return {
 		pkg: published,
 		noop: false,
@@ -633,6 +687,178 @@ async function publishPackage(
 				? "incomplete"
 				: "complete",
 	};
+}
+
+/**
+ * Key-order-insensitive JSON serialization for stored-vs-incoming
+ * listing payload comparison (Issue #1208). `undefined` object members
+ * are dropped, matching how the payloads are built and persisted.
+ */
+function stableJson(value: unknown): string {
+	if (Array.isArray(value)) {
+		return `[${value.map(stableJson).join(",")}]`;
+	}
+	if (typeof value === "object" && value !== null) {
+		const entries = Object.entries(value as Record<string, unknown>)
+			.filter(([, v]) => v !== undefined)
+			.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+			.map(([k, v]) => `${JSON.stringify(k)}:${stableJson(v)}`);
+		return `{${entries.join(",")}}`;
+	}
+	return JSON.stringify(value) ?? "null";
+}
+
+/**
+ * Append-only consent snapshot (Issue #1188 / #1182 first-release
+ * conditions): written at every publish and every revise of a live
+ * listing so the accepted terms version, body reference, subject,
+ * declared category, license basis and display conditions are
+ * reproducible after the fact.
+ */
+function consentRecordFor(
+	pkg: PackageRow,
+	consentedAt: string,
+	versionChange?: ConsentRecord["versionChange"],
+): ConsentRecord {
+	const listing = pkg.listing;
+	return {
+		consentId: `cst-${randomHex(8)}`,
+		packageId: pkg.packageId,
+		contentId: pkg.contentId,
+		creatorId: pkg.creatorId,
+		termsVersion: TERMS_OF_SERVICE_VERSION,
+		termsBodyRef: TERMS_OF_SERVICE_PATH,
+		consentedAt,
+		// Unknown versions stay absent — the storage sentinel is not a
+		// work version and must not be recorded as one.
+		...(pkg.version !== UNKNOWN_WORK_VERSION
+			? { workVersion: pkg.version }
+			: {}),
+		...(versionChange !== undefined ? { versionChange } : {}),
+		...(pkg.revision !== undefined ? { revision: pkg.revision } : {}),
+		...(listing?.relation ? { declaredCategory: listing.relation } : {}),
+		...(listing
+			? {
+					licenseBasis: `${listing.license.id}${
+						listing.license.url ? ` (${listing.license.url})` : ""
+					}`,
+				}
+			: {}),
+		displayConditions: listing
+			? {
+					relation: listing.relation,
+					presenterName: listing.presenterName ?? null,
+					appliesToSource: listing.license.appliesToSource ?? null,
+					appliesToBinary: listing.license.appliesToBinary ?? null,
+				}
+			: { source: pkg.source?.kind ?? "archive" },
+	};
+}
+
+/**
+ * Append-only consent write for the archive publish path, whose commit
+ * point stays `savePackageIfCurrent` (direct distribution is out of
+ * scope for the #1210 atomic-commit contract).
+ */
+async function writeConsentRecord(
+	deps: PublisherDeps,
+	pkg: PackageRow,
+	consentedAt: string,
+	versionChange?: ConsentRecord["versionChange"],
+): Promise<void> {
+	await deps.packages.createConsentRecord(
+		consentRecordFor(pkg, consentedAt, versionChange),
+	);
+}
+
+/**
+ * draft|published -> published for an external canonical listing
+ * (Issue #1188). No archive object is written — the entry projects
+ * `files: []` + `listing` and `/download` / `/assets/*` answer 404.
+ * The same invariants as the archive path apply: SemVer monotonicity
+ * against `publishedVersion`, global contentId uniqueness, official
+ * reservation, and the `state_version` guarded commit — committed
+ * atomically with its consent record (Issue #1210).
+ */
+async function publishListingPackage(
+	deps: PublisherDeps,
+	pkg: PackageRow,
+	authorName: string,
+): Promise<PublishResult> {
+	const payload = pkg.listingPayload;
+	if (!payload) {
+		fail(422, "invalid_package", "Package has no listing payload.");
+	}
+	if (
+		pkg.status === "published" &&
+		pkg.publishedVersion === pkg.version &&
+		pkg.revision !== undefined
+	) {
+		// Republishing an unchanged listing is idempotent.
+		return { pkg, noop: true, archiveCleanup: "complete" };
+	}
+	const baseline = pkg.publishedVersion;
+	// SemVer monotonicity applies only between known versions: an unknown
+	// staged or published version cannot regress (Issue #1208).
+	const baselineKnown =
+		baseline !== undefined && baseline !== UNKNOWN_WORK_VERSION
+			? baseline
+			: null;
+	const stagedKnown = pkg.version !== UNKNOWN_WORK_VERSION ? pkg.version : null;
+	if (
+		baselineKnown !== null &&
+		stagedKnown !== null &&
+		compareSemver(stagedKnown, baselineKnown) <= 0
+	) {
+		fail(
+			409,
+			"conflict",
+			"Published version must be greater than the current version.",
+		);
+	}
+	const other = await deps.packages.findOtherPublishedByContentId(
+		pkg.contentId,
+		pkg.packageId,
+	);
+	if (other) {
+		fail(409, "conflict", "contentId already has a published package.");
+	}
+	const officialEntry = await deps.officialCatalog.getEntry(pkg.contentId);
+	if (officialEntry) {
+		fail(409, "conflict", "contentId is reserved by the official catalog.");
+	}
+	const revision = await deps.packages.allocateRevision(pkg.contentId);
+	const nowIso = deps.now().toISOString();
+	const published: PackageRow = {
+		...pkg,
+		status: "published",
+		revision,
+		publishedVersion: pkg.version,
+		authorName,
+		publishedAt: nowIso,
+		updatedAt: nowIso,
+		stateVersion: (pkg.stateVersion ?? 0) + 1,
+	};
+	let committed: boolean;
+	try {
+		committed = await deps.packages.savePackageWithConsentIfCurrent(
+			published,
+			pkg.stateVersion ?? 0,
+			consentRecordFor(published, nowIso),
+		);
+	} catch (error) {
+		const other = await deps.packages
+			.findOtherPublishedByContentId(pkg.contentId, pkg.packageId)
+			.catch(() => null);
+		if (other) {
+			fail(409, "conflict", "contentId already has a published package.");
+		}
+		throw error;
+	}
+	if (!committed) {
+		fail(409, "conflict", "Package changed concurrently; retry the publish.");
+	}
+	return { pkg: published, noop: false, archiveCleanup: "complete" };
 }
 
 /**
@@ -795,6 +1021,7 @@ async function requirePrincipal(
 		request,
 		deps.authStore,
 		deps.now,
+		deps.rolePolicy,
 	);
 	if (!principal) {
 		fail(401, "unauthenticated", "A valid session is required.");
@@ -813,6 +1040,22 @@ function requireManage(pkg: PackageRow, principal: CreatorPrincipal): void {
 			"forbidden",
 			"Only the package owner or an admin may perform this action.",
 		);
+	}
+}
+
+function requireListingPermission(principal: CreatorPrincipal): void {
+	if (principal.role !== "admin") {
+		fail(
+			403,
+			"forbidden",
+			"Listing publication requires administrator permission.",
+		);
+	}
+}
+
+function requireArchivePackage(pkg: PackageRow): void {
+	if (pkg.listingPayload) {
+		fail(409, "conflict", "External listings cannot use archive sources.");
 	}
 }
 
@@ -842,6 +1085,7 @@ async function syncGitHubRelease(
 	},
 	source: { kind: "github-release"; repo: string; tag?: string },
 ): Promise<PublishResult> {
+	requireArchivePackage(pkg);
 	const asset = selectZipAsset(release);
 	if (!asset) {
 		fail(422, "invalid_package", "Release has no ZIP asset.");
@@ -875,6 +1119,36 @@ async function syncGitHubRelease(
 		};
 	}
 	return result;
+}
+
+/**
+ * Build storable work-link rows (Issue #1190) from the validated link
+ * set. `account` comes from server-side URL parsing — never client
+ * input. `linkId`s are fresh per write; a full-replacement PUT makes
+ * prior ids irrelevant.
+ */
+function buildWorkLinkRecords(
+	links: readonly NormalizedWorkLink[],
+	scope: {
+		contentId: string;
+		packageId?: string;
+		creatorId: string;
+	},
+	nowIso: string,
+): WorkLinkRecord[] {
+	return links.map((link) => ({
+		linkId: `wlk-${randomHex(8)}`,
+		contentId: scope.contentId,
+		...(scope.packageId !== undefined ? { packageId: scope.packageId } : {}),
+		creatorId: scope.creatorId,
+		kind: link.kind,
+		provider: link.provider,
+		url: link.url,
+		account: link.account,
+		...(link.version !== undefined ? { version: link.version } : {}),
+		createdAt: nowIso,
+		updatedAt: nowIso,
+	}));
 }
 
 async function handleGitHubWebhook(
@@ -1061,7 +1335,7 @@ async function handlePublisherApi(
 		const page = parsePageParams(url);
 		const result = await deps.packages.listByCreator(principal.creatorId, page);
 		return jsonResponse(200, {
-			items: result.items.map(toPackageRecord),
+			items: result.items,
 			total: result.total,
 			limit: page.limit,
 			offset: page.offset,
@@ -1159,6 +1433,318 @@ async function handlePublisherApi(
 		});
 	}
 
+	// POST /publisher/v1/listings — create a draft external listing
+	// (Issue #1188). Same quota and ownership rules as archive packages;
+	// the canonical URL is normalized to its dedupe key at validation.
+	if (
+		request.method === "POST" &&
+		segments.length === 3 &&
+		segments[2] === "listings"
+	) {
+		const principal = await requirePrincipal(deps, request);
+		requireListingPermission(principal);
+		const maxPackages =
+			deps.config.maxPackagesPerCreator ?? DEFAULT_MAX_PACKAGES_PER_CREATOR;
+		const existing = await deps.packages.listByCreator(principal.creatorId, {
+			limit: maxPackages + 1,
+			offset: 0,
+		});
+		if (existing.total >= maxPackages) {
+			fail(429, "quota_exceeded", "Package quota exceeded.");
+		}
+		const body = validateListingCreateRequest(await readJsonBody(request));
+		if (!body.ok) {
+			fail(400, "invalid_parameter", body.message);
+		}
+		const nowIso = deps.now().toISOString();
+		const payload: ListingPayload = {
+			description: body.value.description,
+			...(body.value.category !== undefined
+				? { category: body.value.category }
+				: {}),
+			...(body.value.tags !== undefined ? { tags: body.value.tags } : {}),
+			platforms: body.value.platforms,
+			...(body.value.compatibility !== undefined
+				? { compatibility: body.value.compatibility }
+				: {}),
+			listing: body.value.listing,
+		};
+		const record: PackageRow = {
+			packageId: `pkg-${randomHex(8)}`,
+			contentId: body.value.contentId,
+			creatorId: principal.creatorId,
+			// An omitted version stays unknown — never a fabricated SemVer.
+			version: body.value.version ?? UNKNOWN_WORK_VERSION,
+			status: "draft",
+			title: body.value.title,
+			type: body.value.type,
+			listingPayload: payload,
+			canonicalUrl: body.value.listing.canonicalUrl,
+			createdAt: nowIso,
+			updatedAt: nowIso,
+		};
+		await deps.packages.createPackage(record);
+		return jsonResponse(201, toPackageRecord(record));
+	}
+
+	// POST /publisher/v1/listings/lookup — dedupe probe (Issue #1188).
+	// Authenticated so `manageable` can be computed per caller; reveals
+	// only contentId/title/status plus packageId for manageable rows.
+	if (
+		request.method === "POST" &&
+		segments.length === 4 &&
+		segments[2] === "listings" &&
+		segments[3] === "lookup"
+	) {
+		const principal = await requirePrincipal(deps, request);
+		const body = validateListingLookupRequest(await readJsonBody(request));
+		if (!body.ok) {
+			fail(400, "invalid_parameter", body.message);
+		}
+		const canonicalUrl = normalizeCanonicalUrl(body.value.url);
+		if (canonicalUrl === null) {
+			fail(400, "invalid_parameter", "url must be a valid HTTPS URL.");
+		}
+		const rows = await deps.packages.findByCanonicalUrl(canonicalUrl);
+		const response: ListingLookupResponse = {
+			canonicalUrl,
+			matches: rows.map((row) => {
+				const manageable = canManage(row, principal);
+				return {
+					contentId: row.contentId,
+					title: row.title,
+					status: row.status,
+					manageable,
+					...(manageable ? { packageId: row.packageId } : {}),
+				};
+			}),
+		};
+		return jsonResponse(200, response);
+	}
+
+	// POST /publisher/v1/disputes — public, unauthenticated intake
+	// (Issue #1188 / #1182). Returns a minimal receipt only.
+	if (
+		request.method === "POST" &&
+		segments.length === 3 &&
+		segments[2] === "disputes"
+	) {
+		const body = validateDisputeCreateRequest(await readJsonBody(request));
+		if (!body.ok) {
+			fail(400, "invalid_parameter", body.message);
+		}
+		// Per-IP daily cap on this unauthenticated intake (Issue #1188).
+		// The keyed hash — not the raw address — is what persists.
+		const ipHash = await disputeIntakeIpHash(
+			request,
+			deps.config.githubWebhookSecret,
+		);
+		const windowStart = new Date(
+			deps.now().getTime() - DISPUTE_INTAKE_WINDOW_MS,
+		).toISOString();
+		const limit =
+			deps.config.disputeIntakeDailyLimitPerIp ??
+			DEFAULT_DISPUTE_INTAKE_DAILY_LIMIT_PER_IP;
+		if (
+			(await deps.packages.countDisputesSince(ipHash, windowStart)) >= limit
+		) {
+			fail(
+				429,
+				"rate_limited",
+				"Too many dispute submissions; try again later.",
+			);
+		}
+		// Resolve the owning package when the target is a published
+		// community entry; official-catalog targets have no package row.
+		let packageId: string | undefined;
+		if (body.value.contentId !== undefined) {
+			const row = await deps.packages.getPublishedRowByContentId(
+				body.value.contentId,
+			);
+			packageId = row?.packageId;
+		}
+		const nowIso = deps.now().toISOString();
+		const record: DisputeRecord = {
+			disputeId: `dsp-${randomHex(8)}`,
+			receiptNumber: `DSP-${randomHex(6).toUpperCase()}`,
+			kind: body.value.kind,
+			...(body.value.contentId !== undefined
+				? { contentId: body.value.contentId }
+				: {}),
+			...(packageId !== undefined ? { packageId } : {}),
+			...(body.value.targetVersion !== undefined
+				? { targetVersion: body.value.targetVersion }
+				: {}),
+			...(body.value.targetUrl !== undefined
+				? { targetUrl: body.value.targetUrl }
+				: {}),
+			...(body.value.claimantName !== undefined
+				? { claimantName: body.value.claimantName }
+				: {}),
+			replyTo: body.value.replyTo,
+			...(body.value.evidence !== undefined
+				? { evidence: body.value.evidence }
+				: {}),
+			...(body.value.detail !== undefined ? { detail: body.value.detail } : {}),
+			status: "received",
+			createdAt: nowIso,
+			updatedAt: nowIso,
+			ipHash,
+		};
+		await deps.packages.createDispute(record);
+		const receipt: DisputeReceipt = {
+			receiptNumber: record.receiptNumber,
+			kind: record.kind,
+			status: record.status,
+			createdAt: record.createdAt,
+		};
+		return jsonResponse(201, receipt);
+	}
+
+	// GET /publisher/v1/disputes/{receiptNumber} — public receipt lookup.
+	if (
+		request.method === "GET" &&
+		segments.length === 4 &&
+		segments[2] === "disputes"
+	) {
+		const receiptNumber = decodeURIComponent(segments[3]);
+		const record = await deps.packages.getDisputeByReceipt(receiptNumber);
+		if (!record) {
+			fail(404, "content_not_found", "Dispute receipt not found.");
+		}
+		const receipt: DisputeReceipt = {
+			receiptNumber: record.receiptNumber,
+			kind: record.kind,
+			status: record.status,
+			createdAt: record.createdAt,
+		};
+		return jsonResponse(200, receipt, { "cache-control": "no-store" });
+	}
+
+	// GET /publisher/v1/moderation/disputes — admin only.
+	if (
+		request.method === "GET" &&
+		segments.length === 4 &&
+		segments[2] === "moderation" &&
+		segments[3] === "disputes"
+	) {
+		const principal = await requirePrincipal(deps, request);
+		if (principal.role !== "admin") {
+			fail(403, "forbidden", "Admin role required.");
+		}
+		const page = parsePageParams(url);
+		const statusParam = url.searchParams.get("status");
+		let status: DisputeStatus | undefined;
+		if (statusParam !== null) {
+			if (
+				!["received", "in_review", "resolved", "dismissed"].includes(
+					statusParam,
+				)
+			) {
+				fail(400, "invalid_parameter", "Invalid status filter.");
+			}
+			status = statusParam as DisputeStatus;
+		}
+		const result = await deps.packages.listDisputes({ ...page, status });
+		return jsonResponse(200, {
+			items: result.items,
+			total: result.total,
+			limit: page.limit,
+			offset: page.offset,
+		});
+	}
+
+	// POST /publisher/v1/moderation/disputes/{id}/status — admin only.
+	if (
+		request.method === "POST" &&
+		segments.length === 6 &&
+		segments[2] === "moderation" &&
+		segments[3] === "disputes" &&
+		segments[5] === "status"
+	) {
+		const principal = await requirePrincipal(deps, request);
+		if (principal.role !== "admin") {
+			fail(403, "forbidden", "Admin role required.");
+		}
+		const disputeId = decodeURIComponent(segments[4]);
+		const record = await deps.packages.getDispute(disputeId);
+		if (!record) {
+			fail(404, "content_not_found", "Dispute not found.");
+		}
+		const body = validateDisputeStatusRequest(await readJsonBody(request));
+		if (!body.ok) {
+			fail(400, "invalid_parameter", body.message);
+		}
+		// `resolved` / `dismissed` are terminal: a closed dispute cannot
+		// silently reopen. Re-asserting the current status is an
+		// idempotent no-op.
+		const TERMINAL: readonly DisputeStatus[] = ["resolved", "dismissed"];
+		if (record.status === body.value.status) {
+			return jsonResponse(200, record);
+		}
+		if (TERMINAL.includes(record.status)) {
+			fail(
+				409,
+				"conflict",
+				`Dispute is ${record.status} and cannot transition to ${body.value.status}.`,
+			);
+		}
+		record.status = body.value.status;
+		record.updatedAt = deps.now().toISOString();
+		await deps.packages.saveDispute(record);
+		return jsonResponse(200, record);
+	}
+
+	// /publisher/v1/contents/{contentId}/links — author SNS links for
+	// OFFICIAL (Git-managed) works (Issue #1190). Admin-only: official
+	// entries have no owning package, so the operator manages their links
+	// from the same contract community authors use. Rows are
+	// content-scoped (`package_id IS NULL`).
+	if (segments.length >= 4 && segments[2] === "contents") {
+		const contentId = decodeURIComponent(segments[3]);
+		const action = segments[4];
+		const isLinks =
+			segments.length === 5 &&
+			action === "links" &&
+			(request.method === "GET" || request.method === "PUT");
+		if (isLinks) {
+			const principal = await requirePrincipal(deps, request);
+			if (principal.role !== "admin") {
+				fail(403, "forbidden", "Admin role required.");
+			}
+			// Links attach only to works the official plane actually
+			// serves — the same visibility rule as every other read.
+			const officialEntry = await deps.officialCatalog.getEntry(contentId);
+			if (!officialEntry) {
+				fail(404, "content_not_found", "Official content not found.");
+			}
+			if (request.method === "GET") {
+				const items = await deps.packages.listWorkLinksByContentId(contentId);
+				const response: WorkLinksResponse = { items };
+				return jsonResponse(200, response, { "cache-control": "no-store" });
+			}
+			const body = validateWorkLinksUpdateRequest(await readJsonBody(request));
+			if (!body.ok) {
+				fail(400, "invalid_parameter", body.message);
+			}
+			const nowIso = deps.now().toISOString();
+			const records = buildWorkLinkRecords(
+				body.value.links,
+				{
+					contentId,
+					creatorId: principal.creatorId,
+				},
+				nowIso,
+			);
+			const items = await deps.packages.replaceContentWorkLinks(
+				contentId,
+				records,
+			);
+			const response: WorkLinksResponse = { items };
+			return jsonResponse(200, response, { "cache-control": "no-store" });
+		}
+	}
+
 	// /publisher/v1/packages/{packageId}/...
 	if (segments.length >= 4 && segments[2] === "packages") {
 		const packageId = decodeURIComponent(segments[3]);
@@ -1168,6 +1754,333 @@ async function handlePublisherApi(
 		if (request.method === "GET" && segments.length === 4) {
 			const { pkg } = await getOwnedPackage(deps, request, packageId);
 			return jsonResponse(200, toPackageRecord(pkg));
+		}
+
+		// GET /publisher/v1/packages/{id}/consents — owner/admin audit of
+		// the consent records written at each publish / revise (#1188).
+		if (
+			request.method === "GET" &&
+			segments.length === 5 &&
+			action === "consents"
+		) {
+			const { pkg } = await getOwnedPackage(deps, request, packageId);
+			const items = await deps.packages.listConsentRecords(pkg.packageId);
+			// Consent snapshots are per-owner audit data — never cacheable.
+			return jsonResponse(200, { items }, { "cache-control": "no-store" });
+		}
+
+		// GET /publisher/v1/packages/{id}/links — the package's stored
+		// author SNS links (Issue #1190). Owner/admin audit data.
+		if (
+			request.method === "GET" &&
+			segments.length === 5 &&
+			action === "links"
+		) {
+			const { pkg } = await getOwnedPackage(deps, request, packageId);
+			const items = await deps.packages.listWorkLinksByPackage(pkg.packageId);
+			const response: WorkLinksResponse = { items };
+			return jsonResponse(200, response, { "cache-control": "no-store" });
+		}
+
+		// PUT /publisher/v1/packages/{id}/links — full replacement of the
+		// work's SNS link set (Issue #1190). The author can add, update,
+		// and remove (empty `links`) their profile + announcement posts.
+		// Third-party listings cannot carry author links — an introducer's
+		// SNS is never presented as the author's.
+		if (
+			request.method === "PUT" &&
+			segments.length === 5 &&
+			action === "links"
+		) {
+			const { principal, pkg } = await getOwnedPackage(
+				deps,
+				request,
+				packageId,
+			);
+			if (pkg.listingPayload) requireListingPermission(principal);
+			if (pkg.status === "revoked") {
+				fail(409, "conflict", "Revoked packages cannot be modified.");
+			}
+			if (pkg.listingPayload?.listing.relation === "third-party") {
+				fail(
+					409,
+					"conflict",
+					"Third-party listings cannot carry author links.",
+				);
+			}
+			const body = validateWorkLinksUpdateRequest(await readJsonBody(request));
+			if (!body.ok) {
+				fail(400, "invalid_parameter", body.message);
+			}
+			const nowIso = deps.now().toISOString();
+			const records = buildWorkLinkRecords(
+				body.value.links,
+				{
+					contentId: pkg.contentId,
+					packageId: pkg.packageId,
+					creatorId: principal.creatorId,
+				},
+				nowIso,
+			);
+			const items = await deps.packages.replacePackageWorkLinks(
+				pkg.packageId,
+				records,
+			);
+			const response: WorkLinksResponse = { items };
+			return jsonResponse(200, response, { "cache-control": "no-store" });
+		}
+
+		// PUT /publisher/v1/packages/{id}/listing — full replacement of
+		// the listing metadata and payload (Issue #1208). This is the
+		// correction path: it never changes the work version (a different
+		// `version` is rejected — version changes go through
+		// PUT …/version), bumps the catalog revision only when the stored
+		// content actually changed, and appends a consent record on a
+		// published revise.
+		if (
+			request.method === "PUT" &&
+			segments.length === 5 &&
+			action === "listing"
+		) {
+			const { principal, pkg } = await getOwnedPackage(
+				deps,
+				request,
+				packageId,
+			);
+			if (pkg.status === "revoked") {
+				fail(409, "conflict", "Revoked packages cannot be modified.");
+			}
+			if (!pkg.listingPayload) {
+				fail(409, "conflict", "Package is not an external listing.");
+			}
+			requireListingPermission(principal);
+			const body = validateListingUpdateRequest(await readJsonBody(request));
+			if (!body.ok) {
+				fail(400, "invalid_parameter", body.message);
+			}
+			if (body.value.contentId !== pkg.contentId) {
+				fail(
+					400,
+					"invalid_parameter",
+					"contentId cannot change on an existing package.",
+				);
+			}
+			// Edit-start expectation vs save-time state: the revision the
+			// editor saw must still be live, on top of the state_version
+			// guard below — version equality alone is not a concurrency
+			// check (Issue #1208). A published listing requires the token.
+			if (pkg.revision !== undefined) {
+				if (body.value.expectedRevision === undefined) {
+					fail(
+						400,
+						"invalid_parameter",
+						"expectedRevision is required for a published listing.",
+					);
+				}
+				if (body.value.expectedRevision !== pkg.revision) {
+					fail(
+						409,
+						"conflict",
+						"Listing changed since it was loaded; reload and retry.",
+					);
+				}
+			}
+			// Corrections preserve the work version. A different version is
+			// an explicit version operation, not a side effect of editing
+			// listing metadata.
+			if (
+				body.value.version !== undefined &&
+				body.value.version !== pkg.version
+			) {
+				fail(
+					409,
+					"conflict",
+					"Work version changes use PUT /publisher/v1/packages/{id}/version.",
+				);
+			}
+			const nowIso = deps.now().toISOString();
+			const payload: ListingPayload = {
+				description: body.value.description,
+				...(body.value.category !== undefined
+					? { category: body.value.category }
+					: {}),
+				...(body.value.tags !== undefined ? { tags: body.value.tags } : {}),
+				platforms: body.value.platforms,
+				...(body.value.compatibility !== undefined
+					? { compatibility: body.value.compatibility }
+					: {}),
+				listing: body.value.listing,
+			};
+			// An unchanged resend is a no-op: no revision, no consent
+			// record, no state write (Issue #1208).
+			const unchanged =
+				pkg.title === body.value.title &&
+				pkg.type === body.value.type &&
+				stableJson(pkg.listingPayload) === stableJson(payload);
+			if (unchanged) {
+				return jsonResponse(200, toPackageRecord(pkg), {
+					"cache-control": "no-store",
+				});
+			}
+			const updated: PackageRow = {
+				...pkg,
+				title: body.value.title,
+				type: body.value.type,
+				listingPayload: payload,
+				canonicalUrl: body.value.listing.canonicalUrl,
+				updatedAt: nowIso,
+				stateVersion: (pkg.stateVersion ?? 0) + 1,
+			};
+			if (pkg.status === "published") {
+				// A real change to a live listing revises the catalog
+				// entry: fresh monotonic revision marker, same optimistic-
+				// concurrency commit point as every other transition.
+				updated.revision = await deps.packages.allocateRevision(pkg.contentId);
+				updated.publishedAt = nowIso;
+			}
+			// The listing commit and its consent audit are one atomic
+			// batch (Issue #1210): a published correction can never land
+			// without the record, and a lost race writes neither side.
+			const committed = await deps.packages.savePackageWithConsentIfCurrent(
+				updated,
+				pkg.stateVersion ?? 0,
+				pkg.status === "published" ? consentRecordFor(updated, nowIso) : null,
+			);
+			if (!committed) {
+				fail(
+					409,
+					"conflict",
+					"Package changed concurrently; retry the operation.",
+				);
+			}
+			return jsonResponse(200, toPackageRecord(updated), {
+				"cache-control": "no-store",
+			});
+		}
+
+		// PUT /publisher/v1/packages/{id}/version — the explicit work
+		// version operation for external listings (Issue #1208). A strict
+		// SemVer increase over the published baseline is an ordinary
+		// update; anything else (regression, clearing to unknown) is a
+		// correction that requires a recorded reason. Both bump the
+		// catalog revision on published listings — the public projection
+		// (e.g. version-tagged announcements) can change.
+		if (
+			request.method === "PUT" &&
+			segments.length === 5 &&
+			action === "version"
+		) {
+			const { principal, pkg } = await getOwnedPackage(
+				deps,
+				request,
+				packageId,
+			);
+			if (pkg.status === "revoked") {
+				fail(409, "conflict", "Revoked packages cannot be modified.");
+			}
+			if (!pkg.listingPayload) {
+				fail(409, "conflict", "Package is not an external listing.");
+			}
+			requireListingPermission(principal);
+			const body = validateListingVersionRequest(await readJsonBody(request));
+			if (!body.ok) {
+				fail(400, "invalid_parameter", body.message);
+			}
+			if (pkg.revision !== undefined) {
+				if (body.value.expectedRevision === undefined) {
+					fail(
+						400,
+						"invalid_parameter",
+						"expectedRevision is required for a published listing.",
+					);
+				}
+				if (body.value.expectedRevision !== pkg.revision) {
+					fail(
+						409,
+						"conflict",
+						"Listing changed since it was loaded; reload and retry.",
+					);
+				}
+			}
+			const target = body.value.version;
+			const current = pkg.version === UNKNOWN_WORK_VERSION ? null : pkg.version;
+			const targetKnown = target;
+			if (targetKnown === current) {
+				// Same-version resend is a no-op: no revision, no consent.
+				return jsonResponse(200, toPackageRecord(pkg), {
+					"cache-control": "no-store",
+				});
+			}
+			const baseline = pkg.publishedVersion;
+			const baselineKnown =
+				baseline !== undefined && baseline !== UNKNOWN_WORK_VERSION
+					? baseline
+					: null;
+			// A strict SemVer increase over the published baseline (or the
+			// first known version after an unknown one) is an ordinary
+			// update. Drafts have no published baseline, so any explicit
+			// set is an update there too.
+			const monotonic =
+				targetKnown !== null &&
+				(baselineKnown === null ||
+					compareSemver(targetKnown, baselineKnown) > 0);
+			let kind: "update" | "correction";
+			if (pkg.status === "published" && !monotonic) {
+				// Regression or clearing to unknown on a live listing is
+				// an error correction, not a normal update — the basis is
+				// recorded on the consent record.
+				if (body.value.correction === undefined) {
+					fail(
+						409,
+						"conflict",
+						"A non-increasing version change is a correction and requires correction.reason.",
+					);
+				}
+				kind = "correction";
+			} else {
+				kind = body.value.correction !== undefined ? "correction" : "update";
+			}
+			const nowIso = deps.now().toISOString();
+			const stored = targetKnown ?? UNKNOWN_WORK_VERSION;
+			const updated: PackageRow = {
+				...pkg,
+				version: stored,
+				updatedAt: nowIso,
+				stateVersion: (pkg.stateVersion ?? 0) + 1,
+			};
+			if (pkg.status === "published") {
+				updated.revision = await deps.packages.allocateRevision(pkg.contentId);
+				updated.publishedVersion = stored;
+				updated.publishedAt = nowIso;
+			}
+			// Version change and its consent/versionChange audit commit
+			// atomically (Issue #1210): the public version can never move
+			// without the record explaining it, and a failed audit write
+			// leaves the previous version and revision untouched.
+			const committed = await deps.packages.savePackageWithConsentIfCurrent(
+				updated,
+				pkg.stateVersion ?? 0,
+				pkg.status === "published"
+					? consentRecordFor(updated, nowIso, {
+							from: current,
+							to: targetKnown,
+							kind,
+							...(body.value.correction !== undefined
+								? { reason: body.value.correction.reason }
+								: {}),
+						})
+					: null,
+			);
+			if (!committed) {
+				fail(
+					409,
+					"conflict",
+					"Package changed concurrently; retry the operation.",
+				);
+			}
+			return jsonResponse(200, toPackageRecord(updated), {
+				"cache-control": "no-store",
+			});
 		}
 
 		if (
@@ -1193,6 +2106,7 @@ async function handlePublisherApi(
 			action === "archive"
 		) {
 			const { pkg } = await getOwnedPackage(deps, request, packageId);
+			requireArchivePackage(pkg);
 			if (pkg.status === "revoked") {
 				fail(409, "conflict", "Revoked packages cannot be modified.");
 			}
@@ -1219,6 +2133,7 @@ async function handlePublisherApi(
 				request,
 				packageId,
 			);
+			if (pkg.listingPayload) requireListingPermission(principal);
 			const result = await publishPackage(deps, pkg, principal.handle);
 			return jsonResponse(200, {
 				...toPackageRecord(result.pkg),
@@ -1252,6 +2167,7 @@ async function handlePublisherApi(
 				request,
 				packageId,
 			);
+			requireArchivePackage(pkg);
 			if (pkg.status === "revoked") {
 				fail(409, "conflict", "Revoked packages cannot be modified.");
 			}
@@ -1312,6 +2228,65 @@ async function handlePublisherApi(
 				archiveCleanup: synced.archiveCleanup,
 			});
 		}
+	}
+
+	// POST /publisher/v1/moderation/packages/{id}/hold — admin operator
+	// hold (Issue #1188). Temporary and reversible: held published rows
+	// leave the public catalog until restored. NOT the terminal revoke.
+	if (
+		request.method === "POST" &&
+		segments.length === 6 &&
+		segments[2] === "moderation" &&
+		segments[3] === "packages" &&
+		(segments[5] === "hold" || segments[5] === "restore")
+	) {
+		const principal = await requirePrincipal(deps, request);
+		if (principal.role !== "admin") {
+			fail(403, "forbidden", "Admin role required.");
+		}
+		const packageId = decodeURIComponent(segments[4]);
+		const pkg = (await deps.packages.getPackageRow(
+			packageId,
+		)) as PackageRow | null;
+		if (!pkg) {
+			fail(404, "content_not_found", "Package not found.");
+		}
+		if (pkg.status === "revoked") {
+			fail(409, "conflict", "Revoked packages cannot be held.");
+		}
+		const holding = segments[5] === "hold";
+		if (holding === Boolean(pkg.held)) {
+			// Idempotent: already in the requested hold state.
+			return jsonResponse(200, toPackageRecord(pkg));
+		}
+		let reason: string | undefined;
+		if (holding) {
+			const body = validatePackageHoldRequest(await readJsonBody(request));
+			if (!body.ok) {
+				fail(400, "invalid_parameter", body.message);
+			}
+			reason = body.value.reason;
+		}
+		const nowIso = deps.now().toISOString();
+		const updated: PackageRow = {
+			...pkg,
+			held: holding,
+			holdReason: holding ? reason : undefined,
+			updatedAt: nowIso,
+			stateVersion: (pkg.stateVersion ?? 0) + 1,
+		};
+		const committed = await deps.packages.savePackageIfCurrent(
+			updated,
+			pkg.stateVersion ?? 0,
+		);
+		if (!committed) {
+			fail(
+				409,
+				"conflict",
+				"Package changed concurrently; retry the operation.",
+			);
+		}
+		return jsonResponse(200, toPackageRecord(updated));
 	}
 
 	// POST /publisher/v1/moderation/packages/{id}/revoke — admin force revoke.

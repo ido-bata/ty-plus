@@ -1,4 +1,38 @@
-import type { CatalogRouteSearch } from "../types";
+import type { CatalogSearchParams } from "../client";
+import type { CatalogRouteSearch, CatalogSearchResponse } from "../types";
+
+const purposeTerms: ReadonlyMap<string, string> = new Map([
+	["背景除去", "background"],
+	["背景削除", "background"],
+	["背景を消す", "background"],
+	["背景を切り抜く", "background"],
+	["エンコード", "encoder"],
+	["エンコーダー", "encoder"],
+	["動画出力", "output"],
+	["テキストアニメーション", "text animation"],
+	["文字アニメーション", "text animation"],
+	["文字を動かす", "text animation"],
+	["エフェクト", "effects"],
+	["編集補助", "editing"],
+	["作業範囲", "work area"],
+]);
+
+export async function searchWithPurposeFallback(
+	params: CatalogSearchParams,
+	fetchSearch: (params: CatalogSearchParams) => Promise<CatalogSearchResponse>,
+): Promise<{ data: CatalogSearchResponse; fallbackQuery?: string }> {
+	const data = await fetchSearch(params);
+	const fallbackQuery = params.q
+		? purposeTerms.get(params.q.trim())
+		: undefined;
+	if (data.total !== 0 || !fallbackQuery || fallbackQuery === params.q) {
+		return { data };
+	}
+	return {
+		data: await fetchSearch({ ...params, q: fallbackQuery }),
+		fallbackQuery,
+	};
+}
 
 const clean = (value: unknown): string | undefined => {
 	if (typeof value !== "string") return undefined;

@@ -4,7 +4,11 @@ import type {
 	CreatorPrincipal,
 } from "@ty-plus/catalog";
 
-import { canAccessCreatorResource } from "./oauth/authorization";
+import {
+	type AdminRolePolicy,
+	canAccessCreatorResource,
+	roleForPrincipal,
+} from "./oauth/authorization";
 import {
 	DEFAULT_OAUTH_STATE_TTL_MS,
 	DEFAULT_SESSION_TTL_MS,
@@ -248,13 +252,24 @@ export async function resolveSessionPrincipal(
 	request: Request,
 	store: AuthStore,
 	now: () => Date,
+	rolePolicy?: AdminRolePolicy,
 ): Promise<CreatorPrincipal | null> {
 	const token = readAuthCookie(request, SESSION_COOKIE_NAME);
 	if (!token) {
 		return null;
 	}
 	const tokenHash = await sha256Hex(token);
-	return store.getSessionPrincipal(tokenHash, now().toISOString());
+	const principal = await store.getSessionPrincipal(
+		tokenHash,
+		now().toISOString(),
+	);
+	if (!principal || !rolePolicy) {
+		return principal;
+	}
+	// The stored role is a login-time snapshot; the live allowlists are
+	// the authorization-time truth (allowlist removal must not wait for
+	// re-login or session expiry).
+	return { ...principal, role: roleForPrincipal(principal, rolePolicy) };
 }
 
 export function createAuthHandler(
@@ -286,10 +301,20 @@ export function createAuthHandler(
 		);
 	}
 
+	const rolePolicy: AdminRolePolicy = {
+		adminGithubUserIds: options.oauth?.adminGithubUserIds,
+		adminGoogleSubjects: options.google?.adminGoogleSubjects,
+	};
+
 	async function requirePrincipal(
 		request: Request,
 	): Promise<CreatorPrincipal | Response> {
-		const principal = await resolveSessionPrincipal(request, store, now);
+		const principal = await resolveSessionPrincipal(
+			request,
+			store,
+			now,
+			rolePolicy,
+		);
 		if (!principal) {
 			return authError(401, "unauthenticated", "No valid session.");
 		}

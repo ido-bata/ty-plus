@@ -1,5 +1,5 @@
 import { useRouter } from "@tanstack/react-router";
-import { Badge, Button, Notice, Surface } from "@ty-plus/ui";
+import { Button, monoValueClass, Notice, Surface } from "@ty-plus/ui";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { css } from "@/styled-system/css";
@@ -18,56 +18,115 @@ import { stack } from "../../styles/layout";
 import * as s from "../../styles/site";
 import { EntryDownload } from "./acquisition/EntryDownload";
 import { EntryShare } from "./acquisition/EntryShare";
+import { DisputeForm } from "./entry/DisputeForm";
+import { ListingEvidence } from "./entry/ListingEvidence";
+import { ListingPanel } from "./entry/ListingPanel";
+import { WorkLinks } from "./entry/WorkLinks";
 import { EntryUsageDoc } from "./UsageDoc";
 
 const layout = css({
 	display: "grid",
-	gridTemplateColumns: { base: "1fr", lg: "minmax(0, 5fr) minmax(0, 7fr)" },
-	gap: { base: "2rem", lg: "3rem" },
+	gridTemplateColumns: {
+		base: "minmax(0, 1fr)",
+		lg: "minmax(0, 44rem) minmax(0, 21.5rem)",
+	},
+	gridTemplateAreas: {
+		base: '"identity" "figures" "acquisition" "usage" "share"',
+		lg: '"figures identity" "figures acquisition" "usage acquisition" "share acquisition"',
+	},
+	columnGap: "1.8125rem",
+	rowGap: "1.5rem",
 	alignItems: "start",
+	'&[data-listing="true"]': {
+		gridTemplateAreas: {
+			base: '"identity" "figures" "acquisition" "share"',
+			lg: '"identity acquisition" "figures acquisition" "share acquisition"',
+		},
+		gridTemplateRows: { lg: "auto auto 1fr" },
+	},
 });
-
-const col = css({
-	display: "flex",
-	flexDirection: "column",
-	gap: "1.5rem",
+const identity = css({ gridArea: "identity", minWidth: 0 });
+const figuresArea = css({
+	gridArea: "figures",
 	minWidth: 0,
+	paddingBlockStart: { lg: "2.25rem" },
 });
-
-const metaGrid = css({
-	display: "grid",
-	gridTemplateColumns: { base: "1fr", sm: "repeat(2, minmax(0, 1fr))" },
+const listingEvidenceArea = css({ gridArea: "figures", minWidth: 0 });
+const feedback = css({
+	maxWidth: "25rem",
+	minHeight: { base: "0", lg: "7rem" },
+});
+const usageArea = css({ gridArea: "usage", minWidth: 0 });
+const shareArea = css({
+	gridArea: "share",
+	minWidth: 0,
+	display: "flex",
+	flexWrap: "wrap",
+	alignItems: "center",
 	gap: "1rem",
 });
-
-const metaItem = css({
-	display: "flex",
-	flexDirection: "column",
-	gap: "0.25rem",
+const shareAction = css({ width: "10.875rem", maxWidth: "100%" });
+const acquisition = css({
+	gridArea: "acquisition",
 	minWidth: 0,
+	display: "grid",
+	gap: "1rem",
 });
-
-const metaLabel = css({
-	fontSize: "xs",
-	fontWeight: "medium",
-	textTransform: "uppercase",
-	letterSpacing: "wide",
-	color: "text.muted",
+const panel = css({
+	minWidth: 0,
+	padding: "1.3125rem",
+	backgroundColor: "surface.dialog",
+	borderRadius: "surface-card",
 });
-
-const metaValue = css({
-	fontSize: "sm",
-	color: "text.primary",
+const title = css({
+	fontSize: "2xl",
+	fontWeight: "semibold",
+	lineHeight: "tight",
 	margin: 0,
-	wordBreak: "break-word",
+	overflowWrap: "anywhere",
 });
-
-const monoValue = css({
+const fileName = css({
 	fontFamily: "mono",
-	fontSize: "xs",
+	fontSize: "text-md",
 	wordBreak: "break-all",
 });
-
+const panelTitle = css({
+	fontSize: "text-body",
+	fontWeight: "medium",
+	margin: 0,
+});
+const fileList = css({
+	listStyle: "none",
+	margin: 0,
+	padding: 0,
+	fontSize: "text-md",
+	color: "text.muted",
+	overflowWrap: "anywhere",
+});
+const metaList = css({ width: "100%", margin: 0 });
+const metaItem = css({
+	display: "flex",
+	justifyContent: "space-between",
+	gap: "1rem",
+	paddingBlock: "0.75rem",
+	borderTopWidth: "hairline",
+	borderTopStyle: "solid",
+	borderTopColor: "border.subtle",
+	fontSize: "sm",
+});
+const metaLabel = css({
+	color: "text.muted",
+	flexShrink: 0,
+	maxWidth: "45%",
+	overflowWrap: "anywhere",
+});
+const metaValue = css({
+	color: "text.primary",
+	minWidth: 0,
+	margin: 0,
+	textAlign: "end",
+	overflowWrap: "anywhere",
+});
 const fileRow = css({
 	display: "flex",
 	flexDirection: "column",
@@ -76,36 +135,15 @@ const fileRow = css({
 	borderTopWidth: "hairline",
 	borderTopStyle: "solid",
 	borderTopColor: "border.subtle",
+	overflowWrap: "anywhere",
 });
-
-const badgeRow = css({
-	display: "flex",
-	gap: "0.5rem",
-	flexWrap: "wrap",
-});
-
-const ctaPanel = css({ marginBlockStart: "0.75rem" });
-
-const metaLine = css({
-	display: "flex",
-	alignItems: "baseline",
-	gap: "0.5rem",
-	flexWrap: "wrap",
-	fontSize: "sm",
-	color: "text.muted",
-	margin: 0,
-});
-
 const usageTitle = css({
-	fontSize: "text-body",
-	fontWeight: "semibold",
+	fontSize: "xl",
+	fontWeight: "normal",
 	margin: 0,
 });
-
 const statusDetail = css({ color: "text.muted", fontSize: "sm" });
-
 const figure = css({ margin: 0, minWidth: 0 });
-
 const figureImage = css({
 	display: "block",
 	maxWidth: "100%",
@@ -115,13 +153,11 @@ const figureImage = css({
 	borderStyle: "solid",
 	borderColor: "border.subtle",
 });
-
 const figureCaption = css({
 	fontSize: "xs",
 	color: "text.muted",
 	marginBlockStart: "0.375rem",
 });
-
 const figureFallback = css({
 	display: "flex",
 	flexDirection: "column",
@@ -133,22 +169,17 @@ const figureFallback = css({
 	borderColor: "border.subtle",
 	backgroundColor: "surface.widget",
 });
-
 const details = css({ marginBlockStart: "1rem" });
-
 const detailsSummary = css({
 	cursor: "pointer",
 	color: "text.accent",
 	fontSize: "sm",
 });
-
 const detailsBody = css({ marginBlockStart: "0.75rem" });
 
 const IMAGE_FILE_RE = /\.(png|jpe?g|webp|gif|avif)$/i;
+const isUsageDoc = (name: string): boolean => /\.(md|txt)$/i.test(name);
 
-/** One published figure. A failed fetch never leaves a broken-image
- *  frame behind — the slot collapses to a muted note naming the file,
- *  so only figures that actually render are presented as examples. */
 function EntryFigure({
 	assetBase,
 	file,
@@ -162,16 +193,13 @@ function EntryFigure({
 	const [failed, setFailed] = useState(false);
 	const imageRef = useRef<HTMLImageElement>(null);
 	useEffect(() => {
-		// An image whose request failed before hydration fired `error`
-		// before React attached onError — the element settles complete
-		// with zero natural width, so detect that state on mount.
 		const img = imageRef.current;
 		if (img?.complete && img.naturalWidth === 0) setFailed(true);
 	}, []);
 	if (failed) {
 		return (
 			<div className={figureFallback} role="note" data-figure-state="failed">
-				<span className={monoValue}>{file.name}</span>
+				<span className={monoValueClass}>{file.name}</span>
 				<span className={figureCaption}>
 					{t("catalog.detail.figureUnavailable")}
 				</span>
@@ -205,22 +233,12 @@ function compatibilityLabel(entry: CatalogEntry): string | null {
 function MetaItem({ label, children }: { label: string; children: ReactNode }) {
 	return (
 		<div className={metaItem}>
-			<span className={metaLabel}>{label}</span>
-			<div className={metaValue}>{children}</div>
+			<dt className={metaLabel}>{label}</dt>
+			<dd className={metaValue}>{children}</dd>
 		</div>
 	);
 }
 
-/** Published text assets that carry usage documentation (`usage.md`,
- *  `*.txt`). Rendered inline so the work's own instructions are readable
- *  on the page — never paraphrased into claims the catalog cannot back. */
-const isUsageDoc = (name: string): boolean => /\.(md|txt)$/i.test(name);
-
-/** Detail view for one published catalog entry. DOM and visual order
- *  follow one semantic hierarchy: what the work is (title, purpose,
- *  author, host, rights) → how to get it → the evidence that shows what
- *  it does (published figures, the author's own usage notes) → secondary
- *  verification data behind a disclosure. */
 export function EntryDetail({
 	entry,
 	download,
@@ -238,9 +256,6 @@ export function EntryDetail({
 	const licenseLabel = entry.license.name ?? entry.license.id;
 	const usageDocs = entry.files.filter((file) => isUsageDoc(file.name));
 	const figures = entry.files.filter((file) => IMAGE_FILE_RE.test(file.name));
-	// The descriptor must name the entry's declared primary file with the
-	// same checksum, size AND revision — identical bytes under a different
-	// revision are a stale descriptor and must not be distributed silently.
 	const primaryFile = entry.files[0];
 	const bytesMatch =
 		download !== null &&
@@ -254,139 +269,15 @@ export function EntryDetail({
 			: null;
 	const staleDownload = bytesMatch && download !== null && !usableDownload;
 	const showDownloadError = downloadError || (download !== null && !bytesMatch);
-
-	return (
-		<div className={stack({ gap: 4 })}>
-			{/* Identity — what the work is, who made it, where it runs. */}
-			<div className={stack({ gap: 2 })}>
-				<h1 className={s.h1}>{entry.title}</h1>
-				{entry.description ? (
-					<p className={s.lead}>{entry.description}</p>
-				) : null}
-				<div className={badgeRow}>
-					<Badge tone="accent">{t(`catalog.type.${entry.type}`)}</Badge>
-					{entry.platforms.map((platform) => (
-						<Badge key={platform} tone="neutral">
-							{formatPlatform(platform)}
-						</Badge>
-					))}
-					{entry.category ? (
-						<Badge tone="neutral">{entry.category}</Badge>
-					) : null}
-				</div>
-				<p className={metaLine}>
-					{entry.author.url ? (
-						<a
-							className={s.accentLink}
-							href={entry.author.url}
-							rel="noopener noreferrer"
-						>
-							{entry.author.name}
-						</a>
-					) : (
-						entry.author.name
-					)}
-					<span aria-hidden>·</span>
-					{entry.license.url ? (
-						<a
-							className={s.accentLink}
-							href={entry.license.url}
-							rel="noopener noreferrer"
-						>
-							{licenseLabel}
-						</a>
-					) : (
-						licenseLabel
-					)}
-					<span aria-hidden>·</span>
-					<span>{formatPublishedDate(entry.publishedAt, i18n.language)}</span>
-					<span aria-hidden>·</span>
-					<EntryShare contentId={entry.contentId} />
-				</p>
-			</div>
-
-			<div className={layout}>
-				{/* Acquisition — the single place a file is requested. */}
-				<Surface variant="default" padding="lg">
-					{/* Keyed by descriptor identity: a different entry or
-					    revision remounts so phase state never leaks across
-					    acquisitions, and an in-flight request cannot update
-					    the new descriptor's display. */}
-					{usableDownload ? (
-						<EntryDownload key={usableDownload.url} download={usableDownload} />
-					) : staleDownload ? (
-						<div className={ctaPanel}>
-							<Notice tone="warning" role="alert">
-								<strong>{t("catalog.download.staleTitle")}</strong>
-								<br />
-								<span className={statusDetail}>
-									{t("catalog.download.staleDetail")}
-								</span>
-								<div>
-									<Button
-										type="button"
-										variant="secondary"
-										uiSize="sm"
-										onClick={() => void router.invalidate()}
-									>
-										{t("catalog.download.retry")}
-									</Button>
-								</div>
-							</Notice>
-						</div>
-					) : showDownloadError ? (
-						<div className={ctaPanel}>
-							<Notice tone="warning" role="alert">
-								<strong>{t("catalog.download.unavailableTitle")}</strong>
-								<br />
-								<span className={statusDetail}>
-									{t("catalog.download.unavailableDetail")}
-								</span>
-								<div>
-									<Button
-										type="button"
-										variant="secondary"
-										uiSize="sm"
-										onClick={() => void router.invalidate()}
-									>
-										{t("catalog.download.retry")}
-									</Button>
-								</div>
-							</Notice>
-						</div>
-					) : null}
-					<details className={details}>
-						<summary className={detailsSummary}>
-							{t("catalog.detail.detailsToggle")}
-						</summary>
-						<div className={`${stack({ gap: 2 })} ${detailsBody}`}>
-							<div className={metaGrid}>
-								<MetaItem label={t("catalog.detail.revisionLabel")}>
-									{entry.revision}
-								</MetaItem>
-								<MetaItem label={t("catalog.detail.compatibility")}>
-									{compatibility ?? t("catalog.detail.compatibilityUnknown")}
-								</MetaItem>
-							</div>
-							{entry.files.map((file) => (
-								<div className={fileRow} key={file.name}>
-									<div className={metaValue}>
-										<span className={monoValue}>{file.name}</span>
-										{" · "}
-										{formatBytes(file.size)}
-									</div>
-									<code className={monoValue}>{file.sha256}</code>
-								</div>
-							))}
-						</div>
-					</details>
-				</Surface>
-
-				{/* Evidence — the work's own published figures and usage
-				    notes, exactly as the author shipped them. */}
-				<div className={col}>
-					{/* assetBase carries the revision — a new revision must
-					    reset a previous figure failure instead of reusing it. */}
+	const [feedbackTarget, setFeedbackTarget] = useState<HTMLDivElement | null>(
+		null,
+	);
+	const evidence = (
+		<div className={entry.listing ? listingEvidenceArea : figuresArea}>
+			{entry.listing ? (
+				<ListingEvidence listing={entry.listing} />
+			) : (
+				<div className={stack({ gap: 2, align: "stretch" })}>
 					{figures.map((file) => (
 						<EntryFigure
 							key={`${assetBase}:${file.name}`}
@@ -395,7 +286,177 @@ export function EntryDetail({
 							title={entry.title}
 						/>
 					))}
-					<div className={stack({ gap: 2 })}>
+					<div ref={setFeedbackTarget} className={feedback} />
+				</div>
+			)}
+		</div>
+	);
+
+	return (
+		<div className={layout} data-listing={entry.listing ? "true" : undefined}>
+			<div className={identity}>
+				<div className={stack({ gap: 2, align: "stretch" })}>
+					<p className={s.catalogMetadata}>
+						{entry.author.url || entry.authorProfile ? (
+							<a
+								className={s.accentLink}
+								href={entry.author.url ?? entry.authorProfile?.url}
+								rel="noopener noreferrer"
+							>
+								{entry.author.name}
+							</a>
+						) : (
+							entry.author.name
+						)}
+						{" · "}
+						{t(`catalog.type.${entry.type}`)}
+						{entry.platforms.length
+							? ` · ${entry.platforms.map(formatPlatform).join(" · ")}`
+							: null}
+					</p>
+					<h1 className={title}>{entry.title}</h1>
+					{entry.description ? (
+						<p className={s.catalogDescription}>{entry.description}</p>
+					) : null}
+				</div>
+			</div>
+
+			{entry.listing ? evidence : null}
+			<div className={acquisition}>
+				<div className={panel}>
+					<div className={stack({ gap: 2, align: "stretch" })}>
+						<h2 className={panelTitle}>
+							{entry.listing
+								? t("catalog.listing.title")
+								: t("catalog.detail.acquisitionTitle", {
+										type: t(`catalog.type.${entry.type}`),
+									})}
+						</h2>
+						{entry.listing ? (
+							<ListingPanel listing={entry.listing} />
+						) : (
+							<>
+								<ul className={fileList}>
+									{entry.files.map((file) => (
+										<li key={file.name}>
+											<span className={fileName}>{file.name}</span>
+											{" · "}
+											{formatBytes(file.size)}
+										</li>
+									))}
+								</ul>
+								{usableDownload ? (
+									<EntryDownload
+										key={usableDownload.url}
+										download={usableDownload}
+										feedbackTarget={feedbackTarget}
+									/>
+								) : staleDownload || showDownloadError ? (
+									<Notice tone="warning" role="alert">
+										<strong>
+											{t(
+												staleDownload
+													? "catalog.download.staleTitle"
+													: "catalog.download.unavailableTitle",
+											)}
+										</strong>
+										<br />
+										<span className={statusDetail}>
+											{t(
+												staleDownload
+													? "catalog.download.staleDetail"
+													: "catalog.download.unavailableDetail",
+											)}
+										</span>
+										<div>
+											<Button
+												type="button"
+												variant="secondary"
+												uiSize="sm"
+												onClick={() => void router.invalidate()}
+											>
+												{t("catalog.download.retry")}
+											</Button>
+										</div>
+									</Notice>
+								) : null}
+							</>
+						)}
+						<dl className={metaList}>
+							<MetaItem label={t("catalog.detail.authorLabel")}>
+								{entry.author.name}
+							</MetaItem>
+							<MetaItem label={t("catalog.detail.publishedLabel")}>
+								{formatPublishedDate(entry.publishedAt, i18n.language)}
+							</MetaItem>
+							<MetaItem label={t("catalog.detail.revisionLabel")}>
+								{entry.revision}
+							</MetaItem>
+							<MetaItem label={t("catalog.detail.licenseLabel")}>
+								{entry.license.url ? (
+									<a
+										className={s.accentLink}
+										href={entry.license.url}
+										rel="noopener noreferrer"
+									>
+										{licenseLabel}
+									</a>
+								) : (
+									licenseLabel
+								)}
+							</MetaItem>
+							<MetaItem label={t("catalog.detail.platformLabel")}>
+								{entry.platforms.map(formatPlatform).join(" · ")}
+							</MetaItem>
+						</dl>
+						<WorkLinks entry={entry} />
+						<details className={details}>
+							<summary className={detailsSummary}>
+								{t("catalog.detail.detailsToggle")}
+							</summary>
+							<div className={detailsBody}>
+								<dl className={metaList}>
+									<MetaItem label={t("catalog.detail.compatibility")}>
+										{compatibility ?? t("catalog.detail.compatibilityUnknown")}
+									</MetaItem>
+								</dl>
+								{entry.files.map((file) => (
+									<div className={fileRow} key={file.name}>
+										<div>
+											<span className={monoValueClass}>{file.name}</span>
+											{" · "}
+											{formatBytes(file.size)}
+										</div>
+										<code className={monoValueClass}>{file.sha256}</code>
+									</div>
+								))}
+							</div>
+						</details>
+					</div>
+				</div>
+				<details>
+					<summary className={detailsSummary}>
+						{t("catalog.dispute.toggle")}
+					</summary>
+					<div className={detailsBody}>
+						<Surface variant="default" padding="md">
+							<div className={stack({ gap: 2 })}>
+								<h2 className={usageTitle}>{t("catalog.dispute.title")}</h2>
+								<p className={s.body}>{t("catalog.dispute.body")}</p>
+								<DisputeForm
+									contentId={entry.contentId}
+									targetUrl={entry.listing?.canonicalUrl}
+								/>
+							</div>
+						</Surface>
+					</div>
+				</details>
+			</div>
+
+			{entry.listing ? null : evidence}
+			{!entry.listing ? (
+				<div className={usageArea}>
+					<div className={stack({ gap: 2, align: "stretch" })}>
 						<h2 className={usageTitle}>{t("catalog.detail.usageTitle")}</h2>
 						{usageDocs.length === 0 ? (
 							<p className={s.body}>
@@ -405,9 +466,6 @@ export function EntryDetail({
 							</p>
 						) : null}
 						{usageDocs.map((file) => (
-							// Keyed by the complete document identity — a revision
-							// bump remounts so stale doc state never shows beside
-							// the new revision's acquisition data.
 							<EntryUsageDoc
 								key={`${entry.contentId}:${entry.revision}:${file.name}`}
 								contentId={entry.contentId}
@@ -417,6 +475,17 @@ export function EntryDetail({
 						))}
 					</div>
 				</div>
+			) : null}
+			<div className={shareArea}>
+				<div className={shareAction}>
+					<EntryShare
+						contentId={entry.contentId}
+						title={entry.title}
+						author={entry.author.name}
+						purpose={entry.description}
+					/>
+				</div>
+				<span className={statusDetail}>{t("catalog.detail.shareHint")}</span>
 			</div>
 		</div>
 	);

@@ -19,7 +19,18 @@ const heading = css({
 	margin: 0,
 });
 
-const paragraph = css({ margin: 0, lineHeight: "relaxed" });
+const paragraph = css({
+	margin: 0,
+	lineHeight: "relaxed",
+	textWrap: "pretty",
+	overflowWrap: "anywhere",
+	"& a": {
+		display: "inline-block",
+		maxWidth: "100%",
+		verticalAlign: "bottom",
+		overflowWrap: "anywhere",
+	},
+});
 
 const list = css({
 	margin: 0,

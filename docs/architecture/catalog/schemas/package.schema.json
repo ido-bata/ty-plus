@@ -8,7 +8,6 @@
 		"packageId",
 		"contentId",
 		"creatorId",
-		"version",
 		"status",
 		"title",
 		"type",
@@ -31,7 +30,13 @@
 		},
 		"version": {
 			"type": "string",
-			"pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(-[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?(\\+[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?$"
+			"pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(-[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?(\\+[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?$",
+			"description": "Work version. Absent only on external listings whose upstream version is unknown — never a placeholder (Issue #1208)."
+		},
+		"revision": {
+			"type": "integer",
+			"minimum": 0,
+			"description": "Live catalog revision, present once published. Listing edits echo it back as expectedRevision (Issue #1208)."
 		},
 		"status": {
 			"enum": ["draft", "published", "revoked"]
@@ -64,6 +69,125 @@
 		},
 		"publishedAt": { "type": "string", "format": "date-time" },
 		"createdAt": { "type": "string", "format": "date-time" },
-		"updatedAt": { "type": "string", "format": "date-time" }
+		"updatedAt": { "type": "string", "format": "date-time" },
+		"listing": {
+			"type": "object",
+			"description": "External canonical listing payload (Issue #1188). Present instead of archive/source bytes; the catalog projects it as entry.listing.",
+			"required": [
+				"canonicalUrl",
+				"relation",
+				"originalAuthor",
+				"purpose",
+				"targets",
+				"license"
+			],
+			"additionalProperties": false,
+			"properties": {
+				"canonicalUrl": {
+					"type": "string",
+					"format": "uri",
+					"pattern": "^https://",
+					"maxLength": 2048
+				},
+				"relation": { "enum": ["author", "third-party"] },
+				"presenterName": { "type": "string", "minLength": 1, "maxLength": 200 },
+				"presenterUrl": {
+					"type": "string",
+					"format": "uri",
+					"pattern": "^https://",
+					"maxLength": 2048
+				},
+				"originalAuthor": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 200
+				},
+				"authorUrl": {
+					"type": "string",
+					"format": "uri",
+					"pattern": "^https://",
+					"maxLength": 2048
+				},
+				"purpose": { "type": "string", "minLength": 1, "maxLength": 2000 },
+				"supportedVersions": { "type": "string", "maxLength": 2000 },
+				"targets": {
+					"type": "array",
+					"minItems": 1,
+					"maxItems": 10,
+					"items": {
+						"type": "object",
+						"required": ["url"],
+						"additionalProperties": false,
+						"properties": {
+							"label": { "type": "string", "minLength": 1, "maxLength": 200 },
+							"url": {
+								"type": "string",
+								"format": "uri",
+								"pattern": "^https://",
+								"maxLength": 2048
+							},
+							"environment": { "type": "string", "maxLength": 200 },
+							"installNotes": { "type": "string", "maxLength": 2000 }
+						}
+					}
+				},
+				"license": {
+					"type": "object",
+					"required": ["id"],
+					"additionalProperties": false,
+					"properties": {
+						"id": { "type": "string", "minLength": 1, "maxLength": 100 },
+						"name": { "type": "string", "maxLength": 200 },
+						"url": {
+							"type": "string",
+							"format": "uri",
+							"pattern": "^https://",
+							"maxLength": 2048
+						},
+						"appliesToSource": { "type": "boolean" },
+						"appliesToBinary": { "type": "boolean" }
+					}
+				},
+				"tags": {
+					"type": "array",
+					"items": { "type": "string", "maxLength": 100 },
+					"maxItems": 50
+				}
+			}
+		},
+		"listingMeta": {
+			"type": "object",
+			"description": "Editable package metadata of an external listing (Issue #1196). Present together with `listing`; carries the package fields PUT /publisher/v1/packages/{id}/listing requires so clients can round-trip an edit without data loss.",
+			"required": ["description", "platforms"],
+			"additionalProperties": false,
+			"properties": {
+				"description": { "type": "string", "minLength": 1, "maxLength": 2000 },
+				"category": { "type": "string", "maxLength": 100 },
+				"tags": {
+					"type": "array",
+					"items": { "type": "string", "maxLength": 50 },
+					"maxItems": 20,
+					"uniqueItems": true
+				},
+				"platforms": {
+					"type": "array",
+					"items": { "type": "string", "minLength": 1 },
+					"minItems": 1,
+					"uniqueItems": true
+				},
+				"compatibility": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"minAppVersion": { "type": "string" },
+						"maxAppVersion": { "type": "string" }
+					}
+				}
+			}
+		},
+		"held": {
+			"type": "boolean",
+			"description": "Operator hold (temporary, reversible). Distinct from the terminal revoked status."
+		}
 	}
 }

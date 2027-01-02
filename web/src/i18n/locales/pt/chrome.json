@@ -4,11 +4,16 @@
 	"skipToContent": "Pular para o conteúdo",
 	"languageLabel": "Idioma",
 	"nav": {
+		"breadcrumb": "Caminho de navegação",
+		"panel": "Painel AE",
+		"publishers": "Publicar",
+		"dashboard": "Painel de controle",
 		"primary": "Principal",
 		"menu": "Menu",
 		"download": "Download"
 	},
 	"navLinks": {
+		"tools": "Ferramentas",
 		"features": "Recursos",
 		"download": "Download",
 		"docs": "Documentação",
@@ -17,6 +22,7 @@
 		"catalog": "Catálogo"
 	},
 	"footer": {
+		"github": "GitHub",
 		"description": "Extensão gratuita e de código aberto (MIT) para After Effects, com prioridade local. Nenhuma conta necessária.",
 		"product": "Produto",
 		"resources": "Recursos",

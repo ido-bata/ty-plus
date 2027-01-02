@@ -1,0 +1,49 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://ty-plus.dev/publisher/v1/consentRecord.schema.json",
+	"title": "Consent record",
+	"description": "Internal record written at every publish/revise (Issue #1188). Reproduces terms version, body reference, timestamp, subject, work version, declared category, license basis and display conditions at consent time. Not a public endpoint payload.",
+	"type": "object",
+	"required": [
+		"consentId",
+		"packageId",
+		"contentId",
+		"creatorId",
+		"termsVersion",
+		"termsBodyRef",
+		"consentedAt"
+	],
+	"additionalProperties": false,
+	"properties": {
+		"consentId": { "type": "string", "minLength": 1, "maxLength": 64 },
+		"packageId": {
+			"type": "string",
+			"pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$"
+		},
+		"contentId": {
+			"type": "string",
+			"pattern": "^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$"
+		},
+		"creatorId": { "type": "string", "minLength": 1, "maxLength": 200 },
+		"termsVersion": { "type": "string", "minLength": 1, "maxLength": 100 },
+		"termsBodyRef": { "type": "string", "minLength": 1, "maxLength": 2048 },
+		"consentedAt": { "type": "string", "format": "date-time" },
+		"workVersion": { "type": "string", "maxLength": 200 },
+		"versionChange": {
+			"type": "object",
+			"description": "Audit of an explicit work-version operation (Issue #1208): previous and new versions (null = unknown), update vs correction, and the recorded correction basis. Absent on ordinary publish/revise consents.",
+			"required": ["from", "to", "kind"],
+			"additionalProperties": false,
+			"properties": {
+				"from": { "type": ["string", "null"], "maxLength": 200 },
+				"to": { "type": ["string", "null"], "maxLength": 200 },
+				"kind": { "enum": ["update", "correction"] },
+				"reason": { "type": "string", "maxLength": 500 }
+			}
+		},
+		"revision": { "type": "integer", "minimum": 0 },
+		"declaredCategory": { "type": "string", "maxLength": 100 },
+		"licenseBasis": { "type": "string", "maxLength": 500 },
+		"displayConditions": { "type": "object" }
+	}
+}

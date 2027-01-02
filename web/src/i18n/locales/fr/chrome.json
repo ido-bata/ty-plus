@@ -3,11 +3,16 @@
 	"skipToContent": "Aller au contenu",
 	"languageLabel": "Langue",
 	"nav": {
+		"breadcrumb": "Fil d’Ariane",
+		"panel": "Panneau AE",
+		"publishers": "Publier",
+		"dashboard": "Tableau de bord",
 		"primary": "Principal",
 		"menu": "Menu",
 		"download": "Télécharger"
 	},
 	"navLinks": {
+		"tools": "Outils",
 		"features": "Fonctionnalités",
 		"download": "Télécharger",
 		"docs": "Documentation",
@@ -16,6 +21,7 @@
 		"catalog": "Catalogue"
 	},
 	"footer": {
+		"github": "GitHub",
 		"description": "Extension gratuite et open source (MIT) pour After Effects, axée sur le local-first. Aucun compte requis.",
 		"product": "Produit",
 		"resources": "Ressources",

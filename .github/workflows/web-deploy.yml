@@ -29,7 +29,7 @@ on:
           - preview
           - production
       site_origin:
-        description: "Exact Catalog Free origin from web/deployment.json"
+        description: "Exact Web origin from web/deployment.json"
         required: true
         type: string
 
@@ -69,7 +69,7 @@ jobs:
           set -euo pipefail
           expected=$(jq -er --arg target "$TARGET" '.[$target].origin' web/deployment.json)
           if [[ "$SITE_ORIGIN" != "$expected" ]]; then
-            echo "::error::site_origin must match the Catalog Free origin for the target"
+            echo "::error::site_origin must match the Web origin for the target"
             exit 1
           fi
 
@@ -140,6 +140,7 @@ jobs:
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      DOMAIN_ACCOUNT_ID: ${{ vars.TY_PLUS_CC_ACCOUNT_ID }}
       TARGET: ${{ inputs.target }}
       SITE_ORIGIN: ${{ inputs.site_origin }}
     steps:
@@ -159,8 +160,19 @@ jobs:
             echo "::error::Configure CLOUDFLARE_API_TOKEN (secret) and CLOUDFLARE_ACCOUNT_ID (variable) in web-$TARGET GitHub environment"
             exit 1
           fi
-          if [[ "$CLOUDFLARE_ACCOUNT_ID" != "$(jq -er '.accountId' services/catalog/deployment.json)" ]]; then
-            echo "::error::The Web deploy must target the Catalog Free account"
+          catalog=$(jq -er '.accountId' services/catalog/deployment.json)
+          case "$TARGET" in
+            preview) expected="$catalog" ;;
+            production)
+              expected="$DOMAIN_ACCOUNT_ID"
+              if [[ ! "$expected" =~ ^[a-f0-9]{32}$ || "$expected" == "$catalog" ]]; then
+                echo "::error::Configure TY_PLUS_CC_ACCOUNT_ID for the ty-plus.cc zone"
+                exit 1
+              fi ;;
+            *) exit 1 ;;
+          esac
+          if [[ "$CLOUDFLARE_ACCOUNT_ID" != "$expected" ]]; then
+            echo "::error::Wrong Cloudflare account for Web $TARGET"
             exit 1
           fi
 
@@ -195,7 +207,7 @@ jobs:
             fi
           done
           curl --fail --show-error --silent --location --retry 3 "${SITE_ORIGIN}/images/preset-grid.webp" -o /dev/null
-          curl --fail --show-error --silent --location --retry 3 "${SITE_ORIGIN}/deploy-info.json" > "$RUNNER_TEMP/deploy-info.json"
+          curl --fail --show-error --silent --retry 3 "${SITE_ORIGIN}/deploy-info.json" > "$RUNNER_TEMP/deploy-info.json"
           node -e '
             const p = require(process.argv[1]);
             if (p.sourceSha !== process.env.GITHUB_SHA || p.target !== process.env.TARGET)

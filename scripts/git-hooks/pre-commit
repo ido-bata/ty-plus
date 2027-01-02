@@ -52,7 +52,17 @@ if [ "$hook_name" = "pre-commit" ]; then
         exit 1
     }
     guard_out="$(mktemp "${TMPDIR:-/tmp}/ty-plus-guard.XXXXXX")" || exit 1
-    GUARD_INVOCATION_SOURCE=pre-commit-hook "$GUARD_BIN" check >"$guard_out" 2>&1 || guard_status=$?
+    # guard's clippy adapter runs `cargo clippy --manifest-path` with the
+    # materialized index root as cwd, so rustup resolves the ROOT
+    # rust-toolchain.toml (1.85.0) for every workspace and per-directory
+    # toolchain files never apply. `native/tiles` dev-depends on cpui
+    # (=0.1.4), which requires rustc >= 1.89 — no single pinned channel
+    # satisfies both it and the root 1.85.0 pin, so guard's lint pass runs
+    # on `stable` (the same channel native/* toolchain files already use).
+    # This does not weaken MSRV enforcement: rust-version stays in each
+    # Cargo.toml and CI keeps building rust/ on the pinned toolchain.
+    GUARD_INVOCATION_SOURCE=pre-commit-hook RUSTUP_TOOLCHAIN=stable \
+        "$GUARD_BIN" check >"$guard_out" 2>&1 || guard_status=$?
     cat "$guard_out"
     rm -f "$guard_out"
 fi

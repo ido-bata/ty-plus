@@ -179,6 +179,20 @@ export const releaseMeta = css({
 
 export const muted = css({ color: "text.muted" });
 
+export const catalogMetadata = css({
+	fontSize: "sm",
+	color: "text.muted",
+	margin: 0,
+	overflowWrap: "anywhere",
+});
+
+export const catalogDescription = css({
+	fontSize: "text-md",
+	color: "text.primary",
+	margin: 0,
+	overflowWrap: "anywhere",
+});
+
 /**
  * The eyebrow above a section — mono, uppercase, widely tracked. The web's
  * pages use the recipe module for their layout recipes, so the label lives
@@ -192,19 +206,11 @@ export const eyebrow = css({
 	color: "text.muted",
 });
 
-/**
- * Catalog thumbnail well — the bordered media frame shared by catalog
- * cards and the entry detail hero. Both surfaces render the same
- * treatment, so the recipe lives here rather than per component.
- */
 export const catalogThumb = css({
 	inlineSize: "100%",
 	blockSize: "auto",
-	aspectRatio: "16 / 9",
+	aspectRatio: "1 / 1",
 	objectFit: "cover",
 	borderRadius: "surface-card",
-	borderWidth: "hairline",
-	borderStyle: "solid",
-	borderColor: "border.subtle",
 	backgroundColor: "surface.widget",
 });

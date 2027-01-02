@@ -1,12 +1,17 @@
 import type { PackageRepo } from "../contract/ports";
 import type {
+	CatalogCompatibility,
+	ConsentRecord,
+	DisputeRecord,
+	ExternalListing,
 	PackageRecord,
 	PackageSourceKind,
 	PackageStatus,
 	ReportRecord,
 	TyPlusManifest,
 } from "../contract/types";
-import type { SqlExecutor, SqlValue } from "./sql";
+import type { WorkLinkRecord } from "../contract/work-links";
+import type { SqlBatchOperation, SqlExecutor, SqlValue } from "./sql";
 
 /**
  * SQL-backed {@link PackageRepository} plus the publisher-side queries the
@@ -18,8 +23,22 @@ import type { SqlExecutor, SqlValue } from "./sql";
  * `content_sequences`, `package_assets`).
  */
 
+/**
+ * Storage sentinel for "the upstream work version is unknown"
+ * (Issue #1208). `packages.version` is NOT NULL and shared with the
+ * archive path, so listings record unknown versions under this marker;
+ * it is never a SemVer, never reaches the wire (`toPackageRecord`
+ * omits it), and never satisfies a SemVer comparison.
+ */
+export const UNKNOWN_WORK_VERSION = "unknown";
+
 /** Package record plus the server-side columns the wire type omits. */
 export interface PackageRow extends PackageRecord {
+	/**
+	 * Stored work version — a SemVer, or {@link UNKNOWN_WORK_VERSION}
+	 * when an external listing's upstream version is unknown.
+	 */
+	version: string;
 	/** Parsed `ty-plus.manifest.json` captured at archive ingest. */
 	manifest?: TyPlusManifest;
 	/** R2 object key of the immutable published archive. */
@@ -37,6 +56,30 @@ export interface PackageRow extends PackageRecord {
 	 * value read at request start.
 	 */
 	stateVersion?: number;
+	/**
+	 * Full listing payload (migration 0005): the package fields the
+	 * `packages` columns do not cover plus the `ExternalListing` body.
+	 * Present only on external-listing rows; `canonicalUrl` mirrors
+	 * `payload.listing.canonicalUrl` for the dedupe index.
+	 */
+	listingPayload?: ListingPayload;
+	canonicalUrl?: string;
+	/** Operator hold reason (migration 0005); set only when `held`. */
+	holdReason?: string;
+}
+
+/**
+ * Server-side listing payload stored in `packages.listing_json`
+ * (migration 0005). Carries the catalog-facing package fields that have
+ * no dedicated column plus the {@link ExternalListing} body.
+ */
+export interface ListingPayload {
+	description: string;
+	category?: string;
+	tags?: string[];
+	platforms: string[];
+	compatibility?: CatalogCompatibility;
+	listing: ExternalListing;
 }
 
 interface PackageDbRow {
@@ -62,6 +105,10 @@ interface PackageDbRow {
 	created_at: string;
 	updated_at: string;
 	state_version: number;
+	listing_json: string | null;
+	canonical_url: string | null;
+	held: number;
+	hold_reason: string | null;
 }
 
 function rowToPackage(row: PackageDbRow): PackageRow {
@@ -117,16 +164,35 @@ function rowToPackage(row: PackageDbRow): PackageRow {
 		pkg.authorName = row.author_name;
 	}
 	pkg.stateVersion = row.state_version;
+	if (row.listing_json !== null) {
+		try {
+			pkg.listingPayload = JSON.parse(row.listing_json) as ListingPayload;
+			pkg.listing = pkg.listingPayload.listing;
+		} catch {
+			// A corrupt listing column must not break record reads; the
+			// publish path treats absence as "not a listing".
+			pkg.listingPayload = undefined;
+		}
+	}
+	if (row.canonical_url !== null) {
+		pkg.canonicalUrl = row.canonical_url;
+	}
+	pkg.held = row.held !== 0;
+	if (row.hold_reason !== null) {
+		pkg.holdReason = row.hold_reason;
+	}
 	return pkg;
 }
 
 /** Strip server-side columns so port reads return the wire PackageRecord. */
-function toWireRecord(pkg: PackageRow): PackageRecord {
+export function toPackageRecord(pkg: PackageRow): PackageRecord {
 	const record: PackageRecord = {
 		packageId: pkg.packageId,
 		contentId: pkg.contentId,
 		creatorId: pkg.creatorId,
-		version: pkg.version,
+		// Unknown upstream versions stay absent on the wire — the sentinel
+		// is storage-only and must not surface as a work version.
+		...(pkg.version !== UNKNOWN_WORK_VERSION ? { version: pkg.version } : {}),
 		status: pkg.status,
 		title: pkg.title,
 		type: pkg.type,
@@ -141,6 +207,27 @@ function toWireRecord(pkg: PackageRow): PackageRecord {
 	}
 	if (pkg.publishedAt) {
 		record.publishedAt = pkg.publishedAt;
+	}
+	if (pkg.listingPayload) {
+		const { listing, description, category, tags, platforms, compatibility } =
+			pkg.listingPayload;
+		record.listing = listing;
+		record.listingMeta = {
+			description,
+			...(category !== undefined ? { category } : {}),
+			...(tags !== undefined ? { tags } : {}),
+			platforms,
+			...(compatibility !== undefined ? { compatibility } : {}),
+		};
+	} else if (pkg.listing) {
+		record.listing = pkg.listing;
+		if (pkg.listingMeta) record.listingMeta = pkg.listingMeta;
+	}
+	if (pkg.held) {
+		record.held = true;
+	}
+	if (pkg.revision !== undefined) {
+		record.revision = pkg.revision;
 	}
 	return record;
 }
@@ -169,6 +256,44 @@ function packageToValues(pkg: PackageRow): SqlValue[] {
 		pkg.createdAt,
 		pkg.updatedAt,
 		pkg.stateVersion ?? 0,
+		pkg.listingPayload ? JSON.stringify(pkg.listingPayload) : null,
+		pkg.canonicalUrl ?? pkg.listingPayload?.listing.canonicalUrl ?? null,
+		pkg.held ? 1 : 0,
+		pkg.holdReason ?? null,
+	];
+}
+
+/** Bind values for {@link GUARDED_SAVE_SQL} (SET columns, then WHERE). */
+function packageSaveValues(
+	record: PackageRow,
+	expectedStateVersion: number,
+): SqlValue[] {
+	return [
+		record.contentId,
+		record.creatorId,
+		record.version,
+		record.status,
+		record.title,
+		record.type,
+		record.manifest ? JSON.stringify(record.manifest) : null,
+		record.archive?.sha256 ?? null,
+		record.archive?.sizeBytes ?? null,
+		record.assetKey ?? null,
+		record.assetFileName ?? null,
+		record.source?.kind ?? null,
+		record.source?.repo ?? null,
+		record.source?.tag ?? null,
+		record.revision ?? null,
+		record.publishedVersion ?? null,
+		record.authorName ?? null,
+		record.publishedAt ?? null,
+		record.updatedAt,
+		record.listingPayload ? JSON.stringify(record.listingPayload) : null,
+		record.canonicalUrl ?? record.listingPayload?.listing.canonicalUrl ?? null,
+		record.held ? 1 : 0,
+		record.holdReason ?? null,
+		record.packageId,
+		expectedStateVersion,
 	];
 }
 
@@ -176,15 +301,15 @@ const PACKAGE_COLUMNS = `package_id, content_id, creator_id, version, status,
 	title, type, manifest_json, archive_sha256, archive_size_bytes,
 	asset_key, asset_file_name, source_kind, source_repo, source_tag,
 	revision, published_version, author_name, published_at, created_at, updated_at,
-	state_version`;
+	state_version, listing_json, canonical_url, held, hold_reason`;
 
 const UPSERT_PACKAGE_SQL = `INSERT INTO packages (
 	package_id, content_id, creator_id, version, status, title, type,
 	manifest_json, archive_sha256, archive_size_bytes, asset_key,
 	asset_file_name, source_kind, source_repo, source_tag, revision,
 	published_version, author_name, published_at, created_at, updated_at,
-	state_version
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+	state_version, listing_json, canonical_url, held, hold_reason
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT (package_id) DO UPDATE SET
 	content_id = excluded.content_id,
 	creator_id = excluded.creator_id,
@@ -205,7 +330,11 @@ ON CONFLICT (package_id) DO UPDATE SET
 	author_name = excluded.author_name,
 	published_at = excluded.published_at,
 	updated_at = excluded.updated_at,
-	state_version = packages.state_version + 1`;
+	state_version = packages.state_version + 1,
+	listing_json = excluded.listing_json,
+	canonical_url = excluded.canonical_url,
+	held = excluded.held,
+	hold_reason = excluded.hold_reason`;
 
 /**
  * Conditional full-row update guarded on the `state_version` read at
@@ -219,7 +348,8 @@ const GUARDED_SAVE_SQL = `UPDATE packages SET
 	manifest_json = ?, archive_sha256 = ?, archive_size_bytes = ?,
 	asset_key = ?, asset_file_name = ?, source_kind = ?, source_repo = ?,
 	source_tag = ?, revision = ?, published_version = ?, author_name = ?,
-	published_at = ?, updated_at = ?, state_version = state_version + 1
+	published_at = ?, updated_at = ?, state_version = state_version + 1,
+	listing_json = ?, canonical_url = ?, held = ?, hold_reason = ?
 WHERE package_id = ? AND state_version = ?`;
 
 /**
@@ -255,6 +385,50 @@ const MARK_REVOKED_SQL = `UPDATE packages
 	SET status = 'revoked', updated_at = ?, state_version = state_version + 1
 	WHERE package_id = ? AND status != 'revoked'`;
 
+const CONSENT_INSERT_COLUMNS = `consent_id, package_id, content_id,
+	creator_id, terms_version, terms_body_ref, consented_at, work_version,
+	revision, declared_category, license_basis, display_conditions_json,
+	version_change_json, created_at`;
+
+const CONSENT_INSERT_SQL = `INSERT INTO consent_records
+	(${CONSENT_INSERT_COLUMNS})
+	VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+
+/**
+ * Consent insert that lands only when the guarded package update it
+ * accompanies already committed inside the same batch (Issue #1210).
+ * The marker is this commit's freshly allocated `revision` plus the
+ * post-update `state_version` — values no other commit can reproduce,
+ * so a lost race inserts zero rows instead of an orphaned audit.
+ */
+const CONSENT_INSERT_IF_COMMITTED_SQL = `INSERT INTO consent_records
+	(${CONSENT_INSERT_COLUMNS})
+	SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+	WHERE EXISTS (
+		SELECT 1 FROM packages
+		WHERE package_id = ? AND revision = ? AND state_version = ?
+	)`;
+
+/** Bind values for both consent insert shapes (14 columns). */
+function consentRecordValues(record: ConsentRecord): SqlValue[] {
+	return [
+		record.consentId,
+		record.packageId,
+		record.contentId,
+		record.creatorId,
+		record.termsVersion,
+		record.termsBodyRef,
+		record.consentedAt,
+		record.workVersion ?? null,
+		record.revision ?? null,
+		record.declaredCategory ?? null,
+		record.licenseBasis ?? null,
+		record.displayConditions ? JSON.stringify(record.displayConditions) : null,
+		record.versionChange ? JSON.stringify(record.versionChange) : null,
+		record.consentedAt,
+	];
+}
+
 /** Ownership claim for one published-asset object key (migration 0003). */
 export interface PackageAssetRegistration {
 	packageId: string;
@@ -266,6 +440,8 @@ export interface PackageAssetRegistration {
 
 export interface PackageListFilter {
 	status?: PackageStatus;
+	/** When true, excludes operator-held rows (public catalog reads). */
+	excludeHeld?: boolean;
 	limit: number;
 	offset: number;
 }
@@ -286,7 +462,7 @@ export class SqlPackageRepo implements PackageRepo {
 			.prepare(`SELECT ${PACKAGE_COLUMNS} FROM packages WHERE package_id = ?`)
 			.bind(packageId)
 			.first<PackageDbRow>();
-		return row ? toWireRecord(rowToPackage(row)) : null;
+		return row ? toPackageRecord(rowToPackage(row)) : null;
 	}
 
 	async getPackageRow(packageId: string): Promise<PackageRow | null> {
@@ -301,7 +477,7 @@ export class SqlPackageRepo implements PackageRepo {
 		contentId: string,
 	): Promise<PackageRecord | null> {
 		const row = await this.getPublishedRowByContentId(contentId);
-		return row ? toWireRecord(row) : null;
+		return row ? toPackageRecord(row) : null;
 	}
 
 	/** Published row including server-side columns (internal use). */
@@ -363,8 +539,16 @@ export class SqlPackageRepo implements PackageRepo {
 		items: PackageRow[];
 		total: number;
 	}> {
-		const where = filter.status ? "WHERE status = ?" : "";
-		const params: SqlValue[] = filter.status ? [filter.status] : [];
+		const clauses: string[] = [];
+		const params: SqlValue[] = [];
+		if (filter.status) {
+			clauses.push("status = ?");
+			params.push(filter.status);
+		}
+		if (filter.excludeHeld) {
+			clauses.push("held = 0");
+		}
+		const where = clauses.length > 0 ? `WHERE ${clauses.join(" AND ")}` : "";
 		const totalRow = await this.sql
 			.prepare(`SELECT COUNT(*) AS n FROM packages ${where}`)
 			.bind(...params)
@@ -400,7 +584,7 @@ export class SqlPackageRepo implements PackageRepo {
 			.bind(creatorId, page.limit, page.offset)
 			.all<PackageDbRow>();
 		return {
-			items: rows.map((row) => toWireRecord(rowToPackage(row))),
+			items: rows.map((row) => toPackageRecord(rowToPackage(row))),
 			total: totalRow?.n ?? 0,
 		};
 	}
@@ -425,31 +609,67 @@ export class SqlPackageRepo implements PackageRepo {
 	): Promise<boolean> {
 		const result = await this.sql
 			.prepare(GUARDED_SAVE_SQL)
-			.bind(
-				record.contentId,
-				record.creatorId,
-				record.version,
-				record.status,
-				record.title,
-				record.type,
-				record.manifest ? JSON.stringify(record.manifest) : null,
-				record.archive?.sha256 ?? null,
-				record.archive?.sizeBytes ?? null,
-				record.assetKey ?? null,
-				record.assetFileName ?? null,
-				record.source?.kind ?? null,
-				record.source?.repo ?? null,
-				record.source?.tag ?? null,
-				record.revision ?? null,
-				record.publishedVersion ?? null,
-				record.authorName ?? null,
-				record.publishedAt ?? null,
-				record.updatedAt,
-				record.packageId,
-				expectedStateVersion,
-			)
+			.bind(...packageSaveValues(record, expectedStateVersion))
 			.run();
 		return result.changes > 0;
+	}
+
+	/**
+	 * Atomic commit for listing-plane transitions that carry a consent
+	 * audit (Issue #1210): the guarded package UPDATE and the consent
+	 * INSERT land in one `batch`, so a published version can never move
+	 * without its `versionChange`/terms record — and a lost race or a
+	 * failed audit write leaves neither side. The consent insert is
+	 * conditioned on this commit's freshly allocated `revision` plus the
+	 * post-update `state_version`, so it lands only when THIS guarded
+	 * update won; a concurrent commit makes both sides no-ops.
+	 */
+	async savePackageWithConsentIfCurrent(
+		record: PackageRow,
+		expectedStateVersion: number,
+		consent: ConsentRecord | null,
+	): Promise<boolean> {
+		if (!this.sql.batch) {
+			throw new Error(
+				"savePackageWithConsentIfCurrent requires a batch-capable executor",
+			);
+		}
+		const operations: SqlBatchOperation[] = [
+			{
+				sql: GUARDED_SAVE_SQL,
+				values: packageSaveValues(record, expectedStateVersion),
+			},
+		];
+		if (consent !== null) {
+			// Consent only accompanies published commits, which always
+			// carry a freshly allocated revision — the audit's commit
+			// marker. Without it the conditional insert cannot prove
+			// this update won, so refuse rather than risk an orphan.
+			if (record.revision === undefined) {
+				throw new Error("consent audit requires a committed revision marker");
+			}
+			operations.push({
+				sql: CONSENT_INSERT_IF_COMMITTED_SQL,
+				values: [
+					...consentRecordValues(consent),
+					record.packageId,
+					record.revision,
+					expectedStateVersion + 1,
+				],
+			});
+		}
+		const results = await this.sql.batch(operations);
+		const saved = (results[0]?.changes ?? 0) > 0;
+		if (!saved) {
+			return false;
+		}
+		if (consent !== null && (results[1]?.changes ?? 0) !== 1) {
+			// Unreachable while the conditional insert and the guarded
+			// update share one transaction — surface it rather than
+			// report a commit whose audit silently did not land.
+			throw new Error("consent audit did not commit with the package update");
+		}
+		return true;
 	}
 
 	/** See {@link MARK_REVOKED_SQL}: `true` when this call flipped the row. */
@@ -595,4 +815,436 @@ export class SqlPackageRepo implements PackageRepo {
 			.run();
 		return record;
 	}
+
+	/* ---------------------------------------------------------------- */
+	/* External listings, consent records, disputes (migration 0005)     */
+	/* ---------------------------------------------------------------- */
+
+	/**
+	 * Every package row whose listing canonical URL matches the
+	 * normalized dedupe key — drafts included so the lookup endpoint can
+	 * report `manageable` for the caller's own in-flight drafts.
+	 */
+	async findByCanonicalUrl(canonicalUrl: string): Promise<PackageRow[]> {
+		const rows = await this.sql
+			.prepare(
+				`SELECT ${PACKAGE_COLUMNS} FROM packages WHERE canonical_url = ?
+				 ORDER BY created_at ASC, package_id ASC`,
+			)
+			.bind(canonicalUrl)
+			.all<PackageDbRow>();
+		return rows.map(rowToPackage);
+	}
+
+	async createConsentRecord(record: ConsentRecord): Promise<ConsentRecord> {
+		await this.sql
+			.prepare(CONSENT_INSERT_SQL)
+			.bind(...consentRecordValues(record))
+			.run();
+		return record;
+	}
+
+	async listConsentRecords(packageId: string): Promise<ConsentRecord[]> {
+		const rows = await this.sql
+			.prepare(
+				`SELECT consent_id, package_id, content_id, creator_id,
+					terms_version, terms_body_ref, consented_at, work_version,
+					revision, declared_category, license_basis,
+					display_conditions_json, version_change_json
+				 FROM consent_records WHERE package_id = ?
+				 ORDER BY consented_at ASC, consent_id ASC`,
+			)
+			.bind(packageId)
+			.all<{
+				consent_id: string;
+				package_id: string;
+				content_id: string;
+				creator_id: string;
+				terms_version: string;
+				terms_body_ref: string;
+				consented_at: string;
+				work_version: string | null;
+				revision: number | null;
+				declared_category: string | null;
+				license_basis: string | null;
+				display_conditions_json: string | null;
+				version_change_json: string | null;
+			}>();
+		return rows.map((row) => ({
+			consentId: row.consent_id,
+			packageId: row.package_id,
+			contentId: row.content_id,
+			creatorId: row.creator_id,
+			termsVersion: row.terms_version,
+			termsBodyRef: row.terms_body_ref,
+			consentedAt: row.consented_at,
+			...(row.work_version !== null ? { workVersion: row.work_version } : {}),
+			...(row.revision !== null ? { revision: row.revision } : {}),
+			...(row.declared_category !== null
+				? { declaredCategory: row.declared_category }
+				: {}),
+			...(row.license_basis !== null
+				? { licenseBasis: row.license_basis }
+				: {}),
+			...(row.display_conditions_json !== null
+				? {
+						displayConditions: JSON.parse(
+							row.display_conditions_json,
+						) as Record<string, unknown>,
+					}
+				: {}),
+			...(row.version_change_json !== null
+				? {
+						versionChange: JSON.parse(
+							row.version_change_json,
+						) as ConsentRecord["versionChange"],
+					}
+				: {}),
+		}));
+	}
+
+	async createDispute(record: DisputeRecord): Promise<DisputeRecord> {
+		await this.sql
+			.prepare(
+				`INSERT INTO disputes
+				 (dispute_id, receipt_number, kind, content_id, package_id,
+				  target_version, target_url, claimant_name, reply_to,
+				  evidence, detail, status, created_at, updated_at, ip_hash)
+				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			)
+			.bind(
+				record.disputeId,
+				record.receiptNumber,
+				record.kind,
+				record.contentId ?? null,
+				record.packageId ?? null,
+				record.targetVersion ?? null,
+				record.targetUrl ?? null,
+				record.claimantName ?? null,
+				record.replyTo,
+				record.evidence ?? null,
+				record.detail ?? null,
+				record.status,
+				record.createdAt,
+				record.updatedAt,
+				record.ipHash ?? null,
+			)
+			.run();
+		return record;
+	}
+
+	/**
+	 * Disputes filed from one keyed IP hash since `sinceIso` — the intake
+	 * rate limit's counter (migration 0005). Rows without a hash (legacy
+	 * or internally-created records) never match.
+	 */
+	async countDisputesSince(ipHash: string, sinceIso: string): Promise<number> {
+		const row = await this.sql
+			.prepare(
+				`SELECT COUNT(*) AS n FROM disputes
+				 WHERE ip_hash = ? AND created_at >= ?`,
+			)
+			.bind(ipHash, sinceIso)
+			.first<{ n: number }>();
+		return row?.n ?? 0;
+	}
+
+	async getDisputeByReceipt(
+		receiptNumber: string,
+	): Promise<DisputeRecord | null> {
+		const row = await this.sql
+			.prepare(
+				`SELECT ${DISPUTE_COLUMNS} FROM disputes WHERE receipt_number = ?`,
+			)
+			.bind(receiptNumber)
+			.first<DisputeDbRow>();
+		return row ? disputeRowToRecord(row) : null;
+	}
+
+	async getDispute(disputeId: string): Promise<DisputeRecord | null> {
+		const row = await this.sql
+			.prepare(`SELECT ${DISPUTE_COLUMNS} FROM disputes WHERE dispute_id = ?`)
+			.bind(disputeId)
+			.first<DisputeDbRow>();
+		return row ? disputeRowToRecord(row) : null;
+	}
+
+	async listDisputes(page: {
+		limit: number;
+		offset: number;
+		status?: DisputeRecord["status"];
+	}): Promise<{ items: DisputeRecord[]; total: number }> {
+		const where = page.status ? "WHERE status = ?" : "";
+		const params: SqlValue[] = page.status ? [page.status] : [];
+		const totalRow = await this.sql
+			.prepare(`SELECT COUNT(*) AS n FROM disputes ${where}`)
+			.bind(...params)
+			.first<{ n: number }>();
+		const rows = await this.sql
+			.prepare(
+				`SELECT ${DISPUTE_COLUMNS} FROM disputes ${where}
+				 ORDER BY created_at DESC, dispute_id ASC
+				 LIMIT ? OFFSET ?`,
+			)
+			.bind(...params, page.limit, page.offset)
+			.all<DisputeDbRow>();
+		return {
+			items: rows.map(disputeRowToRecord),
+			total: totalRow?.n ?? 0,
+		};
+	}
+
+	async saveDispute(record: DisputeRecord): Promise<DisputeRecord> {
+		await this.sql
+			.prepare(
+				`UPDATE disputes SET status = ?, updated_at = ? WHERE dispute_id = ?`,
+			)
+			.bind(record.status, record.updatedAt, record.disputeId)
+			.run();
+		return record;
+	}
+
+	/* ---------------------------------------------------------------- */
+	/* Work links — author SNS profile + announcements (migration 0006)  */
+	/* ---------------------------------------------------------------- */
+
+	/**
+	 * Links owned by the given packages, grouped by `packageId`. Used by
+	 * the public catalog projection: only the currently published
+	 * package's rows can surface, so draft/held/revoked/superseded links
+	 * stay invisible by construction.
+	 */
+	async listWorkLinksByPackageIds(
+		packageIds: readonly string[],
+	): Promise<Map<string, WorkLinkRecord[]>> {
+		const grouped = new Map<string, WorkLinkRecord[]>();
+		const rowGroups = await Promise.all(
+			chunkIds(packageIds).map((chunk) => {
+				const placeholders = chunk.map(() => "?").join(", ");
+				return this.sql
+					.prepare(
+						`SELECT ${WORK_LINK_COLUMNS} FROM work_links
+						 WHERE package_id IN (${placeholders})
+						 ORDER BY created_at ASC, link_id ASC`,
+					)
+					.bind(...chunk)
+					.all<WorkLinkDbRow>();
+			}),
+		);
+		for (const rows of rowGroups) {
+			for (const row of rows) {
+				const record = workLinkRowToRecord(row);
+				if (!record.packageId) continue;
+				const list = grouped.get(record.packageId) ?? [];
+				list.push(record);
+				grouped.set(record.packageId, list);
+			}
+		}
+		return grouped;
+	}
+
+	/** Links owned by one package (management read). */
+	async listWorkLinksByPackage(packageId: string): Promise<WorkLinkRecord[]> {
+		const rows = await this.sql
+			.prepare(
+				`SELECT ${WORK_LINK_COLUMNS} FROM work_links
+				 WHERE package_id = ?
+				 ORDER BY created_at ASC, link_id ASC`,
+			)
+			.bind(packageId)
+			.all<WorkLinkDbRow>();
+		return rows.map(workLinkRowToRecord);
+	}
+
+	/**
+	 * Content-scoped links (`package_id IS NULL`) — the official-works
+	 * plane managed through `PUT /publisher/v1/contents/{id}/links`.
+	 */
+	async listContentWorkLinks(
+		contentIds: readonly string[],
+	): Promise<Map<string, WorkLinkRecord[]>> {
+		const grouped = new Map<string, WorkLinkRecord[]>();
+		const rowGroups = await Promise.all(
+			chunkIds(contentIds).map((chunk) => {
+				const placeholders = chunk.map(() => "?").join(", ");
+				return this.sql
+					.prepare(
+						`SELECT ${WORK_LINK_COLUMNS} FROM work_links
+						 WHERE package_id IS NULL AND content_id IN (${placeholders})
+						 ORDER BY created_at ASC, link_id ASC`,
+					)
+					.bind(...chunk)
+					.all<WorkLinkDbRow>();
+			}),
+		);
+		for (const rows of rowGroups) {
+			for (const row of rows) {
+				const record = workLinkRowToRecord(row);
+				const list = grouped.get(record.contentId) ?? [];
+				list.push(record);
+				grouped.set(record.contentId, list);
+			}
+		}
+		return grouped;
+	}
+
+	/** Content-scoped links for one contentId (management read). */
+	async listWorkLinksByContentId(contentId: string): Promise<WorkLinkRecord[]> {
+		const rows = await this.sql
+			.prepare(
+				`SELECT ${WORK_LINK_COLUMNS} FROM work_links
+				 WHERE content_id = ? AND package_id IS NULL
+				 ORDER BY created_at ASC, link_id ASC`,
+			)
+			.bind(contentId)
+			.all<WorkLinkDbRow>();
+		return rows.map(workLinkRowToRecord);
+	}
+
+	/**
+	 * Full replacement of a package's link set (the author's edit/remove
+	 * path). Delete-then-insert is sequential — there is no cross-statement
+	 * transaction on the executor port, and a partial failure leaves a
+	 * still-valid subset the next PUT repairs.
+	 */
+	async replacePackageWorkLinks(
+		packageId: string,
+		records: readonly WorkLinkRecord[],
+	): Promise<WorkLinkRecord[]> {
+		await this.sql
+			.prepare(`DELETE FROM work_links WHERE package_id = ?`)
+			.bind(packageId)
+			.run();
+		await Promise.all(records.map((record) => this.insertWorkLink(record)));
+		return this.listWorkLinksByPackage(packageId);
+	}
+
+	/** Full replacement of a content-scoped (official) link set. */
+	async replaceContentWorkLinks(
+		contentId: string,
+		records: readonly WorkLinkRecord[],
+	): Promise<WorkLinkRecord[]> {
+		await this.sql
+			.prepare(
+				`DELETE FROM work_links WHERE content_id = ? AND package_id IS NULL`,
+			)
+			.bind(contentId)
+			.run();
+		await Promise.all(records.map((record) => this.insertWorkLink(record)));
+		return this.listWorkLinksByContentId(contentId);
+	}
+
+	private async insertWorkLink(record: WorkLinkRecord): Promise<void> {
+		await this.sql
+			.prepare(
+				`INSERT INTO work_links
+				 (link_id, content_id, package_id, creator_id, kind, provider,
+				  url, account, work_version, created_at, updated_at)
+				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			)
+			.bind(
+				record.linkId,
+				record.contentId,
+				record.packageId ?? null,
+				record.creatorId,
+				record.kind,
+				record.provider,
+				record.url,
+				record.account,
+				record.version ?? null,
+				record.createdAt,
+				record.updatedAt,
+			)
+			.run();
+	}
+}
+
+const DISPUTE_COLUMNS = `dispute_id, receipt_number, kind, content_id,
+	package_id, target_version, target_url, claimant_name, reply_to,
+	evidence, detail, status, created_at, updated_at, ip_hash`;
+
+interface DisputeDbRow {
+	dispute_id: string;
+	receipt_number: string;
+	kind: DisputeRecord["kind"];
+	content_id: string | null;
+	package_id: string | null;
+	target_version: string | null;
+	target_url: string | null;
+	claimant_name: string | null;
+	reply_to: string;
+	evidence: string | null;
+	detail: string | null;
+	status: DisputeRecord["status"];
+	created_at: string;
+	updated_at: string;
+	ip_hash: string | null;
+}
+
+function disputeRowToRecord(row: DisputeDbRow): DisputeRecord {
+	return {
+		disputeId: row.dispute_id,
+		receiptNumber: row.receipt_number,
+		kind: row.kind,
+		...(row.content_id !== null ? { contentId: row.content_id } : {}),
+		...(row.package_id !== null ? { packageId: row.package_id } : {}),
+		...(row.target_version !== null
+			? { targetVersion: row.target_version }
+			: {}),
+		...(row.target_url !== null ? { targetUrl: row.target_url } : {}),
+		...(row.claimant_name !== null ? { claimantName: row.claimant_name } : {}),
+		replyTo: row.reply_to,
+		...(row.evidence !== null ? { evidence: row.evidence } : {}),
+		...(row.detail !== null ? { detail: row.detail } : {}),
+		status: row.status,
+		createdAt: row.created_at,
+		updatedAt: row.updated_at,
+		...(row.ip_hash !== null ? { ipHash: row.ip_hash } : {}),
+	};
+}
+
+/* ------------------------------------------------------------------ */
+/* Work links (migration 0006, Issue #1190)                            */
+/* ------------------------------------------------------------------ */
+
+const WORK_LINK_COLUMNS = `link_id, content_id, package_id, creator_id,
+	kind, provider, url, account, work_version, created_at, updated_at`;
+
+interface WorkLinkDbRow {
+	link_id: string;
+	content_id: string;
+	package_id: string | null;
+	creator_id: string;
+	kind: WorkLinkRecord["kind"];
+	provider: WorkLinkRecord["provider"];
+	url: string;
+	account: string;
+	work_version: string | null;
+	created_at: string;
+	updated_at: string;
+}
+
+function workLinkRowToRecord(row: WorkLinkDbRow): WorkLinkRecord {
+	return {
+		linkId: row.link_id,
+		contentId: row.content_id,
+		...(row.package_id !== null ? { packageId: row.package_id } : {}),
+		creatorId: row.creator_id,
+		kind: row.kind,
+		provider: row.provider,
+		url: row.url,
+		account: row.account,
+		...(row.work_version !== null ? { version: row.work_version } : {}),
+		createdAt: row.created_at,
+		updatedAt: row.updated_at,
+	};
+}
+
+/** Chunk id lists so IN(...) stays under SQLite/D1 variable limits. */
+function chunkIds(ids: readonly string[], size = 500): string[][] {
+	const chunks: string[][] = [];
+	for (let i = 0; i < ids.length; i += size) {
+		chunks.push(ids.slice(i, i + size));
+	}
+	return chunks;
 }

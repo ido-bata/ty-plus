@@ -5,32 +5,32 @@
 		"metaOgDescription": "Extension CEP gratuite et open source pour Adobe After Effects, axée sur le local-first.",
 		"discover": {
 			"aria": "Trouver des œuvres",
-			"eyebrow": "Catalogue communautaire",
-			"title": "Trouver des œuvres pour la production vidéo",
-			"lead": "Recherchez des presets, scripts, plugins et rushes partagés par la communauté. Aucun compte requis.",
-			"browse": "Parcourir le catalogue"
+			"title": "Des plugins gratuits pour les créateurs vidéo",
+			"lead": "Trouvez un script, un filtre ou un preset selon son usage. Suivez le créateur ou partagez un lien.",
+			"byGoal": "Par objectif",
+			"preview": "Prévisualiser une sélection",
+			"software": "Logiciel (facultatif)",
+			"all": "Tous"
 		},
 		"shelf": {
-			"title": "Publications récentes",
-			"viewAll": "Tout voir"
+			"title": "Parcourir les outils",
+			"viewAll": "Voir tous les outils",
+			"featureTitle": "Adapter la zone de travail aux calques",
+			"featureBody": "Work Area from Selection ajuste la plage de prévisualisation aux calques sélectionnés. Utilisez-le dans After Effects sans installer le panneau."
 		},
 		"panel": {
 			"aria": "ty-plus pour After Effects",
-			"title": "À emporter dans After Effects",
-			"body": "ty-plus est une extension gratuite et open source qui apporte presets, scripts et widgets dans votre espace de travail After Effects.",
-			"version": "Stable {{version}}",
+			"title": "Vous travaillez dans After Effects ?",
+			"body": "Regroupez vos presets et scripts dans le panneau gratuit ty-plus. Une fois installé, il fonctionne hors ligne.",
 			"download": "Télécharger ty-plus",
-			"explore": "Découvrir les fonctionnalités",
-			"platforms": "Windows · macOS"
+			"explore": "Découvrir le panneau After Effects"
 		},
 		"share": {
-			"title": "Partager une œuvre",
-			"body": "Chaque entrée du catalogue a un lien permanent. Copiez-le et envoyez-le — le destinataire arrive directement sur l'œuvre, sans inscription."
+			"title": "Partager un lien vers le créateur",
+			"body": "Présenter un outil ne réhéberge pas ses fichiers. Vérifiez la licence sur la page d'origine avant toute redistribution."
 		},
 		"publish": {
-			"title": "Vous avez créé quelque chose ?",
-			"body": "Publiez vos propres presets et outils pour que d'autres puissent les trouver et les réutiliser.",
-			"cta": "Publier du contenu"
+			"cta": "Publier ou présenter"
 		},
 		"next": {
 			"aria": "Partager et publier"
@@ -314,10 +314,15 @@
 		}
 	},
 	"catalog": {
+		"filterToggle": "Filtres",
+		"restored": "Les résultats sont de retour",
+		"dismiss": "Fermer",
+		"translated": "Résultats pour {{query}}.",
+		"fallback": "Aucun résultat exact. Voici les résultats pour {{query}}.",
 		"aria": "Catalogue",
 		"eyebrow": "Communauté",
-		"title": "Catalogue",
-		"lead": "Parcourez les presets, scripts, plugins et rushes que la communauté partage pour la production vidéo. Aucun compte requis.",
+		"title": "Outils",
+		"lead": "Trouvez des presets, scripts, plugins et rushes pour la vidéo selon leur usage.",
 		"metaTitle": "Catalogue — {{name}}",
 		"metaDescription": "Parcourez les presets, scripts, plugins et rushes publics partagés par la communauté de production vidéo.",
 		"filters": {
@@ -335,22 +340,26 @@
 		},
 		"results": {
 			"showing": "{{from}}–{{to}} sur {{total}} affichés",
+			"zero": "0 résultat",
+			"one": "1 résultat",
 			"title": "Résultats",
 			"emptyTitle": "Aucun résultat",
-			"emptyBody": "Rien ne correspond à la recherche ou aux filtres actuels. Essayez d'autres mots-clés ou réinitialisez les filtres."
+			"emptyBody": "Rien ne correspond à la recherche ou aux filtres actuels. Essayez d'autres mots-clés ou réinitialisez les filtres.",
+			"clear": "Effacer la recherche et les filtres"
 		},
 		"states": {
 			"invalidTitle": "Recherche non comprise",
 			"invalidBody": "Le catalogue a rejeté les paramètres de recherche. Ajustez les filtres et réessayez.",
 			"unavailableTitle": "Catalogue indisponible",
-			"unavailableBody": "Le catalogue est momentanément injoignable. Les fonctions locales de ty-plus ne sont pas affectées — réessayez dans un instant.",
-			"retry": "Réessayer"
+			"unavailableCount": "Résultats indisponibles",
+			"unavailableBody": "Votre recherche et vos filtres sont conservés. Vérifiez votre connexion et réessayez.",
+			"retry": "Relancer la recherche"
 		},
 		"pagination": {
 			"aria": "Pages du catalogue",
 			"position": "Page {{page}} sur {{pageCount}}",
-			"previous": "Précédent",
-			"next": "Suivant"
+			"previous": "Page précédente",
+			"next": "Page suivante"
 		},
 		"type": {
 			"preset": "Preset",
@@ -359,6 +368,12 @@
 			"footage": "Rushes"
 		},
 		"detail": {
+			"acquisitionTitle": "Obtenir ce {{type}}",
+			"authorLabel": "Auteur",
+			"publishedLabel": "Publication",
+			"licenseLabel": "Licence",
+			"platformLabel": "Plateforme",
+			"shareHint": "Seule cette page est partagée ; vos filtres et votre session restent privés.",
 			"eyebrow": "Entrée du catalogue",
 			"backToCatalog": "Retour au catalogue",
 			"compatibility": "Compatibilité",
@@ -373,17 +388,20 @@
 			"usageUnverified": "Cette œuvre ne contient pas de document d'utilisation — considérez les conditions d'utilisation comme non vérifiées.",
 			"usageDocFailed": "Les notes d'utilisation n'ont pas pu être chargées — le fichier reste listé dans « Détails ».",
 			"compatibilityUnknown": "Non précisé",
-			"figureUnavailable": "Impossible de charger la figure — le fichier reste listé dans « Détails »."
+			"figureUnavailable": "Impossible de charger la figure — le fichier reste listé dans « Détails ».",
+			"ogDescription": "{{title}} par {{author}} — {{purpose}}",
+			"ogDescriptionShort": "{{title}} par {{author}}"
 		},
 		"publishLink": "Publier ou gérer votre propre contenu",
 		"download": {
-			"requested": "Téléchargement demandé — s'il ne démarre pas, vérifiez la liste des téléchargements de votre navigateur.",
+			"requestedTitle": "Téléchargement demandé",
+			"requested": "S'il ne démarre pas, vérifiez la liste des téléchargements de votre navigateur.",
 			"failedTitle": "Échec du téléchargement",
 			"failedDetail": "Impossible de récupérer {{fileName}} (révision {{revision}}). Vérifiez votre connexion et réessayez.",
 			"checksumMismatch": "Le fichier téléchargé ne correspondait pas à la somme de contrôle ou à la taille publiées et n'a pas été enregistré. Réessayez.",
 			"retry": "Réessayer",
 			"preparing": "Préparation…",
-			"requestedUnverified": "Téléchargement demandé — ce navigateur n'a pas pu vérifier la somme de contrôle ; comparez le fichier enregistré au SHA-256 publié.",
+			"requestedUnverified": "Ce navigateur n'a pas pu vérifier la somme de contrôle. Si un fichier est enregistré, comparez-le au SHA-256 publié.",
 			"unavailableTitle": "Téléchargement indisponible",
 			"unavailableDetail": "Le lien de téléchargement n'a pas pu être résolu. Il est peut-être temporairement indisponible — réessayez.",
 			"staleTitle": "Mise à jour disponible",
@@ -394,6 +412,51 @@
 			"copied": "Lien copié.",
 			"manualHint": "Échec de la copie — sélectionnez l'URL ci-dessous et copiez-la manuellement.",
 			"urlLabel": "URL à partager"
+		},
+		"listing": {
+			"relation": {
+				"author": "Fiche de l'auteur",
+				"third-party": "Fiche de tiers"
+			},
+			"title": "Source originale uniquement",
+			"openReleases": "Ouvrir les versions originales",
+			"openPage": "Ouvrir la page originale",
+			"thirdPartyNote": "Enregistrée par un tiers — ce n'est pas une sortie officielle de l'auteur.",
+			"authorNote": "Enregistrée par l'auteur déclaré.",
+			"supportedVersions": "Versions prises en charge : {{versions}}",
+			"licenseScope": "Portée de la licence : {{scope}}",
+			"licenseSource": "sources",
+			"licenseBinary": "binaires",
+			"canonicalLink": "Page de distribution canonique"
+		},
+		"dispute": {
+			"toggle": "Signaler un problème avec cette entrée",
+			"title": "Signaler un problème",
+			"body": "Les corrections, demandes de propriété et signalements de redistribution non autorisée sont examinés par l'opérateur. Vous recevrez un numéro de récépissé — conservez-le.",
+			"kindLabel": "Type de signalement",
+			"kinds": {
+				"correction": "Correction",
+				"owner-management": "Demande de propriété/gestion",
+				"unauthorized-redistribution": "Redistribution non autorisée"
+			},
+			"claimantNameLabel": "Votre nom",
+			"replyToLabel": "Contact de réponse",
+			"replyToHint": "Une adresse e-mail ou une URL https:// joignable.",
+			"evidenceLabel": "Preuves ou liens",
+			"detailLabel": "Détails",
+			"submit": "Envoyer le signalement",
+			"submitting": "Envoi…",
+			"received": "Signalement reçu. Votre numéro de récépissé est {{receipt}}.",
+			"errors": {
+				"replyTo": "Saisissez une adresse e-mail ou une URL https://."
+			}
+		},
+		"workLinks": {
+			"authorProfile": "Auteur sur {{provider}}",
+			"postOn": "Publication sur {{provider}}",
+			"announcements": "Annonces",
+			"like": "J'aime",
+			"repost": "Republier"
 		}
 	},
 	"dashboard": {
@@ -438,9 +501,60 @@
 			"published": "Publié",
 			"revoked": "Révoqué"
 		},
+		"workspace": {
+			"newSubmission": "Nouvelle publication",
+			"publicTools": "Outils publics",
+			"packagesLead": "Sélectionnez un paquet pour voir son historique.",
+			"noMatch": "Aucun paquet ne correspond à la recherche.",
+			"all": "Tous",
+			"searchPackages": "Rechercher des paquets",
+			"package": "Illustration / Paquet",
+			"status": "Statut",
+			"version": "Version actuelle",
+			"updated": "Mis à jour",
+			"actions": "Actions",
+			"copyPublicUrl": "Copier le lien public de {{title}}",
+			"openPublic": "Ouvrir la fiche publique",
+			"versionHistory": "Historique des versions",
+			"checksum": "SHA-256",
+			"released": "Publié",
+			"source": "Source",
+			"files": "Fichiers",
+			"access": "Accès",
+			"newVersion": "Nouvelle version",
+			"listingVisibility": "Visibilité de la fiche",
+			"listingVisibilityHint": "La révocation retire la fiche et ses versions du catalogue.",
+			"relationshipLead": "Qui a créé l'œuvre à publier ?",
+			"relationshipLabel": "Votre lien avec cette œuvre",
+			"own": "Mon œuvre",
+			"ownHint": "Partagez vos fichiers et les conditions que vous avez définies.",
+			"introduce": "Œuvre d'autrui · présenter l'original",
+			"introduceHint": "Lien vers la page de l'auteur, sans copier de fichiers.",
+			"redistribute": "Œuvre d'autrui · redistribuer",
+			"redistributeHint": "L'hébergement exige une autorisation ou une licence.",
+			"adminOnly": "Seuls les administrateurs peuvent présenter des œuvres externes.",
+			"continue": "Continuer",
+			"noRequest": "Ce choix détermine les champs suivants ; rien n'est encore envoyé.",
+			"back": "Retour",
+			"authorListing": "Référencer mon œuvre sur une page externe",
+			"sourceOnly": "Lien vers l'original uniquement",
+			"presenter": "Présentateur : {{name}}",
+			"unspecified": "Non précisé",
+			"openSource": "Ouvrir l'original",
+			"lookupRequired": "Vérifiez les doublons avant de continuer.",
+			"introduceTitle": "Présenter l'œuvre d'autrui",
+			"introduceLead": "Présentez la page de l'auteur sans héberger ses fichiers.",
+			"sourceCheck": "Source, auteur et recherche de doublons",
+			"previewTitle": "Vérifier avant création",
+			"previewLead": "Aperçu d'un lien externe ; la fiche n'est pas publiée.",
+			"editBack": "Retour à la modification",
+			"preview": "Vérifier avant création",
+			"held": "En attente",
+			"versionUnknown": "inconnue"
+		},
 		"packages": {
 			"title": "Vos packages",
-			"empty": "Aucun package pour le moment. Publiez votre premier package ci-dessous.",
+			"empty": "Aucun paquet pour le moment. Commencez une publication pour en créer un.",
 			"refresh": "Actualiser",
 			"refreshing": "Actualisation…",
 			"versionLabel": "v{{version}}",
@@ -465,7 +579,7 @@
 			"tagLatestHint": "Leave empty to sync the latest release."
 		},
 		"revoke": {
-			"open": "Révoquer",
+			"open": "Arrêter la publication de la fiche…",
 			"cancel": "Annuler",
 			"warning": "La révocation est définitive : le package disparaît du catalogue et cet ID de package ne peut pas être réutilisé.",
 			"attestation": "Je confirme détenir les droits sur ce contenu et j'accepte de le révoquer conformément aux conditions d'utilisation.",
@@ -547,6 +661,91 @@
 			"licenseUrlLabel": "URL de la licence",
 			"rootPathLabel": "Dossier dans le ZIP",
 			"rootPathHint": "Facultatif. À renseigner si vos fichiers se trouvent dans un seul dossier racine de l'archive."
+		},
+		"listingSection": {
+			"title": "Fiche canonique externe"
+		},
+		"listing": {
+			"formLabel": "Formulaire de fiche externe",
+			"editFormLabel": "Modifier la fiche externe",
+			"title": "Enregistrer une distribution externe",
+			"editTitle": "Modifier la fiche",
+			"lead": "Enregistrez une URL de distribution HTTPS hors de ty-plus. Le catalogue y renvoie ; aucun fichier n'est hébergé ici. La publication enregistre votre consentement aux conditions en vigueur.",
+			"editLead": "Remplacez les métadonnées et le contenu de cette fiche. Une nouvelle publication crée un nouvel enregistrement de consentement.",
+			"editToggle": "Modifier les détails de la fiche",
+			"submit": "Créer le brouillon de fiche",
+			"submitting": "Création…",
+			"save": "Enregistrer la fiche",
+			"saving": "Enregistrement…",
+			"relationLabel": "Relation de la fiche",
+			"relationAuthor": "Auteur — je suis l'auteur original",
+			"relationThirdParty": "Tiers — je présente l'œuvre d'autrui",
+			"originalAuthorLabel": "Auteur original",
+			"authorUrlLabel": "URL de l'auteur",
+			"presenterNameLabel": "Nom du présentateur",
+			"presenterUrlLabel": "URL du présentateur",
+			"canonicalUrlLabel": "URL canonique de distribution",
+			"purposeLabel": "Objectif",
+			"supportedVersionsLabel": "Versions prises en charge",
+			"targetLabel": "Étiquette de la cible",
+			"targetUrlLabel": "URL de la cible",
+			"targetEnvironmentLabel": "Environnement cible",
+			"targetInstallNotesLabel": "Notes d'installation",
+			"licenseAppliesToSource": "La licence s'applique aux sources",
+			"licenseAppliesToBinary": "La licence s'applique aux binaires distribués",
+			"agreeHint": "En envoyant, vous acceptez la <1>Politique de soumission</1> et les <2>Conditions d'utilisation</2>. Un enregistrement de consentement est conservé pour cette publication.",
+			"errors": {
+				"required": "Obligatoire",
+				"httpsUrl": "Utilisez une URL https:// complète."
+			},
+			"lookupButton": "Vérifier les doublons",
+			"existingHeading": "Si l'œuvre est déjà répertoriée",
+			"newHeading": "Si aucun résultat ne correspond",
+			"duplicateHelp": "Déjà répertorié ? Partagez la page existante au lieu de créer une autre fiche.",
+			"newSourceHelp": "Aucun résultat ? Continuez avec votre propre description et un lien vers l'original.",
+			"introConsent": "J'accepte la politique de soumission et ne transmettrai que des informations que je suis autorisé à partager.",
+			"sourceNote": "Aucun fichier, image ou texte n'est copié depuis l'original et les mises à jour ne sont pas synchronisées automatiquement.",
+			"creatorPreview": "Aperçu du contributeur",
+			"publicPreview": "Exemple de vue publique",
+			"lookupChecking": "Vérification…",
+			"lookupNone": "Aucune fiche existante n'utilise cette URL.",
+			"lookupFound": "Cette URL est déjà répertoriée :",
+			"lookupManageable": "la vôtre — modifiable",
+			"versionSectionTitle": "Version d'origine",
+			"versionSectionLead": "Version actuelle : {{current}}. Sa modification est une opération distincte — les corrections ci-dessus conservent cette valeur.",
+			"versionNewLabel": "Nouvelle version",
+			"versionReasonLabel": "Motif de la correction",
+			"versionReasonRequired": "Un motif est requis pour ce changement de version.",
+			"versionReasonHint": "Ce changement n'est pas une augmentation de version ; il est enregistré comme correction. Précisez la base, par exemple la version d'origine qu'il corrige.",
+			"versionSave": "Mettre à jour la version",
+			"versionSaving": "Mise à jour…",
+			"versionUnknown": "inconnue",
+			"versionUnknownCheck": "La version d'origine est inconnue"
+		},
+		"links": {
+			"toggle": "Liens sociaux",
+			"formLabel": "Liens sociaux de l'auteur",
+			"hint": "Associez votre profil d'auteur et vos publications d'annonce (X, Bluesky, GitHub). Les visiteurs les voient sur la page publique du catalogue ; enregistrer une liste vide supprime tous les liens.",
+			"loading": "Chargement des liens…",
+			"empty": "Aucun lien pour le moment.",
+			"kindLabel": "Type",
+			"providerLabel": "Fournisseur",
+			"urlLabel": "URL",
+			"versionLabel": "Version (facultatif)",
+			"versionHint": "Balise SemVer — la publication ne s'affiche que tant que cette version est actuelle.",
+			"remove": "Retirer",
+			"addProfile": "Ajouter un profil",
+			"addAnnouncement": "Ajouter une annonce",
+			"save": "Enregistrer les liens",
+			"saving": "Enregistrement…",
+			"saved": "Liens enregistrés.",
+			"kinds": {
+				"author-profile": "Profil d'auteur",
+				"announcement": "Annonce"
+			},
+			"errors": {
+				"emptyUrl": "Chaque lien nécessite une URL."
+			}
 		}
 	},
 	"policies": {
@@ -588,6 +787,10 @@
 				"contact": {
 					"title": "Contact",
 					"body": "Questions about these terms can be raised in <4>GitHub Issues</4>."
+				},
+				"externalListings": {
+					"title": "Fiches externes",
+					"body": "Certaines entrées du catalogue renvoient vers une page de distribution HTTPS externe au lieu d'héberger des fichiers sur ty-plus. Pour ces fiches, ty-plus n'héberge, n'analyse ni ne vérifie les fichiers distribués ; la portée de licence déclarée et la relation auteur/tiers sont des déclarations du soumetteur, et non des faits vérifiés. Vous pouvez signaler des problèmes — corrections, demandes de propriété et redistributions non autorisées — via le formulaire de litige de la page de l'entrée ; chaque signalement reçoit un numéro de récépissé. L'opérateur peut suspendre ou retirer temporairement les fiches qui enfreignent ces conditions ou la <3>Politique de soumission</3>."
 				}
 			}
 		},

@@ -29,6 +29,14 @@ export function catalogFacetsFromEntries(
 
 /** `after-effects` → `After Effects` for filter labels and identity lines. */
 export function formatPlatform(platform: string): string {
+	switch (platform.toLowerCase()) {
+		case "aviutl":
+			return "AviUtl";
+		case "aviutl2":
+			return "AviUtl2";
+		case "obs-studio":
+			return "OBS Studio";
+	}
 	return platform
 		.split(/[-_\s]+/)
 		.filter(Boolean)

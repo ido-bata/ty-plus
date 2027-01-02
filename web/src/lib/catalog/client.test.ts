@@ -115,9 +115,10 @@ describe("fetchCatalogSearch", () => {
 		expect(url?.searchParams.get("platform")).toBe("after-effects");
 		expect(url?.searchParams.get("limit")).toBe("24");
 		expect(url?.searchParams.get("offset")).toBe("48");
+		expect(url?.searchParams.get("include")).toBe("external-listings");
 	});
 
-	it("omits empty params", async () => {
+	it("omits empty params but still opts into external listings", async () => {
 		const { fetchImpl, urls } = recordingFetch(() =>
 			jsonResponse(200, { items: [], total: 0, limit: 50, offset: 0 }),
 		);
@@ -125,7 +126,8 @@ describe("fetchCatalogSearch", () => {
 			{ q: "   ", category: undefined },
 			{ origin: ORIGIN, fetchImpl },
 		);
-		expect(urls[0]?.search).toBe("");
+		expect(urls[0]?.searchParams.get("q")).toBeNull();
+		expect(urls[0]?.searchParams.get("include")).toBe("external-listings");
 	});
 
 	it("maps 404 to content_not_found", async () => {
@@ -207,6 +209,7 @@ describe("fetchCatalogEntry / fetchCatalogDownload", () => {
 		});
 		expect(entry.contentId).toBe("vintage-film-look");
 		expect(urls[0]?.pathname).toBe("/catalog/v1/contents/vintage-film-look");
+		expect(urls[0]?.searchParams.get("include")).toBe("external-listings");
 	});
 
 	it("fetches the download descriptor", async () => {
@@ -244,6 +247,28 @@ describe("parsers", () => {
 		});
 		expect(parsed?.contentId).toBe("vintage-film-look");
 		expect(parsed).not.toHaveProperty("futureField");
+	});
+
+	it("parseCatalogEntry parses projected work links and drops malformed ones", () => {
+		const parsed = parseCatalogEntry({
+			...entryFixture,
+			authorProfile: { provider: "x", url: "https://x.com/author" },
+			announcements: [
+				{
+					provider: "x",
+					url: "https://x.com/author/status/1",
+				},
+				{ provider: "myspace", url: "https://x.com/a" },
+				{ provider: "bluesky", url: "http://bsky.app/profile/a.bsky.social" },
+			],
+		});
+		expect(parsed?.authorProfile).toEqual({
+			provider: "x",
+			url: "https://x.com/author",
+		});
+		expect(parsed?.announcements).toEqual([
+			{ provider: "x", url: "https://x.com/author/status/1" },
+		]);
 	});
 
 	it("parseCatalogEntry rejects malformed entries", () => {

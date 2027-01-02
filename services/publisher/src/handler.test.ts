@@ -13,7 +13,11 @@ import {
 	type PackageRow,
 	SqlPackageRepo,
 } from "@ty-plus/catalog/adapters/package-repo";
-import type { SqlExecutor, SqlStatement } from "@ty-plus/catalog/adapters/sql";
+import type {
+	SqlBatchOperation,
+	SqlExecutor,
+	SqlStatement,
+} from "@ty-plus/catalog/adapters/sql";
 import { createInMemoryCatalogDb } from "@ty-plus/catalog/adapters/sqlite";
 import { describe, expect, it } from "vitest";
 import { createAuthHandler } from "./auth/handler";
@@ -39,6 +43,9 @@ import { buildZip, packageZip } from "./testkit/zip-builder";
 const MIGRATION_SQL = [
 	"0002_dynamic_catalog.sql",
 	"0003_publish_concurrency.sql",
+	"0005_listings.sql",
+	"0006_work_links.sql",
+	"0007_consent_version_change.sql",
 ]
 	.map((file) =>
 		readFileSync(new URL(`../migrations/${file}`, import.meta.url), "utf8"),
@@ -176,6 +183,9 @@ function makeEnv(options: EnvOptions = {}) {
 		assets,
 		authStore,
 		authHandler,
+		// Mirror production wiring: the live allowlist is re-evaluated on
+		// every authenticated request, not only at login.
+		rolePolicy: { adminGithubUserIds: new Set([ADMIN_ID]) },
 		config,
 		fetchImpl,
 		now,
@@ -355,6 +365,62 @@ describe("auth", () => {
 		const session = await handler(req("/auth/v1/session", { cookie }));
 		const body = (await session.json()) as { principal: { role: string } };
 		expect(body.principal.role).toBe("admin");
+	});
+
+	it("re-evaluates the admin allowlist on every request", async () => {
+		const {
+			handler,
+			github,
+			packages,
+			catalog,
+			officialCatalog,
+			assets,
+			authStore,
+		} = makeEnv();
+		const admin = await login(handler, github, ADMIN_ID, "root");
+		const before = await handler(
+			req("/publisher/v1/moderation/packages", { cookie: admin }),
+		);
+		expect(before.status).toBe(200);
+
+		// Simulate a redeploy whose allowlist no longer contains the user:
+		// same stores and session cookie, narrowed policy on both planes.
+		const now = () => new Date("2026-06-01T00:00:00Z");
+		const narrowedAuth = createAuthHandler({
+			store: authStore,
+			oauth: {
+				clientId: "cid",
+				clientSecret: "csec",
+				adminGithubUserIds: new Set<number>(),
+			},
+			fetchImpl: makeFetch(github),
+			now,
+		});
+		const narrowed = createPublisherHandler({
+			packages,
+			catalog,
+			officialCatalog,
+			assets,
+			authStore,
+			authHandler: narrowedAuth,
+			rolePolicy: { adminGithubUserIds: new Set<number>() },
+			config: { githubWebhookSecret: WEBHOOK_SECRET },
+			fetchImpl: makeFetch(github),
+			now,
+		});
+
+		// The stored role snapshot still says admin, but every surface
+		// resolves the live allowlist — session read and admin routes
+		// agree the principal is now a plain creator.
+		const me = await narrowed(req("/auth/v1/me", { cookie: admin }));
+		const meBody = (await me.json()) as {
+			principal: { role: string };
+		};
+		expect(meBody.principal.role).toBe("creator");
+		const after = await narrowed(
+			req("/publisher/v1/moderation/packages", { cookie: admin }),
+		);
+		expect(after.status).toBe(403);
 	});
 
 	it("rejects a replayed OAuth state", async () => {
@@ -952,6 +1018,59 @@ describe("manifest edge cases", () => {
 		);
 		expect(response.status).toBe(422);
 	});
+
+	it("rejects non-HTTPS license URLs in manifests and package creates", async () => {
+		const { handler, github } = makeEnv();
+		const cookie = await login(handler, github, 903, "xia");
+
+		// Package-create license.url feeds the same public anchor surface.
+		for (const url of ["javascript:alert(1)", "http://example.com/license"]) {
+			const created = await handler(
+				req("/publisher/v1/packages", {
+					method: "POST",
+					cookie,
+					body: JSON.stringify({
+						contentId: `lic-${url.length}`,
+						version: "1.0.0",
+						type: "plugin",
+						title: "License check",
+						description: "desc",
+						platforms: ["after-effects"],
+						license: { id: "MIT", url },
+					}),
+				}),
+			);
+			expect(created.status).toBe(400);
+		}
+
+		// The archive manifest is the license source that actually
+		// projects into the catalog — same HTTPS-only rule at ingest.
+		const { packageId } = await createPackage(handler, cookie, "lic-pack");
+		for (const url of ["javascript:alert(1)", "http://example.com/license"]) {
+			const zip = await packageZip("lic-pack", "1.0.0", {
+				license: { id: "MIT", url },
+			});
+			const upload = await handler(
+				req(`/publisher/v1/packages/${packageId}/archive`, {
+					method: "PUT",
+					cookie,
+					body: zip,
+				}),
+			);
+			expect(upload.status).toBe(422);
+		}
+		const zipOk = await packageZip("lic-pack", "1.0.0", {
+			license: { id: "MIT", url: "https://example.com/license" },
+		});
+		const uploadOk = await handler(
+			req(`/publisher/v1/packages/${packageId}/archive`, {
+				method: "PUT",
+				cookie,
+				body: zipOk,
+			}),
+		);
+		expect(uploadOk.status).toBe(200);
+	});
 });
 
 describe("unified catalog (official + community, Issue #1023)", () => {
@@ -1336,6 +1455,21 @@ function faultySqlExecutor(inner: SqlExecutor, fault: SqlFault): SqlExecutor {
 	});
 	return {
 		prepare: (sql) => wrap(inner.prepare(sql), sql),
+		// Batch commits bypass `prepare`; apply the same fault to any
+		// operation inside so injected failures still land (Issue #1210).
+		...(inner.batch
+			? {
+					batch: async (operations: readonly SqlBatchOperation[]) => {
+						const hit = operations.find((operation) =>
+							fault.match(operation.sql),
+						);
+						if (fault.armed && hit) {
+							throw new Error(`injected D1 failure: ${hit.sql}`);
+						}
+						return inner.batch!(operations);
+					},
+				}
+			: {}),
 	};
 }
 
@@ -1846,7 +1980,28 @@ function sqlGate(inner: SqlExecutor, match: SqlGateMatch): SqlGate {
 		};
 	};
 	return {
-		executor: { prepare: (sql) => wrap(inner.prepare(sql), sql) },
+		executor: {
+			prepare: (sql) => wrap(inner.prepare(sql), sql),
+			// Batch commits bypass `prepare`; gate them as one unit so
+			// interleaving tests still park atomic writes deterministically.
+			...(inner.batch
+				? {
+						batch: async (operations: readonly SqlBatchOperation[]) => {
+							if (
+								gatePromise &&
+								operations.some((operation) =>
+									match(operation.sql, operation.values),
+								)
+							) {
+								waiters += 1;
+								notify();
+								await gatePromise;
+							}
+							return inner.batch!(operations);
+						},
+					}
+				: {}),
+		},
 		hold() {
 			gatePromise ??= new Promise<void>((resolve) => {
 				release = resolve;
@@ -1905,7 +2060,20 @@ function tapSql(
 			return result;
 		},
 	});
-	return { prepare: (sql) => wrap(inner.prepare(sql), sql) };
+	return {
+		prepare: (sql) => wrap(inner.prepare(sql), sql),
+		...(inner.batch
+			? {
+					batch: async (operations: readonly SqlBatchOperation[]) => {
+						const results = await inner.batch!(operations);
+						for (const operation of operations) {
+							if (match(operation.sql, operation.values)) onStatement();
+						}
+						return results;
+					},
+				}
+			: {}),
+	};
 }
 
 function publishRequest(

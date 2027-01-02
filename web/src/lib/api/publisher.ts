@@ -4,10 +4,19 @@
  * `role=admin`).
  */
 import type {
+	DisputeCreateRequest,
+	DisputeReceipt,
+	ListingCreateRequest,
+	ListingLookupRequest,
+	ListingLookupResponse,
+	ListingUpdateRequest,
+	ListingVersionUpdateRequest,
 	PackageCreateRequest,
 	PackageListResponse,
 	PackageRecord,
 	TyPlusManifest,
+	WorkLinksResponse,
+	WorkLinksUpdateRequest,
 } from "@ty-plus/catalog";
 import { type ApiFetch, apiRequest } from "./http";
 
@@ -54,6 +63,38 @@ export interface PublisherClient {
 		packageId: string,
 		source: GitHubSourceInput,
 	) => Promise<PackageActionResult>;
+	/** Creates a draft external canonical listing (Issue #1188). */
+	createListing: (request: ListingCreateRequest) => Promise<PackageRecord>;
+	/** Dedupes a distribution URL before a listing is created. */
+	lookupListing: (
+		request: ListingLookupRequest,
+	) => Promise<ListingLookupResponse>;
+	/**
+	 * Replaces a listing package's metadata + listing payload (Issue
+	 * #1208). Corrections keep the work version; `expectedRevision`
+	 * carries the catalog revision the edit was based on.
+	 */
+	updateListing: (
+		packageId: string,
+		request: ListingUpdateRequest,
+	) => Promise<PackageRecord>;
+	/**
+	 * Explicit work-version operation for a listing (Issue #1208):
+	 * SemVer increase, correction with reason, or `null` for unknown.
+	 */
+	updateListingVersion: (
+		packageId: string,
+		request: ListingVersionUpdateRequest,
+	) => Promise<PackageRecord>;
+	/** Reads the package's stored author SNS links (Issue #1190). */
+	getWorkLinks: (packageId: string) => Promise<WorkLinksResponse>;
+	/** Full replacement of the package's author SNS link set. */
+	putWorkLinks: (
+		packageId: string,
+		request: WorkLinksUpdateRequest,
+	) => Promise<WorkLinksResponse>;
+	/** Public dispute intake — returns only the minimal receipt. */
+	createDispute: (request: DisputeCreateRequest) => Promise<DisputeReceipt>;
 }
 
 export function createPublisherClient(fetchImpl?: ApiFetch): PublisherClient {
@@ -110,6 +151,47 @@ export function createPublisherClient(fetchImpl?: ApiFetch): PublisherClient {
 				`${PUBLISHER_BASE}/packages/${encodeURIComponent(packageId)}/source/github`,
 				{ method: "POST", body: source },
 			);
+		},
+		createListing(request) {
+			return call<PackageRecord>(`${PUBLISHER_BASE}/listings`, {
+				method: "POST",
+				body: request,
+			});
+		},
+		lookupListing(request) {
+			return call<ListingLookupResponse>(`${PUBLISHER_BASE}/listings/lookup`, {
+				method: "POST",
+				body: request,
+			});
+		},
+		updateListing(packageId, request) {
+			return call<PackageRecord>(
+				`${PUBLISHER_BASE}/packages/${encodeURIComponent(packageId)}/listing`,
+				{ method: "PUT", body: request },
+			);
+		},
+		updateListingVersion(packageId, request) {
+			return call<PackageRecord>(
+				`${PUBLISHER_BASE}/packages/${encodeURIComponent(packageId)}/version`,
+				{ method: "PUT", body: request },
+			);
+		},
+		getWorkLinks(packageId) {
+			return call<WorkLinksResponse>(
+				`${PUBLISHER_BASE}/packages/${encodeURIComponent(packageId)}/links`,
+			);
+		},
+		putWorkLinks(packageId, request) {
+			return call<WorkLinksResponse>(
+				`${PUBLISHER_BASE}/packages/${encodeURIComponent(packageId)}/links`,
+				{ method: "PUT", body: request },
+			);
+		},
+		createDispute(request) {
+			return call<DisputeReceipt>(`${PUBLISHER_BASE}/disputes`, {
+				method: "POST",
+				body: request,
+			});
 		},
 	};
 }

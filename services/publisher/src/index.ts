@@ -23,6 +23,8 @@ import {
 	type AuthServiceEnv,
 	createAuthHandlerFromEnv,
 	oauthConfigFromEnv,
+	parseAdminGithubUserIds,
+	parseAdminGoogleSubjects,
 } from "./auth/env";
 import {
 	createPublisherHandler,
@@ -58,9 +60,11 @@ export {
 	sanitizeReturnTo,
 } from "./auth/handler";
 export {
+	type AdminRolePolicy,
 	canAccessCreatorResource,
 	canMutateAsOwnerOrAdmin,
 	resolveProfileTarget,
+	roleForPrincipal,
 } from "./auth/oauth/authorization";
 export {
 	DEFAULT_OAUTH_STATE_TTL_MS,
@@ -231,6 +235,16 @@ export function createPublisherHandlerFromEnv(
 		assets,
 		authStore,
 		authHandler,
+		// Same live allowlists the auth plane enforces at login — applied
+		// per request so allowlist removal revokes admin immediately.
+		rolePolicy: {
+			adminGithubUserIds: parseAdminGithubUserIds(
+				env.TY_PLUS_AUTH_ADMIN_GITHUB_USER_IDS,
+			),
+			adminGoogleSubjects: parseAdminGoogleSubjects(
+				env.TY_PLUS_AUTH_ADMIN_GOOGLE_SUBJECTS,
+			),
+		},
 		config,
 		fetchImpl,
 		now,
